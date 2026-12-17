@@ -1,0 +1,16 @@
+# Arquivos binarios: o git nunca converte fim de linha.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# Arquivos que rodam no Linux (servidor/containers) precisam de LF, mesmo clonados no Windows.
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile* text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.dockerignore text eol=lf
