@@ -95,7 +95,8 @@ export const SETTINGS_PADRAO = [
   { chave: 'teste.cota_diaria_mensagens', valor: 200 },
   // Teto de mensagens aceitas por minuto por empresa, somando todos os webhooks de agente (qualquer IP).
   { chave: 'webhook.teto_por_minuto_empresa', valor: 300 },
-  // Por quantos dias cada tipo de registro fica guardado antes da limpeza automática.
+  // Por quantos dias cada tipo de registro fica guardado antes da limpeza automática. Mesmos valores que o projeto anterior
+  // gravava por migração (0035_rastro_e_retencao, linha 142; iguais ao padrão do código em modulos/retencao/domain/prazos.ts).
   { chave: 'retencao.dias', valor: { rastro: 90, testeMensagens: 30, consumo: 365, acoes: 365, auditoria: 365 } },
 ];
 

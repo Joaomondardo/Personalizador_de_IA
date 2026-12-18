@@ -7,6 +7,7 @@
     "banco:subir": "docker compose up -d --wait banco",
     "banco:parar": "docker compose stop banco",
     "banco:preparar": "npm --prefix painel/api run banco:preparar",
+    "banco:conferir": "npm --prefix painel/api run banco:conferir --",
     "link:gerar": "npm --prefix painel/api run link:gerar --",
     "api": "npm --prefix painel/api run dev",
     "web": "npm --prefix painel/web run dev",

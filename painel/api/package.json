@@ -8,6 +8,7 @@
     "start": "node dist/main.js",
     "prisma:gerar": "prisma generate",
     "banco:preparar": "node scripts/preparar-banco.mjs",
+    "banco:conferir": "node scripts/conferir-indices.mjs",
     "seed": "node scripts/seed.mjs",
     "bootstrap:upp": "node scripts/bootstrap-upp.mjs",
     "link:gerar": "node scripts/gerar-link-entrada.mjs",
