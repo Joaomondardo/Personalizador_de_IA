@@ -6,34 +6,27 @@ import { Alerta, Botao, CascaAutenticacao, Esqueleto } from '@/componentes';
 import { ErroApi, api } from '@/lib/api';
 import { rotaInicial, type ContaSessao, type CorpoEntrada, type RespostaEntrada, type Sessao } from '../_tipos/acesso';
 import { normalizarCompany } from './company';
-import { temAcessoUpp } from './permissoes';
 
 type Estado = 'entrando' | 'indisponivel' | 'erro-rede' | 'trocar-conta';
 
 /**
  * Por que a troca precisa de confirmacao (ADR da P9, SEC-8). Ja ha uma sessao aberta e o link novo:
  * - conta: e de OUTRA conta;
- * - sem-assinatura: e da mesma conta, mas SEM assinatura, e a sessao atual e de administrador (MASTER). Abriria uma sessao sem acesso;
  * - pessoa: e da mesma conta Upp, assinado, mas para OUTRA pessoa que a sessao atual (so a sessao assinada traz `pessoa.id`). So na conta Upp:
  *   o comportamento das empresas clientes nao muda (padrao 49 do design system: mesma conta entra direto).
  */
-type MotivoTroca = 'conta' | 'sem-assinatura' | 'pessoa';
+type MotivoTroca = 'conta' | 'pessoa';
 
 /** Decide se a entrada nova troca uma sessao em vigor sem que a pessoa tenha pedido. null = pode entrar direto. */
 function motivoDaTroca(atual: Sessao, entrada: CorpoEntrada): MotivoTroca | null {
   if (atual.conta.id.toLowerCase() !== entrada.company) return 'conta';
   if (atual.conta.tipo !== 'UPP') return null;
-  if (temAcessoUpp(atual) && !entrada.sig) return 'sem-assinatura';
   if (atual.assinada && atual.pessoa?.id && entrada.sig && entrada.pessoaId && atual.pessoa.id !== entrada.pessoaId) return 'pessoa';
   return null;
 }
 
 const TEXTO_TROCA: Record<MotivoTroca, { titulo: string; aviso: string }> = {
   conta: { titulo: 'Trocar de conta?', aviso: 'Se você trocar, a sessão atual é encerrada neste navegador. Confirme só se você pediu para abrir outra conta.' },
-  'sem-assinatura': {
-    titulo: 'Trocar por um acesso sem permissões de administrador?',
-    aviso: 'Este acesso não tem a assinatura de administrador e abriria uma sessão sem acesso administrativo. Se você trocar, sua sessão de administrador é encerrada neste navegador. Confirme só se foi isso que você pediu.',
-  },
   pessoa: { titulo: 'Trocar de pessoa?', aviso: 'Este acesso é de outra pessoa. Se você trocar, a sessão atual é encerrada neste navegador. Confirme só se você pediu para entrar como outra pessoa.' },
 };
 
@@ -56,6 +49,7 @@ export function AcessoIndisponivel({ saiu }: { saiu?: boolean }) {
 /**
  * Le os parametros do link como chegaram (o HMAC cobre os valores originais: nada de trim, caixa ou conversao).
  * Devolve null quando o endereco nao traz parametros de entrada, 'invalida' quando traz mas nao tem o formato esperado.
+ * Sem assinatura e sempre 'invalida': na v2 a entrada e sempre assinada (docs/fundacao.md, F4), e o POST nem sai.
  */
 function lerEntrada(params: URLSearchParams): CorpoEntrada | 'invalida' | null {
   const company = params.get('company');
@@ -66,22 +60,19 @@ function lerEntrada(params: URLSearchParams): CorpoEntrada | 'invalida' | null {
   const pessoaNome = params.get('pessoaNome');
   if (company === null && exp === null && nonce === null && sig === null) return null;
   const uuid = normalizarCompany(company);
-  if (!uuid) return 'invalida';
+  if (!uuid || !sig || !nonce || exp === null) return 'invalida';
   const corpo: CorpoEntrada = { company: uuid };
-  if (exp !== null) {
-    if (!/^\d{1,12}$/.test(exp)) return 'invalida';
-    corpo.exp = Number(exp);
-  }
-  if (nonce) corpo.nonce = nonce;
-  if (sig) corpo.sig = sig;
+  if (!/^\d{1,12}$/.test(exp)) return 'invalida';
+  corpo.exp = Number(exp);
+  corpo.nonce = nonce;
+  corpo.sig = sig;
   if (pessoaId) corpo.pessoaId = pessoaId;
   if (pessoaNome) corpo.pessoaNome = pessoaNome;
   return corpo;
 }
 
 /**
- * Entrada do painel, sem login proprio. Troca o link assinado pelo Uppchannel (ou `?company=<uuid>` sem assinatura, quando a API permite: decide a resposta dela, nao uma variavel de build)
- * por uma sessao (POST /auth/entrar), tira os parametros da barra de enderecos e leva ao painel.
+ * Entrada do painel, sem login proprio. Troca o link assinado pelo Uppchannel por uma sessao (POST /auth/entrar), tira os parametros da barra de enderecos e leva ao painel.
  * Sem parametros: se ja ha sessao, vai ao painel; se nao, "Acesso indisponivel".
  *
  * O link e de uso unico. Por isso: os parametros sao lidos uma vez (estado inicial), a URL e limpa na hora e o POST
