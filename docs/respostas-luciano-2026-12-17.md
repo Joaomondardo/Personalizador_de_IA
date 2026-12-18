@@ -459,17 +459,17 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
     - **Confirmado:** 18 eventos de webhook (atendimento novo, atualizado e concluído; mensagens recebidas, enviadas e atualizadas; contatos e etiquetas; cards do CRM, etapas e notas; pagamentos; modelos de mensagem); rota de listagem de atendimentos com filtros e paginação; no nosso webhook já chegam situação do atendimento, atendente, equipe e UTM.
     - **A conferir:** se a API devolve indicadores já calculados ou só os atendimentos um a um; os campos de data da lista de atendimentos; se a nota do CSAT sai pela API.
     - **Próximo passo:** sondagem **só de leitura** (`painel/api/scripts/sondar-uppchannel.mjs` do projeto antigo) com **token de homologação**.
-47. **Escopo da base** (fonte: João, 18/12). Proposta enxuta: **3 a 5 cards por agente**, **1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **PENDENTE de aprovação.**
+47. **Escopo da base** (fonte: João, 18/12). Proposta enxuta: **3 a 5 cards por agente**, **1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). Era **PENDENTE de aprovação**; **fechado pelo item 53**.
 48. **Repositório** (fonte: João, 18/12). **Público** por decisão do time, por enquanto; **voltará a ser privado**. **Nenhum dado real de cliente** entra nele.
 49. **EMP-4, confirmado** (fonte: João, 18/12). A estimativa de consumo do editor usa o **rascunho** da empresa; nome fantasia em branco no rascunho faz a linha "Empresa:" usar o **nome interno** (`docs/dados-empresa-emp4.md`, "Decisões tomadas neste bloco").
 50. **TOM-2, campo antigo enviado à API** (fonte: João, 18/12). `tom.exemplo`, `tom.formato` ou `tom.notas` enviados por um cliente de API antigo são **recusados com 400**, como o `csat` no SAU-1 (pergunta 2 de `dev-362-tom.md`).
 51. **TOM-2, formato do prompt** (fonte: João, 18/12). **Atualizar os retratos**, sem subir `VERSAO_FORMATO`: a v2 não tem agente publicado em produção.
 52. **SAU-2, espaços das pontas** (fonte: João, 18/12). Saudação e encerramento têm os **espaços das pontas removidos ao salvar**, como o objetivo. O limite de 119 caracteres é contado **depois** disso, com o texto como escrito (`{{nome}}` conta 8).
+53. **Base de conhecimento, E3** (fonte: João, 18/12). **Aprovada a versão enxuta:** **3 a 4 cards por agente**, **de 1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **Quem programa a E3: Deivity.** Fecha o item 47, que estava PENDENTE (a proposta dizia 3 a 5 cards; vale 3 a 4).
 
 ### O que fica em aberto
 
 - **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
-- **Base enxuta (item 47):** aprovação da proposta.
 
 ### Efeito nas tasks
 
@@ -481,7 +481,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **HIS-1 e HIS-3 (item 45):** decisão 8 respondida.
 - **TOM-2 (itens 50 e 51):** campo removido recebe 400; retratos atualizados sem subir `VERSAO_FORMATO`. Feito (na `main`).
 - **C1 (itens 35 a 37):** o departamento sai do agente do catálogo; a obrigatoriedade é por agente.
-- **E1.2 (item 36), E3 (itens 42, 43 e 47), E5.3 (item 41) e E1 (itens 35 e 46):** de outros donos; registrado aqui como aviso.
+- **E1.2 (item 36), E3 (itens 42, 43, 47 e 53), E5.3 (item 41) e E1 (itens 35 e 46):** de outros donos; registrado aqui como aviso. A E3 é do Deivity (item 53).
 
 ---
 
