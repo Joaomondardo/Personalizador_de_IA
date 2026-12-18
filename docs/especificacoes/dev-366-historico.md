@@ -1,6 +1,6 @@
 # DEV-366: Histórico de versões (agentes e empresa)
 
-> Especificação. Só documentação. Ponto de partida: a API da base (`origin/main`, etapa 2) e, para o web, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. Ponto de partida: a API da base na `main` (linhas conferidas em c567a5a; o motor também já está na base, mas esta especificação não mexe nele) e, para o web, que ainda não está na base, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seções 4 e 5.1, "impacto E6"). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seção 8), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
@@ -10,7 +10,7 @@ O cliente vê o que mudou entre versões, por parte (tom, horários, ...), e vol
 | Decisão | Fonte |
 |---|---|
 | Publicar o agente **sem** exigir teste, com aviso recomendando testar | Luciano, seção 4 (P14) |
-| Restaurar versão gera rascunho; nada vai ao ar sem publicar | Base, `restaurar-versao.use-case.ts:25-28` (mantido) |
+| Restaurar versão gera rascunho; nada vai ao ar sem publicar | Base, `restaurar-versao.use-case.ts:24-27` (mantido) |
 | Histórico da empresa separado do histórico do agente | Time, seção 5.1 |
 | Restaurar versão da empresa: CLIENTE_GESTOR e Upp (MASTER, UPP), igual à edição | Time (quem edita, publica); revisão das especificações |
 | Voltar a uma versão da empresa gera **rascunho** da empresa; o cliente publica depois | Luciano, 4ª rodada, resposta 6 (respostas, seção 5.2) |
@@ -29,7 +29,7 @@ Empresa: `EmpresaRascunho` e `EmpresaVersao`, definidas em `dev-364-dados-empres
 
 ## 3. API
 
-Agente (rotas da base, `agentes.controller.ts`; nomes **a confirmar quando a base terminar**):
+Agente (rotas da base, `agentes.controller.ts`; linhas conferidas na `main` c567a5a):
 
 | Rota | Papéis | Mudança |
 |---|---|---|
@@ -54,7 +54,7 @@ Empresa (mesmo molde; rotas em `dev-364-dados-empresa.md`):
 | listar, comparar, ver versão | CLIENTE_GESTOR, CLIENTE_LEITOR; MASTER e UPP por `/tenants/:id/...` |
 | restaurar | CLIENTE_GESTOR; MASTER e UPP por `/tenants/:id/...` |
 
-Erros (da base): `VERSAO_NAO_ENCONTRADA` (404, `consultar-versoes.use-case.ts:56`); `CONFIRMACAO_NECESSARIA` (409, `ErroConflito`, `restaurar-versao.use-case.ts:63`). Auditoria `empresa.versao_restaurada` (nome proposto).
+Erros (da base): `VERSAO_NAO_ENCONTRADA` (404, `consultar-versoes.use-case.ts:56`); `CONFIRMACAO_NECESSARIA` (409, `ErroConflito`, `restaurar-versao.use-case.ts:62`). Auditoria `empresa.versao_restaurada` (nome proposto).
 Validações: `a` e `b` inteiros positivos e diferentes; a versão tem de ser do mesmo agente ou empresa (RLS).
 
 ## 4. Telas
@@ -86,26 +86,26 @@ Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor;
 
 ## 7. Arquivos que serão alterados
 
-Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web no antigo f25a563); **(b)** só no histórico do antigo; **(c)** novo.
+Legenda: **(a)** existe hoje, linha conferida (API na base `main` c567a5a; web no antigo f25a563, ainda fora da base); **(b)** só no histórico do antigo; **(c)** novo.
 
 | Tipo | Arquivo | Linhas | Mudança |
 |---|---|---|---|
 | (a) | `painel/api/src/modulos/agentes/domain/services/comparar-configs.ts` | 23-49 | agrupar por parte |
 | (a) | `painel/api/src/modulos/agentes/application/use-cases/consultar-versoes.use-case.ts` | 7, 56, 72-74 | resposta por parte |
-| (a) | `painel/api/src/modulos/agentes/application/use-cases/restaurar-versao.use-case.ts` | 27 (comentário "O teste volta a ser exigido"), 63, 107 (`testeHash: null`) | corrigir o comentário; zerar `testeHash` só tira o indicador de "testada" |
+| (a) | `painel/api/src/modulos/agentes/application/use-cases/restaurar-versao.use-case.ts` | 26 (comentário "O teste volta a ser exigido"), 62, 97 (`testeHash: null`) | corrigir o comentário; zerar `testeHash` só tira o indicador de "testada" |
 | (a) | `painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts` | 88, 92, 161 | sem mudança de regra; conferir |
 | (a) | `painel/api/src/modulos/agentes/domain/services/config-versao.ts` | `congelarConfig` 55, `descongelarConfig` 70 | campos novos na versão |
 | (a) | `painel/api/src/modulos/agentes/domain/hash.ts` | `jsonCanonico` 5, `configParaHash` 33 | nada, se os campos novos entram no JSON canônico (a conferir) |
-| (a) | `painel/api/src/modulos/agentes/presentation/controllers/agentes.controller.ts` | 163-181 | só se a resposta mudar de forma |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx` | 36, 67, 92, 103, 132-142 | tela por parte |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx` | 78 | aviso de teste |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 6, 327, 367 | rótulos e `descreverValor` |
+| (a) | `painel/api/src/modulos/agentes/presentation/controllers/agentes.controller.ts` | 163-189 | só se a resposta mudar de forma |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx` (antigo) | 36, 67, 92, 103, 132-142 | tela por parte |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx` (antigo) | 78 | aviso de teste |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` (antigo) | 6, 327, 367 | rótulos e `descreverValor` |
 | (c) | rotas e use-cases de versões da empresa (módulo `empresas/`) | | histórico da empresa |
 | (c) | lista de versões na tela "Sobre a empresa" | | |
 
 ## 8. Perguntas abertas
 
 1. Agrupamento final das partes (decisão 8).
-2. A restauração do agente traz também a base de conhecimento? Hoje há `camposInternosNaoRestaurados` (`restaurar-versao.use-case.ts:21`); revisar com a E3.
+2. A restauração do agente traz também a base de conhecimento? Hoje há `camposInternosNaoRestaurados` (`restaurar-versao.use-case.ts:20`); revisar com a E3.
 3. Textos do estado vazio e do aviso de restauração: sem texto aprovado.
 4. Paginação da lista de versões? Hoje lista todas.
