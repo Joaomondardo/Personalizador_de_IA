@@ -4,6 +4,18 @@
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.3, itens 13 e 16) e `docs/perguntas-prioritarias.md` (P10, aprovada). Ids: `docs/contratos/c2-lista-de-ids.md`. Textos: `docs/rascunhos/textos-para-aprovacao-upp-parte-3.md`, seção 3, **RASCUNHO PARA APROVAÇÃO DA UPP**.
 > O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**.
 
+> **Decisões de 18/12, rodada 7 (vale sobre o texto abaixo).** Fonte: João, 18/12 (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 71). Respondem às perguntas abertas do fim onde tocam nelas.
+> - Etapa "O que o agente faz".
+> - Transferir e concluir contam como escrita no Uppchannel e só valem depois da homologação. Antes dela, a habilidade aparece **travada**, com "Em breve".
+> - No modo demonstração, a marca de homologação é dispensada.
+> - Só a Upp marca e desmarca a homologação, com auditoria. Mudança de código não tira a marca sozinha.
+> - O roteiro e a evidência do teste real entram no roteiro da VER-9 (`docs/planos/implantacao-vercel.md`). A evidência fica num documento no repositório, sem token e sem dado de cliente.
+> - "Quando usar": **opção A**, um texto por habilidade no agente do catálogo.
+> - Configuração padrão por habilidade no catálogo: sim. O Deivity faz na E1.1, depois do PR #4.
+> - Ajustes do cliente: os que o perfil deixar editar.
+> - A trava por empresa continua, na Área da Upp.
+> - Nomes de rotas e caminhos ficam com quem implementar.
+
 ## 1. Objetivo e decisões que valem
 
 O cliente liga e desliga as habilidades do agente com sim ou não, num lugar só: o editor do agente. Ao ligar, o agente já sabe quando usar a habilidade, sem o cliente ir a outra etapa escrever o comportamento.

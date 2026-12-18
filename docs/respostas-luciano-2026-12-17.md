@@ -467,9 +467,43 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 52. **SAU-2, espaços das pontas** (fonte: João, 18/12). Saudação e encerramento têm os **espaços das pontas removidos ao salvar**, como o objetivo. O limite de 119 caracteres é contado **depois** disso, com o texto como escrito (`{{nome}}` conta 8).
 53. **Base de conhecimento, E3** (fonte: João, 18/12). **Aprovada a versão enxuta:** **3 a 4 cards por agente**, **de 1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **Quem programa a E3: Deivity.** Fecha o item 47, que estava PENDENTE (a proposta dizia 3 a 5 cards; vale 3 a 4).
 
+### Decisões de 18/12 (rodada 7)
+
+**Fonte de todos os itens desta subseção:** João, 18/12. Os números 54 a 59 ficam reservados para as decisões da E5.
+
+**Vercel** (`docs/planos/implantacao-vercel.md`):
+
+60. **Plano da Vercel** (fonte: João, 18/12). **Só Hobby.** Consequências: o Cron roda **1 vez por dia**; a fila depende do aviso e das novas tentativas da **Vercel Queues**; a varredura de jobs travados roda **1 vez por dia**. Termos de uso do Hobby para uso da empresa: **a conferir**, risco aceito pelo João. Conferido em 18/12: a seção 4 dos Termos de Uso da Vercel (`vercel.com/legal/terms`) diz "You shall only use the Services under a Hobby plan for your personal or non-commercial use."
+61. **Proteção do painel** (fonte: João, 18/12). **Nenhuma proteção da Vercel.** A entrada é só pelo link assinado.
+62. **Arquivos** (fonte: João, 18/12). Limite de **4 MB** no ambiente da Vercel; no PC continua **20 MB**.
+63. **Tempo real na Vercel** (fonte: João, 18/12). A tela **consulta de tempos em tempos**. No PC continua o SSE. A regra "o painel nunca faz polling" ganha essa exceção, **só no adaptador da Vercel**.
+64. **Meta de velocidade** (fonte: João, 18/12). Até **10 s** entre a mensagem chegar e a resposta sair, medida na homologação.
+65. **Região** (fonte: João, 18/12). **São Paulo** para funções, banco e arquivos. Se algum não tiver, o mais perto (a conferir).
+66. **Gasto** (fonte: João, 18/12). **Sem limite e sem alerta**, na OpenAI e na Vercel.
+67. **Banco** (fonte: João, 18/12). **Supabase no plano grátis**, no lugar do Neon. Risco: o projeto **pausa sem uso** e precisa ser reativado.
+68. **API e motor** (fonte: João, 18/12). Proteção da Vercel entre os dois. O motor fica num **projeto separado, com Deployment Protection**; a API envia o cabeçalho `x-vercel-protection-bypass` com o segredo da variável `VERCEL_AUTOMATION_BYPASS_SECRET`. Conferido em 18/12 na documentação da Vercel: o Hobby permite proteger a produção (escopo "All Deployments", em todos os planos), e a Protection Bypass for Automation existe em todos os planos.
+
+**Regras** (`docs/especificacoes/dev-364-regras.md`):
+
+69. **Etapa "Respostas padrão"** (fonte: João, 18/12). Id da etapa `regras`. Ids novos: `regras.temasEvitar` e `regras.informacoesMencionar` (o João é dono do C2; `c2-lista-de-ids.md` atualizado). Itens: o mecanismo atual (300 caracteres por item, até 50). "Transferência liberada" = **permitida no catálogo e ligada pelo cliente**. Todos os temas vão para o destino do catálogo. Transferência desligada com temas cadastrados: pendência que **bloqueia só a publicação**. A checagem olha **só as quatro listas e as regras visíveis da Upp**. Checagem real: **GPT-6 Luna**, chave da empresa, **até 15 s**; o texto da instrução fica **PENDENTE** para a Upp. Falha ou demora da IA: **a publicação segue** e a auditoria registra que a checagem não rodou. Tela: a frase da IA sob um título fixo, com os itens destacados. A Upp também pode "publicar mesmo assim", com auditoria de quem confirmou. Auditoria sem o texto das regras basta. A versão guarda a marca **"publicada com conflito confirmado"**. O resultado da checagem fica guardado numa tabela.
+
+**Quem é o agente** (`docs/especificacoes/dev-364-quem-e-o-agente.md`):
+
+70. **Etapa "Quem é o agente"** (fonte: João, 18/12). Id `quem`, **a primeira do editor**. Id novo `objetivo.id`. Texto curto: **300, fixo para todos**. O catálogo marca `objetivo.id` como obrigatório; a pendência de obrigatório vem da regra geral da E1.4. Catálogo sem objetivos: mostra só o texto curto. Objetivo retirado do catálogo **bloqueia a publicação** até escolher outro. Sem "função" separada para o cliente. Mudar o texto do objetivo no catálogo deixa o teste desatualizado. O nome do agente fica na Identidade. A lista de agentes mostra o título do objetivo.
+
+**Habilidades** (`docs/especificacoes/dev-364-habilidades.md`):
+
+71. **Etapa "O que o agente faz"** (fonte: João, 18/12). Transferir e concluir contam como **escrita no Uppchannel** e só valem **depois da homologação**. Antes dela, a habilidade aparece **travada, com "Em breve"**. No modo demonstração, a marca de homologação é dispensada. **Só a Upp** marca e desmarca, com auditoria; mudança de código não tira a marca sozinha. Roteiro e evidência do teste real entram no roteiro da **VER-9** (evidência num documento no repositório, sem token nem dado de cliente). "Quando usar": **opção A**, um texto por habilidade no agente do catálogo. Configuração padrão por habilidade no catálogo: sim, **o Deivity faz na E1.1** depois do PR #4. Ajustes do cliente: os que o perfil deixar editar. A trava por empresa continua, na Área da Upp. Nomes de rotas e caminhos ficam com quem implementar.
+
 ### O que fica em aberto
 
 - **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
+- **Termos do Hobby (item 60):** os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial. O João aceitou o risco; fica registrado.
+- **Supabase grátis (item 67):** o projeto pausa sem uso. Quem reativa, e como a homologação descobre que pausou, fica para a VER-1.
+- **Proteção da API (item 68):** o item protege o motor. Se o projeto da API também ganhar proteção, o *rewrite* do painel e o webhook do Uppchannel também precisam do cabeçalho de passagem. Fica para a VER-8.
+- **Segredo de passagem (item 68):** a documentação diz que a Vercel grava `VERCEL_AUTOMATION_BYPASS_SECRET` só nas implantações do **próprio** projeto protegido (o do motor). A API, em outro projeto, precisa de uma cópia do segredo numa variável dela (a conferir na VER-7).
+- **Cron no motor protegido (item 68):** a conferir se a chamada do Cron da Vercel passa pela Deployment Protection do próprio projeto.
+- **Instrução da checagem de conflito (item 69):** texto PENDENTE para a Upp.
 
 ### Efeito nas tasks
 
@@ -482,6 +516,9 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **TOM-2 (itens 50 e 51):** campo removido recebe 400; retratos atualizados sem subir `VERSAO_FORMATO`. Feito (na `main`).
 - **C1 (itens 35 a 37):** o departamento sai do agente do catálogo; a obrigatoriedade é por agente.
 - **E1.2 (item 36), E3 (itens 42, 43, 47 e 53), E5.3 (item 41) e E1 (itens 35 e 46):** de outros donos; registrado aqui como aviso. A E3 é do Deivity (item 53).
+- **VER-1 a VER-9 (itens 60 a 68):** o plano `docs/planos/implantacao-vercel.md` recebe um quadro de alinhamento com estas decisões. Supabase no lugar do Neon (VER-1); Hobby (VER-4 e VER-6, com Cron diário e a fila apoiada nas novas tentativas da Queues); 4 MB (VER-3); consulta periódica só no adaptador da Vercel (VER-5); meta de 10 s (VER-6); motor protegido (VER-7).
+- **E4.4 e E4.5 (item 69), E4.1 (item 70), E4.8 e E4.9 (item 71):** as três especificações recebem um quadro de alinhamento no topo. C2 com `regras.temasEvitar`, `regras.informacoesMencionar` e `objetivo.id`.
+- **E1.1 (item 71):** a configuração padrão por habilidade e o texto "quando usar" no catálogo são do Deivity, depois do PR #4.
 
 ---
 

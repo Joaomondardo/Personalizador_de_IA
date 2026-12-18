@@ -332,7 +332,7 @@ O que já está decidido e vale para estes textos:
 | Selo | Em breve (8) | 16 |
 | Explicação ao lado | Esta ação ainda está em teste pela Upp e será liberada em breve. (64) | 120 |
 
-**Dúvida:** se a habilidade aparece travada ou não aparece (pergunta 4 da especificação).
+**Decidido** (João, 18/12; respostas, seção 5.4, item 71): a habilidade aparece **travada**, com "Em breve". Os textos acima continuam para a Upp aprovar.
 
 ### 3.5 Pendência: falta configuração da Upp
 
@@ -570,7 +570,7 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 
 **Seção 1: respostas padrão e conflito**
 - Etapa atual: `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaRegras.tsx` (ajuda e exemplo de "Outras regras" na l.44); título e descrição em `_editor/vocabulario.ts:199`.
-- Ids: `regras.conduta`, `regras.cliente`, `respostas.temasEvitar`, `respostas.informacoesMencionar` (`docs/contratos/c2-lista-de-ids.md`).
+- Ids: `regras.conduta`, `regras.cliente`, `regras.temasEvitar`, `regras.informacoesMencionar` (`docs/contratos/c2-lista-de-ids.md`).
 - Erro e pendência: `TEMAS_SEM_TRANSFERENCIA` (nome proposto). Conflito: 409 `REGRAS_EM_CONFLITO` (nome proposto) em `POST /agents/:id/publish`.
 - Instruções: no compilador, junto de "Regras adicionais do cliente:" (`painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts:538`).
 

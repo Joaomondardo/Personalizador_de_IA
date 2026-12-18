@@ -4,6 +4,19 @@
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.3, itens 13, 15, 23, 32 e 34; seção 5.4, item 40) e `docs/perguntas-prioritarias.md` (P8 e P9, aprovadas pelo João em 18/12). Ids: `docs/contratos/c2-lista-de-ids.md`. Textos: `docs/rascunhos/textos-para-aprovacao-upp-parte-3.md`, seção 1, **RASCUNHO PARA APROVAÇÃO DA UPP**.
 > O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**.
 
+> **Decisões de 18/12, rodada 7 (vale sobre o texto abaixo).** Fonte: João, 18/12 (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 69). Respondem às perguntas abertas da seção 9 onde tocam nelas.
+> - Etapa "Respostas padrão", id `regras`. Ids novos: `regras.temasEvitar` e `regras.informacoesMencionar` (C2 atualizado; neste texto os ids já foram trocados).
+> - Itens: o mecanismo atual, 300 caracteres por item, até 50 itens.
+> - "Transferência liberada" = permitida no agente do catálogo **e** ligada pelo cliente. Todos os temas vão para o destino do catálogo.
+> - Transferência desligada com temas cadastrados: pendência que bloqueia **só a publicação** (`bloqueia: "publicacao"`).
+> - A checagem olha só as quatro listas (`regras.conduta`, `regras.cliente`, `regras.temasEvitar`, `regras.informacoesMencionar`) e as regras visíveis da Upp.
+> - Checagem real: GPT-6 Luna, com a chave da empresa, até 15 s. O texto da instrução da checagem fica **PENDENTE** para a Upp.
+> - Falha ou demora da IA: a publicação segue, e a auditoria registra que a checagem não rodou.
+> - Tela: a frase da IA sob um título fixo, com os itens em conflito destacados.
+> - A Upp também pode "publicar mesmo assim", com auditoria de quem confirmou. A auditoria sem o texto das regras basta.
+> - A versão guarda a marca "publicada com conflito confirmado".
+> - O resultado da checagem fica guardado numa tabela.
+
 ## 1. Objetivo e decisões que valem
 
 O cliente diz, numa etapa só, quais regras o agente segue, quais temas ele não trata (passando o contato para uma pessoa) e o que ele sempre menciona quando o assunto for relacionado. Ao publicar, uma checagem com IA procura regras que brigam entre si. Se achar, a publicação para e mostra o conflito; o gestor pode ajustar ou "publicar mesmo assim".
@@ -31,11 +44,11 @@ Sem tabela nova. Campos na configuração do agente (Json), hoje `regras: { clie
 |---|---|---|---|
 | `regras.conduta` | `conduta` (ids do catálogo) | existe (`campos.ts:47`) | sem mudança. Catálogo fixo de 6 regras em `compartilhado/domain/regras-conduta.ts:13-21`; padrão: todas ligadas (l.26) |
 | `regras.cliente` | `lista-texto` | existe (`campos.ts:46`) | "Outras regras". Já é lista: até 50 itens (`MAXIMO_ITENS_LISTA`, `campos.ts:110`) e 300 caracteres por item quando o perfil não define outro (`LIMITE_ITEM_LISTA_PADRAO`, l.109) |
-| `respostas.temasEvitar` | `lista-texto` **[PROPOSTA]** | **novo** | um tema por item. O destino da transferência **não** fica aqui: vem do catálogo (P8) |
-| `respostas.informacoesMencionar` | `lista-texto` **[PROPOSTA]** | **novo** | "sempre mencionar": uma informação por item |
+| `regras.temasEvitar` | `lista-texto` **[PROPOSTA]** | **novo** | um tema por item. O destino da transferência **não** fica aqui: vem do catálogo (P8) |
+| `regras.informacoesMencionar` | `lista-texto` **[PROPOSTA]** | **novo** | "sempre mencionar": uma informação por item |
 
 - **Forma:** `respostas: { temasEvitar: string[]; informacoesMencionar: string[] }` **[PROPOSTA]**, as duas vazias em `configVazia()`. Os nomes dos ids são os do plano C2 (`c2-lista-de-ids.md`, l.97-98).
-- **Etapa dos ids `respostas.*`:** hoje `etapaDoCampo` manda a seção `respostas` para a etapa `respostas`, que é a de formatação (`validacao-publicacao.ts:105-106`; título "Formatação da mensagem", l.20). **[PROPOSTA]** Mapear `respostas.temasEvitar` e `respostas.informacoesMencionar` para a etapa `regras`, por id, como já se faz com `ia.envio` (l.92). Alternativa: renomear para `regras.temasEvitar` e `regras.sempreMencionar` (regra 5 da seção 3 do C2). **PENDENTE** (dono do C2).
+- **Etapa dos ids:** decidido (item 69): a seção é `regras`, e `etapaDoCampo` já leva a seção `regras` para a etapa `regras`, sem mapeamento por id. Antes a proposta era `respostas.*`, que cairia na etapa de formatação (`validacao-publicacao.ts:105-106`).
 - **"Itens curtos":** o tamanho de cada item segue o mecanismo de lista que já existe (limite do perfil por item; sem limite, 300). **PENDENTE:** se "curto" pede um limite fixo menor, igual para todos os agentes, como o da saudação.
 - **Espaços das pontas:** saem ao salvar, e item vazio é descartado **[PROPOSTA]**, como na saudação (respostas, seção 5.4, item 52).
 - **Transferência "liberada":** o agente tem `transferir_para_equipe` ou `transferir_para_atendente` (`config-acoes.ts:33-34`) entre as habilidades permitidas pelo agente do catálogo (C1, `habilidadesPermitidas`) **e** ligada em `habilidades.ativas` **[PROPOSTA]**. **PENDENTE:** se "liberada" quer dizer só permitida no catálogo, ou permitida e ligada.
@@ -50,15 +63,15 @@ Sem tabela nova. Campos na configuração do agente (Json), hoje `regras: { clie
 
 | Rota | Papéis | Mudança |
 |---|---|---|
-| `PATCH /agents/:id/draft` | CLIENTE_GESTOR e Upp | aceita `respostas.temasEvitar` e `respostas.informacoesMencionar` |
+| `PATCH /agents/:id/draft` | CLIENTE_GESTOR e Upp | aceita `regras.temasEvitar` e `regras.informacoesMencionar` |
 | `GET /agents/:id/validation` | quem lê | pendência nova abaixo |
 
 Validações ao salvar:
 - listas com no máximo 50 itens e o limite por item (mecanismo de `lista-texto`);
-- **[PROPOSTA]** salvar `respostas.temasEvitar` com itens quando a transferência não está liberada é recusado com 400 `TEMAS_SEM_TRANSFERENCIA` (mensagem: parte 3, seção 1.6);
+- **[PROPOSTA]** salvar `regras.temasEvitar` com itens quando a transferência não está liberada é recusado com 400 `TEMAS_SEM_TRANSFERENCIA` (mensagem: parte 3, seção 1.6);
 - **nenhuma** checagem de conflito ao salvar (decisão: só ao publicar).
 
-Pendência **[PROPOSTA]**: se o cliente desligar a transferência depois de cadastrar temas, aparece a pendência `TEMAS_SEM_TRANSFERENCIA` na etapa `regras`, campo `respostas.temasEvitar`, que bloqueia **só a publicação** (formato `bloqueia` do contrato C3, ainda com a E5). Isso não é "conflito com IA": é uma regra fixa, que não custa nada. **PENDENTE:** se a pendência existe, ou se os temas são só ignorados nas instruções enquanto a transferência estiver desligada.
+Pendência **[PROPOSTA]**: se o cliente desligar a transferência depois de cadastrar temas, aparece a pendência `TEMAS_SEM_TRANSFERENCIA` na etapa `regras`, campo `regras.temasEvitar`, que bloqueia **só a publicação** (formato `bloqueia` do contrato C3, ainda com a E5). Isso não é "conflito com IA": é uma regra fixa, que não custa nada. **PENDENTE:** se a pendência existe, ou se os temas são só ignorados nas instruções enquanto a transferência estiver desligada.
 
 ### 3.2 Publicar com a checagem de conflito (E4.5)
 
@@ -94,7 +107,7 @@ Resposta 409 **[PROPOSTA]**:
         "explicacao": "Uma regra pede para nunca falar de preço, mas \"sempre mencionar\" pede para citar a promoção de preço.",
         "itens": [
           { "campo": "regras.cliente", "indice": 2 },
-          { "campo": "respostas.informacoesMencionar", "indice": 0 }
+          { "campo": "regras.informacoesMencionar", "indice": 0 }
         ]
       }
     ]
@@ -181,7 +194,7 @@ No modal de publicar (`agentes/[id]/_componentes/ModalPublicar.tsx`), quando a A
 ## 6. Testes a escrever
 
 Unidade:
-- `respostas.temasEvitar` e `respostas.informacoesMencionar`: listas válidas, 51 itens recusados, item acima do limite recusado, espaços das pontas removidos e item vazio descartado;
+- `regras.temasEvitar` e `regras.informacoesMencionar`: listas válidas, 51 itens recusados, item acima do limite recusado, espaços das pontas removidos e item vazio descartado;
 - `etapaDoCampo` manda os dois ids para a etapa `regras`;
 - tema salvo sem transferência liberada: 400 `TEMAS_SEM_TRANSFERENCIA`;
 - pendência `TEMAS_SEM_TRANSFERENCIA` com temas cadastrados e transferência desligada (se aprovada);
@@ -226,7 +239,7 @@ Legenda: **(a)** existe hoje (linha conferida em 4f9eae9); **(c)** novo.
 
 ## 8. Perguntas abertas
 
-1. Os ids ficam `respostas.temasEvitar` e `respostas.informacoesMencionar`, com `etapaDoCampo` levando os dois para a etapa `regras`, ou mudam para `regras.*`? (dono do C2)
+1. ~~Os ids ficam `respostas.*` ou mudam para `regras.*`?~~ Respondida (item 69): `regras.temasEvitar` e `regras.informacoesMencionar`.
 2. A etapa mantém o id `regras` e passa a se chamar "Respostas padrão"? Qual o nome final na tela?
 3. "Itens curtos": vale o limite por item do perfil (padrão 300), ou um limite fixo menor para todos os agentes? Quantos itens por lista (hoje 50)?
 4. "Transferência liberada" é a habilidade permitida no agente do catálogo, ou permitida **e** ligada pelo cliente? (E1.1)

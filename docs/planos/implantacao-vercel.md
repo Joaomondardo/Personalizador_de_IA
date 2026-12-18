@@ -5,6 +5,17 @@
 > Formato dos blocos: o mesmo de `docs/planos/ordem-de-implementacao-joao.md`. Tudo o que é sugestão deste documento está marcado **[PROPOSTA]**.
 > Base usada: `main` em e8083ba. As linhas citadas são dessa base.
 
+> **Alinhamento com as decisões de 18/12, rodada 7 (vale sobre o texto abaixo).** Fonte: João, 18/12 (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, itens 60 a 68). Responde a parte das "Decisões do João antes de publicar" do fim.
+> - **Plano: só Hobby** (item 60). O Cron roda 1 vez por dia, inclusive a varredura de jobs travados (VER-4 e VER-6). A fila depende do aviso e das novas tentativas da Vercel Queues; o varredor diário é só a última rede de segurança. Os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial (seção 4, conferido em 18/12): risco aceito pelo João. Sem o Cron de minuto em minuto, o *lease* curto e as novas tentativas da Queues (padrão de 60 s) passam a ser o caminho normal de recuperação de um job que morreu no meio.
+> - **Painel sem proteção da Vercel** (item 61). A entrada é só pelo link assinado.
+> - **Arquivos: 4 MB na Vercel, 20 MB no PC** (item 62). O VER-3 fica só com o envio pelo servidor, sem envio direto do navegador ao Blob.
+> - **Tempo real: consulta periódica, só no adaptador da Vercel** (item 63). No PC continua o SSE (VER-5, opção 3).
+> - **Meta de velocidade: até 10 s** da mensagem chegar à resposta sair, medida na homologação (item 64). É o critério de aceite do VER-6.
+> - **Região: São Paulo** para funções, banco e arquivos; se algum não tiver, o mais perto (item 65, a conferir).
+> - **Gasto: sem limite e sem alerta**, na OpenAI e na Vercel (item 66). A recomendação de chave num projeto separado da organização da Upp continua registrada.
+> - **Banco: Supabase no plano grátis, no lugar do Neon** (item 67). No VER-1, onde está escrito "Neon", leia "Supabase". O que conferir muda: `CREATE ROLE` por SQL, `pgvector` e `hnsw`, o modo do pool (Supavisor), a região e a **pausa do projeto sem uso**, que precisa de reativação. Tudo **a conferir** na documentação do Supabase.
+> - **Motor num projeto separado, com Deployment Protection** (item 68). A API chama o motor com o cabeçalho `x-vercel-protection-bypass` e o segredo de `VERCEL_AUTOMATION_BYPASS_SECRET`. Conferido em 18/12: o Hobby protege a produção (escopo "All Deployments") e tem a Protection Bypass for Automation. A Vercel grava a variável só no projeto do motor; a API precisa de uma cópia (a conferir). Também a conferir: se a chamada do Cron ao motor passa pela proteção.
+
 ## Como ler
 
 **Princípio:** cada troca entra como um **adaptador novo** atrás da porta que já existe. O adaptador local continua, e os testes seguem rodando no PC como hoje. Uma variável de ambiente escolhe o adaptador. Nenhum módulo de domínio ou de aplicação muda por causa da Vercel. Onde ainda não existe porta (logs, tarefas periódicas, entrada HTTP), o bloco cria a porta primeiro, com o comportamento de hoje como adaptador local.

@@ -4,6 +4,17 @@
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.3, itens 13, 22 e 31; seção 5.4, itens 35 a 37 e 40) e `docs/perguntas-prioritarias.md` (P17, aprovada). Ids: `docs/contratos/c2-lista-de-ids.md`. Textos: `docs/rascunhos/textos-para-aprovacao-upp-parte-3.md`, seção 2, **RASCUNHO PARA APROVAÇÃO DA UPP**.
 > O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**.
 
+> **Decisões de 18/12, rodada 7 (vale sobre o texto abaixo).** Fonte: João, 18/12 (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 70). Respondem às perguntas abertas do fim onde tocam nelas.
+> - Etapa "Quem é o agente", id `quem`, a primeira do editor. Id novo `objetivo.id` (C2 atualizado).
+> - Texto curto (`objetivo.descricao`): até 300 caracteres, limite fixo para todos.
+> - O agente do catálogo marca `objetivo.id` como obrigatório. A pendência de obrigatório vem da regra geral da E1.4 (não de uma pendência própria desta especificação).
+> - Catálogo sem objetivos: a etapa mostra só o texto curto.
+> - Objetivo retirado do catálogo: bloqueia a publicação até o cliente escolher outro.
+> - Sem "função" separada para o cliente.
+> - Mudar o texto do objetivo no catálogo deixa o teste do agente desatualizado.
+> - O nome do agente fica na etapa Identidade.
+> - A lista de agentes mostra o título do objetivo.
+
 ## 1. Objetivo e decisões que valem
 
 O editor abre mostrando quem é o agente: o modelo da Upp que o cliente escolheu no catálogo, o que ele faz e o objetivo dele. O cliente escolhe o objetivo numa lista que a Upp definiu para aquele agente e pode completar com um texto curto. O campo "Comportamento" sai.
