@@ -1,6 +1,6 @@
 # Respostas do Luciano: 17/12/2026
 
-Registro das respostas (duas rodadas no mesmo dia), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
+Registro das respostas (três rodadas no mesmo dia), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
 
 O que está entre aspas ou marcado "Luciano" é resposta dele. O que está marcado **Mapeamento** vem da leitura do projeto antigo (`$HOME\uppia-antigo`, somente leitura, `main`, commit f25a563). O que nenhuma das duas fontes responde está como **PENDENTE**.
 
@@ -29,6 +29,14 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 - O campo antigo **"Horário de atendimento da equipe"** (texto livre, nos dados da empresa) **sai** quando entrar o horário estruturado.
 - **Aviso na transferência:** o sistema passa a **exigir a despedida** quando a transferência acontece **fora do horário da equipe**.
 
+**Terceira rodada (17/12):**
+
+- **A v2 começa do zero, só com clientes novos.** Não há dados de produção para migrar nem versões antigas publicadas.
+  - O campo antigo "Horário de atendimento da equipe" **sai sem migração** e **sem texto de referência na tela**.
+  - **Some o risco** das versões publicadas com a instrução antiga ("não transfira"). A frase "agentes antigos sem horário continuam atendendo" da primeira rodada fica sem objeto: todo agente novo já nasce na regra nova.
+- **Recusa por falta de despedida fora do horário: recusa UMA vez.** Na segunda tentativa sem despedida, **transfere mesmo assim** e o **sistema envia um aviso padrão de horário**. O texto é **PENDENTE** e entra no rascunho para aprovação da Upp. **O cliente nunca fica sem transferência.**
+- **Borda da faixa: [início, fim)**, como no antigo.
+
 ### Efeito nas tasks
 
 - **E4.6 (tela) e E4.7 (motor):** saem da condição "resposta provisória". A obrigatoriedade do horário da equipe para publicar **deixa de estar bloqueada**, e vale para todos os departamentos (a decisão 2 não muda isso).
@@ -43,7 +51,7 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 
 | O quê | Onde | Observação |
 |---|---|---|
-| Instrução fixa do sistema que acompanha o horário: `INSTRUCAO_HORARIO_ATENDIMENTO` | `API/modulos/agentes/domain/services/prompt-compiler.ts:72-77` | Vai **fora** do bloco delimitado e só aparece quando há horário. O texto atual manda **NÃO transferir** fora do horário, o **contrário** do que o Luciano decidiu. **Precisa ser reescrito.** O comentário do código diz que mudar o texto muda o comportamento de todos os agentes publicados com marcador. |
+| Instrução fixa do sistema que acompanha o horário: `INSTRUCAO_HORARIO_ATENDIMENTO` | `API/modulos/agentes/domain/services/prompt-compiler.ts:72-77` | Vai **fora** do bloco delimitado e só aparece quando há horário. O texto atual manda **NÃO transferir** fora do horário, o **contrário** do que o Luciano decidiu. **Precisa ser reescrito.** Como a v2 começa do zero, não há agente publicado com o texto antigo. |
 | Linha "Horário de atendimento da equipe: …" no bloco "Dados da empresa" | `prompt-compiler.ts:499-516` (a linha em `:510`, a instrução anexada em `:515`) | Hoje vem de um texto livre da empresa (`horarioAtendimento`, `:184-185`). |
 | Bloco "INFORMAÇÕES ATUAIS" (dados da empresa e data e hora) | `prompt-compiler.ts:609-616` (marcadores em `:56` e `:64`) | O prompt compilado é estático; o motor troca os marcadores a cada execução. |
 | Troca dos marcadores no motor | `MOTOR/application/executar_agente.py:323-324`; `MOTOR/domain/dados_empresa.py:13,36`; `MOTOR/domain/datas.py:32-57` | A data, a hora e o dia da semana chegam ao modelo, então ele consegue comparar com o horário. |
@@ -69,54 +77,51 @@ Consequência: o aviso "o atendimento humano só acontece no horário" **precisa
 
 ### Como exigir a despedida fora do horário (mapeamento, sem implementar)
 
-**Padrão a seguir.** `DETALHE_DESPEDIDA_LONGA` (`MOTOR/application/ferramentas.py:90`) é conferido **antes** de chamar o gateway, nas três entradas de transferência: `_transferir_atendimento` (`:603-604`), `_transferir_atendimento_antigo` (`:613`, versões publicadas antes de 14/12/2026) e `_transferir_para` (`:652`, usada por equipe e atendente). Ele devolve `_recusa_local(...)` (`:576-578`): o gateway **não é chamado**, **nenhuma ação é registrada** e **a tentativa não é gasta**, ou seja, o agente pode chamar de novo corrigido (`:103-104`). O texto da recusa fala com o modelo ("Escreva uma despedida mais curta") e vem com `AVISO_ACAO_NAO_REALIZADA` (`:65-68`), que impede o agente de dizer ao cliente que transferiu.
+**Decisão final:** fora do horário da equipe, a transferência **sem despedida é recusada uma vez**. Na **segunda** tentativa sem despedida, o sistema **transfere** e envia um **aviso padrão de horário**. O cliente nunca fica sem transferência. (Isso substitui a versão anterior deste item, que recusava sem limite.)
+
+**Padrão a seguir.** `DETALHE_DESPEDIDA_LONGA` (`MOTOR/application/ferramentas.py:90`) é conferido **antes** de chamar o gateway, nas três entradas de transferência: `_transferir_atendimento` (`:603-604`), `_transferir_atendimento_antigo` (`:613`, formato anterior a 14/12/2026) e `_transferir_para` (`:652`, equipe e atendente). Ele devolve `_recusa_local(...)` (`:576-578`): o gateway **não é chamado**, **nenhuma ação é registrada** e **a tentativa não é gasta**, então o agente pode chamar de novo (`:103-104`). O texto da recusa fala com o modelo e vem com `AVISO_ACAO_NAO_REALIZADA` (`:65-68`), que impede o agente de dizer ao cliente que transferiu.
 
 **Como ficaria** (proposta, nada implementado):
-1. Uma constante nova ao lado de `:90`, no mesmo estilo. **PENDENTE:** o texto, que é do mesmo tipo do `DETALHE_DESPEDIDA_LONGA` (instrução ao modelo, não ao cliente). Deve dizer que a transferência está fora do horário da equipe e pedir uma despedida que avise que o atendimento humano só acontece no horário.
-2. Nas três entradas, **depois** da conferência do tamanho e **antes** de `_acao_pelo_gateway`: se a despedida está vazia **e** o momento está fora do horário, `return self._recusa_local(<constante nova>)`. Com a despedida preenchida, segue como hoje.
-3. O motor **só confere que há despedida**, não que ela fale do horário. Não há como verificar o conteúdo; a instrução reescrita (seção anterior) é quem pede o aviso. **PENDENTE:** se isso basta para o Luciano.
+1. **Primeira tentativa sem despedida, fora do horário:** `_recusa_local(<constante nova>)`, ao lado de `:90`, depois da conferência do tamanho e antes de `_acao_pelo_gateway`. O texto fala com o modelo: diz que a transferência está fora do horário da equipe e pede uma despedida que avise que o atendimento humano só acontece no horário. **PENDENTE:** o texto (do mesmo tipo do `DETALHE_DESPEDIDA_LONGA`; entra no rascunho para aprovação da Upp).
+2. **Segunda tentativa sem despedida:** o motor **não recusa**. Preenche o campo `despedida` com o **aviso padrão** e chama o gateway como hoje. O caminho já existe: a despedida é um parâmetro da ação, "enviada antes da transferência" (`:582`, `:604-606`), então **não é preciso mensagem nova nem mexer no webhook**.
+3. **Contagem de "uma vez".** A recusa local **não** conta hoje: `correcoes` só sobe em recusa do gateway (`:548-550`, `MAX_CORRECOES_POR_ACAO = 3` em `:107`). É preciso um contador próprio dessa recusa, por execução, para a transferência (as três entradas dividem a mesma ação, `_ja_tentada(TRANSFERIR_ATENDIMENTO)`, `:647`). **PENDENTE:** reaproveitar o dicionário `correcoes` (`:351`, `:364`) com outra chave ou criar um campo; é detalhe de implementação.
+4. **Tamanho do aviso padrão:** a despedida tem limite de 300 caracteres e o gateway recusa acima disso (`:88-89`). O texto padrão precisa caber.
+5. **Teste:** na conversa de teste o canal nunca é chamado (`:509-511`, `:531`), então o aviso padrão aparece só como resultado simulado. O horário simulado do teste (C8 da E5) vale para saber se está fora do horário.
+
+**O aviso padrão não é a "mensagem fora do expediente".** Aquela é orientação para o agente (o agente a reescreve). Este é **texto fixo do sistema**, só para o caso em que o agente não escreveu despedida. **PENDENTE:** o texto, e se ele mostra o horário da equipe (o sistema teria de montar a frase a partir das faixas) ou só diz que o atendimento humano é no horário.
 
 **De onde o motor saberia que está fora do horário.** Hoje, **de lugar nenhum**: o motor só conhece o fuso e a hora.
-- A ferramenta já tem a hora e o fuso: `self._agora()` (`:343`), `self._manifesto.fuso` (`MOTOR/domain/tipos.py:137`) e, na conversa de teste, `self._entrada.agora` quando `modo == MODO_TESTE` (`ferramentas.py:926-927`, a ferramenta de data usa exatamente isso com `descrever_momento` de `MOTOR/domain/datas.py:19-29`). O horário simulado do teste (C8 da E5) já tem caminho.
-- **Falta o horário.** O caminho natural é o **manifesto**, gravado pelo painel no snapshot da versão publicada (`API/modulos/agentes/domain/services/prompt-compiler.ts:436-470`; lido pelo motor em `MOTOR/domain/tipos.py:124-260`). Como o horário passa a morar no agente e entra na versão, ele vai junto no manifesto, **como campo opcional** (o manifesto já faz isso: "só quando…" em `prompt-compiler.ts:454-459`, e `tipos.py` usa valor padrão quando o campo falta).
-- **Sem o campo no manifesto, o motor não recusa nada.** Isso casa com a resposta do Luciano: agente antigo ou sem horário cadastrado atende, sem aviso e sem exigência.
-- **O motor não lê o horário da empresa** (`tenants.horario_atendimento`): ele é um texto livre, que o motor não entende.
-- Isso muda o **contrato painel e motor** (`contrato/README.md:131` e `contrato/manifesto-exemplo.json:27` mostram o manifesto). **PENDENTE:** se o campo novo sobe `versao_contrato` (hoje `1`, `prompt-compiler.ts:439`) ou entra como opcional sem subir. Decisão da fundação.
-- A conferência "dentro ou fora" (por dia da semana, várias faixas por dia, fuso de Brasília) é uma função nova, do estilo do `dentroDoHorario` do 5d5ef71. Regra de borda do antigo: a faixa vale como [início, fim). **PENDENTE:** confirmar. Sem faixas no dia, é **fora**; sem horário nenhum no agente, **sem aviso** (decisão do Luciano).
+- A ferramenta já tem a hora e o fuso: `self._agora()` (`:343`), `self._manifesto.fuso` (`MOTOR/domain/tipos.py:137`) e, na conversa de teste, `self._entrada.agora` quando `modo == MODO_TESTE` (`ferramentas.py:926-927`; a ferramenta de data usa isso com `descrever_momento`, `MOTOR/domain/datas.py:19-29`).
+- **Falta o horário.** O caminho natural é o **manifesto**, gravado pelo painel no snapshot da versão publicada (`API/modulos/agentes/domain/services/prompt-compiler.ts:436-470`; lido pelo motor em `MOTOR/domain/tipos.py:124-260`). Como o horário mora no agente e entra na versão, ele vai no manifesto como **campo opcional** (o manifesto já faz isso: "só quando…", `prompt-compiler.ts:454-459`, e `tipos.py` usa valor padrão quando o campo falta).
+- **Sem o campo ou sem faixas cadastradas, o motor não recusa nada.** (Pela regra do Luciano, sem horário não há aviso.)
+- O motor **não** lê o horário da empresa (`tenants.horario_atendimento`): é texto livre.
+- Isso muda o **contrato painel e motor** (`contrato/README.md:131`, `contrato/manifesto-exemplo.json:27`). **PENDENTE:** se o campo novo sobe `versao_contrato` (hoje `1`, `prompt-compiler.ts:439`) ou entra como opcional sem subir. Decisão da fundação.
+- A conferência "dentro ou fora" (dia da semana, várias faixas, fuso de Brasília) é uma função nova, do estilo do `dentroDoHorario` do 5d5ef71. **Borda decidida: [início, fim)**. Dia sem faixa conta como fora.
 
 **Riscos**
-- **Recusa sem limite.** A recusa local não conta nas correções (`MAX_CORRECOES_POR_ACAO = 3`, `:107`: o contador só sobe em recusa do gateway, `:548-550`). Se o agente insistir em não escrever despedida, a transferência não acontece e a execução só termina pelos limites gerais (tempo e teto). Vale **contar** essa recusa também. **PENDENTE:** decisão de quem implementar.
-- **Cliente sem transferência.** Fora do horário, o cliente pode não ser transferido por falha do agente. Hoje o `DETALHE_ACAO_JA_TENTADA` (`:105`) fecha o assunto em silêncio; aqui o aviso ao cliente seria "ainda não foi possível". **PENDENTE:** o Luciano aceita esse comportamento?
-- **Concluir atendimento** também aceita despedida (`ACOES_QUE_ENCERRAM`, `:509`). A resposta vale **só para transferência**; concluir **não** entra.
+- **O aviso padrão não passa pelo tom do agente.** Ele só entra quando a despedida continua vazia na segunda tentativa, mas chega ao cliente como texto fixo. É o preço de "nunca ficar sem transferência".
+- **Concluir atendimento** também aceita despedida (`ACOES_QUE_ENCERRAM`, `:509`). A decisão vale **só para transferência**; concluir **não** entra.
 
-### Migração: o campo antigo "Horário de atendimento da equipe" (mapeamento)
+### Retirada do campo antigo "Horário de atendimento da equipe" (sem migração)
 
-O campo sai quando entrar o horário estruturado. O que existe hoje no antigo e o que precisa migrar ou avisar:
+Como a v2 começa do zero e só com clientes novos, o campo **sai sem migração, sem conversão de texto e sem texto de referência na tela**. Não há dado de produção, nem versão publicada com a instrução antiga. Os itens de migração e aviso levantados na rodada anterior (lista de empresas, conversão do texto livre, destino de versões publicadas) **deixam de existir**.
 
-**Onde o campo existe**
-- Banco: `tenants.horario_atendimento`, texto, padrão vazio, migração `0038_horario_atendimento` (`painel/api/prisma/migrations/0038_horario_atendimento/migration.sql:3`; `schema.prisma:76`).
-- API: módulo `empresas/` (`domain/empresa.ts:14`, `domain/repositories/empresa-repositorio.ts:24`, `domain/services/regras-empresa.ts:7,9`, `presentation/schemas/empresas.schema.ts:37`, `serializadores.ts:17,34`, repositório `:29`). Rotas `GET` e `PATCH /tenants/:id/dados` e `/tenants/atual/dados` (`docs/features/acesso-e-empresas.md:55-60`). O limite é 1.000 caracteres.
-- Prompt: `prompt-compiler.ts:185,501,510` e `API/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts:17`. A instrução `INSTRUCAO_HORARIO_ATENDIMENTO` só aparece quando o campo está preenchido (`:515`).
-- Tela: `WEB/_componentes/FormularioDadosEmpresa.tsx:15,35,182-183` (campo opcional "Horário de atendimento da equipe"), `WEB/_api/empresas.ts:11,34,46,49` e `WEB/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx:15`.
-- Dados iniciais: `painel/api/scripts/lib/seed-dados.mjs:27` e `painel/api/scripts/seed.mjs:38-40`.
-- Teste de aceite: `scripts/aceite/empresas.test.mjs:156-166`.
+O que sobra é **não trazer** o campo para a v2 e **tirar** do código o que o usa (mapeamento do antigo, lista para a retirada):
+- Banco: `tenants.horario_atendimento` (migração `0038_horario_atendimento`, `painel/api/prisma/migrations/0038_horario_atendimento/migration.sql:3`; `schema.prisma:76`). **PENDENTE:** `docs/fundacao.md` e `docs/migracoes.md` não citam a 0038; conferir com a outra máquina se a coluna entra no banco limpo da fundação. Se entrar, sai junto com a E4.12.
+- API (módulo `empresas/`): `domain/empresa.ts:14`, `domain/repositories/empresa-repositorio.ts:24`, `domain/services/regras-empresa.ts:7,9`, `presentation/schemas/empresas.schema.ts:37`, `serializadores.ts:17,34`, repositório `:29`; rotas `GET` e `PATCH /tenants/:id/dados` e `/tenants/atual/dados`.
+- Prompt: `prompt-compiler.ts:185,501,510` e `API/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts:17`. A instrução `INSTRUCAO_HORARIO_ATENDIMENTO` (`:72-77`) é reescrita para o horário do agente (seção 1) e deixa de depender desse campo.
+- Tela: `WEB/_componentes/FormularioDadosEmpresa.tsx:15,35,182-183`, `WEB/_api/empresas.ts:11,34,46,49`, `WEB/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx:15`.
+- Dados iniciais e testes: `painel/api/scripts/lib/seed-dados.mjs:27`, `painel/api/scripts/seed.mjs:38-40`, `scripts/aceite/empresas.test.mjs:156-166`.
 - Documentação: `docs/architecture.md:52`, `docs/features/acesso-e-empresas.md:55-60,80`, `docs/operacao.md:122`.
 
-**O que precisa migrar ou avisar**
-1. **Quem usa o texto hoje.** Toda empresa com `horario_atendimento` preenchido tem o agente publicado com a instrução de horário (e o bloco com o texto) ativa. Quando o campo sair, essa instrução **some** para esses agentes, que passam a ser "agente sem horário": atendem sem aviso. Isso casa com a resposta do Luciano, mas é **perda silenciosa** de comportamento. **PENDENTE:** o Luciano ou a Upp querem avisar essas empresas?
-2. **Levantar a lista** de empresas com o campo preenchido (consulta ao banco, que **não** foi feita aqui, sem acesso). O seed de exemplo tem "Segunda a sexta, das 8h às 18h" (`seed-dados.mjs:27`). Isso é dado de exemplo.
-3. **Conversão automática de texto livre para faixas por dia: não recomendada.** O texto é livre (até 1.000 caracteres) e pode dizer "Seg a sex 8h às 18h, sáb até meio-dia, exceto feriados". Converter errado põe um horário falso no agente. **PENDENTE:** o que fazer com o texto antigo (opções: ignorar; mostrar o texto antigo ao lado da tela nova para a pessoa copiar; ou migrar à mão pela Upp). O Luciano não disse.
-4. **O texto antigo não pode simplesmente ficar escondido** na coluna: o agente publicado com o marcador de dados da empresa (`MARCADOR_DADOS_EMPRESA`) continua lendo a empresa a cada execução (`executar_agente.py:323-324`). Versões já publicadas **antes** da v2 continuam trazendo a instrução fixa antiga. Se a coluna for esvaziada ou removida, elas passam a atender sem aviso; se ficar, continuam mandando **não transferir** (texto antigo, `:72-77`), o **contrário** da decisão. **PENDENTE:** decidir o destino das versões já publicadas.
-5. **Cliente e Upp editam esse campo hoje** (`CAMPOS_DADOS_CLIENTE` inclui `horarioAtendimento`, `regras-empresa.ts:9`). A remoção tira o campo do cliente e da Upp. O horário novo é editado por quem edita o agente (o cliente, na etapa Horários).
-6. **Remoção da coluna.** O plano de migrações do time (`docs/migracoes.md`) decide como remover; não tratei aqui. **PENDENTE:** a coluna sai de vez ou fica ignorada por um tempo.
-7. **API e testes.** Rotas, esquema de validação, serializadores, seed, teste de aceite e documentação listados acima precisam sair juntos.
+### Em aberto
 
-### Em aberto (o Luciano não respondeu)
-
-- **O horário da equipe na empresa continua?** Respondido: **sai** (ver acima). Fica só o que fazer com os dados antigos (migração, itens 1 a 7).
-- **Texto padrão** da mensagem fora do expediente: **PENDENTE** (a Upp escreve).
-- **Texto da recusa** da despedida fora do horário: **PENDENTE** (ver "Como exigir a despedida").
+- **Texto padrão** da mensagem fora do expediente (orientação ao agente): **PENDENTE** (a Upp escreve).
+- **Texto da recusa** da despedida fora do horário (fala com o modelo): **PENDENTE**.
+- **Aviso padrão de horário** enviado na segunda tentativa: **PENDENTE**, no rascunho "RASCUNHO PARA APROVAÇÃO DA UPP".
 - **Contrato painel e motor:** o horário no manifesto sobe a versão do contrato? **PENDENTE** (fundação).
+- **A coluna 0038 entra no banco limpo da fundação?** **PENDENTE** (conferir com a outra máquina).
+- **Resolvidos nesta seção** (saíram dos pendentes): fuso, horário igual para todos os departamentos, onde o horário mora, destino do campo antigo, migração, versões antigas publicadas, quantas vezes recusar a transferência, borda da faixa.
 
 ---
 
@@ -214,10 +219,10 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.2** Identidade | Livre depois da E2.2. |
 | **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. |
 | **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Pendente: texto padrão da mensagem fora do expediente. |
-| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, trocar a fonte do horário (do texto da empresa para o horário do agente na versão) e exigir a despedida na transferência fora do horário. Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto (contrato painel e motor). |
+| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
 | **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
-| **E4.11** Dados cadastrais (3 campos) | Livre. Retirar "Produtos e serviços" espera a E3 (T8). **Também sai o campo "Horário de atendimento da equipe"** do formulário da empresa, junto com a entrada do horário estruturado (ver migração na seção 1). |
-| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Também retira `horarioAtendimento` do módulo `empresas/` quando entrar o horário no agente. |
+| **E4.11** Dados cadastrais (3 campos) | Livre. O campo "Horário de atendimento da equipe" sai **sem migração** (não bloqueia mais). **Resta** outro bloqueio parcial: retirar "Produtos e serviços" espera a E3 (T8). P12 (quem edita os dados; se setor, diferenciais e público continuam) segue sem resposta do Luciano. |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. A retirada de `horarioAtendimento` do módulo `empresas/` **não bloqueia**. Só a CNPJA continua bloqueada (decisão 5). |
 | **E4.13** Pesquisa desligada por padrão | Livre. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
 | **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). |
@@ -231,9 +236,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.5** Validação de regras conflitantes | Decisão 9 (como detectar conflito). |
 | **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. Qual dos dois lugares fica (P10). |
 | **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no UppChannel, sem validação com token real). |
-| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). |
-| **Retirada do campo antigo de horário** (E4.11, E4.12) | Só depois de o horário estruturado estar publicável no agente. Destino dos dados e das versões já publicadas: **PENDENTE** (ver migração na seção 1). |
-| **Texto da recusa da despedida e contrato do manifesto** (E4.7) | Texto e decisão de versão do contrato **PENDENTES**; não travam a tela (E4.6), travam o fechamento da E4.7. |
+| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA. |
+| **E4.7** (fechamento) | Texto da recusa, aviso padrão (aprovação da Upp) e decisão de versão do contrato **PENDENTES**. Não travam a tela (E4.6). |
 | **E4.11 e E4.12** (consulta pela CNPJA) | Decisão 5. |
 | **E6.1 e E6.2** (agrupamento e exibição finais) | Decisão 8. A parte "base" depende da E3 (C5). |
 | **E8.1** (conteúdo final do guia) | Escrito por último, com as telas estáveis. |
@@ -250,6 +254,6 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 
 1. **Dono da E5:** publicar sem teste vale também para versão restaurada; o aviso recomendando testar é da E5 (P14).
 2. **Dono da E1 e quem mexe no atendimento:** o atendimento **não** corta fora do horário e a E4.7 **não** mexe no webhook (T5 substituída). O motor ganha uma conferência na ferramenta de transferência e o manifesto ganha o horário do agente (mudança de contrato painel e motor).
-3. **Quem faz a fundação e o banco:** o campo `tenants.horario_atendimento` (migração 0038) sai quando entrar o horário no agente; ver a migração na seção 1.
+3. **Quem faz a fundação e o banco:** a v2 começa do zero e só com clientes novos; o campo `tenants.horario_atendimento` (migração 0038) **não é migrado nem mantido**. Conferir se a coluna entra no banco limpo (seção 1).
 4. **Painel de referência:** ele diverge do Luciano em dois pontos, a mensagem fixa fora do expediente e a exigência de teste ao restaurar. Vale a resposta do Luciano.
-5. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.2, E8.2.
+5. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.2, E8.2. Também vale a premissa nova: v2 do zero, sem dados de produção.
