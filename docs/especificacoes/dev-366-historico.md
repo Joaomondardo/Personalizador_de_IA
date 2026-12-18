@@ -22,6 +22,8 @@ O cliente vê o que mudou entre versões, por parte (tom, horários, ...), e vol
 | A v2 tem "Duplicar" no menu do agente (na `main`: `(app)/agentes/conteudo.tsx:54`), então a frase sobre guardar o rascunho com "Duplicar" **volta** na confirmação de restaurar (rascunho parte 2, seção 7.1) | João, 18/12 (seção 5.3) |
 | Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
 
+**Já na `main` (EMP-2 e EMP-3, commits ea12cb7 e 34e0f8e; `docs/dados-empresa-emp2-emp3.md`):** as tabelas de versões da empresa, a lista de versões (sem o conteúdo de cada uma e sem paginação) e o restaurar (gera rascunho; auditoria `empresa.versao_restaurada`). Ficam para esta task ver o conteúdo de uma versão da empresa e comparar versões (`/versions/:n` e `/versions/compare`), por decisão do João (18/12; respostas, seção 5.3, item 27).
+
 **PENDENTE:** o agrupamento final das partes (decisão 8; vale para o agente e para a empresa); a parte "base de conhecimento" depende da E3 (C5).
 
 ## 2. Modelo de dados
