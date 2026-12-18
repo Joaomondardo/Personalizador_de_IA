@@ -1,7 +1,7 @@
 # DEV-364: Saudação e encerramento; pesquisa de satisfação fora da v2 (E4.2, E4.3, E4.10 e E4.13)
 
-> Especificação. Só documentação. Ponto de partida: a base na `main` (API em `painel/api` e motor em `motor/`, linhas conferidas em c567a5a) e, para o web, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura), porque o web ainda não está na base. **A confirmar quando a base terminar** onde a base ainda puder mudar.
-> Decisões: `docs/respostas-luciano-2026-12-17.md` (seções 3 e 5.2: 4ª rodada e decisões do João). Textos: `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md` (seções 1 a 4 e 6), **RASCUNHO PARA APROVAÇÃO DA UPP**.
+> Especificação. Só documentação. Ponto de partida: a base na `main` (API em `painel/api` e motor em `motor/`, linhas conferidas em c567a5a) e o web na `main` (etapa 4; linhas do web conferidas em 870dd44). **A confirmar quando a base terminar** onde a base ainda puder mudar.
+> Decisões: `docs/respostas-luciano-2026-12-17.md` (seções 3, 5.2 e 5.3: 4ª rodada e decisões do João). Textos: `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md` (seções 1 a 4 e 6), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
 
@@ -20,6 +20,8 @@ O agente cumprimenta e se despede conforme uma orientação que o cliente edita,
 | Troca de tom: o texto que **não** foi editado troca sozinho pela sugestão do novo tom; a **pergunta** aparece só para o texto editado | Time, P6; João (seção 5.2) |
 | Texto do cliente entra como dado delimitado, com instrução fixa de usá-lo como base | Seção 3 |
 | **Pesquisa de satisfação sai da v2:** não faz sentido em nenhum agente; sem bloco na tela, sem opção; a ação "concluir atendimento" sempre manda "não enviar" (`NEVER`). A P11 deixa de existir | João (seção 5.2) |
+| Saudação e encerramento: **limite de 119 caracteres cada** | João, 18/12 (seção 5.3) |
+| Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
 
 **PENDENTE:** aprovação da Upp dos textos do rascunho parte 2 (sugestões, instrução fixa, pergunta da troca de tom, pendências).
 
@@ -33,9 +35,9 @@ identidade: { nome, assinar, saudacao, encerramento }   // texto com {{nome}} e 
 
 - **Marcadores:** o campo guarda `{{nome}}` e `{{empresa}}`. `{{nome}}` vem da própria configuração (o nome do agente está na versão). `{{empresa}}` precisa mudar sem republicar o agente quando o nome fantasia publicado mudar, então a troca acontece **a cada execução**, no mesmo caminho dos dados da empresa (`DadosEmpresaPromptUseCase`, `dados-empresa-prompt.use-case.ts:15`; o motor só troca marcadores, `dados_empresa.py:35`). No teste vale o rascunho da empresa. Como implementar a troca (marcador próprio do painel ou texto montado na execução) é **a conferir**: hoje `neutralizar` (`prompt-compiler.ts:222`) só altera os marcadores do sistema (`REGEX_MARCADORES`, l.243), e `{{nome}}`/`{{empresa}}` do cliente não podem virar marcadores do sistema sem cuidado com essa proteção.
 - **Edição:** para saber se o cliente editou cada texto (troca de tom), o sistema compara o texto com a sugestão do tom atual. Nenhum campo novo é necessário (proposta; **a conferir**).
-- Limite de caracteres: em 5d5ef71, `identidade.saudacao` e `identidade.encerramento` estavam em `CAMPOS_COM_LIMITE` (`config-agente.ts:77-81`), ou seja, o limite vinha do perfil. O número 300 citado no plano **não foi encontrado no código**: **a conferir**.
+- Limite de caracteres: **119 cada** (João, 18/12; respostas, seção 5.3). Em 5d5ef71, `identidade.saudacao` e `identidade.encerramento` estavam em `CAMPOS_COM_LIMITE` (`config-agente.ts:77-81`), ou seja, o limite vinha do perfil. Se os 119 entram como limite do perfil ou como limite fixo, e se a contagem inclui os marcadores como está escritos no campo (a contagem do rascunho parte 2 é com os marcadores): **a conferir** na implementação.
 - Entram no hash, na versão e no diff do histórico (`dev-366-historico.md`).
-- **Pesquisa:** `CSAT_PADRAO` (`config-acoes.ts:78`) passa a `'NEVER'` **fixo**. O campo `csat` de `configConcluirSchema` (`config-acoes.ts:124`) deixa de ser aceito do cliente, ou é ignorado (**a decidir na implementação**). O seed da base não define `csat` (conferido por busca em `seed-dados.mjs`).
+- **Pesquisa:** feito na `main` (SAU-1, 7d28bee, e sobras em 4ecb573 e cad456b): `CSAT_PADRAO` é `'NEVER'`; `configConcluirSchema` não tem campos e **recusa** quem enviar `csat`; o plano de conclusão manda sempre `NEVER`.
 - Sem migração de dados (v2 do zero) e sem coluna nova. Se a base pedir uma, será a "próxima migração" (`docs/migracoes.md`).
 - Canal: `Agent.canalTipo` já tem padrão `"uppchannel"` (`schema.prisma:205`).
 
@@ -55,7 +57,7 @@ A sugestão por tom (serviço `sugerir`) devolve os textos **com os marcadores**
 
 ## 4. Telas
 
-**Identidade** (antigo: `EtapaIdentidade`, `EtapasTexto.tsx:9`; prévia "Assim a mensagem sai" l.44-50; em 5d5ef71 havia os campos de saudação e encerramento).
+**Identidade** (`main`: `EtapaIdentidade`, `EtapasTexto.tsx:9`; prévia "Assim a mensagem sai" l.44-50; em 5d5ef71 havia os campos de saudação e encerramento).
 
 | Estado | O que mostra |
 |---|---|
@@ -66,14 +68,14 @@ A sugestão por tom (serviço `sugerir`) devolve os textos **com os marcadores**
 
 Mensagens (rascunho parte 2): sugestões e ajuda dos marcadores (seção 1), pergunta da troca de tom (seção 3), pendências (seção 4).
 
-**Pesquisa de satisfação:** **sai da tela.** O bloco do antigo (`AcoesHabilidades.tsx:459-488`: `OPCOES_CSAT` l.459-463, textos l.473-478) e o `CSAT_PADRAO` do web (`acoes.ts:35`) saem. Não há estados nem mensagens para ela.
+**Pesquisa de satisfação:** **saiu da tela** na `main` (SAU-1, 7d28bee): o bloco do concluir mostra só a orientação (`AcoesHabilidades.tsx`, comentário l.449; `BlocoAcao`, `corpo = <></>`) e o saneamento do web envia `{}` (`acoes.ts`, comentário l.265). Não há estados nem mensagens para ela.
 
 ## 5. Motor e contrato
 
 - Instruções (base, `prompt-compiler.ts`, `compilarPrompt` l.507-613): voltar as linhas "Saudação ao iniciar a conversa:" e "Encerramento:", como em 5d5ef71 (`prompt-compiler.ts:217-218`, removidas em 8da2381), delimitadas como dado do cliente, mais a instrução fixa do rascunho parte 2, seção 2: saudação só na primeira mensagem da conversa (conversa = atendimento no Uppchannel); encerramento só quando o atendimento termina; ao concluir pela ação "concluir atendimento", a despedida é escrita **sempre** com base no encerramento.
 - "Primeira mensagem do atendimento": o agente decide pela própria conversa que recebe. Com memória por contato, mensagens de atendimentos anteriores podem chegar ao modelo (a conferir no motor); a instrução precisa deixar claro que um atendimento novo pede saudação de novo. Se for preciso o painel ou o motor marcar "atendimento novo" para o modelo, é **a conferir** na implementação (sem mudança de webhook).
 - Ação "concluir atendimento" (base): a despedida é o parâmetro `despedida` que o agente escreve (`regras-acao.ts:189`; até 300 caracteres, `LIMITES_TEXTO_ACAO` l.123; motor, `_concluir_atendimento`, `ferramentas.py:583`). A ação não tem despedida configurada (`configConcluirSchema` só tinha `csat`, `config-acoes.ts:124`). A regra mora só na instrução fixa; o sistema **nunca** envia o encerramento como texto fixo, nem quando o agente não manda o parâmetro.
-- Pesquisa: o plano de conclusão usa `config.csat ?? CSAT_PADRAO` (`regras-acao.ts:192`) e vai ao canal como `csatSurveyRule` (`mapeamento-uppchannel.ts:117-121`). Passa a mandar sempre `NEVER`. O efeito real (nenhuma pesquisa ao concluir) só se confirma com token real, fora do modo demonstração; **nenhuma chamada paga aqui**.
+- Pesquisa: o plano de conclusão usa sempre `CSAT_PADRAO` = `NEVER` (`regras-acao.ts:193`, feito na SAU-1) e vai ao canal como `csatSurveyRule` (`mapeamento-uppchannel.ts:117-121`, sem mudança). O efeito real (nenhuma pesquisa ao concluir) só se confirma com token real, fora do modo demonstração; **nenhuma chamada paga aqui**.
 - Manifesto: sem campo novo; os textos vão nas instruções. Motor sem mudança para a saudação.
 - Webhook (`processar-mensagem.use-case.ts`) não muda.
 
@@ -86,16 +88,16 @@ Unidade:
 - marcadores: `{{nome}}` vira o nome do agente; `{{empresa}}` vira o nome fantasia **publicado** no atendimento e o do **rascunho** no teste; mudar o nome fantasia publicado muda o texto sem republicar o agente; `neutralizar` continua protegendo os marcadores do sistema;
 - pendências `SAUDACAO_OBRIGATORIA` e `ENCERRAMENTO_OBRIGATORIO` com texto vazio ou só espaços; limite do perfil respeitado;
 - troca de tom: texto igual à sugestão do tom antigo troca sozinho; texto editado não troca sem a resposta do cliente;
-- pesquisa: `CSAT_PADRAO` é `NEVER`; o plano de conclusão leva sempre `NEVER`, mesmo se vier `csat` na configuração.
+- pesquisa (feito na SAU-1): `CSAT_PADRAO` é `NEVER`; o plano de conclusão leva sempre `NEVER`; configuração com `csat` é recusada.
 
-Integração: publicar sem saudação falha; publicar sem encerramento falha; agente novo já nasce com saudação e encerramento da sugestão do tom (com marcadores) e publica sem essas pendências; com saudação e encerramento entra na versão e no hash; `requisicaoConcluir` monta `csatSurveyRule: 'NEVER'`; rascunho com `csat` não muda o envio (ou é recusado, conforme a implementação); concluir sem o parâmetro `despedida` não envia o encerramento como texto.
+Integração: publicar sem saudação falha; publicar sem encerramento falha; agente novo já nasce com saudação e encerramento da sugestão do tom (com marcadores) e publica sem essas pendências; com saudação e encerramento entra na versão e no hash; `requisicaoConcluir` monta `csatSurveyRule: 'NEVER'`; rascunho com `csat` é recusado (feito na SAU-1); concluir sem o parâmetro `despedida` não envia o encerramento como texto.
 Motor: nada novo; testes da ação de concluir seguem verdes.
-Tela (sem framework no web; roteiro manual): sugestão pré-preenchida com marcadores e ajuda; "voltar à sugestão"; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
+Tela (Playwright, como na etapa 4, em `painel/web/e2e/`, com capturas no roteiro; João, 18/12): sugestão pré-preenchida com marcadores e ajuda; "voltar à sugestão"; limite de 119 caracteres; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
 Aceite: os testes de aceite já estão na base, em `scripts/aceite` (`npm run testar:aceite`; ver `docs/fundacao.md`, "Testes de aceite"). Pesquisa nunca enviada só se confirma com token real (**manual**).
 
 ## 7. Arquivos que serão alterados
 
-Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5a; web no antigo f25a563, ainda fora da base); **(b)** só no histórico do antigo; **(c)** novo.
+Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5a; web na `main` 870dd44, depois da etapa 4); **(b)** só no histórico do antigo; **(c)** novo.
 
 | Tipo | Arquivo | Linhas | Mudança |
 |---|---|---|---|
@@ -105,14 +107,14 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 | (a) | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 15 | troca de `{{empresa}}` a cada execução (a conferir) |
 | (a) | `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts` | `etapaDoCampo` 90, `validarPublicacao` 116 | pendências |
 | (a) | `painel/api/src/modulos/perfis/domain/campos.ts` | 34-35 | campos novos |
-| (a) | `painel/api/src/compartilhado/domain/config-acoes.ts` | `REGRAS_CSAT` 76, `CSAT_PADRAO` 78, `configConcluirSchema` 124 | `NEVER` fixo; `csat` sai da configuração do cliente |
-| (a) | `painel/api/src/modulos/acoes/domain/services/regras-acao.ts` | 192 | sempre `NEVER` |
+| (a) | `painel/api/src/compartilhado/domain/config-acoes.ts` | `CSAT_PADRAO` 80, `configConcluirSchema` 128 | **feito** (SAU-1, 7d28bee) |
+| (a) | `painel/api/src/modulos/acoes/domain/services/regras-acao.ts` | 193 | **feito** (SAU-1) |
 | (a) | `painel/api/src/modulos/canais/infrastructure/adapters/uppchannel/mapeamento-uppchannel.ts` | 117-121 | só conferir |
 | (a) | `motor/motor/application/ferramentas.py` | `_concluir_atendimento` 583 | só conferir |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/EtapasTexto.tsx` (antigo) | 9, 44-50 | saudação, encerramento, ajuda dos marcadores |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/AcoesHabilidades.tsx` (antigo) | 459-488 | **sai** o bloco da pesquisa |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/acoes.ts` (antigo) | 35 | sai `CSAT_PADRAO` |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` (antigo) | `ROTULO_CAMPO` 6 | rótulos |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/EtapasTexto.tsx` | 9, 44-50 | saudação, encerramento, ajuda dos marcadores |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/AcoesHabilidades.tsx` | o bloco da pesquisa (antigo 459-488) | **já saiu** na `main` (SAU-1, 7d28bee) |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/acoes.ts` | `CSAT_PADRAO` (antigo l.35) | **já saiu** na `main` (SAU-1, 7d28bee) |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | `ROTULO_CAMPO` 6, `ETAPAS` identidade 195 | rótulos e campos da etapa |
 | (b) | `identidade.saudacao` e `identidade.encerramento` em `config-agente.ts:18`, `:46-47` | 5d5ef71; removidos em 8da2381 | voltam (sem `apresentacao`) |
 | (b) | `SAUDACAO_OBRIGATORIA` em `validacao-publicacao.ts:130` | 5d5ef71; removido em 8da2381 | volta |
 | (b) | linhas da identidade em `prompt-compiler.ts:217-218` | 5d5ef71; removidas em 8da2381 | voltam, delimitadas |
@@ -122,4 +124,4 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 
 ## 8. Perguntas abertas
 
-1. Limite de caracteres da saudação e do encerramento (o 300 do plano não aparece no código).
+1. ~~Limite de caracteres da saudação e do encerramento (o 300 do plano não aparece no código).~~ Respondida (João, 18/12; respostas, seção 5.3): 119 caracteres cada. Resta conferir se é limite do perfil ou fixo, e se conta os marcadores.
