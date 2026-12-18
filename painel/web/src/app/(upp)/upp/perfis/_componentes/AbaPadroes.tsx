@@ -34,7 +34,6 @@ const ENUMS: Record<string, Array<{ valor: string; rotulo: string }>> = {
     { valor: 'tecnico', rotulo: 'Técnico e Didático' },
     { valor: 'descontraido', rotulo: 'Descontraído e Humanizado' },
   ],
-  'tom.formato': [{ valor: 'curta', rotulo: 'Curta e Objetiva' }, { valor: 'longa', rotulo: 'Longa e Detalhada' }, { valor: 'automatico', rotulo: 'Automático' }],
   'memoria.modo': [{ valor: 'sessao', rotulo: 'Só durante o atendimento' }, { valor: 'contato', rotulo: 'Por contato, durante 30 dias' }],
   'ia.esforco': [{ valor: 'low', rotulo: 'Baixo' }, { valor: 'medium', rotulo: 'Médio' }, { valor: 'high', rotulo: 'Alto' }],
 };

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { BloqueadoPelaUpp, Botao, CartaoRadio, GrupoRadio, ModalConfirmacao, Segmentado } from '@/componentes';
 import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
-import { DESCRICAO_FORMATO, DESCRICAO_TOM, EXEMPLO_FORMATO, FORMATOS, MODELOS_COMPORTAMENTO, nomeLimpo, nomeTemCaracteresRemovidos, SUGESTOES_OBJETIVO, PERGUNTA_EXEMPLO_FORMATO, ROTULO_CAMPO, ROTULO_FORMATO, ROTULO_TOM, TONS, lerCampo, type ModeloComportamento } from './vocabulario';
+import { DESCRICAO_TOM, MODELOS_COMPORTAMENTO, nomeLimpo, nomeTemCaracteresRemovidos, SUGESTOES_OBJETIVO, ROTULO_CAMPO, ROTULO_TOM, TONS, lerCampo, type ModeloComportamento } from './vocabulario';
 import { useEditor } from './contexto';
 
 export function EtapaIdentidade() {
@@ -65,34 +65,6 @@ export function EtapaIdentidade() {
   );
 }
 
-function FormatoRespostas() {
-  const { config, alterar } = useEditor();
-  const modo = useApresentacao('tom.formato');
-  if (modo === 'oculto') return null;
-  const atual = config.tom?.formato ?? 'automatico';
-  return (
-    <section className="u-agente-grupo">
-      {modo === 'bloqueado' && <BloqueadoPelaUpp rotulo={ROTULO_CAMPO['tom.formato']} valor={ROTULO_FORMATO[atual] ?? atual} />}
-      {modo === 'leitura' && <ValorLeitura rotulo={ROTULO_CAMPO['tom.formato']} valor={ROTULO_FORMATO[atual] ?? atual} />}
-      {modo === 'edicao' && (
-        <GrupoRadio rotulo={ROTULO_CAMPO['tom.formato']} valor={atual} aoMudar={(v) => alterar('tom.formato', v, { imediato: true })}>
-          {FORMATOS.map((f) => (
-            <CartaoRadio key={f} valor={f} rotulo={ROTULO_FORMATO[f]} descricao={DESCRICAO_FORMATO[f]} />
-          ))}
-        </GrupoRadio>
-      )}
-      <div>
-        <div className="u-agente-exemplo">
-          <p className="u-agente-exemplo__titulo">Exemplo de resposta com essa configuração:</p>
-          <p className="u-agente-exemplo__pergunta">Pergunta: {PERGUNTA_EXEMPLO_FORMATO}</p>
-          <p className="u-agente-exemplo__texto">Resposta: {EXEMPLO_FORMATO[atual] ?? EXEMPLO_FORMATO.automatico}</p>
-        </div>
-        <p className="u-help">Exemplo ilustrativo: as respostas reais usam as informações da sua empresa.</p>
-      </div>
-    </section>
-  );
-}
-
 export function EtapaTom() {
   const { config, alterar, errosCampo } = useEditor();
   const modo = useApresentacao('tom.preset');
@@ -115,9 +87,6 @@ export function EtapaTom() {
           )}
         </>
       )}
-      <FormatoRespostas />
-      <CampoTexto campo="tom.exemplo" multilinha linhas={3} ajuda="Escreva uma resposta do jeito que você gostaria que o agente respondesse." />
-      <CampoTexto campo="tom.notas" multilinha linhas={3} ajuda="Observações curtas, como “evite gírias” ou “trate o cliente por você”." />
     </div>
   );
 }

@@ -7,9 +7,6 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.nome': 'Nome do agente',
   'identidade.assinar': 'Assinar a conversa',
   'tom.preset': 'Estilo de tom',
-  'tom.formato': 'Formato das respostas',
-  'tom.exemplo': 'Exemplo de resposta',
-  'tom.notas': 'Notas sobre o tom',
   'objetivo.descricao': 'Objetivo do agente',
   'comportamento.descricao': 'Comportamento do agente',
   'formatacao.modelo': 'Modelo de formatação',
@@ -32,7 +29,7 @@ export const ROTULO_CAMPO: Record<string, string> = {
 };
 
 /** Limite usado quando o perfil nao informa um para a folha (contrato da API: ate 4000 caracteres). */
-export const LIMITE_PADRAO: Record<string, number> = { 'tom.notas': 300, 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': 3000 };
+export const LIMITE_PADRAO: Record<string, number> = { 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': 3000 };
 
 /** Textos-modelo do comportamento: o cliente escolhe um, ajusta e segue. Linguagem simples, etapas em linhas. */
 export interface ModeloComportamento {
@@ -195,7 +192,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
   { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Quem é o agente, como ele assina as mensagens e o que ele precisa conseguir em cada conversa.', campos: ['identidade.nome', 'identidade.assinar', 'objetivo.descricao'] },
-  { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset', 'tom.formato', 'tom.exemplo', 'tom.notas'] },
+  { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   { id: 'comportamento', titulo: 'Comportamento', curto: 'Comportamento', descricao: 'Como o agente conduz a conversa, do começo ao fim. Descreva com as suas palavras.', campos: ['comportamento.descricao'] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
@@ -266,22 +263,6 @@ export function validarCampo(campo: string, valor: unknown): string | null {
 }
 
 /** Ordem em que os tons aparecem para escolha. */
-export const FORMATOS = ['curta', 'longa', 'automatico'] as const;
-export const ROTULO_FORMATO: Record<string, string> = { curta: 'Curta e Objetiva', longa: 'Longa e Detalhada', automatico: 'Automático' };
-export const DESCRICAO_FORMATO: Record<string, string> = {
-  curta: 'Respostas diretas, de poucas linhas.',
-  longa: 'Respostas completas, com contexto e explicação, sempre respeitando o limite de tamanho do perfil.',
-  automatico: 'O agente escolhe o tamanho conforme a pergunta.',
-};
-/** Pergunta e resposta ilustrativas de cada formato. Texto fixo, so para dar nocao do tamanho. */
-export const PERGUNTA_EXEMPLO_FORMATO = 'Quanto tempo leva a entrega?';
-export const EXEMPLO_FORMATO: Record<string, string> = {
-  curta: 'A entrega leva até 3 dias úteis após a confirmação do pagamento.',
-  longa:
-    'A entrega leva até 3 dias úteis após a confirmação do pagamento. Assim que o pedido sair, você recebe um código de rastreio por e-mail e acompanha cada etapa pelo site. Em regiões mais afastadas, o prazo pode ser um pouco maior. Se quiser, explico como acompanhar o pedido.',
-  automatico: 'A entrega leva até 3 dias úteis após a confirmação do pagamento. Se você quiser saber mais, é só perguntar. (O tamanho da resposta será definido automaticamente, conforme a pergunta.)',
-};
-
 export const TONS = ['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido'] as const;
 export const ROTULO_TOM: Record<string, string> = {
   profissional: 'Profissional e Acolhedor',
@@ -330,7 +311,6 @@ export function descreverValor(campo: string, valor: unknown, nomes?: { habilida
   if (campo === 'ia.temperatura') return typeof valor === 'number' ? `${valor.toLocaleString('pt-BR')} (${faixaTemperatura(valor).curto})` : 'Padrão do modelo';
   if (valor === null || valor === undefined || valor === '') return 'Não informado';
   if (campo === 'regras.conduta' && Array.isArray(valor)) return valor.length ? `${valor.length} ${valor.length === 1 ? 'regra ligada' : 'regras ligadas'}` : 'Nenhuma regra ligada';
-  if (campo === 'tom.formato') return ROTULO_FORMATO[String(valor)] ?? String(valor);
   if (campo === 'identidade.assinar') return valor === true ? 'Sim' : 'Não';
   if (campo === 'tom.preset') return ROTULO_TOM[String(valor)] ?? String(valor);
   if (campo === 'memoria.modo') return ROTULO_MEMORIA[String(valor)] ?? String(valor);
