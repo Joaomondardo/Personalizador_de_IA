@@ -856,7 +856,7 @@ describe('agentes (Postgres real)', () => {
     const mudarEmpresa = (mudanca: Partial<typeof cadastro>) => Object.assign(cadastro, mudanca);
 
     it('mudar o rascunho da empresa deixa o agente "não testado" no editor, na validação e no chat; voltar ao mesmo texto volta a valer', async () => {
-      const a = await criarAgente(gestorA, 'Testada com a empresa');
+      const a = await criarAgente(gestorA, 'Testada c/ empresa');
       const snap = await api.compilarRascunho(gestorA, a.id);
       const antes = { ...cadastro };
       try {
@@ -897,7 +897,7 @@ describe('agentes (Postgres real)', () => {
     });
 
     it('empresa mudada durante o teste: registrarTesteValido com a impressão de antes devolve false e não marca', async () => {
-      const a = await criarAgente(gestorA, 'Empresa mudou no teste');
+      const a = await criarAgente(gestorA, 'Empresa mudou');
       const snap = await api.compilarRascunho(gestorA, a.id);
       const antes = { ...cadastro };
       try {
@@ -912,7 +912,7 @@ describe('agentes (Postgres real)', () => {
     });
 
     it('publicar grava testada:false na auditoria quando a empresa mudou depois do teste', async () => {
-      const a = await criarAgente(gestorA, 'Publica com empresa mudada');
+      const a = await criarAgente(gestorA, 'Publica c/ mudança');
       const snap = await api.compilarRascunho(gestorA, a.id);
       const antes = { ...cadastro };
       try {
