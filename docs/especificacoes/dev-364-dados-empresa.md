@@ -116,8 +116,8 @@ Tela: sem framework no web; roteiro manual por estado (vazio, rascunho, publicad
 | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 17 | publicado/rascunho |
 | `painel/api/src/modulos/atendimento/application/use-cases/processar-mensagem.use-case.ts` | 140 | |
 | `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts` | 129 | |
-| `.../agentes/domain/prompt-compiler.ts` | 499-516 | bloco da empresa |
-| `.../agentes/domain/validacao-publicacao.ts` | `FatosValidacao`, 116 | pendência |
+| `.../agentes/domain/services/prompt-compiler.ts` | 499-516 | bloco da empresa |
+| `.../agentes/domain/services/validacao-publicacao.ts` | `FatosValidacao`, 116 | pendência |
 | `painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx` (:10) e `FormularioDadosEmpresa.tsx` (:21, 165-183; pasta a conferir) | | tela própria |
 | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` 194, 242; `agentes/[id]/conteudo.tsx` 28, 206, 469, 518, 558 | | sai etapa `empresa` |
 | `painel/web/.../_api/empresas.ts` | 4-58 | cliente da API |
