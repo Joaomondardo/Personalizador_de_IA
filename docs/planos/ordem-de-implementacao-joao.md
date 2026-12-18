@@ -568,7 +568,7 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
   - P15 respondida (João, 18/12; respostas, seção 5.3): abre filtrado pela etapa atual; o guia da Upp é separado;
   - GUI-1;
   - textos: "nada encontrado" e "ver todas as tarefas" (rascunho parte 2, seção 8).
-- **Situação:** **pode começar já** (GUI-1 feito).
+- **Situação:** **feito** (na `main`). Páginas Guias (cliente e equipe Upp) e Guia rápido no topo do editor, no formato `Tarefa`: a busca leva ao passo (destaque e índice que aponta o passo); nada encontrado mostra a lista; no editor abre filtrado pela etapa atual, com "Ver todas as tarefas" (etapa sem tarefas abre com todas); "Ir para" a etapa só no editor (João, 18/12). Conteúdo até o GUI-3 (João, 18/12): só os 2 exemplos da `formato-guia.md`, seção 6, PENDENTES; o guia da Upp fica sem tarefas; os guias antigos saíram. Textos em `_guias/textos.ts` (seção 8 da parte 2 copiada; os novos PENDENTES). Testes: unidade em `e2e/guia-busca.spec.ts` (`montarGuia` e dados) e tela com capturas em `e2e/guia-tarefas.spec.ts`.
 
 ### GUI-3. Conteúdo final dos guias
 
@@ -630,7 +630,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
 | HIS-5 telas de versões | DEV-366 | espera resposta | E5 (lugar do aviso de testar); Upp |
 | GUI-1 tipo e busca | DEV-368 | **feito** (`main`) | — |
-| GUI-2 páginas e guia no editor | DEV-368 | **pode começar já** (GUI-1 feito) | Upp |
+| GUI-2 páginas e guia no editor | DEV-368 | **feito** (`main`) | Upp (textos) |
 | GUI-3 conteúdo | DEV-368 | espera telas estáveis | telas estáveis; donos das tasks; E7 |
 | E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
