@@ -91,7 +91,7 @@ Unidade:
 Integração: publicar sem saudação falha; publicar sem encerramento falha; agente novo já nasce com saudação e encerramento da sugestão do tom (com marcadores) e publica sem essas pendências; com saudação e encerramento entra na versão e no hash; `requisicaoConcluir` monta `csatSurveyRule: 'NEVER'`; rascunho com `csat` não muda o envio (ou é recusado, conforme a implementação); concluir sem o parâmetro `despedida` não envia o encerramento como texto.
 Motor: nada novo; testes da ação de concluir seguem verdes.
 Tela (sem framework no web; roteiro manual): sugestão pré-preenchida com marcadores e ajuda; "voltar à sugestão"; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
-Aceite: os scripts de aceite (`scripts/aceite` no antigo) ainda não estão na base (**a conferir quando a base terminar**). Pesquisa nunca enviada só se confirma com token real (**manual**).
+Aceite: os testes de aceite já estão na base, em `scripts/aceite` (`npm run testar:aceite`; ver `docs/fundacao.md`, "Testes de aceite"). Pesquisa nunca enviada só se confirma com token real (**manual**).
 
 ## 7. Arquivos que serão alterados
 
