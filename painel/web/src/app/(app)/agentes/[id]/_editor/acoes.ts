@@ -115,6 +115,16 @@ export function lerMotivos(acoes: AcoesConfig | undefined): MotivoPerda[] {
   return ehLista(m) ? (m as MotivoPerda[]) : [];
 }
 
+export type ResultadoCard = 'ganho' | 'perdido';
+/**
+ * Resultados que `marcar_resultado_card` libera: `permitirGanho` e `permitirPerdido` (nomes do antigo), ausente = liberado, então o padrão
+ * são os dois. Restrição restaurada em 18/12/2026 (João).
+ */
+export function lerResultados(acoes: AcoesConfig | undefined): ResultadoCard[] {
+  const c = acoes?.[HAB_RESULTADO_CARD] ?? {};
+  return [c.permitirGanho !== false && ('ganho' as const), c.permitirPerdido !== false && ('perdido' as const)].filter((r): r is ResultadoCard => r !== false);
+}
+
 export function lerCrm(acoes: AcoesConfig | undefined): LeituraCrm {
   const c = (acoes?.[HAB_CRM] ?? {}) as ConfigCrm;
   const p = c.painel;
@@ -246,10 +256,17 @@ function sanearMoverCard(v: Record<string, unknown>): Record<string, unknown> {
   return etapas.length ? { etapas } : {};
 }
 
-/** `marcar_resultado_card`: so os motivos de perda permitidos. */
+/**
+ * `marcar_resultado_card`: os resultados liberados e os motivos de perda permitidos. Só o resultado DESLIGADO é enviado (`false`): ausente já é
+ * liberado. Os dois desligados nunca saem daqui (a API recusa): nesse caso volta o padrão, os dois.
+ */
 function sanearResultadoCard(v: Record<string, unknown>): Record<string, unknown> {
   const motivos = sanearMotivos(lerMotivos({ [HAB_RESULTADO_CARD]: v }));
-  return motivos.length ? { motivos } : {};
+  const liberados = lerResultados({ [HAB_RESULTADO_CARD]: v });
+  const saida: Record<string, unknown> = {};
+  if (liberados.length === 1) saida[liberados[0] === 'ganho' ? 'permitirPerdido' : 'permitirGanho'] = false;
+  if (motivos.length) saida.motivos = motivos;
+  return saida;
 }
 
 /** Deixa a entrada de UMA habilidade no formato que a API aceita: linha incompleta fica so na tela e nao vai ao servidor. */
@@ -334,6 +351,9 @@ export function descreverAcoes(valor: unknown): string {
   if (acoes[HAB_CRM]) partes.push(`Criar card: ${limitado(HAB_CRM)}`);
   if (acoes[HAB_MOVER_CARD]) partes.push(`Mover card: ${limitado(HAB_MOVER_CARD)}`);
   if (acoes[HAB_ANOTAR_CARD]) partes.push('Anotar no card: sem limite');
-  if (acoes[HAB_RESULTADO_CARD]) partes.push(`Marcar ganho ou perdido: ${limitado(HAB_RESULTADO_CARD)}`);
+  if (acoes[HAB_RESULTADO_CARD]) {
+    const r = lerResultados(acoes);
+    partes.push(`Marcar ganho ou perdido: ${r.length === 1 ? `só ${r[0]}, ` : ''}${limitado(HAB_RESULTADO_CARD)}`);
+  }
   return partes.length ? partes.join('; ') : 'Nenhuma configuração';
 }

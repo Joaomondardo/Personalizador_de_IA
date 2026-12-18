@@ -23,6 +23,7 @@ import {
   lerCrm,
   lerEtapas,
   lerMotivos,
+  lerResultados,
   lerTransferir,
   montarEnvio,
   problemaDoCampo,
@@ -944,6 +945,52 @@ const TEXTOS_POR_PAINEL = {
   },
 };
 
+/**
+ * Marcar ganho ou perdido: quais resultados o agente pode marcar (os dois por padrão, só ganho ou só perdido; restrição restaurada em 18/12/2026)
+ * e, com perdido liberado, o limite opcional de motivos de perda. Ao menos um resultado fica marcado: o último não pode ser desmarcado.
+ */
+function BlocoResultadoCard() {
+  const { entrada, editavel, gravar } = useAcao(HAB_RESULTADO_CARD);
+  const liberados = lerResultados({ [HAB_RESULTADO_CARD]: entrada });
+  const opcoes: Array<{ valor: 'ganho' | 'perdido'; campo: 'permitirGanho' | 'permitirPerdido'; rotulo: string }> = [
+    { valor: 'ganho', campo: 'permitirGanho', rotulo: 'Ganho' },
+    { valor: 'perdido', campo: 'permitirPerdido', rotulo: 'Perdido' },
+  ];
+  const alternar = (campo: 'permitirGanho' | 'permitirPerdido', marcar: boolean) => {
+    const { [campo]: _antigo, ...resto } = entrada;
+    gravar(marcar ? resto : { ...resto, [campo]: false }, { imediato: true });
+  };
+  return (
+    <>
+      <fieldset className="u-agente-lista">
+        <legend className="u-label">Resultados que o agente pode marcar</legend>
+        {editavel ? (
+          <>
+            {opcoes.map((o) => {
+              const marcado = liberados.includes(o.valor);
+              const ultimo = marcado && liberados.length === 1;
+              return (
+                <CaixaSelecao
+                  key={o.valor}
+                  rotulo={o.rotulo}
+                  checked={marcado}
+                  disabled={ultimo}
+                  title={ultimo ? 'Deixe ao menos um resultado liberado.' : undefined}
+                  onChange={(e) => alternar(o.campo, e.target.checked)}
+                />
+              );
+            })}
+            <p className="u-help">Por padrão o agente pode marcar os dois. Deixe ao menos um resultado liberado.</p>
+          </>
+        ) : (
+          <p className="u-agente-leitura">{liberados.length === 2 ? 'Ganho e perdido' : liberados[0] === 'ganho' ? 'Só ganho' : 'Só perdido'}</p>
+        )}
+      </fieldset>
+      {liberados.includes('perdido') ? <BlocoCrmPorPainel chave={HAB_RESULTADO_CARD} /> : <p className="u-help">Com só ganho liberado, o agente não usa motivos de perda.</p>}
+    </>
+  );
+}
+
 /** Mover card e Marcar ganho ou perdido: limite e uma lista (etapas ou motivos) tirada de um painel que so serve para carregar as opcoes. */
 function BlocoCrmPorPainel({ chave }: { chave: typeof HAB_MOVER_CARD | typeof HAB_RESULTADO_CARD }) {
   const t = TEXTOS_POR_PAINEL[chave];
@@ -993,7 +1040,8 @@ function BlocoCrmPorPainel({ chave }: { chave: typeof HAB_MOVER_CARD | typeof HA
         rotuloRemover="Remover limite"
         textoRemover={t.textoRemover}
         textoSemLimite={t.textoSemLimite}
-        aoRemover={() => gravar({}, { imediato: true })}
+        // Remover o limite de motivos mantém os resultados liberados de Marcar ganho ou perdido.
+        aoRemover={() => gravar(Object.fromEntries(Object.entries(entrada).filter(([k]) => k !== t.campo)), { imediato: true })}
       >
         <div className="u-stack">
           <p className="u-help">{t.ajudaPainel}</p>
@@ -1082,7 +1130,8 @@ export function BlocoAcao({ chave, nome }: { chave: string; nome: string }) {
   else if (chave === HAB_CONCLUIR) corpo = <BlocoConcluir />;
   else if (chave === HAB_CONTATO) corpo = <BlocoContato />;
   else if (chave === HAB_CRM) corpo = <BlocoCrm />;
-  else if (chave === HAB_MOVER_CARD || chave === HAB_RESULTADO_CARD) corpo = <BlocoCrmPorPainel chave={chave} />;
+  else if (chave === HAB_MOVER_CARD) corpo = <BlocoCrmPorPainel chave={chave} />;
+  else if (chave === HAB_RESULTADO_CARD) corpo = <BlocoResultadoCard />;
   else if (chave === HAB_ANOTAR_CARD) corpo = <></>; // sem limite: so a orientacao
   if (corpo === null) return null;
   return (

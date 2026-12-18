@@ -3,7 +3,8 @@
 // Limite da empresa de demonstracao: 3 agentes. Sem vaga livre o teste e pulado com o motivo.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, observarHosts, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+import { join } from 'node:path';
+import { aguardarCasca, arquivarAgente, PASTA_EVIDENCIAS, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, observarHosts, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 
@@ -138,6 +139,35 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await aguardarCasca(page);
     await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
     await expect(page.getByText('Nenhum agente encontrado')).toBeVisible();
+  });
+});
+
+test.describe('habilidade Marcar card como ganho ou perdido (restricao restaurada em 18/12)', () => {
+  test('mostra Ganho e Perdido marcados; desmarcar envia so permitirGanho: false; o ultimo liberado nao desmarca; marcar de novo volta ao padrao', async ({ page }) => {
+    const { id } = await novoAgente();
+    const det = (await api.get(`/agents/${id}`)).corpo;
+    const ativas = [...new Set([...det.config.habilidades.ativas, 'criar_card_crm', 'marcar_resultado_card'])];
+    expect((await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ativas }, revisaoBase: det.revisaoRascunho })).status).toBe(200);
+    await abrirEditor(page, id);
+    await etapa(page, /Habilidades/).click();
+    const bloco = page.getByRole('group', { name: 'Como usar: Marcar card como ganho ou perdido' });
+    const ganho = bloco.getByRole('checkbox', { name: 'Ganho', exact: true });
+    const perdido = bloco.getByRole('checkbox', { name: 'Perdido', exact: true });
+    await expect(ganho).toBeChecked();
+    await expect(perdido).toBeChecked();
+    const config = async () => (await api.get(`/agents/${id}`)).corpo.config.habilidades.acoes?.marcar_resultado_card ?? {};
+
+    const salvou = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH');
+    await ganho.uncheck({ force: true });
+    const corpo = (await salvou).request().postDataJSON();
+    expect(corpo.patch['habilidades.acoes'].marcar_resultado_card).toEqual({ permitirGanho: false });
+    await expect.poll(config).toEqual({ permitirGanho: false });
+    await expect(perdido).toBeDisabled();
+    await page.screenshot({ path: join(PASTA_EVIDENCIAS, 'roteiro', '27-cliente-editor-resultado-so-perdido.png'), fullPage: true });
+
+    await ganho.check({ force: true });
+    await expect.poll(config).toEqual({});
+    await expect(perdido).toBeEnabled();
   });
 });
 
