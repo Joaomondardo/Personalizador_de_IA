@@ -123,6 +123,15 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
   });
 
+  test('Sobre a empresa nao tem mais o campo de horario de atendimento da equipe (saiu do cadastro, DEV-364)', async ({ page }) => {
+    const { id } = await novoAgente();
+    await abrirEditor(page, id);
+    await etapa(page, /Empresa/).click();
+    await expect(page.getByRole('heading', { level: 2, name: /^Sobre a empresa/ })).toBeVisible();
+    await expect(page.getByLabel(/Público-alvo/)).toBeVisible();
+    await expect(page.getByText(/Horário de atendimento da equipe/)).toHaveCount(0);
+  });
+
   test('arquivar pelo editor pede confirmacao, libera a vaga e o agente sai da lista de ativos', async ({ page }) => {
     const { id, nome } = await novoAgente();
     await abrirEditor(page, id);

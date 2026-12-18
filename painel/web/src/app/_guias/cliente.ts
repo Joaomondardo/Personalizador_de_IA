@@ -77,7 +77,7 @@ export const GUIAS_CLIENTE: Guia[] = [
           'Em qualquer um desses avisos, a mensagem que você escreveu volta para a caixa de texto.',
         ],
       },
-      { t: 'p', texto: 'O que o agente sabe sobre a sua empresa (setor, produtos, diferenciais, público e horário de atendimento da equipe) você ajusta dentro do agente, em "Sobre a empresa", na primeira etapa.' },
+      { t: 'p', texto: 'O que o agente sabe sobre a sua empresa (setor, produtos, diferenciais e público) você ajusta dentro do agente, em "Sobre a empresa", na primeira etapa.' },
       { t: 'titulo', texto: 'Ações simuladas' },
       { t: 'p', texto: 'No teste, as ações do agente aparecem marcadas como simuladas. Elas mostram o que o agente faria, mas nada muda na conversa de verdade.' },
       { t: 'aviso', tom: 'warning', texto: 'O teste fica bloqueado enquanto houver pendências no agente. O chat mostra o que precisa ser corrigido.' },

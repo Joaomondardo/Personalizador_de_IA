@@ -12,7 +12,6 @@ export interface ValoresDadosEmpresa {
   produtos: string;
   diferenciais: string;
   publicoAlvo: string;
-  horarioAtendimento: string;
 }
 
 interface Props {
@@ -32,7 +31,7 @@ interface Props {
   autoSalvar?: boolean;
 }
 
-const CHAVES = ['nome', 'setor', 'produtos', 'diferenciais', 'publicoAlvo', 'horarioAtendimento'] as const;
+const CHAVES = ['nome', 'setor', 'produtos', 'diferenciais', 'publicoAlvo'] as const;
 
 /** Formulario dos dados que ajudam o agente: estado sujo/limpo, contador, erro por campo, aviso ao sair. */
 export function FormularioDadosEmpresa({ inicial, editarNome, somenteLeitura, titulo = 'Sobre a empresa', descricao, salvar, topo, semCartao, autoSalvar }: Props) {
@@ -178,9 +177,6 @@ export function FormularioDadosEmpresa({ inicial, editarNome, somenteLeitura, ti
         </Campo>
         <Campo rotulo="Público-alvo" opcional erro={campos.publicoAlvo} contador={{ atual: v.publicoAlvo.length, max: LIMITES_DADOS.publicoAlvo }} ajuda="Quem costuma falar com a empresa.">
           <AreaTexto value={v.publicoAlvo} onChange={set('publicoAlvo')} readOnly={somenteLeitura} rows={3} />
-        </Campo>
-        <Campo rotulo="Horário de atendimento da equipe" opcional erro={campos.horarioAtendimento} contador={{ atual: v.horarioAtendimento.length, max: LIMITES_DADOS.horarioAtendimento }} ajuda="Explique quando sua equipe atende pessoas. Fora desse horário o agente continua conversando, informa esse horário e não transfere para equipe nem atendente. Deixe em branco se não houver restrição.">
-          <AreaTexto value={v.horarioAtendimento} onChange={set('horarioAtendimento')} readOnly={somenteLeitura} rows={4} placeholder="Ex.: Segunda a sexta, das 8h às 18h; sábado, das 8h às 12h. Fechado aos domingos e feriados nacionais. Pausa para almoço das 12h às 13h30 (horário de Brasília)." />
         </Campo>
     </>
   );

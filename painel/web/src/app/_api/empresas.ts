@@ -8,7 +8,6 @@ export interface DadosEmpresaCliente {
   produtos: string;
   diferenciais: string;
   publicoAlvo: string;
-  horarioAtendimento: string;
   limiteAgentes: number;
 }
 
@@ -31,7 +30,6 @@ export interface EmpresaUpp {
   produtos: string;
   diferenciais: string;
   publicoAlvo: string;
-  horarioAtendimento: string;
   integracao: IntegracaoEmpresa;
   criadoEm: string;
   atualizadoEm: string;
@@ -43,10 +41,9 @@ export interface CamposDadosEmpresa {
   produtos?: string;
   diferenciais?: string;
   publicoAlvo?: string;
-  horarioAtendimento?: string;
 }
 
-export const LIMITES_DADOS = { nome: 120, setor: 200, produtos: 5000, diferenciais: 2000, publicoAlvo: 1000, horarioAtendimento: 1000 } as const;
+export const LIMITES_DADOS = { nome: 120, setor: 200, produtos: 5000, diferenciais: 2000, publicoAlvo: 1000 } as const;
 
 export const empresasApi = {
   dadosAtuais: (sinal?: AbortSignal) => api.get<DadosEmpresaCliente>('/tenants/atual/dados', { sinal }),

@@ -12,7 +12,7 @@ export function SobreAEmpresa({ somenteLeitura }: { somenteLeitura?: boolean }) 
   const { sessao } = useSessao();
   const { dados, carregando, erro, recarregar, setDados } = useCarregar((s) => empresasApi.dadosAtuais(s), [sessao.conta.id]);
   const inicial = useMemo(
-    () => (dados ? { nome: dados.nome, setor: dados.setor, produtos: dados.produtos, diferenciais: dados.diferenciais, publicoAlvo: dados.publicoAlvo, horarioAtendimento: dados.horarioAtendimento } : null),
+    () => (dados ? { nome: dados.nome, setor: dados.setor, produtos: dados.produtos, diferenciais: dados.diferenciais, publicoAlvo: dados.publicoAlvo } : null),
     [dados],
   );
 

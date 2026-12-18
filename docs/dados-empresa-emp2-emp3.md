@@ -83,7 +83,7 @@ Auditoria (nunca com o conteúdo dos campos nem o CNPJ, só os nomes dos campos 
 ## Pendente
 
 - EMP-4: ligar os dados publicados às instruções do agente e ao teste, e tirar setor, diferenciais e público-alvo de `tenants`. Espera o texto da Upp e a E5.
-- EMP-5 a EMP-7 e as telas (EMP-6): nenhuma tela foi alterada. A tela atual ainda mostra o campo "Horário de atendimento da equipe"; quem digitar nele recebe erro, porque o campo saiu.
+- EMP-5 a EMP-7 e as telas (EMP-6): as telas novas não foram feitas. Da tela atual ("Sobre a empresa", no editor do agente) saiu só o campo "Horário de atendimento da equipe", por decisão do João em 18/12, para ninguém receber erro antes do EMP-6; o guia do cliente deixou de citar o campo.
 - `produtos` continua em `tenants` e fora do rascunho, esperando a E3.
 - DEV-366: ver uma versão antiga e comparar versões (`/versions/:n` e `/versions/compare`) não foram feitos.
 - A Upp ainda não tem tela para editar o nome interno; a rota de transição aceita.
