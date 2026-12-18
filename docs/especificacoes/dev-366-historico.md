@@ -1,6 +1,6 @@
 # DEV-366: Histórico de versões (agentes e empresa)
 
-> Especificação. Só documentação. Ponto de partida: a API da base na `main` (linhas conferidas em c567a5a; o motor também já está na base, mas esta especificação não mexe nele) e, para o web, que ainda não está na base, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. Ponto de partida: a API da base na `main` (linhas conferidas em c567a5a; o motor também já está na base, e esta especificação não muda nada nele, seção 5). As linhas do web são do antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura) até a etapa 4 (telas) trazer o web para a base.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seções 4 e 5.1, "impacto E6"). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seção 8), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
