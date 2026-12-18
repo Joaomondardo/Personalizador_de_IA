@@ -9,7 +9,7 @@
 > - `docs/respostas-luciano-2026-12-17.md` ("respostas").
 > - `docs/fundacao.md`, para as etapas da base.
 >
-> Não repete o que o plano já diz. A ordem geral está no plano (seção 5), as tasks e a origem de cada uma na seção 2, os contratos na seção 3 e as colisões de arquivo na seção 4. As linhas citadas são as das especificações: API e motor na base, web no antigo (f25a563) até a etapa 4 trazer o web.
+> Não repete o que o plano já diz. A ordem geral está no plano (seção 5), as tasks e a origem de cada uma na seção 2, os contratos na seção 3 e as colisões de arquivo na seção 4. As linhas citadas são as das especificações: API, motor e web na base (`main`; o web veio na etapa 4, linhas conferidas em 870dd44).
 > Tudo o que é sugestão deste documento está marcado **[PROPOSTA]**.
 
 ## Como ler
@@ -22,18 +22,21 @@ Cada task é quebrada em blocos, na ordem em que devem ser feitos: modelo e migr
   - decisão já tomada, com a fonte;
   - contrato em aberto (C2, C3, C8, C10, E1.1, E5...);
   - texto que a Upp precisa aprovar ("rascunho parte 1" ou "parte 2", seção);
-  - etapa 4 (telas).
+  - etapa 4 (telas): **feita**.
 - **Situação:**
-  - **pode começar já:** API ou motor que não esperam nada;
-  - **espera etapa 4:** precisa do web na base;
+  - **feito:** já na `main`;
+  - **pode começar já:** não espera nada (a etapa 4 está feita, então os blocos web também entram aqui);
+  - **pode começar depois de <bloco>:** só espera outro bloco do João;
   - **espera resposta de <quem>.**
 
 Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto entra marcado como PENDENTE até a Upp aprovar (plano, seção 5, itens 7 e 9).
 
-**Estado da base usado aqui (`main`, depois de a5d62f2):**
-- etapas 1 a 3 da fundação feitas: banco, API e motor;
-- a etapa 4 (telas) ainda não começou (`docs/fundacao.md`, seção 3);
-- os testes de aceite já estão na base, em `scripts/aceite/` (`agentes.test.mjs`, `empresas.test.mjs`, `teste-publicacao.test.mjs` e outros). A especificação de saudação ainda diz que eles "não estão na base"; isso mudou.
+**Estado da base usado aqui (`main`, 870dd44):**
+- etapas 1 a 4 da fundação feitas: banco, API, motor e telas (`docs/fundacao.md`). O web está na base; os testes de tela são Playwright, em `painel/web/e2e/`, com capturas no roteiro (decisão de 18/12);
+- já na `main`: SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 (seção 8);
+- os testes de aceite estão na base, em `scripts/aceite/`.
+
+**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. A situação dos blocos abaixo já considera essas respostas.
 
 ---
 
@@ -57,7 +60,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - decidido: os 6 estilos (respostas, seção 2, P1); lista numa fonte só (plano E2.2); padrão `proximo` (`config-padrao.ts:10`);
   - texto: os 6 tons (rascunho parte 1, seção 1). Até a aprovação ficam os textos que já estão no código.
   - O local do módulo está "a conferir" na especificação. **[PROPOSTA]** Começar na API, porque o web ainda não está na base, e mover para um pacote comum na etapa 4, se fizer sentido.
-- **Situação:** **pode começar já.**
+- **Situação:** **feito** (na `main`, b91b920): `painel/api/src/compartilhado/domain/tons.ts`. O web ainda tem cópias próprias (`_editor/vocabulario.ts:283-299` e `agentes/conteudo.tsx:21-28`), que ficam para TOM-4.
 
 ### TOM-2. Modelo e API: sai `tom.exemplo`
 
@@ -76,7 +79,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - decidido: sai o campo livre (plano E2.1);
   - contrato C2: tirar o id da lista comum (contratos, seção 1);
   - pergunta 2 da especificação: rejeitar ou ignorar `tom.exemplo` enviado.
-  - `tom.formato` e `tom.notas` ficam como estão até a P2 e não travam este bloco.
+  - P2 respondida (João, 18/12; respostas, seção 5.3): `tom.formato` e `tom.notas` saem da tela de tom. Se saem também da configuração: a conferir com o João. Não trava este bloco.
 - **Situação:** **espera resposta do dono do C2** (plano T2: João assume; aguardando confirmação do time).
 
 ### TOM-3. API: sugestões por tom e regra da troca de tom
@@ -96,15 +99,17 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
 
 ### TOM-4. Web: etapa Tom
 
-- **Arquivos (a, antigo):**
-  - `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6-10, `TONS` 283, `ROTULO_TOM` 284-291, `DESCRICAO_TOM` 292-299;
-  - `_editor/EtapasTexto.tsx`: `FormatoRespostas` 68, `EtapaTom` 96-123.
-- **Testes primeiro:** roteiro manual com os estados vazio, rascunho, publicado e leitura; o exemplo muda com o tom; o campo livre não aparece; troca de tom com nenhum, um e os dois textos editados.
+- **Arquivos (a, `main`):**
+  - `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6-10, `ETAPAS` tom 196, `TONS` 283, `ROTULO_TOM` 284-291, `DESCRICAO_TOM` 292-299;
+  - `_editor/EtapasTexto.tsx`: `FormatoRespostas` 68 (uso l.118), `EtapaTom` 96-123;
+  - `agentes/conteudo.tsx`: `ROTULO_TOM` próprio 21-28.
+- **Testes primeiro:** Playwright, como na etapa 4, com capturas no roteiro (João, 18/12; respostas, seção 5.3): estados vazio, rascunho, publicado e leitura; o exemplo muda com o tom; o campo livre, "Formato das respostas" e "Notas de tom" não aparecem; troca de tom com nenhum, um e os dois textos editados.
 - **Depende de:**
-  - etapa 4;
-  - P2 (Luciano): "Formato das respostas" e "Notas de tom";
+  - etapa 4: **feita**;
+  - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom;
+  - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2 (dono do C2);
   - textos: parte 1, seção 1, e parte 2, seção 3.
-- **Situação:** **espera etapa 4.**
+- **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento espera SAU-2.
 
 ---
 
@@ -126,7 +131,7 @@ Especificação: `docs/especificacoes/dev-364-saudacao-e-pesquisa.md`. O motor n
   - decidido: a pesquisa sai da v2 (respostas, seção 5.2, decisão do João de 18/12);
   - a especificação deixa "recusar ou ignorar `csat`" para a implementação;
   - o efeito real no Uppchannel só se confirma com token real, de forma manual e sem chamada paga aqui.
-- **Situação:** **pode começar já.**
+- **Situação:** **feito** (na `main`: 7d28bee, 4ecb573 e cad456b). A configuração com `csat` é recusada.
 
 ### SAU-2. Modelo e API: `identidade.saudacao` e `identidade.encerramento`
 
@@ -142,9 +147,9 @@ Especificação: `docs/especificacoes/dev-364-saudacao-e-pesquisa.md`. O motor n
 - **Depende de:**
   - decidido: são orientação ao agente, não mensagem fixa (P3); "apresentação" faz parte da saudação (P5);
   - contrato C2 (ids; contratos, seção 1);
-  - limite de tamanho: o 300 do plano não está no código (especificação, pergunta 1; Luciano);
+  - limite de tamanho: **119 caracteres cada** (João, 18/12; respostas, seção 5.3). Se é limite do perfil ou fixo, e se conta os marcadores: a conferir na implementação;
   - TOM-3, para o valor inicial.
-- **Situação:** **espera resposta do dono do C2** (T2) e do **Luciano** (limite).
+- **Situação:** **espera resposta do dono do C2** (T2). O limite foi respondido.
 
 ### SAU-3. API: pendências de saudação e de encerramento
 
@@ -186,16 +191,16 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
 
-- **Arquivos (a, antigo):**
+- **Arquivos (a, `main`):**
   - `_editor/EtapasTexto.tsx`: 9, 44-50;
-  - `_editor/AcoesHabilidades.tsx`: 459-488 (o bloco sai);
-  - `_editor/acoes.ts`: 35;
-  - `_editor/vocabulario.ts`: 6.
-- **Testes primeiro:** roteiro manual: sugestão já preenchida com os marcadores e a ajuda; "voltar à sugestão"; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
+  - `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6, `ETAPAS` identidade 195;
+  - o bloco da pesquisa (`AcoesHabilidades.tsx`) e o `CSAT_PADRAO` do web (`acoes.ts`) **já saíram** na SAU-1.
+- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): sugestão já preenchida com os marcadores e a ajuda; "voltar à sugestão"; limite de 119 caracteres; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
 - **Depende de:**
-  - etapa 4;
+  - etapa 4: **feita**;
+  - SAU-2 (dono do C2);
   - textos: parte 2, seções 1, 3 e 4.
-- **Situação:** **espera etapa 4.**
+- **Situação:** **espera resposta do dono do C2**, por causa de SAU-2.
 
 ---
 
@@ -221,7 +226,7 @@ São funções puras: validar, juntar e contar faixas.
 - **Depende de:**
   - decidido: borda `[início, fim)` (3ª rodada); 24:00 e faixa em dois dias (4ª rodada, resposta 1); sobrepostas juntadas (resposta 2); as que só encostam também, e o aviso curto (João; respostas, seção 5.2);
   - o valor de `MAXIMO_FAIXAS` está "a confirmar" na especificação e não trava o bloco.
-- **Situação:** **pode começar já.**
+- **Situação:** **feito** (na `main`, 0fe592d): `painel/api/src/compartilhado/domain/horario.ts`.
 
 ### HOR-2. Motor: função "dentro ou fora do horário"
 
@@ -234,7 +239,7 @@ São funções puras: validar, juntar e contar faixas.
   - 24:00 sem faixa no dia seguinte = fora;
   - dia sem faixa = fora.
 - **Depende de:** decidido: fuso de Brasília (2ª rodada); borda e 24:00 (3ª e 4ª rodadas).
-- **Situação:** **pode começar já.**
+- **Situação:** **feito** (na `main`, 41c36b1): `motor/motor/domain/horario.py`.
 
 ### HOR-3. Modelo e API: campo `horarios`, pendência e etapa
 
@@ -282,14 +287,14 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - `contrato/README.md`: 131 e 138;
   - `contrato/manifesto-exemplo.json`: 27.
 - **Testes primeiro:**
-  - o manifesto sai com `horario` só quando há faixas;
+  - o manifesto sai com `horario` só quando há faixas, e a `versao_contrato` continua 1;
   - o motor lê `horario` opcional;
-  - o que acontece com `horario` malformado, conforme a resposta.
+  - `horario` malformado: o motor ignora o campo, registra no log e o agente continua atendendo sem o aviso.
 - **Depende de:**
-  - HOR-3;
-  - T11: subir ou não a `versao_contrato`;
-  - contrato C8: a forma do campo e o tratamento de malformado (contratos, seção 3).
-- **Situação:** **espera resposta do time (T11).**
+  - HOR-3, só para o lado do painel (o manifesto precisa do campo na configuração);
+  - T11 respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir a `versao_contrato`; malformado ignorado com log;
+  - contrato C8 (contratos, seção 3); quem atualiza `contrato/` continua em aberto (T11, última parte).
+- **Situação:** **pode começar já** o lado do motor (leitura opcional e malformado). O lado do painel espera HOR-3 (dono do C2, E1.4 e E5).
 
 ### HOR-6. Motor: recusa e aviso na transferência
 
@@ -304,20 +309,21 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - decidido: recusar uma vez e transferir com o aviso na 2ª tentativa; vale só para transferir (3ª rodada);
   - C8 com a E5: o horário simulado vale também para a transferência (contratos, seção 3). Hoje, na base, ele só vale para a ferramenta de datas (`ferramentas.py:777-779`);
   - textos: recusa e aviso padrão (rascunho parte 1, seções 4 e 5).
-- **Situação:** **espera resposta do time (T11)**, por causa de HOR-5, **e da E5** (horário simulado).
+- **Situação:** **espera resposta da E5** (horário simulado). HOR-2 está feito e o lado do motor de HOR-5 pode começar já; a T11 foi respondida.
 
 ### HOR-7. Web: etapa de horários
 
 - **Arquivos:**
-  - (b) `EtapaHorarios.tsx` em 5d5ef71, sem o campo Fuso;
-  - (a, antigo) `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6, `ETAPAS` 193;
+  - (b) `EtapaHorarios.tsx` em 5d5ef71, sem o campo Fuso (não veio na etapa 4);
+  - (a, `main`) `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6, `ETAPAS` 193;
   - (c) a etapa nova, com o aviso de faixas juntadas.
-- **Testes primeiro:** roteiro manual por estado. O aviso de faixas juntadas aparece só nos dias em que houve junção e some ao editar de novo.
+- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3), por estado. O aviso de faixas juntadas aparece só nos dias em que houve junção e some ao editar de novo.
 - **Depende de:**
-  - etapa 4;
+  - etapa 4: **feita**;
+  - HOR-3 (campo `horarios` na API: dono do C2, E1.4 e E5);
   - textos: parte 2, seções 4 e 5;
-  - pergunta 3 da especificação: como testar telas.
-- **Situação:** **espera etapa 4.**
+  - como testar telas: respondida (Playwright).
+- **Situação:** **espera resposta do dono do C2, da E1.4 e da E5**, por causa de HOR-3.
 
 ---
 
@@ -337,7 +343,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - CNPJ com os 14 caracteres iguais é recusado.
 - **Depende de:**
   - decidido: conferir os dígitos e permitir repetição entre empresas (4ª rodada, resposta 7).
-- **Situação:** **pode começar já.**
+- **Situação:** **feito** (na `main`: 33c23c8 e c50d899), em `painel/api/src/modulos/empresas/domain/services/cnpj.ts`.
 
 ### EMP-2. Modelo e migração: rascunho e versões da empresa
 
@@ -352,9 +358,11 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - duas empresas com o mesmo CNPJ salvam e publicam.
 - **Depende de:**
   - decidido: rascunho e publicação próprios; razão social e nome fantasia no lugar de `nome` (respostas, seção 5.1);
-  - T12: as tabelas seguem o modelo das versões dos agentes?;
-  - perguntas 3 e 4 da especificação: o `nome` da conta no login e nas listas; dois gestores editando ao mesmo tempo.
-- **Situação:** **espera resposta do time** (T12 e nome da conta).
+  - T12 respondida (João, 18/12; respostas, seção 5.3): as tabelas seguem o modelo das versões dos agentes;
+  - nome da conta respondido: nome fantasia publicado; antes da 1ª publicação, o nome do cadastro atual. Por isso `Tenant.nome` não sai (o que acontece com ele depois da 1ª publicação: a conferir);
+  - edição ao mesmo tempo respondida: o segundo a salvar recebe aviso e recusa. **[PROPOSTA]** Revisão do rascunho, como `RASCUNHO_DESATUALIZADO` do agente (`alterar-rascunho.use-case.ts:96`).
+- **Testes primeiro (a mais):** nome da conta antes e depois da 1ª publicação; o segundo gestor a salvar é recusado.
+- **Situação:** **pode começar já.**
 
 ### EMP-3. API: rotas de rascunho, publicação, versões e restauração
 
@@ -373,8 +381,9 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - EMP-2;
   - decidido: quem edita publica e restaura (time, 2ª parte); restaurar gera rascunho (4ª rodada, resposta 6);
   - nomes das rotas: "a confirmar" na especificação;
-  - pergunta 2 da especificação: existe descartar o rascunho?
-- **Situação:** **espera resposta do time**, por causa de EMP-2.
+  - "descartar rascunho" existe e volta ao publicado (João, 18/12; respostas, seção 5.3); rota **[PROPOSTA]** na especificação.
+- **Testes primeiro (a mais):** descartar volta ao publicado; leitor não descarta.
+- **Situação:** **pode começar** depois de EMP-2.
 
 ### EMP-4. API: dados da empresa nas instruções e na execução
 
@@ -393,7 +402,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - decidido: teste com o rascunho e atendimento com o publicado; CNPJ fora das instruções (respostas, seção 5.1); mudar o rascunho da empresa desatualiza o teste do agente (João, 18/12);
   - E5: como isso entra no indicador de "testada" (contratos, seção 6.1);
   - texto: instrução sobre a razão social (rascunho parte 1, seção 9).
-- **Situação:** **espera resposta do time** (via EMP-2) **e da E5** (indicador).
+- **Situação:** **espera resposta do dono da E5** (indicador). O lado do time (EMP-2) foi respondido.
 
 ### EMP-5. API: pendência `EMPRESA_NAO_PUBLICADA`
 
@@ -409,24 +418,25 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 
 ### EMP-6. Web: tela "Sobre a empresa", aviso no editor e tela da Upp
 
-- **Arquivos (a, antigo):**
+- **Arquivos (a, `main`):**
   - `_editor/SobreAEmpresa.tsx`: 11-42;
   - `_componentes/FormularioDadosEmpresa.tsx`;
   - `_editor/vocabulario.ts`: 194, 242;
-  - `agentes/[id]/conteudo.tsx`: 28, 206, 469, 518, 558;
+  - `agentes/[id]/conteudo.tsx`: 28, 206, 466, 515, 555;
   - `_api/empresas.ts`: 4-58;
-  - `(upp)/upp/empresas/[id]/conteudo.tsx`: 51-53.
-- **Testes primeiro:** roteiro manual com os estados vazio, rascunho, publicado e leitor; aviso no editor com e sem link; tela da Upp.
+  - `(upp)/upp/empresas/[id]/conteudo.tsx`: 54-56.
+- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): estados vazio, rascunho, publicado e leitor; descartar; aviso de dados mudados ao salvar; aviso no editor com e sem link; tela da Upp.
 - **Depende de:**
-  - etapa 4;
+  - etapa 4: **feita**;
+  - EMP-3 (rotas);
   - textos: aviso ao publicar a empresa e aviso no editor (rascunho parte 1, seções 6 e 7);
   - E5: lugar do aviso no editor (contratos, seção 6.2).
-- **Situação:** **espera etapa 4.**
+- **Situação:** **espera resposta do dono da E5** (lugar do aviso no editor). A tela da empresa pode começar depois de EMP-3.
 
 ### EMP-7. Retirar "Produtos e serviços"; consulta pela CNPJA
 
-- **Depende de:** a E3 ter o lugar novo (C6, T8) e a decisão 5 (CNPJA).
-- **Situação:** **espera resposta do dono da E3** (C6) **e do Luciano** (decisão 5).
+- **Depende de:** a E3 ter o lugar novo (C6, T8). A decisão 5 foi respondida (João, 18/12; respostas, seção 5.3): **sem CNPJA**, dados preenchidos à mão; a parte da CNPJA sai do bloco.
+- **Situação:** **espera resposta do dono da E3** (C6).
 
 ---
 
@@ -449,7 +459,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 - **Depende de:**
   - C10: a mesma função `resumo(parte, config)` para a revisão da E5.1 e o formato por parte (contratos, seção 4);
   - C2: ids;
-  - decisão 8: o agrupamento final. O agrupamento provisório pelas etapas da v2 está no plano, seção 5, item 10.
+  - decisão 8: o agrupamento final. O agrupamento provisório pelas etapas da v2 está no plano, seção 5, item 10. P13 aprovada e lista de versões sem paginação (João, 18/12; respostas, seção 5.3).
 - **Situação:** **espera resposta do dono da E5** (C10).
 
 ### HIS-2. API: restaurar e publicar sem exigir teste
@@ -480,8 +490,8 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 - **Depende de:**
   - EMP-2 e EMP-3;
   - decidido: histórico separado; restaurar gera rascunho (respostas, seções 5.1 e 5.2);
-  - a decisão 8 vale também para a empresa? (`docs/perguntas-prioritarias.md`, seção 2.4).
-- **Situação:** **espera resposta do time**, por causa de EMP-2.
+  - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação.
+- **Situação:** **pode começar** a estrutura depois de EMP-3. O formato da comparação segue HIS-1 (C10, dono da E5).
 
 ### HIS-4. Parte "base de conhecimento" no histórico
 
@@ -490,18 +500,18 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 
 ### HIS-5. Web: versões do agente e da empresa
 
-- **Arquivos (a, antigo):**
+- **Arquivos (a, `main`):**
   - `versoes/conteudo.tsx`: 36, 67, 92, 103, 132-142;
   - `_componentes/ModalPublicar.tsx`: 78;
   - `_editor/vocabulario.ts`: 6, 327, 367;
   - (c) a lista de versões na tela "Sobre a empresa".
-- **Testes primeiro:** roteiro manual com os estados vazio, rascunho, publicado e leitor; aviso de teste ao publicar; confirmação ao restaurar.
+- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): estados vazio, rascunho, publicado e leitor; aviso de teste ao publicar; confirmação ao restaurar com a frase do "Duplicar"; lista sem paginação.
 - **Depende de:**
-  - etapa 4;
+  - etapa 4: **feita**;
   - textos: estado vazio e confirmações (rascunho parte 2, seção 7); aviso de testar (parte 1, seção 8);
-  - "Duplicar" (Luciano);
-  - lugar do aviso de testar (E5, contratos, seção 6.3).
-- **Situação:** **espera etapa 4.**
+  - "Duplicar" respondido (João, 18/12; respostas, seção 5.3): a v2 tem "Duplicar" (na `main`, `agentes/conteudo.tsx:54`), então a frase volta na confirmação de restaurar;
+  - HIS-1 (formato por parte, C10) e lugar do aviso de testar (E5, contratos, seção 6.3).
+- **Situação:** **espera resposta do dono da E5**.
 
 ---
 
@@ -512,8 +522,8 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
 ### GUI-1. Web: tipo `Tarefa` e busca
 
 - **Arquivos:**
-  - (a, antigo) `_guias/tipos.ts`: 9-13;
-  - (a, antigo) `_componentes/Guias.tsx`: `dobrar` 7, `textoDoGuia` 39, filtro 59;
+  - (a, `main`) `_guias/tipos.ts`: 9-13;
+  - (a, `main`) `_componentes/Guias.tsx`: `dobrar` 7, `textoDoGuia` 39, filtro 59;
   - (c) a função de busca pura.
 - **Testes primeiro:**
   - acerto no título vem antes de sinônimo e de passo; empate em ordem do fluxo;
@@ -522,34 +532,35 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
   - filtra por etapa e por público, e a busca de um público nunca devolve tarefa do outro;
   - nos dados: toda entrada tem 3 a 6 passos e uma etapa que existe.
 - **Depende de:**
-  - etapa 4;
+  - etapa 4: **feita**;
   - decidido: só o guia escrito, com busca (decisão 7);
-  - ids das etapas (C2 e o registro de etapas da fundação).
-- **Situação:** **espera etapa 4.**
+  - ids das etapas: os de hoje estão em `ETAPAS` (`_editor/vocabulario.ts:193`); os das etapas novas (como `horarios`) dependem do C2 e da E1.4, e só entram nos dados do guia.
+- **Situação:** **pode começar já** (tipo e busca pura).
 
 ### GUI-2. Web: páginas e guia no topo do editor
 
-- **Arquivos (a, antigo):**
+- **Arquivos (a, `main`):**
   - `(app)/guias/page.tsx`;
   - `(upp)/upp/guias/page.tsx`;
   - `agentes/[id]/conteudo.tsx`: 206;
-  - `_sessao/CascaCliente.tsx`: 16;
-  - `_sessao/EstruturaUpp.tsx`: 15.
-- **Testes primeiro:** roteiro manual: a busca leva ao passo; "ir para a etapa"; tela estreita; nada encontrado.
+  - `_sessao/CascaCliente.tsx`: 15;
+  - `_sessao/EstruturaUpp.tsx`: 14.
+- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): a busca leva ao passo; "ir para a etapa"; o guia abre filtrado pela etapa atual; guia da Upp separado; tela estreita; nada encontrado.
 - **Depende de:**
-  - etapa 4;
-  - P15 (Luciano);
+  - etapa 4: **feita**;
+  - P15 respondida (João, 18/12; respostas, seção 5.3): abre filtrado pela etapa atual; o guia da Upp é separado;
+  - GUI-1;
   - textos: "nada encontrado" e "ver todas as tarefas" (rascunho parte 2, seção 8).
-- **Situação:** **espera etapa 4.**
+- **Situação:** **pode começar** depois de GUI-1.
 
 ### GUI-3. Conteúdo final dos guias
 
-- **Arquivos (a, antigo):** `_guias/cliente.ts` e `_guias/upp.ts`.
+- **Arquivos (a, `main`):** `_guias/cliente.ts` e `_guias/upp.ts`.
 - **Depende de:**
   - telas estáveis (plano E8.1: escrito por último);
   - cada dono revisa a própria tarefa;
   - a E7 levanta os sinônimos reais.
-- **Situação:** **espera etapa 4** (e as telas estáveis).
+- **Situação:** **espera as telas estáveis** (a etapa 4 já está feita).
 
 ---
 
@@ -557,14 +568,16 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
 
 E4.1, E4.4, E4.5, E4.8 e E4.9 não têm especificação. A ordem e os bloqueios estão no plano (seção 5, "Etapa 2" e "Etapa 3") e nas respostas (seção 6, "Bloqueadas"):
 
+Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catálogo de agentes), decisão 9, décima decisão, P8, P9, P10 e P17.
+
 | Task | Espera |
 |---|---|
-| E4.1 "Quem é o agente" | C1 da E1.1, decisão 1 e P17 |
-| E4.4 e E4.5 | decisão 9 e P9 |
-| E4.8 | C1 da E1.1 e P10 |
-| E4.9 | E1.1 e a décima decisão |
+| E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR (Comercial), Suporte (Atendimento ao cliente), Pós-venda (Comercial), Financeiro e Recepcionista / Triagem (departamentos: PREENCHER). P17 aprovada |
+| E4.4 e E4.5 | Decisão 9 respondida: conflito de regras checado com IA ao publicar (em desenvolvimento, só modo demonstração, sem chamada paga). P9 aprovada. A conferir com o João: a P9 propunha checagem sem IA, e a primeira parte da decisão 9 (quais regras e ações o cliente pode adicionar) não foi respondida diretamente (respostas, seção 5.3) |
+| E4.8 | C1 da E1.1. P10 aprovada |
+| E4.9 | E1.1. Décima decisão respondida: habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação |
 
-Os temas a evitar dependem também da P8.
+Os temas a evitar dependiam da P8, aprovada.
 
 ---
 
@@ -572,44 +585,47 @@ Os temas a evitar dependem também da P8.
 
 | Bloco | Task | Situação | De quem depende |
 |---|---|---|---|
-| TOM-1 lista única de tons | DEV-362 | **pode começar já** | ninguém (textos dos tons com a Upp, sem travar) |
+| TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
 | TOM-2 sai `tom.exemplo` | DEV-362 | espera resposta | dono do C2 (T2) |
 | TOM-3 sugestões e troca de tom | DEV-362 | **pode começar já** | ninguém (textos com a Upp; departamento com a E1.1, sem efeito por ora) |
-| TOM-4 etapa Tom | DEV-362 | espera etapa 4 | etapa 4; Luciano (P2); Upp |
-| SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **pode começar já** | ninguém |
-| SAU-2 campos de saudação e encerramento | DEV-364 | espera resposta | dono do C2 (T2); Luciano (limite) |
+| TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; dono do C2 (via SAU-2) |
+| SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
+| SAU-2 campos de saudação e encerramento | DEV-364 | espera resposta | dono do C2 (T2) |
 | SAU-3 pendências de saudação e encerramento | DEV-364 | espera resposta | E5 (formato de "bloqueia"); E1.4 (C3) |
 | SAU-4 instruções e marcadores | DEV-364 | espera resposta | dono do C2 (via SAU-2); Upp (instrução fixa) |
-| SAU-5 tela de identidade | DEV-364 | espera etapa 4 | etapa 4; Upp |
-| HOR-1 funções de faixa (API) | DEV-364 | **pode começar já** | ninguém |
-| HOR-2 dentro ou fora (motor) | DEV-364 | **pode começar já** | ninguém |
+| SAU-5 tela de identidade | DEV-364 | espera resposta | dono do C2 (via SAU-2); Upp |
+| HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
+| HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
 | HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | dono do C2; E1.4 (C3); E5 (formato) |
 | HOR-4 instruções de horário | DEV-364 | espera resposta | dono do C2 (via HOR-3); Upp |
-| HOR-5 `horario` no manifesto | DEV-364 | espera resposta | time (T11); C8 |
-| HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | time (T11, via HOR-5); E5 (horário simulado); Upp |
-| HOR-7 etapa de horários | DEV-364 | espera etapa 4 | etapa 4; Upp |
-| EMP-1 CNPJ | DEV-364 | **pode começar já** | ninguém |
-| EMP-2 tabelas da empresa | DEV-364 | espera resposta | time (T12; nome da conta) |
-| EMP-3 rotas da empresa | DEV-364 | espera resposta | time (via EMP-2) |
-| EMP-4 empresa nas instruções e no teste | DEV-364 | espera resposta | time (via EMP-2); E5 (indicador "testada") |
+| HOR-5 `horario` no manifesto | DEV-364 | **pode começar já** o lado do motor; o painel espera HOR-3 | C8; dono do C2, E1.4 e E5 (via HOR-3) |
+| HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | E5 (horário simulado); Upp |
+| HOR-7 etapa de horários | DEV-364 | espera resposta | dono do C2, E1.4 e E5 (via HOR-3); Upp |
+| EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
+| EMP-2 tabelas da empresa | DEV-364 | **pode começar já** | ninguém |
+| EMP-3 rotas da empresa | DEV-364 | **pode começar** depois de EMP-2 | ninguém |
+| EMP-4 empresa nas instruções e no teste | DEV-364 | espera resposta | E5 (indicador "testada") |
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13); E5 (formato) |
-| EMP-6 tela "Sobre a empresa" | DEV-364 | espera etapa 4 | etapa 4; Upp; E5 (lugar do aviso) |
-| EMP-7 produtos e CNPJA | DEV-364 | espera resposta | E3 (C6, T8); Luciano (decisão 5) |
+| EMP-6 tela "Sobre a empresa" | DEV-364 | espera resposta | E5 (lugar do aviso); Upp; EMP-3 |
+| EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
 | HIS-1 comparação por parte | DEV-366 | espera resposta | E5 (C10); dono do C2; Luciano (decisão 8) |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
-| HIS-3 histórico da empresa | DEV-366 | espera resposta | time (via EMP-2) |
+| HIS-3 histórico da empresa | DEV-366 | **pode começar** depois de EMP-3 | E5 (C10, via HIS-1, só para o formato) |
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
-| HIS-5 telas de versões | DEV-366 | espera etapa 4 | etapa 4; Upp; Luciano ("Duplicar"); E5 |
-| GUI-1 tipo e busca | DEV-368 | espera etapa 4 | etapa 4; ids das etapas |
-| GUI-2 páginas e guia no editor | DEV-368 | espera etapa 4 | etapa 4; Luciano (P15); Upp |
-| GUI-3 conteúdo | DEV-368 | espera etapa 4 | telas estáveis; donos das tasks; E7 |
-| E4.1, E4.4, E4.5, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1); Luciano (decisões 1 e 9, décima, P9, P10, P17) |
+| HIS-5 telas de versões | DEV-366 | espera resposta | E5 (C10 e lugar do aviso); Upp |
+| GUI-1 tipo e busca | DEV-368 | **pode começar já** | ninguém (ids das etapas novas só nos dados) |
+| GUI-2 páginas e guia no editor | DEV-368 | **pode começar** depois de GUI-1 | Upp |
+| GUI-3 conteúdo | DEV-368 | espera telas estáveis | telas estáveis; donos das tasks; E7 |
+| E4.1, E4.4, E4.5, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1); conferência com o João (P9 e decisão 9) |
+
+SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 já estão na `main`.
 
 **[PROPOSTA] Ordem entre os que podem começar já:**
-1. SAU-1 (pequeno e isolado);
-2. HOR-1 e HOR-2 (a base de toda a E4.6 e E4.7);
-3. TOM-1 e TOM-3 (TOM-3 depende de TOM-1);
-4. EMP-1.
+1. EMP-2 e depois EMP-3 (destravam HIS-3 e EMP-6);
+2. TOM-3 e a parte do tom de TOM-4;
+3. HOR-5, lado do motor;
+4. GUI-1 e depois GUI-2;
+5. HIS-3, depois de EMP-3.
 
 ---
 
@@ -619,16 +635,10 @@ Os temas a evitar dependem também da P8.
 
 | Pergunta | Bloco | Fonte |
 |---|---|---|
-| P2: "Formato das respostas" e "Notas de tom" ficam na tela de tom? | TOM-2, TOM-4 | plano, seção 6; `dev-362-tom.md`, pergunta 1 |
-| P15: o guia abre já filtrado pela etapa atual? O guia da equipe Upp é separado ou repete as tarefas do cliente? | GUI-2 | plano, seção 6; `perguntas-prioritarias.md`, seções 2.3 e 4; `dev-368-guia.md`, pergunta 1 |
-| Decisão 1: lista de agentes e departamentos | E4.1; departamento em TOM-3 | plano, seção 3 (C1) e seção 5; respostas, seção 6 |
-| Decisão 5: consulta pela CNPJA | EMP-7 | plano, seção 5, item 21; respostas, seção 6 |
-| Decisão 8: como agrupar e mostrar o histórico. Vale também para a empresa? | HIS-1, HIS-3 | plano, seção 5, item 20; `perguntas-prioritarias.md`, seção 2.4 |
-| Decisão 9: quais regras e ações o cliente pode adicionar; como detectar conflito | E4.4, E4.5 | plano, seção 5, item 19; respostas, seção 6 |
-| Décima decisão do documento do Ruda: habilidades de escrita no Uppchannel, sem validação com token real | E4.9 | plano, T10; respostas, seção 6 |
-| A v2 vai ter "Duplicar" no menu do agente? Se tiver, a frase sobre guardar o rascunho volta na confirmação de restaurar | HIS-5 | rascunho parte 2, seção 7.1 |
-| Limite de tamanho da saudação e do encerramento (o 300 do plano não está no código) | SAU-2 | `dev-364-saudacao-e-pesquisa.md`, pergunta 1 |
-| P8, P9, P10, P13 e P17: propostas que aguardam sim ou não | E4.1, E4.4, E4.8, temas a evitar, HIS-1 | `perguntas-prioritarias.md`, seção 4; plano, seção 6 |
+| Decisão 8: como agrupar e mostrar o histórico (o histórico da empresa segue o mesmo formato, João, 18/12; respostas, seção 5.3) | HIS-1, HIS-3 | plano, seção 5, item 20; `perguntas-prioritarias.md`, seção 2.4 |
+| Decisão 1: departamentos de Financeiro e Recepcionista / Triagem (PREENCHER) | E4.1; departamento em TOM-3 | respostas, seção 5.3 |
+
+Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: P2, P15, decisão 1 (exceto os dois departamentos acima), decisão 5, decisão 9, décima decisão, "Duplicar", limite da saudação e do encerramento, P8, P9, P10, P13 e P17. A conferir com o João, não com o Luciano: a P9 propunha checagem de conflito sem IA e a decisão 9 diz com IA; a primeira parte da decisão 9 (quais regras e ações o cliente pode adicionar) não foi respondida diretamente; se `tom.formato` e `tom.notas` saem também da configuração (P2).
 
 O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O João decidiu (18/12) que a restrição volta, e a base vai restaurá-la.
 
@@ -695,10 +705,6 @@ Não estava na lista de pessoas pedida. Ficou separado porque não tem um dono d
 | Pergunta | Bloco | Fonte |
 |---|---|---|
 | T2: quem é o dono da lista de ids (C2) e do registro de partes? **João assume; aguardando confirmação do time** (fonte: João, 18/12). Ver `docs/contratos/c2-lista-de-ids.md` (branch `docs/joao-c2-ids`) | TOM-2, SAU-2, HOR-3, HIS-1 | plano, seção 6; contratos, seção 1 |
-| T11: o `horario` no manifesto sobe a `versao_contrato`? Com `horario` malformado, o motor ignora ou recusa? Quem atualiza `contrato/`? | HOR-5 | plano, seção 6; contratos, seção 3 |
-| T12: as tabelas da empresa seguem o modelo das versões dos agentes? | EMP-2 | plano, seção 6 |
-| `nome` da conta no login e nas listas: usar o nome fantasia publicado? E antes da 1ª publicação? | EMP-2 | `dev-364-dados-empresa.md`, pergunta 3 |
-| Dois gestores editando a empresa ao mesmo tempo precisam de revisões de rascunho? | EMP-2 | `dev-364-dados-empresa.md`, pergunta 4 |
-| Existe "descartar rascunho" da empresa? | EMP-3 | `dev-364-dados-empresa.md`, pergunta 2 |
-| Paginação da lista de versões | HIS-1 | `dev-366-historico.md`, pergunta 4 |
-| Como testar telas, já que o web não tem framework de teste de tela? | todos os blocos web | `dev-364-horarios.md`, pergunta 3 |
+| T11, última parte: quem atualiza `contrato/` com o campo `horario`? | HOR-5 | contratos, seção 3 |
+
+Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: T11 (campo opcional, sem subir a `versao_contrato`; malformado ignorado com log), T12, `nome` da conta, dois gestores editando ao mesmo tempo, "descartar rascunho", paginação da lista de versões e como testar telas (Playwright, com capturas no roteiro).
