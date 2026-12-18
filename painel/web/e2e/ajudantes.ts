@@ -3,6 +3,7 @@
 // Nao abrem banco: tudo o que e preparado ou limpo passa pela API, com a sessao da propria conta.
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 
@@ -25,9 +26,9 @@ export const URL_API = process.env.E2E_API_URL ?? `http://127.0.0.1:${ENV.API_PO
 export const URL_WEB = process.env.E2E_WEB_URL ?? 'http://localhost:3100';
 export const ORIGEM = new URL(ENV.WEB_URL ?? URL_WEB).origin;
 
-/** Ids fixos das contas de demonstracao (seed): a Upp vem da migracao 0006; as demais de idFixo('tenant:<chave>'). */
+/** Ids das contas de demonstracao: a Upp e lida do banco por e2e/preparar.ts (id gerado na criacao); as demais vem de idFixo('tenant:<chave>'). */
 export const COMPANY = {
-  upp: 'df436025-4d94-48e8-a513-237c21222e1c',
+  upp: process.env.E2E_COMPANY_UPP ?? '',
   alfa: idFixo('tenant:alfa'),
   beta: idFixo('tenant:beta'),
 } as const;
@@ -169,8 +170,8 @@ export async function aguardarCasca(page: Page): Promise<void> {
   await page.locator('aside.u-sidebar').waitFor({ state: 'attached' });
 }
 
-/** Pasta das evidencias (screenshots), fora do repositorio: irma da pasta do projeto. Sobrescreva com E2E_EVIDENCIAS. */
-export const PASTA_EVIDENCIAS = process.env.E2E_EVIDENCIAS ?? join(RAIZ, '..', 'uppia-evidencias', 'rodada-3', 'interface');
+/** Pasta das evidencias (screenshots), fora do repositorio: Downloads/etapa4-capturas. Sobrescreva com E2E_EVIDENCIAS. */
+export const PASTA_EVIDENCIAS = process.env.E2E_EVIDENCIAS ?? join(homedir(), 'Downloads', 'etapa4-capturas');
 
 export interface AgenteCriado {
   id: string;

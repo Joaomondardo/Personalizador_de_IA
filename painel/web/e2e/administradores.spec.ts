@@ -131,12 +131,12 @@ test.describe('sem acesso administrativo (conta Upp sem MASTER)', () => {
     await expect(page.getByRole('link', { name: 'Administradores' })).toHaveCount(0);
 
     // Qualquer endereco da area Upp (e o catalogo global) mostra a mesma tela e continua sem chamar nada alem da sessao.
-    for (const rota of ['/upp/administradores', '/upp/uso-de-ia', '/upp/auditoria', '/habilidades', '/provedores']) {
+    for (const rota of ['/upp/administradores', '/upp/empresas', '/upp/perfis', '/habilidades', '/provedores']) {
       await page.goto(rota);
       await expect(page.getByRole('heading', { level: 1, name: 'Sem acesso administrativo' })).toBeVisible();
     }
     // P1: a API recusa a rota administrativa para a sessao restrita (403), nao so a web esconde.
-    const direta = await ctx.request.get(`${URL_WEB}/api/upp-ai/consumption`);
+    const direta = await ctx.request.get(`${URL_WEB}/api/upp-admins`);
     expect(direta.status()).toBe(403);
     const proibidas = chamadas.filter((c) => !/\/api\/auth\/(sessao|entrar)$/.test(c.split(' ')[1]));
     expect(proibidas, `chamadas fora da sessao: ${proibidas.join(', ')}`).toEqual([]);
@@ -168,12 +168,14 @@ test.describe('sem acesso administrativo (conta Upp sem MASTER)', () => {
 });
 
 test.describe('menu e acesso por papel', () => {
-  test('MASTER ve "Administradores" e "Uso de IA" no menu', async ({ page, context }) => {
+  test('MASTER ve "Administradores" no menu (e nada de Uso de IA, Precos, Auditoria ou Ambiente)', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     await page.goto('/upp/guias');
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
     await expect(barra.getByRole('link', { name: 'Administradores', exact: true })).toBeVisible();
-    await expect(barra.getByRole('link', { name: 'Uso de IA', exact: true })).toBeVisible();
+    for (const cortado of ['Uso de IA', 'Preços e cotação', 'Auditoria', 'Ambiente']) {
+      await expect(barra.getByRole('link', { name: cortado, exact: true })).toHaveCount(0);
+    }
     await barra.getByRole('link', { name: 'Administradores', exact: true }).click();
     await expect(page).toHaveURL(/\/upp\/administradores$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Administradores da Upp' })).toBeVisible();
@@ -420,33 +422,34 @@ test.describe('tela /upp/administradores (MASTER)', () => {
 });
 
 test.describe('PortaEntrada: troca de sessao em vigor', () => {
+  // Na v2 a entrada e sempre assinada (docs/fundacao.md, F4): link sem assinatura e "Acesso indisponível", sem chamar a API.
   const semAssinatura = () => `/entrar?company=${COMPANY.upp}`;
+  const outraPessoa = () => linkDeEntrada('upp', { pessoaId: 'e2e-upp-sem-master', pessoaNome: 'Pessoa Sem Master E2E' });
 
-  test('MASTER abre um link sem assinatura: pergunta; "Continuar" mantem a sessao e nao chama /auth/entrar', async ({ page, context }) => {
+  test('MASTER abre um link sem assinatura: "Acesso indisponível", nenhuma chamada a API e a sessao continua', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     const chamadas = observarChamadas(page);
     await page.goto(semAssinatura());
-    await expect(page.getByRole('heading', { level: 1, name: 'Trocar por um acesso sem permissões de administrador?' })).toBeVisible();
-    await expect(page.getByText(/sua sessão de administrador é encerrada/)).toBeVisible();
-    await page.getByRole('button', { name: 'Continuar em Upp' }).or(page.getByRole('button', { name: /^Continuar em / })).first().click();
-    await expect(page).toHaveURL(/\/upp\/empresas$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Acesso indisponível' })).toBeVisible();
+    expect(page.url()).not.toMatch(/company=/);
+    expect(chamadas).toEqual([]);
+    await page.goto('/upp/empresas');
     await expect(page.getByRole('heading', { level: 1, name: 'Empresas' })).toBeVisible();
-    expect(chamadas).not.toContain('POST /api/auth/entrar');
   });
 
   test('"Trocar de sessão" so entra depois de confirmar (a chamada de entrada e interceptada)', async ({ page, context }) => {
     await entrarComo(context, 'upp');
-    const corpos: unknown[] = [];
+    const corpos: Array<Record<string, unknown>> = [];
     await page.route(/\/api\/auth\/entrar$/, (route) => {
       corpos.push(route.request().postDataJSON());
       return json(route, 200, { conta: CONTA_UPP, pessoa: null });
     });
-    await page.goto(semAssinatura());
-    await expect(page.getByRole('heading', { level: 1, name: 'Trocar por um acesso sem permissões de administrador?' })).toBeVisible();
+    await page.goto(outraPessoa());
+    await expect(page.getByRole('heading', { level: 1, name: 'Trocar de pessoa?' })).toBeVisible();
     expect(corpos).toEqual([]);
     await page.getByRole('button', { name: 'Trocar de sessão' }).click();
     await expect.poll(() => corpos.length).toBe(1);
-    expect(corpos[0]).toEqual({ company: COMPANY.upp });
+    expect(corpos[0]).toMatchObject({ company: COMPANY.upp, pessoaId: 'e2e-upp-sem-master' });
   });
 
   test('link assinado da mesma pessoa MASTER entra direto, sem pergunta', async ({ page, context }) => {
@@ -468,7 +471,7 @@ test.describe('PortaEntrada: troca de sessao em vigor', () => {
 });
 
 test.describe('PortaEntrada: falha fechada na conferencia da sessao (SEC-W1)', () => {
-  const link = () => `/entrar?company=${COMPANY.upp}`;
+  const link = () => linkDeEntrada('upp', { pessoaId: 'e2e-upp-sem-master', pessoaNome: 'Pessoa Sem Master E2E' });
   const FALHAS: Array<[string, (route: Route) => Promise<void>]> = [
     ['503 SESSAO_INDISPONIVEL', (route) => erro(route, 503, 'SESSAO_INDISPONIVEL')],
     ['429 MUITAS_REQUISICOES', (route) => erro(route, 429, 'MUITAS_REQUISICOES')],
@@ -491,7 +494,7 @@ test.describe('PortaEntrada: falha fechada na conferencia da sessao (SEC-W1)', (
       expect(page.url()).not.toMatch(/company=|sig=|nonce=/);
       await page.unroute(/\/api\/auth\/sessao$/, quebrada);
       await page.getByRole('button', { name: 'Tentar de novo' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Trocar por um acesso sem permissões de administrador?' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Trocar de pessoa?' })).toBeVisible();
       expect(posts).toEqual([]);
     });
   }
@@ -528,24 +531,24 @@ test.describe('PortaEntrada: a pergunta "Trocar de pessoa?" vale so na conta Upp
 });
 
 test.describe('PortaEntrada: papel UPP', () => {
-  test('sessao UPP (nao so MASTER) abrindo link sem assinatura tambem recebe a pergunta', async ({ page, context }) => {
+  test('sessao UPP (nao so MASTER) abrindo link assinado de outra pessoa tambem recebe a pergunta', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     await simularSessao(page, 'UPP', { assinada: true, pessoa: { id: 'e2e-upp', nome: 'Teste E2E Upp' } });
-    await page.goto(`/entrar?company=${COMPANY.upp}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Trocar por um acesso sem permissões de administrador?' })).toBeVisible();
+    await page.route(/\/api\/auth\/entrar$/, (route) => route.abort('blockedbyclient'));
+    await page.goto(linkDeEntrada('upp', { pessoaId: 'e2e-upp-sem-master', pessoaNome: 'Pessoa Sem Master E2E' }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Trocar de pessoa?' })).toBeVisible();
   });
 });
 
-test.describe('entrada real sem assinatura (P3)', () => {
-  test('?company=<upp> sem assinatura abre a sessao restrita, sem identificador', async ({ browser }) => {
+test.describe('entrada sem assinatura (v2: sempre recusada)', () => {
+  test('?company=<upp> sem assinatura: "Acesso indisponível" e nenhum POST /auth/entrar', async ({ browser }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    const resposta = page.waitForResponse((r) => r.url().includes('/api/auth/entrar'));
+    const chamadas = observarChamadas(page);
     await page.goto(`/entrar?company=${COMPANY.upp}`);
-    const r = await resposta;
-    test.skip(r.status() !== 200, 'A API deste ambiente nao aceita entrada sem assinatura (ENTRADA_SEM_ASSINATURA desligada).');
-    await expect(page.getByRole('heading', { level: 1, name: 'Sem acesso administrativo' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Acesso indisponível' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Seu identificador' })).toHaveCount(0);
+    expect(chamadas).toEqual([]);
     await ctx.close();
   });
 });

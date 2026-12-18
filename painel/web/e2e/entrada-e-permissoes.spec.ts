@@ -9,8 +9,12 @@ test.describe('entrada no painel', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Empresas' })).toBeVisible();
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
     await expect(barra.getByRole('link', { name: 'Empresas', exact: true })).toHaveAttribute('aria-current', 'page');
-    for (const item of ['Perfis', 'Preços e cotação', 'Auditoria', 'Ambiente', 'Guias']) {
+    for (const item of ['Perfis', 'Administradores', 'Guias']) {
       await expect(barra.getByRole('link', { name: item, exact: true })).toBeVisible();
+    }
+    // Cortados na v2 (docs/fundacao.md, etapa 4).
+    for (const item of ['Preços e cotação', 'Auditoria', 'Ambiente', 'Uso de IA']) {
+      await expect(barra.getByRole('link', { name: item, exact: true })).toHaveCount(0);
     }
     expect(page.url()).not.toContain('sig=');
   });
@@ -20,9 +24,11 @@ test.describe('entrada no painel', () => {
     await expect(page).toHaveURL(/\/agentes$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Agentes' })).toBeVisible();
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
-    for (const item of ['Agentes', 'Base de conhecimento', 'Integração', 'Habilidades', 'Provedores', 'Guias']) {
+    for (const item of ['Agentes', 'Base de conhecimento', 'Integração', 'Habilidades', 'Guias']) {
       await expect(barra.getByRole('link', { name: item, exact: true })).toBeVisible();
     }
+    // Provedores sai do cliente na v2: o provedor e global, cuidado pela Upp.
+    await expect(barra.getByRole('link', { name: 'Provedores', exact: true })).toHaveCount(0);
     await expect(barra.getByRole('link', { name: 'Empresas', exact: true })).toHaveCount(0);
     expect(page.url()).not.toContain('sig=');
   });
@@ -43,6 +49,10 @@ test.describe('entrada no painel', () => {
     await expect(p2.getByText(/assinatura|nonce|expirou/i)).toHaveCount(0);
 
     await p2.goto(linkDeEntrada('alfa').replace(/sig=[0-9a-f]+/, 'sig=' + '0'.repeat(64)));
+    await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
+
+    // Sem assinatura: na v2 a entrada e sempre assinada; a tela nem chama a API.
+    await p2.goto(`/entrar?company=${COMPANY.alfa}`);
     await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
 
     await p2.goto('/entrar');
@@ -71,14 +81,19 @@ test.describe('navegacao entre empresas (conta Upp)', () => {
     const alfa = page.getByRole('link', { name: 'Demo Alfa Comércio' });
     const beta = page.getByRole('link', { name: 'Demo Beta Serviços' });
     await expect(alfa).toBeVisible();
-    await alfa.click();
-    await expect(page).toHaveURL(new RegExp(`/upp/empresas/${COMPANY.alfa}$`));
+    // A lista pode remontar logo depois de carregar e engolir o primeiro clique: repete ate a navegacao acontecer.
+    await expect(async () => {
+      await alfa.click();
+      await expect(page).toHaveURL(new RegExp(`/upp/empresas/${COMPANY.alfa}$`), { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Demo Alfa Comércio' })).toBeVisible();
 
     await page.getByRole('complementary', { name: 'Menu principal' }).getByRole('link', { name: 'Empresas', exact: true }).click();
     await expect(page).toHaveURL(/\/upp\/empresas$/);
-    await beta.click();
-    await expect(page).toHaveURL(new RegExp(`/upp/empresas/${COMPANY.beta}$`));
+    await expect(async () => {
+      await beta.click();
+      await expect(page).toHaveURL(new RegExp(`/upp/empresas/${COMPANY.beta}$`), { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Demo Beta Serviços' })).toBeVisible();
   });
 
@@ -90,7 +105,7 @@ test.describe('navegacao entre empresas (conta Upp)', () => {
 });
 
 test.describe('permissoes', () => {
-  for (const rota of ['/upp/empresas', '/upp/perfis', '/upp/precos', '/upp/auditoria', '/upp/ambiente']) {
+  for (const rota of ['/upp/empresas', '/upp/perfis', '/upp/administradores', '/upp/guias']) {
     test(`cliente nao acessa ${rota}: "Sem permissão" e nenhum dado da Upp na tela`, async ({ page, context }) => {
       await entrarComo(context, 'alfa');
       await page.goto(rota);

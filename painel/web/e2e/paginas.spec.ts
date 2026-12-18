@@ -7,17 +7,13 @@ const CLIENTE: Array<[rota: string, menu: string, titulo: RegExp]> = [
   ['/bases', 'Base de conhecimento', /^Bases de conhecimento$/],
   ['/integracao', 'Integração', /^Integração$/],
   ['/habilidades', 'Habilidades', /^Habilidades$/],
-  ['/provedores', 'Provedores', /Provedores/],
   ['/guias', 'Guias', /Guia/],
 ];
 
 const UPP: Array<[rota: string, menu: string, titulo: RegExp]> = [
   ['/upp/empresas', 'Empresas', /^Empresas$/],
   ['/upp/perfis', 'Perfis', /Perfis/],
-  ['/upp/precos', 'Preços e cotação', /Pre[çc]os/],
-  ['/upp/auditoria', 'Auditoria', /Auditoria/],
-  ['/upp/uso-de-ia', 'Uso de IA', /^Uso de IA da Upp$/],
-  ['/upp/ambiente', 'Ambiente', /Ambiente/],
+  ['/upp/administradores', 'Administradores', /^Administradores da Upp$/],
   ['/upp/guias', 'Guias', /Guia/],
 ];
 

@@ -1,5 +1,5 @@
 // Agentes (cliente): cadastro e edicao do rascunho, chat de teste (motor em demonstracao), publicacao local, historico de
-// conversas, consumo e canais. Cada teste cria o proprio agente com nome unico ("E2E ...") e o arquiva no fim (nunca apaga).
+// versoes e canal. Cada teste cria o proprio agente com nome unico ("E2E ...") e o arquiva no fim (nunca apaga).
 // Limite da empresa de demonstracao: 3 agentes. Sem vaga livre o teste e pulado com o motivo.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -50,7 +50,8 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await page.goto('/agentes');
     await aguardarCasca(page);
     const nome = `E2E criar ${sufixo()}`;
-    await page.getByRole('button', { name: 'Novo agente' }).click();
+    // Com a lista vazia o estado vazio tem um segundo "Novo agente": o do cabecalho e o primeiro.
+    await page.getByRole('button', { name: 'Novo agente' }).first().click();
     const modal = page.getByRole('dialog', { name: 'Novo agente' });
     // Sem perfil nem nome: erro de validacao local, sem chamar a API.
     await modal.getByRole('button', { name: 'Criar agente' }).click();
@@ -145,6 +146,9 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
   async function exigirPublicavel(page: Page) {
     const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
     await expect(publicar).toBeVisible();
+    // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
+    await etapa(page, /IA e formatação/).click();
+    await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
     const bloqueado = await publicar.isDisabled();
     let motivo = '';
     if (bloqueado) motivo = (await page.locator('#motivo-publicar').textContent().catch(() => ''))?.trim() ?? '';
@@ -203,7 +207,7 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
   });
 });
 
-test.describe('canais, conversas e consumo', () => {
+test.describe('canal e integracao', () => {
   test('canal: gera o endereco de webhook do agente (so um endereco local; nada e enviado) e a Integracao mostra o token sem expor valor', async ({ page }) => {
     const { id, nome } = await novoAgente();
     const hosts = observarHosts(page);
@@ -226,30 +230,5 @@ test.describe('canais, conversas e consumo', () => {
     await expect(page.getByText(/Fica guardado cifrado e nunca aparece de novo na tela/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Guardar token' })).toBeVisible();
     for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
-  });
-
-  test('historico de conversas do agente abre sem erro (lista ou estado vazio)', async ({ page }) => {
-    const { id } = await novoAgente();
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/agentes/${id}/conversas`);
-    await aguardarCasca(page);
-    await expect(page.getByRole('heading', { level: 1, name: 'Conversas' })).toBeVisible();
-    await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
-    await expect(page.getByText('Não foi possível carregar')).toHaveCount(0);
-  });
-
-  test('consumo: a tela de atividade mostra o seletor de periodo e Teste/Producao (ou "Sem execucoes") e troca o periodo', async ({ page }) => {
-    const { id } = await novoAgente();
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/agentes/${id}/atividade`);
-    await aguardarCasca(page);
-    await expect(page.getByRole('heading', { level: 1, name: 'Atividade do agente' })).toBeVisible();
-    const periodo = page.getByRole('group', { name: 'Período do consumo' });
-    await expect(periodo).toBeVisible();
-    await expect(page.getByText('Sem execuções no período.').or(page.getByText('Conversas do chat de teste.'))).toBeVisible();
-    await periodo.getByRole('button', { name: '90 dias' }).click();
-    await expect(periodo.getByRole('button', { name: '90 dias' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByText('Não foi possível carregar o consumo')).toHaveCount(0);
-    await expect(page.getByText('Nenhuma ação registrada ainda')).toBeVisible();
   });
 });
