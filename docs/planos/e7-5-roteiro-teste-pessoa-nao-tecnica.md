@@ -18,6 +18,7 @@ Ver se uma pessoa que nunca usou o painel consegue, **sozinha**, escolher um age
 |---|---|
 | Empresa de teste | Uma empresa fictícia, **"Padaria Pão de Ontem"** (nome inventado), com o acesso liberado e os dados da empresa publicados. Sem nenhum agente criado. |
 | Catálogo | Os 4 agentes publicados (Financeiro, SDR, SDR consultivo, Recepcionista / Triagem). |
+| Quando rodar | **Depois do teste de homologação da transferência**, ou no **modo demonstração**. Transferir e concluir contam como "escrever no Uppchannel" e só são liberadas depois da homologação; no modo demonstração essa trava não vale (João, 18/12). Sem isso, a tarefa 6 não fecha. |
 | Entrada | Link de entrada assinado para a empresa de teste, gerado pela Upp (`implantacao/gerar-link.sh` ou o ambiente de homologação). A pessoa já começa dentro do painel. |
 | Cartão da empresa | Uma folha impressa com o que a pessoa precisa "saber" da padaria (seção 2.1). É a única fonte dela. |
 | Gravação | Tela e áudio gravados **só com o consentimento** da pessoa. A gravação não vai para o repositório. |
