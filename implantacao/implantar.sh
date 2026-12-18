@@ -37,6 +37,7 @@ travar
 # (que leem só o .env) passariam e os contêineres receberiam outro valor. Recusa pelo NOME; nunca imprime valor.
 for n in NODE_ENV MOTOR_MODO MODO_DEMONSTRACAO WEB_URL SESSAO_SEGREDO CHAVE_CREDENCIAIS MOTOR_TOKEN_SERVICO GATEWAY_TOKEN_SERVICO \
          UPPCHANNEL_SEGREDO_ENTRADA UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR SEGREDO_ENTRADA_ADMIN SEGREDO_ENTRADA_ADMIN_ANTERIOR \
+         ENTRADA_SEM_ASSINATURA ENTRADA_SEM_ASSINATURA_ACEITO \
          DATABASE_URL DATABASE_URL_DONO MOTOR_DATABASE_URL DOMINIO QUEBRA_DE_VIDRO_SEM_COMPROMETIMENTO; do
   [ -z "${!n+x}" ] || { erro "A variável $n está definida no shell; o Compose a usaria no lugar do .env. Rode: unset $n"; exit 1; }
 done
@@ -48,6 +49,14 @@ done
 [ "$(valor_env NODE_ENV)" = "production" ] || { erro "NODE_ENV precisa ser production."; exit 1; }
 [ "$(valor_env MODO_DEMONSTRACAO)" = "false" ] || { erro "MODO_DEMONSTRACAO precisa ser false."; exit 1; }
 [ "$(valor_env MOTOR_MODO)" = "producao" ] || { erro "MOTOR_MODO precisa ser producao."; exit 1; }
+# Entrada sem assinatura (só contas cliente): vazio ou false = desligada; true exige o aceite explícito. A API confere o mesmo ao subir.
+sem_ass="$(valor_env ENTRADA_SEM_ASSINATURA)"
+case "$sem_ass" in
+  ""|false) ;;
+  true) [ "$(valor_env ENTRADA_SEM_ASSINATURA_ACEITO)" = "sim" ] || { erro "ENTRADA_SEM_ASSINATURA=true exige ENTRADA_SEM_ASSINATURA_ACEITO=sim (quem souber o id de uma empresa entra nela). Nada foi tocado."; exit 1; }
+        log "AVISO: ENTRADA_SEM_ASSINATURA está ligada: contas cliente entram só com o id da empresa. A conta Upp continua exigindo link assinado." ;;
+  *) erro "ENTRADA_SEM_ASSINATURA precisa ser true ou false."; exit 1 ;;
+esac
 # Segredo de administrador (conta Upp): mínimo de 32 caracteres e diferente do segredo do Uppchannel (a API confere de novo no boot). Nada é impresso.
 seg_admin="$(valor_env SEGREDO_ENTRADA_ADMIN)"
 [ "${#seg_admin}" -ge 32 ] || { erro "SEGREDO_ENTRADA_ADMIN precisa ter pelo menos 32 caracteres."; exit 1; }

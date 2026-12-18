@@ -38,6 +38,14 @@ const esquema = z
     SEGREDO_ENTRADA_ADMIN: z.string().min(32, 'mínimo de 32 caracteres'),
     /** Segredo de administrador anterior, aceito durante a rotação. Na quebra de vidro o antigo NÃO vai para cá. */
     SEGREDO_ENTRADA_ADMIN_ANTERIOR: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(32, 'mínimo de 32 caracteres').optional()),
+    /**
+     * Entrada sem assinatura, SÓ para contas cliente (respostas, item 98): o app do Uppchannel não assina o link. Desligada por padrão.
+     * Ligada, quem souber o id de uma empresa entra nela (risco aceito; cada entrada é auditada e há limite por IP). A conta Upp NUNCA entra
+     * sem assinatura, com a variável ligada ou não.
+     */
+    ENTRADA_SEM_ASSINATURA: booleano.default('false'),
+    /** Aceite explícito do risco: em produção, `ENTRADA_SEM_ASSINATURA=true` só sobe com `ENTRADA_SEM_ASSINATURA_ACEITO=sim`. */
+    ENTRADA_SEM_ASSINATURA_ACEITO: textoOpcional,
     /** Fonte da lista de equipes: tabela local (padrão) ou API do Uppchannel (`GET /core/v2/department`; formato da resposta A CONFIRMAR). */
     EQUIPES_FONTE: z.enum(['local', 'uppchannel']).default('local'),
     API_PORTA: inteiro(3101, 1),
@@ -94,6 +102,13 @@ const esquema = z
         code: 'custom',
         path: ['MODO_DEMONSTRACAO'],
         message: 'o modo demonstração não pode ficar ligado em produção',
+      });
+    }
+    if (v.NODE_ENV === 'production' && v.ENTRADA_SEM_ASSINATURA && v.ENTRADA_SEM_ASSINATURA_ACEITO !== 'sim') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ENTRADA_SEM_ASSINATURA'],
+        message: 'em produção, a entrada sem assinatura só liga com ENTRADA_SEM_ASSINATURA_ACEITO=sim (quem souber o id de uma empresa entra nela)',
       });
     }
     if (v.NODE_ENV === 'production' && !v.UPPCHANNEL_API_URL.startsWith('https://')) {
@@ -155,7 +170,7 @@ let memoizado: Ambiente | undefined;
  * O docker-compose repassa `${VAR:-}`: variável que não está no `.env` chega como texto vazio. Para estas, vazio vale como ausente
  * (o esquema aplica o padrão).
  */
-const VAZIO_VALE_AUSENTE = ['UPPCHANNEL_API_URL', 'UPPCHANNEL_RPS'] as const;
+const VAZIO_VALE_AUSENTE = ['UPPCHANNEL_API_URL', 'UPPCHANNEL_RPS', 'ENTRADA_SEM_ASSINATURA'] as const;
 
 function semVazios(fonte: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const resultado: NodeJS.ProcessEnv = { ...fonte };

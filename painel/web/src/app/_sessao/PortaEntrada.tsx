@@ -49,7 +49,9 @@ export function AcessoIndisponivel({ saiu }: { saiu?: boolean }) {
 /**
  * Le os parametros do link como chegaram (o HMAC cobre os valores originais: nada de trim, caixa ou conversao).
  * Devolve null quando o endereco nao traz parametros de entrada, 'invalida' quando traz mas nao tem o formato esperado.
- * Sem assinatura e sempre 'invalida': na v2 a entrada e sempre assinada (docs/fundacao.md, F4), e o POST nem sai.
+ * Sem assinatura (so a conta e, se vierem, a pessoa): o corpo segue sem `sig`, e quem decide e a API. Ela so aceita com ENTRADA_SEM_ASSINATURA
+ * ligada e so para conta cliente; a conta Upp e sempre recusada. A web nao sabe o tipo da conta nem a configuracao, por isso nao decide aqui.
+ * Link assinado pela metade (falta `sig`, `exp` ou `nonce`) e 'invalida', e o POST nem sai.
  */
 function lerEntrada(params: URLSearchParams): CorpoEntrada | 'invalida' | null {
   const company = params.get('company');
@@ -60,19 +62,21 @@ function lerEntrada(params: URLSearchParams): CorpoEntrada | 'invalida' | null {
   const pessoaNome = params.get('pessoaNome');
   if (company === null && exp === null && nonce === null && sig === null) return null;
   const uuid = normalizarCompany(company);
-  if (!uuid || !sig || !nonce || exp === null) return 'invalida';
+  if (!uuid) return 'invalida';
   const corpo: CorpoEntrada = { company: uuid };
+  if (pessoaId) corpo.pessoaId = pessoaId;
+  if (pessoaNome) corpo.pessoaNome = pessoaNome;
+  if (sig === null && exp === null && nonce === null) return corpo;
+  if (!sig || !nonce || exp === null) return 'invalida';
   if (!/^\d{1,12}$/.test(exp)) return 'invalida';
   corpo.exp = Number(exp);
   corpo.nonce = nonce;
   corpo.sig = sig;
-  if (pessoaId) corpo.pessoaId = pessoaId;
-  if (pessoaNome) corpo.pessoaNome = pessoaNome;
   return corpo;
 }
 
 /**
- * Entrada do painel, sem login proprio. Troca o link assinado pelo Uppchannel por uma sessao (POST /auth/entrar), tira os parametros da barra de enderecos e leva ao painel.
+ * Entrada do painel, sem login proprio. Troca o link do Uppchannel (assinado, ou so com a conta quando a API aceita entrada sem assinatura) por uma sessao (POST /auth/entrar), tira os parametros da barra de enderecos e leva ao painel.
  * Sem parametros: se ja ha sessao, vai ao painel; se nao, "Acesso indisponivel".
  *
  * O link e de uso unico. Por isso: os parametros sao lidos uma vez (estado inicial), a URL e limpa na hora e o POST

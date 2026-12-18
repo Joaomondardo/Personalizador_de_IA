@@ -26,7 +26,7 @@ import {
   sigComFormatoValido,
   temCaractereProibido,
 } from '../../domain/services/link-entrada';
-import { companyDaEntrada, entrarSchema } from '../../domain/entrada-schema';
+import { companyDaEntrada, type EntrarDto, entrarSchema } from '../../domain/entrada-schema';
 
 export const MENSAGEM_ACESSO_INDISPONIVEL = 'Não foi possível abrir o acesso. Peça um novo link ao Uppchannel.';
 export const CODIGO_ACESSO_INDISPONIVEL = 'ACESSO_INDISPONIVEL';
@@ -49,9 +49,14 @@ function recusa(): ErroNaoAutenticado {
 /**
  * Entrada por link assinado do Uppchannel (docs/arquitetura-visao-cliente.md, seção 4).
  * Ordem: formato -> conta lida (somente leitura) -> HMAC em tempo constante -> exp -> conta ativa/liberada -> nonce.
- * Nada é gravado antes de a assinatura ser conferida. Não existe entrada sem assinatura, nem em modo demonstração: sem `sig`, a entrada é recusada.
+ * Nada é gravado antes de a assinatura ser conferida.
  *
  * A conta Upp só aceita o segredo de administrador (`SEGREDO_ENTRADA_ADMIN`); a conta cliente, só o do Uppchannel.
+ *
+ * Entrada SEM assinatura (respostas, item 98): só com `ENTRADA_SEM_ASSINATURA=true` e só para conta cliente; o modo demonstração não a liga.
+ * A conta Upp é sempre recusada sem assinatura. Vale só para o link que traz apenas a conta (e, se vierem, a pessoa): um link com `sig`, `exp`
+ * ou `nonce` segue o caminho assinado inteiro, e assinatura errada continua recusada. A sessão nasce com `assinada: false`, sem `pessoa.id`, e o
+ * ator é a própria conta (a pessoa informada não foi verificada); cada entrada fica na auditoria marcada como sem assinatura.
  */
 @Injectable()
 export class EntrarUseCase {
@@ -75,7 +80,11 @@ export class EntrarUseCase {
     const d = lido.data;
 
     const conta = await this.empresas.obterTenant(ctx, company);
-    if (d.sig === undefined) throw await this.recusar(ctx, 'sem_assinatura', company);
+    if (d.sig === undefined) {
+      // A conta Upp nunca entra sem assinatura. Para as demais, só com a variável ligada e com o link que traz só a conta (e a pessoa).
+      if (!this.ambiente.ENTRADA_SEM_ASSINATURA || conta?.master || d.exp !== undefined || d.nonce !== undefined) throw await this.recusar(ctx, 'sem_assinatura', company);
+      return this.entrarSemAssinatura(ctx, conta, company, d);
+    }
     if (d.exp === undefined || d.nonce === undefined) throw await this.recusar(ctx, 'assinatura_invalida', company);
     const campos: CamposEntrada = {
       company,
@@ -147,6 +156,29 @@ export class EntrarUseCase {
       this.log.error('Falha ao auditar a entrada; a sessão foi aberta mesmo assim.');
     }
     return { sessao: { tenantId: conta.id, tipo, ator, nome, pessoa: pessoaDoCookie, assinada }, conta: { id: conta.id, nome: conta.nome, tipo }, pessoa: pessoaDoCookie };
+  }
+
+  /**
+   * Entrada de conta cliente sem assinatura (`ENTRADA_SEM_ASSINATURA=true`). Não há nonce (nada a consumir) nem leitura do livro.
+   * A pessoa informada no link não foi verificada: o `pessoaId` é descartado, o nome fica só para exibição e o ator das gravações é a conta.
+   */
+  private async entrarSemAssinatura(ctx: ContextoAcesso, conta: Awaited<ReturnType<EmpresasApi['obterTenant']>>, company: string, d: EntrarDto): Promise<ResultadoEntrada> {
+    if (!conta || conta.master || !conta.ativo || !conta.acessoHabilitado) throw await this.recusar(ctx, 'conta_invalida', company);
+    const nomeInformado = higienizarNome(d.pessoaNome);
+    const pessoa: PessoaSessao | null = nomeInformado ? { nome: nomeInformado } : null;
+    const ator = atorDaEntrada(conta.id);
+    const nome = rotuloDoAtor(conta.nome, pessoa?.nome ?? '');
+    const ctxConta = ContextoAcesso.deUsuario({ usuarioId: ator, usuarioNome: nome, tenantId: conta.id, papel: 'CLIENTE_GESTOR', requestId: ctx.requestId });
+    // Mitigação do risco aceito: TODA entrada sem assinatura fica na auditoria da conta, com a marca. Ao contrário da entrada assinada (que já
+    // consumiu o nonce), aqui a falha de auditoria IMPEDE a entrada: sem o registro não há sessão, e a pessoa pode tentar de novo.
+    await this.transacao.executar(ctxConta, async (t) => {
+      await this.auditoria.registrar(
+        ctxConta,
+        { tipo: 'acesso.entrada', tenantId: conta.id, entidade: 'tenant', entidadeId: conta.id, resumo: `Entrada sem assinatura pela conta ${conta.nome}.`, mudancas: { assinada: false } },
+        t,
+      );
+    });
+    return { sessao: { tenantId: conta.id, tipo: 'CLIENTE', ator, nome, pessoa, assinada: false }, conta: { id: conta.id, nome: conta.nome, tipo: 'CLIENTE' }, pessoa };
   }
 
   /** Auditoria de recusa com amostragem (uma por conta e motivo a cada 10 min), só para conta que existe. */

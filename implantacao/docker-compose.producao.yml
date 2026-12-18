@@ -120,6 +120,9 @@ services:
       # Segredo de administrador da conta Upp (sem valor padrão; docs/operacao.md). _ANTERIOR só durante a rotação.
       SEGREDO_ENTRADA_ADMIN: ${SEGREDO_ENTRADA_ADMIN:?defina SEGREDO_ENTRADA_ADMIN}
       SEGREDO_ENTRADA_ADMIN_ANTERIOR: ${SEGREDO_ENTRADA_ADMIN_ANTERIOR:-}
+      # Entrada sem assinatura, só para contas cliente (docs/operacao.md). Em produção, true só sobe com o aceite "sim".
+      ENTRADA_SEM_ASSINATURA: ${ENTRADA_SEM_ASSINATURA:-false}
+      ENTRADA_SEM_ASSINATURA_ACEITO: ${ENTRADA_SEM_ASSINATURA_ACEITO:-}
       CHAVE_CREDENCIAIS: ${CHAVE_CREDENCIAIS:?defina CHAVE_CREDENCIAIS}
       MOTOR_URL: ${MOTOR_URL:?defina MOTOR_URL}
       MOTOR_TOKEN_SERVICO: ${MOTOR_TOKEN_SERVICO:?defina MOTOR_TOKEN_SERVICO}

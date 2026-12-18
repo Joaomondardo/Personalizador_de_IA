@@ -21,6 +21,10 @@ async function iniciar(): Promise<void> {
     process.stderr.write('Aviso: SEGREDO_ENTRADA_ADMIN_ANTERIOR está preenchido (rotação do segredo de administrador em andamento). Ele ainda assina links de entrada de MASTER; remova-o assim que a rotação terminar.\n');
   }
 
+  if (ambiente.ENTRADA_SEM_ASSINATURA) {
+    process.stderr.write('Aviso: ENTRADA_SEM_ASSINATURA está ligada. Contas cliente entram só com o id da empresa, sem link assinado; a conta Upp continua exigindo assinatura.\n');
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   app.useLogger(new LoggerAplicacao());
   configurarExpress(app, ambiente.PROXIES_CONFIAVEIS);

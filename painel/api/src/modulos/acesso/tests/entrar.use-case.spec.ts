@@ -178,7 +178,106 @@ describe('EntrarUseCase', () => {
     await expect(uc.executar(ctx, link(CLIENTE))).resolves.toBeDefined();
   });
 
-  describe('sem assinatura não há entrada, em nenhum modo', () => {
+  describe('ENTRADA_SEM_ASSINATURA=true (item 98): só a conta cliente entra sem assinatura', () => {
+    const ligada = (extra: Partial<Ambiente> = {}) => montar({ ENTRADA_SEM_ASSINATURA: true, ...extra });
+
+    it('só o id da conta cliente abre a sessão: não assinada, ator = conta, sem nonce nem leitura do livro', async () => {
+      const { uc, entradas, livro } = ligada();
+      const r = await uc.executar(ctx, { company: CLIENTE });
+      expect(r.conta).toEqual({ id: CLIENTE, nome: 'Alfa', tipo: 'CLIENTE' });
+      expect(r.sessao).toEqual({ tenantId: CLIENTE, tipo: 'CLIENTE', ator: CLIENTE, nome: 'Conta Alfa', pessoa: null, assinada: false });
+      expect(r.pessoa).toBeNull();
+      expect(entradas.registrarNonce).not.toHaveBeenCalled();
+      expect(livro.estadoDaPessoa).not.toHaveBeenCalled();
+      // o id em maiúsculas é a mesma conta
+      await expect(uc.executar(ctx, { company: CLIENTE.toUpperCase() })).resolves.toMatchObject({ conta: { id: CLIENTE } });
+    });
+
+    it('a pessoa do link não foi verificada: o pessoaId é descartado, o nome é só rótulo e o ator continua sendo a conta', async () => {
+      const { uc } = ligada();
+      const r = await uc.executar(ctx, { company: CLIENTE, pessoaId: 'p-1', pessoaNome: ' Maria\u0007  Souza ' });
+      expect(r.pessoa).toEqual({ nome: 'Maria Souza' });
+      expect(r.sessao.pessoa).toEqual({ nome: 'Maria Souza' });
+      expect(r.sessao.nome).toBe('Maria Souza via Uppchannel');
+      expect(r.sessao.ator).toBe(CLIENTE);
+      expect(r.sessao.ator).not.toBe(atorDaEntrada(CLIENTE, 'p-1'));
+      expect(r.sessao.assinada).toBe(false);
+    });
+
+    it.each([
+      ['em desenvolvimento', {}],
+      ['em modo demonstração', { MODO_DEMONSTRACAO: true }],
+      ['em produção', { NODE_ENV: 'production' }],
+    ] as const)('%s: a conta Upp é SEMPRE recusada sem assinatura, mesmo com a pessoa de um MASTER', async (_n, extra) => {
+      const { uc, entradas, livro, auditoria } = ligada(extra as Partial<Ambiente>);
+      for (const c of [{ company: UPP }, { company: UPP.toUpperCase() }, { company: UPP, pessoaId: 'upp-1', pessoaNome: 'Ana' }, { company: UPP, sig: '' }]) {
+        const e = await recusada(uc.executar(ctx, c));
+        expect([e.status, e.codigo, e.message]).toEqual([401, CODIGO_ACESSO_INDISPONIVEL, MENSAGEM_ACESSO_INDISPONIVEL]);
+      }
+      expect(entradas.registrarNonce).not.toHaveBeenCalled();
+      expect(livro.estadoDaPessoa).not.toHaveBeenCalled();
+      const tipos = auditoria.registrar.mock.calls.map((c) => c[1] as { tipo: string; mudancas?: unknown });
+      expect(tipos.some((e) => e.tipo === 'acesso.entrada')).toBe(false);
+      expect(tipos.filter((e) => e.tipo === 'acesso.entrada_recusada').map((e) => e.mudancas)).toContainEqual({ motivo: 'sem_assinatura' });
+      // com a variável ligada, a conta Upp segue entrando pelo link assinado com a pessoa
+      await expect(uc.executar(ctx, link(UPP, { pessoaId: 'upp-1' }))).resolves.toMatchObject({ sessao: { assinada: true } });
+    });
+
+    it('conta inexistente, desativada ou sem acesso liberado é recusada com a mesma resposta', async () => {
+      const { uc, auditoria } = ligada();
+      const respostas = [await recusada(uc.executar(ctx, { company: randomUUID() }))];
+      contas.set(CLIENTE, { ...contas.get(CLIENTE)!, acessoHabilitado: false });
+      respostas.push(await recusada(uc.executar(ctx, { company: CLIENTE })));
+      contas.set(CLIENTE, { ...contas.get(CLIENTE)!, acessoHabilitado: true, ativo: false });
+      respostas.push(await recusada(uc.executar(ctx, { company: CLIENTE })));
+      for (const e of respostas) expect([e.status, e.codigo, e.message]).toEqual([401, CODIGO_ACESSO_INDISPONIVEL, MENSAGEM_ACESSO_INDISPONIVEL]);
+      expect(auditoria.registrar.mock.calls.some((c) => (c[1] as { tipo: string }).tipo === 'acesso.entrada')).toBe(false);
+    });
+
+    it('link com sig, exp ou nonce não cai no caminho sem assinatura: assinatura errada, vazia ou pela metade continua recusada', async () => {
+      const { uc, auditoria } = ligada();
+      const bom = link(CLIENTE);
+      const casos: unknown[] = [
+        { ...bom, sig: '0'.repeat(64) },
+        { ...bom, sig: '' },
+        { company: CLIENTE, sig: '' },
+        { company: CLIENTE, exp: bom.exp },
+        { company: CLIENTE, nonce: bom.nonce },
+        { company: CLIENTE, exp: bom.exp, nonce: bom.nonce },
+        { ...link(CLIENTE, { segredo: ADMIN }) }, // segredo da conta Upp não abre conta cliente
+        { company: CLIENTE, extra: 1 },
+        { company: 'nao-e-uuid' },
+      ];
+      for (const c of casos) await recusada(uc.executar(ctx, c));
+      expect(auditoria.registrar.mock.calls.some((c) => (c[1] as { tipo: string }).tipo === 'acesso.entrada')).toBe(false);
+      // o link assinado continua valendo, com sessão assinada e nonce de uso único
+      const r = await uc.executar(ctx, bom);
+      expect(r.sessao.assinada).toBe(true);
+      await recusada(uc.executar(ctx, bom));
+    });
+
+    it('toda entrada sem assinatura é auditada na conta, com a marca e sem dado da pessoa; a assinada não leva a marca', async () => {
+      const { uc, auditoria } = ligada();
+      await uc.executar(ctx, { company: CLIENTE, pessoaId: 'p-1', pessoaNome: 'Maria' });
+      await uc.executar(ctx, { company: CLIENTE });
+      await uc.executar(ctx, link(CLIENTE));
+      const entradasAuditadas = auditoria.registrar.mock.calls.map((c) => c[1] as { tipo: string; tenantId: string; mudancas?: unknown; resumo: string }).filter((e) => e.tipo === 'acesso.entrada');
+      expect(entradasAuditadas.map((e) => [e.tenantId, e.resumo, e.mudancas])).toEqual([
+        [CLIENTE, 'Entrada sem assinatura pela conta Alfa.', { assinada: false }],
+        [CLIENTE, 'Entrada sem assinatura pela conta Alfa.', { assinada: false }],
+        [CLIENTE, 'Entrada pela conta Alfa.', undefined],
+      ]);
+      expect(JSON.stringify(entradasAuditadas)).not.toContain('p-1');
+    });
+
+    it('falha ao auditar IMPEDE a entrada sem assinatura (sem registro não há sessão); a assinada segue entrando', async () => {
+      const { uc } = montar({ ENTRADA_SEM_ASSINATURA: true }, { auditoriaFalha: true });
+      await expect(uc.executar(ctx, { company: CLIENTE })).rejects.toThrow('banco fora');
+      await expect(uc.executar(ctx, link(CLIENTE))).resolves.toMatchObject({ sessao: { assinada: true } });
+    });
+  });
+
+  describe('ENTRADA_SEM_ASSINATURA desligada (padrão): sem assinatura não há entrada, em nenhum modo', () => {
     it.each([
       ['fora da demonstração', {}],
       ['em modo demonstração', { MODO_DEMONSTRACAO: true }],

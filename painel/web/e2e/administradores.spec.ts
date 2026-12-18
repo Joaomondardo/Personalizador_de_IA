@@ -422,17 +422,17 @@ test.describe('tela /upp/administradores (MASTER)', () => {
 });
 
 test.describe('PortaEntrada: troca de sessao em vigor', () => {
-  // Na v2 a entrada e sempre assinada (docs/fundacao.md, F4): link sem assinatura e "Acesso indisponível", sem chamar a API.
+  // A conta Upp nunca entra sem assinatura (item 98): a web envia o link a API, que recusa; a tela e "Acesso indisponível".
   const semAssinatura = () => `/entrar?company=${COMPANY.upp}`;
   const outraPessoa = () => linkDeEntrada('upp', { pessoaId: 'e2e-upp-sem-master', pessoaNome: 'Pessoa Sem Master E2E' });
 
-  test('MASTER abre um link sem assinatura: "Acesso indisponível", nenhuma chamada a API e a sessao continua', async ({ page, context }) => {
+  test('MASTER abre um link sem assinatura: a API recusa, "Acesso indisponível" e a sessao continua', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     const chamadas = observarChamadas(page);
     await page.goto(semAssinatura());
     await expect(page.getByRole('heading', { level: 1, name: 'Acesso indisponível' })).toBeVisible();
     expect(page.url()).not.toMatch(/company=/);
-    expect(chamadas).toEqual([]);
+    expect(chamadas).toEqual(['GET /api/auth/sessao', 'POST /api/auth/entrar']);
     await page.goto('/upp/empresas');
     await expect(page.getByRole('heading', { level: 1, name: 'Empresas' })).toBeVisible();
   });
@@ -540,14 +540,19 @@ test.describe('PortaEntrada: papel UPP', () => {
   });
 });
 
-test.describe('entrada sem assinatura (v2: sempre recusada)', () => {
-  test('?company=<upp> sem assinatura: "Acesso indisponível" e nenhum POST /auth/entrar', async ({ browser }) => {
+test.describe('entrada sem assinatura na conta Upp (sempre recusada, com ENTRADA_SEM_ASSINATURA ligada ou nao)', () => {
+  test('?company=<upp> sem assinatura: a API recusa e a tela e "Acesso indisponível"', async ({ browser }) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     const chamadas = observarChamadas(page);
     await page.goto(`/entrar?company=${COMPANY.upp}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Acesso indisponível' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Seu identificador' })).toHaveCount(0);
+    expect(chamadas).toEqual(['GET /api/auth/sessao', 'POST /api/auth/entrar']);
+    // Pela metade (com exp e nonce, sem sig) nem sai da tela.
+    chamadas.length = 0;
+    await page.goto(`/entrar?company=${COMPANY.upp}&exp=1&nonce=${'n'.repeat(22)}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Acesso indisponível' })).toBeVisible();
     expect(chamadas).toEqual([]);
     await ctx.close();
   });

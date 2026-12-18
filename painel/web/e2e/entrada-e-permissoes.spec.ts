@@ -51,7 +51,7 @@ test.describe('entrada no painel', () => {
     await p2.goto(linkDeEntrada('alfa').replace(/sig=[0-9a-f]+/, 'sig=' + '0'.repeat(64)));
     await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
 
-    // Sem assinatura: na v2 a entrada e sempre assinada; a tela nem chama a API.
+    // Sem assinatura: com ENTRADA_SEM_ASSINATURA desligada (padrao, e como estes testes rodam), a API recusa a conta cliente.
     await p2.goto(`/entrar?company=${COMPANY.alfa}`);
     await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
 

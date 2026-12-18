@@ -132,6 +132,34 @@ describe('ambiente (fail-fast)', () => {
 
 });
 
+describe('entrada sem assinatura (item 98): desligada por padrão; em produção exige o aceite', () => {
+  const producao = () => ({ ...valido(), NODE_ENV: 'production', WEB_URL: 'https://painel.exemplo.com.br', DATABASE_URL: 'postgresql://painel_app:x@banco:5432/personalizador' });
+
+  it('padrão desligado; vazio vale como ausente (o Compose repassa texto vazio); só aceita true ou false', () => {
+    expect(carregarAmbiente(valido()).ENTRADA_SEM_ASSINATURA).toBe(false);
+    expect(carregarAmbiente({ ...valido(), ENTRADA_SEM_ASSINATURA: '', ENTRADA_SEM_ASSINATURA_ACEITO: '' }).ENTRADA_SEM_ASSINATURA).toBe(false);
+    expect(carregarAmbiente({ ...valido(), ENTRADA_SEM_ASSINATURA: 'false', ENTRADA_SEM_ASSINATURA_ACEITO: 'sim' }).ENTRADA_SEM_ASSINATURA).toBe(false);
+    for (const v of ['sim', '1', 'TRUE', 'True']) expect(() => carregarAmbiente({ ...valido(), ENTRADA_SEM_ASSINATURA: v })).toThrow(/ENTRADA_SEM_ASSINATURA/);
+  });
+
+  it('fora de produção liga sem o aceite', () => {
+    expect(carregarAmbiente({ ...valido(), ENTRADA_SEM_ASSINATURA: 'true' }).ENTRADA_SEM_ASSINATURA).toBe(true);
+    expect(carregarAmbiente({ ...valido(), NODE_ENV: 'test', ENTRADA_SEM_ASSINATURA: 'true' }).ENTRADA_SEM_ASSINATURA).toBe(true);
+  });
+
+  it('em produção, true sem ENTRADA_SEM_ASSINATURA_ACEITO=sim impede a subida', () => {
+    expect(carregarAmbiente(producao()).ENTRADA_SEM_ASSINATURA).toBe(false);
+    for (const aceito of [undefined, '', 'nao', 'true', 'SIM', ' sim']) {
+      const env: Record<string, string | undefined> = { ...producao(), ENTRADA_SEM_ASSINATURA: 'true', ENTRADA_SEM_ASSINATURA_ACEITO: aceito };
+      if (aceito === undefined) delete env.ENTRADA_SEM_ASSINATURA_ACEITO;
+      expect(() => carregarAmbiente(env as NodeJS.ProcessEnv), `aceito=${String(aceito)}`).toThrow(/ENTRADA_SEM_ASSINATURA: .*ENTRADA_SEM_ASSINATURA_ACEITO=sim/);
+    }
+    expect(carregarAmbiente({ ...producao(), ENTRADA_SEM_ASSINATURA: 'true', ENTRADA_SEM_ASSINATURA_ACEITO: 'sim' }).ENTRADA_SEM_ASSINATURA).toBe(true);
+    // O aceite sozinho não liga nada.
+    expect(carregarAmbiente({ ...producao(), ENTRADA_SEM_ASSINATURA_ACEITO: 'sim' }).ENTRADA_SEM_ASSINATURA).toBe(false);
+  });
+});
+
 describe('P9 (U10): segredo de administrador e pessoas fictícias', () => {
   const prod = { ...valido(), NODE_ENV: 'production', WEB_URL: 'https://painel.exemplo.com.br', DATABASE_URL: 'postgresql://painel_app:x@db.exemplo.com.br:5432/personalizador' };
 

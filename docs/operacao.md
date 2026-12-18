@@ -4,7 +4,7 @@ Guia curto de quem opera o servidor. Os scripts ficam em `implantacao/` e cada u
 
 Regras que valem para tudo abaixo:
 
-- A entrada no painel é **sempre por link assinado**: pelo Uppchannel nas contas de cliente e pelo `gerar-link.sh` na conta Upp. Não existe modo de entrada sem assinatura.
+- A entrada no painel é por **link assinado**: pelo Uppchannel nas contas de cliente e pelo `gerar-link.sh` na conta Upp. A **conta Upp entra sempre por link assinado**. As **contas cliente** também podem entrar sem assinatura, **só** com `ENTRADA_SEM_ASSINATURA=true` e o aceite (seção 4.1); o padrão é desligado.
 - A conta Upp é criada pelo `preparar` com **id gerado pelo banco**, nunca com um id fixo.
 - O `.env` de produção nasce no servidor pelo `gerar-env.sh`, com permissão 600, e **nunca** vai para o repositório. Guarde uma cópia fora do servidor: o backup é só do banco, e sem a `CHAVE_CREDENCIAIS` as credenciais cifradas não voltam.
 - Nenhuma mensagem, registro ou ticket leva `pessoa_id`.
@@ -22,7 +22,7 @@ Regras que valem para tudo abaixo:
 | `implantar.sh` | Backup, imagens, migrações, travas e subida dos serviços, em duas fases | Servidor |
 | `bootstrap-master.sh` (+ `.sql`) | Grava o primeiro MASTER da conta Upp | Servidor, operador humano em terminal |
 | `quebra-de-vidro-master.sh` (+ `.sql`) | Concede MASTER quando nenhum MASTER vigente consegue agir | Servidor, operador humano, com autorização |
-| `gerar-link.sh` | Gera um link de entrada assinado (conta Upp, ou teste no lugar do Uppchannel) | Servidor |
+| `gerar-link.sh` | Gera um link de entrada assinado (conta Upp, ou teste no lugar do Uppchannel). Descobre no banco qual é a conta Upp: `--conta-upp` só é preciso com o banco parado | Servidor |
 | `backup.sh` | `pg_dump -Fc` com rotação por rótulo | Servidor (pode ir no cron) |
 | `restaurar.sh` | Restaura um dump da mesma versão de esquema; destrutivo | Servidor |
 | `normalizar-tx-id.sql` | Acerta o `tx_id` do rastro depois de um restauro (o `restaurar.sh` já chama) | Servidor |
@@ -38,7 +38,7 @@ Regras que valem para tudo abaixo:
 5. **Fase 1:** `./implantar.sh --ate-migracoes` (some `--sem-build` se enviou as imagens). Aplica as migrações e cria a conta Upp; motor, API, web e proxy não são tocados.
 6. **Entre as fases:** `./bootstrap-master.sh` (ensaio) e depois `./bootstrap-master.sh aplicar=sim`, com o id da pessoa dado pelo responsável pelo produto. Registre na seção 7.
 7. **Fase 2:** `./implantar.sh`. Antes de subir qualquer serviço, as travas da fase 2 (seção 3) conferem o banco; depois ele sobe motor, API, web e proxy e testa pela borda (saúde, bloqueio de `/internal` e de `/api/webhooks`).
-8. Entre na conta Upp com `./gerar-link.sh <uuid-da-conta-upp> --pessoa-id-terminal` e conceda um segundo MASTER pela tela.
+8. Entre na conta Upp com `./gerar-link.sh upp --pessoa-id-terminal` e conceda um segundo MASTER pela tela. O script lê no banco o id da conta Upp e assina com o `SEGREDO_ENTRADA_ADMIN`; o uuid da conta no lugar de `upp` também serve.
 
 Atualizar depois: `enviar-codigo.sh` (e `enviar-imagens.sh`, se for o caso) e `./implantar.sh`. Ele faz backup antes, é idempotente e pode ser repetido.
 
@@ -56,13 +56,25 @@ Rodam só leitura, como `upp_dono`, entre as migrações e a subida dos serviço
 
 Se o banco não tiver o livro de administradores (migração inicial não aplicada), o `implantar.sh` também recusa.
 
-Além das travas, o `implantar.sh` confere o `.env`: `NODE_ENV=production`, `MODO_DEMONSTRACAO=false`, `MOTOR_MODO=producao`, segredo de administrador com 32 caracteres ou mais e diferente do segredo do Uppchannel, nenhuma variável conferida definida também no shell, e HTTP puro só com aceite explícito.
+Além das travas, o `implantar.sh` confere o `.env`: `NODE_ENV=production`, `MODO_DEMONSTRACAO=false`, `MOTOR_MODO=producao`, segredo de administrador com 32 caracteres ou mais e diferente do segredo do Uppchannel, `ENTRADA_SEM_ASSINATURA=true` só com `ENTRADA_SEM_ASSINATURA_ACEITO=sim` (seção 4.1), nenhuma variável conferida definida também no shell, e HTTP puro só com aceite explícito.
 
 ## 4. Segredos e rotação
 
 - **Segredo de administrador:** mova o atual para `SEGREDO_ENTRADA_ADMIN_ANTERIOR`, grave o novo em `SEGREDO_ENTRADA_ADMIN`, rode `./implantar.sh --sem-build` e, depois de alguns minutos, esvazie o `_ANTERIOR` e rode de novo. Em suspeita de vazamento, **não** use o `_ANTERIOR`.
 - **Segredo do Uppchannel:** o mesmo, com `UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR`, combinando a troca com o Uppchannel.
 - **Domínio novo** (saindo de HTTP puro): troque `DOMINIO`, `WEB_URL` e `SESSAO_SEGREDO`, e gere webhooks novos para os agentes.
+
+### 4.1 Entrada sem assinatura (só contas cliente)
+
+O app do Uppchannel não assina o link de entrada. Por isso a entrada sem assinatura pode ser ligada para as contas cliente (decisão do João, respostas, seção 5.4, item 98).
+
+- **Ligar:** no `.env`, `ENTRADA_SEM_ASSINATURA=true` **e** `ENTRADA_SEM_ASSINATURA_ACEITO=sim`; depois `./implantar.sh --sem-build`. Com `true` sem o aceite, o `implantar.sh` recusa antes de tocar em qualquer serviço e, em produção, a API não sobe. `.env` antigo, sem as duas linhas, vale como desligado.
+- **Desligar:** `ENTRADA_SEM_ASSINATURA=false` e `./implantar.sh --sem-build`. Sessões já abertas seguem até vencer; para encerrá-las na hora, o MASTER chama `POST /tenants/<uuid-da-empresa>/sessions/revoke`.
+- **Link que o Uppchannel abre:** `<WEB_URL>/entrar?company=<uuid-da-empresa>`. Pode levar `pessoaNome` (aparece como autor nos registros, sem verificação). Um link com `sig`, `exp` ou `nonce` continua seguindo o caminho assinado inteiro: assinatura errada é recusada mesmo com a variável ligada.
+- **Risco aceito:** quem souber o id de uma empresa entra nela como gestor. O id não é segredo forte: trate-o como dado restrito.
+- **O que reduz o risco:** cada entrada sem assinatura fica na auditoria da empresa (`acesso.entrada`, com `assinada: false` e o texto "Entrada sem assinatura"), e sem conseguir gravar esse registro a entrada não acontece; há limite de 10 entradas por minuto por IP (a 11ª recebe 429); a API avisa no log de subida que a variável está ligada; a empresa precisa estar ativa e com o acesso habilitado.
+- **A conta Upp nunca entra sem assinatura**, com a variável ligada ou não: só pelo `gerar-link.sh`, com a pessoa. A recusa é auditada com o motivo `sem_assinatura`.
+- A sessão sem assinatura não guarda o id da pessoa: o autor das gravações é a própria conta.
 
 ## 5. Backup e restauro
 

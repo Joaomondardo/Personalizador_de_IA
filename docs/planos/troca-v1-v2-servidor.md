@@ -5,7 +5,7 @@
 > - **Banco da v1: apagado depois do backup.** O dump e o `.env` da v1 estão no drive do João. Isso substitui o "parada, nunca apagada" do item 96 e a seção E da lista.
 > - **Imagens:** montadas no PC do João com `enviar-imagens.sh`. O servidor continua com 1,9 GB (não foi aumentado); perfil de memória `2gb`.
 > - **Primeiro MASTER:** o João, pelo `bootstrap-master.sh`. Registrado em `docs/operacao.md`, seção 7.
-> - **Defeito achado:** o `gerar-link.sh` precisa de `--conta-upp`. Fica com a FRENTE A.
+> - **Defeito achado:** o `gerar-link.sh` precisava de `--conta-upp`. **Corrigido pela FRENTE A:** o script descobre no banco qual é a conta Upp (`./gerar-link.sh upp --pessoa-id-terminal`); `--conta-upp` só é preciso com o banco parado. Chega ao servidor na próxima atualização (`enviar-codigo.sh` e `implantar.sh`).
 > - **Voltar para a v1 agora** não é mais só `start`: veja a seção D da lista.
 
 > Plano de trabalho para colocar a v2 no servidor com Docker onde hoje roda a v1 (`agents.absolutatecnologia.com.br`). Só documentação: nada aqui foi construído nem executado.
@@ -130,7 +130,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 
 | Variável | v1 (tag) | v2 | Por quê |
 |---|---|---|---|
-| `ENTRADA_SEM_ASSINATURA`, `ENTRADA_SEM_ASSINATURA_ACEITO` | existiam | **saíram** | Na v2 a entrada é sempre por link assinado. |
+| `ENTRADA_SEM_ASSINATURA`, `ENTRADA_SEM_ASSINATURA_ACEITO` | existiam | **voltaram, só para contas cliente** (item 98) | O app do UppChannel não assina o link. Desligada por padrão; em produção, `true` só sobe com o aceite `sim`. A conta Upp é sempre recusada sem assinatura (TRC-5). |
 | `CONFIGURACAO_PREVIA_SEM_EMPRESAS` | existia | **saiu** | Saiu junto com a trava das autorizações da chave da Upp (migrações 0045 e 0046 da v1). |
 | `HELENA_*` | existiam | **saíram** | A API da v2 não lê. |
 | `COTACAO_USD_*` | existiam | **saíram** | A API da v2 não lê. |
@@ -142,16 +142,18 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 
 ## TRC-5. Segredo de entrada do UppChannel
 
-- **Dono:** **PENDENTE.**
-- **Hoje:** o UppChannel abre o painel por um link assinado com `UPPCHANNEL_SEGREDO_ENTRADA`. Na v2 o link é a página `/entrar` com os parâmetros `company`, `exp`, `nonce` e `sig` (`painel/web/src/app/_sessao/PortaEntrada.tsx`), e cada link vale uma vez.
+- **Dono:** **PENDENTE** (quem configura o link no UppChannel). O código é da FRENTE A.
+- **Decidido (item 98, João, 18/12):** o app do UppChannel **não assina** o link de entrada. A v2 aceita a entrada sem assinatura **só para contas cliente**, pela variável `ENTRADA_SEM_ASSINATURA`, desligada por padrão. **Implementado** (FRENTE A).
+- **Link que o UppChannel abre, sem assinatura:** `<WEB_URL>/entrar?company=<uuid-da-empresa>` (`painel/web/src/app/_sessao/PortaEntrada.tsx`). Pode levar `pessoaNome`, que não é verificado.
+- **Para ligar no servidor:** `ENTRADA_SEM_ASSINATURA=true` e `ENTRADA_SEM_ASSINATURA_ACEITO=sim` no `.env` e `./implantar.sh --sem-build` (`docs/operacao.md`, seção 4.1). Em produção, `true` sem o aceite impede a API de subir, e o `implantar.sh` recusa antes de tocar nos serviços. Ligar no servidor é decisão do João: **PENDENTE**.
+- **Conta Upp:** sempre recusada sem assinatura, com a variável ligada ou não. Entra só pelo `gerar-link.sh`, com a pessoa, assinado com `SEGREDO_ENTRADA_ADMIN`.
+- **Risco aceito:** quem souber o id de uma empresa entra nela. **O que reduz:** cada entrada é auditada na empresa, com a marca de sem assinatura, e há limite de 10 entradas por minuto por IP.
+- **O link assinado continua valendo** (`/entrar` com `company`, `exp`, `nonce` e `sig`, cada link uma vez). Se o UppChannel passar a assinar, basta desligar a variável. O segredo `UPPCHANNEL_SEGREDO_ENTRADA` segue obrigatório no `.env`, mesmo com a entrada sem assinatura ligada.
 - **PENDENTE:**
-  - quem tem o valor do segredo que o UppChannel usa hoje para a v1, ou quem reconfigura o UppChannel com um valor novo;
-  - se o link que o UppChannel monta para a v1 tem o mesmo caminho e os mesmos parâmetros da v2 (a v1 não foi lida). Se não tiver, o UppChannel precisa mudar o link na troca;
-  - em qual conta do UppChannel isso é configurado (a conta de homologação que já existe, ou outra).
-- **Duas saídas:**
-  - reaproveitar o valor da v1 no `.env` da v2 (o link do UppChannel continua igual, se o formato bater);
-  - gerar um valor novo e combinar a troca com o UppChannel. Durante a troca, `UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR` aceita o antigo (`docs/operacao.md`, seção 4).
-- **Regra:** o valor nunca vai para o repositório, para documento, ticket ou conversa. Passa só de pessoa para pessoa, por canal seguro, e entra direto no `.env`.
+  - quem cadastra o link no UppChannel e em qual conta (a de homologação que já existe, ou outra);
+  - se o UppChannel consegue pôr o id da empresa da v2 (o uuid de `tenants`) no link, e de onde ele tira esse id.
+- **Se um dia o UppChannel assinar:** combinar o valor do segredo; durante a troca, `UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR` aceita o antigo (`docs/operacao.md`, seção 4).
+- **Regra:** segredo nunca vai para o repositório, para documento, ticket ou conversa. Passa só de pessoa para pessoa, por canal seguro, e entra direto no `.env`.
 
 ## TRC-6. Modo real
 
@@ -282,8 +284,8 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 - [ ] 16. Backup da v1 de novo, com rótulo próprio (`antes-troca`), mais a cópia do volume de uploads, tudo copiado para o drive do João.
 - [ ] 17. Parar a v1: `docker compose -p uppia stop`. Confira: `docker compose -p uppia ps` sem nada rodando, e `ss -ltnp | grep -E ':(80|443) '` sem nada nas portas.
 - [ ] 18. Fase 2, em `/opt/personalizador/implantacao`: `./implantar.sh` (com `--sem-build` se for o caso; o backup que ele faz é do banco novo da v2). Ele roda as travas, sobe motor, API, web e proxy e testa pela borda. O certificado do endereço é pedido na subida.
-- [ ] 19. Conferir: `/api/saude` responde pela borda; `./gerar-link.sh <uuid-da-conta-upp> --pessoa-id-terminal` entra no painel; o MASTER concede um segundo MASTER pela tela.
-- [ ] 20. UppChannel: segredo de entrada (passo 7), link de entrada apontando para a v2 e webhooks novos dos agentes (a URL da v2 é outra).
+- [ ] 19. Conferir: `/api/saude` responde pela borda; `./gerar-link.sh upp --pessoa-id-terminal` entra no painel; o MASTER concede um segundo MASTER pela tela.
+- [ ] 20. UppChannel: link de entrada apontando para a v2, sem assinatura (TRC-5: `ENTRADA_SEM_ASSINATURA=true` com o aceite, e o link `/entrar?company=<uuid-da-empresa>`), e webhooks novos dos agentes (a URL da v2 é outra).
 - [ ] 21. Chave da OpenAI: o João cadastra na tela Provedores de IA **só quando liberar** (item 77).
 - [ ] 22. Homologação no endereço da v2 (`docs/planos/roteiro-homologacao-ver9.md`).
 - [ ] 23. Registro na seção 7 do `docs/operacao.md`: data, operador, o que foi feito.
@@ -319,7 +321,7 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 Depois do item 99:
 - a. ~~Uploads da v1?~~ Respondido (item 100): o volume foi apagado; antes, copiado para `uppia-uploads-antes-v2.tar.gz` (87 bytes: estava vazio), em `/opt/uppia-v1/backups`. Não foi para o drive, por não ter conteúdo.
-- b. Respondido (item 100): **ainda não**. Segundo MASTER (passo 19), link e webhooks no UppChannel (passo 20) e homologação (passo 22) ficam **PENDENTE**. O link do UppChannel espera o bloco da entrada sem assinatura (item 98, FRENTE A).
+- b. Respondido (item 100): **ainda não**. Segundo MASTER (passo 19), link e webhooks no UppChannel (passo 20) e homologação (passo 22) ficam **PENDENTE**. O bloco da entrada sem assinatura (item 98, FRENTE A) está pronto na `main`; o link do UppChannel espera a atualização do servidor e a variável ligada (TRC-5).
 - c. ~~`/opt/uppia-v1` e imagens `:v1`?~~ Respondido (item 100): ficam no servidor **até 25/12** e só são apagados com autorização do João.
 - d. ~~`docs/operacao.md`, seção 8?~~ Feito (item 100): os nomes não mudam.
 
@@ -339,8 +341,8 @@ Lista anterior (as já respondidas pelo item 99 ficam como estão):
 9. ~~Proxy da v1?~~ Conferido (item 97): `caddy:2.11-alpine`, portas 80 e 443.
 10. O `env.producao.exemplo` da v1 real é igual ao da tag `rodada-4-fechamento`? Deste computador o repositório `UppIA-lab/uppia` não abre. (TRC-4)
 11. Quais valores de `TETO_TOKENS_MODO` e `MODELO_VISAO_DOCUMENTOS` na v2? (TRC-4)
-12. Quem tem o segredo de entrada que o UppChannel usa hoje, ou quem reconfigura o UppChannel? Reaproveitar ou gerar um novo? (TRC-5)
-13. O link de entrada que o UppChannel monta para a v1 tem o mesmo caminho e os mesmos parâmetros da v2 (`/entrar` com `company`, `exp`, `nonce`, `sig`)? (TRC-5)
+12. ~~Quem tem o segredo de entrada que o UppChannel usa hoje?~~ Deixou de valer (item 98): o UppChannel não assina o link; a entrada das contas cliente é sem assinatura (TRC-5). Fica: quem cadastra o link no UppChannel, e quando o João liga a variável no servidor.
+13. O UppChannel consegue montar o link `/entrar?company=<uuid-da-empresa>` com o id da empresa da v2? De onde ele tira esse id? (TRC-5)
 14. Quem é a pessoa do primeiro MASTER (`bootstrap-master.sh`)? (TRC-6)
 15. Quem cadastra os webhooks novos e o link de entrada no UppChannel na troca? (TRC-7)
 16. ~~Quando a v1 pode ser apagada de vez?~~ Decidido: depois de uma semana da v2 sem problema (item 95).
