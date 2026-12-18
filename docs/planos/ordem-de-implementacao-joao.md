@@ -330,10 +330,13 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 - **Arquivos:**
   - (c) a função de dígitos verificadores. **[PROPOSTA]** Local: `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts`, junto das outras regras da empresa;
   - o esquema de entrada é `empresas.schema.ts` (`alterarDadosSchema` 30-39).
-- **Testes primeiro:** dígitos verificadores certos e errados; menos ou mais de 14 dígitos.
+- **Testes primeiro:** verificadores certos e errados; menos ou mais de 14 caracteres; alfanumérico válido e com verificador errado; letra num verificador; com máscara = válido e normalizado; minúscula normalizada para maiúscula; caractere estranho; 14 caracteres iguais.
+- **Decisões (fonte: João, 18/12):**
+  - CNPJ alfanumérico aceito, no formato da Receita (IN RFB 2.229/2024, em vigor desde julho de 2026): os 12 primeiros caracteres podem ser letras (A–Z) ou dígitos, os 2 verificadores são sempre dígitos; na conta, cada caractere vale o código ASCII menos 48, com os mesmos pesos;
+  - máscara aceita na entrada (pontos, barra e traço) e normalizada: tira pontos, barra, traço e espaços nas pontas e passa letras para maiúsculas; o valor guardado é sempre o normalizado (14 caracteres, sem máscara); qualquer outro caractere = inválido;
+  - CNPJ com os 14 caracteres iguais é recusado.
 - **Depende de:**
-  - decidido: conferir os dígitos e permitir repetição entre empresas (4ª rodada, resposta 7);
-  - aceitar ou não a máscara na entrada: a conferir com a tela. Não trava a função.
+  - decidido: conferir os dígitos e permitir repetição entre empresas (4ª rodada, resposta 7).
 - **Situação:** **pode começar já.**
 
 ### EMP-2. Modelo e migração: rascunho e versões da empresa
