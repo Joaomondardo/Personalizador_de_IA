@@ -35,6 +35,8 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, dest
     basesSemItemPronto: avaliacao.basesSemItemPronto,
     totalVinculos: avaliacao.vinculos.length,
     obrigatorios: avaliacao.perfil.obrigatorios,
+    cardsBase: avaliacao.perfil.cardsBase,
+    cardsPreenchidos: avaliacao.cardsPreenchidos ?? [],
     canalConfigurado: agente.webhookId !== null,
     promptCaracteres: avaliacao.compilacao.prompt.length,
     ...(destinosCanal ? { destinosCanal } : {}),

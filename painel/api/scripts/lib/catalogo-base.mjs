@@ -8,13 +8,13 @@ export async function inserirPerfis(cliente, lista, { todasEmpresas }) {
   for (const p of lista) {
     const r = await cliente.query(
       `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas,
-         situacao_catalogo, objetivos, obrigatorios, atualizado_em)
+         situacao_catalogo, objetivos, obrigatorios, cards_base, atualizado_em)
        VALUES ($1, $2, $3, $4, 'português do Brasil', $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, true, $10,
-         $11::"SituacaoCatalogo", $12::jsonb, $13::jsonb, now())
+         $11::"SituacaoCatalogo", $12::jsonb, $13::jsonb, $14::jsonb, now())
        ON CONFLICT DO NOTHING`,
       [idFixo(`perfil:${p.chave}`), p.nome, p.descricao, p.funcao, JSON.stringify(REGRAS_PROTEGIDAS), JSON.stringify(p.padroes),
         JSON.stringify(p.permissoes), JSON.stringify(p.habilidades), JSON.stringify(p.limites), todasEmpresas,
-        p.situacaoCatalogo ?? 'RASCUNHO', JSON.stringify(p.objetivos ?? []), JSON.stringify(p.obrigatorios ?? OBRIGATORIOS_FIXOS)],
+        p.situacaoCatalogo ?? 'RASCUNHO', JSON.stringify(p.objetivos ?? []), JSON.stringify(p.obrigatorios ?? OBRIGATORIOS_FIXOS), JSON.stringify(p.cardsBase ?? [])],
     );
     novas += r.rowCount ?? 0;
   }

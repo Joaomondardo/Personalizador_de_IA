@@ -125,7 +125,7 @@ describe('normalizarPadroes', () => {
 
 describe('definicaoPerfilSchema (zod)', () => {
   const corpo = () => {
-    const { id: _i, todasEmpresas: _t, ...resto } = perfilBase();
+    const { id: _i, todasEmpresas: _t, cardsBase: _c, ...resto } = perfilBase();
     return resto;
   };
 

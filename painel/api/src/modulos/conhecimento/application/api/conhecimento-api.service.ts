@@ -25,6 +25,10 @@ export class ConhecimentoApiService implements ConhecimentoApi {
     return this.estadoTeste.executar(ctx, baseId);
   }
 
+  cardsPreenchidos(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<string[]> {
+    return this.vinculos.cardsProntos(ctx, vinculos, t);
+  }
+
   listarParaSelecao(ctx: ContextoAcesso, filtro?: { busca?: string }, t?: TransacaoCtx): Promise<CartaoSelecao[]> {
     return this.vinculos.paraSelecao(ctx, filtro?.busca, t);
   }

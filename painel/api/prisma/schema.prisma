@@ -213,6 +213,7 @@ model AgentProfile {
   objetivos        Json     @default("[]")
   // ["identidade.nome", "identidade.saudacao", "horarios.faixas", ...]: sempre inclui os obrigatórios fixos.
   obrigatorios     Json     @default("[]")
+  cardsBase        Json     @default("[]") @map("cards_base")
   criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm     DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
 
@@ -432,6 +433,8 @@ model KnowledgeItem {
   tamanhoBytes Int        @default(0) @map("tamanho_bytes")
   criadoEm     DateTime   @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm DateTime   @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+  /// Card da base (E3) a que o item pertence: o `id` de um card do agente do catálogo. `null` = item livre, fora dos cards.
+  cardId       String?    @map("card_id")
 
   base     KnowledgeBase           @relation(fields: [baseId], references: [id])
   revisoes KnowledgeRevisionItem[]

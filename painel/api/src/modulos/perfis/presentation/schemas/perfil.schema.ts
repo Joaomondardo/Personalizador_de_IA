@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { TETO_METODO_PERFIL } from '../../domain/campos';
-import { MAXIMO_ITENS_OBJETIVO, normalizarObrigatorios, SITUACOES_CATALOGO, validarCatalogo } from '../../domain/catalogo';
+import { MAXIMO_ITENS_OBJETIVO, MAXIMO_ORIENTACOES_CARD, normalizarObrigatorios, SITUACOES_CATALOGO, validarCatalogo } from '../../domain/catalogo';
 import type { DefinicaoPerfil } from '../../domain/perfil';
 import { normalizarPadroes, validarDefinicaoPerfil } from '../../domain/services/definicao-perfil';
 
@@ -20,6 +20,15 @@ const objetivoSchema = z.object({
   exemplos: z.array(textoCurto).max(MAXIMO_ITENS_OBJETIVO).default([]),
 });
 
+const cardSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  titulo: z.string().trim().min(1).max(80),
+  paraQueServe: z.string().trim().max(300).default(''),
+  exemplo: z.string().trim().max(300).default(''),
+  orientacoes: z.array(textoCurto).max(MAXIMO_ORIENTACOES_CARD).default([]),
+  obrigatorio: z.boolean().default(false),
+});
+
 const corpoBase = z.object({
   nome: z.string().trim().min(1).max(120),
   descricao: z.string().trim().max(500).default(''),
@@ -35,6 +44,7 @@ const corpoBase = z.object({
   situacaoCatalogo: z.enum(SITUACOES_CATALOGO).optional(),
   objetivos: z.array(objetivoSchema).optional(),
   obrigatorios: z.array(z.string().trim().min(1).max(60)).max(40).optional(),
+  cardsBase: z.array(cardSchema).max(10).optional(),
 });
 
 /**

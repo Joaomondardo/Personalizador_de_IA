@@ -413,6 +413,17 @@ Aparece na etapa do campo quando um campo marcado como obrigatório no agente do
 | `conhecimento.bases` | Preencha a base de conhecimento antes de publicar. |
 | Qualquer outro campo, sem texto próprio | Falta preencher um campo obrigatório antes de publicar. |
 
+### 10.4 Pendência de card obrigatório da base (E3) **PENDENTE**
+
+Aparece na etapa "Conhecimento" quando um card marcado como obrigatório no agente do catálogo não tem nenhum item pronto nas bases vinculadas. Impede só a publicação: o cliente continua podendo testar. Item ainda em processamento ou com erro não conta.
+
+| Situação | Texto |
+|---|---|
+| Card com título | Preencha o card "{título do card}" da base antes de publicar. |
+| Card sem título | Falta preencher um card obrigatório da base antes de publicar. |
+
+Os títulos, o "para que serve", os campos e os exemplos dos cards dos 4 agentes publicados foram aprovados pelo João em 18/12 e estão em `painel/api/scripts/lib/seed-dados.mjs` (`CARDS_BASE`). Os exemplos são inventados.
+
 ## Notas para quem revisa
 
 - **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano). Neste arquivo, o produto aparece só em notas e decisões, não em texto que o cliente lê.

@@ -32,7 +32,7 @@ import {
 /** Colunas do item sem `conteudo` (texto extraído, potencialmente grande). */
 const SEM_CONTEUDO = {
   id: true, baseId: true, itemLogicoId: true, tipo: true, titulo: true, origem: true, pergunta: true, resposta: true,
-  status: true, erro: true, tamanhoBytes: true, criadoEm: true, atualizadoEm: true,
+  status: true, erro: true, tamanhoBytes: true, cardId: true, criadoEm: true, atualizadoEm: true,
 } as const;
 
 type LinhaItem = Prisma.KnowledgeItemGetPayload<{ select: typeof SEM_CONTEUDO }>;
@@ -70,6 +70,7 @@ const paraItem = (l: LinhaItem): ItemConhecimento => ({
   status: l.status as StatusItem,
   erro: l.erro,
   tamanhoBytes: l.tamanhoBytes,
+  cardId: l.cardId,
   criadoEm: l.criadoEm,
   atualizadoEm: l.atualizadoEm,
 });
@@ -222,7 +223,7 @@ export class ConhecimentoPrismaRepository implements ConhecimentoRepositorio {
     return this.prisma.executar(ctx, t, async (tx) =>
       paraItem(
         await tx.knowledgeItem.create({
-          data: { tenantId, ...item, origem: item.origem ?? '', pergunta: item.pergunta ?? '', resposta: item.resposta ?? '', status: 'PROCESSANDO' },
+          data: { tenantId, ...item, origem: item.origem ?? '', pergunta: item.pergunta ?? '', resposta: item.resposta ?? '', cardId: item.cardId ?? null, status: 'PROCESSANDO' },
           select: SEM_CONTEUDO,
         }),
       ),
@@ -332,6 +333,21 @@ export class ConhecimentoPrismaRepository implements ConhecimentoRepositorio {
         WHERE ri.revisao_id = ${revisaoId}::uuid AND ri.tenant_id = ${tenantId}::uuid
         ORDER BY i.criado_em ASC, i.id ASC`;
       return linhas.map((l) => ({ itemId: l.item_id, itemLogicoId: l.item_logico_id }));
+    });
+  }
+
+  cardsProntosDasRevisoes(ctx: ContextoAcesso, revisaoIds: string[], t?: TransacaoCtx): Promise<string[]> {
+    const tenantId = ctx.exigirTenant();
+    if (!revisaoIds.length) return Promise.resolve([]);
+    return this.prisma.executar(ctx, t, async (tx) => {
+      const linhas = await tx.$queryRaw<Array<{ card_id: string }>>`
+        SELECT DISTINCT i.card_id
+        FROM knowledge_revision_items ri
+        JOIN knowledge_items i ON i.id = ri.item_id AND i.tenant_id = ri.tenant_id
+        WHERE ri.revisao_id = ANY(${revisaoIds}::uuid[]) AND ri.tenant_id = ${tenantId}::uuid
+          AND i.status = 'PRONTO' AND i.card_id IS NOT NULL
+        ORDER BY i.card_id`;
+      return linhas.map((l) => l.card_id);
     });
   }
 

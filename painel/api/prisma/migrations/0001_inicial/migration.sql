@@ -379,7 +379,8 @@ CREATE TABLE public.agent_profiles (
     metodo text DEFAULT ''::text NOT NULL,
     situacao_catalogo public."SituacaoCatalogo" DEFAULT 'RASCUNHO'::public."SituacaoCatalogo" NOT NULL,
     objetivos jsonb DEFAULT '[]'::jsonb NOT NULL,
-    obrigatorios jsonb DEFAULT '[]'::jsonb NOT NULL
+    obrigatorios jsonb DEFAULT '[]'::jsonb NOT NULL,
+    cards_base jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 -- TABLE: public.agent_versions
@@ -662,7 +663,8 @@ CREATE TABLE public.knowledge_items (
     erro text,
     tamanho_bytes integer DEFAULT 0 NOT NULL,
     criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    atualizado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    atualizado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    card_id text
 );
 
 -- TABLE: public.knowledge_revision_items

@@ -75,6 +75,8 @@ export interface ConhecimentoRepositorio {
 
   ultimaRevisao(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<RevisaoBasica | null>;
   referenciasDaRevisao(ctx: ContextoAcesso, revisaoId: string, t?: TransacaoCtx): Promise<ItemRef[]>;
+  /** Ids de card (E3) com ao menos um item PRONTO nas revisões dadas, da empresa do contexto. Sem repetição. */
+  cardsProntosDasRevisoes(ctx: ContextoAcesso, revisaoIds: string[], t?: TransacaoCtx): Promise<string[]>;
   /** Cria a revisão imutável com seus itens e aponta a base para ela. */
   inserirRevisao(ctx: ContextoAcesso, nova: NovaRevisao, t?: TransacaoCtx): Promise<RevisaoBasica>;
   listarRevisoes(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<RevisaoHistorico[]>;

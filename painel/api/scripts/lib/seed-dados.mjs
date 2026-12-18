@@ -268,6 +268,51 @@ export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'ho
 
 const objetivo = (id, titulo, descricao, perguntasGuia = [], exemplos = []) => ({ id, titulo, descricao, perguntasGuia, exemplos });
 
+const card = (id, titulo, paraQueServe, orientacoes, exemplo, obrigatorio) => ({ id, titulo, paraQueServe, exemplo, orientacoes, obrigatorio });
+
+// Cards da base (E3, versão enxuta). Lista aprovada pelo João em 18/12, tirada das fichas do Ruda (matriz da DEV-363). Exemplos inventados.
+// Ficam fora da base: dados da empresa ("Sobre a empresa"), horários (agente), transferência, follow-up e CRM (Upp e habilidades).
+// Formatos: texto, pergunta e resposta, PDF, imagem e link. Arquivo nunca é obrigatório: todo card obrigatório aceita texto.
+const CARDS_BASE = {
+  financeiro: [
+    card('como-atender-pedidos', 'Como atender cada pedido', 'Passo a passo de segunda via, nota fiscal e comprovante.',
+      ['Tipos de pedido', 'O que fazer em cada um', 'Quando é caso para a equipe'], 'Segunda via: pedir o CPF ou CNPJ e o mês do boleto.', true),
+    card('cobranca-negociacao', 'Cobrança e negociação', 'O que o agente pode dizer sobre juros, multa, desconto e parcelamento.',
+      ['O que pode informar', 'O que não pode conceder', 'O que é sempre decisão da equipe'], 'Pode dizer que existe parcelamento, mas não oferecer condição.', true),
+    card('identificacao-sigilo', 'Identificação e sigilo', 'Quando e como confirmar quem é a pessoa antes de falar de valores.',
+      ['Como identificar', 'O que pode mostrar', 'O que nunca pedir', 'O que fazer com arquivo errado'], 'Nunca pedir senha nem número do cartão.', true),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas do financeiro.', ['Pergunta e resposta'], 'Em quanto tempo o pagamento cai?', false),
+  ],
+  sdr: [
+    card('produtos-servicos', 'Produtos e serviços', 'O que a empresa vende e para quem serve cada item.',
+      ['Produto', 'Descrição', 'Para que serve', 'Imagem ou catálogo em PDF (opcional)', 'Preço só se autorizado'], 'Colchão de molas: para quem quer mais firmeza.', true),
+    // Só informação (18/12): cidades e link de cada unidade. Passar o contato para a unidade certa continua da Upp e do catálogo.
+    card('regioes-atendidas', 'Regiões atendidas', 'Saber se a empresa atende a cidade do interessado.',
+      ['Cidades ou regiões', 'Unidade e link de cada uma', 'O que dizer quando não atende'], 'Atendemos a capital e a região metropolitana.', true),
+    card('o-que-perguntar', 'O que perguntar ao interessado', 'Qualificação mínima, uma pergunta por vez.',
+      ['Dados que importam (interesse, cidade)', 'O que não perguntar'], 'Perguntar a cidade antes de indicar a loja.', true),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de pré-venda.', ['Pergunta e resposta'], 'Vocês entregam?', false),
+  ],
+  sdrConsultivo: [
+    card('catalogo-aplicacoes', 'Catálogo de produtos e aplicações', 'Pesquisar o item certo para cada uso.',
+      ['Produto ou código', 'Especificações', 'Aplicação e compatibilidade', 'Ficha técnica em PDF ou imagem (opcional)'], 'Broca de aço rápido: para metal, até 13 mm.', true),
+    card('diagnostico-necessidade', 'Diagnóstico da necessidade', 'O que entender antes de indicar um produto.',
+      ['O que precisa resolver', 'O que não pode faltar', 'O que é opcional (marca, orçamento)'], 'Perguntar o material antes de sugerir a ferramenta.', true),
+    card('outros-assuntos-limites', 'Outros assuntos e limites', 'O que mais a empresa atende e o que o agente não promete.',
+      ['Assuntos atendidos (loja on-line, financeiro, assistência)', 'Limites de preço, frete, desconto e prazo'], 'Prazo de entrega: sempre confirmar com o vendedor.', true),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas.', ['Pergunta e resposta'], 'Fazem orçamento para empresa?', false),
+  ],
+  recepcionista: [
+    card('empresa-setores', 'O que a empresa faz e seus setores', 'Responder o básico e saber o que cada setor resolve.',
+      ['Produtos e serviços em linhas gerais', 'Setores e responsabilidade de cada um'], 'Compras: fornecedor que quer vender para a empresa.', true),
+    card('assuntos-que-chegam', 'Assuntos que chegam', 'Reconhecer o assunto de quem escreve.',
+      ['Assunto', 'Como reconhecer', 'Pergunta para tirar a dúvida quando estiver confuso'], 'Boleto, nota ou pagamento é assunto do financeiro.', true),
+    card('o-que-perguntar', 'O que perguntar em cada assunto', 'Coletar só o necessário antes de passar adiante.',
+      ['Assunto', 'Dados a pedir', 'Regra de não repetir pergunta'], 'Comercial: material e quantidade.', false),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas.', ['Pergunta e resposta'], 'Qual é o endereço da fábrica?', false),
+  ],
+};
+
 const DEFINICOES_CATALOGO = [
   {
     chave: 'catalogo-financeiro',
@@ -282,6 +327,7 @@ const DEFINICOES_CATALOGO = [
       objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', ['Quem confere os comprovantes?']),
     ],
     tom: 'profissional',
+    cardsBase: CARDS_BASE.financeiro,
   },
   {
     chave: 'catalogo-sdr',
@@ -296,6 +342,7 @@ const DEFINICOES_CATALOGO = [
       objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', ['Em qual etapa do CRM o card deve nascer?']),
     ],
     tom: 'proximo',
+    cardsBase: CARDS_BASE.sdr,
   },
   {
     chave: 'catalogo-sdr-consultivo',
@@ -310,6 +357,7 @@ const DEFINICOES_CATALOGO = [
       objetivo('triagem-setores', 'Fazer a triagem de outros assuntos', 'Encaminha financeiro, assistência e lojas para a equipe responsável.', ['Quais setores recebem atendimento?']),
     ],
     tom: 'consultivo',
+    cardsBase: CARDS_BASE.sdrConsultivo,
   },
   {
     chave: 'catalogo-recepcionista',
@@ -323,6 +371,7 @@ const DEFINICOES_CATALOGO = [
       objetivo('triagem', 'Entender a demanda e encaminhar ao setor certo', 'Identifica o assunto e transfere para a equipe responsável.', ['Quais setores recebem atendimento e o que cada um resolve?', 'O que conta como urgente?']),
     ],
     tom: 'profissional',
+    cardsBase: CARDS_BASE.recepcionista,
   },
   {
     chave: 'catalogo-vendedor',
@@ -380,6 +429,8 @@ function modelosCatalogo(ia) {
     situacaoCatalogo: m.situacaoCatalogo,
     objetivos: m.objetivos,
     obrigatorios: [...OBRIGATORIOS_FIXOS, ...m.obrigatorios],
+    // Modelos em rascunho ainda sem cards: os cards entram quando forem aprovados (o mínimo de 3 só vale para publicar).
+    cardsBase: m.cardsBase ?? [],
     padroes: {
       identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
       tom: { preset: m.tom },

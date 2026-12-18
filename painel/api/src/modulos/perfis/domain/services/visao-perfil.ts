@@ -45,6 +45,7 @@ export function montarPerfilParaCliente(
     limites: p.limites,
     objetivos: perfil.objetivos.map((o) => ({ ...o, perguntasGuia: [...o.perguntasGuia], exemplos: [...o.exemplos] })),
     obrigatorios: [...perfil.obrigatorios],
+    cardsBase: perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes] })),
   };
 }
 
@@ -67,6 +68,7 @@ export function paraPerfilAgente(p: PerfilCompleto): PerfilAgente {
     situacaoCatalogo: p.situacaoCatalogo,
     objetivos: p.objetivos,
     obrigatorios: p.obrigatorios,
+    cardsBase: p.cardsBase,
   };
 }
 

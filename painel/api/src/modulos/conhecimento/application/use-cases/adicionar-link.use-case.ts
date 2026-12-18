@@ -22,7 +22,7 @@ export class AdicionarLinkUseCase {
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
   ) {}
 
-  async executar(ctx: ContextoAcesso, baseId: string, dados: { url: string; titulo?: string }): Promise<ResultadoItem> {
+  async executar(ctx: ContextoAcesso, baseId: string, dados: { url: string; titulo?: string; cardId?: string | null }): Promise<ResultadoItem> {
     ctx.exigirTenant();
     exigirEscrita(ctx);
     // Checagem sintática já no cadastro (esquema, IP literal, localhost); o DNS é resolvido no job.
@@ -37,7 +37,7 @@ export class AdicionarLinkUseCase {
       const base = await carregarBaseParaEscrita(this.repositorio, ctx, baseId, t);
       const item = await this.repositorio.inserirItem(
         ctx,
-        { baseId, itemLogicoId: randomUUID(), tipo: 'LINK', titulo: dados.titulo?.trim() || url.hostname, origem: url.href, tamanhoBytes: 0 },
+        { baseId, itemLogicoId: randomUUID(), tipo: 'LINK', titulo: dados.titulo?.trim() || url.hostname, origem: url.href, tamanhoBytes: 0, cardId: dados.cardId ?? null },
         t,
       );
       const revisao = await this.revisoes.criar(ctx, t, base, { tipo: 'ADICIONAR', item: { itemId: item.id, itemLogicoId: item.itemLogicoId } }, item.titulo);

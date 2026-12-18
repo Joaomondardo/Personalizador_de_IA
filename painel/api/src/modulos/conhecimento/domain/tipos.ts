@@ -43,6 +43,8 @@ export interface ItemConhecimento {
   status: StatusItem;
   erro: string | null;
   tamanhoBytes: number;
+  /** Card da base (E3) a que o item pertence; `null` = item livre. */
+  cardId: string | null;
   criadoEm: Date;
   atualizadoEm: Date;
 }
@@ -62,6 +64,7 @@ export interface NovoItem {
   pergunta?: string;
   resposta?: string;
   tamanhoBytes: number;
+  cardId?: string | null;
 }
 
 export interface ResumoBase {

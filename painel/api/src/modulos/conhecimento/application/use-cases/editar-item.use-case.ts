@@ -21,7 +21,7 @@ export class EditarItemUseCase {
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
   ) {}
 
-  async executar(ctx: ContextoAcesso, baseId: string, itemId: string, dados: { pergunta: string; resposta: string }): Promise<ResultadoItem> {
+  async executar(ctx: ContextoAcesso, baseId: string, itemId: string, dados: { pergunta: string; resposta: string; cardId?: string | null }): Promise<ResultadoItem> {
     ctx.exigirTenant();
     exigirEscrita(ctx);
     return this.transacao.executar(ctx, async (t) => {
@@ -42,6 +42,8 @@ export class EditarItemUseCase {
           pergunta: dados.pergunta,
           resposta: dados.resposta,
           tamanhoBytes: Buffer.byteLength(dados.pergunta + dados.resposta, 'utf8'),
+          // Sem `cardId` no corpo, a edição mantém o card do item.
+          cardId: dados.cardId === undefined ? atual.cardId : dados.cardId,
         },
         t,
       );
