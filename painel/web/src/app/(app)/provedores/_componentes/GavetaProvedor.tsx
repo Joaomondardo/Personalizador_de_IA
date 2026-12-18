@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alerta, Alternador, Botao, CaixaSelecao, Campo, Entrada, Gaveta, Select, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { MODELOS_OPENAI } from '../../../_api/modelos-openai';
-import { provedoresApi, type EscopoProvedor, type ModeloEntrada, type ProvedorAdmin } from '../../../_api/provedores';
+import { provedoresApi, type ModeloEntrada, type ProvedorAdmin } from '../../../_api/provedores';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 
 const TIPOS = [{ valor: 'openai', rotulo: 'ChatGPT (OpenAI)' }];
@@ -13,13 +13,12 @@ const URL_CHAVE_OPENAI = 'https://platform.openai.com/api-keys';
 interface Props {
   aberto: boolean;
   aoFechar: () => void;
-  escopo: EscopoProvedor;
   /** Sem `provedor`: cria. */
   provedor: ProvedorAdmin | null;
   aoSalvo: (p: ProvedorAdmin) => void;
 }
 
-export function GavetaProvedor({ aberto, aoFechar, escopo, provedor, aoSalvo }: Props) {
+export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [nome, setNome] = useState('');
@@ -64,8 +63,8 @@ export function GavetaProvedor({ aberto, aoFechar, escopo, provedor, aoSalvo }: 
     const ms = modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: m.esforcos }));
     try {
       const r = provedor
-        ? await provedoresApi.atualizar(escopo, provedor.id, { nome: nome.trim(), ativo, modelos: ms, urlPrecos: urlPrecos.trim(), ...(credencial ? { credencial: credencial.trim() } : {}) })
-        : await provedoresApi.criar(escopo, { nome: nome.trim(), tipo: 'openai', credencial: credencial.trim(), modelos: ms, urlPrecos: urlPrecos.trim() });
+        ? await provedoresApi.atualizar(provedor.id, { nome: nome.trim(), ativo, modelos: ms, urlPrecos: urlPrecos.trim(), ...(credencial ? { credencial: credencial.trim() } : {}) })
+        : await provedoresApi.criar({ nome: nome.trim(), tipo: 'openai', credencial: credencial.trim(), modelos: ms, urlPrecos: urlPrecos.trim() });
       toast.sucesso(provedor ? 'Provedor atualizado.' : 'Provedor criado.');
       aoSalvo(r);
     } catch (err) {
@@ -86,7 +85,6 @@ export function GavetaProvedor({ aberto, aoFechar, escopo, provedor, aoSalvo }: 
     >
       <form id="form-provedor" onSubmit={salvar} noValidate>
         {geral && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alerta tom="danger">{geral}</Alerta></div>}
-        {escopo === 'empresa' && !provedor && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alerta tom="info">Este provedor é só da sua empresa e o uso dele é cobrado na sua chave. Outras empresas não o veem.</Alerta></div>}
         <Campo rotulo="Provedor" obrigatorio ajuda="Por enquanto só o ChatGPT (OpenAI) está disponível.">
           <Select valor="openai" opcoes={TIPOS} desabilitado aoMudar={() => undefined} />
         </Campo>
@@ -101,7 +99,7 @@ export function GavetaProvedor({ aberto, aoFechar, escopo, provedor, aoSalvo }: 
         <Campo rotulo="Nome" obrigatorio erro={campos.nome} contador={{ atual: nome.length, max: 120 }} ajuda="Como este provedor aparece na escolha dos agentes.">
           <Entrada value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" placeholder="Nome" />
         </Campo>
-        {provedor && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alternador marcado={ativo} aoMudar={setAtivo} rotulo="Provedor ativo" descricao={escopo === 'empresa' ? 'Desativado, ele deixa de aparecer na escolha dos agentes.' : 'Desativado, ele deixa de aparecer para os clientes.'} /></div>}
+        {provedor && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alternador marcado={ativo} aoMudar={setAtivo} rotulo="Provedor ativo" descricao="Desativado, ele deixa de aparecer para os clientes." /></div>}
 
         <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--up-space-4)', minWidth: 0 }}>
           <legend className="u-label">Modelos disponíveis</legend>

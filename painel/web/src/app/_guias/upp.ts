@@ -19,7 +19,7 @@ export const GUIAS_UPP: Guia[] = [
       },
       { t: 'aviso', tom: 'info', texto: 'Desligar o acesso não apaga nada: agentes e bases continuam guardados, mas ninguém da empresa entra no painel. Reduzir o limite abaixo da quantidade atual também não apaga agentes, só impede criar novos.' },
       { t: 'p', texto: 'O token do Uppchannel é da empresa: ela mesma o guarda na tela Integração. Na página da empresa você só vê se ele está configurado.' },
-      { t: 'aviso', tom: 'info', texto: 'A conta Upp não abre os agentes, as bases nem o chat de teste das empresas. A visibilidade que você tem sobre elas é a Auditoria e a lista de agentes e webhooks de cada empresa.' },
+      { t: 'aviso', tom: 'info', texto: 'A conta Upp não abre os agentes, as bases nem o chat de teste das empresas. A visibilidade que você tem sobre elas é a lista de agentes e webhooks de cada empresa.' },
     ],
   },
   {
@@ -32,7 +32,7 @@ export const GUIAS_UPP: Guia[] = [
         t: 'lista',
         itens: [
           'Qualquer acesso inválido, vencido ou já usado mostra a mesma tela "Acesso indisponível", sem dizer o motivo.',
-          'Em ambiente de demonstração, o painel também abre só com o identificador da conta, em /entrar?company=<identificador>. Fora da demonstração isso não funciona. Na conta da Upp, essa entrada sem assinatura abre uma sessão sem acesso administrativo: ela não mostra dado nenhum.',
+          'A entrada é sempre assinada, também em ambiente de demonstração: sem assinatura válida, o acesso é recusado.',
           'O painel não pode ser embutido em outra página: ele abre em nova aba ou por redirecionamento.',
         ],
       },
@@ -66,7 +66,7 @@ export const GUIAS_UPP: Guia[] = [
     titulo: 'Provedores e habilidades globais',
     resumo: 'O catálogo que vale para todas as empresas.',
     blocos: [
-      { t: 'p', texto: 'Habilidades e Provedores de IA ficam no menu da sua conta (canto superior direito), em "catálogo global". São as mesmas telas que as empresas usam, mas aqui você mexe no que vale para todas elas.' },
+      { t: 'p', texto: 'Habilidades e Provedores de IA ficam no menu da sua conta (canto superior direito), em "catálogo global". Aqui você mexe no que vale para todas as empresas.' },
       { t: 'titulo', texto: 'Provedores' },
       {
         t: 'lista',
@@ -75,7 +75,7 @@ export const GUIAS_UPP: Guia[] = [
           'Chave de API: guardada cifrada. Depois de salva, a tela mostra só os 4 últimos caracteres. Para trocar, digite uma chave nova; em branco, a atual é mantida.',
           'Modelos: informe o identificador, o nome de exibição e quais níveis de raciocínio o modelo aceita. Sem nenhum nível marcado, o modelo não é de raciocínio.',
           'Provedor ativo: desativado, ele deixa de aparecer para os clientes.',
-          'Os provedores da Upp aparecem para todas as empresas, só para leitura e sem a chave. O uso deles é cobrado da Upp. Provedores cadastrados por uma empresa nunca aparecem aqui.',
+          'Os provedores da Upp aparecem para todas as empresas, só para leitura e sem a chave. O uso deles é cobrado da Upp.',
         ],
       },
       { t: 'aviso', tom: 'warning', texto: 'Um provedor sem chave não pode ser escolhido pelo cliente. Remover um provedor o desativa e apaga a chave; se houver agentes usando, a remoção é recusada.' },
@@ -141,35 +141,17 @@ export const GUIAS_UPP: Guia[] = [
     ],
   },
   {
-    id: 'auditoria',
-    titulo: 'Auditoria',
-    resumo: 'Quem fez o quê, em qual empresa e quando.',
-    blocos: [
-      { t: 'p', texto: 'A tela Auditoria lista os registros de eventos como entradas no painel, mudanças em empresas, perfis, provedores, bases e outras ações. Os registros não podem ser alterados.' },
-      {
-        t: 'lista',
-        itens: [
-          'Filtre por empresa, tipo de evento e período, e use Limpar filtros para voltar a tudo.',
-          'Use Carregar mais para ver registros mais antigos.',
-          'Exporte o resultado em CSV pelo botão no topo, respeitando os filtros aplicados.',
-        ],
-      },
-      { t: 'aviso', tom: 'info', texto: 'Os registros não guardam segredos, links de acesso nem o texto das conversas.' },
-    ],
-  },
-  {
     id: 'demonstracao',
     titulo: 'Modo demonstração: o que é simulado',
     resumo: 'O que muda quando o ambiente está em demonstração.',
     blocos: [
-      { t: 'p', texto: 'Em modo demonstração, as respostas e as ações são simuladas, sem custo e sem falar com serviços de verdade. Um aviso no topo da tela Ambiente mostra quando isso está ligado.' },
+      { t: 'p', texto: 'Em modo demonstração, as respostas e as ações são simuladas, sem custo e sem falar com serviços de verdade.' },
       {
         t: 'lista',
         itens: [
           'Respostas: o agente responde com texto simulado, sem custo.',
           'Ações: as ações do agente são simuladas. Nada muda no Uppchannel.',
           'Canal: ao gerar o webhook de um agente você pode escolher o canal simulado, que registra o que "enviou" em vez de entregar a clientes.',
-          'Entrada: o painel abre só com o identificador da conta, sem acesso assinado.',
         ],
       },
       { t: 'aviso', tom: 'info', texto: 'O chat de teste de qualquer agente já simula as ações, também fora do modo demonstração.' },
@@ -182,10 +164,8 @@ export const GUIAS_UPP: Guia[] = [
         itens: [
           'Limite diário: cada empresa tem uma cota de mensagens de teste por dia. Ao atingir, o chat avisa que o limite renova no dia seguinte.',
           'Testes simultâneos: no máximo dois ao mesmo tempo por empresa. O terceiro recebe aviso para tentar de novo em alguns segundos.',
-          'Consumo: a página de atividade do agente, do lado da empresa, mostra tokens de entrada e de saída, execuções e falhas, separados entre Teste e Produção.',
         ],
       },
-      { t: 'p', texto: 'A tela Ambiente mostra a saúde da API e do banco e a do motor de execução (se está disponível, o modo e um detalhe).' },
     ],
   },
 ];

@@ -174,7 +174,7 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
 }
 
 export function AbaPadroes({ def, mudar, modelo, habilidades, erros }: { def: DefinicaoPerfil; mudar: Mudar; modelo: ModeloPerfil; habilidades: Habilidade[]; erros: Erros }) {
-  const provedores = useCarregar((s) => provedoresApi.listar('global', s), []);
+  const provedores = useCarregar((s) => provedoresApi.listar(s), []);
   const grupos = SECOES_PERFIL.map((s) => ({ ...s, campos: modelo.campos.filter((c) => c.campo.startsWith(`${s.chave}.`) && c.tipo !== 'bases') })).filter((g) => g.campos.length > 0);
   return (
     <div className="u-stack" style={{ maxWidth: '56rem' }}>

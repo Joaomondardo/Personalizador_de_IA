@@ -12,7 +12,6 @@ const NAVEGACAO: ItemNavegacao[] = [
   { rotulo: 'Base de conhecimento', href: '/bases', icone: 'livro' },
   { rotulo: 'Integração', href: '/integracao', icone: 'enviar' },
   { rotulo: 'Habilidades', href: '/habilidades', icone: 'faisca' },
-  { rotulo: 'Provedores', href: '/provedores', icone: 'caixa' },
   { rotulo: 'Guias', href: '/guias', icone: 'ajuda' },
 ];
 

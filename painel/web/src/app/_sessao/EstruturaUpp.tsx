@@ -10,10 +10,7 @@ import { filtrarPorPapel } from './permissoes';
 const NAVEGACAO: ItemNavegacao[] = [
   { rotulo: 'Empresas', href: '/upp/empresas', icone: 'empresa' },
   { rotulo: 'Perfis', href: '/upp/perfis', icone: 'usuarios' },
-  { rotulo: 'Preços e cotação', href: '/upp/precos', icone: 'moeda' },
   { rotulo: 'Administradores', href: '/upp/administradores', icone: 'cadeado' },
-  { rotulo: 'Auditoria', href: '/upp/auditoria', icone: 'arquivo' },
-  { rotulo: 'Ambiente', href: '/upp/ambiente', icone: 'monitor' },
   { rotulo: 'Guias', href: '/upp/guias', icone: 'ajuda' },
 ];
 

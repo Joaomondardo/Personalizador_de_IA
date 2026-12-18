@@ -77,8 +77,7 @@ export const GUIAS_CLIENTE: Guia[] = [
           'Em qualquer um desses avisos, a mensagem que você escreveu volta para a caixa de texto.',
         ],
       },
-      { t: 'titulo', texto: 'Consumo' },
-      { t: 'p', texto: 'O consumo de tokens aparece na página "Atividade e ações" de cada agente. Já o que o agente sabe sobre a sua empresa (setor, produtos, diferenciais, público e horário de atendimento da equipe) você ajusta dentro do agente, em "Sobre a empresa", na primeira etapa. Os números ficam separados entre Teste e Produção, por período de 7, 30 ou 90 dias.' },
+      { t: 'p', texto: 'O que o agente sabe sobre a sua empresa (setor, produtos, diferenciais, público e horário de atendimento da equipe) você ajusta dentro do agente, em "Sobre a empresa", na primeira etapa.' },
       { t: 'titulo', texto: 'Ações simuladas' },
       { t: 'p', texto: 'No teste, as ações do agente aparecem marcadas como simuladas. Elas mostram o que o agente faria, mas nada muda na conversa de verdade.' },
       { t: 'aviso', tom: 'warning', texto: 'O teste fica bloqueado enquanto houver pendências no agente. O chat mostra o que precisa ser corrigido.' },
@@ -202,9 +201,9 @@ export const GUIAS_CLIENTE: Guia[] = [
     ],
   },
   {
-    id: 'habilidades-e-provedores',
-    titulo: 'Habilidades e provedores de IA',
-    resumo: 'O que a sua empresa pode ligar, desligar e cadastrar.',
+    id: 'habilidades',
+    titulo: 'Habilidades',
+    resumo: 'O que a sua empresa pode ligar e desligar.',
     blocos: [
       { t: 'titulo', texto: 'Habilidades' },
       {
@@ -213,16 +212,6 @@ export const GUIAS_CLIENTE: Guia[] = [
           'Em Habilidades você liga e desliga o que os agentes da empresa podem fazer.',
           'Uma habilidade que a Upp não liberou, ou que ainda não está disponível, aparece travada, com o motivo ao lado.',
           'Desligar uma habilidade não muda agentes já publicados. Mas um agente que ainda a use não pode ser testado nem publicado até você ligá-la de novo ou tirá-la do agente.',
-        ],
-      },
-      { t: 'titulo', texto: 'Provedores de IA' },
-      {
-        t: 'lista',
-        itens: [
-          'Os provedores da Upp já vêm prontos, aparecem só para leitura e a Upp paga o uso deles.',
-          'Você pode cadastrar um provedor seu, com a sua chave de API. O uso dele é cobrado na sua chave e só a sua empresa o vê.',
-          'A chave nunca aparece de novo na tela, só os 4 últimos caracteres.',
-          'Um provedor que algum agente usa não pode ser removido: troque o provedor dos agentes antes.',
         ],
       },
     ],
