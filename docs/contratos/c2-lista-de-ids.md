@@ -1,7 +1,8 @@
 # C2: lista de ids dos campos da configuração do agente
 
 > **Dono:** João assume; aguardando confirmação do time (fonte: João, 18/12; plano, T2).
-> Só documentação, nada implementado. Base conferida na `main` (a5d62f2). Web: só o antigo (f25a563), até a etapa 4, marcado **(antigo)**.
+> Só documentação, nada implementado. Base conferida na `main` (a5d62f2). Web: na `main` depois da etapa 4 (linhas conferidas em 870dd44).
+> Atualizado com as decisões do João de 18/12, rodada 5 (`docs/respostas-luciano-2026-12-17.md`, seção 5.3, itens 1 a 23).
 > Fontes:
 > - `docs/plano-v2-joao.md` ("plano"): seção 1 (registro único de partes), seção 3 (C2) e seção 6 (T2);
 > - `docs/contratos/contratos-joao-com-outras-tasks.md` ("contratos"), seção 1;
@@ -29,7 +30,7 @@ Um id é `seção.nome`, com dois níveis. Hoje há **24 folhas de permissão** 
 | idem | `ConfigAgente` 22-62 | o formato do JSON do rascunho, da versão e dos padrões do perfil |
 | `painel/api/scripts/lib/seed-dados.mjs` | `CAMPOS_PERMISSAO` 130-142 | **cópia** usada pelos perfis de exemplo (`permissoes`, l.144) |
 | `painel/api/src/modulos/perfis/tests/campos.spec.ts` | 22-25 e 28-34 | confere que as cópias têm as mesmas 24 folhas e os mesmos limites |
-| `painel/web/.../_editor/vocabulario.ts` (antigo) | `ROTULO_CAMPO` 6-32 | rótulo de cada id na tela; tem as 24 mais `habilidades.acoes` |
+| `painel/web/.../_editor/vocabulario.ts` | `ROTULO_CAMPO` 6-32 | rótulo de cada id na tela; tem as 24 mais `habilidades.acoes` |
 
 `campos.spec.ts:22-25` compara o `CAMPOS_PERMISSAO` de `campos.ts` com o do seed, e o nome do teste diz "e, portanto, de agentes/domain". Não foi encontrado teste que compare diretamente com a cópia de `config-agente.ts`.
 
@@ -57,7 +58,7 @@ Um id é `seção.nome`, com dois níveis. Hoje há **24 folhas de permissão** 
 
 - `ETAPAS` e `EtapaId` em `validacao-publicacao.ts:12-24`, com as etapas `identidade`, `tom`, `comportamento`, `regras`, `conhecimento`, `respostas`, `habilidades`, `ia` e `revisao`;
 - `etapaDoCampo` (l.90-114), que liga o id à etapa pela seção;
-- `ETAPAS` do web (antigo, `vocabulario.ts:193`).
+- `ETAPAS` do web (`vocabulario.ts:193`, na `main`).
 
 Não existe uma lista que diga, para cada id, a parte, o rótulo e o resumo juntos.
 
@@ -73,7 +74,7 @@ Colunas:
   - **PENDENTE**: o futuro ou o dono não estão confirmados.
 - **Parte:** a etapa de hoje (`etapaDoCampo`) ou a proposta. O agrupamento final depende da decisão 8.
 - **Obrigatório:** obrigatório para publicar. "condicional" quando só bloqueia em certos casos.
-- **E1:** mapa de campos por departamento (hoje, `permissoes` do perfil). **E5:** pendências e teste. **E6:** histórico e resumo por parte.
+- **E1:** mapa de campos do agente do catálogo (C1; hoje, `permissoes` do perfil). O departamento não é fixo no catálogo (João, 18/12; seção 5.3, item 22). **E5:** pendências e teste. **E6:** histórico e resumo por parte.
 
 ### 2.1 Configuração do agente
 
@@ -81,20 +82,20 @@ Colunas:
 |---|---|---|---|---|---|---|---|---|---|
 | `identidade.nome` | identidade | texto | sim (`NOME_OBRIGATORIO`, `validacao-publicacao.ts:128`) | E4.2 (João) | sim | sim | sim | existe | base |
 | `identidade.assinar` | identidade | booleano | não | E4.2 (João) | sim | sim (`NOME_INVALIDO_PARA_ASSINAR`, l.129-131) | sim | existe | base |
-| `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}` | sim (`SAUDACAO_OBRIGATORIA`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (`dev-364-saudacao-e-pesquisa.md`) |
-| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}` | sim (`ENCERRAMENTO_OBRIGATORIO`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (idem) |
+| `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12) | sim (`SAUDACAO_OBRIGATORIA`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (`dev-364-saudacao-e-pesquisa.md`) |
+| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | sim (`ENCERRAMENTO_OBRIGATORIO`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (idem) |
 | `tom.preset` | tom | enum de 6 tons | não (sempre tem valor; padrão `proximo`, `config-padrao.ts:10`) | E2.1 (João) | sim | não | sim | existe | base |
 | `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **sai** | especificação (`dev-362-tom.md`) |
-| `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **PENDENTE** (P2) | base |
-| `tom.notas` | tom | texto | não | E2.1 (João) | sim | não | sim | **PENDENTE** (P2) | base |
-| `objetivo.descricao` | identidade | texto | não (só aviso `SEM_OBJETIVO`, l.133) | E4.1 (João) | sim | sim (aviso) | sim | **PENDENTE** (P17) | base |
-| `comportamento.descricao` | comportamento | texto | não | E4.1 (João) | sim | não | sim | **PENDENTE** (P17: "o campo Comportamento some?") | base |
+| `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **sai** (P2, João, 18/12: sai da tela e da configuração) | base |
+| `tom.notas` | tom | texto | não | E2.1 (João) | sim | não | sim | **sai** (P2, João, 18/12: sai da tela e da configuração) | base |
+| `objetivo.descricao` | identidade | texto | não (só aviso `SEM_OBJETIVO`, l.133) | E4.1 (João) | sim | sim (aviso) | sim | **PENDENTE**: P17 aprovada (João, 18/12), o objetivo é escolhido numa lista do departamento com texto curto opcional; a forma do campo depende da E1.1 (C1). Com o departamento fora do catálogo (item 22), de onde vem essa lista: a conferir | base |
+| `comportamento.descricao` | comportamento | texto | não | E4.1 (João) | sim | não | sim | **sai** (P17 aprovada, João, 18/12: "O campo 'Comportamento' de hoje some") | base |
 | `horarios.faixas` | `horarios` (etapa nova, **[PROPOSTA]**) | `faixas` (tipo novo) | sim (`HORARIO_NAO_DEFINIDO`) | E4.6 e E4.7 (João) | sim | sim | sim | **novo** | especificação (`dev-364-horarios.md`) e plano C2 |
 | `horarios.mensagemFora` | `horarios` (**[PROPOSTA]**) | texto | não **[PROPOSTA]** (tem texto padrão) | E4.6 (João) | sim | não | sim | **novo** | especificação e plano C2 |
-| `regras.conduta` | regras | `conduta` (ids do catálogo) | não | E4.4 (João, plano C2) | sim | não | sim | existe (forma final depende da decisão 9) | base |
-| `regras.cliente` | regras | lista de textos | não | E4.4 (João, plano C2) | sim | não | sim | existe (forma final depende da decisão 9 e da P9) | base |
-| `respostas.temasEvitar` | respostas | **PENDENTE** | **PENDENTE** | E4.4 (João, plano C2) | **PENDENTE** | **PENDENTE** | **PENDENTE** | **PENDENTE** (sem especificação; decisão 9, P8 e P9) | plano C2 |
-| `respostas.informacoesMencionar` | respostas | **PENDENTE** | **PENDENTE** | E4.4 (João, plano C2) | **PENDENTE** | **PENDENTE** | **PENDENTE** | **PENDENTE** (idem) | plano C2 |
+| `regras.conduta` | regras | `conduta` (ids do catálogo) | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada, João, 18/12: fica na etapa "Respostas padrão"; id da etapa a conferir) | base |
+| `regras.cliente` | regras | lista de textos | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada pela estrutura, João, 18/12: "Outras regras" vira lista de itens curtos, na etapa "Respostas padrão"; o cliente adiciona por conta própria e o conflito é checado com IA ao publicar, decisão 9) | base |
+| `respostas.temasEvitar` | respostas | **PENDENTE** | **PENDENTE** | E4.4 (João, plano C2) | **PENDENTE** | **PENDENTE** | **PENDENTE** | **PENDENTE** (sem especificação). Decidido (João, 18/12; item 23): o cliente adiciona por conta própria, só quando a transferência está liberada (P8) | plano C2 |
+| `respostas.informacoesMencionar` | respostas | **PENDENTE** | **PENDENTE** | E4.4 (João, plano C2) | **PENDENTE** | **PENDENTE** | **PENDENTE** | **PENDENTE** (sem especificação). Decidido (João, 18/12; item 23): o cliente adiciona por conta própria ("sempre mencionar"; vale quando o assunto for relacionado, P8) | plano C2 |
 | `habilidades.ativas` | habilidades | `habilidades` | não (pendência de opção quando a habilidade não está disponível) | E4.8 (João) | sim | sim | sim | existe | base |
 | `habilidades.acoes` (derivada) | habilidades | config por ação | condicional (configuração fora do formato bloqueia, l.154-157) | E4.9 (João) | segue `habilidades.ativas` | sim | **PENDENTE**: não está em `CAMPOS_PERMISSAO`, então o histórico de hoje não a compara | existe | base (`campos.ts:76`) |
 | `formatacao.modelo` | respostas | identificador | sim (`FORMATACAO_MODELO_OBRIGATORIO`, `avaliador-agente.ts:118`) | **PENDENTE** (E5.4? plano C11) | sim | sim | sim | existe | base |
@@ -112,7 +113,7 @@ Colunas:
 | `conhecimento.bases` | conhecimento | bases (vínculos fora da config) | condicional (`BASE_SEM_ITEM_PRONTO`, l.141-143) | **PENDENTE** (E3?) | sim | sim | sim (só base e revisão, l.34) | existe | base |
 
 - **"E5.2?" e "E5.4?":** o plano só liga "IA" e "formatação" a essas tasks na pergunta C11. Não há confirmação de quem é dono desses ids.
-- **`respostas.*`:** os dois ids estão no plano (C2), mas ainda não têm especificação. Tipo, parte e obrigatoriedade esperam a decisão 9.
+- **`respostas.*`:** os dois ids estão no plano (C2), mas ainda não têm especificação. A decisão 9 saiu (o cliente adiciona os dois por conta própria; João, 18/12); tipo, parte e obrigatoriedade esperam a especificação da E4.4.
 - **Partes novas:** `horarios` e `empresa` hoje cairiam na etapa `ia`, porque `etapaDoCampo` manda seção desconhecida para lá (l.111-112). A etapa nova está no contrato C3 (contratos, seção 2).
 
 ### 2.2 Dados da empresa (fora da configuração do agente)
@@ -123,7 +124,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 |---|---|---|---|---|---|---|---|---|---|
 | `empresa.razaoSocial` | empresa | texto (2 a 120) | sim, para publicar a empresa (especificação, seção 3) | E4.12 (João) | não | não (a pendência `EMPRESA_NAO_PUBLICADA` não tem campo) | sim | **novo** | [PROPOSTA] (contratos, seção 1) |
 | `empresa.nomeFantasia` | empresa | texto (2 a 120) | sim, para publicar a empresa | E4.12 (João) | não | sim, indiretamente: vale para `{{empresa}}` no teste (rascunho) | sim | **novo** | [PROPOSTA] |
-| `empresa.cnpj` | empresa | 14 dígitos com dígitos verificadores | a conferir (a especificação só diz o formato válido) | E4.12 (João) | não | não | sim (nunca em log) | **novo** | [PROPOSTA] |
+| `empresa.cnpj` | empresa | 14 caracteres normalizados (numérico ou alfanumérico da Receita), verificadores conferidos (EMP-1) | a conferir (a especificação só diz o formato válido) | E4.12 (João) | não | não | sim (nunca em log) | **novo** | [PROPOSTA] |
 | `empresa.setor` | empresa | texto (até 200) | não (hoje padrão vazio, `empresas.schema.ts:18`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.setor`) | [PROPOSTA] |
 | `empresa.diferenciais` | empresa | texto (até 2000) | não (`empresas.schema.ts:20`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.diferenciais`) | [PROPOSTA] |
 | `empresa.publicoAlvo` | empresa | texto (até 1000) | não (`empresas.schema.ts:21`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.publicoAlvo`) | [PROPOSTA] |
@@ -135,9 +136,9 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 | | Quantos | Quais |
 |---|---|---|
 | Existem hoje | 25 | as 24 folhas de `DEFINICAO_CAMPOS` mais a derivada `habilidades.acoes` |
-| Saem | 1 | `tom.exemplo` |
+| Saem | 4 | `tom.exemplo`; `tom.formato` e `tom.notas` (P2, João, 18/12); `comportamento.descricao` (P17 aprovada, João, 18/12) |
 | Novos (do João) | 10 | `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e os 6 `empresa.*` |
-| PENDENTE | 19 | tasks de outros donos ou dono não confirmado: `formatacao.*` (3), `ia.*` (7), `problemas.mensagem`, `memoria.modo`, `conhecimento.bases`. Decisão ainda aberta em tasks do João: `tom.formato`, `tom.notas` (P2); `objetivo.descricao`, `comportamento.descricao` (P17); `respostas.temasEvitar`, `respostas.informacoesMencionar` (decisão 9) |
+| PENDENTE | 16 | tasks de outros donos ou dono não confirmado: `formatacao.*` (3), `ia.*` (7), `problemas.mensagem`, `memoria.modo`, `conhecimento.bases`. Em tasks do João: `objetivo.descricao` (forma depende da E1.1); `respostas.temasEvitar`, `respostas.informacoesMencionar` (sem especificação) |
 
 ---
 
@@ -149,7 +150,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
    - Um id que muda a pendência de publicação precisa também da E1.4 (C3).
 3. **Onde fica registrado:** neste arquivo, numa linha da tabela da seção 2, com a data e a fonte, e no mesmo pull request que muda o código. Um id não entra no código antes de estar aqui.
 4. **O que muda junto, no mesmo pull request:**
-   - as três cópias da lista: `perfis/domain/campos.ts` (`DEFINICAO_CAMPOS`), `agentes/domain/config-agente.ts` (`CAMPOS_PERMISSAO` e, se for texto com limite, `CAMPOS_COM_LIMITE`) e `scripts/lib/seed-dados.mjs`. `campos.spec.ts` precisa continuar passando, e a contagem fixa de 24 e 23 (l.24 e l.32) muda junto;
+   - as três cópias da lista: `perfis/domain/campos.ts` (`DEFINICAO_CAMPOS`), `agentes/domain/config-agente.ts` (`CAMPOS_PERMISSAO` e, se for texto com limite do perfil, `CAMPOS_COM_LIMITE`; um limite fixo, como o da saudação, fica fora dessa lista) e `scripts/lib/seed-dados.mjs`. `campos.spec.ts` precisa continuar passando, e a contagem fixa de 24 e 23 (l.24 e l.32) muda junto;
    - o tipo `ConfigAgente` e `configVazia()`;
    - `etapaDoCampo`, se a seção for nova;
    - o histórico: `comparar-configs.ts` usa a lista sozinho, mas casos especiais, como `memoria.modo` e `conhecimento.bases`, pedem código e teste próprios;
@@ -166,7 +167,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 
 ### Dono da E1
 
-- O mapa de campos por departamento (C1) usa estes ids como chave, do mesmo jeito que `perfil.permissoes` usa hoje?
+- O mapa de campos do agente do catálogo (C1) usa estes ids como chave, do mesmo jeito que `perfil.permissoes` usa hoje? (O departamento não é fixo no catálogo: João, 18/12.)
 - O mapa aceita os ids novos `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas` e `horarios.mensagemFora`?
 - Algum id hoje sem dono (`ia.envio`, `problemas.mensagem`, `memoria.modo`) é da E1?
 
@@ -193,7 +194,6 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 | `ia.envio`, `memoria.modo`, `problemas.mensagem` | nenhum documento diz o dono | donos da E1 e da E5 |
 | `conhecimento.bases` | dono não confirmado | dono da E3 |
 | `habilidades.acoes` no histórico | não está em `CAMPOS_PERMISSAO`, então `compararConfigs` não a compara | João (E4.9 e E6), ao fazer o C10 |
-| `tom.formato`, `tom.notas` | P2 | Luciano |
-| `objetivo.descricao`, `comportamento.descricao` | P17 | Luciano |
-| `respostas.temasEvitar`, `respostas.informacoesMencionar` | sem especificação; decisão 9, P8 e P9 | Luciano |
+| `objetivo.descricao` | P17 aprovada; a forma (lista do departamento e texto curto) depende do C1; com o departamento fora do catálogo, de onde vem a lista | dono da E1.1 e João |
+| `respostas.temasEvitar`, `respostas.informacoesMencionar` | sem especificação; P8 e P9 aprovadas, decisão 9 respondida (o cliente adiciona os dois; conflito com IA ao publicar) | João (especificação da E4.4) |
 | `empresa.cnpj` obrigatório para publicar a empresa? | a especificação só diz o formato | João (E4.12) |

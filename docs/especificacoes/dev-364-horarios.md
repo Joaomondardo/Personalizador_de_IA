@@ -1,7 +1,7 @@
 # DEV-364: Horários da equipe (E4.6 e E4.7)
 
-> Especificação. Só documentação, nenhum código. Ponto de partida: a base na `main` (API em `painel/api` e motor em `motor/`, linhas conferidas em c567a5a) e, para o web, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura), porque o web ainda não está na base. Onde a base ainda pode mudar, está marcado **a confirmar quando a base terminar**.
-> Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 1, três rodadas). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seções 2 a 5) e `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md` (seção 4, pendência; seção 5, erro de faixa e aviso de faixas juntadas), ainda **RASCUNHO PARA APROVAÇÃO DA UPP**.
+> Especificação. Só documentação, nenhum código. Ponto de partida: a base na `main` (API em `painel/api` e motor em `motor/`, linhas conferidas em c567a5a) e o web na `main` (etapa 4; linhas do web conferidas em 870dd44). Onde a base ainda pode mudar, está marcado **a confirmar quando a base terminar**.
+> Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 1, três rodadas; seção 5.2, 4ª rodada; seção 5.3, decisões do João de 18/12). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seções 2 a 5) e `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md` (seção 4, pendência; seção 5, erro de faixa e aviso de faixas juntadas), ainda **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
 
@@ -28,6 +28,10 @@ O agente atende 24 horas, 7 dias por semana. O horário cadastrado é o da **equ
 | Faixas que só encostam no mesmo dia (ex.: 08:00–12:00 e 12:00–14:00) também são juntadas ao salvar | João (respostas, seção 5.2, decisões do João) |
 | Quando o sistema junta faixas ao salvar, a tela mostra um **aviso curto** | João (seção 5.2) |
 | O motor não corta nem bloqueia o atendimento. A regra antiga "sem faixas = sempre fora" **não se repete** | Efeito nas tasks |
+| O `horario` entra no manifesto como **campo opcional, sem subir a `versao_contrato`** (T11) | João, 18/12 (seção 5.3) |
+| `horario` malformado: o motor **ignora e registra no log**; o agente continua atendendo **sem o aviso** | João, 18/12 (seção 5.3) |
+| Quem atualiza `contrato/` com o campo `horario`: **o João**, no mesmo trabalho do HOR-5 (T11, última parte) | João, 18/12 (seção 5.3, item 21) |
+| Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
 
 **PENDENTE:** texto da recusa e do aviso padrão (rascunho, seções 4 e 5, aguardam a Upp).
 
@@ -82,7 +86,7 @@ O aviso de faixas juntadas é informativo: não bloqueia salvar nem publicar. A 
 
 ## 5. Motor e contrato
 
-**Manifesto:** campo opcional novo `horario` (faixas), no padrão "só quando…" do `manifesto()` (base, `prompt-compiler.ts:425-448`). O `fuso` continua fixo (`FUSO_FIXO`, l.119; uso em l.442). Subir `versao_contrato` (hoje 1: `prompt-compiler.ts:428`, `config-agente.ts:114`) é decisão da fundação, **a confirmar quando a base terminar**, junto com `contrato/README.md` (l.131 e l.138, que hoje diz que "o painel não tem mais configuração de horário") e `contrato/manifesto-exemplo.json:27`.
+**Manifesto:** campo opcional novo `horario` (faixas), no padrão "só quando…" do `manifesto()` (base, `prompt-compiler.ts:425-448`). O `fuso` continua fixo (`FUSO_FIXO`, l.119; uso em l.442). A `versao_contrato` **não sobe**: continua 1 (`prompt-compiler.ts:428`, `config-agente.ts:114`; João, 18/12). `horario` malformado: o motor **ignora o campo e registra no log**, e o agente continua atendendo sem o aviso (João, 18/12). Documentar em `contrato/README.md` (l.131 e l.138, que hoje diz que "o painel não tem mais configuração de horário") e `contrato/manifesto-exemplo.json:27`. Quem documenta é o João, no mesmo trabalho do HOR-5 (João, 18/12).
 
 **Instruções do agente (compilador, base):**
 - Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO` (`prompt-compiler.ts:74-75`, comentário l.68-73): hoje manda NÃO transferir; passa a ser o texto do rascunho, seção 3.
@@ -96,7 +100,7 @@ O aviso de faixas juntadas é informativo: não bloqueia salvar nem publicar. A 
 - As entradas da habilidade antiga `transferir_atendimento` já não existem no motor da base (saíram com a compatibilidade antiga entre painel e motor); só sobram as duas acima.
 - Contador próprio para essa recusa. Não reaproveitar `MAX_CORRECOES_POR_ACAO = 3` (l.104), que só conta recusas do gateway (incremento em l.509).
 - Despedida: `LIMITE_DESPEDIDA = 300` (l.87). Se o aviso completo passar de 300, vai a versão sem horário (rascunho, seção 5).
-- Manifesto no motor: `Manifesto` (`tipos.py:121`, `fuso` l.134, leitura l.219-225) ganha `horario` opcional.
+- Manifesto no motor: `Manifesto` (`tipos.py:121`, `fuso` l.134, leitura l.219-225) ganha `horario` opcional. Malformado: ignorado, com registro no log, sem recusar o manifesto; sem `horario`, não há aviso nem recusa na transferência.
 - `fora_horario` continua só rótulo (base: `atendimento.ts:68`; `processar-mensagem.use-case.ts:283`). O webhook não muda.
 
 **De outras tasks:** E1 (departamentos: o horário é do agente, igual para todos), E5 (revisão e teste: mostra o horário e a pendência). Contratos: C2 (id `horarios`), C3 (pendências por parte), C8 (horário simulado).
@@ -106,11 +110,12 @@ O aviso de faixas juntadas é informativo: não bloqueia salvar nem publicar. A 
 Unidade (`painel/api`, vitest): validação de faixa (fim 24:00 aceito, início 24:00 recusado, início ≥ fim recusado); juntar faixas sobrepostas (08:00–12:00 + 11:00–14:00 = 08:00–14:00; uma dentro da outra; dias diferentes não juntam); juntar faixas que só encostam (08:00–12:00 + 12:00–14:00 = 08:00–14:00); a resposta indica em que dias houve junção (para o aviso); faixas separadas por um intervalo (08:00–12:00 e 13:00–18:00) continuam separadas; limite de faixas; pendência bloqueante sem faixa; compilador com horário (instrução nova, faixas, orientação delimitada) e manifesto com `horario`; sem `Tenant.horarioAtendimento` no bloco da empresa.
 Unidade (`motor/tests`, pytest): 17:59 dentro, 18:00 fora; 23:59 de um dia e 00:00 do seguinte dentro com as faixas 22:00–24:00 e 00:00–02:00; 24:00 sem faixa no dia seguinte = fora; dia sem faixa; 1ª recusa e 2ª transferência; contador independente das correções do gateway; aviso de 300 caracteres e versão sem horário; teste com `agora` simulado.
 Integração (`*.integracao.spec.ts`): salvar rascunho com faixas sobrepostas ou que só encostam devolve as faixas juntadas, sem erro e sem bloquear a publicação; salvar rascunho com horário; publicar sem horário falha; publicar com horário entra na versão e muda o hash.
-Tela: aviso de faixas juntadas aparece só nos dias em que houve junção e some ao editar de novo (roteiro manual). O web não tem framework de teste de tela (só `typecheck` e `build`). **PENDENTE** como cobrir; enquanto isso, roteiro manual por estado.
+Unidade (`motor/tests`, pytest), pela decisão de 18/12: manifesto com `horario` malformado é aceito, o campo é ignorado, há registro no log e a transferência segue sem recusa e sem aviso.
+Tela (Playwright, como na etapa 4, em `painel/web/e2e/`, com capturas no roteiro; João, 18/12): estados da etapa; aviso de faixas juntadas aparece só nos dias em que houve junção e some ao editar de novo.
 
 ## 7. Arquivos que serão alterados
 
-Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5a; web no antigo f25a563, ainda fora da base); **(b)** existe só no histórico do antigo, com o commit onde estava e o que removeu; **(c)** arquivo novo.
+Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5a; web na `main` 870dd44, depois da etapa 4); **(b)** existe só no histórico do antigo, com o commit onde estava e o que removeu; **(c)** arquivo novo.
 
 | Tipo | Arquivo | Linhas | Mudança |
 |---|---|---|---|
@@ -119,21 +124,22 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 | (a) | `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts` | `EtapaId` 12, `ETAPAS` 14, `etapaDoCampo` 90, `validarPublicacao` 116 | etapa e pendência de horário |
 | (a) | `painel/api/src/modulos/perfis/domain/campos.ts` | mapa de campos 34-39 | tipo `faixas` |
 | (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | 68-75, 119, 425-448 (428, 442), 486-505 | instrução nova, horário no manifesto, sai do bloco da empresa |
-| (a) | `contrato/README.md` (base) | 131, 138 | documentar `horario` |
+| (a) | `contrato/README.md` (base) | 131, 138 | documentar `horario` (o João, no HOR-5) |
 | (a) | `contrato/manifesto-exemplo.json` (base) | 27 | idem |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` (antigo) | `ROTULO_CAMPO` 6, `ETAPAS` 193 | etapa e rótulos |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | `ROTULO_CAMPO` 6, `ETAPAS` 193 | etapa e rótulos |
 | (a) | `motor/motor/application/ferramentas.py` | 87-88, 104, 308, 509, 535-537, 556-575, 778-779 | recusa e aviso |
 | (a) | `motor/motor/domain/tipos.py` | `Manifesto` 121-248 | campo `horario` |
 | (b) | `painel/api/src/compartilhado/domain/horario.ts` (`dentroDoHorario`, l.33-37) | 5d5ef71; removido em 203aa7a | referência para a função nova; não volta igual |
 | (b) | `faixaValida` em `validacao-publicacao.ts:113-115` | 5d5ef71; removido em 203aa7a | volta como validação de faixa. **Não confundir** com o `faixaValida` que existe hoje em `compartilhado/domain/limites-consumo.ts:24`, que é de limite de consumo e não tem relação com horário |
 | (b) | `MAXIMO_FAIXAS = 28` em `perfis/domain/campos.ts:83` | 5d5ef71; removido em 203aa7a | volta (valor a confirmar) |
 | (b) | `textoHorarios` em `prompt-compiler.ts:155-161` | 5d5ef71; removido em 203aa7a | referência para o trecho das instruções |
-| (b) | `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHorarios.tsx` | 5d5ef71; removido em 203aa7a | modelo da tela, sem o Fuso |
-| (c) | função dentro/fora no motor (local **a conferir** na etapa do motor) | | |
+| (b) | `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHorarios.tsx` | 5d5ef71; removido em 203aa7a; **não veio na etapa 4** (não existe na `main`) | modelo da tela, sem o Fuso |
+| (a) | `motor/motor/domain/horario.py` (`dentro_do_horario`) | função dentro/fora | **feita** (HOR-2, 41c36b1) |
+| (a) | `painel/api/src/compartilhado/domain/horario.ts` (`faixaHorarioValida`, `juntarFaixas`, `excedeMaximoFaixas`, `MAXIMO_FAIXAS`) | funções de faixa | **feitas** (HOR-1, 0fe592d) |
 | (c) | etapa de horários no web (nome **a conferir** com o registro de etapas) | | inclui o aviso de faixas juntadas |
 
 ## 8. Perguntas abertas
 
 1. Texto da recusa e do aviso padrão: aguardam a Upp (rascunho, seções 4 e 5).
-2. Subir `versao_contrato` ou manter 1 com campo opcional? (fundação)
-3. Como testar telas, já que o web não tem framework?
+2. ~~Subir `versao_contrato` ou manter 1 com campo opcional? (fundação)~~ Respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir; malformado é ignorado com log. Quem atualiza `contrato/`: o João, no HOR-5 (item 21).
+3. ~~Como testar telas, já que o web não tem framework?~~ Respondida (João, 18/12): Playwright, como na etapa 4, com capturas no roteiro.

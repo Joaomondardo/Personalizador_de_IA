@@ -32,9 +32,9 @@
 |---|---|---|---|
 | `tom.preset` | enum de 6 tons | já existe; continua | `dev-362-tom.md`; respostas, seção 2 |
 | `tom.exemplo` | texto | **sai** (o exemplo passa a ser só de leitura, por tom) | `dev-362-tom.md` (plano E2.1) |
-| `tom.formato`, `tom.notas` | enum e texto | ficam como estão até a P2 ser respondida | `dev-362-tom.md` (PENDENTE, P2) |
-| `identidade.saudacao` | texto com `{{nome}}` e `{{empresa}}` | novo (existia em 5d5ef71) | `dev-364-saudacao-e-pesquisa.md` |
-| `identidade.encerramento` | texto com `{{nome}}` e `{{empresa}}` | novo | idem |
+| `tom.formato`, `tom.notas` | enum e texto | **saem** da tela de tom e da configuração do agente (P2, João, 18/12) | `dev-362-tom.md`; respostas, seção 5.3, itens 11 e 19 |
+| `identidade.saudacao` | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo contado no texto como escrito (João, 18/12) | novo (existia em 5d5ef71) | `dev-364-saudacao-e-pesquisa.md` |
+| `identidade.encerramento` | texto com `{{nome}}` e `{{empresa}}`, com o mesmo limite fixo | novo | idem |
 | `horarios.faixas` | lista de faixas (tipo novo `faixas`) | novo | plano C2; `dev-364-horarios.md` |
 | `horarios.mensagemFora` | texto (orientação ao agente) | novo | idem |
 
@@ -180,7 +180,7 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 **Quem precisa:** DEV-364, E4.7 (horários no motor: a recusa da transferência sem despedida fora do horário e o aviso padrão na 2ª tentativa).
 **Depende de:**
 - E5, para o horário simulado no chat de teste (plano C8, T7).
-- Quem cuida do contrato entre painel e motor, para o campo novo no manifesto e a decisão sobre `versao_contrato` (plano T11; `dev-364-horarios.md`, seção 5, "decisão da fundação").
+- Do contrato entre painel e motor, para o campo novo no manifesto: a T11 está decidida (fonte: João, 18/12; respostas, seção 5.3, itens 1 e 21). A documentação em `contrato/` é do João, no mesmo trabalho do HOR-5.
 
 ### Como é hoje na base
 
@@ -201,7 +201,7 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 
 ### Proposta
 
-- **[PROPOSTA]** Campo opcional `horario` no manifesto, no mesmo padrão do `memoria`: só sai quando o agente tem faixas. Sem `horario`, o motor não avisa e não recusa (plano E4.7: "sem horário cadastrado, não há aviso nem recusa").
+- Campo opcional `horario` no manifesto, **sem subir a `versao_contrato`** (decidido: João, 18/12). **[PROPOSTA]** No mesmo padrão do `memoria`: só sai quando o agente tem faixas. Sem `horario`, o motor não avisa e não recusa (plano E4.7: "sem horário cadastrado, não há aviso nem recusa").
 - **[PROPOSTA]** As faixas vão **já juntadas**, porque o painel junta ao salvar, e **ordenadas por dia e início**. `fim` pode ser `"24:00"`.
 
 ```json
@@ -219,7 +219,7 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 }
 ```
 
-- **[PROPOSTA]** Se o `horario` vier malformado, o motor o trata como ausente e não recusa o manifesto, como já faz com `memoria`.
+- Se o `horario` vier malformado, o motor **ignora o campo e registra no log**, e o agente continua atendendo **sem o aviso** (decidido: João, 18/12). Não recusa o manifesto.
 - O teste continua mandando `agoraSimulado` como hoje. Exemplo do corpo de `POST /agents/:id/test/messages`, com o formato do comentário de `teste.schema.ts`:
 
 ```json
@@ -237,15 +237,16 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 - Fora do horário, a transferência sem despedida é recusada uma vez; na 2ª tentativa, transfere com o aviso padrão (3ª rodada).
 - O webhook não muda (respostas, seção 7, aviso 2).
 - O teste aceita horário simulado, como no antigo (plano C8).
-- **Em aberto:** subir ou não a `versao_contrato` (plano T11; `dev-364-horarios.md`, pergunta 2).
+- `horario` opcional no manifesto **sem subir a `versao_contrato`** (continua `1`); malformado é ignorado com registro no log, e o agente continua atendendo sem o aviso (T11; fonte: João, 18/12; respostas, seção 5.3).
+- Quem atualiza `contrato/README.md` e `contrato/manifesto-exemplo.json` com o `horario`: **o João**, no mesmo trabalho do HOR-5 (T11, última parte; fonte: João, 18/12; respostas, seção 5.3, item 21).
 
 ### Perguntas ao dono
 
 - (E5) O chat de teste continua com o campo de horário simulado na tela, e ele também deve valer para a transferência fora do horário?
 - (E5) O teste precisa mostrar ao cliente se o horário simulado está dentro ou fora do horário da equipe, ou basta o resultado da conversa?
-- (Contrato painel e motor) O campo `horario` entra como opcional mantendo `versao_contrato: 1`, ou sobe a versão? (T11)
-- (Contrato painel e motor) Quem atualiza `contrato/README.md` (l.131-138) e `contrato/manifesto-exemplo.json` quando o campo entrar?
-- (Contrato painel e motor) Com `horario` malformado, o motor ignora o campo (como `memoria`) ou recusa o manifesto?
+- ~~(Contrato painel e motor) O campo `horario` entra como opcional mantendo `versao_contrato: 1`, ou sobe a versão? (T11)~~ Respondida (João, 18/12): opcional, sem subir.
+- ~~(Contrato painel e motor) Quem atualiza `contrato/README.md` (l.131-138) e `contrato/manifesto-exemplo.json` quando o campo entrar?~~ Respondida (João, 18/12): o João, no HOR-5.
+- ~~(Contrato painel e motor) Com `horario` malformado, o motor ignora o campo (como `memoria`) ou recusa o manifesto?~~ Respondida (João, 18/12): ignora e registra no log; o agente continua atendendo sem o aviso.
 
 ---
 
@@ -313,7 +314,7 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 ## 5. E1.1: horário igual para todos os departamentos (e o mapa de campos, C1)
 
 **Quem precisa:** DEV-364 (E4.6 e E4.7) e DEV-362 (sugestões por tom, que no futuro podem variar por departamento).
-**Depende de:** E1.1 (agente do catálogo, mapa de campos por agente; plano C1) e da decisão 1 (lista de agentes e departamentos).
+**Depende de:** E1.1 (agente do catálogo, mapa de campos por agente; plano C1). A decisão 1 saiu (João, 18/12; respostas, seção 5.3, itens 17 e 22): cinco agentes no catálogo, nenhum com departamento fixo.
 
 ### Como é hoje na base
 
@@ -336,7 +337,7 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 }
 ```
 
-Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `limite` são **[PROPOSTA]**. O limite da saudação e do encerramento ainda está em aberto (`dev-364-saudacao-e-pesquisa.md`, pergunta 1).
+Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são **[PROPOSTA]**. O limite da saudação e do encerramento é **fixo**: 119 caracteres para todos os agentes, contados no texto como escrito (João, 18/12; respostas, seção 5.3, item 20). Ele não vem do perfil nem do mapa, por isso o exemplo traz `limite: null` nesses dois campos.
 
 - **[PROPOSTA]** `sugerir(tom, departamento)` (E2.2) já recebe o departamento, sem efeito na 1ª versão (`dev-362-tom.md`, seção 3).
 
@@ -345,15 +346,17 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 - O horário é igual para todos os departamentos; não há mapa por departamento para o horário (respostas, seção 1, 2ª rodada).
 - O horário é obrigatório para publicar em todos os departamentos (respostas, seção 1, efeito nas tasks).
 - O horário mora no agente e entra na versão (2ª rodada).
-- Separar as sugestões de tom por departamento depende da E1.1 (respostas, seção 6, E2.2).
+- O departamento **não é fixo no catálogo**: depende do nome da equipe que o cliente dá na plataforma. Os 5 agentes do catálogo (SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem) ficam sem departamento fixo (decisão 1; João, 18/12; respostas, seção 5.3, item 22).
+- Separar as sugestões de tom por departamento depende de o nome da equipe chegar ao painel (pergunta abaixo).
 
 ### Perguntas ao dono (E1.1)
 
 - O mapa de campos por agente (C1) aceita campos sempre obrigatórios, que o catálogo não desliga (horário, saudação e encerramento)?
 - A Upp pode deixar `horarios.*` como só leitura ou oculto para um agente, ou o horário é sempre editável pelo gestor?
 - Um agente pode atender mais de um departamento? Se puder, confirmar que ele continua com um horário só.
-- Quando a E1.1 existir, o departamento chega ao painel por qual campo, para a `sugerir(tom, departamento)` usar?
-- Quando sai a decisão 1, de que depende a separação das sugestões de tom por departamento?
+- O departamento depende do nome da equipe que o cliente dá na plataforma (João, 18/12). Qual é a plataforma e por qual campo esse nome chega ao painel, para a `sugerir(tom, departamento)` usar? Hoje a base só conhece as equipes do Uppchannel (`painel/api/src/modulos/canais/`).
+- O C1 do plano (seção 3) traz `departamento` no agente do catálogo. Com o departamento fora do catálogo, esse campo sai do C1 ou passa a vir do nome da equipe?
+- ~~Quando sai a decisão 1, de que depende a separação das sugestões de tom por departamento?~~ A decisão 1 saiu (João, 18/12): o departamento não vem do catálogo; resta a primeira pergunta acima.
 
 ---
 
@@ -467,16 +470,16 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 
 | Contrato | Dono | O que o João precisa dele | Status |
 |---|---|---|---|
-| C2: ids dos campos | João assume; aguardando confirmação do time (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`; prefixo dos ids da empresa | proposta em `docs/contratos/c2-lista-de-ids.md`; dono aguardando confirmação do time |
+| C2: ids dos campos | João assume; aguardando confirmação do time (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`, `tom.formato` e `tom.notas`; prefixo dos ids da empresa | proposta em `docs/contratos/c2-lista-de-ids.md`; dono aguardando confirmação do time |
 | C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
 | C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" (proposta: `bloqueia: "publicacao" \| "teste_e_publicacao"`) | regra decidida (João, 18/12); formato com a E5 |
-| C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; decisão sobre `versao_contrato` | proposta; T11 em aberto |
+| C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; documentar em `contrato/` | T11 decidida (João, 18/12): opcional, sem subir a `versao_contrato`; malformado ignorado com log; o João atualiza `contrato/` no HOR-5 |
 | C8: horário simulado no teste | E5 | manter `agoraSimulado` e deixá-lo valer para a transferência fora do horário | já existe na base; confirmar o uso |
 | C8: teste com rascunho da empresa | E5 | dizer como a mudança no rascunho da empresa entra no indicador de "testada" (a troca da leitura é da E4.12, João) | decidido (time; desatualizar o teste: João, 18/12); falta a forma no indicador |
 | C9: empresa publicada para publicar o agente | E5 e E1.4 | pendência que bloqueia só a publicação, com texto aprovado | decidido (time; não bloqueia o teste: João, 18/12); etapa em aberto (T13) |
 | C9: publicar sem testar | E5 | aviso recomendando testar ao publicar e ao restaurar; corrigir o comentário de `restaurar-versao` | decidido (P14); texto e lugar com a E5 |
 | C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | proposta; T7 em aberto |
-| C1 e E1.1: horário igual para todos | E1.1 | horário, saudação e encerramento sempre obrigatórios no mapa de campos; departamento para as sugestões de tom | horário igual decidido (2ª rodada); mapa depende da decisão 1 |
+| C1 e E1.1: horário igual para todos | E1.1 | horário, saudação e encerramento sempre obrigatórios no mapa de campos; departamento para as sugestões de tom | horário igual decidido (2ª rodada); decisão 1 respondida, sem departamento fixo no catálogo (João, 18/12); por qual campo o nome da equipe chega ao painel, em aberto |
 | C5: diferença da base | E3 | `descreverMudancas` para o histórico | proposta; aguarda a E3 |
 | C6: produtos e serviços | E3 | lugar novo antes de tirar o campo da empresa | aguarda a E3 (T8) |
 | C7: resumo da parte "base" | E3 | resumo no formato do C10 | proposta; aguarda a E3 |
