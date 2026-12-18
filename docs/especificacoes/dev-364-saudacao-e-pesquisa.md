@@ -21,6 +21,7 @@ O agente cumprimenta e se despede conforme uma orientação que o cliente edita,
 | Texto do cliente entra como dado delimitado, com instrução fixa de usá-lo como base | Seção 3 |
 | **Pesquisa de satisfação sai da v2:** não faz sentido em nenhum agente; sem bloco na tela, sem opção; a ação "concluir atendimento" sempre manda "não enviar" (`NEVER`). A P11 deixa de existir | João (seção 5.2) |
 | Saudação e encerramento: **limite de 119 caracteres cada** | João, 18/12 (seção 5.3) |
+| O limite é **fixo para todos os agentes** (não vem do perfil) e conta o **texto como escrito**: `{{nome}}` conta 8 caracteres | João, 18/12 (seção 5.3, item 20) |
 | Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
 
 **PENDENTE:** aprovação da Upp dos textos do rascunho parte 2 (sugestões, instrução fixa, pergunta da troca de tom, pendências).
@@ -35,7 +36,7 @@ identidade: { nome, assinar, saudacao, encerramento }   // texto com {{nome}} e 
 
 - **Marcadores:** o campo guarda `{{nome}}` e `{{empresa}}`. `{{nome}}` vem da própria configuração (o nome do agente está na versão). `{{empresa}}` precisa mudar sem republicar o agente quando o nome fantasia publicado mudar, então a troca acontece **a cada execução**, no mesmo caminho dos dados da empresa (`DadosEmpresaPromptUseCase`, `dados-empresa-prompt.use-case.ts:15`; o motor só troca marcadores, `dados_empresa.py:35`). No teste vale o rascunho da empresa. Como implementar a troca (marcador próprio do painel ou texto montado na execução) é **a conferir**: hoje `neutralizar` (`prompt-compiler.ts:222`) só altera os marcadores do sistema (`REGEX_MARCADORES`, l.243), e `{{nome}}`/`{{empresa}}` do cliente não podem virar marcadores do sistema sem cuidado com essa proteção.
 - **Edição:** para saber se o cliente editou cada texto (troca de tom), o sistema compara o texto com a sugestão do tom atual. Nenhum campo novo é necessário (proposta; **a conferir**).
-- Limite de caracteres: **119 cada** (João, 18/12; respostas, seção 5.3). Em 5d5ef71, `identidade.saudacao` e `identidade.encerramento` estavam em `CAMPOS_COM_LIMITE` (`config-agente.ts:77-81`), ou seja, o limite vinha do perfil. Se os 119 entram como limite do perfil ou como limite fixo, e se a contagem inclui os marcadores como está escritos no campo (a contagem do rascunho parte 2 é com os marcadores): **a conferir** na implementação.
+- Limite de caracteres: **119 cada, fixo para todos os agentes** (João, 18/12; respostas, seção 5.3, itens 9 e 20). Não vem do perfil: os dois campos **não** entram em `CAMPOS_COM_LIMITE` (`config-agente.ts:98-107`, a lista dos limites do perfil), diferente de 5d5ef71 (`config-agente.ts:77-81`). A contagem é do **texto como escrito** no campo, com os marcadores: `{{nome}}` conta 8 caracteres (e, pela mesma regra, `{{empresa}}` conta 11), como na contagem do rascunho parte 2.
 - Entram no hash, na versão e no diff do histórico (`dev-366-historico.md`).
 - **Pesquisa:** feito na `main` (SAU-1, 7d28bee, e sobras em 4ecb573 e cad456b): `CSAT_PADRAO` é `'NEVER'`; `configConcluirSchema` não tem campos e **recusa** quem enviar `csat`; o plano de conclusão manda sempre `NEVER`.
 - Sem migração de dados (v2 do zero) e sem coluna nova. Se a base pedir uma, será a "próxima migração" (`docs/migracoes.md`).
@@ -86,13 +87,14 @@ Mensagens (rascunho parte 2): sugestões e ajuda dos marcadores (seção 1), per
 Unidade:
 - compilador inclui saudação e encerramento delimitados e a instrução fixa (saudação só na primeira mensagem do atendimento, encerramento só no fim, despedida da ação escrita com base no encerramento);
 - marcadores: `{{nome}}` vira o nome do agente; `{{empresa}}` vira o nome fantasia **publicado** no atendimento e o do **rascunho** no teste; mudar o nome fantasia publicado muda o texto sem republicar o agente; `neutralizar` continua protegendo os marcadores do sistema;
-- pendências `SAUDACAO_OBRIGATORIA` e `ENCERRAMENTO_OBRIGATORIO` com texto vazio ou só espaços; limite do perfil respeitado;
+- pendências `SAUDACAO_OBRIGATORIA` e `ENCERRAMENTO_OBRIGATORIO` com texto vazio ou só espaços;
+- limite fixo: 119 caracteres passam e 120 não, contados no texto como escrito (`{{nome}}` conta 8); um perfil com outro limite não muda os 119;
 - troca de tom: texto igual à sugestão do tom antigo troca sozinho; texto editado não troca sem a resposta do cliente;
 - pesquisa (feito na SAU-1): `CSAT_PADRAO` é `NEVER`; o plano de conclusão leva sempre `NEVER`; configuração com `csat` é recusada.
 
 Integração: publicar sem saudação falha; publicar sem encerramento falha; agente novo já nasce com saudação e encerramento da sugestão do tom (com marcadores) e publica sem essas pendências; com saudação e encerramento entra na versão e no hash; `requisicaoConcluir` monta `csatSurveyRule: 'NEVER'`; rascunho com `csat` é recusado (feito na SAU-1); concluir sem o parâmetro `despedida` não envia o encerramento como texto.
 Motor: nada novo; testes da ação de concluir seguem verdes.
-Tela (Playwright, como na etapa 4, em `painel/web/e2e/`, com capturas no roteiro; João, 18/12): sugestão pré-preenchida com marcadores e ajuda; "voltar à sugestão"; limite de 119 caracteres; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
+Tela (Playwright, como na etapa 4, em `painel/web/e2e/`, com capturas no roteiro; João, 18/12): sugestão pré-preenchida com marcadores e ajuda; "voltar à sugestão"; limite de 119 caracteres contado no texto como escrito, com os marcadores; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
 Aceite: os testes de aceite já estão na base, em `scripts/aceite` (`npm run testar:aceite`; ver `docs/fundacao.md`, "Testes de aceite"). Pesquisa nunca enviada só se confirma com token real (**manual**).
 
 ## 7. Arquivos que serão alterados
@@ -101,7 +103,7 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 
 | Tipo | Arquivo | Linhas | Mudança |
 |---|---|---|---|
-| (a) | `painel/api/src/modulos/agentes/domain/config-agente.ts` | `identidade` 23; `CAMPOS_PERMISSAO` 68-94; `CAMPOS_COM_LIMITE` 98-107 | `saudacao`, `encerramento` |
+| (a) | `painel/api/src/modulos/agentes/domain/config-agente.ts` | `identidade` 23; `CAMPOS_PERMISSAO` 68-94; `CAMPOS_COM_LIMITE` 98-107 | `saudacao`, `encerramento`; os dois **fora** de `CAMPOS_COM_LIMITE` (limite fixo, não do perfil) |
 | (a) | `painel/api/src/modulos/agentes/domain/config-padrao.ts` | `configVazia()` 7 | valores iniciais (sugestão do tom padrão) |
 | (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | `neutralizar` 222, `REGEX_MARCADORES` 243, `compilarPrompt` 507-613 | linhas da identidade, instrução fixa, marcadores |
 | (a) | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 15 | troca de `{{empresa}}` a cada execução (a conferir) |
@@ -124,4 +126,4 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 
 ## 8. Perguntas abertas
 
-1. ~~Limite de caracteres da saudação e do encerramento (o 300 do plano não aparece no código).~~ Respondida (João, 18/12; respostas, seção 5.3): 119 caracteres cada. Resta conferir se é limite do perfil ou fixo, e se conta os marcadores.
+1. ~~Limite de caracteres da saudação e do encerramento (o 300 do plano não aparece no código).~~ Respondida (João, 18/12; respostas, seção 5.3, itens 9 e 20): 119 caracteres cada, fixo para todos os agentes, contado no texto como escrito (`{{nome}}` conta 8).
