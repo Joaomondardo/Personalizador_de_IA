@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Alerta, Botao, BotaoLink, CabecalhoPagina, Campo, EsqueletoPagina, EstadoErro, EstadoVazio, Icone, ModalConfirmacao, Pagina, Select, Selo, useToast } from '@/componentes';
+import { Alerta, Botao, BotaoLink, CabecalhoPagina, Campo, EsqueletoPagina, EstadoErro, EstadoVazio, Gaveta, Icone, ModalConfirmacao, Pagina, Select, Selo, useToast } from '@/componentes';
 import { useSobreposicao } from '@/componentes/foco';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
@@ -14,6 +14,10 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { useLarguraConteudo } from '@/lib/usarMedia';
 import { agentesApi, type DetalheAgente, type IdEtapa } from '../../../_api/agentes';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
+import { GuiaRapido } from '../../../_componentes/Guias';
+import { etapasDoGuia } from '../../../_guias/etapas';
+import { TAREFAS_CLIENTE } from '../../../_guias/tarefas';
+import { TEXTOS_GUIA } from '../../../_guias/textos';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
 import { SeloEstado } from '../_componentes/SeloEstado';
@@ -266,6 +270,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const [publicando, setPublicando] = useState(false);
   const [duplicando, setDuplicando] = useState(false);
   const [arquivando, setArquivando] = useState(false);
+  const [guiaAberto, setGuiaAberto] = useState(false);
   const [acaoCarregando, setAcaoCarregando] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
 
@@ -326,6 +331,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           descricao={`Perfil: ${perfil.nome}`}
           acoesSecundarias={
             <>
+              <Botao variante="secondary" icone="ajuda" aria-haspopup="dialog" onClick={() => setGuiaAberto(true)}>
+                {TEXTOS_GUIA.guiaRapido}
+              </Botao>
               {podeUsarTeste && (
                 <Botao variante={mostrarDock || mostrarTela ? 'secondary' : 'primary'} icone="enviar" aria-pressed={mostrarDock || mostrarTela} onClick={alternarTeste}>
                   {mostrarDock || mostrarTela ? 'Ocultar teste' : 'Testar'}
@@ -496,6 +504,20 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           recarregarConsumoRef.current();
         }}
       />
+      {/* Guia rapido (GUI-2, DEV-368): abre filtrado pela etapa atual; "Ir para" troca a etapa deste agente e fecha o guia. */}
+      <Gaveta aberto={guiaAberto} aoFechar={() => setGuiaAberto(false)} titulo={TEXTOS_GUIA.guiaRapido}>
+        <GuiaRapido
+          tarefas={TAREFAS_CLIENTE}
+          publico="cliente"
+          etapas={etapasDoGuia()}
+          etapaAtual={etapa.id}
+          etapasDisponiveis={etapas.map((e) => e.id)}
+          aoIrParaEtapa={(id) => {
+            setGuiaAberto(false);
+            setEtapaId(id);
+          }}
+        />
+      </Gaveta>
       <ModalDuplicar limite={perfil.limites['identidade.nome']} agente={duplicando ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setDuplicando(false)} aoDuplicado={(novoId) => { setDuplicando(false); router.push(`/agentes/${novoId}`); }} />
       <ModalConfirmacao
         aberto={arquivando}

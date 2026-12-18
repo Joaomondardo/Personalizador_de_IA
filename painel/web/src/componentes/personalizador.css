@@ -86,6 +86,10 @@
 .u-guia__lista { display: grid; gap: var(--up-space-2); padding-left: var(--up-space-5); margin: 0; }
 ol.u-guia__lista { list-style: decimal; }
 ul.u-guia__lista { list-style: disc; }
+/* GUI-2: passo em que a busca achou o termo ("leva ao passo") e o filtro da etapa no Guia rapido. */
+.u-guia__passo { scroll-margin-top: var(--up-space-4); }
+.u-guia__passo--achado { background: var(--up-feedback-warning-bg); color: var(--up-text-heading); box-shadow: inset 3px 0 0 var(--up-feedback-warning-border); border-radius: var(--up-radius-sm); padding: var(--up-space-1) var(--up-space-2); font-weight: var(--up-font-weight-medium); }
+.u-guia__filtro { justify-content: space-between; flex-wrap: wrap; gap: var(--up-space-2); }
 @container conteudo (min-width: 45rem) {
   .u-guias { grid-template-columns: 16rem minmax(0, 1fr); }
   .u-guias__lateral { position: sticky; top: var(--up-space-4); }

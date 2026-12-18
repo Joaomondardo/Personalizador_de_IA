@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { Guias } from '../../../_componentes/Guias';
-import { GUIAS_UPP } from '../../../_guias/upp';
+import { etapasDoGuia } from '../../../_guias/etapas';
+import { TAREFAS_UPP } from '../../../_guias/tarefas';
+import { TEXTOS_GUIA } from '../../../_guias/textos';
 
-export const metadata: Metadata = { title: 'Guias' };
+export const metadata: Metadata = { title: TEXTOS_GUIA.titulo };
 
 export default function PaginaUppGuias() {
-  return <Guias titulo="Guias" descricao="Guias de uso para a equipe da Upp." guias={GUIAS_UPP} />;
+  return <Guias titulo={TEXTOS_GUIA.titulo} descricao={TEXTOS_GUIA.descricaoUpp} tarefas={TAREFAS_UPP} publico="upp" etapas={etapasDoGuia()} />;
 }

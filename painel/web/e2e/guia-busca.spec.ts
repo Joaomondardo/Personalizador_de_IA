@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { buscarTarefas, conferirTarefas, dobrar } from '../src/app/_guias/busca';
+import { montarGuia } from '../src/app/_guias/guia';
+import { TAREFAS_CLIENTE, TAREFAS_UPP } from '../src/app/_guias/tarefas';
+import { ETAPAS as ETAPAS_EDITOR } from '../src/app/(app)/agentes/[id]/_editor/vocabulario';
 import type { Tarefa } from '../src/app/_guias/tipos';
 
 // GUI-1 (DEV-368): tipo Tarefa e busca pura do guia. Sem tela e sem servidor: o web nao tem outro executor de testes,
@@ -118,5 +121,83 @@ test.describe('guia: conferencia dos dados (funcao pura)', () => {
       { id: 'destino', campo: 'irParaEtapa' },
       { id: 'publico', campo: 'publico' },
     ]);
+  });
+});
+
+// GUI-2 (DEV-368): regras da tela do guia, puras (o que a lista mostra, com e sem filtro da etapa e sem resultado).
+test.describe('guia: o que a tela mostra (funcao pura)', () => {
+  const montar = (extra: Partial<Parameters<typeof montarGuia>[1]> = {}) => montarGuia(TAREFAS, { termo: '', publico: 'cliente', ordemEtapas: ETAPAS, ...extra });
+  const idsLista = (g: ReturnType<typeof montarGuia>) => g.lista.map((x) => x.tarefa.id);
+
+  test('fora do editor (sem etapa atual): todas as tarefas do publico, sem filtro nem "ver todas"', () => {
+    const g = montar();
+    expect(idsLista(g)).toEqual(['empresa', 'nome', 'tom', 'documento']);
+    expect(g).toMatchObject({ filtrandoEtapa: false, nadaEncontrado: false, vazio: false });
+  });
+
+  test('aberto no editor: filtrado pela etapa atual, com "ver todas" para tirar o filtro', () => {
+    const g = montar({ etapaAtual: 'tom' });
+    expect(idsLista(g)).toEqual(['tom']);
+    expect(g.filtrandoEtapa).toBe(true);
+    const todas = montar({ etapaAtual: 'tom', verTodas: true });
+    expect(idsLista(todas)).toEqual(['empresa', 'nome', 'tom', 'documento']);
+    expect(todas.filtrandoEtapa).toBe(false);
+  });
+
+  test('etapa atual sem tarefas no guia: abre com todas, sem filtro', () => {
+    const g = montar({ etapaAtual: 'regras' });
+    expect(idsLista(g)).toEqual(['empresa', 'nome', 'tom', 'documento']);
+    expect(g.filtrandoEtapa).toBe(false);
+  });
+
+  test('busca dentro do filtro da etapa, e com "ver todas" busca em tudo', () => {
+    expect(idsLista(montar({ etapaAtual: 'tom', termo: 'agente' }))).toEqual(['tom']);
+    expect(idsLista(montar({ etapaAtual: 'tom', termo: 'agente', verTodas: true }))).toEqual(['empresa', 'nome', 'tom', 'documento']);
+  });
+
+  test('nada encontrado: avisa e mostra a lista de tarefas (a do filtro atual), em vez de tela vazia', () => {
+    const g = montar({ termo: 'palavra que nao existe' });
+    expect(g.nadaEncontrado).toBe(true);
+    expect(idsLista(g)).toEqual(['empresa', 'nome', 'tom', 'documento']);
+    expect(g.lista.every((x) => x.nivel === null && x.passo === null)).toBe(true);
+    const naEtapa = montar({ termo: 'documento', etapaAtual: 'tom' });
+    expect(naEtapa.nadaEncontrado).toBe(true);
+    expect(idsLista(naEtapa)).toEqual(['tom']);
+    expect(montar({ termo: '   ' }).nadaEncontrado).toBe(false);
+  });
+
+  test('com busca, a lista leva ao passo achado', () => {
+    const g = montar({ termo: 'escolha um dos tons' });
+    expect(g.nadaEncontrado).toBe(false);
+    expect(g.lista).toMatchObject([{ tarefa: { id: 'tom' }, nivel: 'passo', passo: 2 }]);
+  });
+
+  test('publico sem nenhuma tarefa: vazio (e nunca recebe as do outro publico)', () => {
+    const soCliente = TAREFAS.filter((t) => t.publico === 'cliente');
+    const g = montarGuia(soCliente, { termo: '', publico: 'upp', ordemEtapas: ETAPAS });
+    expect(g).toMatchObject({ vazio: true, nadaEncontrado: false, lista: [] });
+    expect(montarGuia(soCliente, { termo: 'tom', publico: 'upp', ordemEtapas: ETAPAS })).toMatchObject({ vazio: true, nadaEncontrado: false, lista: [] });
+  });
+});
+
+test.describe('guia: dados do guia (GUI-2, exemplos da formato-guia ate o GUI-3)', () => {
+  const idsEtapas = ETAPAS_EDITOR.map((e) => e.id);
+
+  test('as tarefas do cliente e da Upp passam na conferencia, com as etapas do editor', () => {
+    expect(conferirTarefas(TAREFAS_CLIENTE, idsEtapas)).toEqual([]);
+    expect(conferirTarefas(TAREFAS_UPP, idsEtapas)).toEqual([]);
+  });
+
+  test('cada lista tem so o seu publico, ids unicos e titulo em pergunta', () => {
+    expect(TAREFAS_CLIENTE.every((t) => t.publico === 'cliente')).toBe(true);
+    expect(TAREFAS_UPP.every((t) => t.publico === 'upp')).toBe(true);
+    const todas = [...TAREFAS_CLIENTE, ...TAREFAS_UPP];
+    expect(new Set(todas.map((t) => t.id)).size).toBe(todas.length);
+    expect(todas.every((t) => t.titulo.trim().endsWith('?'))).toBe(true);
+  });
+
+  test('ate o GUI-3, o cliente tem so os 2 exemplos da formato-guia (secao 6) e a Upp nenhuma tarefa', () => {
+    expect(TAREFAS_CLIENTE.map((t) => t.titulo)).toEqual(['Como mudar o tom do agente?', 'Como adicionar um documento à base de conhecimento?']);
+    expect(TAREFAS_UPP).toEqual([]);
   });
 });

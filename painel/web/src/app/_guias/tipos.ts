@@ -1,24 +1,11 @@
-// Formato do conteudo estatico dos guias. So texto simples: serializavel do servidor para o cliente.
-export type BlocoGuia =
-  | { t: 'p'; texto: string }
-  | { t: 'titulo'; texto: string }
-  | { t: 'passos'; itens: string[] }
-  | { t: 'lista'; itens: string[] }
-  | { t: 'aviso'; tom: 'info' | 'warning'; texto: string };
-
-export interface Guia {
-  id: string;
-  titulo: string;
-  resumo: string;
-  blocos: BlocoGuia[];
-}
+// Formato do conteudo estatico do guia por tarefa (DEV-368). So texto simples: serializavel do servidor para o cliente.
 
 /** Quem le o guia. A busca nunca mistura os dois publicos. */
 export type PublicoGuia = 'cliente' | 'upp';
 
 /**
  * Entrada do guia por tarefa (DEV-368, GUI-1). Uma entrada = uma tarefa, sem blocos soltos.
- * O conteudo dos guias ainda esta no formato `Guia`; a troca para `Tarefa` vem com as paginas (GUI-2) e com o conteudo, escrito por ultimo.
+ * As paginas e o Guia rapido usam este formato desde o GUI-2; o conteudo (tarefas.ts) e escrito por ultimo (GUI-3).
  */
 export interface Tarefa {
   id: string;
