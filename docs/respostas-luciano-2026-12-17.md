@@ -459,17 +459,83 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
     - **Confirmado:** 18 eventos de webhook (atendimento novo, atualizado e concluído; mensagens recebidas, enviadas e atualizadas; contatos e etiquetas; cards do CRM, etapas e notas; pagamentos; modelos de mensagem); rota de listagem de atendimentos com filtros e paginação; no nosso webhook já chegam situação do atendimento, atendente, equipe e UTM.
     - **A conferir:** se a API devolve indicadores já calculados ou só os atendimentos um a um; os campos de data da lista de atendimentos; se a nota do CSAT sai pela API.
     - **Próximo passo:** sondagem **só de leitura** (`painel/api/scripts/sondar-uppchannel.mjs` do projeto antigo) com **token de homologação**.
-47. **Escopo da base** (fonte: João, 18/12). Proposta enxuta: **3 a 5 cards por agente**, **1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **PENDENTE de aprovação.**
+47. **Escopo da base** (fonte: João, 18/12). Proposta enxuta: **3 a 5 cards por agente**, **1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). Era **PENDENTE de aprovação**; **fechado pelo item 53**.
 48. **Repositório** (fonte: João, 18/12). **Público** por decisão do time, por enquanto; **voltará a ser privado**. **Nenhum dado real de cliente** entra nele.
 49. **EMP-4, confirmado** (fonte: João, 18/12). A estimativa de consumo do editor usa o **rascunho** da empresa; nome fantasia em branco no rascunho faz a linha "Empresa:" usar o **nome interno** (`docs/dados-empresa-emp4.md`, "Decisões tomadas neste bloco").
 50. **TOM-2, campo antigo enviado à API** (fonte: João, 18/12). `tom.exemplo`, `tom.formato` ou `tom.notas` enviados por um cliente de API antigo são **recusados com 400**, como o `csat` no SAU-1 (pergunta 2 de `dev-362-tom.md`).
 51. **TOM-2, formato do prompt** (fonte: João, 18/12). **Atualizar os retratos**, sem subir `VERSAO_FORMATO`: a v2 não tem agente publicado em produção.
 52. **SAU-2, espaços das pontas** (fonte: João, 18/12). Saudação e encerramento têm os **espaços das pontas removidos ao salvar**, como o objetivo. O limite de 119 caracteres é contado **depois** disso, com o texto como escrito (`{{nome}}` conta 8).
+53. **Base de conhecimento, E3** (fonte: João, 18/12). **Aprovada a versão enxuta:** **3 a 4 cards por agente**, **de 1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **Quem programa a E3: Deivity.** Fecha o item 47, que estava PENDENTE (a proposta dizia 3 a 5 cards; vale 3 a 4).
+54. **C3, formato de "bloqueia só a publicação"** (fonte: João, 18/12, como dono da E5). A pendência ganha o campo **`bloqueia`**, com os valores **`"publicacao"`** (impede só publicar) e **`"teste_e_publicacao"`** (impede testar e publicar, como as bloqueantes de hoje). `podeTestar` olha só as `"teste_e_publicacao"`; `podePublicar` olha as duas. Fecha a pergunta à E5 do contrato C3.
+55. **C8, horário simulado do teste** (fonte: João, 18/12, como dono da E5). O horário simulado do teste vale **também para a transferência fora do expediente**, e o teste **mostra se o horário simulado está dentro ou fora** do horário da equipe. Fecha as duas perguntas à E5 do contrato C8.
+56. **Indicador de "testada" e rascunho da empresa** (fonte: João, 18/12, como dono da E5). Mudar o rascunho da empresa marca o agente como **"não testado"**, porque o teste usa o rascunho da empresa. Fecha a pergunta à E5 da seção 6.1 dos contratos.
+57. **Aviso de empresa com alterações não publicadas** (fonte: João, 18/12, como dono da E5). O aviso "a empresa tem alterações não publicadas" fica **no topo do editor do agente**. Fecha a primeira parte da pergunta à E5 da seção 6.2 dos contratos.
+58. **C10, comparação de versões** (fonte: João, 18/12, como dono da E5). Lista **por etapa do editor**, cada etapa com **os campos que mudaram** e o **antes e depois**. O mesmo formato é usado **também na revisão final antes de publicar**. Fecha as perguntas do C10 sobre a revisão usar a mesma função e sobre o formato por parte.
+59. **Regra de trabalho** (fonte: João, 18/12). **Duas frentes em paralelo**: a FRENTE A (API e motor) e a FRENTE B (telas e documentação), em pastas separadas, dividindo o mesmo banco e as mesmas portas, com uma trava para os testes pesados. **Push automático** para a `main` quando o bloco está pronto e **todos os testes pedidos passam**; nunca force push.
+
+### Decisões de 18/12 (rodada 7)
+
+**Fonte de todos os itens desta subseção:** João, 18/12. Os números 54 a 59 são as decisões da E5 (acima).
+
+**Vercel** (`docs/planos/implantacao-vercel.md`). **EM ESPERA desde o item 80**: a publicação vai para o servidor com Docker. Nada foi apagado.
+
+60. **Plano da Vercel** (fonte: João, 18/12). **EM ESPERA (item 80).** **Só Hobby.** Consequências: o Cron roda **1 vez por dia**; a fila depende do aviso e das novas tentativas da **Vercel Queues**; a varredura de jobs travados roda **1 vez por dia**. Termos de uso do Hobby para uso da empresa: **a conferir**, risco aceito pelo João. Conferido em 18/12: a seção 4 dos Termos de Uso da Vercel (`vercel.com/legal/terms`) diz "You shall only use the Services under a Hobby plan for your personal or non-commercial use."
+61. **Proteção do painel** (fonte: João, 18/12). **EM ESPERA (item 80).** **Nenhuma proteção da Vercel.** A entrada é só pelo link assinado.
+62. **Arquivos** (fonte: João, 18/12). **EM ESPERA (item 80).** Limite de **4 MB** no ambiente da Vercel; no PC continua **20 MB**.
+63. **Tempo real na Vercel** (fonte: João, 18/12). **EM ESPERA (item 80).** A tela **consulta de tempos em tempos**. No PC continua o SSE. A regra "o painel nunca faz polling" ganha essa exceção, **só no adaptador da Vercel**.
+64. **Meta de velocidade** (fonte: João, 18/12). **EM ESPERA (item 80).** Até **10 s** entre a mensagem chegar e a resposta sair, medida na homologação.
+65. **Região** (fonte: João, 18/12). **EM ESPERA (item 80).** **São Paulo** para funções, banco e arquivos. Se algum não tiver, o mais perto (a conferir).
+66. **Gasto** (fonte: João, 18/12). **EM ESPERA (item 80).** **Sem limite e sem alerta**, na OpenAI e na Vercel.
+67. **Banco** (fonte: João, 18/12). **EM ESPERA (item 80).** **Supabase no plano grátis**, no lugar do Neon. Risco: o projeto **pausa sem uso** e precisa ser reativado.
+68. **API e motor** (fonte: João, 18/12). **EM ESPERA (item 80).** Proteção da Vercel entre os dois. O motor fica num **projeto separado, com Deployment Protection**; a API envia o cabeçalho `x-vercel-protection-bypass` com o segredo da variável `VERCEL_AUTOMATION_BYPASS_SECRET`. Conferido em 18/12 na documentação da Vercel: o Hobby permite proteger a produção (escopo "All Deployments", em todos os planos), e a Protection Bypass for Automation existe em todos os planos.
+
+**Regras** (`docs/especificacoes/dev-364-regras.md`):
+
+69. **Etapa "Respostas padrão"** (fonte: João, 18/12). Id da etapa `regras`. Ids novos: `regras.temasEvitar` e `regras.informacoesMencionar` (o João é dono do C2; `c2-lista-de-ids.md` atualizado). Itens: o mecanismo atual (300 caracteres por item, até 50). "Transferência liberada" = **permitida no catálogo e ligada pelo cliente**. Todos os temas vão para o destino do catálogo. Transferência desligada com temas cadastrados: pendência que **bloqueia só a publicação**. A checagem olha **só as quatro listas e as regras visíveis da Upp**. Checagem real: **GPT-6 Luna**, chave da empresa, **até 15 s**; o texto da instrução fica **PENDENTE** para a Upp. Falha ou demora da IA: **a publicação segue** e a auditoria registra que a checagem não rodou. Tela: a frase da IA sob um título fixo, com os itens destacados. A Upp também pode "publicar mesmo assim", com auditoria de quem confirmou. Auditoria sem o texto das regras basta. A versão guarda a marca **"publicada com conflito confirmado"**. O resultado da checagem fica guardado numa tabela.
+
+**Quem é o agente** (`docs/especificacoes/dev-364-quem-e-o-agente.md`):
+
+70. **Etapa "Quem é o agente"** (fonte: João, 18/12). Id `quem`, **a primeira do editor**. Id novo `objetivo.id`. Texto curto: **300, fixo para todos**. O catálogo marca `objetivo.id` como obrigatório; a pendência de obrigatório vem da regra geral da E1.4. Catálogo sem objetivos: mostra só o texto curto. Objetivo retirado do catálogo **bloqueia a publicação** até escolher outro. Sem "função" separada para o cliente. Mudar o texto do objetivo no catálogo deixa o teste desatualizado. O nome do agente fica na Identidade. A lista de agentes mostra o título do objetivo.
+
+**Habilidades** (`docs/especificacoes/dev-364-habilidades.md`):
+
+71. **Etapa "O que o agente faz"** (fonte: João, 18/12). Transferir e concluir contam como **escrita no Uppchannel** e só valem **depois da homologação**. Antes dela, a habilidade aparece **travada, com "Em breve"**. No modo demonstração, a marca de homologação é dispensada. **Só a Upp** marca e desmarca, com auditoria; mudança de código não tira a marca sozinha. Roteiro e evidência do teste real entram no roteiro da **VER-9** (evidência num documento no repositório, sem token nem dado de cliente). "Quando usar": **opção A**, um texto por habilidade no agente do catálogo. Configuração padrão por habilidade no catálogo: sim, **o Deivity faz na E1.1** depois do PR #4. Ajustes do cliente: os que o perfil deixar editar. A trava por empresa continua, na Área da Upp. Nomes de rotas e caminhos ficam com quem implementar.
+
+### Decisões de 18/12 (rodada 8; registradas pela FRENTE A)
+
+72. **SAU-4, `{{empresa}}` nas instruções** (fonte: João, 18/12). O compilador troca o `{{empresa}}` da saudação e do encerramento por um **marcador novo do sistema**, e o **motor** troca esse marcador a cada execução pelo nome que o painel manda num **campo novo e opcional de `empresa`** (nome fantasia publicado no atendimento, do rascunho no teste; sem subir `versao_contrato`). `{{nome}}` é trocado na compilação. `neutralizar` passa a proteger também o marcador novo.
+73. **E5.3, esforço dos modelos GPT-6** (fonte: João, 18/12). GPT-6.2 Sol, GPT-6.1 Terra e GPT-6 Luna funcionam **como a família 5.6**: raciocínio com esforços `low`, `medium` e `high`, sem marca de formatação. Os ids e os esforços ficam marcados **"conferir no console da OpenAI"**.
+74. **E5.3, modelo dos perfis padrão** (fonte: João, 18/12). Os perfis padrão do seed passam de `gpt-5-mini` para **`gpt-6-luna`** (a faixa "mais barata", padrão). Os modelos antigos **continuam** no catálogo. O banco de desenvolvimento é recriado.
+75. **Implantação na Vercel** (fonte: João, 18/12). O projeto inteiro (painel, API e motor) vai para a **Vercel**, para mostrar aos superiores e **homologar com a Upp com testes reais**. O caminho atual (Docker, servidor próprio) **continua** para desenvolvimento e testes no PC. Plano em `docs/planos/implantacao-vercel.md` (Frente C). Os blocos VER entram na fila da Frente A **depois dos atuais**.
+76. **Contas da implantação** (fonte: João, 18/12). Conta da Vercel: **do João**. OpenAI: **conta da Upp**, com chave e limite **só da homologação**. Uppchannel: a **conta de homologação que já existe**. Acesso: **só equipe e Upp**. Endereço: **o padrão da Vercel**.
+77. **Regras que continuam valendo** (fonte: João, 18/12). "Sem chamada paga" e "nada em produção" **continuam valendo no PC** e **até o João liberar a publicação**.
+
+### Decisões de 18/12: hospedagem e painel dentro do UppChannel
+
+(`docs/planos/implantacao-vercel.md`; registrado pela FRENTE C a pedido do João, exceção à regra da frente. Os itens 72 e 73 pedidos pelo João viraram 78 e 79, porque a rodada 8 da FRENTE A já usava 72 a 77.)
+
+78. **Hospedagem do Wesley** (fonte: João, 18/12). O projeto do Wesley já roda na **Vercel com Supabase** e tem a página **dentro do UppChannel**. Usar como **referência** para a entrada pelo UppChannel e, **se a conta for da Upp e Pro**, para os projetos novos. **Não substituir nada que esteja no ar.** **PENDENTE com o Wesley:** dona e plano da conta, se há clientes usando, endereço do UppChannel onde a página aparece, acesso de leitura ao repositório.
+79. **Painel dentro do UppChannel** (fonte: João, 18/12). **Permitido.** Só o endereço do UppChannel pode exibir o painel (lista por variável de ambiente); o resto continua proibido. Bloco VER-10 no plano da Vercel, dono FRENTE A.
+
+### Decisões de 18/12: publicação no servidor com Docker
+
+(Registrado pela FRENTE C a pedido do João, exceção à regra da frente. O João pediu os números 72 a 75; viraram 80 a 83, porque 72 a 79 já estavam em uso.)
+
+80. **Publicação** (fonte: João, 18/12). A v2 vai para o **servidor com Docker** onde hoje roda a v1 (`agents.absolutatecnologia.com.br`), usando os scripts de `implantacao/`. O plano da Vercel (`docs/planos/implantacao-vercel.md`) fica **EM ESPERA**, marcado no topo dele e nos itens 60 a 68. **Nada é apagado.**
+81. **Painel dentro do UppChannel** (fonte: João, 18/12). Permitido **só para `https://app.uppchannel.com.br`** (lista por variável de ambiente); o resto continua proibido. Completa o item 79 com o endereço.
+82. **A v1** (fonte: João, 18/12). O repositório `UppIA-lab/uppia` **não tem clientes usando**; a v1 **pode ser substituída**, com **backup antes**.
+83. **Roteiro de homologação** (fonte: João, 18/12). `docs/planos/roteiro-homologacao-ver9.md` **continua valendo**, trocando "ambiente da Vercel" por **"servidor com Docker"**. **Saem os riscos do Hobby e do Supabase.**
 
 ### O que fica em aberto
 
 - **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
-- **Base enxuta (item 47):** aprovação da proposta.
+- **Termos do Hobby (item 60):** EM ESPERA (item 80). os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial. O João aceitou o risco; fica registrado.
+- **Supabase grátis (item 67):** EM ESPERA (item 80). o projeto pausa sem uso. Quem reativa, e como a homologação descobre que pausou, fica para a VER-1.
+- **Proteção da API (item 68):** EM ESPERA (item 80). o item protege o motor. Se o projeto da API também ganhar proteção, o *rewrite* do painel e o webhook do Uppchannel também precisam do cabeçalho de passagem. Fica para a VER-8.
+- **Segredo de passagem (item 68):** EM ESPERA (item 80). a documentação diz que a Vercel grava `VERCEL_AUTOMATION_BYPASS_SECRET` só nas implantações do **próprio** projeto protegido (o do motor). A API, em outro projeto, precisa de uma cópia do segredo numa variável dela (a conferir na VER-7).
+- **Cron no motor protegido (item 68):** EM ESPERA (item 80). a conferir se a chamada do Cron da Vercel passa pela Deployment Protection do próprio projeto.
+- **Instrução da checagem de conflito (item 69):** texto PENDENTE para a Upp.
+- **Wesley (item 78):** dona e plano da conta, se há clientes usando, acesso de leitura ao repositório. O endereço do UppChannel já está decidido (item 81).
 
 ### Efeito nas tasks
 
@@ -481,7 +547,21 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **HIS-1 e HIS-3 (item 45):** decisão 8 respondida.
 - **TOM-2 (itens 50 e 51):** campo removido recebe 400; retratos atualizados sem subir `VERSAO_FORMATO`. Feito (na `main`).
 - **C1 (itens 35 a 37):** o departamento sai do agente do catálogo; a obrigatoriedade é por agente.
-- **E1.2 (item 36), E3 (itens 42, 43 e 47), E5.3 (item 41) e E1 (itens 35 e 46):** de outros donos; registrado aqui como aviso.
+- **E1.2 (item 36), E3 (itens 42, 43, 47 e 53), E5.3 (item 41) e E1 (itens 35 e 46):** de outros donos; registrado aqui como aviso. A E3 é do Deivity (item 53).
+- **VER-1 a VER-9 (itens 60 a 68):** o plano `docs/planos/implantacao-vercel.md` recebe um quadro de alinhamento com estas decisões. Supabase no lugar do Neon (VER-1); Hobby (VER-4 e VER-6, com Cron diário e a fila apoiada nas novas tentativas da Queues); 4 MB (VER-3); consulta periódica só no adaptador da Vercel (VER-5); meta de 10 s (VER-6); motor protegido (VER-7).
+- **E4.4 e E4.5 (item 69), E4.1 (item 70), E4.8 e E4.9 (item 71):** as três especificações recebem um quadro de alinhamento no topo. C2 com `regras.temasEvitar`, `regras.informacoesMencionar` e `objetivo.id`.
+- **E1.1 (item 71):** a configuração padrão por habilidade e o texto "quando usar" no catálogo são do Deivity, depois do PR #4.
+- **VER-10 (item 79):** bloco novo no plano da Vercel, dono FRENTE A: `frame-ancestors` com a lista da variável, cookie `SameSite=None; Secure; Partitioned` quando embutido, plano B "Abrir em nova aba" para o Safari. Depende do VER-8 e do endereço do UppChannel (item 78).
+- **Publicação no servidor com Docker (itens 80 e 82):** plano novo `docs/planos/troca-v1-v2-servidor.md`. Os blocos VER-1 a VER-9 ficam em espera; o VER-10 (painel dentro do UppChannel) não depende da Vercel e vale também no servidor, com `https://app.uppchannel.com.br` na lista (item 81).
+- **Roteiro de homologação (item 83):** ajustado para o servidor com Docker.
+- **SAU-3, HOR-3 e EMP-5 (item 54):** deixam de esperar a E5 (formato decidido); continuam esperando a E1.4 (C3).
+- **HOR-6 (item 55):** deixa de esperar a E5; o horário simulado vale para a transferência, e o teste mostra se está dentro ou fora.
+- **EMP-4 (item 56):** o indicador de "testada" passa a considerar o rascunho da empresa; deixa de esperar a E5.
+- **EMP-6 (item 57):** o aviso fica no topo do editor do agente; deixa de esperar a E5 para o lugar.
+- **HIS-1 e HIS-3 (item 58):** deixam de esperar a E5; comparação por etapa do editor, com antes e depois, também na revisão final.
+- **SAU-4 (item 72):** troca de `{{empresa}}` pelo motor, com campo novo e opcional em `empresa`; atualiza o `contrato/README.md`.
+- **E5.3 (itens 73 e 74):** três modelos GPT-6 no catálogo, como a 5.6; perfis padrão com `gpt-6-luna`; banco recriado.
+- **VER-1 a VER-9 (itens 75 a 77):** ficam com a FRENTE A, no fim da fila. Nada é publicado na Vercel sem o João liberar.
 
 ---
 

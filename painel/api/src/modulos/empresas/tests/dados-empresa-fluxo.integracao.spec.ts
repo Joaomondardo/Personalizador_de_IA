@@ -211,6 +211,20 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     await expect(uc.obterVersao(gestorA, idA, 99)).rejects.toMatchObject({ status: 404, codigo: 'VERSAO_NAO_ENCONTRADA' });
   });
 
+  it('HIS-3: comparar versões da empresa no formato do agente (por etapa, antes e depois, quem e quando); outra empresa não; 404', async () => {
+    const lista = await uc.listarVersoes(gestorA, idA);
+    for (const ctx of [gestorA, leitorA, upp, master]) {
+      const cmp = await uc.compararVersoes(ctx, idA, 1, 2);
+      expect(cmp).toMatchObject({ a: 1, b: 2, versaoA: { numero: 1, autorNome: 'Gestora A' }, versaoB: { numero: 2, autorNome: 'Upp Fictícia' } });
+      expect(cmp.versaoB.criadoEm).toEqual(lista.find((v) => v.numero === 2)!.criadoEm);
+      expect(cmp.etapas).toEqual([{ etapa: 'empresa', mudancas: [{ campo: 'empresa.setor', de: 'Varejo', para: 'Varejo e serviços' }] }]);
+    }
+    expect((await uc.compararVersoes(gestorA, idA, 2, 2)).etapas).toEqual([]);
+    expect(eventos).toEqual([]);
+    await expect(uc.compararVersoes(gestorB, idA, 1, 2)).rejects.toBeInstanceOf(ErroProibido);
+    await expect(uc.compararVersoes(gestorA, idA, 1, 99)).rejects.toMatchObject({ status: 404, codigo: 'VERSAO_NAO_ENCONTRADA' });
+  });
+
   it('restaurar muda só o rascunho: a versão publicada, a lista e o nome mostrado continuam iguais', async () => {
     const antes = await uc.obter(gestorA, idA);
     const v = await uc.restaurar(gestorA, idA, 1, { revisaoBase: antes.rascunho.revisao });

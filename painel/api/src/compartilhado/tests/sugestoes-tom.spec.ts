@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHAVES_TOM, TOM_PADRAO, TONS, tomOuPadrao } from '../domain/tons';
-import { sugerir, trocarTom } from '../domain/sugestoes-tom';
+import { catalogoTons, sugerir, trocarTom } from '../domain/sugestoes-tom';
 
 // TOM-3 (DEV-362; docs/especificacoes/dev-362-tom.md, E2.2; plano, bloco TOM-3): sugestões por tom e regra da troca de tom.
 // Os textos vêm do rascunho parte 2, seção 1 (revisão de 18/12), PENDENTES de aprovação da Upp. O teste lê a tabela do próprio
@@ -21,6 +21,17 @@ function tabelaDoRascunho(): Map<string, { saudacao: string; encerramento: strin
   }
   return linhas;
 }
+
+describe('catalogoTons (TOM-4: o que a tela recebe da API)', () => {
+  it('traz os 6 tons na ordem da lista, com rótulo, descrição, exemplo e as sugestões de cada um', () => {
+    const catalogo = catalogoTons();
+    expect(catalogo.map((t) => t.chave)).toEqual([...CHAVES_TOM]);
+    for (const t of catalogo) {
+      const tom = tomOuPadrao(t.chave);
+      expect(t).toEqual({ chave: tom.chave, rotulo: tom.rotulo, descricao: tom.descricao, ...sugerir(t.chave) });
+    }
+  });
+});
 
 describe('sugerir(tom, departamento)', () => {
   it('devolve, para cada um dos 6 tons, exatamente a saudação e o encerramento do rascunho parte 2, seção 1', () => {

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import { tomOuPadrao } from '../../../../compartilhado/domain/tons';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import { estadoExibicao } from '../../domain/estado';
 import { escopoDaEmpresa } from '../permissoes';
@@ -40,6 +41,7 @@ export class ListarAgentesUseCase {
         versaoPublicada: versao ? { numero: versao.numero, publicadaEm: versao.criadoEm } : null,
         alteracoesPendentes,
         tom: tomVisivel ? agente.rascunho.tom.preset : null,
+        tomRotulo: tomVisivel ? tomOuPadrao(agente.rascunho.tom.preset).rotulo : null,
         resumo: objetivoVisivel && objetivo ? Array.from(objetivo).slice(0, RESUMO_MAX).join('') : null,
         canal: { tipo: agente.canalTipo, configurado: agente.webhookId !== null },
         arquivadoEm: agente.arquivadoEm,

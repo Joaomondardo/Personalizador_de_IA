@@ -226,7 +226,7 @@ São formatos propostos para combinar com cada pessoa, não para eu construir.
 
 - `tom.preset`, `tom.exemplo` (só leitura)
 - `identidade.nome`, `identidade.assinar`, `identidade.saudacao`, `identidade.encerramento`
-- `respostas.temasEvitar`, `respostas.informacoesMencionar`, `regras.conduta`, `regras.cliente`
+- `regras.temasEvitar`, `regras.informacoesMencionar` (eram `respostas.*`; renomeados no item 69 das respostas, João, 18/12), `regras.conduta`, `regras.cliente`
 - `horarios.faixas`, `horarios.mensagemFora` (sem campo de fuso: é sempre o de Brasília)
 - `habilidades.ativas`
 

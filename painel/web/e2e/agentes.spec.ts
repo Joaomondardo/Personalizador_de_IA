@@ -78,7 +78,8 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await aguardarCasca(page);
     await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
     await expect(page.getByText(nome, { exact: true })).toBeVisible();
-    await expect(page.getByRole('progressbar', { name: 'Agentes em uso' })).toBeVisible();
+    // Sem limite de agentes desde 18/12 (E1): a lista não mostra mais o indicador de vagas.
+    await expect(page.getByRole('progressbar', { name: 'Agentes em uso' })).toHaveCount(0);
     await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(`nao existe ${sufixo()}`);
     await expect(page.getByText('Nenhum agente encontrado')).toBeVisible();
   });

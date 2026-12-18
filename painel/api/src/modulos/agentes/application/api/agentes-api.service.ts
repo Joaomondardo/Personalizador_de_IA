@@ -38,8 +38,12 @@ export class AgentesApiService implements AgentesApi {
     return this.consultas.snapshotParaAcao(ctx, snapshotId, modo, t);
   }
 
-  registrarTesteValido(ctx: ContextoAcesso, agenteId: string, identidadeTestada: string, t?: TransacaoCtx): Promise<boolean> {
-    return this.teste.executar(ctx, agenteId, identidadeTestada, t);
+  registrarTesteValido(ctx: ContextoAcesso, agenteId: string, identidadeTestada: string, t?: TransacaoCtx, impressaoEmpresa?: string): Promise<boolean> {
+    return this.teste.executar(ctx, agenteId, identidadeTestada, t, impressaoEmpresa);
+  }
+
+  impressaoEmpresaDoTeste(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<string> {
+    return this.dadosEmpresa.impressaoDoRascunho(ctx, t);
   }
 
   testeValidoPara(ctx: ContextoAcesso, agenteId: string, identidade: string, t?: TransacaoCtx): Promise<boolean> {

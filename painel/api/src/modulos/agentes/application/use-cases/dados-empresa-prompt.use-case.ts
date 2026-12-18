@@ -3,6 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { EmpresasApi, type FonteDadosEmpresa } from '../../../empresas/application/api/empresas.api';
 import { empresaParaInstrucoes } from '../../domain/services/empresa-nas-instrucoes';
+import { impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { type ContatoParaPrompt, type DadosEmpresaDoPrompt, montarDadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
 
 /**
@@ -19,5 +20,10 @@ export class DadosEmpresaPromptUseCase {
   async executar(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt> {
     const origem = await this.empresas.dadosParaInstrucoes(ctx, ctx.exigirTenant(), fonte, t);
     return montarDadosEmpresaDoPrompt(empresaParaInstrucoes(origem), contato);
+  }
+
+  /** EMP-4: impressão do rascunho da empresa como entra nas instruções do chat de teste, sem o contato (indicador de "testada"). */
+  async impressaoDoRascunho(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<string> {
+    return impressaoDaEmpresa(await this.executar(ctx, 'rascunho', null, t));
   }
 }

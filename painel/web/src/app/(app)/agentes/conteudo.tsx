@@ -18,15 +18,6 @@ import { SeloEstado } from './_componentes/SeloEstado';
 const FILTROS: FiltroEstado[] = ['ATIVOS', 'RASCUNHO', 'PUBLICADO', 'ARQUIVADO', 'TODOS'];
 const POR_PAGINA = 12;
 
-const ROTULO_TOM: Record<string, string> = {
-  profissional: 'Tom profissional e acolhedor',
-  proximo: 'Tom natural e próximo',
-  formal: 'Tom formal e objetivo',
-  consultivo: 'Tom consultivo e persuasivo',
-  tecnico: 'Tom técnico e didático',
-  descontraido: 'Tom descontraído e humanizado',
-};
-
 function CartaoAgente({ agente, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
   const arquivado = agente.estado === 'ARQUIVADO';
   const acoes = [
@@ -50,7 +41,8 @@ function CartaoAgente({ agente, podeVerWebhook, aoWebhook, aoDuplicar, aoArquiva
       <div className="u-row">
         <SeloEstado estado={agente.estado} />
         <Selo>{agente.perfil.nome}</Selo>
-        {agente.tom && ROTULO_TOM[agente.tom] && <Selo>{ROTULO_TOM[agente.tom]}</Selo>}
+        {/* Rótulo da lista única da API (TOM-4): "Tom" + o rótulo em minúsculas, como era a cópia do web. */}
+        {agente.tomRotulo && <Selo>{`Tom ${agente.tomRotulo.toLocaleLowerCase('pt-BR')}`}</Selo>}
       </div>
       <p className="u-item-card__desc">{agente.resumo || 'Sem descrição.'}</p>
       <div className="u-item-card__meta">
