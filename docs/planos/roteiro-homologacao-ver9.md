@@ -1,7 +1,9 @@
 # Roteiro de homologação de ponta a ponta (VER-9)
 
-> Roteiro para a equipe e a Upp executarem à mão, no ambiente da Vercel, depois dos blocos VER-1 a VER-8 (`docs/planos/implantacao-vercel.md`). Só documentação: nada aqui foi executado.
-> Decisões: `docs/respostas-luciano-2026-12-17.md`, seção 5.4, itens 60 a 68 (Vercel) e 71 (habilidades de escrita). Especificação das habilidades: `docs/especificacoes/dev-364-habilidades.md`, seção 5.
+> **Ajuste de 18/12 (item 83 das respostas, vale sobre o texto abaixo):** o roteiro continua valendo, no **servidor com Docker** onde hoje roda a v1 (item 80), e não mais no ambiente da Vercel, cujo plano está EM ESPERA. Saíram os riscos do Hobby e do Supabase. A subida da v2 no servidor está em `docs/planos/troca-v1-v2-servidor.md`.
+
+> Roteiro para a equipe e a Upp executarem à mão, no servidor com Docker, depois da subida da v2 (`docs/planos/troca-v1-v2-servidor.md` e `docs/operacao.md`). Só documentação: nada aqui foi executado.
+> Decisões: `docs/respostas-luciano-2026-12-17.md`, seção 5.4, itens 71 (habilidades de escrita), 76 (contas), 80 (servidor com Docker) e 83 (este roteiro). Especificação das habilidades: `docs/especificacoes/dev-364-habilidades.md`, seção 5.
 > O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**.
 > Muitos passos dependem das **cinco perguntas da integração** (parte 3 dos textos, seção 5, `docs/rascunhos/textos-para-aprovacao-upp-parte-3.md`). Eles estão marcados **PENDENTE (Pn)**, com o número da pergunta:
 > - **P1:** quem gera o webhook na v2: o gestor da empresa, só a Upp, ou os dois?
@@ -12,10 +14,9 @@
 
 ## 1. Regras que valem para todo o roteiro
 
-- **Ambiente:** só o da Vercel, com o Uppchannel de **homologação** da Upp e o token próprio dele (item 60 e seguintes). Antes de começar, confira que `UPPCHANNEL_API_URL` e `UPPCHANNEL_SEGREDO_ENTRADA` são os de homologação. Uma mensagem de teste no Uppchannel de produção chega a cliente de verdade.
+- **Ambiente:** só o servidor com Docker (item 80), com o Uppchannel de **homologação** da Upp e o token próprio dele (item 76). Antes de começar, confira que `UPPCHANNEL_API_URL` e `UPPCHANNEL_SEGREDO_ENTRADA` são os de homologação. Uma mensagem de teste no Uppchannel de produção chega a cliente de verdade.
 - **Contatos de teste:** só celulares da equipe ou da Upp, combinados antes. Nenhum cliente real conversa com o agente durante o roteiro.
-- **Gasto:** não há limite nem alerta na OpenAI e na Vercel (item 66). O roteiro foi feito para poucas mensagens. Não repita blocos sem necessidade; anote quantas mensagens foram enviadas.
-- **Banco pausado:** o Supabase grátis pausa sem uso (item 67). Se a primeira mensagem do dia não for respondida, confira primeiro se o projeto está pausado.
+- **Gasto:** a chave da OpenAI é a da conta da Upp, só da homologação (item 76). O roteiro foi feito para poucas mensagens. Não repita blocos sem necessidade; anote quantas mensagens foram enviadas.
 - **Evidência:** cada execução gera um documento no repositório, no modelo da seção 6. **Nunca** entra nele: token, segredo, chave da OpenAI, endereço do webhook, link de entrada, cookie, telefone, nome de contato real, texto de conversa de cliente, `pessoa_id`. A lista completa está na seção 6.3.
 - **Quem executa:** **PENDENTE** (pessoa da equipe e pessoa da Upp). A marca de homologação só pode ser dada por um MASTER da conta Upp (item 71).
 
@@ -23,11 +24,11 @@
 
 | # | O que | Quem | Situação |
 |---|---|---|---|
-| 2.1 | VER-1 a VER-8 prontos e publicados no ambiente da Vercel | FRENTE A | depende dos blocos |
-| 2.2 | Conferência das variáveis (script do VER-9) sem erro; `/saude` da API e do motor respondendo | equipe | depende do VER-9 |
+| 2.1 | v2 no ar no servidor com Docker, no endereço combinado | equipe | `docs/planos/troca-v1-v2-servidor.md` |
+| 2.2 | `implantar.sh` terminou sem recusa (ele confere o `.env` e as travas da fase 2); testes de borda do próprio `implantar.sh` passaram | equipe | `docs/operacao.md`, seções 2 e 3 |
 | 2.3 | Primeiro MASTER feito pelo bootstrap; segundo MASTER concedido pela tela | equipe | `docs/operacao.md`, seção 2 |
 | 2.4 | Empresa de homologação criada na Área da Upp | Upp ou equipe | pode ser feito no dia |
-| 2.5 | Chave da OpenAI da Upp (projeto separado) cadastrada pelo João | João | item 66 e VER-9 |
+| 2.5 | Chave da OpenAI da Upp, só da homologação, cadastrada pelo João | João | item 76 |
 | 2.6 | Token do Uppchannel de homologação gerado | **PENDENTE (P2, P3)**: onde gerar e com que permissão | — |
 | 2.7 | Token guardado na tela Integração da empresa de homologação | gestor da empresa de homologação | depende de 2.6 |
 | 2.8 | Agente do catálogo escolhido, personalizado, testado na tela de teste e publicado | gestor da empresa de homologação | — |
@@ -47,19 +48,19 @@ Cada passo traz o resultado esperado e o que anotar na evidência.
 | A4 | Do celular de teste 1, mandar "Oi" para o número de homologação | o agente responde com a saudação | hora de envio e hora de chegada (seção 3.1) |
 | A5 | Mandar 4 perguntas curtas, uma de cada vez, esperando a resposta | cada uma é respondida | as 4 medidas de tempo |
 | A6 | Mandar duas mensagens seguidas, sem esperar a resposta da primeira | as respostas chegam na ordem das perguntas | ordem e tempos |
-| A7 | Ficar sem mandar nada por **[PROPOSTA]** 30 min e mandar uma pergunta | resposta chega; esta é a medida "a frio" (função e banco parados) | tempo a frio, separado dos outros |
+| A7 | Ficar sem mandar nada por **[PROPOSTA]** 30 min e mandar uma pergunta | resposta chega; esta é a medida depois de um tempo parado | tempo depois de parado, separado dos outros |
 | A8 | Do celular de teste 2, mandar "Oi" ao mesmo tempo que o celular 1 manda uma pergunta | as duas conversas são respondidas, cada uma com a sua resposta | tempos das duas |
 | A9 | Remover o token na tela Integração e mandar uma mensagem | **PENDENTE (P5)**: sem resposta, ou o atendimento vai para uma pessoa | o que aconteceu e o que apareceu na aba Falhas da empresa (Área da Upp) |
 | A10 | Guardar o token de novo e mandar uma mensagem | o agente volta a responder | tempo |
-| A11 | Abrir os logs da Vercel da API e do motor no horário do teste | uma linha por requisição e por execução; **sem** texto de mensagem, telefone, token ou `pessoa_id` | sim ou não para cada item proibido |
-| A12 | No dia seguinte, conferir nos logs que as tarefas diárias rodaram (expurgo, limpezas, varredura da fila) | uma execução de cada, sem erro | horário de cada uma |
+| A11 | Abrir os logs da API e do motor no servidor (arquivos em `LOG_DIR` e `docker compose logs`) no horário do teste | uma linha por requisição e por execução; **sem** texto de mensagem, telefone, token ou `pessoa_id` | sim ou não para cada item proibido |
+| A12 | Depois de uma hora, conferir nos logs que as tarefas de hora em hora rodaram (expurgo de retenção, limpeza das falhas e limpeza da memória do motor) | uma execução de cada, sem erro | horário de cada uma |
 
 ### 3.1 Como medir os 10 s (item 64)
 
 - **Início:** a hora em que a mensagem aparece como enviada no celular de teste. **Fim:** a hora em que a resposta chega no mesmo celular. Anotar em segundos, com um relógio que mostre segundos.
 - Os logs da API e do motor dão o tempo de cada parte (webhook recebido, motor, envio). Anotar quando ajudar a explicar uma medida alta.
-- **Aceite [PROPOSTA]:** todas as medidas de A4, A5, A6, A8 e A10 com até 10 s. A medida a frio (A7) é anotada à parte. **PENDENTE:** se a medida a frio também precisa ficar em 10 s.
-- Se alguma passar de 10 s, a Parte A é refeita uma vez. Se passar de novo, o resultado é "reprovado" e o problema vai para o VER-6.
+- **Aceite [PROPOSTA]:** todas as medidas de A4, A5, A6, A8 e A10 com até 10 s. A medida depois de parado (A7) é anotada à parte. **PENDENTE:** se a medida depois de parado também precisa ficar em 10 s.
+- Se alguma passar de 10 s, a Parte A é refeita uma vez. Se passar de novo, o resultado é "reprovado" e o problema vai para a FRENTE A.
 
 ## 4. Parte B: teste de cada habilidade de escrita (item 71)
 
@@ -147,7 +148,7 @@ Antes do commit, alguém que não executou o teste confere a lista da seção 6.
 - **Quem executou:** {papel: equipe ou Upp; iniciais}
 - **Quem conferiu a evidência:** {papel; iniciais}
 - **Versão:** commit {hash curto} da `main`
-- **Ambiente:** Vercel, homologação; Uppchannel de homologação
+- **Ambiente:** servidor com Docker, homologação; Uppchannel de homologação
 - **Agente:** {nome do agente do catálogo}; versão publicada {número}
 - **Configuração da habilidade:** {o que estava liberado, por nome: "equipe de teste", "etapa de teste"; sem ids do Uppchannel}
 - **Mensagens enviadas no total:** {número}
@@ -185,7 +186,7 @@ Antes do commit, alguém que não executou o teste confere a lista da seção 6.
 
 ### 6.3 O que nunca entra na evidência
 
-- token do Uppchannel, chave da OpenAI, `CRON_SECRET`, `VERCEL_AUTOMATION_BYPASS_SECRET` e qualquer outro segredo ou variável de ambiente;
+- token do Uppchannel, chave da OpenAI, `SESSAO_SEGREDO`, `CHAVE_CREDENCIAIS`, os segredos de entrada, os tokens de serviço e qualquer outro valor do `.env`;
 - endereço do webhook (quem tem o endereço manda conversas ao agente);
 - link de entrada assinado e cookie de sessão;
 - número de telefone e nome de contato, mesmo os da equipe;
@@ -201,8 +202,8 @@ Capturas de tela só entram com esses dados cobertos.
 2. Como uma habilidade de escrita é ligada para o teste antes de ter a marca de homologação: liberação "em teste" só para a empresa de homologação, ou marca e desmarca (seção 4.2)?
 3. Quem executa o roteiro: quem da equipe e quem da Upp?
 4. O que já existe na conta de homologação do Uppchannel: equipes, atendentes, painel e etapas do CRM, motivos de perda?
-5. A medida a frio (A7) também precisa ficar em até 10 s?
-6. Quanto tempo sem uso faz a medida "a frio" (proposta de 30 min)?
+5. A medida depois de parado (A7) também precisa ficar em até 10 s?
+6. Quanto tempo sem uso faz a medida depois de parado (proposta de 30 min)?
 7. O que o Uppchannel faz com uma mensagem nova numa conversa concluída pelo agente?
 8. A tela da marca de homologação terá um campo para citar o arquivo da evidência?
 9. A pasta `docs/homologacao/` serve, sabendo que o repositório está público por enquanto (item 48)? A evidência não tem dado de cliente, mas mostra como a homologação foi feita.

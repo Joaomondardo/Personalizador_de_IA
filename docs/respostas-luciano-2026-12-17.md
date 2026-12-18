@@ -477,17 +477,17 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 
 **Fonte de todos os itens desta subseção:** João, 18/12. Os números 54 a 59 são as decisões da E5 (acima).
 
-**Vercel** (`docs/planos/implantacao-vercel.md`):
+**Vercel** (`docs/planos/implantacao-vercel.md`). **EM ESPERA desde o item 80**: a publicação vai para o servidor com Docker. Nada foi apagado.
 
-60. **Plano da Vercel** (fonte: João, 18/12). **Só Hobby.** Consequências: o Cron roda **1 vez por dia**; a fila depende do aviso e das novas tentativas da **Vercel Queues**; a varredura de jobs travados roda **1 vez por dia**. Termos de uso do Hobby para uso da empresa: **a conferir**, risco aceito pelo João. Conferido em 18/12: a seção 4 dos Termos de Uso da Vercel (`vercel.com/legal/terms`) diz "You shall only use the Services under a Hobby plan for your personal or non-commercial use."
-61. **Proteção do painel** (fonte: João, 18/12). **Nenhuma proteção da Vercel.** A entrada é só pelo link assinado.
-62. **Arquivos** (fonte: João, 18/12). Limite de **4 MB** no ambiente da Vercel; no PC continua **20 MB**.
-63. **Tempo real na Vercel** (fonte: João, 18/12). A tela **consulta de tempos em tempos**. No PC continua o SSE. A regra "o painel nunca faz polling" ganha essa exceção, **só no adaptador da Vercel**.
-64. **Meta de velocidade** (fonte: João, 18/12). Até **10 s** entre a mensagem chegar e a resposta sair, medida na homologação.
-65. **Região** (fonte: João, 18/12). **São Paulo** para funções, banco e arquivos. Se algum não tiver, o mais perto (a conferir).
-66. **Gasto** (fonte: João, 18/12). **Sem limite e sem alerta**, na OpenAI e na Vercel.
-67. **Banco** (fonte: João, 18/12). **Supabase no plano grátis**, no lugar do Neon. Risco: o projeto **pausa sem uso** e precisa ser reativado.
-68. **API e motor** (fonte: João, 18/12). Proteção da Vercel entre os dois. O motor fica num **projeto separado, com Deployment Protection**; a API envia o cabeçalho `x-vercel-protection-bypass` com o segredo da variável `VERCEL_AUTOMATION_BYPASS_SECRET`. Conferido em 18/12 na documentação da Vercel: o Hobby permite proteger a produção (escopo "All Deployments", em todos os planos), e a Protection Bypass for Automation existe em todos os planos.
+60. **Plano da Vercel** (fonte: João, 18/12). **EM ESPERA (item 80).** **Só Hobby.** Consequências: o Cron roda **1 vez por dia**; a fila depende do aviso e das novas tentativas da **Vercel Queues**; a varredura de jobs travados roda **1 vez por dia**. Termos de uso do Hobby para uso da empresa: **a conferir**, risco aceito pelo João. Conferido em 18/12: a seção 4 dos Termos de Uso da Vercel (`vercel.com/legal/terms`) diz "You shall only use the Services under a Hobby plan for your personal or non-commercial use."
+61. **Proteção do painel** (fonte: João, 18/12). **EM ESPERA (item 80).** **Nenhuma proteção da Vercel.** A entrada é só pelo link assinado.
+62. **Arquivos** (fonte: João, 18/12). **EM ESPERA (item 80).** Limite de **4 MB** no ambiente da Vercel; no PC continua **20 MB**.
+63. **Tempo real na Vercel** (fonte: João, 18/12). **EM ESPERA (item 80).** A tela **consulta de tempos em tempos**. No PC continua o SSE. A regra "o painel nunca faz polling" ganha essa exceção, **só no adaptador da Vercel**.
+64. **Meta de velocidade** (fonte: João, 18/12). **EM ESPERA (item 80).** Até **10 s** entre a mensagem chegar e a resposta sair, medida na homologação.
+65. **Região** (fonte: João, 18/12). **EM ESPERA (item 80).** **São Paulo** para funções, banco e arquivos. Se algum não tiver, o mais perto (a conferir).
+66. **Gasto** (fonte: João, 18/12). **EM ESPERA (item 80).** **Sem limite e sem alerta**, na OpenAI e na Vercel.
+67. **Banco** (fonte: João, 18/12). **EM ESPERA (item 80).** **Supabase no plano grátis**, no lugar do Neon. Risco: o projeto **pausa sem uso** e precisa ser reativado.
+68. **API e motor** (fonte: João, 18/12). **EM ESPERA (item 80).** Proteção da Vercel entre os dois. O motor fica num **projeto separado, com Deployment Protection**; a API envia o cabeçalho `x-vercel-protection-bypass` com o segredo da variável `VERCEL_AUTOMATION_BYPASS_SECRET`. Conferido em 18/12 na documentação da Vercel: o Hobby permite proteger a produção (escopo "All Deployments", em todos os planos), e a Protection Bypass for Automation existe em todos os planos.
 
 **Regras** (`docs/especificacoes/dev-364-regras.md`):
 
@@ -517,16 +517,25 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 78. **Hospedagem do Wesley** (fonte: João, 18/12). O projeto do Wesley já roda na **Vercel com Supabase** e tem a página **dentro do UppChannel**. Usar como **referência** para a entrada pelo UppChannel e, **se a conta for da Upp e Pro**, para os projetos novos. **Não substituir nada que esteja no ar.** **PENDENTE com o Wesley:** dona e plano da conta, se há clientes usando, endereço do UppChannel onde a página aparece, acesso de leitura ao repositório.
 79. **Painel dentro do UppChannel** (fonte: João, 18/12). **Permitido.** Só o endereço do UppChannel pode exibir o painel (lista por variável de ambiente); o resto continua proibido. Bloco VER-10 no plano da Vercel, dono FRENTE A.
 
+### Decisões de 18/12: publicação no servidor com Docker
+
+(Registrado pela FRENTE C a pedido do João, exceção à regra da frente. O João pediu os números 72 a 75; viraram 80 a 83, porque 72 a 79 já estavam em uso.)
+
+80. **Publicação** (fonte: João, 18/12). A v2 vai para o **servidor com Docker** onde hoje roda a v1 (`agents.absolutatecnologia.com.br`), usando os scripts de `implantacao/`. O plano da Vercel (`docs/planos/implantacao-vercel.md`) fica **EM ESPERA**, marcado no topo dele e nos itens 60 a 68. **Nada é apagado.**
+81. **Painel dentro do UppChannel** (fonte: João, 18/12). Permitido **só para `https://app.uppchannel.com.br`** (lista por variável de ambiente); o resto continua proibido. Completa o item 79 com o endereço.
+82. **A v1** (fonte: João, 18/12). O repositório `UppIA-lab/uppia` **não tem clientes usando**; a v1 **pode ser substituída**, com **backup antes**.
+83. **Roteiro de homologação** (fonte: João, 18/12). `docs/planos/roteiro-homologacao-ver9.md` **continua valendo**, trocando "ambiente da Vercel" por **"servidor com Docker"**. **Saem os riscos do Hobby e do Supabase.**
+
 ### O que fica em aberto
 
 - **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
-- **Termos do Hobby (item 60):** os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial. O João aceitou o risco; fica registrado.
-- **Supabase grátis (item 67):** o projeto pausa sem uso. Quem reativa, e como a homologação descobre que pausou, fica para a VER-1.
-- **Proteção da API (item 68):** o item protege o motor. Se o projeto da API também ganhar proteção, o *rewrite* do painel e o webhook do Uppchannel também precisam do cabeçalho de passagem. Fica para a VER-8.
-- **Segredo de passagem (item 68):** a documentação diz que a Vercel grava `VERCEL_AUTOMATION_BYPASS_SECRET` só nas implantações do **próprio** projeto protegido (o do motor). A API, em outro projeto, precisa de uma cópia do segredo numa variável dela (a conferir na VER-7).
-- **Cron no motor protegido (item 68):** a conferir se a chamada do Cron da Vercel passa pela Deployment Protection do próprio projeto.
+- **Termos do Hobby (item 60):** EM ESPERA (item 80). os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial. O João aceitou o risco; fica registrado.
+- **Supabase grátis (item 67):** EM ESPERA (item 80). o projeto pausa sem uso. Quem reativa, e como a homologação descobre que pausou, fica para a VER-1.
+- **Proteção da API (item 68):** EM ESPERA (item 80). o item protege o motor. Se o projeto da API também ganhar proteção, o *rewrite* do painel e o webhook do Uppchannel também precisam do cabeçalho de passagem. Fica para a VER-8.
+- **Segredo de passagem (item 68):** EM ESPERA (item 80). a documentação diz que a Vercel grava `VERCEL_AUTOMATION_BYPASS_SECRET` só nas implantações do **próprio** projeto protegido (o do motor). A API, em outro projeto, precisa de uma cópia do segredo numa variável dela (a conferir na VER-7).
+- **Cron no motor protegido (item 68):** EM ESPERA (item 80). a conferir se a chamada do Cron da Vercel passa pela Deployment Protection do próprio projeto.
 - **Instrução da checagem de conflito (item 69):** texto PENDENTE para a Upp.
-- **Wesley (item 78):** dona e plano da conta, se há clientes usando, endereço do UppChannel onde a página aparece, acesso de leitura ao repositório. O VER-10 depende do endereço.
+- **Wesley (item 78):** dona e plano da conta, se há clientes usando, acesso de leitura ao repositório. O endereço do UppChannel já está decidido (item 81).
 
 ### Efeito nas tasks
 
@@ -543,6 +552,8 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **E4.4 e E4.5 (item 69), E4.1 (item 70), E4.8 e E4.9 (item 71):** as três especificações recebem um quadro de alinhamento no topo. C2 com `regras.temasEvitar`, `regras.informacoesMencionar` e `objetivo.id`.
 - **E1.1 (item 71):** a configuração padrão por habilidade e o texto "quando usar" no catálogo são do Deivity, depois do PR #4.
 - **VER-10 (item 79):** bloco novo no plano da Vercel, dono FRENTE A: `frame-ancestors` com a lista da variável, cookie `SameSite=None; Secure; Partitioned` quando embutido, plano B "Abrir em nova aba" para o Safari. Depende do VER-8 e do endereço do UppChannel (item 78).
+- **Publicação no servidor com Docker (itens 80 e 82):** plano novo `docs/planos/troca-v1-v2-servidor.md`. Os blocos VER-1 a VER-9 ficam em espera; o VER-10 (painel dentro do UppChannel) não depende da Vercel e vale também no servidor, com `https://app.uppchannel.com.br` na lista (item 81).
+- **Roteiro de homologação (item 83):** ajustado para o servidor com Docker.
 - **SAU-3, HOR-3 e EMP-5 (item 54):** deixam de esperar a E5 (formato decidido); continuam esperando a E1.4 (C3).
 - **HOR-6 (item 55):** deixa de esperar a E5; o horário simulado vale para a transferência, e o teste mostra se está dentro ou fora.
 - **EMP-4 (item 56):** o indicador de "testada" passa a considerar o rascunho da empresa; deixa de esperar a E5.

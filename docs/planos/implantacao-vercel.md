@@ -1,5 +1,7 @@
 # Plano de implantação na Vercel
 
+> **EM ESPERA (item 80 das respostas, João, 18/12).** A v2 vai para o servidor com Docker onde hoje roda a v1, com os scripts de `implantacao/` (`docs/planos/troca-v1-v2-servidor.md`). Este plano fica guardado como está; nada foi apagado. Os itens 60 a 68 das respostas também estão em espera. O **VER-10** (painel dentro do UppChannel) não depende da Vercel e continua valendo no servidor, com `https://app.uppchannel.com.br` na lista (item 81).
+
 > Plano de trabalho para levar o projeto inteiro (painel, API e motor) para a Vercel. Só documentação: nada aqui foi construído nem executado.
 > Decisão do João (18/12): o projeto vai para a Vercel para mostrar aos superiores e homologar com a Upp, com testes reais. O caminho atual (servidor próprio com Docker, `docs/operacao.md`) continua funcionando no PC, para desenvolvimento e testes.
 > Formato dos blocos: o mesmo de `docs/planos/ordem-de-implementacao-joao.md`. Tudo o que é sugestão deste documento está marcado **[PROPOSTA]**.
