@@ -1,0 +1,89 @@
+# Operação (implantação em servidor)
+
+Guia curto de quem opera o servidor. Os scripts ficam em `implantacao/` e cada um explica o próprio uso nas primeiras linhas (`sed -n '2,15p' implantacao/<script>`).
+
+Regras que valem para tudo abaixo:
+
+- A entrada no painel é **sempre por link assinado**: pelo Uppchannel nas contas de cliente e pelo `gerar-link.sh` na conta Upp. Não existe modo de entrada sem assinatura.
+- A conta Upp é criada pelo `preparar` com **id gerado pelo banco**, nunca com um id fixo.
+- O `.env` de produção nasce no servidor pelo `gerar-env.sh`, com permissão 600, e **nunca** vai para o repositório. Guarde uma cópia fora do servidor: o backup é só do banco, e sem a `CHAVE_CREDENCIAIS` as credenciais cifradas não voltam.
+- Nenhuma mensagem, registro ou ticket leva `pessoa_id`.
+
+## 1. O que há em `implantacao/`
+
+| Arquivo | Para quê | Onde roda |
+|---|---|---|
+| `instalar-servidor.sh` | Prepara um Ubuntu limpo: Docker, ufw, fail2ban, swap, bloqueio do endereço de metadados | Servidor, como root, uma vez |
+| `desligar-senha-ssh.sh` | Deixa o SSH só com chave (recusa se não houver chave autorizada) | Servidor, como root, com autorização do dono |
+| `enviar-codigo.sh` | Empacota o `HEAD` (`git archive`) e extrai em `/opt/uppia` | Seu computador |
+| `enviar-imagens.sh` | Constrói as imagens aqui e as carrega no servidor (máquina com menos de 4 GB) | Seu computador |
+| `gerar-env.sh` | Cria o `.env` a partir de `env.producao.exemplo`, com segredos aleatórios; nunca sobrescreve | Servidor |
+| `implantar.sh` | Backup, imagens, migrações, travas e subida dos serviços, em duas fases | Servidor |
+| `bootstrap-master.sh` (+ `.sql`) | Grava o primeiro MASTER da conta Upp | Servidor, operador humano em terminal |
+| `quebra-de-vidro-master.sh` (+ `.sql`) | Concede MASTER quando nenhum MASTER vigente consegue agir | Servidor, operador humano, com autorização |
+| `gerar-link.sh` | Gera um link de entrada assinado (conta Upp, ou teste no lugar do Uppchannel) | Servidor |
+| `backup.sh` | `pg_dump -Fc` com rotação por rótulo | Servidor (pode ir no cron) |
+| `restaurar.sh` | Restaura um dump da mesma versão de esquema; destrutivo | Servidor |
+| `normalizar-tx-id.sql` | Acerta o `tx_id` do rastro depois de um restauro (o `restaurar.sh` já chama) | Servidor |
+| `reconstruir-resumo-conversas.sql` | Refaz `conversation_trace_summaries` a partir de `execution_traces`, com a API parada | Servidor |
+| `docker-compose.producao.yml`, `Caddyfile` | Serviços (banco, preparar, motor, api, web, proxy) e o proxy, único com portas publicadas | Servidor |
+
+## 2. Primeira implantação
+
+1. No servidor, como root: `./instalar-servidor.sh` (veja as opções no cabeçalho).
+2. No seu computador: `implantacao/enviar-codigo.sh root@IP`. Se o servidor tiver menos de 4 GB, também `implantacao/enviar-imagens.sh root@IP`.
+3. No servidor, em `/opt/uppia/implantacao`: `./gerar-env.sh --dominio painel.exemplo.com` (ou `--ip IP --aceito-http`, só homologação).
+4. Combine com o Uppchannel o valor definitivo de `UPPCHANNEL_SEGREDO_ENTRADA` e grave no `.env`. O `SEGREDO_ENTRADA_ADMIN` é interno da Upp e nunca vai ao Uppchannel.
+5. **Fase 1:** `./implantar.sh --ate-migracoes` (some `--sem-build` se enviou as imagens). Aplica as migrações e cria a conta Upp; motor, API, web e proxy não são tocados.
+6. **Entre as fases:** `./bootstrap-master.sh` (ensaio) e depois `./bootstrap-master.sh aplicar=sim`, com o id da pessoa dado pelo responsável pelo produto. Registre na seção 7.
+7. **Fase 2:** `./implantar.sh`. Antes de subir qualquer serviço, as travas da fase 2 (seção 3) conferem o banco; depois ele sobe motor, API, web e proxy e testa pela borda (saúde, bloqueio de `/internal` e de `/api/webhooks`).
+8. Entre na conta Upp com `./gerar-link.sh <uuid-da-conta-upp> --pessoa-id-terminal` e conceda um segundo MASTER pela tela.
+
+Atualizar depois: `enviar-codigo.sh` (e `enviar-imagens.sh`, se for o caso) e `./implantar.sh`. Ele faz backup antes, é idempotente e pode ser repetido.
+
+## 3. Travas da fase 2
+
+Rodam só leitura, como `upp_dono`, entre as migrações e a subida dos serviços. Qualquer recusa termina com erro e **nenhum serviço é tocado** (a versão anterior segue no ar):
+
+1. o sinal de pessoas fictícias do banco precisa ser falso (banco ou dump de desenvolvimento é recusado);
+2. o livro de administradores não pode ter linha de pessoa fictícia (prefixo reservado);
+3. precisa haver pelo menos um MASTER vigente.
+
+Se o banco não tiver o livro de administradores (migração inicial não aplicada), o `implantar.sh` também recusa.
+
+Além das travas, o `implantar.sh` confere o `.env`: `NODE_ENV=production`, `MODO_DEMONSTRACAO=false`, `MOTOR_MODO=producao`, segredo de administrador com 32 caracteres ou mais e diferente do segredo do Uppchannel, nenhuma variável conferida definida também no shell, e HTTP puro só com aceite explícito.
+
+## 4. Segredos e rotação
+
+- **Segredo de administrador:** mova o atual para `SEGREDO_ENTRADA_ADMIN_ANTERIOR`, grave o novo em `SEGREDO_ENTRADA_ADMIN`, rode `./implantar.sh --sem-build` e, depois de alguns minutos, esvazie o `_ANTERIOR` e rode de novo. Em suspeita de vazamento, **não** use o `_ANTERIOR`.
+- **Segredo do Uppchannel:** o mesmo, com `UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR`, combinando a troca com o Uppchannel.
+- **Domínio novo** (saindo de HTTP puro): troque `DOMINIO`, `WEB_URL` e `SESSAO_SEGREDO`, e gere webhooks novos para os agentes.
+
+## 5. Backup e restauro
+
+- `./backup.sh` grava em `BACKUP_DIR` (padrão `/opt/uppia/backups`). O cron sugerido sai no fim do `instalar-servidor.sh`.
+- `./restaurar.sh <dump>` faz um backup de segurança, para proxy, web, API e motor, e só aceita dump da mesma versão de esquema. Depois do restauro ele recria o sinal de pessoas fictícias como falso e normaliza o `tx_id`. Em produção, recusa dump com pessoa fictícia no livro. No fim, suba de novo com `./implantar.sh --sem-backup --sem-build`.
+
+## 6. Quebra de vidro do MASTER
+
+Só quando nenhum MASTER vigente consegue agir, com autorização registrada. Sem nenhum MASTER vigente, o caminho é o bootstrap.
+
+1. Pare API e motor. Rode `./quebra-de-vidro-master.sh` (ensaio) e depois `aplicar=sim`. Ele faz `pg_dump` antes e grava o marcador `implantacao/.quebra-de-vidro-pendente`.
+2. Rotacione `SEGREDO_ENTRADA_ADMIN` sem guardar o antigo. Se a causa foi comprometimento, troque também `SESSAO_SEGREDO`; se não foi, grave `QUEBRA_DE_VIDRO_SEM_COMPROMETIMENTO=sim`.
+3. `./implantar.sh --sem-build --sem-backup`. Ele recusa enquanto o marcador existir e os segredos não tiverem sido trocados.
+4. O MASTER novo entra, chama `POST /tenants/<uuid-da-upp>/sessions/revoke`, revoga os comprometidos e concede os que faltarem. Só então apague o marcador.
+5. Registre na seção 7.
+
+## 7. Registro de operações
+
+Data, operador e o que foi feito. Na quebra de vidro, também quem autorizou e o motivo. **Sem `pessoa_id`.**
+
+| Data | Operador | Operação | Autorização e motivo |
+|---|---|---|---|
+| | | | |
+
+## 8. Pendências
+
+- **Ponte temporária:** a API (`main.ts`) e o motor (`motor/__main__.py`) escutam só em `127.0.0.1`. Por isso as imagens sobem um `socat` (`painel/api/entrypoint.sh`, `motor/entrypoint.sh`) que expõe as portas 3102 e 8101 dentro da rede do Compose. Remover quando o endereço de escuta for configurável.
+- **Nomes no servidor:** o projeto do Compose (`uppia`), a pasta `/opt/uppia`, as imagens (`uppia/...`) e os volumes têm os mesmos nomes da implantação do projeto antigo. Se o v2 for para um servidor onde o antigo já roda, esses nomes precisam mudar antes da primeira implantação, para não reaproveitar o banco do antigo.
+- **Nada disto foi executado em servidor.** A verificação local da etapa 5 está em `docs/fundacao.md`.
