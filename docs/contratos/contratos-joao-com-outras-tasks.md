@@ -510,7 +510,8 @@ Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em
 - **"Regiões atendidas" (SDR)** fica na base só como informação: cidades e o link de cada unidade. Passar o contato para a unidade certa continua da Upp e do catálogo.
 - **C6:** o card "Produtos e serviços" do SDR é o lugar novo do conteúdo. `Tenant.produtos` pode sair da empresa (E4.11) depois que a tela da E3 estiver no ar.
 - **C5 e C7 continuam em aberto.** O card não muda a revisão: a versão do agente segue guardando só base e revisão.
-- **Fica para depois:** a tela da etapa "Conhecimento" com os cards (E3.1), os cards dos 4 modelos em rascunho e a API de conhecimento do cliente (E3.4, depois da v2).
+- **Tela (E3.1, PR seguinte):** a etapa "Conhecimento" do agente mostra os cards no topo ("O que o agente precisa saber"), com obrigatório ou recomendado, a situação (com conteúdo, falta preencher, sem conteúdo), o "Como preencher" e quantos obrigatórios já têm conteúdo. "Adicionar conteúdo" abre a base vinculada com `?agente=...&card=...`. Lá, um cartão mostra o card, os modais de documento, link e pergunta avisam para qual card vai o conteúdo e mandam o `cardId`, e a tabela de itens mostra o card de cada item. O detalhe do agente (`GET /agents/:id`) ganhou `conhecimento.cards`, com `preenchido` por card. Conteúdo novo só conta depois de usar a revisão mais recente da base, e a tela avisa isso.
+- **Fica para depois:** os cards dos 4 modelos em rascunho, a edição dos cards na tela da Upp e a API de conhecimento do cliente (E3.4, depois da v2).
 
 ---
 

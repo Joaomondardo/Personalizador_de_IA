@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Abas, Alerta, Botao, BotaoLink, CabecalhoPagina, Cartao, EsqueletoPagina, EstadoErro, EstadoVazio, Icone, ModalConfirmacao, Pagina, Selo, useToast } from '@/componentes';
 import { ErroApi } from '@/lib/api';
@@ -11,6 +11,7 @@ import { abrirTempoRealSeguro } from '@/lib/tempoRealSeguro';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { ROTULO_TIPO_BASE, basesApi, type DetalheBase, type ItemBase, type StatusItem } from '../../../_api/bases';
+import { CartaoCardEmFoco, useCardDoAgente } from '../_componentes/CardEmFoco';
 import { Historico } from '../_componentes/Historico';
 import { ModalDadosBase } from '../_componentes/ModalDadosBase';
 import { GavetaFaq, ModalDocumento, ModalFaq, ModalLink } from '../_componentes/ModaisItem';
@@ -22,6 +23,11 @@ type Aba = 'itens' | 'historico' | 'testar';
 
 export function ConteudoBase() {
   const { id } = useParams<{ id: string }>();
+  // Aberta a partir de um card do agente (E3.1): o que for adicionado fica marcado nesse card.
+  const busca = useSearchParams();
+  const emFoco = useCardDoAgente(busca.get('agente'), busca.get('card'));
+  const cardDoItem = emFoco.card ? { id: emFoco.card.id, titulo: emFoco.card.titulo } : null;
+  const tituloDoCard = (cardId: string | null | undefined) => (cardId ? emFoco.cards.find((c) => c.id === cardId)?.titulo : undefined);
   const { sessao, tratarErro, marcarExpirada } = useSessao();
   const toast = useToast();
   const { dados: base, setDados, carregando, erro, recarregar, recarregarSilencioso } = useCarregar((s) => basesApi.obter(id, s), [id]);
@@ -202,6 +208,7 @@ export function ConteudoBase() {
       <div role="tabpanel" id={`base-painel-${abaAtiva}`} aria-labelledby={`base-aba-${abaAtiva}`} style={{ marginTop: 'var(--up-space-5)' }}>
         {abaAtiva === 'itens' ? (
           <div className="u-stack">
+            {!somenteLeitura && emFoco.agente && emFoco.card && <CartaoCardEmFoco agente={emFoco.agente} card={emFoco.card} />}
             {!somenteLeitura && (
               <Cartao titulo="Adicionar conteúdo" descricao="Escolha como você quer alimentar esta base.">
                 <div className="u-row">
@@ -216,6 +223,7 @@ export function ConteudoBase() {
             <TabelaItens
               itens={itens}
               podeEscrever={!somenteLeitura}
+              tituloDoCard={tituloDoCard}
               tentandoId={tentandoId}
               aoTentarDeNovo={tentarDeNovo}
               aoEditar={setEditando}
@@ -240,9 +248,9 @@ export function ConteudoBase() {
       </div>
 
       <ModalDadosBase aberto={modal === 'dados'} aoFechar={() => setModal(null)} base={base} aoSalvo={(b) => { aplicar(b); setModal(null); }} />
-      <ModalDocumento aberto={modal === 'documento'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} />
-      <ModalLink aberto={modal === 'link'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} />
-      <ModalFaq aberto={modal === 'faq'} aoFechar={() => setModal(null)} baseId={base.id} aoSalvo={(n) => aposAdicionar(n)} />
+      <ModalDocumento aberto={modal === 'documento'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} card={cardDoItem} />
+      <ModalLink aberto={modal === 'link'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} card={cardDoItem} />
+      <ModalFaq aberto={modal === 'faq'} aoFechar={() => setModal(null)} baseId={base.id} aoSalvo={(n) => aposAdicionar(n)} card={cardDoItem} />
       <GavetaFaq aberto={editando !== null} aoFechar={() => setEditando(null)} baseId={base.id} item={editando} aoSalvo={aposEditar} />
 
       <ModalConfirmacao

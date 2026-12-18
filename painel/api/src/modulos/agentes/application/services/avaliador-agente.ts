@@ -39,7 +39,7 @@ export interface Avaliacao {
   /** Opções que deixaram de existir (spec 3.1): bloqueiam teste e publicação. */
   pendencias: PendenciaOpcao[];
   basesSemItemPronto: Array<{ baseId: string; nome: string }>;
-  /** Cards da base (E3) com item pronto nas bases vinculadas válidas. Só é consultado quando o perfil tem card obrigatório. */
+  /** Cards da base (E3) com item pronto nas bases vinculadas válidas. Só é consultado quando o perfil tem cards. */
   cardsPreenchidos?: string[];
   compilacao: ResultadoCompilacao;
 }
@@ -182,9 +182,9 @@ export class AvaliadorAgente {
       tempoLimiteS: catalogos.tempoLimiteS,
     });
 
-    // Cards obrigatórios da base (E3): só as bases vinculadas e válidas contam.
+    // Cards da base (E3): só as bases vinculadas e válidas contam. Recomendados também, para a tela mostrar o que já tem conteúdo.
     const validos = validados.filter((v) => v.valido).map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
-    const cardsPreenchidos = perfil.cardsBase.some((c) => c.obrigatorio) && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
+    const cardsPreenchidos = perfil.cardsBase.length && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
 
     return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, compilacao };
   }

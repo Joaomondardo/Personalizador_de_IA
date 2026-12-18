@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { ConfigAgente, DetalheAgente, EstimativaConsumo, ProvedorDisponivel, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
+import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, ProvedorDisponivel, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
 
 export type Nivel = 'oculto' | 'leitura' | 'edicao';
 
@@ -35,7 +35,7 @@ export interface ContextoEditor {
   catalogoTons: TomCatalogo[];
   /** Nome, descricao e tipo das habilidades do perfil (vem de GET /profiles). */
   catalogoHabilidades: Record<string, { nome: string; descricao: string; tipo: string }>;
-  conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: VinculoBase[] } | null;
+  conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
   /** Grava a lista completa de vinculos de base (mesma fila do autosalvamento). */
   salvarVinculos: (vinculos: Array<{ baseId: string; revisaoId?: string }>) => Promise<void>;
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */

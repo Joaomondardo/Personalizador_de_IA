@@ -17,7 +17,7 @@ import { type BaseVinculada, AvaliadorAgente } from '../services/avaliador-agent
 import { ServicoAgente } from '../services/servico-agente';
 import { campoVisivel } from '../services/visibilidade';
 import { DadosEmpresaPromptUseCase } from './dados-empresa-prompt.use-case';
-import type { DetalheAgente, PendenciaOpcaoDto } from './dto';
+import type { CardDoAgente, DetalheAgente, PendenciaOpcaoDto } from './dto';
 
 /** `GET /agents/:id`: a config já projetada para o papel. Nada oculto sai daqui. */
 @Injectable()
@@ -70,8 +70,10 @@ export class ObterAgenteUseCase {
       avaliacao?.vinculos ??
       vinculosBrutos.map((v) => ({ baseId: v.baseId, baseNome: '', revisaoId: v.revisaoId, numeroRevisao: null, revisaoAtualId: null, situacao: 'OK' as const }));
     const verBases = campoVisivel(perfilProj, ehUpp, 'conhecimento.bases');
+    const preenchidos = new Set(avaliacao?.cardsPreenchidos ?? []);
+    const cards: CardDoAgente[] = perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id) }));
     const conhecimento = verBases
-      ? { permissao: (ehUpp ? 'edicao' : perfilProj.permissoes['conhecimento.bases'] ?? 'leitura') as 'edicao' | 'leitura', vinculos }
+      ? { permissao: (ehUpp ? 'edicao' : perfilProj.permissoes['conhecimento.bases'] ?? 'leitura') as 'edicao' | 'leitura', vinculos, cards }
       : null;
 
     const pendencias: PendenciaOpcaoDto[] = (avaliacao?.pendencias ?? []).map((p) => {

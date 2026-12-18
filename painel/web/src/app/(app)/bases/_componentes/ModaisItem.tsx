@@ -27,9 +27,23 @@ interface PropsAdicionar {
   baseId: string;
   /** Chamado depois de aceito pelo servidor (o item nasce Processando). */
   aoAdicionado: (item: ItemBase) => void;
+  /** Card da base do agente (E3) que vai receber o item; ausente = item livre. */
+  card?: CardDoItem | null;
 }
 
-export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado }: PropsAdicionar) {
+/** Card que recebe o item: so o id (vai para a API) e o titulo (aparece no modal). */
+export interface CardDoItem {
+  id: string;
+  titulo: string;
+}
+
+/** Aviso do card no topo do modal: o cliente sabe para onde vai o conteudo. */
+function AvisoCard({ card }: { card?: CardDoItem | null }) {
+  if (!card) return null;
+  return <Alerta tom="info">Este conteúdo vai para o card <strong>{card.titulo}</strong>.</Alerta>;
+}
+
+export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado, card }: PropsAdicionar) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const entrada = useRef<HTMLInputElement>(null);
@@ -76,7 +90,7 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado }: Props
     setErro(null);
     setProgresso(0);
     try {
-      const r = await basesApi.enviarDocumento(baseId, arquivo, setProgresso);
+      const r = await basesApi.enviarDocumento(baseId, arquivo, setProgresso, card?.id);
       toast.sucesso('Documento enviado. Ele aparece como "Processando" até ficar pronto para o agente.');
       aoAdicionado(r.item);
     } catch (e) {
@@ -102,6 +116,7 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado }: Props
       }
     >
       <div className="u-stack">
+        <AvisoCard card={card} />
         <Alerta tom="info">Imagens e PDF escaneado são lidos por IA na chave OpenAI da sua empresa. Evite enviar dados pessoais sensíveis.</Alerta>
         {erro && <Alerta tom="danger">{erro}</Alerta>}
         <div
@@ -138,7 +153,7 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado }: Props
   );
 }
 
-export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado }: PropsAdicionar) {
+export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado, card }: PropsAdicionar) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [url, setUrl] = useState('');
@@ -171,7 +186,7 @@ export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado }: PropsAdici
     setSalvando(true);
     setErro(null);
     try {
-      const r = await basesApi.adicionarLink(baseId, { url: url.trim(), titulo: titulo.trim() || undefined });
+      const r = await basesApi.adicionarLink(baseId, { url: url.trim(), titulo: titulo.trim() || undefined, ...(card ? { cardId: card.id } : {}) });
       toast.sucesso('Link adicionado. Vamos ler a página e avisar quando estiver pronta.');
       aoAdicionado(r.item);
     } catch (err) {
@@ -197,6 +212,7 @@ export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado }: PropsAdici
       }
     >
       <form id="form-link" onSubmit={enviar} noValidate>
+        {card && <div style={{ marginBottom: 'var(--up-space-4)' }}><AvisoCard card={card} /></div>}
         {geral && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alerta tom="danger">{geral}</Alerta></div>}
         <Campo rotulo="Endereço do link" obrigatorio erro={msgUrl}>
           <Entrada type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.suaempresa.com.br/ajuda" autoComplete="off" />
@@ -216,9 +232,11 @@ interface PropsFaq {
   /** Com `item`: edita (a API devolve um item novo com outro id). */
   item?: ItemBase | null;
   aoSalvo: (novo: ItemBase, anteriorId: string | null) => void;
+  /** Card que recebe a pergunta nova (E3). Na edicao nao e usado: o item mantem o card dele. */
+  card?: CardDoItem | null;
 }
 
-function useFormularioFaq({ aberto, baseId, item, aoSalvo }: PropsFaq) {
+function useFormularioFaq({ aberto, baseId, item, aoSalvo, card }: PropsFaq) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [pergunta, setPergunta] = useState('');
@@ -250,7 +268,7 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo }: PropsFaq) {
     setErro(null);
     try {
       const corpo = { pergunta: pergunta.trim(), resposta: resposta.trim() };
-      const r = item ? await basesApi.editarFaq(baseId, item.id, corpo) : await basesApi.adicionarFaq(baseId, corpo);
+      const r = item ? await basesApi.editarFaq(baseId, item.id, corpo) : await basesApi.adicionarFaq(baseId, { ...corpo, ...(card ? { cardId: card.id } : {}) });
       toast.sucesso(item ? 'Pergunta atualizada. Ela volta a aparecer como "Pronto" em instantes.' : 'Pergunta adicionada.');
       aoSalvo(r.item, item?.id ?? null);
     } catch (err) {
@@ -262,6 +280,7 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo }: PropsFaq) {
 
   const corpo = (
     <form id="form-faq" onSubmit={salvar} noValidate>
+      {!item && card && <div style={{ marginBottom: 'var(--up-space-4)' }}><AvisoCard card={card} /></div>}
       {geral && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alerta tom="danger">{geral}</Alerta></div>}
       <Campo rotulo="Pergunta" obrigatorio erro={campos.pergunta} contador={{ atual: pergunta.length, max: 500 }}>
         <AreaTexto value={pergunta} onChange={(e) => { setPergunta(e.target.value); setLocal((l) => ({ ...l, pergunta: '' })); }} rows={2} placeholder="Ex.: Qual é o prazo de entrega?" />

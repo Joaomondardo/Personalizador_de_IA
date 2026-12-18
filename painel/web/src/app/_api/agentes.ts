@@ -121,6 +121,17 @@ export interface VinculoBase {
   situacao: SituacaoBase;
 }
 
+/** Card da base do agente do catalogo (E3): o que o agente precisa saber. `preenchido`: ha item pronto dele na revisao vinculada. */
+export interface CardBaseAgente {
+  id: string;
+  titulo: string;
+  paraQueServe: string;
+  exemplo: string;
+  orientacoes: string[];
+  obrigatorio: boolean;
+  preenchido: boolean;
+}
+
 export interface PendenciaAgente {
   campo: string | null;
   motivo: string;
@@ -151,7 +162,8 @@ export interface DetalheAgente {
   catalogoConduta?: Array<{ id: string; texto: string }>;
   /** Os 6 tons (lista unica da API) com exemplo e sugestoes de saudacao e encerramento (TOM-4): o web nao guarda copia. */
   catalogoTons?: TomCatalogo[];
-  conhecimento: { permissao: NivelCampo; vinculos: VinculoBase[] } | null;
+  /** `cards` ausente = API antiga (sem cards). */
+  conhecimento: { permissao: NivelCampo; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
   pendencias: PendenciaAgente[];
   alertasBase: Array<{ baseId: string; baseNome: string; motivo: 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }>;
   /** Webhook do agente: so o estado. Quem gera e troca e a Upp. */
