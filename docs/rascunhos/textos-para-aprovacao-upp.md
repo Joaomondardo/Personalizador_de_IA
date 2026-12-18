@@ -101,7 +101,7 @@ Este campo é escrito pelo cliente, e o agente já recebe o horário da equipe p
 
 ## 3. Nova instrução de horário (substitui a antiga)
 
-Esta instrução vai no prompt do agente, fora do bloco que o cliente escreve, logo abaixo do horário da equipe.
+Esta instrução vai nas instruções do agente, fora do bloco que o cliente escreve, logo abaixo do horário da equipe.
 
 **Texto antigo** [CÓPIA DO ANTIGO]. **Sai.** Manda não transferir fora do horário, o contrário do que o Luciano decidiu:
 
@@ -109,7 +109,7 @@ Esta instrução vai no prompt do agente, fora do bloco que o cliente escreve, l
 
 **Texto novo** [PROPOSTA]:
 
-> O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e hora atuais deste prompt (horário de Brasília).
+> O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e hora atuais destas instruções do agente (horário de Brasília).
 >
 > Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.
 >
@@ -207,7 +207,7 @@ O Luciano decidiu que pode publicar sem testar, **com um aviso recomendando test
 
 ## 9. Instrução sobre a razão social
 
-Vai no prompt do agente, fora do bloco que o cliente escreve, junto dos dados da empresa. A linha "Empresa:" usa o nome fantasia. A razão social entra nos dados da empresa. O CNPJ **não** entra nas instruções do agente: fica só no cadastro.
+Vai nas instruções do agente, fora do bloco que o cliente escreve, junto dos dados da empresa. A linha "Empresa:" usa o nome fantasia. A razão social entra nos dados da empresa. O CNPJ **não** entra nas instruções do agente: fica só no cadastro.
 
 [PROPOSTA]
 
