@@ -33,10 +33,10 @@ Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto e
 
 **Estado da base usado aqui (`main`, 870dd44):**
 - etapas 1 a 4 da fundação feitas: banco, API, motor e telas (`docs/fundacao.md`). O web está na base; os testes de tela são Playwright, em `painel/web/e2e/`, com capturas no roteiro (decisão de 18/12);
-- já na `main`: SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 (seção 8);
+- já na `main`: SAU-1, TOM-1, HOR-1, HOR-2, EMP-1, EMP-2 e EMP-3 (seção 8). EMP-2 e EMP-3 entraram depois de 870dd44 (commits ea12cb7 e 34e0f8e; registro em `docs/dados-empresa-emp2-emp3.md`);
 - os testes de aceite estão na base, em `scripts/aceite/`.
 
-**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. No complemento do mesmo dia (itens 18 a 23): `Tenant.nome` fica como nome interno da conta; `tom.formato` e `tom.notas` saem também da configuração; o limite de 119 é fixo e contado no texto como escrito; o João atualiza `contrato/` no HOR-5; o departamento não é fixo no catálogo; a decisão 9 diz o que o cliente adiciona e troca a justificativa "sem IA" da P9. A situação dos blocos abaixo já considera essas respostas.
+**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. No complemento do mesmo dia (itens 18 a 23): `Tenant.nome` fica como nome interno da conta; `tom.formato` e `tom.notas` saem também da configuração; o limite de 119 é fixo e contado no texto como escrito; o João atualiza `contrato/` no HOR-5; o departamento não é fixo no catálogo; a decisão 9 diz o que o cliente adiciona e troca a justificativa "sem IA" da P9. Em seguida (itens 24 a 33): EMP-2 e EMP-3 feitos, com as decisões que fecharam junto; a lista de objetivos da P17 é do agente do catálogo; conflito achado pela IA bloqueia a publicação; só a Upp muda `Tenant.nome` depois da criação. A situação dos blocos abaixo já considera essas respostas.
 
 ---
 
@@ -192,7 +192,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - SAU-2;
   - decidido: nova conversa = novo atendimento no Uppchannel; o agente sempre escreve a despedida com base no encerramento (respostas, seção 5.2);
   - texto: instrução fixa (rascunho parte 2, seção 2);
-  - o nome fantasia vem dos dados da empresa (EMP-2 e EMP-4). Até lá, o valor de `{{empresa}}` fica **a conferir**.
+  - o nome fantasia vem dos dados da empresa (EMP-2, feito, e EMP-4). Até o EMP-4, a linha "Empresa:" das instruções usa o nome interno da conta (João, 18/12); o valor de `{{empresa}}` até lá fica **a conferir**.
 - **Situação:** **espera resposta do dono do C2**, por causa de SAU-2.
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
@@ -365,10 +365,10 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 - **Depende de:**
   - decidido: rascunho e publicação próprios; razão social e nome fantasia no lugar de `nome` (respostas, seção 5.1);
   - T12 respondida (João, 18/12; respostas, seção 5.3): as tabelas seguem o modelo das versões dos agentes;
-  - nome da conta respondido: nome fantasia publicado; antes da 1ª publicação, `Tenant.nome`, que **fica** como nome interno da conta, definido pela Upp na criação (João, 18/12; respostas, seção 5.3, itens 4 e 18). Publicar a empresa não o muda. A conferir só se a Upp continua podendo mudá-lo depois da criação (hoje, `PATCH /tenants/:id/dados`);
+  - nome da conta respondido: nome fantasia publicado; antes da 1ª publicação, `Tenant.nome`, que **fica** como nome interno da conta, definido pela Upp na criação (João, 18/12; respostas, seção 5.3, itens 4 e 18). Publicar a empresa não o muda. Depois da criação, só a Upp pode mudá-lo, como a rota já faz; o cliente não mexe (item 33);
   - edição ao mesmo tempo respondida: o segundo a salvar recebe aviso e recusa. **[PROPOSTA]** Revisão do rascunho, como `RASCUNHO_DESATUALIZADO` do agente (`alterar-rascunho.use-case.ts:96`).
 - **Testes primeiro (a mais):** nome da conta antes e depois da 1ª publicação; publicar a empresa não muda `Tenant.nome`; o segundo gestor a salvar é recusado.
-- **Situação:** **pode começar já.**
+- **Situação:** **feito** (na `main`, ea12cb7; registro em `docs/dados-empresa-emp2-emp3.md`). Decidido junto (João, 18/12; respostas, seção 5.3, itens 28 e 29): o nome fantasia de empresa nova nasce vazio; a linha "Empresa:" das instruções usa o nome interno até o EMP-4.
 
 ### EMP-3. API: rotas de rascunho, publicação, versões e restauração
 
@@ -389,7 +389,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - nomes das rotas: "a confirmar" na especificação;
   - "descartar rascunho" existe e volta ao publicado (João, 18/12; respostas, seção 5.3); rota **[PROPOSTA]** na especificação.
 - **Testes primeiro (a mais):** descartar volta ao publicado; leitor não descarta.
-- **Situação:** **pode começar** depois de EMP-2.
+- **Situação:** **feito** (na `main`, 34e0f8e; registro em `docs/dados-empresa-emp2-emp3.md`). Decidido junto (João, 18/12; respostas, seção 5.3, itens 25 a 27): descartar sem versão publicada responde 409 `SEM_VERSAO_PUBLICADA`; o evento de auditoria é `empresa.rascunho_descartado`; a lista de versões não traz o conteúdo (ver e comparar ficam para HIS-3).
 
 ### EMP-4. API: dados da empresa nas instruções e na execução
 
@@ -408,7 +408,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - decidido: teste com o rascunho e atendimento com o publicado; CNPJ fora das instruções (respostas, seção 5.1); mudar o rascunho da empresa desatualiza o teste do agente (João, 18/12);
   - E5: como isso entra no indicador de "testada" (contratos, seção 6.1);
   - texto: instrução sobre a razão social (rascunho parte 1, seção 9).
-- **Situação:** **espera resposta do dono da E5** (indicador). O lado do time (EMP-2) foi respondido.
+- **Situação:** **espera resposta do dono da E5** (indicador). EMP-2 está feito. Até este bloco, a linha "Empresa:" usa o nome interno, e setor, diferenciais e público-alvo ficam nos dois lugares (`tenants` e rascunho/versões); tirá-los de `tenants` é deste bloco (`docs/dados-empresa-emp2-emp3.md`).
 
 ### EMP-5. API: pendência `EMPRESA_NAO_PUBLICADA`
 
@@ -437,7 +437,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - EMP-3 (rotas);
   - textos: aviso ao publicar a empresa e aviso no editor (rascunho parte 1, seções 6 e 7);
   - E5: lugar do aviso no editor (contratos, seção 6.2).
-- **Situação:** **espera resposta do dono da E5** (lugar do aviso no editor). A tela da empresa pode começar depois de EMP-3.
+- **Situação:** **pode começar já** a tela da empresa (EMP-3 feito) e a saída do campo de horário da tela atual, que não espera a tela nova (João, 18/12; respostas, seção 5.3, item 30). O aviso no editor **espera resposta do dono da E5** (lugar do aviso).
 
 ### EMP-7. Retirar "Produtos e serviços"; consulta pela CNPJA
 
@@ -487,17 +487,17 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 
 ### HIS-3. API: histórico da empresa
 
-- **Arquivos:** (c) rotas e use-cases de versões da empresa, no módulo `empresas/`.
+- **Arquivos:** (c) rotas e use-cases de ver uma versão e de comparar versões da empresa (`/versions/:n` e `/versions/compare`), no módulo `empresas/`. A lista e o restaurar já vieram no EMP-3.
 - **Testes primeiro:**
   - gestor e Upp restauram, leitor não;
   - restaurar muda só o rascunho e não publica;
   - o histórico da empresa não se mistura com o do agente;
   - RLS.
 - **Depende de:**
-  - EMP-2 e EMP-3;
+  - EMP-2 e EMP-3: **feitos**;
   - decidido: histórico separado; restaurar gera rascunho (respostas, seções 5.1 e 5.2);
   - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação.
-- **Situação:** **pode começar** a estrutura depois de EMP-3. O formato da comparação segue HIS-1 (C10, dono da E5).
+- **Situação:** **pode começar já** ver o conteúdo de uma versão (a lista não traz o conteúdo; João, 18/12; respostas, seção 5.3, item 27). O formato da comparação segue HIS-1 (C10, dono da E5).
 
 ### HIS-4. Parte "base de conhecimento" no histórico
 
@@ -578,8 +578,8 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 
 | Task | Espera |
 |---|---|
-| E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem, nenhum com departamento fixo (o departamento depende do nome da equipe que o cliente dá na plataforma). P17 aprovada. A conferir: de onde vem a "lista do departamento" da P17 |
-| E4.4 e E4.5 | **Nenhuma decisão pendente: a especificação pode ser escrita já.** O cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9, pela estrutura). Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só modo demonstração, sem chamada paga. A justificativa "sem IA" da P9 foi trocada. O que acontece quando a IA acha conflito fica para a especificação. Os temas a evitar dependem do destino da transferência no catálogo (P8, C1 da E1.1) |
+| E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem, nenhum com departamento fixo (o departamento depende do nome da equipe que o cliente dá na plataforma). P17 aprovada: a lista de objetivos vem do agente do catálogo (cada agente tem a sua, definida pela Upp), não do departamento (João, 18/12; item 31) |
+| E4.4 e E4.5 | **Nenhuma decisão pendente: a especificação pode ser escrita já.** O cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9, pela estrutura). Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só modo demonstração, sem chamada paga. A justificativa "sem IA" da P9 foi trocada. Se a IA achar conflito, a publicação é bloqueada (item 32); em aberto com o João: se existe um jeito de liberar quando a IA errar. Os temas a evitar dependem do destino da transferência no catálogo (P8, C1 da E1.1) |
 | E4.8 | C1 da E1.1. P10 aprovada |
 | E4.9 | E1.1. Décima decisão respondida: habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação |
 
@@ -607,15 +607,15 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | E5 (horário simulado); Upp |
 | HOR-7 etapa de horários | DEV-364 | espera resposta | dono do C2, E1.4 e E5 (via HOR-3); Upp |
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
-| EMP-2 tabelas da empresa | DEV-364 | **pode começar já** | ninguém |
-| EMP-3 rotas da empresa | DEV-364 | **pode começar** depois de EMP-2 | ninguém |
+| EMP-2 tabelas da empresa | DEV-364 | **feito** (`main`) | — |
+| EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-4 empresa nas instruções e no teste | DEV-364 | espera resposta | E5 (indicador "testada") |
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13); E5 (formato) |
-| EMP-6 tela "Sobre a empresa" | DEV-364 | espera resposta | E5 (lugar do aviso); Upp; EMP-3 |
+| EMP-6 tela "Sobre a empresa" | DEV-364 | **pode começar já** a tela e a saída do campo de horário; o aviso no editor espera resposta | E5 (lugar do aviso); Upp |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
 | HIS-1 comparação por parte | DEV-366 | espera resposta | E5 (C10); dono do C2; Luciano (decisão 8) |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
-| HIS-3 histórico da empresa | DEV-366 | **pode começar** depois de EMP-3 | E5 (C10, via HIS-1, só para o formato) |
+| HIS-3 histórico da empresa | DEV-366 | **pode começar já** (ver uma versão); a comparação segue HIS-1 | E5 (C10, via HIS-1, só para o formato) |
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
 | HIS-5 telas de versões | DEV-366 | espera resposta | E5 (C10 e lugar do aviso); Upp |
 | GUI-1 tipo e busca | DEV-368 | **pode começar já** | ninguém (ids das etapas novas só nos dados) |
@@ -624,15 +624,14 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 
-SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 já estão na `main`.
+SAU-1, TOM-1, HOR-1, HOR-2, EMP-1, EMP-2 e EMP-3 já estão na `main`.
 
 **[PROPOSTA] Ordem entre os que podem começar já:**
-1. EMP-2 e depois EMP-3 (destravam HIS-3 e EMP-6);
+1. EMP-6, a tela da empresa e a saída do campo de horário da tela atual; HIS-3, ver uma versão da empresa;
 2. TOM-3 e a parte do tom de TOM-4;
 3. HOR-5, lado do motor;
 4. GUI-1 e depois GUI-2;
-5. HIS-3, depois de EMP-3;
-6. as especificações da E4.4 e da E4.5.
+5. as especificações da E4.4 e da E4.5.
 
 ---
 
@@ -646,7 +645,13 @@ SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 já estão na `main`.
 
 Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: P2, P15, decisão 1, decisão 5, decisão 9, décima decisão, "Duplicar", limite da saudação e do encerramento, P8, P9, P10, P13 e P17. O complemento do mesmo dia (itens 18 a 23) fechou as conferências que estavam aqui: departamentos (nenhum fixo no catálogo), primeira parte da decisão 9, P9 × decisão 9 (vale a checagem com IA ao publicar; a justificativa da P9 foi trocada) e `tom.formato` e `tom.notas` (saem da configuração).
 
-A conferir com o João: de onde vem a "lista do departamento" da P17 (E4.1), já que o departamento não é fixo no catálogo; o que acontece ao publicar quando a IA acha conflito (E4.5, na especificação); se a Upp continua podendo mudar `Tenant.nome` depois da criação (EMP-2).
+Fechadas pelos itens 31 a 33: a lista de objetivos da P17 (é do agente do catálogo), o conflito achado pela IA (bloqueia a publicação) e quem muda `Tenant.nome` depois da criação (só a Upp).
+
+### João
+
+| Pergunta | Bloco | Fonte |
+|---|---|---|
+| Se a IA errar ao apontar regras em conflito, existe um jeito de liberar (por exemplo, a Upp publicar mesmo assim)? | E4.5 | respostas, seção 5.3 (item 32 e "o que fica em aberto") |
 
 O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O João decidiu (18/12) que a restrição volta, e a base vai restaurá-la.
 
