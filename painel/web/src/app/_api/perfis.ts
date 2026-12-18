@@ -62,6 +62,8 @@ export interface ModeloPerfil {
   idsObrigaveis?: string[];
   /** Obrigatorios em todo agente (nome, saudacao e horario). */
   obrigatoriosFixos?: string[];
+  /** Os 6 tons da lista unica (TOM-4): rotulos para o padrao de `tom.preset`, sem copia no web. */
+  catalogoTons?: Array<{ chave: string; rotulo: string }>;
 }
 
 export function definicaoDe(p: PerfilCompleto): DefinicaoPerfil {

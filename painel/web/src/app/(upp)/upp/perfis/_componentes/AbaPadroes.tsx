@@ -26,14 +26,6 @@ function gravar(padroes: Reg, campo: string, valor: unknown): Reg {
 }
 
 const ENUMS: Record<string, Array<{ valor: string; rotulo: string }>> = {
-  'tom.preset': [
-    { valor: 'profissional', rotulo: 'Profissional e Acolhedor' },
-    { valor: 'proximo', rotulo: 'Natural e Próximo' },
-    { valor: 'formal', rotulo: 'Formal e Objetivo' },
-    { valor: 'consultivo', rotulo: 'Consultivo e Persuasivo' },
-    { valor: 'tecnico', rotulo: 'Técnico e Didático' },
-    { valor: 'descontraido', rotulo: 'Descontraído e Humanizado' },
-  ],
   'memoria.modo': [{ valor: 'sessao', rotulo: 'Só durante o atendimento' }, { valor: 'contato', rotulo: 'Por contato, durante 30 dias' }],
   'ia.esforco': [{ valor: 'low', rotulo: 'Baixo' }, { valor: 'medium', rotulo: 'Médio' }, { valor: 'high', rotulo: 'Alto' }],
 };
@@ -72,7 +64,7 @@ function CampoTemperatura({ rotulo, erro, valor, aoMudar }: { rotulo: string; er
   );
 }
 
-function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, catalogoConduta, provedores, provedorEscolhido }: { provedores?: ProvedorAdmin[]; provedorEscolhido?: string | null; catalogoConduta?: Array<{ id: string; texto: string }>; limite?: number; campo: string; tipo: string; valor: unknown; aoMudar: (v: unknown) => void; erro?: string; habilidades: Habilidade[] }) {
+function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, catalogoConduta, catalogoTons, provedores, provedorEscolhido }: { provedores?: ProvedorAdmin[]; provedorEscolhido?: string | null; catalogoConduta?: Array<{ id: string; texto: string }>; catalogoTons?: Array<{ chave: string; rotulo: string }>; limite?: number; campo: string; tipo: string; valor: unknown; aoMudar: (v: unknown) => void; erro?: string; habilidades: Habilidade[] }) {
   const rotulo = ROTULO_CAMPO[campo] ?? campo;
   // Provedor e modelo padrao saem da lista real: texto livre deixava salvar um provedor que nao existe.
   if (campo === 'ia.provedorId' && provedores) {
@@ -122,7 +114,7 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
     }
     case 'enum': {
       const nulo = campo === 'ia.esforco';
-      return <Campo rotulo={rotulo} erro={erro}><Select valor={typeof valor === 'string' ? valor : ''} aoMudar={(v) => aoMudar(v === '' ? (nulo ? null : '') : v)} opcoes={ENUMS[campo] ?? []} opcaoVazia={nulo ? 'Sem esforço definido' : undefined} placeholder="Selecione" /></Campo>;
+      return <Campo rotulo={rotulo} erro={erro}><Select valor={typeof valor === 'string' ? valor : ''} aoMudar={(v) => aoMudar(v === '' ? (nulo ? null : '') : v)} opcoes={campo === 'tom.preset' ? (catalogoTons ?? []).map((t) => ({ valor: t.chave, rotulo: t.rotulo })) : (ENUMS[campo] ?? [])} opcaoVazia={nulo ? 'Sem esforço definido' : undefined} placeholder="Selecione" /></Campo>;
     }
     case 'booleano':
       return <div style={{ marginBottom: 'var(--up-space-4)' }}><Alternador marcado={valor === true} aoMudar={aoMudar} rotulo={rotulo} />{erro && <p className="u-error"><span>{erro}</span></p>}</div>;
@@ -181,7 +173,7 @@ export function AbaPadroes({ def, mudar, modelo, habilidades, erros }: { def: De
       {grupos.map((g) => (
         <Cartao key={g.chave} nivel={3} titulo={g.titulo}>
           {g.campos.map((c) => (
-            <CampoPadrao provedores={provedores.dados?.itens} provedorEscolhido={ler(def.padroes, 'ia.provedorId') as string | null} key={c.campo} campo={c.campo} tipo={c.tipo} valor={ler(def.padroes, c.campo)} erro={erros[`padroes.${c.campo}`]} habilidades={habilidades} catalogoConduta={modelo.catalogoConduta} limite={def.limites[c.campo]} aoMudar={(v) => mudar({ padroes: gravar(def.padroes, c.campo, v) })} />
+            <CampoPadrao provedores={provedores.dados?.itens} provedorEscolhido={ler(def.padroes, 'ia.provedorId') as string | null} key={c.campo} campo={c.campo} tipo={c.tipo} valor={ler(def.padroes, c.campo)} erro={erros[`padroes.${c.campo}`]} habilidades={habilidades} catalogoConduta={modelo.catalogoConduta} catalogoTons={modelo.catalogoTons} limite={def.limites[c.campo]} aoMudar={(v) => mudar({ padroes: gravar(def.padroes, c.campo, v) })} />
           ))}
         </Cartao>
       ))}

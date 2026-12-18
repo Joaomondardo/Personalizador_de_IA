@@ -4,7 +4,7 @@ import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import type { ManifestoExecucao } from '../../domain/config-agente';
 import type { RevisaoRascunhoRegistro } from '../../domain/registros';
-import { type DiferencaCampo, compararConfigs } from '../../domain/services/comparar-configs';
+import { type DiferencaCampo, type MudancasDaEtapa, compararConfigs, compararPorEtapa } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
 import { escopoDaEmpresa } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
@@ -28,9 +28,21 @@ export interface DetalheVersao extends ItemVersao {
   execucao: ManifestoExecucao | null;
 }
 
+/** Quem publicou uma versão e quando (decisão 8: o histórico mostra quem mudou e quando). */
+export interface AutoriaVersao {
+  numero: number;
+  autorNome: string;
+  criadoEm: Date;
+}
+
 export interface ComparacaoVersoes {
   a: number;
   b: number;
+  versaoA: AutoriaVersao;
+  versaoB: AutoriaVersao;
+  /** HIS-1, C10 (João, 18/12, itens 45 e 57): por etapa do editor, na ordem da tela, só as etapas que mudaram, com antes e depois. */
+  etapas: MudancasDaEtapa[];
+  /** Lista plana de antes (a tela de versões ainda a usa). As mesmas mudanças de `etapas`. */
   diferencas: DiferencaCampo[];
 }
 
@@ -71,7 +83,9 @@ export class ConsultarVersoesUseCase {
 
   async comparar(ctx0: ContextoAcesso, agenteId: string, a: number, b: number): Promise<ComparacaoVersoes> {
     const [va, vb] = await Promise.all([this.obter(ctx0, agenteId, a), this.obter(ctx0, agenteId, b)]);
-    return { a, b, diferencas: compararConfigs(va.config, vb.config) };
+    const diferencas = compararConfigs(va.config, vb.config);
+    const autoria = (v: DetalheVersao): AutoriaVersao => ({ numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm });
+    return { a, b, versaoA: autoria(va), versaoB: autoria(vb), etapas: compararPorEtapa(diferencas), diferencas };
   }
 
   async revisoesDoRascunho(ctx0: ContextoAcesso, agenteId: string): Promise<RevisaoRascunhoRegistro[]> {

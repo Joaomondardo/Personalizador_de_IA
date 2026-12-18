@@ -65,6 +65,7 @@ function montar(estado: EstadoFalso = { hash: 'h1', pendencias: [], testeHash: n
   const identidadeAtual = () => estado.identidade ?? `id-${estado.hash}`;
   const agentes = {
     dadosEmpresaParaExecucao: vi.fn(async () => ({ dados: 'Dados da empresa:\nX', publicoAlvo: 'Contatos.' })),
+    impressaoEmpresaDoTeste: vi.fn(async () => 'impressao-empresa-1'),
     compilarRascunho: vi.fn(async (_c: ContextoAcesso, agenteId: string) => ({
       agenteId, tenantId: _c.tenantId as string, perfilId: randomUUID(), hash: estado.hash, identidade: identidadeAtual(), config: config(estado.hash),
       promptCompilado: `prompt ${estado.hash}`, execucao: { habilidades: [], tempo_limite_s: 60 }, pendencias: estado.pendencias,
@@ -138,6 +139,16 @@ describe('chat de teste (Postgres real)', () => {
     expect(depois).toMatchObject({ desatualizada: true, testeValido: false, hashDaSessao: 'h1', hashRascunho: 'h2' });
     // Nunca marca válido por GET.
     expect(m.agentes.registrarTesteValido).toHaveBeenCalledTimes(1);
+  });
+
+  it('EMP-4: registra o teste com a impressão do rascunho da empresa lida ANTES de executar (empresa mudada no meio não marca)', async () => {
+    const m = montar();
+    const ordem: string[] = [];
+    m.agentes.impressaoEmpresaDoTeste.mockImplementation(async () => (ordem.push('impressao'), 'impressao-antes'));
+    m.execucao.executar.mockImplementation(async () => (ordem.push('execucao'), saidaOk()));
+    await m.enviar.executar(ctxA, agenteA, { mensagem: 'Oi' });
+    expect(ordem).toEqual(['impressao', 'execucao']);
+    expect(m.agentes.registrarTesteValido).toHaveBeenCalledWith(expect.anything(), agenteA, 'id-h1', undefined, 'impressao-antes');
   });
 
   it('mudança só no texto compilado (mesma identidade): a conversa fica desatualizada, mas o teste continua válido', async () => {

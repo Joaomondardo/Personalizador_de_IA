@@ -126,6 +126,8 @@ export class EnviarMensagemTesteUseCase {
     });
 
     // Dados da empresa (P3), sem depender do hash do rascunho do agente. O teste usa o RASCUNHO dos dados da empresa (DEV-364, EMP-4).
+    // A impressão desse rascunho é lida ANTES de executar: se a empresa mudar durante o teste, o teste não é marcado (item 56).
+    const impressaoEmpresa = await this.agentes.impressaoEmpresaDoTeste(ctx);
     const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, 'rascunho', preparo.contato);
     // Fora de qualquer transação (I/O externo). Nunca repete a execução.
     const saida = await this.execucao.executar(ctx, {
@@ -188,7 +190,7 @@ export class EnviarMensagemTesteUseCase {
 
     // `agents.teste_hash` é a fonte: sobrevive a reinício e vale só para a identidade de comportamento de agora (o hash completo segue na sessão e no snapshot).
     let testeValido = await this.agentes.testeValidoPara(ctx, agenteId, compilado.identidade);
-    if (execucaoValida(saida, { aceitarDemonstracao: this.aceitaDemonstracao() }) && (await this.agentes.registrarTesteValido(ctx, agenteId, compilado.identidade))) testeValido = true;
+    if (execucaoValida(saida, { aceitarDemonstracao: this.aceitaDemonstracao() }) && (await this.agentes.registrarTesteValido(ctx, agenteId, compilado.identidade, undefined, impressaoEmpresa))) testeValido = true;
 
     if (falhou) {
       await this.auditar(ctx, {

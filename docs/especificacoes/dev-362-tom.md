@@ -102,6 +102,6 @@ Legenda: **(a)** existe hoje, linha conferida (API e web na `main` 870dd44, depo
 
 1. ~~P2: "Formato das respostas" e "Notas de tom" ficam?~~ Respondida (João, 18/12; respostas, seção 5.3, itens 11 e 19): saem da tela de tom e da configuração do agente.
 2. ~~`tom.exemplo`, `tom.formato` ou `tom.notas` enviados por cliente antigo: erro ou ignorar?~~ Respondida (João, 18/12; respostas, seção 5.4, item 50): 400, como o `csat` no SAU-1.
-3. Sugestões: só função interna ou rota?
+3. ~~Sugestões: só função interna ou rota?~~ Decidida no TOM-4 (18/12): sem rota nova. `catalogoTons()` (`sugestoes-tom.ts`) vai na leitura do agente e no modelo de perfil, com rótulo, descrição, exemplo e sugestões de cada tom; a regra da troca é aplicada na tela sobre essas sugestões (a mesma de `trocarTom`).
 4. Textos dos 6 tons, exemplos e sugestões: aprovação da Upp.
 5. Tom por departamento: o departamento não é fixo no catálogo e depende do nome da equipe que o cliente dá na plataforma (João, 18/12; seção 5.3, item 22). Por qual campo esse nome chega ao painel: a conferir com a E1.1.

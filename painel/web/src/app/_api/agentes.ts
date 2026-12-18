@@ -17,6 +17,8 @@ export interface ItemAgente {
   versaoPublicada: { numero: number; publicadaEm: string } | null;
   alteracoesPendentes: boolean;
   tom: string | null;
+  /** Rotulo do tom (lista unica da API); nulo quando o tom nao e visivel. */
+  tomRotulo?: string | null;
   resumo: string | null;
   /** Webhook do agente: so o estado. Quem gera e troca e a Upp. */
   canal: { tipo: string; configurado: boolean };
@@ -70,10 +72,20 @@ export interface PerfilDoAgente {
   limites: Record<string, number>;
 }
 
+/** Um tom como a API manda (lista unica, TOM-4): rotulo, descricao, exemplo e sugestoes com os marcadores {{nome}} e {{empresa}}. */
+export interface TomCatalogo {
+  chave: string;
+  rotulo: string;
+  descricao: string;
+  exemplo: string;
+  saudacao: string;
+  encerramento: string;
+}
+
 /** Config projetada para o papel: secoes e campos ocultos nao existem. */
 export interface ConfigAgente {
-  identidade?: { nome?: string; assinar?: boolean };
-  tom?: { preset?: 'profissional' | 'proximo' | 'formal' | 'consultivo' | 'tecnico' | 'descontraido'; formato?: 'curta' | 'longa' | 'automatico'; exemplo?: string; notas?: string };
+  identidade?: { nome?: string; assinar?: boolean; saudacao?: string; encerramento?: string };
+  tom?: { preset?: string };
   objetivo?: { descricao?: string };
   comportamento?: { descricao?: string };
   formatacao?: { modelo?: string | null; instrucoes?: { ativas: boolean; texto: string }; limiteTokens?: { ativo: boolean; valor: number } };
@@ -148,6 +160,8 @@ export interface DetalheAgente {
   constantes?: { instrucoesFormatacaoPadrao?: string };
   /** Regras de conduta que o cliente pode ligar ou desligar, na ordem de exibicao. */
   catalogoConduta?: Array<{ id: string; texto: string }>;
+  /** Os 6 tons (lista unica da API) com exemplo e sugestoes de saudacao e encerramento (TOM-4): o web nao guarda copia. */
+  catalogoTons?: TomCatalogo[];
   /** `cards` ausente = API antiga (sem cards). */
   conhecimento: { permissao: NivelCampo; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
   pendencias: PendenciaAgente[];

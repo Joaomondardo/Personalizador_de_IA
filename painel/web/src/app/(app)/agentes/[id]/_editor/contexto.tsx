@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { ConfigAgente, DetalheAgente, EstimativaConsumo, ProvedorDisponivel, Validacao, CardBaseAgente, VinculoBase } from '../../../../_api/agentes';
+import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, ProvedorDisponivel, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
 
 export type Nivel = 'oculto' | 'leitura' | 'edicao';
 
@@ -31,6 +31,8 @@ export interface ContextoEditor {
   consumo: { dados: EstimativaConsumo | null; carregando: boolean; recarregando: boolean; recarregar: () => void };
   /** Regras de conduta do catalogo da API, na ordem de exibicao. */
   catalogoConduta: Array<{ id: string; texto: string }>;
+  /** Os 6 tons da API, com exemplo e sugestoes de saudacao e encerramento (TOM-4). */
+  catalogoTons: TomCatalogo[];
   /** Nome, descricao e tipo das habilidades do perfil (vem de GET /profiles). */
   catalogoHabilidades: Record<string, { nome: string; descricao: string; tipo: string }>;
   conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
