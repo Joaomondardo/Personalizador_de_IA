@@ -19,6 +19,7 @@ A empresa tem uma tela própria ("Sobre a empresa"), fora do editor do agente, c
 | Linha "Empresa:" nas instruções = nome fantasia; razão social no bloco "Dados da empresa" (agente só informa se perguntarem) | Time |
 | **CNPJ não entra nas instruções** (só cadastro) | Time |
 | CNPJ: conferir os dígitos verificadores; **pode repetir entre empresas** (sem unicidade) | Luciano, 4ª rodada, resposta 7 (seção 5.2) |
+| CNPJ: aceita também o formato alfanumérico da Receita; máscara aceita na entrada e valor guardado normalizado; CNPJ com os 14 caracteres iguais recusado | João, 18/12 (fonte do formato: IN RFB 2.229/2024, em vigor desde julho de 2026) |
 | Restaurar versão da empresa vira **rascunho**; o cliente publica depois | Luciano, 4ª rodada, resposta 6 (seção 5.2) |
 | Campo antigo `horario_atendimento` sai sem migração (v2 do zero) | Seção 1 |
 
@@ -65,7 +66,7 @@ Módulo `empresas/` da base.
 
 Hoje (base, `empresas.controller.ts`): `GET` e `PATCH /tenants/atual/dados` (l.51 e l.57-59, `@SomenteCliente`, PATCH só CLIENTE_GESTOR) e `PATCH /tenants/:id/dados` (l.92-93, MASTER e UPP). Os nomes novos seguem o padrão da base (inglês) e são **a confirmar quando a base terminar**.
 
-Validações (base, `alterarDadosSchema`, `empresas.schema.ts:30-39`): razão social e nome fantasia 2 a 120 caracteres (o `nome` de hoje, l.32); setor 200; diferenciais 2000; público-alvo 1000. CNPJ: 14 dígitos com dígitos verificadores conferidos (4ª rodada); **sem** índice único no banco, pode repetir entre empresas. Aceitar ou não a máscara (pontos, barra e traço) na entrada: **a conferir** com a tela.
+Validações (base, `alterarDadosSchema`, `empresas.schema.ts:30-39`): razão social e nome fantasia 2 a 120 caracteres (o `nome` de hoje, l.32); setor 200; diferenciais 2000; público-alvo 1000. CNPJ: 14 caracteres com os dois verificadores conferidos (4ª rodada); **sem** índice único no banco, pode repetir entre empresas. Formato (João, 18/12; fonte: IN RFB 2.229/2024, em vigor desde julho de 2026): os 12 primeiros caracteres podem ser letras (A–Z) ou dígitos e os 2 últimos (verificadores) são sempre dígitos; na conta dos verificadores cada caractere vale o código ASCII menos 48 (dígitos ficam iguais; A=17, B=18...), com os mesmos pesos do CNPJ numérico. Máscara aceita (João, 18/12): a entrada pode vir com pontos, barra e traço (ex.: `12.345.678/0001-95` ou `12.ABC.345/01DE-35`); a normalização tira pontos, barra, traço e espaços nas pontas e passa letras para maiúsculas, depois confere; o valor guardado é sempre o normalizado (14 caracteres, sem máscara); qualquer outro caractere = inválido. CNPJ com os 14 caracteres iguais (ex.: `11111111111111`, `00000000000000`) é recusado (João, 18/12). Funções: `normalizarCnpj`, `cnpjValido` e `conferirCnpj` em `painel/api/src/modulos/empresas/domain/services/cnpj.ts` (branch `feat/joao-funcoes-puras`).
 Erros: validação (400); `CAMPO_BLOQUEADO` (403) de `validarCamposEditaveis` (`regras-empresa.ts:27-33`), que hoje bloqueia o cliente no `nome` e passa a não bloquear razão social nem nome fantasia; papel sem edição (403, como em `alterar-dados-empresa.use-case.ts:30`); `CONFIRMACAO_NECESSARIA` ao restaurar com rascunho alterado.
 Auditoria: `tenant.dados_alterados` só com nomes de campos (hoje `alterar-dados-empresa.use-case.ts:55`); acrescentar `empresa.publicada` e `empresa.versao_restaurada` (nomes propostos). CNPJ nunca em texto de log.
 
@@ -102,7 +103,7 @@ Sai do editor: a etapa `empresa` (antigo, `_editor/vocabulario.ts:194` e l.242; 
 
 ## 6. Testes a escrever
 
-Unidade: validação de CNPJ (dígitos verificadores certos e errados; menos ou mais de 14 dígitos); `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
+Unidade: validação de CNPJ (verificadores certos e errados; menos ou mais de 14 caracteres; alfanumérico válido e com verificador errado; letra num verificador; com máscara = válido e normalizado; minúscula normalizada para maiúscula; caractere estranho; 14 caracteres iguais); `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
 Integração: salvar rascunho; publicar cria versão e hash; atendimento lê o publicado e o teste lê o rascunho; publicar agente sem empresa publicada falha; leitor não edita, não publica, não restaura; gestor e Upp restauram; RLS nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados); duas empresas com o mesmo CNPJ salvam e publicam sem erro; restaurar versão da empresa muda só o rascunho e o atendimento segue lendo a versão publicada.
 Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` trocado com o texto novo (teste existente na base, `motor/tests/test_execucao.py:830` e l.861; só conferir).
 Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor; aviso no editor com e sem link; tela da Upp.
