@@ -314,12 +314,17 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 6. **Restaurar versão da empresa** vira rascunho; o cliente publica depois.
 7. **CNPJ:** conferir os dígitos verificadores; pode repetir entre empresas (sem unicidade).
 
+### Decisões do João (17/12, depois da 4ª rodada; não são do Luciano)
+
+- **Despedida ao concluir:** o agente **sempre escreve** a despedida usando o encerramento como base; o sistema **nunca** envia o encerramento como texto fixo. Detalha a resposta 5: a despedida da ação é o texto que o agente escreve ao chamar "concluir atendimento" (a ação não tem despedida configurada), e o encerramento é a base desse texto.
+- **Faixas que só encostam** no mesmo dia (ex.: 08:00–12:00 e 12:00–14:00) **também são juntadas ao salvar** (viram 08:00–14:00), como as sobrepostas.
+
 ### Efeito nas tasks
 
-- **E4.6 (tela de horários):** a faixa aceita fim "24:00"; a regra "início antes do fim" continua, com 24:00 como o maior fim possível. Faixa que passa da meia-noite é cadastrada em dois dias. Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro (faixas que só encostam, ex.: 08:00–12:00 e 12:00–14:00: **PENDENTE** se juntam). Saem as perguntas sobre meia-noite e sobreposição.
+- **E4.6 (tela de horários):** a faixa aceita fim "24:00"; a regra "início antes do fim" continua, com 24:00 como o maior fim possível. Faixa que passa da meia-noite é cadastrada em dois dias. Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro; as que só encostam também (decisão do João). Saem as perguntas sobre meia-noite e sobreposição.
 - **E4.7 (horários no motor):** a conta dentro/fora trata 24:00 de um dia e 00:00 do dia seguinte como contínuos (quem fala às 23:59 e às 00:01 está no mesmo período de atendimento). Borda continua `[início, fim)`.
 - **E4.2 e E4.3 (saudação e encerramento):** a instrução fixa diz ao agente para usar a saudação só na primeira mensagem e o encerramento só quando o atendimento termina. **Encerramento passa a obrigatório** (pendência bloqueante, nome proposto `ENCERRAMENTO_OBRIGATORIO`), já preenchido pela sugestão do tom (E2.2). Fecha o resto da P3.
-- **E4.3 com a ação "concluir atendimento":** a despedida da ação prevalece; sem despedida própria, o encerramento do agente é a base. Fecha a pergunta sobre precedência.
+- **E4.3 com a ação "concluir atendimento":** o agente sempre escreve a despedida da ação usando o encerramento como base; o sistema nunca envia o encerramento como texto fixo (decisão do João). Fecha a pergunta sobre precedência.
 - **Histórico da empresa (E6):** restaurar gera rascunho; sai o PENDENTE da seção 5.1.
 - **E4.11 e E4.12 (CNPJ):** validação com dígitos verificadores; **sem** índice único de CNPJ entre empresas.
 
