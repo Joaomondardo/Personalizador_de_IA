@@ -82,6 +82,8 @@ export const tetoDoLimite = (chave: string): number => TETO_LIMITE[chave] ?? TET
 export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.nome': 'Nome do agente',
   'identidade.assinar': 'Assinar a conversa',
+  'identidade.saudacao': 'Saudação',
+  'identidade.encerramento': 'Encerramento',
   'tom.preset': 'Estilo de tom',
   'objetivo.descricao': 'Objetivo do agente',
   'comportamento.descricao': 'Comportamento do agente',
