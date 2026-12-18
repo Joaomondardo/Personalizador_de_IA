@@ -36,7 +36,7 @@ Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto e
 - já na `main`: SAU-1, TOM-1, HOR-1, HOR-2, EMP-1, EMP-2 e EMP-3 (seção 8). EMP-2 e EMP-3 entraram depois de 870dd44 (commits ea12cb7 e 34e0f8e; registro em `docs/dados-empresa-emp2-emp3.md`);
 - os testes de aceite estão na base, em `scripts/aceite/`.
 
-**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. No complemento do mesmo dia (itens 18 a 23): `Tenant.nome` fica como nome interno da conta; `tom.formato` e `tom.notas` saem também da configuração; o limite de 119 é fixo e contado no texto como escrito; o João atualiza `contrato/` no HOR-5; o departamento não é fixo no catálogo; a decisão 9 diz o que o cliente adiciona e troca a justificativa "sem IA" da P9. Em seguida (itens 24 a 33): EMP-2 e EMP-3 feitos, com as decisões que fecharam junto; a lista de objetivos da P17 é do agente do catálogo; conflito achado pela IA bloqueia a publicação; só a Upp muda `Tenant.nome` depois da criação. A situação dos blocos abaixo já considera essas respostas.
+**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. No complemento do mesmo dia (itens 18 a 23): `Tenant.nome` fica como nome interno da conta; `tom.formato` e `tom.notas` saem também da configuração; o limite de 119 é fixo e contado no texto como escrito; o João atualiza `contrato/` no HOR-5; o departamento não é fixo no catálogo; a decisão 9 diz o que o cliente adiciona e troca a justificativa "sem IA" da P9. Em seguida (itens 24 a 33): EMP-2 e EMP-3 feitos, com as decisões que fecharam junto; a lista de objetivos da P17 é do agente do catálogo; conflito achado pela IA bloqueia a publicação; só a Upp muda `Tenant.nome` depois da criação. Item 34: no conflito, a publicação para e mostra o conflito, e o gestor pode confirmar e "publicar mesmo assim", com registro na auditoria. A situação dos blocos abaixo já considera essas respostas.
 
 ---
 
@@ -579,7 +579,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | Task | Espera |
 |---|---|
 | E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem, nenhum com departamento fixo (o departamento depende do nome da equipe que o cliente dá na plataforma). P17 aprovada: a lista de objetivos vem do agente do catálogo (cada agente tem a sua, definida pela Upp), não do departamento (João, 18/12; item 31) |
-| E4.4 e E4.5 | **Nenhuma decisão pendente: a especificação pode ser escrita já.** O cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9, pela estrutura). Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só modo demonstração, sem chamada paga. A justificativa "sem IA" da P9 foi trocada. Se a IA achar conflito, a publicação é bloqueada (item 32); em aberto com o João: se existe um jeito de liberar quando a IA errar. Os temas a evitar dependem do destino da transferência no catálogo (P8, C1 da E1.1) |
+| E4.4 e E4.5 | **Nenhuma decisão pendente: a especificação pode ser escrita já.** O cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9, pela estrutura). Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só modo demonstração, sem chamada paga. A justificativa "sem IA" da P9 foi trocada. Se a IA apontar conflito, a publicação para e mostra o conflito, mas o gestor pode confirmar e "publicar mesmo assim"; a confirmação fica registrada na auditoria (João, 18/12; respostas, seção 5.3, item 34). Os temas a evitar dependem do destino da transferência no catálogo (P8, C1 da E1.1) |
 | E4.8 | C1 da E1.1. P10 aprovada |
 | E4.9 | E1.1. Décima decisão respondida: habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação |
 
@@ -647,11 +647,7 @@ Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta l
 
 Fechadas pelos itens 31 a 33: a lista de objetivos da P17 (é do agente do catálogo), o conflito achado pela IA (bloqueia a publicação) e quem muda `Tenant.nome` depois da criação (só a Upp).
 
-### João
-
-| Pergunta | Bloco | Fonte |
-|---|---|---|
-| Se a IA errar ao apontar regras em conflito, existe um jeito de liberar (por exemplo, a Upp publicar mesmo assim)? | E4.5 | respostas, seção 5.3 (item 32 e "o que fica em aberto") |
+Fechada pelo item 34: a pergunta ao João sobre liberar quando a IA errar. A publicação para e mostra o conflito; o gestor pode confirmar e "publicar mesmo assim", com registro na auditoria (E4.5).
 
 O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O João decidiu (18/12) que a restrição volta, e a base vai restaurá-la.
 
