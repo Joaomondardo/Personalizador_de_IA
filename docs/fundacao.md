@@ -552,3 +552,36 @@ Nada foi chamado de fora: motor com o modelo simulado, canal simulado, sem chave
 | Rotas cortadas e grafia | 404 nas 7 rotas; nenhum link; nenhuma grafia errada |
 
 Nada foi chamado de fora: motor com o modelo simulado, canal simulado, sem chave da OpenAI e sem token do Uppchannel. O banco de desenvolvimento foi recriado do zero no fim.
+
+### Etapa 5: implantação (feita em 18/12/2026, só verificação local)
+
+**O que veio.** De `implantacao/` da tag: `_comum.sh`, `implantar.sh` (duas fases), `bootstrap-master.sh`, `quebra-de-vidro-master.sh`, `backup.sh`, `restaurar.sh`, `gerar-env.sh`, `gerar-link.sh`, `instalar-servidor.sh`, `enviar-codigo.sh`, `enviar-imagens.sh`, `desligar-senha-ssh.sh`, `Caddyfile`, `docker-compose.producao.yml`, `env.producao.exemplo` (o modelo, sem nenhum valor secreto) e `reconstruir-resumo-conversas.sql`. Também `painel/api/Dockerfile`, `.dockerignore` e `entrypoint.sh`. Os `Dockerfile` da web e do motor já tinham vindo nas etapas 3 e 4 e são iguais aos da tag. Os SQL de bootstrap, quebra de vidro e normalização já estavam aqui desde a etapa 2 e ficaram como estavam. Novo: `docs/operacao.md`, curto.
+
+**O que saiu, e por quê.**
+
+| Saiu | Motivo |
+|---|---|
+| `ENTRADA_SEM_ASSINATURA` e `_ACEITO` (compose, modelo de `.env`, `gerar-env.sh`, conferências do `implantar.sh`) | F4: a entrada é sempre assinada. |
+| Trava das autorizações da chave da Upp (0045/0046), `CONFIGURACAO_PREVIA_SEM_EMPRESAS` e `configurar-autorizacoes-upp.sql` | Seções 2.1 e 2.2. |
+| `HELENA_API_URL`, `HELENA_RPS` e `COTACAO_USD_*` no compose e no modelo | A API do v2 não lê essas variáveis. |
+| Citações das migrações 0035/0036/0042/0047 e de documentos que não existem aqui | No v2 tudo está na `0001_inicial`; as referências apontam para `docs/operacao.md`. O `restaurar.sh` confere o livro do dump a partir de `0001_inicial`. |
+
+**Uma mudança de comportamento.** Na tag, se o banco não tinha as funções do livro de administradores, o `implantar.sh` só avisava e subia a API sem conferir MASTER. No v2 essas funções nascem na migração inicial, então a falta delas quer dizer banco não migrado: agora ele recusa, sem tocar em nenhum serviço.
+
+**Travas da fase 2 do `implantar.sh`, lidas.** Três, todas só leitura como `upp_dono`, antes de subir qualquer serviço: (1) sinal de pessoas fictícias falso; (2) nenhuma linha de prefixo reservado no livro; (3) pelo menos um MASTER vigente. Nenhuma cita 0045 ou 0046: a busca por `0045`, `0046`, `upp_key_authoriz` e `configurar-autorizacoes` em `implantacao/` não acha nada, e a migração inicial não tem tabela `upp_key_authorizations`. As quatro funções que as travas consultam existem na `0001_inicial`.
+
+**Verificações.**
+
+| Verificação | Resultado |
+|---|---|
+| `bash -n` nos 12 scripts de `implantacao/` e `sh -n` nos dois `entrypoint.sh` | sem erro |
+| `docker compose config` do compose de produção com um `.env` de valores falsos (fora do repositório) | válido com e sem os perfis `banco-interno` e `preparar`; 6 serviços |
+| `gerar-env.sh` gerando um `.env` descartável fora do repositório, e `docker compose config` com ele | válido; nenhum marcador `<...>` sobrou; apagado em seguida |
+| `Caddyfile` validado num contêiner `caddy:2.11-alpine` sem rede, com e sem domínio | válido |
+| Imagens: API (`final`), `preparar`, web e motor | as quatro constroem (API 156 s, `preparar` 34 s, web 177 s, motor 87 s); dentro delas, conferi sem rede os arquivos de partida, o `socat` e o usuário sem root. O primeiro build da web e do motor falhou por disco cheio no Windows e foi refeito depois de liberar espaço |
+| `bootstrap-master.integracao` e `upp-role-grants.integracao` (bancos descartáveis, lendo os SQL de `implantacao/`) | 61 de 61; nenhum banco de teste sobrou |
+| Busca por `ENTRADA_SEM_ASSINATURA`, `df436025`, `HELENA`, `UppChannel` e `0045`/`0046` nos arquivos da etapa | nada |
+
+**Fica sem verificar, e por quê.** Tudo o que precisa de servidor: nenhum dos scripts `instalar-servidor.sh`, `enviar-codigo.sh`, `enviar-imagens.sh`, `implantar.sh`, `restaurar.sh` e `desligar-senha-ssh.sh` foi executado, nem `backup.sh`, `bootstrap-master.sh`, `quebra-de-vidro-master.sh` e `gerar-link.sh` (falam com o banco do Compose de produção). Por consequência, não foram testados: as duas fases de ponta a ponta, as travas contra um banco real, o certificado do Caddy, os bloqueios de `/internal` e `/api/webhooks` pela borda, a subida dos contêineres com `read_only` e `cap_drop`, os healthchecks, os limites de memória, backup e restauro de verdade. As imagens foram só construídas, não subidas.
+
+**Pendências anotadas em `docs/operacao.md`.** A ponte `socat` (API e motor escutam só em `127.0.0.1`). E os nomes no servidor (`uppia`, `/opt/uppia`, imagens e volumes) são os mesmos do antigo: se o v2 for para um servidor onde o antigo roda, precisam mudar antes, para não reaproveitar o banco dele. Não troquei porque o nome é decisão de quem implanta.
