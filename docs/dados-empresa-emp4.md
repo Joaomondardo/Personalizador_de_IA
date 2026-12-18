@@ -57,8 +57,19 @@ Diferenciais: ...
 
 ## Não feito (fora do bloco)
 
-- **PENDENTE (E5):** o indicador de "testada" não reage à mudança do rascunho da empresa. Espera o dono da E5 (contratos, seção 6.1).
+- ~~**PENDENTE (E5):** o indicador de "testada" não reage à mudança do rascunho da empresa.~~ Feito depois (João, 18/12, como dono da E5; respostas, seção 5.4, item 56): ver "Indicador de testada", abaixo.
 - EMP-5: a trava de publicar o agente sem empresa publicada.
+
+## Indicador de "testada" (parte que faltou, 18/12/2026)
+
+Decisão (João, 18/12, como dono da E5; respostas, seção 5.4, item 56): mudar o rascunho da empresa marca o agente como "não testado", porque o teste usa o rascunho da empresa.
+
+- `agents.teste_hash` passa a guardar a **identidade do teste**: a identidade de comportamento do rascunho do agente junto com a **impressão do rascunho da empresa** (`agentes/domain/services/identidade-do-teste.ts`).
+- A impressão é o hash do texto da empresa como ele entra nas instruções do chat de teste (`dados` e `publicoAlvo`, sem o contato). Só muda quando muda o que o agente recebe. Voltar ao mesmo texto volta a valer.
+- A identidade de comportamento em si não muda: versões, "prompt desatualizado" e snapshot continuam sem a empresa.
+- Valem com a empresa: `testeValido` do editor (`GET /agents/:id`), da validação (`GET /agents/:id/validation`) e do chat de teste, e o `testada` da auditoria ao publicar.
+- O chat de teste lê a impressão **antes** de executar e a passa a `registrarTesteValido`. Se o rascunho da empresa mudar durante o teste, nada é marcado, como já acontece com o rascunho do agente.
+- Um `teste_hash` gravado antes desta mudança não vale mais: o agente aparece "não testado" até testar de novo (a v2 não tem produção).
 
 ## Textos PENDENTE
 

@@ -13,7 +13,7 @@
     "bootstrap:upp": "node scripts/bootstrap-upp.mjs",
     "link:gerar": "node scripts/gerar-link-entrada.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "node scripts/vitest.mjs run",
     "verificar:arquitetura": "depcruise src --config .dependency-cruiser.cjs"
   },
   "dependencies": {

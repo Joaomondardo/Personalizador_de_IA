@@ -185,6 +185,20 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(volta.status, 200, JSON.stringify(volta.corpo));
   });
 
+  it('tons (TOM-4): a leitura do agente traz o catálogo dos 6 tons com exemplo e sugestões; a lista traz o rótulo do tom', async () => {
+    const id = criados[0].id;
+    const r = (await alfa.get(`/agents/${id}`)).corpo;
+    assert.deepEqual(r.catalogoTons.map((t) => t.chave), ['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido']);
+    for (const t of r.catalogoTons) {
+      for (const k of ['rotulo', 'descricao', 'exemplo', 'saudacao', 'encerramento']) assert.ok(typeof t[k] === 'string' && t[k].length > 0, `${t.chave}.${k}`);
+      assert.ok(t.saudacao.includes('{{nome}}') && t.saudacao.includes('{{empresa}}'), t.chave);
+    }
+    const lista = (await alfa.get('/agents?estado=TODOS&pagina=1&porPagina=50')).corpo.itens;
+    const item = lista.find((a) => a.id === id);
+    const tom = r.catalogoTons.find((t) => t.chave === item.tom);
+    assert.equal(item.tomRotulo, tom.rotulo);
+  });
+
   it('PATCH sem revisaoBase é recusado (400)', async () => {
     const r = await alfa.patch(`/agents/${criados[0].id}/draft`, { patch: { 'objetivo.descricao': 'x' } });
     assert.equal(r.status, 400);

@@ -3,8 +3,12 @@
 import { useRef, useState } from 'react';
 import { BloqueadoPelaUpp, Botao, CartaoRadio, GrupoRadio, ModalConfirmacao, Segmentado } from '@/componentes';
 import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
-import { DESCRICAO_TOM, MODELOS_COMPORTAMENTO, nomeLimpo, nomeTemCaracteresRemovidos, SUGESTOES_OBJETIVO, ROTULO_CAMPO, ROTULO_TOM, TONS, lerCampo, type ModeloComportamento } from './vocabulario';
+import { MODELOS_COMPORTAMENTO, nomeLimpo, nomeTemCaracteresRemovidos, SUGESTOES_OBJETIVO, ROTULO_CAMPO, lerCampo, type ModeloComportamento } from './vocabulario';
 import { useEditor } from './contexto';
+import { AJUDA_MARCADORES, AVISO_SAUDACAO_VAZIA, PERGUNTA_EXEMPLO_TOM, PERGUNTA_TROCA_TOM, TITULO_EXEMPLO_TOM, VOLTAR_A_SUGESTAO } from './textos-tom-identidade';
+import { trocarTom, type CampoTroca } from './troca-tom';
+
+const TOM_PADRAO = 'proximo';
 
 export function EtapaIdentidade() {
   const { config, alterar } = useEditor();
@@ -50,6 +54,8 @@ export function EtapaIdentidade() {
           </p>
         </div>
       )}
+      <CampoComSugestao campo="identidade.saudacao" chave="saudacao" obrigatorio />
+      <CampoComSugestao campo="identidade.encerramento" chave="encerramento" />
       <BlocoComModelos
         campo="objetivo.descricao"
         titulo="Objetivo: o que o agente precisa conseguir"
@@ -65,19 +71,80 @@ export function EtapaIdentidade() {
   );
 }
 
+/**
+ * Saudação ou encerramento (SAU-5): já vem com a sugestão do tom, com os marcadores {{nome}} e {{empresa}}; ajuda dos marcadores,
+ * contador de 119 caracteres contado como a API conta e "voltar à sugestão" quando o texto difere da sugestão do tom atual.
+ */
+function CampoComSugestao({ campo, chave, obrigatorio }: { campo: string; chave: CampoTroca; obrigatorio?: boolean }) {
+  const { config, alterar, catalogoTons } = useEditor();
+  const modo = useApresentacao(campo);
+  if (modo === 'oculto') return null;
+  const valor = String(lerCampo(config, campo) ?? '');
+  const sugestao = catalogoTons.find((t) => t.chave === (config.tom?.preset ?? TOM_PADRAO))?.[chave];
+  const nomeCampo = chave === 'saudacao' ? 'saudação' : 'encerramento';
+  return (
+    <div className="u-agente-campo-sugestao">
+      <CampoTexto campo={campo} multilinha linhas={2} obrigatorio={obrigatorio} ajuda={AJUDA_MARCADORES} aviso={chave === 'saudacao' && valor.trim() === '' ? AVISO_SAUDACAO_VAZIA : undefined} />
+      {modo === 'edicao' && sugestao !== undefined && valor.trim() !== sugestao && (
+        <Botao variante="outline-primary" tamanho="sm" icone="recarregar" aria-label={`${VOLTAR_A_SUGESTAO} (${nomeCampo})`} onClick={() => alterar(campo, sugestao, { imediato: true })}>
+          {VOLTAR_A_SUGESTAO}
+        </Botao>
+      )}
+    </div>
+  );
+}
+
+/** Exemplo de resposta só de leitura do tom escolhido (TOM-4): a pergunta de exemplo e a resposta naquele tom. */
+function ExemploDoTom({ exemplo }: { exemplo: string }) {
+  return (
+    <section className="u-agente-exemplo" aria-label={TITULO_EXEMPLO_TOM}>
+      <p className="u-agente-exemplo__titulo">{TITULO_EXEMPLO_TOM}</p>
+      <p className="u-agente-exemplo__texto">
+        <b>{PERGUNTA_EXEMPLO_TOM}</b>
+        {'\n'}
+        {exemplo}
+      </p>
+    </section>
+  );
+}
+
+interface Pergunta {
+  campos: CampoTroca[];
+  trocados: CampoTroca[];
+  sugestoes: Record<CampoTroca, string>;
+}
+
 export function EtapaTom() {
-  const { config, alterar, errosCampo } = useEditor();
+  const { config, alterarVarios, errosCampo, catalogoTons, nivel, podeEditar } = useEditor();
   const modo = useApresentacao('tom.preset');
-  const atual = config.tom?.preset ?? 'proximo';
+  const [pergunta, setPergunta] = useState<Pergunta | null>(null);
+  const atual = config.tom?.preset ?? TOM_PADRAO;
+  const tomAtual = catalogoTons.find((t) => t.chave === atual);
+  const rotulo = tomAtual?.rotulo ?? atual;
+  // Troca de tom (TOM-3): o texto não editado troca junto, no mesmo salvamento; o editado espera a resposta do cliente.
+  // Só entram os textos que o cliente pode editar (um texto oculto ou travado pela Upp fica como está).
+  const trocar = (novo: string) => {
+    const editavel = (c: CampoTroca) => podeEditar && nivel(`identidade.${c}`) === 'edicao';
+    const r = trocarTom(catalogoTons, atual, novo, { saudacao: config.identidade?.saudacao ?? '', encerramento: config.identidade?.encerramento ?? '' });
+    const trocados = r.trocados.filter(editavel);
+    const campos: Record<string, unknown> = { 'tom.preset': novo };
+    for (const c of trocados) campos[`identidade.${c}`] = r[c];
+    alterarVarios(campos, { imediato: true });
+    const perguntar = r.perguntar.filter(editavel);
+    const sugestao = catalogoTons.find((t) => t.chave === novo);
+    if (perguntar.length && sugestao) setPergunta({ campos: perguntar, trocados, sugestoes: { saudacao: sugestao.saudacao, encerramento: sugestao.encerramento } });
+  };
+  const textos = pergunta ? PERGUNTA_TROCA_TOM[pergunta.campos.length === 2 ? 'ambos' : pergunta.campos[0]!] : null;
+  const outro: CampoTroca | null = pergunta && pergunta.campos.length === 1 ? (pergunta.campos[0] === 'saudacao' ? 'encerramento' : 'saudacao') : null;
   return (
     <div className="u-agente-etapa">
-      {modo === 'bloqueado' && <BloqueadoPelaUpp rotulo={ROTULO_CAMPO['tom.preset']} valor={ROTULO_TOM[atual] ?? atual} />}
-      {modo === 'leitura' && <ValorLeitura rotulo={ROTULO_CAMPO['tom.preset']} valor={ROTULO_TOM[atual] ?? atual} />}
+      {modo === 'bloqueado' && <BloqueadoPelaUpp rotulo={ROTULO_CAMPO['tom.preset']} valor={rotulo} />}
+      {modo === 'leitura' && <ValorLeitura rotulo={ROTULO_CAMPO['tom.preset']} valor={rotulo} />}
       {modo === 'edicao' && (
         <>
-          <GrupoRadio rotulo={ROTULO_CAMPO['tom.preset']} valor={atual} aoMudar={(v) => alterar('tom.preset', v, { imediato: true })}>
-            {TONS.map((p) => (
-              <CartaoRadio key={p} valor={p} rotulo={ROTULO_TOM[p]} descricao={DESCRICAO_TOM[p]} />
+          <GrupoRadio rotulo={ROTULO_CAMPO['tom.preset']} valor={atual} aoMudar={trocar}>
+            {catalogoTons.map((t) => (
+              <CartaoRadio key={t.chave} valor={t.chave} rotulo={t.rotulo} descricao={t.descricao} />
             ))}
           </GrupoRadio>
           {errosCampo['tom.preset'] && (
@@ -87,6 +154,20 @@ export function EtapaTom() {
           )}
         </>
       )}
+      {modo !== 'oculto' && tomAtual && <ExemploDoTom exemplo={tomAtual.exemplo} />}
+      <ModalConfirmacao
+        aberto={pergunta !== null}
+        aoFechar={() => setPergunta(null)}
+        titulo={textos?.titulo ?? ''}
+        descricao={[textos?.descricao, outro && pergunta?.trocados.includes(outro) ? textos?.outroTrocado : ''].filter(Boolean).join(' ')}
+        rotuloConfirmar={textos?.usar}
+        rotuloCancelar={textos?.manter}
+        destrutivo={false}
+        aoConfirmar={() => {
+          if (pergunta) alterarVarios(Object.fromEntries(pergunta.campos.map((c) => [`identidade.${c}`, pergunta.sugestoes[c]])), { imediato: true });
+          setPergunta(null);
+        }}
+      />
     </div>
   );
 }

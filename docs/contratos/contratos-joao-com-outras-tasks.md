@@ -112,7 +112,7 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 
 **Posição do João (18/12):** as pendências acima (três, desde que o encerramento ficou opcional) bloqueiam **só a publicação, não o teste**. O cliente testa à vontade e só é barrado ao publicar. Hoje a base faz o contrário: toda pendência bloqueante impede também o teste (`validacao-publicacao.ts:32-33` e l.184).
 
-- **[PROPOSTA]** Para representar isso, trocar o booleano `bloqueante` por um campo `bloqueia`, com os valores `"publicacao"` (impede só publicar) e `"teste_e_publicacao"` (impede os dois, como as bloqueantes de hoje). Um aviso, que não impede nada, fica sem o campo ou com `"nada"` (a combinar). `podeTestar` passa a olhar só as pendências `"teste_e_publicacao"`, e `podePublicar` olha as duas. O nome e os valores são exemplo: o formato é da E5.
+- **Decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 54): o booleano `bloqueante` dá lugar ao campo `bloqueia`, com os valores `"publicacao"` (impede só publicar) e `"teste_e_publicacao"` (impede os dois, como as bloqueantes de hoje). `podeTestar` passa a olhar só as pendências `"teste_e_publicacao"`, e `podePublicar` olha as duas. Um aviso, que não impede nada, fica sem o campo ou com `"nada"`: **PENDENTE** (não foi decidido).
 - **[PROPOSTA]** Um fato novo em `FatosValidacao`: `empresaPublicada: boolean` (nome proposto). Ele indica se a empresa tem pelo menos uma versão publicada (`dev-364-dados-empresa.md`, seção 3).
 - A pendência sobre faixas inválidas fica comigo e não é pendência: faixa inválida é erro de validação ao salvar. Faixas sobrepostas ou que só encostam são juntadas, sem erro (respostas, seção 5.2).
 
@@ -149,7 +149,7 @@ Exemplo do que `GET /agents/:id/validation` (`agentes.controller.ts:139`) devolv
 }
 ```
 
-No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o teste (posição do João). O campo `bloqueia` é **[PROPOSTA]**. As mensagens de saudação e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
+No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o teste (posição do João). O campo `bloqueia` está **decidido** (item 54). As mensagens de saudação e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
 
 ### Já decidido
 
@@ -157,6 +157,7 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 - A saudação é obrigatória (P4) para todos os agentes. O encerramento é **opcional** (João, 18/12; respostas, seção 5.4, item 38; muda a 4ª rodada, resposta 4).
 - Publicar um agente exige a empresa publicada ao menos uma vez, como pendência bloqueante, com o texto aprovado (respostas, seção 5.1, decisões do time, 2ª parte).
 - Essas pendências bloqueiam só a publicação, não o teste (posição do João, 18/12).
+- O formato: campo `bloqueia` com `"publicacao"` ou `"teste_e_publicacao"` (João, 18/12, como dono da E5; respostas, seção 5.4, item 54).
 - Ainda **não** está decidido em qual etapa da revisão aparece a pendência da empresa (respostas, seção 5.1; plano T13).
 
 ### Perguntas ao dono (E1.4)
@@ -170,7 +171,7 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 
 ### Pergunta à E5
 
-- Qual formato a E5 prefere para dizer o que a pendência bloqueia: o campo `bloqueia: "publicacao" | "teste_e_publicacao"` no lugar do booleano `bloqueante`, ou outro?
+- ~~Qual formato a E5 prefere para dizer o que a pendência bloqueia: o campo `bloqueia: "publicacao" | "teste_e_publicacao"` no lugar do booleano `bloqueante`, ou outro?~~ Respondida (João, 18/12, como dono da E5; item 54): o campo `bloqueia`, com esses dois valores.
 
 ---
 
@@ -236,13 +237,14 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 - Fora do horário, a transferência sem despedida é recusada uma vez; na 2ª tentativa, transfere com o aviso padrão (3ª rodada).
 - O webhook não muda (respostas, seção 7, aviso 2).
 - O teste aceita horário simulado, como no antigo (plano C8).
+- O horário simulado do teste vale **também para a transferência fora do expediente**, e o teste **mostra se o horário simulado está dentro ou fora** do horário da equipe (João, 18/12, como dono da E5; respostas, seção 5.4, item 55).
 - `horario` opcional no manifesto **sem subir a `versao_contrato`** (continua `1`); malformado é ignorado com registro no log, e o agente continua atendendo sem o aviso (T11; fonte: João, 18/12; respostas, seção 5.3).
 - Quem atualiza `contrato/README.md` e `contrato/manifesto-exemplo.json` com o `horario`: **o João**, no mesmo trabalho do HOR-5 (T11, última parte; fonte: João, 18/12; respostas, seção 5.3, item 21).
 
 ### Perguntas ao dono
 
-- (E5) O chat de teste continua com o campo de horário simulado na tela, e ele também deve valer para a transferência fora do horário?
-- (E5) O teste precisa mostrar ao cliente se o horário simulado está dentro ou fora do horário da equipe, ou basta o resultado da conversa?
+- ~~(E5) O chat de teste continua com o campo de horário simulado na tela, e ele também deve valer para a transferência fora do horário?~~ Respondida (João, 18/12, como dono da E5; item 55): vale também para a transferência.
+- ~~(E5) O teste precisa mostrar ao cliente se o horário simulado está dentro ou fora do horário da equipe, ou basta o resultado da conversa?~~ Respondida (mesmo item): o teste mostra se está dentro ou fora.
 - ~~(Contrato painel e motor) O campo `horario` entra como opcional mantendo `versao_contrato: 1`, ou sobe a versão? (T11)~~ Respondida (João, 18/12): opcional, sem subir.
 - ~~(Contrato painel e motor) Quem atualiza `contrato/README.md` (l.131-138) e `contrato/manifesto-exemplo.json` quando o campo entrar?~~ Respondida (João, 18/12): o João, no HOR-5.
 - ~~(Contrato painel e motor) Com `horario` malformado, o motor ignora o campo (como `memoria`) ou recusa o manifesto?~~ Respondida (João, 18/12): ignora e registra no log; o agente continua atendendo sem o aviso.
@@ -299,14 +301,16 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 - Diferenças mostradas por parte do agente (plano E6.2; `dev-366-historico.md`).
 - Histórico da empresa separado do histórico do agente (respostas, seção 5.1).
 - Restaurar gera rascunho, tanto do agente quanto da empresa (base, `restaurar-versao.use-case.ts:24-27`; 4ª rodada, resposta 6).
-- **Em aberto:** o agrupamento final das partes (decisão 8).
+- Agrupamento pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato (decisão 8; João, 18/12; respostas, seção 5.4, item 45).
+- **Formato da comparação** (João, 18/12, como dono da E5; respostas, seção 5.4, item 58): lista **por etapa do editor**, cada uma com os campos que mudaram e o antes e depois. O mesmo formato serve **também à revisão final antes de publicar**.
+- **Feito (HIS-1 e HIS-3):** `GET /agents/:id/versions/compare` traz `etapas: [{ etapa, mudancas: [{ campo, de, para }] }]` (etapas do editor, na ordem da tela, só as que mudaram), `versaoA` e `versaoB` (`numero`, `autorNome`, `criadoEm`) e, por enquanto, a lista plana `diferencas`. A empresa usa o mesmo formato, com `etapa: "empresa"` e os ids `empresa.*`. Sem `rotulo` nem `resumo`: eles dependem da pergunta dos rótulos, abaixo.
 
 ### Perguntas ao dono (E5.1)
 
-- A revisão final usa a mesma função `resumo(parte, config)` do histórico? (T7)
-- O formato `{ parte, rotulo, mudancas: [{ campo, rotulo, de, para, resumo }] }` atende a revisão, ou ela precisa de outro campo?
-- Os rótulos e o texto legível vêm da API ou continuam no web (`descreverValor`, antigo)?
-- A resposta de `GET /agents/:id/versions/compare` pode mudar de lista plana para lista por parte?
+- ~~A revisão final usa a mesma função `resumo(parte, config)` do histórico? (T7)~~ Respondida (João, 18/12, como dono da E5; item 58): sim, o mesmo formato.
+- ~~O formato `{ parte, rotulo, mudancas: [{ campo, rotulo, de, para, resumo }] }` atende a revisão, ou ela precisa de outro campo?~~ Respondida (item 58): lista por etapa do editor, com os campos que mudaram e o antes e depois.
+- Os rótulos e o texto legível vêm da API ou continuam no web (`descreverValor`, antigo)? Continua **[PROPOSTA]**: o item 58 não diz.
+- ~~A resposta de `GET /agents/:id/versions/compare` pode mudar de lista plana para lista por parte?~~ Respondida (item 58): a comparação é por etapa do editor.
 
 ---
 
@@ -409,10 +413,11 @@ Respostas:
 - A conversa de teste usa o rascunho da empresa e o atendimento usa o publicado (respostas, seção 5.1, decisões do time, 2ª parte).
 - O CNPJ não entra nas instruções (mesma fonte).
 - Mudar o rascunho da empresa marca o teste do agente como desatualizado (posição do João, 18/12).
+- No indicador de "testada": mudar o rascunho da empresa marca o agente como **"não testado"**, porque o teste usa o rascunho da empresa (João, 18/12, como dono da E5; respostas, seção 5.4, item 56). Feito no EMP-4: `teste_hash` guarda a identidade de comportamento junto com a impressão do rascunho da empresa (`docs/dados-empresa-emp4.md`).
 
 **Pergunta à E5:**
 
-- Como a mudança no rascunho da empresa entra no indicador de "testada"? Hoje ele compara `testeHash` com a identidade de comportamento do rascunho do agente, que não inclui a empresa.
+- ~~Como a mudança no rascunho da empresa entra no indicador de "testada"? Hoje ele compara `testeHash` com a identidade de comportamento do rascunho do agente, que não inclui a empresa.~~ Respondida (item 56): o agente fica "não testado".
 
 ### 6.2 Publicar agente exige empresa publicada
 
@@ -429,8 +434,9 @@ Respostas:
 
 **Perguntas ao dono (E5):**
 
-- O formato de "bloqueia só a publicação" está na pergunta da seção 2.
-- O aviso "a empresa tem alterações não publicadas" fica no editor junto do aviso de ajustes não publicados do agente? E a leitura de "rascunho diferente do publicado" vem pela rota da empresa (`GET /tenants/atual/empresa`, nome **[PROPOSTA]** em `dev-364-dados-empresa.md`)?
+- ~~O formato de "bloqueia só a publicação" está na pergunta da seção 2.~~ Respondida (item 54).
+- ~~O aviso "a empresa tem alterações não publicadas" fica no editor junto do aviso de ajustes não publicados do agente?~~ Respondida (João, 18/12, como dono da E5; item 57): fica **no topo do editor do agente**.
+- A leitura de "rascunho diferente do publicado" vem pela rota da empresa (`GET /tenants/atual/empresa`, nome **[PROPOSTA]** em `dev-364-dados-empresa.md`)? Continua em aberto.
 
 ### 6.3 Publicar sem testar, com aviso
 
@@ -490,13 +496,13 @@ Respostas:
 |---|---|---|---|
 | C2: ids dos campos | João (João, 18/12; T2 fechada) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`, `tom.formato` e `tom.notas` (feito no TOM-2, na `main`); prefixo dos ids da empresa | lista em `docs/contratos/c2-lista-de-ids.md`; dono: João |
 | C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
-| C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" (proposta: `bloqueia: "publicacao" \| "teste_e_publicacao"`) | regra decidida (João, 18/12); formato com a E5 |
+| C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" | decidido (João, 18/12, como dono da E5; item 54): `bloqueia: "publicacao" \| "teste_e_publicacao"` |
 | C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; documentar em `contrato/` | T11 decidida (João, 18/12): opcional, sem subir a `versao_contrato`; malformado ignorado com log; o João atualiza `contrato/` no HOR-5 |
-| C8: horário simulado no teste | E5 | manter `agoraSimulado` e deixá-lo valer para a transferência fora do horário | já existe na base; confirmar o uso |
-| C8: teste com rascunho da empresa | E5 | dizer como a mudança no rascunho da empresa entra no indicador de "testada" (a troca da leitura é da E4.12, João) | decidido (time; desatualizar o teste: João, 18/12); falta a forma no indicador |
+| C8: horário simulado no teste | E5 | manter `agoraSimulado` e deixá-lo valer para a transferência fora do horário | decidido (João, 18/12, como dono da E5; item 55): vale para a transferência; o teste mostra se está dentro ou fora |
+| C8: teste com rascunho da empresa | E5 | dizer como a mudança no rascunho da empresa entra no indicador de "testada" (a troca da leitura é da E4.12, João) | decidido (time; desatualizar o teste: João, 18/12); no indicador, o agente fica "não testado" (João, como dono da E5; item 56) |
 | C9: empresa publicada para publicar o agente | E5 e E1.4 | pendência que bloqueia só a publicação, com texto aprovado | decidido (time; não bloqueia o teste: João, 18/12); etapa em aberto (T13) |
 | C9: publicar sem testar | E5 | aviso recomendando testar ao publicar e ao restaurar; corrigir o comentário de `restaurar-versao` | decidido (P14); texto e lugar com a E5 |
-| C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | proposta; T7 em aberto |
+| C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | decidido (João, 18/12, como dono da E5; item 58): por etapa do editor, com antes e depois, também na revisão final; rótulos da API ou do web em aberto |
 | C1 e E1.1: horário igual para todos | E1.1 | horário e saudação sempre obrigatórios no mapa de campos (encerramento opcional); obrigatoriedade por agente; departamento fora do agente do catálogo (rodada 6) | horário igual decidido (2ª rodada); decisão 1 respondida, sem departamento fixo no catálogo (João, 18/12); por qual campo o nome da equipe chega ao painel, em aberto |
 | C5: diferença da base | E3 | `descreverMudancas` para o histórico | proposta; aguarda a E3 |
 | C6: produtos e serviços | E3 | lugar novo antes de tirar o campo da empresa | aguarda a E3 (T8) |

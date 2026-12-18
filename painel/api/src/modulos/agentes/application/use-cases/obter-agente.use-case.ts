@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi } from '../../../perfis/application/api/perfis.api';
@@ -9,11 +10,13 @@ import { normalizarConfig } from '../../domain/config-padrao';
 import { estadoExibicao } from '../../domain/estado';
 import { hashRascunho } from '../../domain/hash';
 import { comportamentoDaVersaoMudou, descongelarConfig } from '../../domain/services/config-versao';
+import { identidadeDoTeste } from '../../domain/services/identidade-do-teste';
 import { mensagemDaPendenciaOpcao } from '../../domain/services/validacao-publicacao';
 import { escopoDaEmpresa } from '../permissoes';
 import { type BaseVinculada, AvaliadorAgente } from '../services/avaliador-agente';
 import { ServicoAgente } from '../services/servico-agente';
 import { campoVisivel } from '../services/visibilidade';
+import { DadosEmpresaPromptUseCase } from './dados-empresa-prompt.use-case';
 import type { DetalheAgente, PendenciaOpcaoDto } from './dto';
 
 /** `GET /agents/:id`: a config já projetada para o papel. Nada oculto sai daqui. */
@@ -23,6 +26,7 @@ export class ObterAgenteUseCase {
     private readonly servico: ServicoAgente,
     private readonly avaliador: AvaliadorAgente,
     @Inject(PerfisApi) private readonly perfis: PerfisApi,
+    private readonly dadosEmpresa: DadosEmpresaPromptUseCase,
   ) {}
 
   async executar(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<DetalheAgente> {
@@ -39,6 +43,12 @@ export class ObterAgenteUseCase {
     const origem = agente.rascunhoOrigemVersaoId ? await repo.obterVersaoPorId(ctx, agente.rascunhoOrigemVersaoId, t) : null;
 
     const avaliacao = indisponivel ? null : await this.avaliador.avaliar(ctx, agente, vinculosBrutos, catalogos, t, perfil);
+
+    // EMP-4: o teste vale para o comportamento do rascunho junto com o rascunho da empresa (João, 18/12, item 56).
+    const testeValido =
+      avaliacao !== null &&
+      agente.testeHash !== null &&
+      agente.testeHash === identidadeDoTeste(avaliacao.compilacao.identidade, await this.dadosEmpresa.impressaoDoRascunho(ctx, t));
 
     const ehUpp = ctx.ehUpp;
     const perfilProj = this.perfis.projetarParaPapel(perfil, ctx.papel);
@@ -86,13 +96,14 @@ export class ObterAgenteUseCase {
       versaoPublicada: versao ? { id: versao.id, numero: versao.numero, publicadaEm: versao.criadoEm, autorNome: versao.autorNome, nota: versao.nota } : null,
       alteracoesPendentes,
       promptDesatualizado,
-      testeValido: avaliacao !== null && agente.testeHash !== null && agente.testeHash === avaliacao.compilacao.identidade,
+      testeValido,
       testeEm: agente.testeEm,
       revisaoRascunho,
       rascunhoAtualizadoEm: agente.rascunhoAtualizadoEm,
       restauradoDaVersao: origem?.numero ?? null,
       config,
       catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ id: r.id, texto: r.texto })),
+      catalogoTons: catalogoTons(),
       constantes: constantesFormatacao(),
       conhecimento,
       pendencias,

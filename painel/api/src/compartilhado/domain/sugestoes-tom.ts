@@ -6,7 +6,7 @@
 // Também pendente com a Upp: "da {{empresa}}" ou "assistente da {{empresa}}" (mesma seção).
 
 import type { ChaveTom } from './tons';
-import { tomOuPadrao } from './tons';
+import { TONS, tomOuPadrao } from './tons';
 
 /** Saudação e encerramento de cada tom, com os marcadores `{{nome}}` e `{{empresa}}` (trocados a cada conversa, não aqui). */
 const SUGESTOES: Readonly<Record<ChaveTom, { readonly saudacao: string; readonly encerramento: string }>> = {
@@ -37,8 +37,8 @@ const SUGESTOES: Readonly<Record<ChaveTom, { readonly saudacao: string; readonly
 };
 
 export interface SugestoesTom {
-  /** Exemplo de resposta do tom (lista única de tons). PENDENTE: `null` até a Upp aprovar os textos. */
-  exemplo: string | null;
+  /** Exemplo de resposta do tom (lista única de tons). PENDENTE: aprovação da Upp. */
+  exemplo: string;
   saudacao: string;
   encerramento: string;
 }
@@ -51,6 +51,21 @@ export function sugerir(tom: string, _departamento?: string | null): SugestoesTo
   const t = tomOuPadrao(tom);
   const s = SUGESTOES[t.chave as ChaveTom];
   return { exemplo: t.exemplo, saudacao: s.saudacao, encerramento: s.encerramento };
+}
+
+/** Um tom como a tela recebe (TOM-4): rótulo, descrição, exemplo e as sugestões de saudação e encerramento. */
+export interface TomCatalogo extends SugestoesTom {
+  chave: string;
+  rotulo: string;
+  descricao: string;
+}
+
+/**
+ * Os 6 tons com as sugestões, na ordem da lista única. Vai junto da leitura do agente e do modelo de perfil (sem rota nova; pergunta 3
+ * da dev-362-tom.md, decidida no TOM-4): a tela não guarda cópia dos tons nem dos textos.
+ */
+export function catalogoTons(): TomCatalogo[] {
+  return TONS.map((t) => ({ chave: t.chave, rotulo: t.rotulo, descricao: t.descricao, ...sugerir(t.chave) }));
 }
 
 export type CampoTroca = 'saudacao' | 'encerramento';

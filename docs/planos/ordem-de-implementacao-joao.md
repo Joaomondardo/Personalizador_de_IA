@@ -40,6 +40,8 @@ Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto e
 
 **Rodada 6 (João, 18/12; respostas, seção 5.4, itens 35 a 49):** o João é o dono do C2 (fecha a T2); o encerramento passa a ser opcional; a obrigatoriedade dos campos é por agente do catálogo, não por departamento; a decisão 8 (histórico) foi respondida. A situação dos blocos abaixo também considera essas respostas.
 
+**Decisões do João como dono da E5 (18/12; respostas, seção 5.4, itens 54 a 59):** formato `bloqueia` (`"publicacao"` ou `"teste_e_publicacao"`, C3); horário simulado vale para a transferência e o teste mostra dentro ou fora (C8); mudar o rascunho da empresa deixa o agente "não testado"; aviso da empresa no topo do editor do agente; comparação de versões por etapa do editor, com antes e depois, também na revisão final (C10). Nova regra de trabalho: duas frentes em paralelo (FRENTE A: API e motor; FRENTE B: telas e documentação) e push automático quando todos os testes passam. Nada mais espera "o dono da E5" nesses pontos.
+
 ---
 
 ## 1. DEV-362: Tom (E2.1 e E2.2)
@@ -118,7 +120,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom (e da configuração, em TOM-2);
   - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2;
   - textos: parte 1, seção 1, e parte 2, seção 3.
-- **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento: SAU-2 **feito**.
+- **Situação:** **feito** (na `main`, junto com SAU-5). Cartões dos 6 tons e exemplo de resposta só de leitura, da lista única da API: `catalogoTons` vem na leitura do agente e no modelo de perfil, sem rota nova (pergunta 3 da `dev-362-tom.md`); a lista de agentes recebe `tomRotulo`. Saíram as cópias dos tons do web (`vocabulario.ts`, `agentes/conteudo.tsx` e `AbaPadroes.tsx`). Exemplos de cada tom: rascunho parte 1, seção 1, PENDENTES de aprovação da Upp. Troca de tom pela regra do TOM-3, com as três versões da pergunta. Teste de tela com capturas: `painel/web/e2e/tom-identidade.spec.ts`.
 
 ---
 
@@ -174,9 +176,9 @@ Especificação: `docs/especificacoes/dev-364-saudacao-e-pesquisa.md`. O motor n
   - a pendência **não** impede o teste (posição do João, contratos, seção 2).
 - **Depende de:**
   - decidido: saudação obrigatória para todos os agentes (P4, time; João, 18/12, respostas, seção 5.4, item 38); encerramento opcional (mesmo item; muda a 4ª rodada, resposta 4); bloqueia só a publicação (João, 18/12);
-  - contrato C3: a E1.4 aceita o formato de pendência da base (T6), e a E5 escolhe como dizer "bloqueia só a publicação" (contratos, seção 2);
+  - contrato C3: a E1.4 aceita o formato de pendência da base (T6); o formato de "bloqueia só a publicação" está **decidido**: `bloqueia` com `"publicacao"` ou `"teste_e_publicacao"` (João, 18/12, como dono da E5; respostas, seção 5.4, item 54);
   - texto: pendência de saudação (rascunho parte 2, seção 4).
-- **Situação:** **espera resposta do dono da E5** (formato de "bloqueia") **e da E1.4** (C3).
+- **Situação:** **espera resposta da E1.4** (C3). O formato de "bloqueia" está decidido (item 54).
 
 ### SAU-4. API: instruções do agente
 
@@ -199,7 +201,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - decidido: nova conversa = novo atendimento no Uppchannel; o agente sempre escreve a despedida com base no encerramento (respostas, seção 5.2);
   - texto: instrução fixa (rascunho parte 2, seção 2);
   - o nome fantasia vem dos dados da empresa (EMP-2 e EMP-4, feitos). `{{empresa}}` usa o mesmo nome da linha "Empresa:": `nomeDaEmpresaNasInstrucoes` (nome fantasia; vazio = nome interno da conta).
-- **Situação:** SAU-2 **feito**; espera o texto da Upp (instrução fixa).
+- **Situação:** **pode começar já** (SAU-2 feito). A instrução fixa entra como texto PENDENTE de aprovação da Upp (rascunho parte 2, seção 2), num lugar só.
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
 
@@ -212,7 +214,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - etapa 4: **feita**;
   - SAU-2;
   - textos: parte 2, seções 1, 3 e 4.
-- **Situação:** **pode começar já** (SAU-2 feito).
+- **Situação:** **feito** (na `main`, junto com TOM-4). Saudação e encerramento na etapa Identidade com a sugestão do tom, ajuda dos marcadores, "Voltar à sugestão" e contador de 119 caracteres contado como a API conta. Textos das seções 1, 3 e 4 da parte 2 num só arquivo do web (`_editor/textos-tom-identidade.ts`), PENDENTES de aprovação da Upp; o rótulo "Voltar à sugestão" também (o rascunho só diz que o cliente pode voltar à sugestão). A pendência de saudação vazia aparece como aviso no campo; a pendência de publicação é a SAU-3.
 
 ---
 
@@ -269,11 +271,11 @@ São funções puras: validar, juntar e contar faixas.
 - **Depende de:**
   - HOR-1;
   - decidido: o horário mora no agente e entra na versão; é obrigatório e igual para todos os departamentos (respostas, seção 1); bloqueia só a publicação (João, 18/12);
-  - contratos: C2 (ids `horarios.faixas` e `horarios.mensagemFora`; o João é o dono, respostas, seção 5.4, item 40), C3 (etapa nova `horarios` com a E1.4) e o formato "bloqueia" com a E5 (contratos, seção 2);
+  - contratos: C2 (ids `horarios.faixas` e `horarios.mensagemFora`; o João é o dono, respostas, seção 5.4, item 40), C3 (etapa nova `horarios` com a E1.4); o formato "bloqueia" está decidido (item 54);
   - limite de `mensagemFora`: a conferir;
   - se a API devolve explicitamente os dias juntados: a conferir;
   - texto: pendência (rascunho parte 2, seção 4).
-- **Situação:** **espera resposta da E1.4 e da E5.**
+- **Situação:** **espera resposta da E1.4.** O formato de "bloqueia" está decidido (item 54).
 
 ### HOR-4. API: instruções de horário
 
@@ -289,7 +291,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
 - **Depende de:**
   - HOR-3;
   - textos: orientação de fora do expediente e instrução de horário (rascunho parte 1, seções 2 e 3).
-- **Situação:** **pode começar depois de HOR-3** (que espera a E1.4 e a E5).
+- **Situação:** **pode começar depois de HOR-3** (que espera a E1.4).
 
 ### HOR-5. Contrato e motor: `horario` no manifesto
 
@@ -306,7 +308,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - HOR-3, só para o lado do painel (o manifesto precisa do campo na configuração);
   - T11 respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir a `versao_contrato`; malformado ignorado com log;
   - contrato C8 (contratos, seção 3); a documentação em `contrato/` é do João, neste bloco (T11, última parte (João, 18/12; respostas, seção 5.3, item 21).
-- **Situação:** lado do motor **feito** (na `main`, fd9008c): leitura opcional de `horario` e malformado ignorado com log (`horario_ignorado`); `contrato/README.md` documenta o campo e `contrato/manifesto-horario-casos.json` traz os casos. O lado do painel (o compilador grava `horario` e o `manifesto-exemplo.json` muda junto) espera HOR-3 (E1.4 e E5).
+- **Situação:** lado do motor **feito** (na `main`, fd9008c): leitura opcional de `horario` e malformado ignorado com log (`horario_ignorado`); `contrato/README.md` documenta o campo e `contrato/manifesto-horario-casos.json` traz os casos. O lado do painel (o compilador grava `horario` e o `manifesto-exemplo.json` muda junto) espera HOR-3 (E1.4).
 
 ### HOR-6. Motor: recusa e aviso na transferência
 
@@ -319,9 +321,9 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
 - **Depende de:**
   - HOR-2 e HOR-5;
   - decidido: recusar uma vez e transferir com o aviso na 2ª tentativa; vale só para transferir (3ª rodada);
-  - C8 com a E5: o horário simulado vale também para a transferência (contratos, seção 3). Hoje, na base, ele só vale para a ferramenta de datas (`ferramentas.py:777-779`);
+  - C8 **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 55): o horário simulado vale também para a transferência, e o teste mostra se o horário simulado está dentro ou fora. Hoje, na base, ele só vale para a ferramenta de datas (`ferramentas.py:777-779`);
   - textos: recusa e aviso padrão (rascunho parte 1, seções 4 e 5).
-- **Situação:** **espera resposta da E5** (horário simulado). HOR-2 e o lado do motor de HOR-5 estão feitos; a T11 foi respondida.
+- **Situação:** **pode começar já** a parte do motor (horário simulado decidido, item 55). HOR-2 e o lado do motor de HOR-5 estão feitos; a T11 foi respondida. Com agente real, o `horario` só chega ao manifesto depois do HOR-3.
 
 ### HOR-7. Web: etapa de horários
 
@@ -335,7 +337,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - HOR-3 (campo `horarios` na API: E1.4 e E5);
   - textos: parte 2, seções 4 e 5;
   - como testar telas: respondida (Playwright).
-- **Situação:** **pode começar depois de HOR-3** (que espera a E1.4 e a E5).
+- **Situação:** **pode começar depois de HOR-3** (que espera a E1.4).
 
 ---
 
@@ -412,9 +414,9 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 - **Depende de:**
   - EMP-2;
   - decidido: teste com o rascunho e atendimento com o publicado; CNPJ fora das instruções (respostas, seção 5.1); mudar o rascunho da empresa desatualiza o teste do agente (João, 18/12);
-  - E5: como isso entra no indicador de "testada" (contratos, seção 6.1);
+  - indicador de "testada" **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 56): mudar o rascunho da empresa deixa o agente "não testado";
   - texto: instrução sobre a razão social (rascunho parte 1, seção 9).
-- **Situação:** **feito** (registro em `docs/dados-empresa-emp4.md`). Ficou de fora o indicador de "testada" reagir ao rascunho da empresa: **espera resposta do dono da E5**.
+- **Situação:** **feito** (registro em `docs/dados-empresa-emp4.md`), inclusive o indicador de "testada": mudar o rascunho da empresa deixa o agente "não testado" (item 56).
 
 ### EMP-5. API: pendência `EMPRESA_NAO_PUBLICADA`
 
@@ -425,8 +427,8 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 - **Depende de:**
   - EMP-2;
   - decidido: bloqueante para publicar, com texto já aprovado (respostas, seção 5.1);
-  - C3: etapa da pendência (T13) e o fato `empresaPublicada` com a E1.4; formato de "bloqueia" com a E5 (contratos, seção 2).
-- **Situação:** **espera resposta da E1.4 e da E5.**
+  - C3: etapa da pendência (T13) e o fato `empresaPublicada` com a E1.4; formato de "bloqueia" **decidido** (item 54).
+- **Situação:** **espera resposta da E1.4.**
 
 ### EMP-6. Web: tela "Sobre a empresa", aviso no editor e tela da Upp
 
@@ -442,8 +444,8 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - etapa 4: **feita**;
   - EMP-3 (rotas);
   - textos: aviso ao publicar a empresa e aviso no editor (rascunho parte 1, seções 6 e 7);
-  - E5: lugar do aviso no editor (contratos, seção 6.2).
-- **Situação:** tela da empresa **feita** (na `main`, eb2ed1d): tela "Sobre a empresa" do cliente e aba "Dados da empresa" da Upp, com os estados vazio, rascunho, publicado e leitor. A saída do campo de horário também está feita (cc07b86). Falta o aviso no editor, que **espera resposta do dono da E5** (lugar do aviso).
+  - lugar do aviso no editor **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 57): no topo do editor do agente.
+- **Situação:** tela da empresa **feita** (na `main`, eb2ed1d): tela "Sobre a empresa" do cliente e aba "Dados da empresa" da Upp, com os estados vazio, rascunho, publicado e leitor. A saída do campo de horário também está feita (cc07b86). Falta o aviso no topo do editor do agente: **pode começar já** (item 57).
 
 ### EMP-7. Retirar "Produtos e serviços"; consulta pela CNPJA
 
@@ -469,10 +471,10 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
   - `memoria.modo` ausente vale `sessao`;
   - `resumo` por parte.
 - **Depende de:**
-  - C10: a mesma função `resumo(parte, config)` para a revisão da E5.1 e o formato por parte (contratos, seção 4);
+  - C10 **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 58): lista por etapa do editor, cada uma com os campos que mudaram e o antes e depois; o mesmo formato serve à revisão final antes de publicar;
   - C2: ids;
   - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando. P13 aprovada e lista de versões sem paginação (João, 18/12; respostas, seção 5.3).
-- **Situação:** **espera resposta do dono da E5** (C10).
+- **Situação:** **feito**. `GET /agents/:id/versions/compare` devolve, além da lista plana `diferencas` (que a tela atual usa), `etapas`: lista por etapa do editor (`identidade`, `tom`, `comportamento`, `regras`, `conhecimento`, `respostas`, `habilidades`, na ordem da tela; `ia` entra em `respostas`, como na tela), só as etapas que mudaram, cada uma com `{ campo, de, para }`; e `versaoA` e `versaoB` com número, autor e data (quem mudou e quando). Funções `compararPorEtapa` e `etapaDoEditor` em `comparar-configs.ts`, prontas para a revisão final. Sem rótulos na API: os títulos das etapas e dos campos ficam no web (a pergunta "rótulos da API ou do web" continua aberta). A tela é da HIS-5.
 
 ### HIS-2. API: restaurar e publicar sem exigir teste
 
@@ -504,7 +506,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
   - decidido: histórico separado; restaurar gera rascunho (respostas, seções 5.1 e 5.2);
   - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação;
   - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato.
-- **Situação:** ver o conteúdo de uma versão **feito** (na `main`, 2cd5604): `GET /tenants/atual/empresa/versions/:numero` e `GET /tenants/:id/empresa/versions/:numero`. Falta a comparação entre versões, que segue HIS-1 (C10, dono da E5).
+- **Situação:** ver o conteúdo de uma versão **feito** (na `main`, 2cd5604): `GET /tenants/atual/empresa/versions/:numero` e `GET /tenants/:id/empresa/versions/:numero`. Comparação **feita**: `GET /tenants/atual/empresa/versions/compare?a=&b=` e `GET /tenants/:id/empresa/versions/compare?a=&b=`, no formato do HIS-1, com uma etapa só (`empresa`) e os ids `empresa.*` do C2.
 
 ### HIS-4. Parte "base de conhecimento" no histórico
 
@@ -523,8 +525,8 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
   - etapa 4: **feita**;
   - textos: estado vazio e confirmações (rascunho parte 2, seção 7); aviso de testar (parte 1, seção 8);
   - "Duplicar" respondido (João, 18/12; respostas, seção 5.3): a v2 tem "Duplicar" (na `main`, `agentes/conteudo.tsx:54`), então a frase volta na confirmação de restaurar;
-  - HIS-1 (formato por parte, C10) e lugar do aviso de testar (E5, contratos, seção 6.3).
-- **Situação:** **espera resposta do dono da E5**.
+  - HIS-1 (formato por etapa, C10, decidido no item 58) e lugar do aviso de testar (E5, contratos, seção 6.3).
+- **Situação:** **espera resposta do dono da E5** (lugar do aviso de testar); o formato da comparação está decidido.
 
 ---
 
@@ -600,31 +602,31 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
 | TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **feito** (`main`) | — |
 | TOM-3 sugestões e troca de tom | DEV-362 | **feito** | — (textos com a Upp) |
-| TOM-4 etapa Tom | DEV-362 | **pode começar já** (SAU-2 feito) | Upp |
+| TOM-4 etapa Tom | DEV-362 | **feito** (`main`) | — |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
 | SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **feito** (`main`) | — |
-| SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E5 (formato de "bloqueia"); E1.4 (C3) |
-| SAU-4 instruções e marcadores | DEV-364 | espera o texto da Upp (SAU-2 feito) | Upp (instrução fixa) |
-| SAU-5 tela de identidade | DEV-364 | **pode começar já** (SAU-2 feito) | Upp |
+| SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E1.4 (C3) |
+| SAU-4 instruções e marcadores | DEV-364 | **pode começar já** (instrução fixa PENDENTE) | Upp (texto da instrução fixa) |
+| SAU-5 tela de identidade | DEV-364 | **feito** (`main`) | — |
 | HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
-| HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | E1.4 (C3); E5 (formato) |
-| HOR-4 instruções de horário | DEV-364 | **pode começar depois de HOR-3** | E1.4 e E5 (via HOR-3); Upp |
-| HOR-5 `horario` no manifesto | DEV-364 | lado do motor **feito** (`main`); o painel espera HOR-3 | E1.4 e E5 (via HOR-3) |
-| HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | E5 (horário simulado); Upp |
-| HOR-7 etapa de horários | DEV-364 | **pode começar depois de HOR-3** | E1.4 e E5 (via HOR-3); Upp |
+| HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | E1.4 (C3) |
+| HOR-4 instruções de horário | DEV-364 | **pode começar depois de HOR-3** | E1.4 (via HOR-3); Upp |
+| HOR-5 `horario` no manifesto | DEV-364 | lado do motor **feito** (`main`); o painel espera HOR-3 | E1.4 (via HOR-3) |
+| HOR-6 recusa e aviso na transferência | DEV-364 | **pode começar já** (motor) | Upp (textos) |
+| HOR-7 etapa de horários | DEV-364 | **pode começar depois de HOR-3** | E1.4 (via HOR-3); Upp |
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
 | EMP-2 tabelas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
-| EMP-4 empresa nas instruções e no teste | DEV-364 | **feito**; falta o indicador "testada" | E5 (indicador "testada") |
-| EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13); E5 (formato) |
-| EMP-6 tela "Sobre a empresa" | DEV-364 | tela e saída do campo de horário **feitas** (`main`); o aviso no editor espera resposta | E5 (lugar do aviso); Upp |
+| EMP-4 empresa nas instruções e no teste | DEV-364 | **feito** (com o indicador "testada") | — |
+| EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13) |
+| EMP-6 tela "Sobre a empresa" | DEV-364 | tela e saída do campo de horário **feitas** (`main`); o aviso no topo do editor **pode começar já** | Upp (texto) |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
-| HIS-1 comparação por parte | DEV-366 | espera resposta | E5 (C10); decisão 8 respondida (João, 18/12) |
+| HIS-1 comparação por etapa | DEV-366 | **feito** (API) | — |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
-| HIS-3 histórico da empresa | DEV-366 | ver uma versão **feito** (`main`); a comparação segue HIS-1; decisão 8 respondida | E5 (C10, via HIS-1, só para o formato) |
+| HIS-3 histórico da empresa | DEV-366 | ver uma versão e comparar **feitos** (API) | — |
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
-| HIS-5 telas de versões | DEV-366 | espera resposta | E5 (C10 e lugar do aviso); Upp |
+| HIS-5 telas de versões | DEV-366 | espera resposta | E5 (lugar do aviso de testar); Upp |
 | GUI-1 tipo e busca | DEV-368 | **feito** (`main`) | — |
 | GUI-2 páginas e guia no editor | DEV-368 | **pode começar já** (GUI-1 feito) | Upp |
 | GUI-3 conteúdo | DEV-368 | espera telas estáveis | telas estáveis; donos das tasks; E7 |
@@ -681,13 +683,12 @@ Fechadas pela rodada 6 (João, 18/12; respostas, seção 5.4, itens 37 e 38) e t
 
 | Pergunta | Bloco | Fonte |
 |---|---|---|
-| Formato para "bloqueia só a publicação": `bloqueia: "publicacao" \| "teste_e_publicacao"` ou outro? | SAU-3, HOR-3, EMP-5 | contratos, seção 2 |
-| O horário simulado do teste vale também para a transferência fora do horário? O teste mostra se o horário simulado está dentro ou fora? | HOR-6 | contratos, seção 3 |
-| Como a mudança no rascunho da empresa entra no indicador de "testada"? | EMP-4 | contratos, seção 6.1 |
-| Onde fica o aviso "a empresa tem alterações não publicadas", e a leitura vem pela rota da empresa? | EMP-6 | contratos, seção 6.2 |
+| A leitura de "rascunho diferente do publicado" para o aviso do editor vem pela rota da empresa? | EMP-6 | contratos, seção 6.2 |
 | Onde aparece o aviso recomendando testar? A E5 usa os textos da parte 1, seção 8? O aviso só aparece com `testeValido` falso? | HIS-5 | contratos, seção 6.3 |
 | Quem corrige o comentário de `restaurar-versao.use-case.ts:26`? | HIS-2 | contratos, seção 6.3 |
-| A revisão final usa a mesma `resumo(parte, config)`? O formato por parte atende? Rótulos vêm da API ou do web? A rota de comparar pode mudar de forma? (T7) | HIS-1 | contratos, seção 4 |
+| Os rótulos e o texto legível da comparação vêm da API ou do web? | HIS-1 | contratos, seção 4 |
+
+Respondidas pelo João como dono da E5 (18/12; respostas, seção 5.4, itens 54 a 58) e tiradas desta lista: o formato de "bloqueia", o horário simulado na transferência (e o teste mostra dentro ou fora), o indicador de "testada" com o rascunho da empresa, o lugar do aviso da empresa (topo do editor do agente) e o formato da comparação (por etapa do editor, também na revisão final).
 
 ### Upp (textos)
 

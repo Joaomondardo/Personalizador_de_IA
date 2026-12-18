@@ -75,6 +75,10 @@ export const restaurarEmpresaSchema = z.object({ confirmar: z.boolean().optional
 export type RestaurarEmpresaDto = z.infer<typeof restaurarEmpresaSchema>;
 
 export const descartarEmpresaSchema = z.object({ revisaoBase: revisaoBase.optional() }).strict();
+
+/** `GET .../empresa/versions/compare?a=&b=` (HIS-3): o mesmo formato da comparação do agente. */
+export const compararVersoesEmpresaSchema = z.object({ a: z.coerce.number().int().min(1), b: z.coerce.number().int().min(1) }).strict();
+export type CompararVersoesEmpresaDto = z.infer<typeof compararVersoesEmpresaSchema>;
 export type DescartarEmpresaDto = z.infer<typeof descartarEmpresaSchema>;
 
 export const numeroVersaoSchema = z.coerce.number().int().min(1).max(2_147_483_647);

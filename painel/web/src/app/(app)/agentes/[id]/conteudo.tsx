@@ -28,6 +28,7 @@ import { EtapaRegras } from './_editor/EtapaRegras';
 import { SobreAEmpresa } from './_editor/SobreAEmpresa';
 import { EtapaComportamento, EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
+import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
 import { segundosDoEnvio } from '../../../_api/formatacao';
 import { ETAPAS, LIMITE_PADRAO, etapaDaTela, etapaVisivel, nivelDoCampo } from './_editor/vocabulario';
 import { ProvedorEditor, type ContextoEditor } from './_editor/contexto';
@@ -189,12 +190,13 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     errosCampo: rascunho.errosCampo,
     podeEditar,
     nivel: (campo) => nivelDoCampo(perfil, campo),
-    limite: (campo) => perfil.limites[campo] ?? LIMITE_PADRAO[campo],
+    limite: (campo) => LIMITE_FIXO_TEXTO[campo] ?? perfil.limites[campo] ?? LIMITE_PADRAO[campo],
     pendenciaDoCampo: (campo) => agente.pendencias.find((p) => p.campo === campo)?.mensagem,
     provedores: { dados: provedoresCarga.dados?.itens ?? null, carregando: provedoresCarga.carregando, erro: Boolean(provedoresCarga.erro), recarregar: provedoresCarga.recarregar },
     validacao: validacaoCarga.dados,
     consumo: { dados: consumoCarga.dados, carregando: consumoCarga.carregando, recarregando: consumoCarga.recarregando, recarregar: consumoCarga.recarregar },
     catalogoConduta: agente.catalogoConduta ?? [],
+    catalogoTons: agente.catalogoTons ?? [],
     catalogoHabilidades,
     conhecimento: agente.conhecimento,
     salvarVinculos,
