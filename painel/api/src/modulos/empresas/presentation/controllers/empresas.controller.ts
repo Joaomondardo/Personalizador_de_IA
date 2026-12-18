@@ -14,6 +14,8 @@ import {
   alterarAcessoSchema,
   alterarDadosSchema,
   alterarLimiteSchema,
+  type CompararVersoesEmpresaDto,
+  compararVersoesEmpresaSchema,
   consultaEmpresasSchema,
   type CriarEmpresaDto,
   criarEmpresaSchema,
@@ -109,6 +111,13 @@ export class EmpresasController {
     return { itens: await this.dadosEmpresa.listarVersoes(ctx, ctx.exigirTenant()) };
   }
 
+  // Antes de `versions/:numero`, para `compare` não ser lido como número.
+  @Get('atual/empresa/versions/compare')
+  @SomenteCliente()
+  async compararEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Query(new PipeZod(compararVersoesEmpresaSchema)) q: CompararVersoesEmpresaDto) {
+    return this.dadosEmpresa.compararVersoes(ctx, ctx.exigirTenant(), q.a, q.b);
+  }
+
   @Get('atual/empresa/versions/:numero')
   @SomenteCliente()
   async versaoEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Param('numero', numero()) n: number) {
@@ -187,6 +196,12 @@ export class EmpresasController {
   @Papeis('MASTER', 'UPP')
   async versoesEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string) {
     return { itens: await this.dadosEmpresa.listarVersoes(ctx, tenantId) };
+  }
+
+  @Get(':id/empresa/versions/compare')
+  @Papeis('MASTER', 'UPP')
+  async compararEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Query(new PipeZod(compararVersoesEmpresaSchema)) q: CompararVersoesEmpresaDto) {
+    return this.dadosEmpresa.compararVersoes(ctx, tenantId, q.a, q.b);
   }
 
   @Get(':id/empresa/versions/:numero')

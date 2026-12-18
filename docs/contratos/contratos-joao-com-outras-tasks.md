@@ -303,6 +303,7 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 - Restaurar gera rascunho, tanto do agente quanto da empresa (base, `restaurar-versao.use-case.ts:24-27`; 4ª rodada, resposta 6).
 - Agrupamento pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato (decisão 8; João, 18/12; respostas, seção 5.4, item 45).
 - **Formato da comparação** (João, 18/12, como dono da E5; respostas, seção 5.4, item 58): lista **por etapa do editor**, cada uma com os campos que mudaram e o antes e depois. O mesmo formato serve **também à revisão final antes de publicar**.
+- **Feito (HIS-1 e HIS-3):** `GET /agents/:id/versions/compare` traz `etapas: [{ etapa, mudancas: [{ campo, de, para }] }]` (etapas do editor, na ordem da tela, só as que mudaram), `versaoA` e `versaoB` (`numero`, `autorNome`, `criadoEm`) e, por enquanto, a lista plana `diferencas`. A empresa usa o mesmo formato, com `etapa: "empresa"` e os ids `empresa.*`. Sem `rotulo` nem `resumo`: eles dependem da pergunta dos rótulos, abaixo.
 
 ### Perguntas ao dono (E5.1)
 

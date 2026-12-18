@@ -839,7 +839,7 @@ describe('agentes (Postgres real)', () => {
       Object.assign(cadastro, { nome: 'Outro Nome', setor: 'Serviços', produtos: 'Consultoria', diferenciais: 'Atendimento 24h', publicoAlvo: 'Empresas' });
       expect((await api.compilarRascunho(gestorA, a.id)).hash).toBe(snap.hash);
       expect((await api.compilarRascunho(gestorA, a.id)).identidade).toBe(snap.identidade);
-      // O teste usa o rascunho da empresa: mudá-lo deixa o agente "não testado" (EMP-4; João, 18/12, item 56). Neste fake, as duas fontes são iguais.
+      // O teste usa o rascunho da empresa: mudá-lo deixa o agente "não testado" (EMP-4; João, 18/12, item 57). Neste fake, as duas fontes são iguais.
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: false });
       const atual = await api.dadosEmpresaParaExecucao(gestorA, 'publicado');
       expect(atual.dados).toContain('Empresa: Outro Nome');
@@ -852,7 +852,7 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  describe('EMP-4: o indicador de "testada" considera o rascunho da empresa (João, 18/12, como dono da E5; item 56)', () => {
+  describe('EMP-4: o indicador de "testada" considera o rascunho da empresa (João, 18/12, como dono da E5; item 57)', () => {
     const mudarEmpresa = (mudanca: Partial<typeof cadastro>) => Object.assign(cadastro, mudanca);
 
     it('mudar o rascunho da empresa deixa o agente "não testado" no editor, na validação e no chat; voltar ao mesmo texto volta a valer', async () => {
@@ -1059,6 +1059,34 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+
+  it('HIS-1: comparar versões devolve a lista por etapa do editor, com antes e depois, e quem publicou e quando (gestor e leitor)', async () => {
+    const a = await criarAgente(gestorA, 'Compara por etapa');
+    const publicarAgora = async (nota: string) => {
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+      await publicar.executar(gestorA, a.id, { nota });
+    };
+    await publicarAgora('Primeira');
+    await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal', 'objetivo.descricao': 'Agendar visitas.' } });
+    await publicarAgora('Segunda');
+
+    const lista = await versoes.listar(gestorA, a.id);
+    const v2 = lista.find((v) => v.numero === 2)!;
+    for (const ctx of [gestorA, leitorA]) {
+      const cmp = await versoes.comparar(ctx, a.id, 1, 2);
+      expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade', 'tom']);
+      expect(cmp.etapas[0]!.mudancas).toEqual([{ campo: 'objetivo.descricao', de: '', para: 'Agendar visitas.' }]);
+      expect(cmp.etapas[1]!.mudancas).toEqual([{ campo: 'tom.preset', de: 'proximo', para: 'formal' }]);
+      expect(cmp.versaoB).toEqual({ numero: 2, autorNome: v2.autorNome, criadoEm: v2.criadoEm });
+      expect(cmp.versaoA.numero).toBe(1);
+      // A lista plana continua (a tela atual a usa) e tem as mesmas mudanças.
+      expect(cmp.diferencas.map((d) => d.campo).sort()).toEqual(['objetivo.descricao', 'tom.preset']);
+    }
+    expect((await versoes.comparar(gestorA, a.id, 2, 2)).etapas).toEqual([]);
+    expect((await falha(versoes.comparar(gestorA, a.id, 1, 9))).codigo).toBe('VERSAO_NAO_ENCONTRADA');
+    await limpar(gestorA);
+  });
 
   it('restaurar como cliente copia só o que o perfil deixa editar; oculto e somente leitura ficam como estão', async () => {
     const a = await criarAgente(gestorA, 'Restaura perfil');

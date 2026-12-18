@@ -474,7 +474,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
   - C10 **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 58): lista por etapa do editor, cada uma com os campos que mudaram e o antes e depois; o mesmo formato serve à revisão final antes de publicar;
   - C2: ids;
   - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando. P13 aprovada e lista de versões sem paginação (João, 18/12; respostas, seção 5.3).
-- **Situação:** **pode começar já** (C10 decidido, item 58).
+- **Situação:** **feito**. `GET /agents/:id/versions/compare` devolve, além da lista plana `diferencas` (que a tela atual usa), `etapas`: lista por etapa do editor (`identidade`, `tom`, `comportamento`, `regras`, `conhecimento`, `respostas`, `habilidades`, na ordem da tela; `ia` entra em `respostas`, como na tela), só as etapas que mudaram, cada uma com `{ campo, de, para }`; e `versaoA` e `versaoB` com número, autor e data (quem mudou e quando). Funções `compararPorEtapa` e `etapaDoEditor` em `comparar-configs.ts`, prontas para a revisão final. Sem rótulos na API: os títulos das etapas e dos campos ficam no web (a pergunta "rótulos da API ou do web" continua aberta). A tela é da HIS-5.
 
 ### HIS-2. API: restaurar e publicar sem exigir teste
 
@@ -506,7 +506,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
   - decidido: histórico separado; restaurar gera rascunho (respostas, seções 5.1 e 5.2);
   - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação;
   - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato.
-- **Situação:** ver o conteúdo de uma versão **feito** (na `main`, 2cd5604): `GET /tenants/atual/empresa/versions/:numero` e `GET /tenants/:id/empresa/versions/:numero`. Falta a comparação entre versões, no formato do HIS-1 (C10 decidido, item 58).
+- **Situação:** ver o conteúdo de uma versão **feito** (na `main`, 2cd5604): `GET /tenants/atual/empresa/versions/:numero` e `GET /tenants/:id/empresa/versions/:numero`. Comparação **feita**: `GET /tenants/atual/empresa/versions/compare?a=&b=` e `GET /tenants/:id/empresa/versions/compare?a=&b=`, no formato do HIS-1, com uma etapa só (`empresa`) e os ids `empresa.*` do C2.
 
 ### HIS-4. Parte "base de conhecimento" no histórico
 
@@ -622,9 +622,9 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13) |
 | EMP-6 tela "Sobre a empresa" | DEV-364 | tela e saída do campo de horário **feitas** (`main`); o aviso no topo do editor **pode começar já** | Upp (texto) |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
-| HIS-1 comparação por etapa | DEV-366 | **pode começar já** (C10 decidido) | — |
+| HIS-1 comparação por etapa | DEV-366 | **feito** (API) | — |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
-| HIS-3 histórico da empresa | DEV-366 | ver uma versão **feito** (`main`); a comparação **pode começar já**, no formato do HIS-1 | — |
+| HIS-3 histórico da empresa | DEV-366 | ver uma versão e comparar **feitos** (API) | — |
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
 | HIS-5 telas de versões | DEV-366 | espera resposta | E5 (lugar do aviso de testar); Upp |
 | GUI-1 tipo e busca | DEV-368 | **feito** (`main`) | — |

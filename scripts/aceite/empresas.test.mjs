@@ -245,6 +245,18 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
       assert.equal((await alfa.get(`/tenants/${outra.id}/empresa/versions/1`)).status, 403);
       assert.equal((await upp.get('/tenants/atual/empresa/versions/1')).status, 403);
 
+      // Comparar versões (HIS-3), no formato do agente: por etapa, antes e depois, quem e quando.
+      const cmp = await gestor.get('/tenants/atual/empresa/versions/compare?a=1&b=2');
+      assert.equal(cmp.status, 200, JSON.stringify(cmp.corpo));
+      assert.deepEqual(cmp.corpo.etapas, [{ etapa: 'empresa', mudancas: [{ campo: 'empresa.setor', de: 'Teste', para: 'Varejo' }] }]);
+      assert.equal(cmp.corpo.versaoB.numero, 2);
+      assert.equal(typeof cmp.corpo.versaoB.autorNome, 'string');
+      assert.ok(cmp.corpo.versaoB.criadoEm);
+      assert.deepEqual((await upp.get(`/tenants/${outra.id}/empresa/versions/compare?a=1&b=2`)).corpo.etapas, cmp.corpo.etapas);
+      assert.equal((await gestor.get('/tenants/atual/empresa/versions/compare?a=1&b=99')).status, 404);
+      assert.equal((await gestor.get('/tenants/atual/empresa/versions/compare?a=1')).status, 400);
+      assert.equal((await alfa.get(`/tenants/${outra.id}/empresa/versions/compare?a=1&b=2`)).status, 403);
+
       // Restaurar muda só o rascunho; por cima de alterações não publicadas pede confirmação.
       const restaurado = await gestor.post('/tenants/atual/empresa/versions/1/restore', {});
       assert.ok([200, 201].includes(restaurado.status), JSON.stringify(restaurado.corpo));

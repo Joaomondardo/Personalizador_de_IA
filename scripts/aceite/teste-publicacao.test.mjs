@@ -157,6 +157,14 @@ describe('chat de teste e publicação (F8/F9)', () => {
     assert.ok([200, 201].includes(semTeste.status), JSON.stringify(semTeste.corpo));
     assert.equal(semTeste.corpo.versao.numero, 2);
     assert.equal(await testadaNaAuditoria(2), false);
+    // HIS-1: a comparação vem por etapa do editor, com antes e depois e quem publicou.
+    const cmp = await gestor.get(`/agents/${agenteId}/versions/compare?a=1&b=2`);
+    assert.equal(cmp.status, 200, JSON.stringify(cmp.corpo));
+    assert.deepEqual(cmp.corpo.etapas.map((x) => x.etapa), ['identidade']);
+    assert.deepEqual(cmp.corpo.etapas[0].mudancas.map((m) => [m.campo, m.para]), [['objetivo.descricao', `Olá, aqui é o atendimento ${sufixo}!`]]);
+    assert.equal(cmp.corpo.versaoB.numero, 2);
+    assert.equal(typeof cmp.corpo.versaoB.autorNome, 'string');
+    assert.deepEqual(cmp.corpo.diferencas.map((d) => d.campo), ['objetivo.descricao']);
   });
 
   it('o rascunho mudou: a próxima mensagem recomeça a conversa com aviso e valida o novo hash', async () => {
