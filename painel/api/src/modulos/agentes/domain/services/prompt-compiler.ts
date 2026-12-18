@@ -22,6 +22,7 @@ import {
   lerConfigResultadoCard,
   lerConfigTransferirPara,
   resultadoCardTemLimite,
+  resultadosLiberados,
   transferirParaTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
@@ -422,6 +423,15 @@ function consultasDoManifesto(config: ConfigAgente): { ferramentas_consulta?: st
   return consultas.length ? { ferramentas_consulta: consultas } : {};
 }
 
+/** `resultados_card` só quando `marcar_resultado_card` está ligada e restrita a um resultado; o padrão (os dois) não muda o manifesto. */
+function resultadosDoManifesto(config: ConfigAgente): { resultados_card?: Array<'ganho' | 'perdido'> } {
+  if (!habilidadesAtivas(config.habilidades.ativas).includes(HABILIDADE_RESULTADO_CARD)) return {};
+  const cfg = lerConfigResultadoCard(config.habilidades.acoes?.[HABILIDADE_RESULTADO_CARD]);
+  if (!cfg) return {};
+  const liberados = resultadosLiberados(cfg);
+  return liberados.length === 1 ? { resultados_card: liberados } : {};
+}
+
 function manifesto(e: EntradaCompilador): ManifestoExecucao {
   const { config } = e;
   return {
@@ -444,6 +454,7 @@ function manifesto(e: EntradaCompilador): ManifestoExecucao {
     ...(config.memoria?.modo === 'contato' ? { memoria: { modo: 'contato' as const } } : {}),
     // Só com alguma habilidade de ação ativa: o motor monta as consultas (listar equipes, atendentes, etiquetas e painéis).
     ...consultasDoManifesto(config),
+    ...resultadosDoManifesto(config),
   };
 }
 

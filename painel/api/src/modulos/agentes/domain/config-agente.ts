@@ -141,4 +141,9 @@ export interface ManifestoExecucao {
    * `consultar_painel_crm`). É por elas que o agente obtém os ids que as ações recebem.
    */
   ferramentas_consulta?: string[];
+  /**
+   * Resultados que `marcar_resultado_card` libera, quando a configuração restringe (`permitirGanho` ou `permitirPerdido` false). Ausente = os dois:
+   * o motor monta a ferramenta só com o que está aqui. Restrição restaurada em 18/12/2026 (João); o gateway confere de novo.
+   */
+  resultados_card?: Array<'ganho' | 'perdido'>;
 }

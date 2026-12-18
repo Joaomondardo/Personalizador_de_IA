@@ -171,11 +171,24 @@ export const configAlterarCardSchema = z
   .strict()
   .superRefine((c, ctx) => semChaveRepetida(c.etapas ?? [], ctx, 'etapas'));
 
-/** `marcar_resultado_card`: `{ motivos? }`, os motivos de perda permitidos. Ganho e perdido ficam sempre permitidos com a habilidade ligada. */
+/**
+ * `marcar_resultado_card`: `{ permitirGanho?, permitirPerdido?, motivos? }`. Os dois liberadores têm o nome do antigo (`resultado.permitirGanho` e
+ * `resultado.permitirPerdido` do "Registrar no CRM"); ausente = liberado, então o padrão são os dois resultados. Os dois `false` é configuração
+ * inválida (a habilidade ligada sem nenhum resultado). `motivos`: os motivos de perda permitidos. Restrição restaurada em 18/12/2026 (João).
+ */
 export const configResultadoCardSchema = z
-  .object({ motivos: z.array(etapaPorHabilidadeSchema).max(LIMITES_CONFIG_ACAO.motivosPerdaMax).optional() })
+  .object({
+    permitirGanho: z.boolean().optional(),
+    permitirPerdido: z.boolean().optional(),
+    motivos: z.array(etapaPorHabilidadeSchema).max(LIMITES_CONFIG_ACAO.motivosPerdaMax).optional(),
+  })
   .strict()
-  .superRefine((c, ctx) => semChaveRepetida(c.motivos ?? [], ctx, 'motivos'));
+  .superRefine((c, ctx) => {
+    semChaveRepetida(c.motivos ?? [], ctx, 'motivos');
+    if (c.permitirGanho === false && c.permitirPerdido === false) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['permitirGanho'], message: 'Libere ao menos um resultado: ganho ou perdido.' });
+    }
+  });
 
 export type EtiquetaConfig = z.infer<typeof etiquetaSchema>;
 export type CampoConfig = z.infer<typeof campoSchema>;
@@ -236,6 +249,11 @@ export const criarCardTemLimite = (c: ConfigCriarCard): boolean => c.painel !== 
 export const alterarCardTemLimite = (c: ConfigAlterarCard): boolean => (c.etapas?.length ?? 0) > 0;
 export const resultadoCardTemLimite = (c: ConfigResultadoCard): boolean => (c.motivos?.length ?? 0) > 0;
 
+export type ResultadoCard = 'ganho' | 'perdido';
+/** Resultados que a habilidade libera, na ordem fixa ganho, perdido. Ausente = liberado. */
+export const resultadosLiberados = (c: ConfigResultadoCard): ResultadoCard[] =>
+  [c.permitirGanho !== false && ('ganho' as const), c.permitirPerdido !== false && ('perdido' as const)].filter((r): r is ResultadoCard => r !== false);
+
 /** O que o atualizar_contato pode mexer, segundo a configuração. Nada liberado = sem limite (qualquer dado, etiqueta e campo). */
 export function algoLiberadoParaContato(c: ConfigAtualizarContato): boolean {
   return c.permitirNome === true || c.permitirEmail === true || c.permitirAnotacao === true || (c.etiquetas?.length ?? 0) > 0 || (c.campos?.length ?? 0) > 0;
@@ -254,7 +272,7 @@ const MENSAGENS_INVALIDA: Readonly<Record<string, string>> = {
   [HABILIDADE_ATUALIZAR_CONTATO]: 'A configuração da atualização de contato está fora do formato. Revise os dados liberados.',
   [HABILIDADE_CRIAR_CARD]: 'A configuração de criar card no CRM está fora do formato. Revise o painel e as etapas.',
   [HABILIDADE_ALTERAR_CARD]: 'A configuração de mover card no CRM está fora do formato. Revise as etapas permitidas.',
-  [HABILIDADE_RESULTADO_CARD]: 'A configuração de marcar o resultado do card está fora do formato. Revise os motivos de perda permitidos.',
+  [HABILIDADE_RESULTADO_CARD]: 'A configuração de marcar o resultado do card está fora do formato. Revise os resultados liberados (ao menos um) e os motivos de perda permitidos.',
 };
 
 /**

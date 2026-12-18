@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatoConfigAcaoValido, pendenciaDeConfigAcao } from '../../../compartilhado/domain/config-acoes';
+import { formatoConfigAcaoValido, pendenciaDeConfigAcao, resultadosLiberados } from '../../../compartilhado/domain/config-acoes';
 import { validarPublicacao, type FatosValidacao } from '../domain/services/validacao-publicacao';
 import { compilarPrompt } from '../domain/services/prompt-compiler';
 import { configDeTeste, entradaDeTeste } from './fixtures';
@@ -37,12 +37,35 @@ describe('configuração das habilidades do CRM e da transferência (formato do 
     expect(formatoConfigAcaoValido('criar_card_crm', { etapas: muitas.slice(0, 20) })).toBe(true);
   });
 
-  it('mover e resultado: só `etapas` e só `motivos`; motivos até 30 com chave única', () => {
+  it('resultado: permitirGanho e permitirPerdido opcionais (ausente = liberado); os dois false é configuração inválida (restrição restaurada em 18/12)', () => {
+    for (const ok of [{}, { permitirGanho: true }, { permitirPerdido: false }, { permitirGanho: false }, { permitirGanho: true, permitirPerdido: true, motivos: MOTIVOS }, { permitirGanho: false, motivos: MOTIVOS }]) {
+      expect(formatoConfigAcaoValido('marcar_resultado_card', ok), JSON.stringify(ok)).toBe(true);
+    }
+    expect(formatoConfigAcaoValido('marcar_resultado_card', { permitirGanho: false, permitirPerdido: false })).toBe(false);
+    expect(formatoConfigAcaoValido('marcar_resultado_card', { permitirGanho: 'sim' })).toBe(false);
+    expect(pendenciaDeConfigAcao('marcar_resultado_card', { permitirGanho: false, permitirPerdido: false })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
+    expect(resultadosLiberados({})).toEqual(['ganho', 'perdido']);
+    expect(resultadosLiberados({ permitirGanho: true, permitirPerdido: true })).toEqual(['ganho', 'perdido']);
+    expect(resultadosLiberados({ permitirGanho: false })).toEqual(['perdido']);
+    expect(resultadosLiberados({ permitirPerdido: false })).toEqual(['ganho']);
+  });
+
+  it('manifesto: `resultados_card` só quando o resultado está restrito e a habilidade ligada; o padrão (os dois) não muda o manifesto', () => {
+    expect(compilar(['marcar_resultado_card']).execucao.resultados_card).toBeUndefined();
+    expect(compilar(['marcar_resultado_card'], { marcar_resultado_card: { permitirGanho: true, permitirPerdido: true } }).execucao.resultados_card).toBeUndefined();
+    expect(compilar(['marcar_resultado_card'], { marcar_resultado_card: { permitirPerdido: false } }).execucao.resultados_card).toEqual(['ganho']);
+    expect(compilar(['marcar_resultado_card'], { marcar_resultado_card: { permitirGanho: false, motivos: MOTIVOS } }).execucao.resultados_card).toEqual(['perdido']);
+    // Configuração guardada sem a habilidade ligada não pesa.
+    expect(compilar(['criar_card_crm'], { marcar_resultado_card: { permitirPerdido: false } }).execucao.resultados_card).toBeUndefined();
+  });
+
+  it('mover e resultado: só `etapas`; no resultado, `motivos` (até 30, chave única) e os dois liberadores', () => {
     expect(formatoConfigAcaoValido('alterar_card_crm', {})).toBe(true);
     expect(formatoConfigAcaoValido('alterar_card_crm', { etapas: ETAPAS })).toBe(true);
     expect(formatoConfigAcaoValido('alterar_card_crm', { etapas: [{ chave: 'a', id: '', nome: 'A' }] })).toBe(false);
     expect(formatoConfigAcaoValido('alterar_card_crm', { etapas: ETAPAS, painel: PAINEL })).toBe(false);
-    expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: MOTIVOS, permitirGanho: true })).toBe(false);
+    expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: MOTIVOS, permitirMover: true })).toBe(false);
+    expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: MOTIVOS, etapas: ETAPAS })).toBe(false);
     expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: MOTIVOS })).toBe(true);
     expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: [...MOTIVOS, ...MOTIVOS] })).toBe(false);
     const muitos = Array.from({ length: 31 }, (_, i) => ({ chave: `m${i}`, id: `id${i}`, nome: `M${i}` }));

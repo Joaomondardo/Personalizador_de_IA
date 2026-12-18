@@ -252,6 +252,37 @@ describe('CRM: uma habilidade por ação', () => {
     expect((await roda(g, 'marcar_resultado_card', { resultado: 'ganho' })).sucesso).toBe(true);
   });
 
+  it('resultado restrito (restaurado em 18/12): só ganho recusa perdido, só perdido recusa ganho, sem chamar o canal nem gastar a tentativa', async () => {
+    const soGanho = montar({ config: { marcar_resultado_card: { permitirPerdido: false } } });
+    await roda(soGanho, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' });
+    const recusa = await roda(soGanho, 'marcar_resultado_card', { resultado: 'perdido', motivo_id: 'mot-1' });
+    expect(recusa).toMatchObject({ sucesso: false, repetivel: true });
+    expect(recusa.detalhe).toMatch(/Resultado não liberado\. Resultados válidos: ganho\./);
+    expect(soGanho.marcarResultadoCard).not.toHaveBeenCalled();
+    expect((await roda(soGanho, 'marcar_resultado_card', { resultado: 'ganho' })).sucesso).toBe(true);
+
+    const soPerdido = montar({ config: { marcar_resultado_card: { permitirGanho: false, permitirPerdido: true } } });
+    await roda(soPerdido, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' });
+    const r2 = await roda(soPerdido, 'marcar_resultado_card', { resultado: 'ganho' });
+    expect(r2).toMatchObject({ sucesso: false, repetivel: true });
+    expect(r2.detalhe).toMatch(/Resultado não liberado\. Resultados válidos: perdido\./);
+    expect(soPerdido.marcarResultadoCard).not.toHaveBeenCalled();
+    expect((await roda(soPerdido, 'marcar_resultado_card', { resultado: 'perdido', motivo_id: 'mot-1' })).sucesso).toBe(true);
+
+    // Fora das opções continua com a mensagem própria e a lista do que está liberado.
+    const fora = await roda(montar({ config: { marcar_resultado_card: { permitirPerdido: false } } }), 'marcar_resultado_card', { resultado: 'quem sabe' });
+    expect(fora.detalhe).toMatch(/Resultados válidos: ganho\./);
+  });
+
+  it('resultado com os dois liberadores false: configuração inválida, recusa definitiva', async () => {
+    const m = montar({ config: { marcar_resultado_card: { permitirGanho: false, permitirPerdido: false } } });
+    await roda(m, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' });
+    const r = await roda(m, 'marcar_resultado_card', { resultado: 'ganho' });
+    expect(r.sucesso).toBe(false);
+    expect(r.repetivel).toBeFalsy();
+    expect(m.marcarResultadoCard).not.toHaveBeenCalled();
+  });
+
   it('anotar: texto obrigatório e até 1000 caracteres; sem card criado por este agente, CARD_INEXISTENTE e a tentativa não é gasta', async () => {
     const m = montar();
     const r = await roda(m, 'anotar_card', { texto: 'x' });
@@ -317,6 +348,9 @@ describe('consultas no formato por habilidade', () => {
 
     const limitado = montar({ habilidades: ['marcar_resultado_card'], config: { marcar_resultado_card: { motivos: [{ chave: 'preco', id: 'mot-1', nome: 'Preço' }] } } });
     expect(motivos(await roda(limitado, 'consultar_painel_crm', { painel_id: 'p-1' }))).toEqual(['mot-1']);
+    // Só ganho liberado: nenhum motivo de perda é usável, como no antigo.
+    const soGanho = montar({ habilidades: ['marcar_resultado_card'], config: { marcar_resultado_card: { permitirPerdido: false, motivos: [{ chave: 'preco', id: 'mot-1', nome: 'Preço' }] } } });
+    expect(motivos(await roda(soGanho, 'consultar_painel_crm', { painel_id: 'p-1' }))).toEqual([]);
     expect(itens(await roda(montar({ habilidades: ['criar_card_crm'], config: { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: ETAPAS } } }), 'listar_paineis_crm'))).toEqual([{ id: 'p-1', nome: 'Vendas' }]);
   });
 

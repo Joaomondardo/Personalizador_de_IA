@@ -22,6 +22,7 @@ import {
   lerConfigTransferirPara,
   type RegraCsat,
   resultadoCardTemLimite,
+  resultadosLiberados,
   transferirParaTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { idDoCanalSeguro } from '../../../../compartilhado/domain/id-canal-seguro';
@@ -477,13 +478,19 @@ export const regraAnotarCard: RegraAcao = {
   textoSucesso: () => 'Anotação registrada no card.',
 };
 
-/** Ganho e perdido valem os dois. Perdido exige `motivo_id`, que com `motivos` configurados precisa ser um deles. */
+/**
+ * Vale só o resultado liberado na configuração (`permitirGanho`, `permitirPerdido`; ausente = liberado, restrição restaurada em 18/12/2026).
+ * Perdido exige `motivo_id`, que com `motivos` configurados precisa ser um deles.
+ */
 function planejarResultadoCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
   const lida = lerConfigDaHabilidade(snapshot, HABILIDADE_RESULTADO_CARD, lerConfigResultadoCard);
   if (!lida.ok) return recusa(lida.detalhe);
   const p = pedido.parametros;
   const pedido1 = minuscula(p.resultado ?? '');
-  if (pedido1 !== 'ganho' && pedido1 !== 'perdido') return corrigir(`${pedido1 ? 'Resultado fora das opções.' : 'Informe o resultado.'} Resultados válidos: ganho, perdido.`);
+  const liberados = resultadosLiberados(lida.config);
+  const validos = `Resultados válidos: ${liberados.join(', ')}.`;
+  if (pedido1 !== 'ganho' && pedido1 !== 'perdido') return corrigir(`${pedido1 ? 'Resultado fora das opções.' : 'Informe o resultado.'} ${validos}`);
+  if (!liberados.includes(pedido1)) return corrigir(`Resultado não liberado. ${validos}`);
   if (pedido1 === 'ganho') return { ok: true, plano: { acao: 'marcar_resultado_card', resultado: 'ganho' } satisfies PlanoResultadoCard };
 
   const motivos = lida.config.motivos ?? [];
@@ -637,7 +644,8 @@ export function limitesConsultaCrm(snapshot: SnapshotDaAcao): LimitesConsultaCrm
   if (tem(HABILIDADE_RESULTADO_CARD)) {
     const c = lerConfigResultadoCard(snapshot.configAcoes[HABILIDADE_RESULTADO_CARD]);
     if (!c) return 'invalida';
-    motivos = resultadoCardTemLimite(c) ? doLimiteConfig(c.motivos ?? []) : null;
+    // Perdido não liberado: nenhum motivo de perda é usável (como no antigo).
+    motivos = !resultadosLiberados(c).includes('perdido') ? [] : resultadoCardTemLimite(c) ? doLimiteConfig(c.motivos ?? []) : null;
   }
   return { painel, etapas, motivos };
 }
