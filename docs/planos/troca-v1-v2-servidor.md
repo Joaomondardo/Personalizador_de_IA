@@ -4,6 +4,13 @@
 > Decisões de base (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, João, 18/12): a v2 vai para esse servidor com os scripts de `implantacao/` (item 80); o painel pode aparecer dentro do UppChannel só em `https://app.uppchannel.com.br` (item 81); a v1 não tem clientes usando e pode ser substituída, **com backup antes** (item 82); o roteiro de homologação vale no servidor (item 83); a v1 é o repositório `UppIA-lab/uppia`, com Docker e sem Vercel nem Supabase (item 85).
 > **Item 95 (João, 18/12; vale sobre o texto abaixo):** a v1 roda na **DigitalOcean** (IP `137.184.202.121`); o DNS do domínio é da **Ostec**; **ninguém da equipe tem SSH hoje** (o João está perguntando ao Wesley quem tem a conta). Nomes da v2: `personalizador` e `/opt/personalizador`. Backup e `.env` da v1 ficam **no drive do João**. A v1 só é apagada depois de **uma semana** da v2 sem problema. Se ninguém tiver a conta, vale o caminho do **TRC-10** (servidor novo do João).
 > **Item 96 (João, 18/12; vale sobre o item 95 e o texto abaixo):** **troca direta no mesmo servidor da v1, sem segundo endereço de teste.** O TRC-3 e o TRC-10 saem do caminho principal e ficam só como alternativa. A conta da DigitalOcean é **da Upp**; o João está conferindo o acesso. DNS conferido na Ostec: os registros `agents` e `personalizador` **já apontam para o IP da v1**; nada a mudar no DNS. A v1 é **parada (`stop`), nunca apagada**, até a v2 rodar uma semana. O caminho a seguir é a **lista de conferência** no fim deste plano.
+> **Item 97 (João, 18/12): reconhecimento só de leitura no servidor da v1.**
+> - Ubuntu 26.04; **1,9 GB de RAM** (841 MB em uso), swap de 2 GB; disco de 67 GB, com 58 GB livres.
+> - Projeto do Compose **`uppia`**, em `/opt/uppia/implantacao/docker-compose.producao.yml`; 5 contêineres (web, api, motor, proxy, banco), todos saudáveis. **Só a v1 roda no servidor.**
+> - Proxy `caddy:2.11-alpine` nas portas **80 e 443**. Banco `pgvector/pgvector:pg16`.
+> - Volumes: `uppia_banco-dados`, `uppia_api-uploads`, `uppia_api-logs`, `uppia_caddy-config`, `uppia_caddy-dados`. **O backup inclui o volume de uploads.**
+> - O João tem SSH como root, por senha.
+> - **Risco novo:** construir a v2 no servidor com 1,9 GB pode faltar memória. **Plano B:** aumentar o droplet para 4 GB antes da troca.
 > Regras que continuam valendo (item 77): "sem chamada paga" e "nada em produção" **até o João liberar a publicação**.
 > Formato dos blocos: o mesmo de `docs/planos/implantacao-vercel.md`. Tudo o que é sugestão deste documento está marcado **[PROPOSTA]**. O que depende de quem tem acesso ao servidor está marcado **PENDENTE** ou **a conferir**.
 > Base usada: `main` em cb2853c. As linhas citadas são dessa base.
@@ -67,7 +74,9 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
   4. Conferir que o dump abre: `pg_restore --list <dump> | head` (só lista, não restaura).
   5. Registrar na tabela da seção 7 do `docs/operacao.md`: data, operador e onde a cópia ficou, sem caminho que exponha segredo.
 - **Onde a cópia fica:** **no drive do João** (item 95). Nunca no repositório, nunca em pasta pública, nunca anexado em ticket.
-- **Uploads da v1:** se a v1 guardar arquivos num volume (na v2 é `api-uploads`), o backup do banco não leva esses arquivos. Copiar o volume é a conferir com quem opera o servidor.
+- **Uploads da v1:** ficam no volume `uppia_api-uploads` (item 97), e o backup **inclui** esse volume. O `backup.sh` só leva o banco, então o volume é copiado à parte. [PROPOSTA], só leitura no volume:
+  `docker run --rm -v uppia_api-uploads:/dados:ro -v /opt/uppia/backups:/saida alpine tar czf /saida/uppia-api-uploads-antes-troca.tar.gz -C /dados .`
+  O arquivo vai para o drive do João junto com o dump. O nome não segue o padrão `uppia-<data>-<rótulo>.dump`, então a rotação do `backup.sh` não o apaga.
 - **Riscos:**
   - disco cheio no meio do dump. O `backup.sh` da v2 grava em `.parcial` e só renomeia no fim (`backup.sh:24-38`); o da v1 é a conferir;
   - a rotação da v1 pode apagar este backup depois de alguns dias (14 automáticos e 5 por rótulo, se for igual à v2). A cópia fora do servidor resolve.
@@ -94,7 +103,8 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
   3. `.env` novo (TRC-4) com o endereço de teste.
   4. Fase 1, `bootstrap-master.sh`, fase 2 e primeiro link, como na seção 2 do `docs/operacao.md` (passos 3 a 8), na pasta nova.
   5. Conferir que o volume da v1 não mudou: `docker volume ls` antes e depois; o banco da v2 é `personalizador_banco-dados`.
-- **Memória e disco:** duas pilhas no mesmo servidor. No perfil de 4 GB, a soma dos tetos da v2 é 2,7 GB; no de 2 GB, 1,4 GB (`env.producao.exemplo`, bloco "Memória"). O `gerar-env.sh` escolhe o perfil pela RAM **total** (`gerar-env.sh:54-55`), sem descontar o que a v1 usa. Conferir `free -m` com a v1 no ar e, se preciso, escolher o perfil menor à mão. Disco: imagens das duas versões, dois bancos e os backups; conferir com `df -h`.
+- **Item 97:** o servidor tem **1,9 GB de RAM** e swap de 2 GB. Na troca direta, as duas versões só convivem na fase 1 (v1 inteira mais o banco e o `preparar` da v2). O `gerar-env.sh` escolhe o perfil de 2 GB (soma dos tetos 1,4 GB). **Construir as imagens no servidor pode faltar memória:** o `docs/operacao.md` (seção 2) já manda construir fora com `enviar-imagens.sh` em servidor com menos de 4 GB; o plano B do João é aumentar o droplet para 4 GB antes da troca. Disco: 58 GB livres, sobra.
+- **Memória e disco (texto original):** duas pilhas no mesmo servidor. No perfil de 4 GB, a soma dos tetos da v2 é 2,7 GB; no de 2 GB, 1,4 GB (`env.producao.exemplo`, bloco "Memória"). O `gerar-env.sh` escolhe o perfil pela RAM **total** (`gerar-env.sh:54-55`), sem descontar o que a v1 usa. Conferir `free -m` com a v1 no ar e, se preciso, escolher o perfil menor à mão. Disco: imagens das duas versões, dois bancos e os backups; conferir com `df -h`.
 - **DNS:** o subdomínio de teste (opção a) e quem cria o registro são **PENDENTE**.
 
 ## TRC-4. Variáveis
@@ -189,8 +199,9 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 - **Conferido (item 95):** a v1 roda num servidor da **DigitalOcean**, IP `137.184.202.121` (pelo DNS e pelo registro do IP). O DNS do domínio é da **Ostec**.
 - **A conta da DigitalOcean é da Upp** (item 96); o João está conferindo o acesso. Até lá, ninguém da equipe tem SSH. Sem o acesso, vale o TRC-10.
 - **DNS conferido na Ostec** (item 96): os registros `agents` e `personalizador` já apontam para o IP da v1. Nada a mudar no DNS.
+- **Conferido (item 97):** Ubuntu 26.04, 1,9 GB de RAM, swap de 2 GB, disco de 67 GB com 58 GB livres. O João tem SSH como root, por senha.
+- **[PROPOSTA] SSH por chave:** acesso de root por senha é alvo fácil de tentativa de senha. Cadastrar uma chave e depois rodar o `desligar-senha-ssh.sh` (ele recusa se não houver chave autorizada), com autorização do dono da conta. A senha nunca vai para documento ou conversa.
 - **PENDENTE:**
-  - plano, RAM e disco do servidor;
   - quem opera a troca (TRC-2, TRC-3 e TRC-7) e quem autoriza.
 - **Regra:** este plano não pede nem registra senha, chave SSH ou segredo. O IP acima entrou a pedido do João (item 95); ele é público, pelo DNS. O acesso é combinado direto com quem cuida do servidor.
 
@@ -232,13 +243,14 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 - [ ] 1. A FRENTE A juntou na `main` os nomes novos em `implantacao/` (TRC-1: projeto `personalizador`, pasta `/opt/personalizador`). No seu computador, `docker compose -f implantacao/docker-compose.producao.yml config` mostra só `personalizador`, nunca `uppia`.
 - [ ] 2. Decidido o endereço da v2: `agents` ou `personalizador` (os dois já apontam para o servidor). **PENDENTE** com o João.
 - [ ] 3. Acesso SSH ao servidor funcionando (conta da DigitalOcean da Upp; o João confere).
+- [x] 3 e 4 conferidos em 18/12 (item 97): SSH do João como root; projeto `uppia` em `/opt/uppia`; 5 contêineres saudáveis; volumes `uppia_*`; Caddy nas portas 80 e 443; 1,9 GB de RAM; 58 GB livres. No dia, repita o passo 4 para ver se nada mudou.
 - [ ] 4. Conferência só de leitura no servidor, com o resultado anotado:
   - `docker compose ls` (nome do projeto da v1);
   - `docker volume ls` e `docker image ls` (volumes e imagens da v1);
   - `ls /opt` (pasta da v1; `/opt/personalizador` ainda não pode existir);
   - `free -m`, `df -h` e `docker system df` (memória e disco);
   - qual proxy a v1 usa e se ele ocupa as portas 80 e 443: `ss -ltnp | grep -E ':(80|443) '`.
-- [ ] 5. Espaço em disco suficiente para: um backup da v1, as imagens da v2 e o banco novo. Com menos de 4 GB de RAM, as imagens da v2 são construídas fora (`enviar-imagens.sh`).
+- [ ] 5. Memória (item 97: 1,9 GB): imagens da v2 construídas fora com `enviar-imagens.sh`, ou o droplet aumentado para 4 GB antes da troca (plano B do João). Aumentar o droplet na DigitalOcean pode exigir desligar o servidor por alguns minutos, parando a v1 (a conferir na DigitalOcean). Disco: 58 GB livres, sobra.
 - [ ] 6. Anotado, **sem os valores**, onde o UppChannel configura hoje o link de entrada e os webhooks da v1 (para trocar no passo 18 e voltar, se precisar).
 - [ ] 7. Segredo de entrada do UppChannel resolvido (TRC-5): quem tem o valor ou quem reconfigura.
 - [ ] 8. Pessoa do primeiro MASTER definida (TRC-6).
@@ -246,7 +258,7 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 ### B. Preparar a v2 com a v1 no ar
 
-- [ ] 10. Backup da v1 com o `backup.sh` dela (TRC-2). O dump e o `.env` da v1 copiados para o **drive do João**. `pg_restore --list <dump> | head` abre o dump.
+- [ ] 10. Backup da v1 com o `backup.sh` dela (TRC-2) **e cópia do volume `uppia_api-uploads`** (comando no TRC-2). O dump, o arquivo dos uploads e o `.env` da v1 copiados para o **drive do João**. `pg_restore --list <dump> | head` abre o dump.
 - [ ] 11. No seu computador: `implantacao/enviar-codigo.sh <usuario>@<servidor>`. Confira no servidor que o código foi para `/opt/personalizador` e que `/opt/uppia` não mudou (data dos arquivos).
 - [ ] 12. Em `/opt/personalizador/implantacao`: `./gerar-env.sh --dominio <endereço do passo 2>`. Copie o `.env` novo para o drive do João.
 - [ ] 13. Fase 1: `./implantar.sh --ate-migracoes` (com `--sem-build` se as imagens vieram de fora). Ela sobe só o banco novo e as migrações; motor, API, web e proxy da v2 não sobem, e as portas 80 e 443 continuam com a v1.
@@ -255,7 +267,7 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 ### C. A troca (no dia marcado)
 
-- [ ] 16. Backup da v1 de novo, com rótulo próprio (`antes-troca`), copiado para o drive do João.
+- [ ] 16. Backup da v1 de novo, com rótulo próprio (`antes-troca`), mais a cópia do volume de uploads, tudo copiado para o drive do João.
 - [ ] 17. Parar a v1: `docker compose -p uppia stop`. Confira: `docker compose -p uppia ps` sem nada rodando, e `ss -ltnp | grep -E ':(80|443) '` sem nada nas portas.
 - [ ] 18. Fase 2, em `/opt/personalizador/implantacao`: `./implantar.sh` (com `--sem-build` se for o caso; o backup que ele faz é do banco novo da v2). Ele roda as travas, sobe motor, API, web e proxy e testa pela borda. O certificado do endereço é pedido na subida.
 - [ ] 19. Conferir: `/api/saude` responde pela borda; `./gerar-link.sh <uuid-da-conta-upp> --pessoa-id-terminal` entra no painel; o MASTER concede um segundo MASTER pela tela.
@@ -284,16 +296,18 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 ## Perguntas abertas
 
-1. A conta da DigitalOcean é da Upp (item 96): o acesso SSH já foi conferido? A RAM e o disco do servidor? (TRC-9)
+1. ~~Acesso SSH, RAM e disco?~~ Conferido (item 97): SSH do João como root; 1,9 GB de RAM; 58 GB livres.
+1a. Imagens construídas fora (`enviar-imagens.sh`) ou droplet aumentado para 4 GB? (lista, passo 5)
+1b. Trocar o SSH de root por senha por acesso só com chave? (TRC-9)
 2. Quem opera a troca e quem autoriza cada passo? (TRC-9)
-3. O nome real do projeto do Compose, da pasta, das imagens e dos volumes da v1 é `uppia` e `/opt/uppia`, como diz a seção 8 do `docs/operacao.md`? (TRC-1, a conferir no servidor)
+3. ~~Nomes reais da v1?~~ Conferido (item 97): projeto `uppia`, pasta `/opt/uppia`, volumes `uppia_*`.
 4. ~~Quais nomes a v2 usa?~~ Decidido: `personalizador` e `/opt/personalizador` (item 95).
 5. ~~Onde fica a cópia do backup e do `.env`?~~ Decidido: no drive do João (item 95).
-6. A v1 guarda arquivos enviados num volume? Esse volume também entra no backup? (TRC-2)
+6. ~~Uploads da v1?~~ Conferido (item 97): volume `uppia_api-uploads`, e o backup inclui esse volume.
 7. ~~Qual opção de segundo endereço?~~ Decidido: nenhuma, troca direta (item 96).
 8. ~~Subdomínio de teste e DNS?~~ Decidido: sem endereço de teste; o DNS não muda (item 96).
 8a. A v2 usa o endereço `agents` ou o `personalizador`? (lista, passo 2)
-9. Qual proxy a v1 usa e quais portas ocupa? (lista, passo 4)
+9. ~~Proxy da v1?~~ Conferido (item 97): `caddy:2.11-alpine`, portas 80 e 443.
 10. O `env.producao.exemplo` da v1 real é igual ao da tag `rodada-4-fechamento`? Deste computador o repositório `UppIA-lab/uppia` não abre. (TRC-4)
 11. Quais valores de `TETO_TOKENS_MODO` e `MODELO_VISAO_DOCUMENTOS` na v2? (TRC-4)
 12. Quem tem o segredo de entrada que o UppChannel usa hoje, ou quem reconfigura o UppChannel? Reaproveitar ou gerar um novo? (TRC-5)
