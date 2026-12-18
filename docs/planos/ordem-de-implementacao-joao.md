@@ -118,7 +118,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom (e da configuração, em TOM-2);
   - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2;
   - textos: parte 1, seção 1, e parte 2, seção 3.
-- **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento: SAU-2 **feito**.
+- **Situação:** **feito** (na `main`, junto com SAU-5). Cartões dos 6 tons e exemplo de resposta só de leitura, da lista única da API: `catalogoTons` vem na leitura do agente e no modelo de perfil, sem rota nova (pergunta 3 da `dev-362-tom.md`); a lista de agentes recebe `tomRotulo`. Saíram as cópias dos tons do web (`vocabulario.ts`, `agentes/conteudo.tsx` e `AbaPadroes.tsx`). Exemplos de cada tom: rascunho parte 1, seção 1, PENDENTES de aprovação da Upp. Troca de tom pela regra do TOM-3, com as três versões da pergunta. Teste de tela com capturas: `painel/web/e2e/tom-identidade.spec.ts`.
 
 ---
 
@@ -212,7 +212,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - etapa 4: **feita**;
   - SAU-2;
   - textos: parte 2, seções 1, 3 e 4.
-- **Situação:** **pode começar já** (SAU-2 feito).
+- **Situação:** **feito** (na `main`, junto com TOM-4). Saudação e encerramento na etapa Identidade com a sugestão do tom, ajuda dos marcadores, "Voltar à sugestão" e contador de 119 caracteres contado como a API conta. Textos das seções 1, 3 e 4 da parte 2 num só arquivo do web (`_editor/textos-tom-identidade.ts`), PENDENTES de aprovação da Upp; o rótulo "Voltar à sugestão" também (o rascunho só diz que o cliente pode voltar à sugestão). A pendência de saudação vazia aparece como aviso no campo; a pendência de publicação é a SAU-3.
 
 ---
 
@@ -600,12 +600,12 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
 | TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **feito** (`main`) | — |
 | TOM-3 sugestões e troca de tom | DEV-362 | **feito** | — (textos com a Upp) |
-| TOM-4 etapa Tom | DEV-362 | **pode começar já** (SAU-2 feito) | Upp |
+| TOM-4 etapa Tom | DEV-362 | **feito** (`main`) | — |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
 | SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **feito** (`main`) | — |
 | SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E5 (formato de "bloqueia"); E1.4 (C3) |
 | SAU-4 instruções e marcadores | DEV-364 | espera o texto da Upp (SAU-2 feito) | Upp (instrução fixa) |
-| SAU-5 tela de identidade | DEV-364 | **pode começar já** (SAU-2 feito) | Upp |
+| SAU-5 tela de identidade | DEV-364 | **feito** (`main`) | — |
 | HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
 | HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | E1.4 (C3); E5 (formato) |
