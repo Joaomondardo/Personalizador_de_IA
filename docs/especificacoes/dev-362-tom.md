@@ -1,6 +1,6 @@
 # DEV-362: Tom (E2.1 e E2.2)
 
-> Especificação. Só documentação. Base: sistema antigo limpo (`$HOME\uppia-antigo`, somente leitura) como ponto de partida; **a confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. Ponto de partida: a API da base (`origin/main`, etapa 2) e, para o web, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 2). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seção 1, os 6 tons), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
@@ -14,7 +14,7 @@ O cliente escolhe um de 6 estilos de tom e vê um exemplo de resposta que muda j
 | Sai o campo livre "Exemplo de resposta" (`tom.exemplo`); entra exemplo só de leitura, por tom | Plano E2.1 |
 | Sugestões por textos prontos (sem custo, sem IA), só por tom na 1ª versão | Plano E2.2 (P16) |
 | Lista de tons numa fonte só (hoje repetida em 3 lugares) | Plano E2.2 |
-| Tom padrão `proximo` | Antigo, `config-padrao.ts:11` (a confirmar) |
+| Tom padrão `proximo` | Base, `config-padrao.ts:10` |
 
 **PENDENTE:** P2 (o que fazer com "Formato das respostas" e "Notas de tom"; Luciano não respondeu); textos finais dos 6 tons (rascunho aguardando a Upp); separação por departamento (depende da E1.1, decisão 1).
 
@@ -37,7 +37,7 @@ Sem rota nova. Tom viaja no rascunho do agente (`PATCH /agents/:id/draft`, CLIEN
 
 ## 4. Telas
 
-Etapa "Tom" do editor (`EtapaTom`, `EtapasTexto.tsx:96-124`).
+Etapa "Tom" do editor (antigo: `EtapaTom`, `EtapasTexto.tsx:96-123`).
 
 | Estado | O que mostra |
 |---|---|
@@ -52,8 +52,8 @@ Sai da tela: o campo "Exemplo de resposta" (l.119). "Notas de tom" (l.120) e "Fo
 
 ## 5. Motor e contrato
 
-- Instruções (`prompt-compiler.ts:123-130`, `TOM`; uso em :524): passam a ler a lista única; o texto de cada tom é a "Instrução para o agente" do rascunho (seção 1). Hoje já está igual aos textos `[CÓPIA DO ANTIGO]`; a Upp pode trocar.
-- Bloco "Exemplo de resposta do cliente" (:537) sai junto com `tom.exemplo`. Bloco de notas (:538): depende da P2.
+- Instruções (base: `prompt-compiler.ts:122-129`, `TOM`; uso em l.523): passam a ler a lista única; o texto de cada tom é a "Instrução para o agente" do rascunho (seção 1). Hoje já está igual aos textos `[CÓPIA DO ANTIGO]`; a Upp pode trocar.
+- Bloco "Exemplo de resposta do cliente" (l.536) sai junto com `tom.exemplo`. Bloco de notas (l.537, entra no bloco TOM em l.589): depende da P2.
 - `estimativa-consumo.ts:101-102` conta `tom.exemplo` e `tom.notas` no consumo: tirar `tom.exemplo`.
 - O manifesto e o motor **não mudam**: o tom é só texto nas instruções.
 
@@ -65,19 +65,22 @@ Unidade: lista única tem exatamente 6 tons; todo tom tem rótulo, descrição, 
 Integração: salvar `tom.preset` válido e inválido; publicar guarda o tom na versão e no hash.
 Tela (sem framework no web; roteiro manual): estados vazio, rascunho, publicado, leitura; exemplo muda ao trocar o tom; campo livre ausente.
 
-## 7. Arquivos do antigo que serão alterados
+## 7. Arquivos que serão alterados
 
-| Arquivo | Linhas | Mudança |
-|---|---|---|
-| `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 6-10, 283-299 (`TONS`, `ROTULO_TOM`, `DESCRICAO_TOM`) | lista única |
-| `painel/web/src/app/(app)/agentes/[id]/_editor/EtapasTexto.tsx` | 68, 96-124 | tela de tom |
-| `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | 123-130, 524-538 | lista única, sai exemplo |
-| `painel/api/src/modulos/perfis/domain/campos.ts` | 29, 36-39 | `PRESETS_TOM`, campos |
-| `painel/api/src/modulos/agentes/domain/config-agente.ts` | 81-84, 110-111 | sai `tom.exemplo` |
-| `painel/api/src/modulos/agentes/domain/config-padrao.ts` | 11 | tom padrão |
-| `painel/api/src/modulos/agentes/domain/services/estimativa-consumo.ts` | 101-102 | sai `tom.exemplo` |
-| `painel/api/scripts/lib/seed-dados.mjs` | arquivo | tom padrão (E2) |
-| módulo novo de sugestões | novo | `sugerir(...)` (E2.2) |
+Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web no antigo f25a563); **(b)** só no histórico do antigo; **(c)** novo.
+
+| Tipo | Arquivo | Linhas | Mudança |
+|---|---|---|---|
+| (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | `TOM` 122-129, `FORMATO` 131, uso 523-524, 536-537, 589 | lista única; sai o exemplo |
+| (a) | `painel/api/src/modulos/perfis/domain/campos.ts` | `PRESETS_TOM` 29, campos 36-39 | lista única; sai `tom.exemplo` |
+| (a) | `painel/api/src/modulos/agentes/domain/config-agente.ts` | `CAMPOS_PERMISSAO` 71-74, `CAMPOS_COM_LIMITE` 100-101 | sai `tom.exemplo` |
+| (a) | `painel/api/src/modulos/agentes/domain/config-padrao.ts` | 10 | sai `exemplo` do padrão |
+| (a) | `painel/api/src/modulos/agentes/domain/services/estimativa-consumo.ts` | 101-102 | sai `tom.exemplo` |
+| (a) | `painel/api/scripts/lib/seed-dados.mjs` | 166 (agente de exemplo com `tom.exemplo` preenchido) | sai o campo |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | `ROTULO_CAMPO` 6-10, `TONS` 283, `ROTULO_TOM` 284-291, `DESCRICAO_TOM` 292-299 | lista única |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/EtapasTexto.tsx` | `FormatoRespostas` 68, `EtapaTom` 96-123 (campo livre l.119, notas l.120) | tela de tom com exemplo só de leitura |
+| (c) | módulo da lista única de tons (local **a conferir**: pacote comum ou um lado só) | | |
+| (c) | serviço de sugestões `sugerir(...)` (E2.2) | | |
 
 ## 8. Perguntas abertas
 
