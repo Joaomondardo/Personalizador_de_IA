@@ -1,6 +1,6 @@
 # Respostas do Luciano: 17/12/2026
 
-Registro das respostas (seis rodadas no mesmo dia; a última é decisão do time, não do Luciano), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
+Registro das respostas (sete rodadas no mesmo dia; a última é decisão do time, não do Luciano), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
 
 O que está entre aspas ou marcado "Luciano" é resposta dele. O que está marcado **Mapeamento** vem da leitura do projeto antigo (`$HOME\uppia-antigo`, somente leitura, `main`, commit f25a563). O que nenhuma das duas fontes responde está como **PENDENTE**.
 
@@ -231,7 +231,7 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, no 
 - `regras-empresa.ts:26-32`, `validarCamposEditaveis`: se o campo não está na lista do cliente, a API devolve 403 `CAMPO_BLOQUEADO` ("Este campo só pode ser alterado pela Upp."). É chamada em `API/modulos/empresas/application/use-cases/alterar-dados-empresa.use-case.ts` (importada em `:8`, usada depois do teste de papel e de empresa).
 - `WEB/_componentes/FormularioDadosEmpresa.tsx`: a propriedade `editarNome` (`:21`, comentário em `:20`: "a conta cliente não") esconde o campo "Nome da empresa" (`:165-167`) e o ignora no salvar (`:98`) e no "sujo" (`:66`). O formulário do cliente não passa `editarNome`.
 - Documentação: `docs/features/acesso-e-empresas.md:60` ("o nome é da Upp, `CAMPO_BLOQUEADO`, 403").
-- **Muda na v2:** `razaoSocial` e `nomeFantasia` e `cnpj` entram nos dois conjuntos (cliente e Upp). O campo `nome` atual deixa de existir como campo próprio (decisão do time, abaixo): o `Empresa: ...` do prompt (`prompt-compiler.ts:507`) passa a ser montado a partir dos dois campos novos. **PENDENTE:** o texto exato dessa linha do prompt.
+- **Muda na v2:** `razaoSocial`, `nomeFantasia` e `cnpj` entram nos dois conjuntos (cliente e Upp). O campo `nome` atual deixa de existir como campo próprio. A linha `Empresa: ...` do prompt (`prompt-compiler.ts:507`) passa a usar o nome fantasia (decisão abaixo).
 - **Quem é "o cliente":** só o papel `CLIENTE_GESTOR`, como hoje (`alterar-dados-empresa.use-case.ts`, teste de papel logo após `:24`). Decisão do time, abaixo.
 
 **2. Onde os dados da empresa aparecem dentro do editor do agente** (o que sai):
@@ -248,6 +248,22 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, no 
 - Do lado do cliente, **só o gestor edita** os dados da empresa, como no antigo. (Saiu dos pendentes: quem é "o cliente".)
 - **Mudanças nos dados da empresa só valem depois de publicar.** A tela da empresa tem **rascunho e publicação próprios**, que valem **para todos os agentes de uma vez**, com **histórico separado** do histórico dos agentes.
 
+### Decisões do time, segunda parte (17/12; não são do Luciano)
+
+- **Quem publica a empresa:** quem edita, o **gestor do cliente** e a **equipe Upp**.
+- **A conversa de teste usa o rascunho da empresa.**
+- **Publicar um agente exige que a empresa tenha sido publicada pelo menos uma vez.**
+- **O editor do agente mostra um aviso simples** quando a empresa tem alterações não publicadas, com **link para a tela da empresa**.
+- **Ao publicar a empresa, aviso** de que vale para todos os agentes a partir de agora. **O texto final entra no rascunho para aprovação da Upp** (PENDENTE; esta frase é só o sentido, não o texto).
+- **Linha "Empresa:" das instruções:** o **nome fantasia**. **Razão social e CNPJ também entram no bloco "Dados da empresa"**; o agente **só informa se o cliente perguntar**.
+
+**Mapeamento no antigo dessas decisões** (nada implementado):
+- **Publicar agente exige empresa publicada.** A conferência de publicação é a validação por etapa: `API/modulos/agentes/domain/services/validacao-publicacao.ts:116` (`validarPublicacao`) e o bloqueio em `publicar-agente.use-case.ts:87-88` (`PUBLICACAO_BLOQUEADA`, "Resolva as pendências do agente antes de publicar"). A condição nova é uma pendência **bloqueante** a mais ("sua empresa ainda não foi publicada"). Ela precisa de um fato novo na entrada da validação (empresa publicada: sim ou não) e de um lugar para aparecer. Como a empresa não é parte do agente, isso toca o contrato C3 (cada parte com as próprias pendências, T6). **PENDENTE:** em qual etapa aparece a pendência e qual o texto.
+- **Aviso no editor do agente.** O editor já tem o aviso de ajustes não publicados do agente (E5.1). O aviso da empresa é **outro**, separado, com link para a tela da empresa (rota própria, fora do editor). Para saber se há rascunho não publicado, o editor precisa de uma leitura nova do estado da empresa (rascunho diferente do publicado). **PENDENTE:** quem não edita a empresa (se houver outro papel no editor) vê o aviso sem o link? A decisão não distingue.
+- **Teste usa o rascunho.** Em `enviar-mensagem-teste.use-case.ts:129`, `dadosEmpresaParaExecucao` hoje lê o cadastro; passa a ler o **rascunho** da empresa no teste e o **publicado** no atendimento. O motor continua recebendo só texto. Contrato C8 da E5.
+- **Linha `Empresa:` e bloco "Dados da empresa".** Em `prompt-compiler.ts:504-511` o bloco monta `Empresa: ${empresa.nome}` (`:507`), setor, produtos, diferenciais e horário. Na v2: `Empresa:` = nome fantasia; entram linhas de **razão social** e **CNPJ**; saem `produtos` (E3) e horário (seção 1). Setor, diferenciais e público-alvo ficam. "O agente só informa se o cliente perguntar" é **instrução ao modelo**, não trava: precisa de uma frase fixa do sistema, fora do bloco delimitado, no estilo de `INSTRUCAO_HORARIO_ATENDIMENTO` (`:72-77`). **PENDENTE:** o texto dessa frase. **Risco:** com o CNPJ no prompt, o agente pode repeti-lo sem ser perguntado; só a instrução segura isso, e o teste (E5) deve incluir esse caso.
+- **Aviso ao publicar a empresa.** Texto a aprovar pela Upp, no mesmo rascunho dos outros textos pendentes (tom, saudação, aviso padrão de horário). Aparece na confirmação de publicar, na tela da empresa.
+
 ### O que isso muda no antigo (mapeamento; nada implementado)
 
 Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MOTOR` = `motor/motor`.
@@ -263,15 +279,15 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 - **O motor não muda.** Ele continua recebendo o texto formatado na entrada, como hoje. A mudança é **no painel**: `DadosEmpresaPromptUseCase` passa a montar o texto a partir da **versão publicada** da empresa, e não da linha editável.
 - **Não** se deve gravar os dados da empresa dentro da versão de cada agente: a publicação da empresa tem de valer para **todos os agentes de uma vez**, sem republicar um por um. Por isso a leitura continua sendo **em tempo de execução**, só que da versão publicada.
 - A subseção `### Contato atual` (nome e telefone de quem está falando, `prompt-compiler.ts:473` e `:515`) **continua ao vivo**: é do contato, não da empresa, e não passa por publicação.
-- **Empresa nunca publicada:** o motor já aceita "sem dados": a seção inteira some (`dados_empresa.py:36-45`) e o público-alvo cai no texto padrão (`SEM_PUBLICO_ALVO`, `prompt-compiler.ts:69`). **PENDENTE:** publicar o agente passa a exigir empresa publicada? (Os dois nomes são dados básicos; hoje nada exige.)
-- **Teste:** `enviar-mensagem-teste.use-case.ts:129` lê hoje o cadastro atual. **PENDENTE (decisão do time):** a conversa de teste usa o **rascunho** da empresa (para testar antes de publicar) ou só o publicado? Recomendo o rascunho, no mesmo espírito do "testar antes de publicar" do agente. Depende do contrato do teste (C8 da E5).
+- **Empresa nunca publicada:** o motor já aceita "sem dados": a seção inteira some (`dados_empresa.py:36-45`) e o público-alvo cai no texto padrão (`SEM_PUBLICO_ALVO`, `prompt-compiler.ts:69`). Com a decisão abaixo, **um agente só é publicado depois de a empresa ter sido publicada ao menos uma vez**, então esse caso só ocorre em teste.
+- **Teste:** `enviar-mensagem-teste.use-case.ts:129` lê hoje o cadastro atual. **Decidido:** a conversa de teste usa o **rascunho** da empresa (ver abaixo). O atendimento de verdade usa só o publicado.
 
 **O que muda nas telas e na API**
 - **E4.11:** o `autoSalvar` sai e entra rascunho com botão Publicar, indicador de alterações não publicadas e aviso do que a publicação atinge (todos os agentes). A tela fica **própria**, fora do editor, como já decidido.
 - **E4.12:** as rotas de edição passam a gravar o **rascunho**; nova ação **publicar**; nova leitura da versão publicada para o atendimento e o teste. O modelo de dados é novo (rascunho e versões da empresa, separados de `AgentVersion` e `DraftRevision`, `schema.prisma:225,251`). **PENDENTE:** o desenho das tabelas (do time e da fundação); o padrão de versão dos agentes pode servir de modelo, sem reuso de código garantido.
-- **Quem publica:** **PENDENTE.** A decisão diz que só o gestor edita no lado do cliente; a Upp edita pela outra rota. Assumi que quem edita também publica, e que a Upp edita e publica pela mesma regra de rascunho e publicação. Confirmar.
+- **Quem publica:** quem edita: o gestor do cliente e a equipe Upp (decisão do time, abaixo).
 - **O horário** sai dos dados da empresa (seção 1), então a publicação da empresa **não** leva horário.
-- **Linha do prompt `Empresa: ...`:** passa a vir de Razão social e Nome fantasia (`prompt-compiler.ts:507`).
+- **Linha do prompt `Empresa: ...`:** passa a ser o **nome fantasia** (decisão do time, abaixo).
 
 **Impacto na E6 (histórico da empresa)**
 - **Histórico novo e separado.** O histórico atual é por agente: página `WEB/(app)/agentes/[id]/versoes/page.tsx` e `conteudo.tsx`, diferença em `API/modulos/agentes/domain/services/comparar-configs.ts` (por `CAMPOS_PERMISSAO`) e rotas em `agentes.controller.ts:163-191`. Nada disso conhece a empresa. A empresa precisa do **seu próprio** histórico, e o histórico dos agentes **não** mostra mudança da empresa.
@@ -279,8 +295,8 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 - **Poucos campos:** são 5 a 6 campos (razão social, nome fantasia, CNPJ, setor, diferenciais, público-alvo), todos na mesma tela. O agrupamento "por parte do agente" (decisão 8) **não se aplica** a eles: o histórico da empresa pode ser campo a campo. **PENDENTE:** o Luciano ou o time confirmarem que a decisão 8 cobre só os agentes.
 - **Restaurar:** coerente com o que já existe nos agentes: voltar a uma versão da empresa **gera um rascunho**, que precisa ser publicado. Não altera o que está no ar. (O painel de referência faz isso para agentes; para a empresa é proposta nossa. **PENDENTE:** confirmar.)
 - **Reuso:** a função de resumo "o que mudou" planejada para o histórico do agente (plano, E6.1) pode servir aos campos da empresa, se for escrita genérica. O registro de partes do agente (`partes.ts`, contrato C2) **não** inclui a empresa.
-- **A E5 (aviso "alterações não publicadas")** hoje fala só do agente. **PENDENTE:** o editor do agente deve avisar quando a empresa tem rascunho não publicado? Decisão do dono da E5.
-- **Teste de publicação:** a P14 (publicar sem testar, com aviso) vale para agentes; para a empresa não há conversa de teste própria. **PENDENTE:** se a publicação da empresa leva algum aviso.
+- **Aviso no editor do agente:** decidido (abaixo). O aviso "alterações não publicadas" do agente (E5) ganha um segundo aviso, o da empresa.
+- **Teste de publicação:** a P14 (publicar sem testar, com aviso) vale para agentes. Para a empresa não há conversa de teste própria; o aviso da publicação é o descrito abaixo.
 
 ---
 
@@ -299,8 +315,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Pendente: texto padrão da mensagem fora do expediente. |
 | **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
 | **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
-| **E4.11** Dados cadastrais | Livre. Tela própria, fora do editor, com **Razão social, Nome fantasia**, CNPJ, setor, diferenciais e público-alvo; só o gestor edita; **rascunho e publicação próprios** (substituem o salvar automático). O campo de horário sai sem migração. **Restam só:** a espera da E3 para retirar "Produtos e serviços" (T8) e a CNPJA (decisão 5). Pendentes de desenho, sem bloquear: quem publica, se o teste usa o rascunho, aviso no editor do agente. |
-| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. **Cresce:** Razão social e Nome fantasia substituem `nome`; cliente (só gestor) e Upp editam; rotas gravam **rascunho**; nova ação de **publicar**; o atendimento e o teste leem a **versão publicada** (o motor não muda). Modelo de dados novo (rascunho e versões da empresa), a desenhar com a fundação. Só a CNPJA continua bloqueada (decisão 5). |
+| **E4.11** Dados cadastrais | Livre. Tela própria, fora do editor, com **Razão social, Nome fantasia**, CNPJ, setor, diferenciais e público-alvo; gestor e Upp editam e **publicam**; **rascunho e publicação próprios** (substituem o salvar automático), com aviso "vale para todos os agentes a partir de agora" (texto a aprovar pela Upp). O campo de horário sai sem migração. **Restam só:** a espera da E3 para retirar "Produtos e serviços" (T8) e a CNPJA (decisão 5). Pendentes de desenho, sem bloquear: texto do aviso, texto da pendência. |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linhas Razão social e CNPJ no bloco "Dados da empresa" com a instrução "só se perguntarem". Modelo de dados novo, a desenhar com a fundação. Só a CNPJA continua bloqueada (decisão 5). |
 | **E4.13** Pesquisa desligada por padrão | Livre. |
 | **Histórico da empresa** (task nova na E6, proposta) | Livre na estrutura: lista de versões, o que mudou por campo e voltar a uma versão (gera rascunho). Depende do modelo de versões da empresa (E4.12). Separado do histórico dos agentes. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
@@ -335,5 +351,5 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 2. **Dono da E1 e quem mexe no atendimento:** o atendimento **não** corta fora do horário e a E4.7 **não** mexe no webhook (T5 substituída). O motor ganha uma conferência na ferramenta de transferência e o manifesto ganha o horário do agente (mudança de contrato painel e motor).
 3. **Quem faz a fundação e o banco:** a v2 começa do zero e só com clientes novos; o campo `tenants.horario_atendimento` (migração 0038) **não é migrado nem mantido**. Conferir se a coluna entra no banco limpo (seção 1).
 4. **Painel de referência:** ele diverge do Luciano em dois pontos, a mensagem fixa fora do expediente e a exigência de teste ao restaurar. Vale a resposta do Luciano.
-5. **Dono da E5:** a conversa de teste lê hoje os dados atuais da empresa; com rascunho e publicação da empresa, é preciso decidir se ela usa o rascunho. O aviso de "alterações não publicadas" pode precisar cobrir a empresa.
+5. **Dono da E5 precisa saber:** (a) **a conversa de teste usa o rascunho da empresa** (hoje lê o cadastro atual, `enviar-mensagem-teste.use-case.ts:129`; contrato C8) e (b) **publicar um agente exige que a empresa tenha sido publicada ao menos uma vez** (uma pendência bloqueante a mais na validação de publicação e na revisão final). Também: o editor do agente mostra um aviso simples de empresa com alterações não publicadas, com link para a tela da empresa, ao lado do aviso de ajustes não publicados do agente.
 6. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.1, E6.2, E8.2, mais a task nova do histórico da empresa. Também vale a premissa nova: v2 do zero, sem dados de produção.
