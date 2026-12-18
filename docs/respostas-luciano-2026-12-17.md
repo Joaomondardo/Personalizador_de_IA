@@ -316,7 +316,7 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 
 ### Efeito nas tasks
 
-- **E4.6 (tela de horários):** a faixa aceita fim "24:00"; a regra "início antes do fim" continua, com 24:00 como o maior fim possível. Faixa que passa da meia-noite é cadastrada em dois dias. Faixas sobrepostas ou encostadas no mesmo dia são juntadas ao salvar, sem erro. Saem as perguntas sobre meia-noite e sobreposição.
+- **E4.6 (tela de horários):** a faixa aceita fim "24:00"; a regra "início antes do fim" continua, com 24:00 como o maior fim possível. Faixa que passa da meia-noite é cadastrada em dois dias. Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro (faixas que só encostam, ex.: 08:00–12:00 e 12:00–14:00: **PENDENTE** se juntam). Saem as perguntas sobre meia-noite e sobreposição.
 - **E4.7 (horários no motor):** a conta dentro/fora trata 24:00 de um dia e 00:00 do dia seguinte como contínuos (quem fala às 23:59 e às 00:01 está no mesmo período de atendimento). Borda continua `[início, fim)`.
 - **E4.2 e E4.3 (saudação e encerramento):** a instrução fixa diz ao agente para usar a saudação só na primeira mensagem e o encerramento só quando o atendimento termina. **Encerramento passa a obrigatório** (pendência bloqueante, nome proposto `ENCERRAMENTO_OBRIGATORIO`), já preenchido pela sugestão do tom (E2.2). Fecha o resto da P3.
 - **E4.3 com a ação "concluir atendimento":** a despedida da ação prevalece; sem despedida própria, o encerramento do agente é a base. Fecha a pergunta sobre precedência.
