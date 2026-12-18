@@ -447,7 +447,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - EMP-3 (rotas);
   - textos: aviso ao publicar a empresa e aviso no editor (rascunho parte 1, seções 6 e 7);
   - lugar do aviso no editor **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 57): no topo do editor do agente.
-- **Situação:** tela da empresa **feita** (na `main`, eb2ed1d): tela "Sobre a empresa" do cliente e aba "Dados da empresa" da Upp, com os estados vazio, rascunho, publicado e leitor. A saída do campo de horário também está feita (cc07b86). Falta o aviso no topo do editor do agente: **pode começar já** (item 57).
+- **Situação:** tela da empresa **feita** (na `main`, eb2ed1d): tela "Sobre a empresa" do cliente e aba "Dados da empresa" da Upp, com os estados vazio, rascunho, publicado e leitor. A saída do campo de horário também está feita (cc07b86). Aviso no topo do editor do agente **feito** (na `main`): junto dos selos de ajustes não publicados, com o texto do rascunho parte 1, seção 7 (PENDENTE de aprovação da Upp); link "Abrir os dados da empresa" (/empresa) só para quem edita a empresa; leitura pela rota da empresa. Decisões do João (18/12): só aparece com versão publicada; se a leitura falhar, o editor segue sem o aviso; agente arquivado não mostra o aviso. Teste de tela com capturas: `painel/web/e2e/aviso-empresa-editor.spec.ts`. **Bloco feito.**
 
 ### EMP-7. Retirar "Produtos e serviços"; consulta pela CNPJA
 
@@ -622,7 +622,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-4 empresa nas instruções e no teste | DEV-364 | **feito** (com o indicador "testada") | — |
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13) |
-| EMP-6 tela "Sobre a empresa" | DEV-364 | tela e saída do campo de horário **feitas** (`main`); o aviso no topo do editor **pode começar já** | Upp (texto) |
+| EMP-6 tela "Sobre a empresa" | DEV-364 | **feito** (`main`), com o aviso no editor | Upp (texto) |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
 | HIS-1 comparação por etapa | DEV-366 | **feito** (API) | — |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
