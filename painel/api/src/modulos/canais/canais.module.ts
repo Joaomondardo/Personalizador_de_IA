@@ -13,10 +13,10 @@ import { CatalogoCanalClienteController, CatalogoCanalUppController } from './pr
 import { ObterCredenciaisCanalUseCase } from './application/use-cases/obter-credenciais-canal.use-case';
 import { ConsultarTelefoneSessaoUseCase } from './application/use-cases/consultar-telefone-sessao.use-case';
 import { EquipesLocaisAdapter } from './infrastructure/adapters/equipes-locais.adapter';
-import { EquipesUppChannelAdapter } from './infrastructure/adapters/uppchannel/equipes-uppchannel.adapter';
+import { EquipesUppchannelAdapter } from './infrastructure/adapters/uppchannel/equipes-uppchannel.adapter';
 import { EquipesFactory } from './infrastructure/equipes.factory';
 import { RegistroCanalSimulado } from './infrastructure/adapters/simulado/registro-simulado';
-import { ClienteUppChannel } from './infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { ClienteUppchannel } from './infrastructure/adapters/uppchannel/cliente-uppchannel';
 import { CanalFactoryImpl } from './infrastructure/canal.factory';
 import { SequenciaJobFalhouListener } from './infrastructure/adapters/job-falhou.listener';
 import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
@@ -28,7 +28,7 @@ import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
   providers: [
     ListarCatalogoCanalUseCase,
     EquipesLocaisAdapter,
-    EquipesUppChannelAdapter,
+    EquipesUppchannelAdapter,
     EquipesFactory,
     { provide: LISTAR_EQUIPES, inject: [EquipesFactory], useFactory: (f: EquipesFactory) => f.obter() },
     EnfileirarEnvioUseCase,
@@ -38,10 +38,10 @@ import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
     RegistroCanalSimulado,
     { provide: LEITOR_ENVIOS_SIMULADOS, useExisting: RegistroCanalSimulado },
     {
-      // Limite de chamadas à UppChannel por empresa (UPPCHANNEL_RPS), controlado pela fila.
-      provide: ClienteUppChannel,
+      // Limite de chamadas à Uppchannel por empresa (UPPCHANNEL_RPS), controlado pela fila.
+      provide: ClienteUppchannel,
       inject: [FilaApi, AMBIENTE],
-      useFactory: (fila: FilaApi, ambiente: Ambiente) => new ClienteUppChannel((tenantId) => fila.limitarTaxa(`uppchannel:${tenantId}`, ambiente.UPPCHANNEL_RPS)),
+      useFactory: (fila: FilaApi, ambiente: Ambiente) => new ClienteUppchannel((tenantId) => fila.limitarTaxa(`uppchannel:${tenantId}`, ambiente.UPPCHANNEL_RPS)),
     },
     CanalFactoryImpl,
     { provide: CANAL_FACTORY, useExisting: CanalFactoryImpl },

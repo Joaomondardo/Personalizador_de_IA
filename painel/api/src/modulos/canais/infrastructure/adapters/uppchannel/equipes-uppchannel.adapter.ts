@@ -5,7 +5,7 @@ import { CODIGO_EQUIPES_INDISPONIVEIS } from '../../../application/api/canais.ap
 import type { ListarEquipes } from '../../../application/ports/listar-equipes.port';
 import { ObterCredenciaisCanalUseCase } from '../../../application/use-cases/obter-credenciais-canal.use-case';
 import type { CredenciaisCanal, EquipeCanal } from '../../../domain/canal';
-import { ClienteUppChannel } from './cliente-uppchannel';
+import { ClienteUppchannel } from './cliente-uppchannel';
 import { lerPaginaEquipes, requisicaoListarEquipes } from './mapeamento-uppchannel';
 
 /** Teto de segurança da leitura: no máximo 10 páginas e 500 equipes por empresa (a paginação real é A CONFIRMAR). */
@@ -15,18 +15,18 @@ export const MAX_EQUIPES = 500;
 const MENSAGEM_INDISPONIVEL = 'A lista de equipes não está disponível no momento. Tente novamente mais tarde.';
 
 /**
- * Equipes (departamentos) lidas da API do UppChannel: `GET /core/v2/department` com o token da empresa. Só vale com
+ * Equipes (departamentos) lidas da API do Uppchannel: `GET /core/v2/department` com o token da empresa. Só vale com
  * `EQUIPES_FONTE=uppchannel` (o padrão é `local`). O formato da resposta e a paginação são A CONFIRMAR (ver
  * `mapeamento-uppchannel.ts`): lê a primeira página e só segue se a resposta indicar com clareza que há mais, até o teto.
  * Qualquer falha (sem token, rede, tempo, status que não seja 2xx, formato inesperado) vira "equipes indisponíveis" (503), nunca erro interno.
  */
 @Injectable()
-export class EquipesUppChannelAdapter implements ListarEquipes {
-  private readonly logger = new Logger('EquipesUppChannel');
+export class EquipesUppchannelAdapter implements ListarEquipes {
+  private readonly logger = new Logger('EquipesUppchannel');
 
   constructor(
     private readonly credenciais: ObterCredenciaisCanalUseCase,
-    private readonly cliente: ClienteUppChannel,
+    private readonly cliente: ClienteUppchannel,
   ) {}
 
   async listar(ctx: ContextoAcesso): Promise<EquipeCanal[]> {
@@ -35,7 +35,7 @@ export class EquipesUppChannelAdapter implements ListarEquipes {
     try {
       cred = await this.credenciais.executar(ctx, tenantId);
     } catch {
-      this.logger.warn('Não foi possível ler a configuração do UppChannel para listar as equipes.');
+      this.logger.warn('Não foi possível ler a configuração do Uppchannel para listar as equipes.');
       throw this.indisponivel();
     }
     if (!cred.uppchannelToken) throw this.indisponivel();

@@ -135,7 +135,7 @@ describe('ambiente (fail-fast)', () => {
 describe('P9 (U10): segredo de administrador e pessoas fictícias', () => {
   const prod = { ...valido(), NODE_ENV: 'production', WEB_URL: 'https://painel.exemplo.com.br', DATABASE_URL: 'postgresql://painel_app:x@db.exemplo.com.br:5432/personalizador' };
 
-  it('SEGREDO_ENTRADA_ADMIN: curto demais ou igual ao do UppChannel (atual ou anterior) impede a subida, sem mostrar o valor', () => {
+  it('SEGREDO_ENTRADA_ADMIN: curto demais ou igual ao do Uppchannel (atual ou anterior) impede a subida, sem mostrar o valor', () => {
     expect(() => carregarAmbiente({ ...valido(), SEGREDO_ENTRADA_ADMIN: 'curto' })).toThrow(/SEGREDO_ENTRADA_ADMIN/);
     expect(() => carregarAmbiente({ ...valido(), SEGREDO_ENTRADA_ADMIN: 'u'.repeat(40) })).toThrow(/SEGREDO_ENTRADA_ADMIN/);
     expect(() => carregarAmbiente({ ...valido(), UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR: 'v'.repeat(40), SEGREDO_ENTRADA_ADMIN: 'v'.repeat(40) })).toThrow(/SEGREDO_ENTRADA_ADMIN/);
@@ -146,7 +146,7 @@ describe('P9 (U10): segredo de administrador e pessoas fictícias', () => {
     }
   });
 
-  it('SEGREDO_ENTRADA_ADMIN_ANTERIOR: opcional; igual ao atual ou ao do UppChannel (atual ou anterior) é recusado (SEC-O7)', () => {
+  it('SEGREDO_ENTRADA_ADMIN_ANTERIOR: opcional; igual ao atual ou ao do Uppchannel (atual ou anterior) é recusado (SEC-O7)', () => {
     expect(carregarAmbiente({ ...valido(), SEGREDO_ENTRADA_ADMIN_ANTERIOR: 'b'.repeat(40) }).SEGREDO_ENTRADA_ADMIN_ANTERIOR).toBe('b'.repeat(40));
     expect(carregarAmbiente({ ...valido(), SEGREDO_ENTRADA_ADMIN_ANTERIOR: '' }).SEGREDO_ENTRADA_ADMIN_ANTERIOR).toBeUndefined();
     expect(() => carregarAmbiente({ ...valido(), SEGREDO_ENTRADA_ADMIN_ANTERIOR: 'a'.repeat(40) })).toThrow(/SEGREDO_ENTRADA_ADMIN_ANTERIOR/);

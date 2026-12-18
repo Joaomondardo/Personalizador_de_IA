@@ -20,7 +20,7 @@ export interface EquipeEmpresa {
   id: string;
   tenantId: string;
   nome: string;
-  /** Identificador da equipe no UppChannel (destino da transferência). */
+  /** Identificador da equipe no Uppchannel (destino da transferência). */
   uppchannelId: string;
   ativa: boolean;
 }
@@ -40,7 +40,7 @@ export interface CredenciaisEmpresa {
 /** Resumo da integração: nunca carrega o token nem o segredo, só o que a tela pode mostrar. */
 export interface IntegracaoEmpresa {
   uppchannelConfigurada: boolean;
-  /** Quatro últimos caracteres do token UppChannel, só para o painel reconhecer qual está salvo. */
+  /** Quatro últimos caracteres do token Uppchannel, só para o painel reconhecer qual está salvo. */
   uppchannelTokenFinal: string | null;
 }
 

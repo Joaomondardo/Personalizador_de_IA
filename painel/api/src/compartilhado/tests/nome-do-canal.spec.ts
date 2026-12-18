@@ -5,9 +5,9 @@ import { comNomeAtualDoCanal, mudancasParaExibicao } from '../domain/nome-do-can
 // Linhas antigas e imutáveis (auditoria, histórico de ações) foram gravadas com o nome anterior do canal: só a exibição muda.
 describe('nome do canal em linhas antigas', () => {
   it('troca o nome anterior pelo atual, com o artigo certo', () => {
-    expect(comNomeAtualDoCanal('Ação transferir executada na Helena.')).toBe('Ação transferir executada no UppChannel.');
-    expect(comNomeAtualDoCanal('A Helena recusou o pedido para consultar o contato (HTTP 404).')).toBe('O UppChannel recusou o pedido para consultar o contato (HTTP 404).');
-    expect(comNomeAtualDoCanal('Verifique pela Helena e volte à Helena depois da Helena.')).toBe('Verifique pelo UppChannel e volte ao UppChannel depois do UppChannel.');
+    expect(comNomeAtualDoCanal('Ação transferir executada na Helena.')).toBe('Ação transferir executada no Uppchannel.');
+    expect(comNomeAtualDoCanal('A Helena recusou o pedido para consultar o contato (HTTP 404).')).toBe('O Uppchannel recusou o pedido para consultar o contato (HTTP 404).');
+    expect(comNomeAtualDoCanal('Verifique pela Helena e volte à Helena depois da Helena.')).toBe('Verifique pelo Uppchannel e volte ao Uppchannel depois do Uppchannel.');
     expect(comNomeAtualDoCanal('Nada a trocar aqui, nem em "Clínica Helena Modas".')).toContain('Clínica Helena Modas');
   });
 

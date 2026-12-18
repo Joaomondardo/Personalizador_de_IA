@@ -2,7 +2,7 @@
  * ================================================================================================
  * A CONFIRMAR COM A DOCUMENTAÇÃO DO UPPCHANNEL.
  *
- * ENTRADA: o formato do evento do UppChannel foi confirmado em 13/12/2026 com um evento real (ver "entrada").
+ * ENTRADA: o formato do evento do Uppchannel foi confirmado em 13/12/2026 com um evento real (ver "entrada").
  * SAÍDA E AÇÕES: envio de mensagem, transferência, conclusão, consulta de contato por telefone e listagem de equipes
  * têm caminho e método CONFIRMADOS pela documentação da API (13/12/2026). O FORMATO DAS RESPOSTAS de contato e de
  * equipes NÃO foi confirmado: é lido de forma tolerante e marcado "A CONFIRMAR" abaixo. Nada foi verificado contra o
@@ -27,7 +27,7 @@ import {
 import { idDeCaminhoSeguro, idDoCanalSeguro } from '../../../domain/id-canal-seguro';
 
 
-export interface RequisicaoUppChannel {
+export interface RequisicaoUppchannel {
   metodo: 'GET' | 'POST' | 'PUT';
   /** Relativo a UPPCHANNEL_API_URL, já com os ids codificados. */
   caminho: string;
@@ -51,7 +51,7 @@ const idSchema = z.string().min(1).max(200).refine(idDeCaminhoSeguro, 'id invál
 // Envio de mensagem: CONFIRMADO em 13/12/2026 pelo fluxo n8n em uso (POST /chat/v1/session/{id}/message com
 // { text }).
 
-export function requisicaoEnviarMensagem(conversaId: string, texto: string): RequisicaoUppChannel {
+export function requisicaoEnviarMensagem(conversaId: string, texto: string): RequisicaoUppchannel {
   return { metodo: 'POST', caminho: `/chat/v1/session/${idDeSessao(conversaId)}/message`, corpo: { text: texto } };
 }
 
@@ -73,7 +73,7 @@ export type DetalheContato = 'Tags' | 'CustomFields' | 'Portfolios';
  * `IncludeDetails=Tags|CustomFields|Portfolios` opcional. `telefone` já vem normalizado (`telefoneParaConsulta`).
  * A CONFIRMAR: como pedir mais de um detalhe (aqui, o parâmetro repetido).
  */
-export function requisicaoConsultarContato(telefone: string, detalhes: readonly DetalheContato[] = []): RequisicaoUppChannel {
+export function requisicaoConsultarContato(telefone: string, detalhes: readonly DetalheContato[] = []): RequisicaoUppchannel {
   const consulta = detalhes.map((d) => `IncludeDetails=${d}`).join('&');
   return { metodo: 'GET', caminho: `/core/v1/contact/phonenumber/${encodeURIComponent(telefone)}${consulta ? `?${consulta}` : ''}` };
 }
@@ -82,7 +82,7 @@ export function requisicaoConsultarContato(telefone: string, detalhes: readonly 
  * Listagem de equipes: CONFIRMADO pela documentação da API (13/12/2026): GET /core/v2/department. A CONFIRMAR: os
  * parâmetros de página (`PageNumber` e `PageSize`, 1 a 100, vistos em outras listagens da mesma API, não neste endpoint).
  */
-export function requisicaoListarEquipes(pagina = 1): RequisicaoUppChannel {
+export function requisicaoListarEquipes(pagina = 1): RequisicaoUppchannel {
   return { metodo: 'GET', caminho: `/core/v2/department?PageSize=${TAMANHO_PAGINA_EQUIPES}&PageNumber=${pagina}` };
 }
 
@@ -95,7 +95,7 @@ const CAMINHO_CATALOGO: Readonly<Record<RecursoCatalogo, string>> = {
   paineis: '/crm/v2/panel',
 };
 
-export function requisicaoListarCatalogo(recurso: RecursoCatalogo, pagina = 1): RequisicaoUppChannel {
+export function requisicaoListarCatalogo(recurso: RecursoCatalogo, pagina = 1): RequisicaoUppchannel {
   return { metodo: 'GET', caminho: `${CAMINHO_CATALOGO[recurso]}?PageSize=${TAMANHO_PAGINA_EQUIPES}&PageNumber=${pagina}` };
 }
 
@@ -104,7 +104,7 @@ export function requisicaoListarCatalogo(recurso: RecursoCatalogo, pagina = 1): 
  * { type: 'DEPARTMENT', newDepartmentId } (equipe) ou { type: 'USER', newUserId } (atendente). O corpo não aceita texto:
  * a despedida é enviada antes, como mensagem comum, pelo gateway de ações (nunca por este adaptador).
  */
-export function requisicaoTransferir(conversaId: string, destino: DestinoTransferenciaCanal): RequisicaoUppChannel {
+export function requisicaoTransferir(conversaId: string, destino: DestinoTransferenciaCanal): RequisicaoUppchannel {
   const corpo = destino.tipo === 'equipe' ? { type: 'DEPARTMENT', newDepartmentId: destino.id } : { type: 'USER', newUserId: destino.id };
   return { metodo: 'PUT', caminho: `/chat/v1/session/${idDeSessao(conversaId)}/transfer`, corpo };
 }
@@ -114,7 +114,7 @@ export function requisicaoTransferir(conversaId: string, destino: DestinoTransfe
  * { reactivateOnNewMessage, stopBotInExecution, csatSurveyRule }, todos opcionais. O corpo não aceita texto: a
  * despedida é enviada antes, como mensagem comum, pelo gateway. Enviamos os valores explícitos (não reativar, não parar o bot em execução).
  */
-export function requisicaoConcluir(conversaId: string, csat: RegraCsat): RequisicaoUppChannel {
+export function requisicaoConcluir(conversaId: string, csat: RegraCsat): RequisicaoUppchannel {
   return {
     metodo: 'PUT',
     caminho: `/chat/v1/session/${idDeSessao(conversaId)}/complete`,
@@ -128,7 +128,7 @@ export function requisicaoConcluir(conversaId: string, csat: RegraCsat): Requisi
  * e `customFields` (chave do campo no canal para o valor). `options.tagsOperation = 'InsertIfNotExists'` é sempre explícito: etiqueta só se
  * acrescenta, nunca substitui. A CONFIRMAR: o nome exato dos campos de valor (`name`, `email`, `annotation`) no corpo. `telefone` já vem normalizado.
  */
-export function requisicaoAtualizarContato(telefone: string, alteracoes: AlteracoesContato): RequisicaoUppChannel {
+export function requisicaoAtualizarContato(telefone: string, alteracoes: AlteracoesContato): RequisicaoUppchannel {
   const fields: string[] = [];
   const corpo: Record<string, unknown> = {};
   if (alteracoes.nome !== undefined) {
@@ -166,7 +166,7 @@ export function requisicaoAtualizarContato(telefone: string, alteracoes: Alterac
 export { idDoCanalSeguro };
 
 /** `POST /crm/v2/panel/card` `{ stepId, title, description, contactIds, sessionId }`. `contactIds` só vai quando o contato é conhecido. */
-export function requisicaoCriarCard(p: PedidoCriarCardCanal): RequisicaoUppChannel {
+export function requisicaoCriarCard(p: PedidoCriarCardCanal): RequisicaoUppchannel {
   return {
     metodo: 'POST',
     caminho: '/crm/v2/panel/card',
@@ -184,12 +184,12 @@ export function requisicaoCriarCard(p: PedidoCriarCardCanal): RequisicaoUppChann
  * `PUT /crm/v3/panel/card/{id}` com `fields` listando só o que muda. Mover = `StepId` + `stepId`. Sem `tagIds` e sem `options` de etiqueta.
  * A CONFIRMAR: o nome exato dos campos de `fields` (StepId, Status, LostReasonId).
  */
-export function requisicaoMoverCard(cardId: string, etapaId: string): RequisicaoUppChannel {
+export function requisicaoMoverCard(cardId: string, etapaId: string): RequisicaoUppchannel {
   return { metodo: 'PUT', caminho: `/crm/v3/panel/card/${id(cardId)}`, corpo: { fields: ['StepId'], stepId: etapaId } };
 }
 
 /** Ganho: `Status` = WON. Perdido: `Status` = LOST e `LostReasonId` com `lostReasonId`. A CONFIRMAR: o nome `LostReasonId` em `fields`. */
-export function requisicaoResultadoCard(cardId: string, resultado: ResultadoCardCrm, motivoId: string | null): RequisicaoUppChannel {
+export function requisicaoResultadoCard(cardId: string, resultado: ResultadoCardCrm, motivoId: string | null): RequisicaoUppchannel {
   const perdido = resultado === 'perdido';
   return {
     metodo: 'PUT',
@@ -199,17 +199,17 @@ export function requisicaoResultadoCard(cardId: string, resultado: ResultadoCard
 }
 
 /** `POST /crm/v1/panel/card/{cardId}/note` `{ text }`. */
-export function requisicaoAnotarCard(cardId: string, texto: string): RequisicaoUppChannel {
+export function requisicaoAnotarCard(cardId: string, texto: string): RequisicaoUppchannel {
   return { metodo: 'POST', caminho: `/crm/v1/panel/card/${id(cardId)}/note`, corpo: { text: texto } };
 }
 
 /** `GET /crm/v1/panel/{id}`: o painel com as suas etapas (steps). */
-export function requisicaoObterPainel(painelId: string): RequisicaoUppChannel {
+export function requisicaoObterPainel(painelId: string): RequisicaoUppchannel {
   return { metodo: 'GET', caminho: `/crm/v1/panel/${id(painelId)}` };
 }
 
 /** `GET /crm/v1/panel/{id}/lost-reason`: os motivos de perda do painel. */
-export function requisicaoMotivosDePerda(painelId: string): RequisicaoUppChannel {
+export function requisicaoMotivosDePerda(painelId: string): RequisicaoUppchannel {
   return { metodo: 'GET', caminho: `/crm/v1/panel/${id(painelId)}/lost-reason` };
 }
 
@@ -241,7 +241,7 @@ export function lerContato(corpo: unknown, opcoes: { comTags?: boolean } = {}): 
  * Sessão por id: `GET /chat/v1/session/{id}`, o mesmo prefixo de caminho confirmado para envio, transferência e conclusão. O id da sessão é o
  * `conversaId` do atendimento (`sessionId` do evento real). A CONFIRMAR: o caminho exato de leitura e o formato da resposta.
  */
-export function requisicaoObterSessao(conversaId: string): RequisicaoUppChannel {
+export function requisicaoObterSessao(conversaId: string): RequisicaoUppchannel {
   return { metodo: 'GET', caminho: `/chat/v1/session/${idDeSessao(conversaId)}` };
 }
 
@@ -414,7 +414,7 @@ export function lerMotivosDePerda(corpo: unknown): ItemLido[] | null {
 
 // ---------- entrada ----------
 // Dois formatos aceitos:
-//  (1) REAL, confirmado em 13/12/2026 com um evento enviado pelo UppChannel (passo de webhook do fluxo de atendimento):
+//  (1) REAL, confirmado em 13/12/2026 com um evento enviado pelo Uppchannel (passo de webhook do fluxo de atendimento):
 //      sessionId, channel{id,key,platform}, contact{id,name,phonenumber "+55|48999990000"}, lastMessage{id,createdAt,type,text}.
 //  (2) o formato suposto antes dessa confirmação (session.contact + message), mantido para não quebrar quem já o usa.
 
@@ -430,15 +430,15 @@ const eventoRealSchema = z.object({
     type: textoOpcional(40),
     text: textoOpcional(10_000),
   }),
-  // O UppChannel junta as mensagens que o contato mandou em sequência antes de disparar o webhook: o texto
+  // O Uppchannel junta as mensagens que o contato mandou em sequência antes de disparar o webhook: o texto
   // completo vem aqui, e `lastMessage.text` traz só a última (confirmado no fluxo n8n em uso, 13/12/2026).
   lastMessagesAggregated: z.object({ text: textoOpcional(20_000) }).nullable().optional(),
 });
 
-/** "+55|48999990000" -> "+5548999990000": o UppChannel separa o código do país com "|". */
+/** "+55|48999990000" -> "+5548999990000": o Uppchannel separa o código do país com "|". */
 const limparTelefone = (v: string): string => v.replace(/\|/g, '').trim();
 
-const eventoUppChannelSchema = z.object({
+const eventoUppchannelSchema = z.object({
   timestamp: z.union([z.string(), z.number()]).optional(),
   channelId: z.string().min(1).max(200).nullable().optional(),
   session: z.object({
@@ -468,11 +468,11 @@ function lerData(valor: string | number | undefined): Date | null {
 /** Instante do evento, para a janela anti-replay. `null` se o payload não traz (janela não aplicável). */
 export function instanteDoEvento(payload: unknown): Date | null {
   // Formato real: sem janela. O evento não traz o instante do DISPARO, só o da última mensagem da conversa, e o
-  // UppChannel dispara o webhook também para mensagens antigas (reenvio, teste do fluxo, evento de inatividade):
+  // Uppchannel dispara o webhook também para mensagens antigas (reenvio, teste do fluxo, evento de inatividade):
   // a janela recusava eventos legítimos com 401. Sem assinatura, a data é controlada por quem envia e não protege
   // contra repetição; quem evita processar duas vezes é a idempotência por id da mensagem.
   if (eventoRealSchema.safeParse(payload).success) return null;
-  const r = eventoUppChannelSchema.safeParse(payload);
+  const r = eventoUppchannelSchema.safeParse(payload);
   return r.success ? lerData(r.data.timestamp) : null;
 }
 
@@ -489,10 +489,10 @@ function normalizarEventoReal(e: z.infer<typeof eventoRealSchema>, agora: Date):
   };
 }
 
-export function normalizarEventoUppChannel(payload: unknown, agora: Date = new Date()): MensagemEntrante {
+export function normalizarEventoUppchannel(payload: unknown, agora: Date = new Date()): MensagemEntrante {
   const real = eventoRealSchema.safeParse(payload);
   if (real.success) return normalizarEventoReal(real.data, agora);
-  const r = eventoUppChannelSchema.safeParse(payload);
+  const r = eventoUppchannelSchema.safeParse(payload);
   if (!r.success) throw new ErroPayloadInvalido();
   const e = r.data;
   const contato: MensagemEntrante['contato'] = { id: e.session.contact.id, nome: e.session.contact.name ?? '' };

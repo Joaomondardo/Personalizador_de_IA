@@ -56,7 +56,7 @@ export class ReceberWebhookUseCase {
 
     const canalTipo = agente.canalTipo as TipoCanal;
     const canal = this.canais.obter(canalTipo);
-    // O token UppChannel nem é lido na entrada: validar só olha o formato do evento e a janela de tempo.
+    // O token Uppchannel nem é lido na entrada: validar só olha o formato do evento e a janela de tempo.
     const credenciais: CredenciaisCanal = { tenantId: agente.tenantId, uppchannelToken: null, uppchannelApiUrl: this.ambiente.UPPCHANNEL_API_URL };
     const validacao = canal.entrada.validar(req, credenciais);
     if (!validacao.valido) {

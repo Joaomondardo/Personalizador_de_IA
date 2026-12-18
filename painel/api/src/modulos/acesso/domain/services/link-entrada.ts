@@ -68,7 +68,7 @@ export function hashDoNonce(nonce: string): string {
   return createHash('sha256').update(nonce, 'utf8').digest('hex');
 }
 
-/** Namespace fixo do produto para derivar o ator (uuid v5) de uma pessoa do UppChannel. */
+/** Namespace fixo do produto para derivar o ator (uuid v5) de uma pessoa do Uppchannel. */
 export const NAMESPACE_ATOR = '8f2c6a0e-3b1d-5e47-9a62-c1d4f7b05a93';
 
 export function uuidV5(namespace: string, nome: string): string {
@@ -94,5 +94,5 @@ export function higienizarNome(texto: string | undefined): string {
 }
 
 export function rotuloDoAtor(nomeDaConta: string, pessoaNome: string): string {
-  return pessoaNome ? `${pessoaNome} via UppChannel` : `Conta ${nomeDaConta}`;
+  return pessoaNome ? `${pessoaNome} via Uppchannel` : `Conta ${nomeDaConta}`;
 }

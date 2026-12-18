@@ -91,7 +91,7 @@ describe('ConversasUseCase (visão do cliente)', () => {
     expect('ferramentas' in item).toBe(false);
     expect('trechos' in item).toBe(false);
     expect(JSON.stringify(r)).not.toMatch(/consultar_base|trecho"/);
-    expect(item.acoes![0]!.detalhe).toBe('Transferido para a equipe "Vendas" no UppChannel');
+    expect(item.acoes![0]!.detalhe).toBe('Transferido para a equipe "Vendas" no Uppchannel');
     expect(item.fontes).toEqual([{ tipo: 'documento', nome: 'Doc.pdf', revisao: 1 }]);
     expect(item).toMatchObject({ versao: { numero: 3 }, consumo: { tokensEntrada: 1, tokensSaida: 2, duracaoMs: 3 }, indisponivel: false });
     expect(r.contatoNome).toBe('Maria');
@@ -271,12 +271,12 @@ describe('telefone do contato: só a Upp vê', () => {
   });
 });
 
-describe('telefone de conversa antiga: consulta à sessão no UppChannel (só Upp, só detalhe)', () => {
+describe('telefone de conversa antiga: consulta à sessão no Uppchannel (só Upp, só detalhe)', () => {
   const TEL = '+5548999990000';
   const antiga = (mudar: Partial<LinhaRastro> = {}) => linha({ canalTipo: 'helena', conversaId: 'sessao-1', ...mudar });
   const comTelefone = (): ConteudoRastro => ({ ...conteudo(), contato: { nome: 'Maria', telefone: '+55 48 98888-0000' } });
 
-  it('conversa do UppChannel sem telefone guardado: consulta a sessão pelo conversaId e marca a origem uppchannel', async () => {
+  it('conversa do Uppchannel sem telefone guardado: consulta a sessão pelo conversaId e marca a origem uppchannel', async () => {
     const m = montar({ linhas: [antiga()], telefoneNoCanal: async () => TEL });
     const ctx = ctxDe('UPP');
     const d = await m.uc.obter(ctx, UPP, agenteId, 'sessao-1');

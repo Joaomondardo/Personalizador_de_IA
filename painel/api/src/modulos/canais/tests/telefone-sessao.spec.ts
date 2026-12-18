@@ -7,8 +7,8 @@ import type { ObterCredenciaisCanalUseCase } from '../application/use-cases/obte
 import type { Canal, CredenciaisCanal } from '../domain/canal';
 import { CanalSimulado } from '../infrastructure/adapters/simulado/canal-simulado';
 import { RegistroCanalSimulado } from '../infrastructure/adapters/simulado/registro-simulado';
-import { CanalUppChannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
-import { ClienteUppChannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { CanalUppchannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
+import { ClienteUppchannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
 import { lerTelefoneDaSessao, requisicaoObterSessao, telefoneExibivel } from '../infrastructure/adapters/uppchannel/mapeamento-uppchannel';
 
 Logger.overrideLogger(false);
@@ -17,10 +17,10 @@ const tenantId = randomUUID();
 const cred = (m: Partial<CredenciaisCanal> = {}): CredenciaisCanal => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test/', ...m });
 const resposta = (status: number, corpo: unknown = {}) => new Response(JSON.stringify(corpo), { status });
 const canalCom = (fetchFn: (...a: unknown[]) => Promise<Response>, tempoPadraoMs = 15_000) =>
-  new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, tempoPadraoMs));
+  new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, tempoPadraoMs));
 type Chamada = [string, RequestInit];
 
-describe('sessão do UppChannel: requisição e leitura tolerante do telefone (A CONFIRMAR)', () => {
+describe('sessão do Uppchannel: requisição e leitura tolerante do telefone (A CONFIRMAR)', () => {
   it('GET /chat/v1/session/{id} com o id codificado; id que mudaria o caminho nunca vira requisição', () => {
     expect(requisicaoObterSessao('abc-123')).toEqual({ metodo: 'GET', caminho: '/chat/v1/session/abc-123' });
     expect(() => requisicaoObterSessao('../x')).toThrow();
@@ -55,7 +55,7 @@ describe('sessão do UppChannel: requisição e leitura tolerante do telefone (A
   });
 });
 
-describe('CanalUppChannel.acoes.telefoneDaSessao', () => {
+describe('CanalUppchannel.acoes.telefoneDaSessao', () => {
   it('consulta a sessão com o token da empresa e o tempo limite pedido; devolve o telefone', async () => {
     const fetchFn = vi.fn(async () => resposta(200, { contact: { phonenumber: '+55|48999990000' } }));
     const tel = await canalCom(fetchFn).acoes.telefoneDaSessao(cred(), 'sessao-1', { tempoLimiteMs: 4_000 });
@@ -106,8 +106,8 @@ describe('CanalUppChannel.acoes.telefoneDaSessao', () => {
 
   it('limite de taxa que falha: null', async () => {
     const fetchFn = vi.fn(async () => resposta(200, { contactPhone: '+5548999990000' }));
-    const canal = new CanalUppChannel(
-      new ClienteUppChannel(
+    const canal = new CanalUppchannel(
+      new ClienteUppchannel(
         async () => {
           throw new Error('fila fora');
         },

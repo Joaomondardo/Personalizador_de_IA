@@ -68,7 +68,7 @@ export interface CanaisApi extends CanalFactory {
     t?: TransacaoCtx,
   ): Promise<{ jobId: string; duplicado: boolean }>;
   /**
-   * Adição: credenciais da empresa para o canal (token UppChannel decifrado).
+   * Adição: credenciais da empresa para o canal (token Uppchannel decifrado).
    * Para validar webhook e chamar ações. Nunca devolver ao navegador nem registrar em log.
    */
   obterCredenciais(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisCanal>;

@@ -3,7 +3,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { EmpresaDetalhada, EquipeEmpresa } from '../empresa';
 
 export interface NovaEmpresa {
-  /** Id do tenant = `company` da URL = id da conta no UppChannel, informado pela Upp. */
+  /** Id do tenant = `company` da URL = id da conta no Uppchannel, informado pela Upp. */
   id: string;
   /** Rótulo interno gerado pelo servidor. */
   slug: string;

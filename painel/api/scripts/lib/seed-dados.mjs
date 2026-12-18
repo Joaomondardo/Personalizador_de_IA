@@ -37,7 +37,7 @@ export async function criarContaUpp(cliente, { nome = 'Upp', company = 'upp', se
 }
 
 export const TENANTS = [
-  { chave: 'upp', slug: 'upp', nome: 'Upp', master: true, limite: 0, setor: 'Tecnologia', produtos: 'UppChannel+ e Personalizador de agentes', diferenciais: '', publicoAlvo: '' },
+  { chave: 'upp', slug: 'upp', nome: 'Upp', master: true, limite: 0, setor: 'Tecnologia', produtos: 'Uppchannel+ e Personalizador de agentes', diferenciais: '', publicoAlvo: '' },
   {
     chave: 'alfa', slug: 'demo-alfa', nome: 'Demo Alfa Comércio', master: false, limite: 3,
     setor: 'Varejo de eletrônicos', produtos: 'Smartphones, acessórios e assistência técnica',

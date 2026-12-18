@@ -54,7 +54,7 @@ describe('interpretarEncerramento (resultado do motor para o atendimento)', () =
   it('encerramento que falhou DEPOIS da despedida: falhou_apos_despedida, com prioridade sobre nao_confirmado e abaixo do sucesso', () => {
     const apos = (nome: string, detalhe = 'Ação não confirmada: tempo.'): AcaoExecutada => ({ ...acao(nome, false, detalhe), despedidaEnviada: true });
     expect(interpretarEncerramento([apos('transferir_atendimento')])).toBe('falhou_apos_despedida');
-    expect(interpretarEncerramento([apos('concluir_atendimento', 'O UppChannel recusou o pedido (HTTP 400).')])).toBe('falhou_apos_despedida');
+    expect(interpretarEncerramento([apos('concluir_atendimento', 'O Uppchannel recusou o pedido (HTTP 400).')])).toBe('falhou_apos_despedida');
     expect(interpretarEncerramento([acao('transferir_atendimento', false, NAO_CONFIRMADA_FERRAMENTAS), apos('concluir_atendimento')])).toBe('falhou_apos_despedida');
     expect(interpretarEncerramento([apos('transferir_atendimento'), acao('concluir_atendimento', true)])).toBe('concluido');
     // A marca só vale em ação de encerramento.
@@ -67,7 +67,7 @@ describe('interpretarEncerramento (resultado do motor para o atendimento)', () =
   });
 
   it('detalhes de sucesso ou de recusa do próprio gateway nunca parecem "não confirmada"', () => {
-    for (const d of ['Atendimento transferido para a equipe.', 'O UppChannel recusou o pedido para transferir o atendimento (HTTP 400).', 'A equipe de destino não está disponível (inativa ou de outra empresa).']) {
+    for (const d of ['Atendimento transferido para a equipe.', 'O Uppchannel recusou o pedido para transferir o atendimento (HTTP 400).', 'A equipe de destino não está disponível (inativa ou de outra empresa).']) {
       expect(ehNaoConfirmada(d), d).toBe(false);
     }
   });
@@ -358,7 +358,7 @@ describe('ExecutarAgenteUseCase', () => {
 
     it('ação de encerramento registrada sem confirmação: nao_confirmado; só conclusão ok: concluido', async () => {
       const e = entrada();
-      const a = montar({ executar: falhaVazia }, [{ acao: 'concluir_atendimento', sucesso: false, simulada: false, detalhe: 'Ação não confirmada: O UppChannel está fora.' }]);
+      const a = montar({ executar: falhaVazia }, [{ acao: 'concluir_atendimento', sucesso: false, simulada: false, detalhe: 'Ação não confirmada: O Uppchannel está fora.' }]);
       expect((await a.uc.executar(ctxPara(e.tenantId), e)).encerramento).toBe('nao_confirmado');
       const b = montar({ executar: falhaVazia }, [{ acao: 'concluir_atendimento', sucesso: true, simulada: false, detalhe: 'ok' }]);
       expect((await b.uc.executar(ctxPara(e.tenantId), e)).encerramento).toBe('concluido');
@@ -397,7 +397,7 @@ describe('houveAcaoComEfeito (a execução já mexeu no mundo?)', () => {
   it('"não confirmada" numa ação com efeito: sim (pode ter acontecido)', () => {
     expect(houveAcaoComEfeito([acao('anotar_card', false, NAO_CONFIRMADA_FERRAMENTAS)])).toBe(true);
     // Falha depois da despedida: repetir a execução do zero mandaria a despedida de novo.
-    expect(houveAcaoComEfeito([{ ...acao('transferir_atendimento', false, 'O UppChannel recusou o pedido (HTTP 400).'), despedidaEnviada: true }])).toBe(true);
+    expect(houveAcaoComEfeito([{ ...acao('transferir_atendimento', false, 'O Uppchannel recusou o pedido (HTTP 400).'), despedidaEnviada: true }])).toBe(true);
   });
 
   it('só consulta, recusa clara, simulada ou nada: não', () => {

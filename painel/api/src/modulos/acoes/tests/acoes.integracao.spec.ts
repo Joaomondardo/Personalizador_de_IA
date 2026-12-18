@@ -347,7 +347,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
   });
 
   it('erro transitório repete com backoff e depois conclui, sem enviar o texto em jobs.erro', async () => {
-    const m = montarEnvio([{ sucesso: false, detalhe: 'O UppChannel está fora (HTTP 503).', transitorio: true }, { sucesso: false, detalhe: 'O UppChannel está fora (HTTP 503).', transitorio: true }, { sucesso: true, detalhe: 'ok' }]);
+    const m = montarEnvio([{ sucesso: false, detalhe: 'O Uppchannel está fora (HTTP 503).', transitorio: true }, { sucesso: false, detalhe: 'O Uppchannel está fora (HTTP 503).', transitorio: true }, { sucesso: true, detalhe: 'ok' }]);
     const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c2', texto: 'TEXTO-SECRETO' }, { chaveIdempotencia: `resposta:${randomUUID()}` });
     await rodarJob(m.processar, jobId);
     let e = await estado(jobId);
@@ -363,7 +363,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
   });
 
   it('4xx (falha definitiva) vai direto a FALHOU, sem nova tentativa, com evento', async () => {
-    const m = montarEnvio([{ sucesso: false, detalhe: 'O UppChannel recusou o pedido (HTTP 400).' }]);
+    const m = montarEnvio([{ sucesso: false, detalhe: 'O Uppchannel recusou o pedido (HTTP 400).' }]);
     const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c3', texto: 'Olá' }, { chaveIdempotencia: `resposta:${randomUUID()}` });
     await rodarJob(m.processar, jobId);
     expect(await estado(jobId)).toMatchObject({ status: 'FALHOU', tentativas: 1 });

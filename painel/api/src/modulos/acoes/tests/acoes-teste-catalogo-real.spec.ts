@@ -11,8 +11,8 @@ import { ListarCatalogoCanalUseCase } from '../../canais/application/use-cases/l
 import type { ObterCredenciaisCanalUseCase } from '../../canais/application/use-cases/obter-credenciais-canal.use-case';
 import type { CredenciaisCanal } from '../../canais/domain/canal';
 import { CATALOGO_SIMULADO } from '../../canais/infrastructure/adapters/simulado/canal-simulado';
-import { CanalUppChannel } from '../../canais/infrastructure/adapters/uppchannel/canal-uppchannel';
-import { ClienteUppChannel } from '../../canais/infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { CanalUppchannel } from '../../canais/infrastructure/adapters/uppchannel/canal-uppchannel';
+import { ClienteUppchannel } from '../../canais/infrastructure/adapters/uppchannel/cliente-uppchannel';
 import { EstrategiaAcaoFactory } from '../application/estrategias/estrategia-acao';
 import type { NovoRegistroAcao } from '../application/ports/acao-log-repositorio.port';
 import { RegistroConsultaSnapshotTeste } from '../application/ports/consulta-snapshot-teste.port';
@@ -39,7 +39,7 @@ function montar(opcoes: { token?: string | null; fetchFalha?: boolean } = {}) {
     if (caminho === '/crm/v1/panel/p-9/lost-reason') return new Response(JSON.stringify([{ id: 'mot-9', name: 'Motivo Real' }]), { status: 200 });
     return new Response(JSON.stringify(REAL[caminho] ?? { itens: 'x' }), { status: 200 });
   });
-  const canal = new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
+  const canal = new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
   const token = opcoes.token === undefined ? 'tok' : opcoes.token;
   const cred: CredenciaisCanal = { tenantId, uppchannelToken: token, uppchannelApiUrl: 'https://uppchannel.exemplo.test' };
   const catalogo = new ListarCatalogoCanalUseCase({ obter: () => canal } as never, { executar: async () => cred } as unknown as ObterCredenciaisCanalUseCase);
@@ -101,7 +101,7 @@ describe('chat de teste: consultas de lista usam o catálogo real da empresa', (
     expect(m.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
   });
 
-  it('sem credencial do UppChannel: indisponível, sem nomes fictícios e sem chamada ao canal', async () => {
+  it('sem credencial do Uppchannel: indisponível, sem nomes fictícios e sem chamada ao canal', async () => {
     const m = montar({ token: null });
     for (const [acao, parametros] of [['listar_equipes', {}], ['listar_atendentes', {}], ['listar_etiquetas', {}], ['consultar_painel_crm', { painel_id: 'p-9' }]] as Array<[AcaoGateway, Record<string, string>]>) {
       const r = await m.roda(acao, parametros);

@@ -65,7 +65,7 @@ export class EmpresaPrismaRepository implements EmpresaRepositorio {
   async criar(ctx: ContextoAcesso, dados: NovaEmpresa, t?: TransacaoCtx): Promise<EmpresaDetalhada> {
     try {
       const { slug, ...dadosSemSlug } = dados;
-      // O id (uuid da conta no UppChannel) é informado pela Upp: repetido é erro de negócio, não de geração.
+      // O id (uuid da conta no Uppchannel) é informado pela Upp: repetido é erro de negócio, não de geração.
       const existente = await this.prisma.executar(ctx, t, (tx) => tx.tenant.findUnique({ where: { id: dados.id }, select: { id: true } }));
       if (existente) throw new ErroConflito('Já existe uma empresa com este uuid de conta.', 'COMPANY_EM_USO');
       // Nasce com acesso desabilitado e limite 0 (padrões do schema): só o master libera.

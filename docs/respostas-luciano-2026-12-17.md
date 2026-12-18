@@ -334,7 +334,7 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.4** Respostas padrão | Decisão 9 (quais regras e ações o cliente pode adicionar). |
 | **E4.5** Validação de regras conflitantes | Decisão 9 (como detectar conflito). |
 | **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. Qual dos dois lugares fica (P10). |
-| **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no UppChannel, sem validação com token real). |
+| **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no Uppchannel, sem validação com token real). |
 | **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA (decisão 5). Os pendentes da P12 não bloqueiam mais. |
 | **E4.7** (fechamento) | Texto da recusa, aviso padrão (aprovação da Upp) e decisão de versão do contrato **PENDENTES**. Não travam a tela (E4.6). |
 | **E4.11 e E4.12** (consulta pela CNPJA) | Decisão 5. |

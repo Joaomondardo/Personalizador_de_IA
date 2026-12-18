@@ -2,14 +2,14 @@ import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gr
 import type { RegraCsat } from '../../../compartilhado/domain/config-acoes';
 
 /**
- * `simulado` é o canal de desenvolvimento, testes e demonstração. O UppChannel (entrada, saída e ações) tem dois nomes de
+ * `simulado` é o canal de desenvolvimento, testes e demonstração. O Uppchannel (entrada, saída e ações) tem dois nomes de
  * tipo que apontam para o mesmo adaptador: `uppchannel` e o valor gravado em `agents.canal_tipo` (ver `canal-gravado.ts`).
  */
 export type TipoCanal = 'uppchannel' | typeof CANAL_UPPCHANNEL_GRAVADO | 'simulado';
 
 export const TIPOS_CANAL: readonly TipoCanal[] = ['uppchannel', CANAL_UPPCHANNEL_GRAVADO, 'simulado'];
 
-/** Formato do webhook UppChannel e da API UppChannel: A CONFIRMAR (docs/architecture.md, seção 9). */
+/** Formato do webhook Uppchannel e da API Uppchannel: A CONFIRMAR (docs/architecture.md, seção 9). */
 export interface RequisicaoBruta {
   /** Nomes em minúsculas, como o Node entrega. */
   headers: Record<string, string | string[] | undefined>;
@@ -43,7 +43,7 @@ export interface MensagemEntrante {
   recebidoEm: Date;
 }
 
-/** Equipe (destino de transferência) como o canal a vê. `uppchannelId` é o identificador no UppChannel. */
+/** Equipe (destino de transferência) como o canal a vê. `uppchannelId` é o identificador no Uppchannel. */
 export interface EquipeCanal {
   id: string;
   tenantId: string;
@@ -88,7 +88,7 @@ export interface ResultadoAcaoCanal {
    */
   incerta?: boolean;
   /**
-   * `true` quando se SABE que a ação não foi executada e repetir é seguro: o UppChannel pediu para aguardar (429) ou a conexão nem chegou a ser
+   * `true` quando se SABE que a ação não foi executada e repetir é seguro: o Uppchannel pediu para aguardar (429) ou a conexão nem chegou a ser
    * feita (antes do envio). Nunca em 5xx, queda de rede depois do envio, tempo esgotado nem 408 (a ação pode ter acontecido), nem em recusa 4xx. Só as ações de
    * encerramento que já enviaram a despedida usam isto (nova tentativa em silêncio); as demais ações seguem com uma tentativa só.
    */
@@ -242,7 +242,7 @@ export interface RegistroSimulado {
   conversaId: string;
   tipo: 'mensagem' | 'transferencia' | 'conclusao';
   texto: string;
-  equipeUppChannelId: string | null;
+  equipeUppchannelId: string | null;
   em: Date;
 }
 

@@ -12,7 +12,7 @@ export interface EntradaExecucao {
   mensagem: string;
   contato: { nome: string; telefone: string };
   /**
-   * Id do contato no canal (`contact.id` do UppChannel). O motor o usa como chave da memória quando o agente é "por contato" (manifesto
+   * Id do contato no canal (`contact.id` do Uppchannel). O motor o usa como chave da memória quando o agente é "por contato" (manifesto
    * `memoria.modo`). Dado pessoal: nunca vai a log. Ausente/vazio = o motor usa a memória por sessão. O chat de teste não envia.
    */
   contatoId?: string;

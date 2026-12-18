@@ -278,7 +278,7 @@ const RESUMOS: Record<CategoriaAtendimento, string> = {
   respondido: 'Mensagem atendida pelo agente.',
   encerrado: 'Atendimento encerrado pelo agente (transferência ou conclusão).',
   falha: 'O agente falhou; o contato recebeu a mensagem de problemas.',
-  acao_nao_confirmada: 'Uma ação do agente não foi confirmada. A Upp deve verificar no UppChannel antes de repetir.',
+  acao_nao_confirmada: 'Uma ação do agente não foi confirmada. A Upp deve verificar no Uppchannel antes de repetir.',
   execucao_interrompida: 'A execução foi interrompida depois de iniciada. Nada foi repetido; o contato recebeu a mensagem de problemas.',
   fora_horario: 'Mensagem recebida fora do horário de atendimento.',
   nao_textual: 'Mensagem sem texto recebida; o contato recebeu a mensagem de problemas.',

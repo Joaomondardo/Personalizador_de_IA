@@ -9,7 +9,7 @@ export const TEMPO_LIMITE_TELEFONE_SESSAO_MS = 4_000;
 
 /**
  * Telefone do contato de uma sessão do canal, para a tela Conversas da Upp (conversas gravadas antes de o rastro guardar o número).
- * Só leitura: nada é gravado. O canal decide se sabe responder (Strategy): o UppChannel consulta a sessão; o simulado devolve `null`.
+ * Só leitura: nada é gravado. O canal decide se sabe responder (Strategy): o Uppchannel consulta a sessão; o simulado devolve `null`.
  * NUNCA lança: tipo de canal desconhecido, empresa sem token, recusa, tempo esgotado ou formato desconhecido dão `null`.
  * Sem log do número nem do token; a falha registra só o nome do erro.
  */

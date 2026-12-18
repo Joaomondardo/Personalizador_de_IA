@@ -111,7 +111,7 @@ export interface RevisaoHistorico {
   numero: number;
   resumo: string;
   autorId: string;
-  /** Nome gravado na revisão (rótulo da conta ou "pessoa via UppChannel"). Null nas revisões antigas sem usuário. */
+  /** Nome gravado na revisão (rótulo da conta ou "pessoa via Uppchannel"). Null nas revisões antigas sem usuário. */
   autorNome: string | null;
   modeloEmbedding: string;
   quantidadeItens: number;

@@ -7,7 +7,7 @@
 -- Passa pelo gatilho `upp_role_grants_conferir` sem desligá-lo: com responsável nulo ele só aceita o livro SEM MASTER vigente efetivo.
 --
 -- Uso (uma transação, `psql -1`; ENSAIO é o PADRÃO e não grava):
---   psql -1 -v ON_ERROR_STOP=1 -v pessoa_id='<id do usuário no UppChannel>' -v pessoa_rotulo='<nome para exibição>' \
+--   psql -1 -v ON_ERROR_STOP=1 -v pessoa_id='<id do usuário no Uppchannel>' -v pessoa_rotulo='<nome para exibição>' \
 --        -v responsavel='<nome do operador>' -v motivo='<justificativa>' -f bootstrap-master.sql
 --   Confira a prévia; repita o MESMO comando com `-v aplicar=sim` para gravar. Pelo menos DOIS MASTERs desde o primeiro dia (Q3): o segundo
 --   é concedido pelo primeiro, pela tela.

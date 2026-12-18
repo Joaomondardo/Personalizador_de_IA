@@ -15,7 +15,7 @@ import {
   type ResultadoValidacao,
 } from '../../../domain/canal';
 import { dentroDaJanela } from '../../../domain/services/verificacoes-webhook';
-import { type ClienteUppChannel, type RespostaUppChannel } from './cliente-uppchannel';
+import { type ClienteUppchannel, type RespostaUppchannel } from './cliente-uppchannel';
 import {
   idDoCanalSeguro,
   instanteDoEvento,
@@ -25,7 +25,7 @@ import {
   lerPainel,
   lerPaginaItens,
   lerTelefoneDaSessao,
-  normalizarEventoUppChannel,
+  normalizarEventoUppchannel,
   requisicaoAnotarCard,
   requisicaoAtualizarContato,
   requisicaoConcluir,
@@ -42,7 +42,7 @@ import {
   telefoneParaConsulta,
 } from './mapeamento-uppchannel';
 
-const SEM_CONFIG = 'A integração com o UppChannel não está configurada para esta empresa.';
+const SEM_CONFIG = 'A integração com o Uppchannel não está configurada para esta empresa.';
 const SEM_TELEFONE = 'Não foi possível consultar o contato: o telefone dele não está disponível nesta conversa.';
 const CONVERSA_ID_INVALIDO = 'O identificador da conversa não é válido. Nada foi enviado nem alterado.';
 const CARD_ID_INVALIDO = 'O identificador do card vinculado a esta conversa não é válido. Nada foi alterado.';
@@ -55,8 +55,8 @@ export const MAX_ITENS_CATALOGO = 1000;
 type Desfecho = 'ok' | 'recusada' | 'repetir' | 'incerta';
 
 /**
- * TRADE-OFFS CONHECIDOS (a confirmar com o UppChannel):
- * - Repetir qualquer chamada depois de 408/5xx/queda de rede pode DUPLICAR o efeito: a idempotência da API do UppChannel é desconhecida
+ * TRADE-OFFS CONHECIDOS (a confirmar com o Uppchannel):
+ * - Repetir qualquer chamada depois de 408/5xx/queda de rede pode DUPLICAR o efeito: a idempotência da API do Uppchannel é desconhecida
  *   e o resultado é incerto. Só se repete o que comprovadamente não chegou a ser executado: 429 e falha de CONEXÃO antes do envio.
  *   Transferir/concluir incertos não são repetidos (viram "não confirmada").
  * - A janela anti-replay (10 min) só vale quando o payload traz timestamp; sem ele, só o caminho secreto do webhook protege.
@@ -65,7 +65,7 @@ type Desfecho = 'ok' | 'recusada' | 'repetir' | 'incerta';
  * tempo esgotado: pode ou não ter executado (incerta; no envio de mensagem, o chamador pode repetir). Falha de conexão antes do envio:
  * nada foi enviado (repetir é seguro; sem repetição vira incerta, por cautela).
  */
-function desfecho(r: RespostaUppChannel): Desfecho {
+function desfecho(r: RespostaUppchannel): Desfecho {
   if (r.status === null) return 'incerta';
   if (r.status >= 200 && r.status < 300) return 'ok';
   if (r.status === 429) return 'repetir';
@@ -73,19 +73,19 @@ function desfecho(r: RespostaUppChannel): Desfecho {
   return 'recusada';
 }
 
-function detalheDeFalha(r: RespostaUppChannel, desf: Desfecho, acao: string): string {
-  if (r.falhaRede === 'tempo') return `O UppChannel não respondeu a tempo ao ${acao}.`;
-  if (r.falhaRede === 'rede' || r.falhaRede === 'conexao') return `Não foi possível falar com o UppChannel para ${acao}.`;
-  if (r.status === 401 || r.status === 403) return `O UppChannel não aceitou as credenciais da empresa para ${acao}.`;
-  if (desf === 'repetir') return `O UppChannel pediu para aguardar (muitas chamadas) ao ${acao}.`;
-  return `O UppChannel recusou o pedido para ${acao} (HTTP ${r.status}).`;
+function detalheDeFalha(r: RespostaUppchannel, desf: Desfecho, acao: string): string {
+  if (r.falhaRede === 'tempo') return `O Uppchannel não respondeu a tempo ao ${acao}.`;
+  if (r.falhaRede === 'rede' || r.falhaRede === 'conexao') return `Não foi possível falar com o Uppchannel para ${acao}.`;
+  if (r.status === 401 || r.status === 403) return `O Uppchannel não aceitou as credenciais da empresa para ${acao}.`;
+  if (desf === 'repetir') return `O Uppchannel pediu para aguardar (muitas chamadas) ao ${acao}.`;
+  return `O Uppchannel recusou o pedido para ${acao} (HTTP ${r.status}).`;
 }
 
 /**
  * Prefixo obrigatório de "não confirmada": o motor e `ExecucaoApi` reconhecem esse texto para o
  * atendimento não repetir a ação às cegas.
  */
-function resultadoDeAcao(r: RespostaUppChannel, acao: string, feito: string): ResultadoAcaoCanal {
+function resultadoDeAcao(r: RespostaUppchannel, acao: string, feito: string): ResultadoAcaoCanal {
   const d = desfecho(r);
   if (d === 'ok') return { sucesso: true, detalhe: feito };
   const repetivelComSeguranca = repetirSemRisco(r, d);
@@ -94,15 +94,15 @@ function resultadoDeAcao(r: RespostaUppChannel, acao: string, feito: string): Re
 }
 
 /**
- * Pode repetir a chamada sem risco de a ação acontecer duas vezes? SÓ quando se sabe que não foi executada: 429 (o UppChannel nem tentou)
+ * Pode repetir a chamada sem risco de a ação acontecer duas vezes? SÓ quando se sabe que não foi executada: 429 (o Uppchannel nem tentou)
  * e falha de conexão ANTES do envio (recusada, nome não achado, tempo de conexão). 5xx, queda de rede depois do envio, tempo esgotado e 408
  * não: o pedido pode ter sido executado e a resposta é que não voltou (viram "incerta"). Recusa 4xx é definitiva.
  */
-function repetirSemRisco(r: RespostaUppChannel, d: Desfecho): boolean {
+function repetirSemRisco(r: RespostaUppchannel, d: Desfecho): boolean {
   return d === 'repetir' || r.falhaRede === 'conexao';
 }
 
-class EntradaUppChannel implements CanalEntrada {
+class EntradaUppchannel implements CanalEntrada {
   readonly tipo = 'uppchannel' as const;
 
   validar(req: RequisicaoBruta, credenciais: CredenciaisCanal, agora: Date = new Date()): ResultadoValidacao {
@@ -118,14 +118,14 @@ class EntradaUppChannel implements CanalEntrada {
   }
 
   normalizar(payload: unknown): MensagemEntrante {
-    return normalizarEventoUppChannel(payload);
+    return normalizarEventoUppchannel(payload);
   }
 }
 
-/** Adaptador UppChannel (entrada, saída e ações). NÃO verificado contra o serviço real. */
-export class CanalUppChannel implements Canal {
+/** Adaptador Uppchannel (entrada, saída e ações). NÃO verificado contra o serviço real. */
+export class CanalUppchannel implements Canal {
   readonly tipo = 'uppchannel' as const;
-  readonly entrada: CanalEntrada = new EntradaUppChannel();
+  readonly entrada: CanalEntrada = new EntradaUppchannel();
 
   readonly saida: CanalSaida = {
     enviarMensagem: async (cred, envio) => {
@@ -150,7 +150,7 @@ export class CanalUppChannel implements Canal {
       const dados = lerContato(r.corpo);
       return dados
         ? { sucesso: true, detalhe: 'Contato consultado.', dados: { ...dados, telefone: dados.telefone || (telefone ?? '') } }
-        : { sucesso: false, detalhe: 'O UppChannel respondeu sem os dados do contato.', dados: null };
+        : { sucesso: false, detalhe: 'O Uppchannel respondeu sem os dados do contato.', dados: null };
     },
     // Só a chamada ao canal: a despedida (mensagem) é enviada ANTES, uma vez, pelo gateway de ações. Aqui nenhuma mensagem sai.
     transferir: async (cred, conversaId, destino) => {
@@ -177,7 +177,7 @@ export class CanalUppChannel implements Canal {
       if (!base.sucesso) return base;
       // A CONFIRMAR: onde vem o id do card. Sem ele o card existe (2xx) mas não dá para vinculá-lo à conversa: resultado incerto, nunca repetido.
       const cardId = lerIdDoCard(r.corpo);
-      return cardId ? { ...base, cardId } : { sucesso: false, incerta: true, detalhe: 'Ação não confirmada: o UppChannel respondeu sem identificar o card criado.' };
+      return cardId ? { ...base, cardId } : { sucesso: false, incerta: true, detalhe: 'Ação não confirmada: o Uppchannel respondeu sem identificar o card criado.' };
     },
     moverCard: async (cred, cardId, etapaId) => {
       if (!cred.uppchannelToken) return { sucesso: false, detalhe: SEM_CONFIG };
@@ -239,8 +239,8 @@ export class CanalUppChannel implements Canal {
         painel: null,
         falha: { etapa, categoria, status, duracaoMs: Date.now() - inicio },
       });
-      const semResposta = (r: RespostaUppChannel): CategoriaFalhaPainel => (r.falhaRede === 'tempo' ? 'timeout' : 'rede');
-      const fora2xx = (r: RespostaUppChannel) => r.status === null || r.status < 200 || r.status >= 300;
+      const semResposta = (r: RespostaUppchannel): CategoriaFalhaPainel => (r.falhaRede === 'tempo' ? 'timeout' : 'rede');
+      const fora2xx = (r: RespostaUppchannel) => r.status === null || r.status < 200 || r.status >= 300;
 
       const inicioPainel = Date.now();
       const rp = await this.cliente.chamar(cred, requisicaoObterPainel(painelId));
@@ -259,5 +259,5 @@ export class CanalUppChannel implements Canal {
     },
   };
 
-  constructor(private readonly cliente: ClienteUppChannel) {}
+  constructor(private readonly cliente: ClienteUppchannel) {}
 }

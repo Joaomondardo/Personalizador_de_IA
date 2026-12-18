@@ -20,7 +20,7 @@ import { EntradaPrismaRepository } from './infrastructure/repositories/entrada.p
 import { AuthController } from './presentation/controllers/auth.controller';
 import { SessoesController } from './presentation/controllers/sessoes.controller';
 
-// Sem login próprio: a entrada é por link assinado do UppChannel e a sessão é da conta (tenant).
+// Sem login próprio: a entrada é por link assinado do Uppchannel e a sessão é da conta (tenant).
 @Global()
 @Module({
   controllers: [AuthController, SessoesController, AdministradoresUppController],

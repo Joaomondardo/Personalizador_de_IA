@@ -8,8 +8,8 @@ import type { ObterCredenciaisCanalUseCase } from '../application/use-cases/obte
 import type { Canal, CredenciaisCanal, ResultadoPainel } from '../domain/canal';
 import { CanalSimulado, CATALOGO_SIMULADO, PAINEIS_SIMULADOS } from '../infrastructure/adapters/simulado/canal-simulado';
 import { RegistroCanalSimulado } from '../infrastructure/adapters/simulado/registro-simulado';
-import { CanalUppChannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
-import { ClienteUppChannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { CanalUppchannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
+import { ClienteUppchannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
 import {
   lerIdDoCard,
   lerMotivosDePerda,
@@ -31,11 +31,11 @@ Logger.overrideLogger(false);
 const tenantId = randomUUID();
 const cred = (m: Partial<CredenciaisCanal> = {}): CredenciaisCanal => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test', ...m });
 const resposta = (status: number, corpo: unknown = {}) => new Response(JSON.stringify(corpo), { status });
-const canalCom = (fetchFn: (...a: unknown[]) => Promise<Response>) => new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
+const canalCom = (fetchFn: (...a: unknown[]) => Promise<Response>) => new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
 type Chamada = [string, RequestInit];
 const corpoDe = (c: Chamada) => JSON.parse(String(c[1].body)) as Record<string, unknown>;
 
-describe('CRM no UppChannel: requisições', () => {
+describe('CRM no Uppchannel: requisições', () => {
   it('listagem de painéis com página de 100; painel e motivos de perda por id (codificado)', () => {
     expect(requisicaoListarCatalogo('paineis', 2)).toEqual({ metodo: 'GET', caminho: '/crm/v2/panel?PageSize=100&PageNumber=2' });
     expect(requisicaoObterPainel('p 1/2')).toEqual({ metodo: 'GET', caminho: '/crm/v1/panel/p%201%2F2' });
@@ -63,7 +63,7 @@ describe('CRM no UppChannel: requisições', () => {
   });
 });
 
-describe('CRM no UppChannel: leitura tolerante (A CONFIRMAR)', () => {
+describe('CRM no Uppchannel: leitura tolerante (A CONFIRMAR)', () => {
   it('id do card na raiz, em data/item/card, número vira texto; sem id ou perigoso: null', () => {
     expect(lerIdDoCard({ id: 'c1' })).toBe('c1');
     expect(lerIdDoCard({ data: { id: 42 } })).toBe('42');
@@ -96,7 +96,7 @@ describe('CRM no UppChannel: leitura tolerante (A CONFIRMAR)', () => {
   });
 });
 
-describe('CRM no UppChannel: adaptador', () => {
+describe('CRM no Uppchannel: adaptador', () => {
   it('criar card: lê o id da resposta e devolve o cardId; 2xx sem id vira "não confirmada"; 4xx recusa clara; 5xx incerta', async () => {
     const ok = vi.fn(async () => resposta(200, { id: 'card-9' }));
     const r = await canalCom(ok).acoes.criarCard(cred(), { etapaId: 'et-1', titulo: 'T', descricao: null, contatoId: 'c-1', conversaId: 's-1' });

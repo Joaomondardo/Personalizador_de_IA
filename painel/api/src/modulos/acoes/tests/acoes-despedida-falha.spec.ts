@@ -26,13 +26,13 @@ const TEXTO_DESPEDIDA = 'Vou te passar para o time, Maria!';
 
 const OK: ResultadoAcaoCanal = { sucesso: true, detalhe: 'Atendimento transferido.' };
 /** 5xx: pode ter executado. Incerta e NUNCA marcada como segura para repetir. */
-const ERRO_5XX: ResultadoAcaoCanal = { sucesso: false, incerta: true, detalhe: 'Ação não confirmada: O UppChannel recusou o pedido para transferir o atendimento (HTTP 503).' };
+const ERRO_5XX: ResultadoAcaoCanal = { sucesso: false, incerta: true, detalhe: 'Ação não confirmada: O Uppchannel recusou o pedido para transferir o atendimento (HTTP 503).' };
 /** Conexão recusada antes do envio: o canal marca como seguro repetir. */
-const ERRO_CONEXAO: ResultadoAcaoCanal = { sucesso: false, incerta: true, repetivelComSeguranca: true, detalhe: 'Ação não confirmada: Não foi possível falar com o UppChannel para transferir o atendimento.' };
-const ERRO_429: ResultadoAcaoCanal = { sucesso: false, repetivelComSeguranca: true, detalhe: 'O UppChannel pediu para aguardar (muitas chamadas) ao transferir o atendimento.' };
+const ERRO_CONEXAO: ResultadoAcaoCanal = { sucesso: false, incerta: true, repetivelComSeguranca: true, detalhe: 'Ação não confirmada: Não foi possível falar com o Uppchannel para transferir o atendimento.' };
+const ERRO_429: ResultadoAcaoCanal = { sucesso: false, repetivelComSeguranca: true, detalhe: 'O Uppchannel pediu para aguardar (muitas chamadas) ao transferir o atendimento.' };
 /** Tempo esgotado: pode ter executado. Nunca marcado como seguro. */
-const TEMPO_ESGOTADO: ResultadoAcaoCanal = { sucesso: false, incerta: true, detalhe: 'Ação não confirmada: O UppChannel não respondeu a tempo ao transferir o atendimento.' };
-const RECUSA_4XX: ResultadoAcaoCanal = { sucesso: false, detalhe: 'O UppChannel recusou o pedido para transferir o atendimento (HTTP 400).' };
+const TEMPO_ESGOTADO: ResultadoAcaoCanal = { sucesso: false, incerta: true, detalhe: 'Ação não confirmada: O Uppchannel não respondeu a tempo ao transferir o atendimento.' };
+const RECUSA_4XX: ResultadoAcaoCanal = { sucesso: false, detalhe: 'O Uppchannel recusou o pedido para transferir o atendimento (HTTP 400).' };
 
 function montar(opcoes: { transferir: ResultadoAcaoCanal[]; despedidaFalha?: boolean } = { transferir: [OK] }) {
   const registros: NovoRegistroAcao[] = [];
@@ -98,7 +98,7 @@ describe('encerramento que falha depois da despedida (gateway real)', () => {
     expect(m.registros[0]).toMatchObject({ sucesso: true });
   });
 
-  it('429 (o UppChannel nem tentou) também é repetido e a conclusão segue a mesma regra', async () => {
+  it('429 (o Uppchannel nem tentou) também é repetido e a conclusão segue a mesma regra', async () => {
     const m = montar({ transferir: [ERRO_429, ERRO_429, OK] });
     expect((await roda(m, 'transferir_atendimento', TRANSFERIR)).sucesso).toBe(true);
     expect(m.transferir).toHaveBeenCalledTimes(3);
@@ -127,7 +127,7 @@ describe('encerramento que falha depois da despedida (gateway real)', () => {
     expect(evento.mudancas).toMatchObject({ acao: 'transferir_atendimento', sucesso: false, tentativas: 3, naoConfirmada: true, destinoChave: 'comercial' });
     const bruto = JSON.stringify(evento);
     expect(bruto).not.toContain(TEXTO_DESPEDIDA);
-    expect(bruto).not.toMatch(/Maria|5548999990000|eq-777|UppChannel recusou/);
+    expect(bruto).not.toMatch(/Maria|5548999990000|eq-777|Uppchannel recusou/);
   });
 
   it('erro 4xx de validação NÃO é repetido, mas o contato já se despediu: segue marcado como falha após a despedida', async () => {

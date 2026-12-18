@@ -51,7 +51,7 @@ const TUDO: Cenario = {
   detalhes: { 'p-1': { etapas: [it_('e-1'), it_('e-2')], motivosPerda: [it_('m-1')] } },
 };
 
-describe('conferência dos ids no UppChannel (3.2)', () => {
+describe('conferência dos ids no Uppchannel (3.2)', () => {
   it('tudo existe: nenhuma pendência, uma lista por tipo e um painel lido (não uma chamada por id)', async () => {
     const l = leitorFalso(TUDO);
     expect(await conferirDestinos(CONFIG_COMPLETA, l)).toEqual([]);
@@ -73,7 +73,7 @@ describe('conferência dos ids no UppChannel (3.2)', () => {
     const r = await conferirDestinos(CONFIG_COMPLETA, leitorFalso({ ...TUDO, equipes: [it_('eq-1')] }));
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ habilidade: 'transferir_para_equipe', codigo: 'DESTINO_EQUIPE_INEXISTENTE', bloqueante: true });
-    expect(r[0]!.mensagem).toBe('Na habilidade "Transferir para equipe", a equipe "Suporte" não existe mais no UppChannel. Remova-a ou escolha outra.');
+    expect(r[0]!.mensagem).toBe('Na habilidade "Transferir para equipe", a equipe "Suporte" não existe mais no Uppchannel. Remova-a ou escolha outra.');
     expect(r[0]!.mensagem).not.toContain('eq-2');
   });
 
@@ -89,7 +89,7 @@ describe('conferência dos ids no UppChannel (3.2)', () => {
     expect(r.every((p) => p.bloqueante)).toBe(true);
     const semPainel = await conferirDestinos(CONFIG_COMPLETA, leitorFalso({ ...TUDO, paineis: [it_('outro')], detalhes: { outro: { etapas: [it_('e-2')], motivosPerda: [it_('m-1')] } } }));
     expect(semPainel.map((p) => p.codigo)).toEqual(['PAINEL_CRM_INEXISTENTE']);
-    expect(semPainel[0]!.mensagem).toBe('Na habilidade "Criar card no CRM", o painel "Vendas" não existe mais no UppChannel. Escolha outro painel.');
+    expect(semPainel[0]!.mensagem).toBe('Na habilidade "Criar card no CRM", o painel "Vendas" não existe mais no Uppchannel. Escolha outro painel.');
   });
 
   it('etapa sumiu: do painel do criar card e da lista livre do mover card', async () => {
@@ -140,7 +140,7 @@ describe('conferência dos ids no UppChannel (3.2)', () => {
     expect(r.length).toBeGreaterThan(0);
     expect(r.every((p) => p.codigo === 'DESTINOS_NAO_CONFERIDOS' && !p.bloqueante)).toBe(true);
     expect(r.find((p) => p.habilidade === 'transferir_para_equipe')!.mensagem).toBe(
-      'Não foi possível conferir no UppChannel as equipes da habilidade "Transferir para equipe" agora. Isso não impede a publicação; confira depois.',
+      'Não foi possível conferir no Uppchannel as equipes da habilidade "Transferir para equipe" agora. Isso não impede a publicação; confira depois.',
     );
     const inesperada = { listar: async () => ({ nada: true }) as never, painel: async () => ({}) as never };
     expect((await conferirDestinos(CONFIG_COMPLETA, inesperada)).every((p) => !p.bloqueante)).toBe(true);

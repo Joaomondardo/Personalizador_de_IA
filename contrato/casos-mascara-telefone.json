@@ -17,9 +17,9 @@
     {"id": "chave-duplicada-json-raiz-lista", "grupo": "json", "tipo": "valor", "telefone_contato": "+5548999990000",
      "entrada": "[{\"a\":\"+55 48 99999-0000\",\"a\":1}]", "nao_contem": ["99999"]},
 
-    {"id": "upp-channel-pipe-contato-igual", "grupo": "formato", "tipo": "texto", "telefone_contato": "+55|48999990000",
+    {"id": "uppchannel-pipe-contato-igual", "grupo": "formato", "tipo": "texto", "telefone_contato": "+55|48999990000",
      "entrada": "+55|48999990000", "esperado": "+55|[telefone removido]"},
-    {"id": "upp-channel-pipe-contato-e164", "grupo": "formato", "tipo": "texto", "telefone_contato": "+5548999990000",
+    {"id": "uppchannel-pipe-contato-e164", "grupo": "formato", "tipo": "texto", "telefone_contato": "+5548999990000",
      "entrada": "+55|48999990000", "esperado": "+55|[telefone removido]"},
     {"id": "formato-completo-separadores", "grupo": "formato", "tipo": "texto", "telefone_contato": "+5548999990000",
      "entrada": "ligue +55 (48) 9 9999-0000 hoje", "esperado": "ligue [telefone removido] hoje"},

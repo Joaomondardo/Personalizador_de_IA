@@ -9,11 +9,11 @@ export const consultaEmpresasSchema = z.object({ busca: z.string().trim().max(12
 
 export const criarEmpresaSchema = z
   .object({
-    /** uuid da conta da empresa no UppChannel: vira `tenants.id` e o `company` das URLs. */
+    /** uuid da conta da empresa no Uppchannel: vira `tenants.id` e o `company` das URLs. */
     company: z
       .string()
       .transform(normalizarCompany)
-      .refine(companyValido, 'Informe o uuid da conta da empresa no UppChannel.'),
+      .refine(companyValido, 'Informe o uuid da conta da empresa no Uppchannel.'),
     nome: z.string().trim().min(2).max(120),
     setor: texto(200).default(''),
     produtos: texto(5000).default(''),

@@ -7,7 +7,7 @@ import { type LeitorDestinosCanal, type PendenciaDestino, conferirDestinos } fro
 export const TEMPO_CONFERENCIA_MS = 6000;
 
 /**
- * Item 3.2: lê no UppChannel (cache de 60 s do módulo canais) se os destinos, etiquetas, painel, etapas e motivos configurados ainda existem.
+ * Item 3.2: lê no Uppchannel (cache de 60 s do módulo canais) se os destinos, etiquetas, painel, etapas e motivos configurados ainda existem.
  * Nunca lança: sem token, canal fora do ar ou resposta inesperada viram aviso não bloqueante.
  */
 @Injectable()

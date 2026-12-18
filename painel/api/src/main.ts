@@ -14,7 +14,7 @@ async function iniciar(): Promise<void> {
   // Fail-fast: variável ausente ou inválida derruba o processo antes de abrir qualquer porta.
   const ambiente = carregarAmbiente();
   if (ambiente.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR) {
-    process.stderr.write('Aviso: UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR está preenchido (rotação em andamento). Remova-o quando o UppChannel passar a assinar só com o segredo novo.\n');
+    process.stderr.write('Aviso: UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR está preenchido (rotação em andamento). Remova-o quando o Uppchannel passar a assinar só com o segredo novo.\n');
   }
 
   if (ambiente.SEGREDO_ENTRADA_ADMIN_ANTERIOR) {

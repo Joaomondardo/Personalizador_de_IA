@@ -179,7 +179,7 @@ describe('transferir_atendimento (gateway real; habilidades transferir_para_equi
       expect(real.sucesso, acao).toBe(true);
       expect(real.detalheModelo, acao).toBeUndefined();
       expect(teste.detalheModelo, acao).toBe(real.detalhe);
-      expect(teste.detalhe, acao).toMatch(/simulad.*Nada foi alterado no UppChannel/);
+      expect(teste.detalhe, acao).toMatch(/simulad.*Nada foi alterado no Uppchannel/);
       expect(teste.detalheModelo, acao).not.toMatch(/simulad|teste|Nada foi alterado/i);
     }
     // Recusa de validação no teste continua erro, sem texto de modelo.

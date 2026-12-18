@@ -127,7 +127,7 @@ describe('criar_card_crm', () => {
   });
 
   it('falha clara do canal: nada é vinculado', async () => {
-    const m = montar({ criar: { sucesso: false, detalhe: 'O UppChannel recusou o pedido para criar o card (HTTP 400).' } });
+    const m = montar({ criar: { sucesso: false, detalhe: 'O Uppchannel recusou o pedido para criar o card (HTTP 400).' } });
     const r = await roda(m, 'criar_card_crm', { titulo: 'a' });
     expect(r).toMatchObject({ sucesso: false });
     expect(r.detalhe).not.toMatch(/não confirmada/i);
@@ -308,7 +308,7 @@ describe('chat de teste igual à produção para o modelo', () => {
       expect(p.detalheModelo, acao).toBeUndefined();
       expect(t).toMatchObject({ sucesso: true, simulada: true });
       expect(t.detalheModelo, acao).toBe(p.detalhe);
-      expect(t.detalhe, acao).toMatch(/simulad.*Nada foi alterado no UppChannel/);
+      expect(t.detalhe, acao).toMatch(/simulad.*Nada foi alterado no Uppchannel/);
       expect(t.detalheModelo, acao).not.toMatch(/simulad|teste|Nada foi alterado/i);
     }
     expect(teste.criarCard).not.toHaveBeenCalled();

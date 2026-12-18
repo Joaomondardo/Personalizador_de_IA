@@ -28,7 +28,7 @@ import {
 } from '../../domain/services/link-entrada';
 import { companyDaEntrada, entrarSchema } from '../../domain/entrada-schema';
 
-export const MENSAGEM_ACESSO_INDISPONIVEL = 'Não foi possível abrir o acesso. Peça um novo link ao UppChannel.';
+export const MENSAGEM_ACESSO_INDISPONIVEL = 'Não foi possível abrir o acesso. Peça um novo link ao Uppchannel.';
 export const CODIGO_ACESSO_INDISPONIVEL = 'ACESSO_INDISPONIVEL';
 const JANELA_RECUSA_MS = 10 * 60_000;
 
@@ -47,11 +47,11 @@ function recusa(): ErroNaoAutenticado {
 }
 
 /**
- * Entrada por link assinado do UppChannel (docs/arquitetura-visao-cliente.md, seção 4).
+ * Entrada por link assinado do Uppchannel (docs/arquitetura-visao-cliente.md, seção 4).
  * Ordem: formato -> conta lida (somente leitura) -> HMAC em tempo constante -> exp -> conta ativa/liberada -> nonce.
  * Nada é gravado antes de a assinatura ser conferida. Não existe entrada sem assinatura, nem em modo demonstração: sem `sig`, a entrada é recusada.
  *
- * A conta Upp só aceita o segredo de administrador (`SEGREDO_ENTRADA_ADMIN`); a conta cliente, só o do UppChannel.
+ * A conta Upp só aceita o segredo de administrador (`SEGREDO_ENTRADA_ADMIN`); a conta cliente, só o do Uppchannel.
  */
 @Injectable()
 export class EntrarUseCase {
@@ -87,7 +87,7 @@ export class EntrarUseCase {
     if (temCaractereProibido(campos) || !nonceValido(campos.nonce) || !sigComFormatoValido(d.sig)) {
       throw await this.recusar(ctx, 'assinatura_invalida', company);
     }
-    // SEC-4: cada tipo de conta aceita só o seu segredo. A conta Upp: o de administrador (interno); as demais: o do UppChannel.
+    // SEC-4: cada tipo de conta aceita só o seu segredo. A conta Upp: o de administrador (interno); as demais: o do Uppchannel.
     const segredos = conta?.master
       ? [this.ambiente.SEGREDO_ENTRADA_ADMIN, ...(this.ambiente.SEGREDO_ENTRADA_ADMIN_ANTERIOR ? [this.ambiente.SEGREDO_ENTRADA_ADMIN_ANTERIOR] : [])]
       : [this.ambiente.UPPCHANNEL_SEGREDO_ENTRADA, ...(this.ambiente.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR ? [this.ambiente.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR] : [])];

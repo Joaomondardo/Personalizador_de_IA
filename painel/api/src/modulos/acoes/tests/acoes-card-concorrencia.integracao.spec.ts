@@ -155,7 +155,7 @@ describe('criar_card_crm concorrente (Postgres real, trava por conversa)', () =>
   it('a trava é solta quando o canal falha (resposta de erro ou exceção): a tentativa seguinte consegue criar', async () => {
     const m = montar({
       respostas: [
-        async () => ({ sucesso: false, detalhe: 'Falha no UppChannel.' }),
+        async () => ({ sucesso: false, detalhe: 'Falha no Uppchannel.' }),
         async () => {
           throw new Error('rede caiu');
         },
@@ -174,7 +174,7 @@ describe('criar_card_crm concorrente (Postgres real, trava por conversa)', () =>
   });
 
   it('a falha do canal da primeira não impede a segunda concorrente: ela espera, não acha vínculo e cria', async () => {
-    const m = montar({ atrasoMs: 200, respostas: [async () => ({ sucesso: false, detalhe: 'Falha no UppChannel.' })] });
+    const m = montar({ atrasoMs: 200, respostas: [async () => ({ sucesso: false, detalhe: 'Falha no Uppchannel.' })] });
     const conversa = `conv-${randomUUID()}`;
     const [a, b] = await Promise.all([criar(m, conversa), criar(m, conversa)]);
     expect([a.sucesso, b.sucesso].sort()).toEqual([false, true]);

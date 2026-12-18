@@ -123,7 +123,7 @@ describe('empresas (Postgres real)', () => {
   });
 
   it('equipes (leitura): isoladas por empresa; o cliente só enxerga as ativas da própria empresa', async () => {
-    // A escrita de equipes saiu da API (a tabela vem do seed/UppChannel): aqui a linha é inserida direto, como dono.
+    // A escrita de equipes saiu da API (a tabela vem do seed/Uppchannel): aqui a linha é inserida direto, como dono.
     const eqA = randomUUID();
     const eqB = randomUUID();
     await dono.query('INSERT INTO equipes (id, tenant_id, nome, uppchannel_id, ativa) VALUES ($1,$2,$3,$4,true),($5,$6,$7,$8,true)', [eqA, idA, 'Vendas', 'h-1', eqB, idB, 'Suporte', 'h-2']);

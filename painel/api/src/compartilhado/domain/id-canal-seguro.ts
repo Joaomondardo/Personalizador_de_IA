@@ -1,7 +1,7 @@
 /**
  * Ids que entram em caminhos de URL do canal (conversa, card, painel, etapa) ou que o modelo devolve vindos de uma lista do canal.
  * `encodeURIComponent` não neutraliza `.` e `..` (o fetch os normaliza), então recusa-se o que mudaria o caminho: `.`, `..`, `/`, `\`,
- * espaço e caractere de controle. O charset não é restringido além disso (o formato real do id do UppChannel não está confirmado).
+ * espaço e caractere de controle. O charset não é restringido além disso (o formato real do id do Uppchannel não está confirmado).
  * Função pura, sem I/O. Fica no kernel porque o módulo `canais` (catálogo) e o módulo `acoes` (gateway) precisam da MESMA regra.
  */
 // eslint-disable-next-line no-control-regex

@@ -3,7 +3,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { EquipeCanal } from '../../domain/canal';
 
 /**
- * Equipes (destinos de transferência) de uma empresa. A origem é trocável: tabela local `equipes` hoje, UppChannel
+ * Equipes (destinos de transferência) de uma empresa. A origem é trocável: tabela local `equipes` hoje, Uppchannel
  * quando a integração existir (`EQUIPES_FONTE`). O resto do sistema só enxerga este port, via `CanaisApi`.
  */
 export interface ListarEquipes {

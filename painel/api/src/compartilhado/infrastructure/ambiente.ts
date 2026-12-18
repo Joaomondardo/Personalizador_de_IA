@@ -27,18 +27,18 @@ const esquema = z
     MOTOR_TOKEN_SERVICO: z.string().min(32, 'mínimo de 32 caracteres'),
     GATEWAY_TOKEN_SERVICO: z.string().min(32, 'mínimo de 32 caracteres'),
     WEB_URL: z.string().url(),
-    /** Segredo compartilhado com o UppChannel: assina o link de entrada (HMAC). Sem valor padrão. */
+    /** Segredo compartilhado com o Uppchannel: assina o link de entrada (HMAC). Sem valor padrão. */
     UPPCHANNEL_SEGREDO_ENTRADA: z.string().min(32, 'mínimo de 32 caracteres'),
     /** Segredo anterior, aceito durante a rotação do segredo de entrada. */
     UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(32, 'mínimo de 32 caracteres').optional()),
     /**
      * Segredo de ADMINISTRADOR da conta Upp (ADR sessao-administrativa-e-papel-master.md, SEC-4): assina o link de entrada da conta Upp.
-     * Interno da Upp, nunca vai ao UppChannel. Sem valor padrão; diferente de UPPCHANNEL_SEGREDO_ENTRADA. Nunca vai a log.
+     * Interno da Upp, nunca vai ao Uppchannel. Sem valor padrão; diferente de UPPCHANNEL_SEGREDO_ENTRADA. Nunca vai a log.
      */
     SEGREDO_ENTRADA_ADMIN: z.string().min(32, 'mínimo de 32 caracteres'),
     /** Segredo de administrador anterior, aceito durante a rotação. Na quebra de vidro o antigo NÃO vai para cá. */
     SEGREDO_ENTRADA_ADMIN_ANTERIOR: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(32, 'mínimo de 32 caracteres').optional()),
-    /** Fonte da lista de equipes: tabela local (padrão) ou API do UppChannel (`GET /core/v2/department`; formato da resposta A CONFIRMAR). */
+    /** Fonte da lista de equipes: tabela local (padrão) ou API do Uppchannel (`GET /core/v2/department`; formato da resposta A CONFIRMAR). */
     EQUIPES_FONTE: z.enum(['local', 'uppchannel']).default('local'),
     API_PORTA: inteiro(3101, 1),
     /** Saltos de proxy confiáveis para X-Forwarded-For (padrão 1 = o rewrite do Next local). 0 = não confia em proxy. */
@@ -71,16 +71,16 @@ const esquema = z
     if (v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR !== undefined && v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR === v.UPPCHANNEL_SEGREDO_ENTRADA) {
       ctx.addIssue({ code: 'custom', path: ['UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR'], message: 'não pode ser igual ao segredo atual (a rotação não teria efeito)' });
     }
-    // SEC-4: o segredo de administrador e o do UppChannel nunca se confundem (nem na rotação).
-    const doUppChannel = [v.UPPCHANNEL_SEGREDO_ENTRADA, v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR].filter((x): x is string => x !== undefined);
-    if (doUppChannel.includes(v.SEGREDO_ENTRADA_ADMIN)) {
+    // SEC-4: o segredo de administrador e o do Uppchannel nunca se confundem (nem na rotação).
+    const doUppchannel = [v.UPPCHANNEL_SEGREDO_ENTRADA, v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR].filter((x): x is string => x !== undefined);
+    if (doUppchannel.includes(v.SEGREDO_ENTRADA_ADMIN)) {
       ctx.addIssue({ code: 'custom', path: ['SEGREDO_ENTRADA_ADMIN'], message: 'precisa ser diferente de UPPCHANNEL_SEGREDO_ENTRADA' });
     }
     if (v.SEGREDO_ENTRADA_ADMIN_ANTERIOR !== undefined) {
       if (v.SEGREDO_ENTRADA_ADMIN_ANTERIOR === v.SEGREDO_ENTRADA_ADMIN) {
         ctx.addIssue({ code: 'custom', path: ['SEGREDO_ENTRADA_ADMIN_ANTERIOR'], message: 'não pode ser igual ao segredo atual (a rotação não teria efeito)' });
       }
-      if (doUppChannel.includes(v.SEGREDO_ENTRADA_ADMIN_ANTERIOR)) {
+      if (doUppchannel.includes(v.SEGREDO_ENTRADA_ADMIN_ANTERIOR)) {
         ctx.addIssue({ code: 'custom', path: ['SEGREDO_ENTRADA_ADMIN_ANTERIOR'], message: 'precisa ser diferente de UPPCHANNEL_SEGREDO_ENTRADA' });
       }
     }
@@ -97,7 +97,7 @@ const esquema = z
       });
     }
     if (v.NODE_ENV === 'production' && !v.UPPCHANNEL_API_URL.startsWith('https://')) {
-      ctx.addIssue({ code: 'custom', path: ['UPPCHANNEL_API_URL'], message: 'precisa usar https em produção (o token do UppChannel viaja nesse endereço)' });
+      ctx.addIssue({ code: 'custom', path: ['UPPCHANNEL_API_URL'], message: 'precisa usar https em produção (o token do Uppchannel viaja nesse endereço)' });
     }
   });
 

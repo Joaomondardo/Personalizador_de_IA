@@ -1,19 +1,19 @@
 import { CANAL_UPPCHANNEL_GRAVADO } from './canal-gravado';
 
 /**
- * O canal chama-se UppChannel em todo o produto (decisão de 13/12/2026), mas linhas antigas e imutáveis (auditoria, histórico de
+ * O canal chama-se Uppchannel em todo o produto (decisão de 13/12/2026), mas linhas antigas e imutáveis (auditoria, histórico de
  * ações) foram gravadas com o nome anterior. Estas funções só mudam o que é MOSTRADO ou EXPORTADO; nada é reescrito no banco.
  */
 const NOME_ANTIGO = 'Helena';
 const SUBSTITUICOES: ReadonlyArray<readonly [RegExp, string]> = [
-  [new RegExp(`\\bda ${NOME_ANTIGO}\\b`, 'g'), 'do UppChannel'],
-  [new RegExp(`\\bDa ${NOME_ANTIGO}\\b`, 'g'), 'Do UppChannel'],
-  [new RegExp(`\\bna ${NOME_ANTIGO}\\b`, 'g'), 'no UppChannel'],
-  [new RegExp(`\\bNa ${NOME_ANTIGO}\\b`, 'g'), 'No UppChannel'],
-  [new RegExp(`\\bpela ${NOME_ANTIGO}\\b`, 'g'), 'pelo UppChannel'],
-  [new RegExp(`(?<![\\p{L}])à ${NOME_ANTIGO}\\b`, 'gu'), 'ao UppChannel'],
-  [new RegExp(`\\bA ${NOME_ANTIGO}\\b`, 'g'), 'O UppChannel'],
-  [new RegExp(`\\ba ${NOME_ANTIGO}\\b`, 'g'), 'o UppChannel'],
+  [new RegExp(`\\bda ${NOME_ANTIGO}\\b`, 'g'), 'do Uppchannel'],
+  [new RegExp(`\\bDa ${NOME_ANTIGO}\\b`, 'g'), 'Do Uppchannel'],
+  [new RegExp(`\\bna ${NOME_ANTIGO}\\b`, 'g'), 'no Uppchannel'],
+  [new RegExp(`\\bNa ${NOME_ANTIGO}\\b`, 'g'), 'No Uppchannel'],
+  [new RegExp(`\\bpela ${NOME_ANTIGO}\\b`, 'g'), 'pelo Uppchannel'],
+  [new RegExp(`(?<![\\p{L}])à ${NOME_ANTIGO}\\b`, 'gu'), 'ao Uppchannel'],
+  [new RegExp(`\\bA ${NOME_ANTIGO}\\b`, 'g'), 'O Uppchannel'],
+  [new RegExp(`\\ba ${NOME_ANTIGO}\\b`, 'g'), 'o Uppchannel'],
 ];
 
 /** Texto de uma linha antiga com o nome atual do canal. */

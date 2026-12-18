@@ -101,7 +101,7 @@ export class CanalSimulado implements Canal {
 
   readonly saida: CanalSaida = {
     enviarMensagem: async (cred, envio) => {
-      this.registro.registrar({ tenantId: cred.tenantId, conversaId: envio.conversaId, tipo: 'mensagem', texto: envio.texto, equipeUppChannelId: null });
+      this.registro.registrar({ tenantId: cred.tenantId, conversaId: envio.conversaId, tipo: 'mensagem', texto: envio.texto, equipeUppchannelId: null });
       return { sucesso: true, detalhe: 'Mensagem simulada registrada. Nada foi enviado ao contato.' };
     },
   };
@@ -110,18 +110,18 @@ export class CanalSimulado implements Canal {
     consultarContato: async () => ({ sucesso: true, detalhe: 'Consulta de contato simulada.', dados: { ...CONTATO_SIMULADO } }),
     // Como no canal real, nenhuma mensagem sai aqui: a despedida é enviada antes pelo gateway (`saida.enviarMensagem`).
     transferir: async (cred, conversaId, destino) => {
-      this.registro.registrar({ tenantId: cred.tenantId, conversaId, tipo: 'transferencia', texto: '', equipeUppChannelId: destino.id });
-      return { sucesso: true, detalhe: 'Transferência simulada. Nada foi alterado no UppChannel.' };
+      this.registro.registrar({ tenantId: cred.tenantId, conversaId, tipo: 'transferencia', texto: '', equipeUppchannelId: destino.id });
+      return { sucesso: true, detalhe: 'Transferência simulada. Nada foi alterado no Uppchannel.' };
     },
     concluir: async (cred, conversaId) => {
-      this.registro.registrar({ tenantId: cred.tenantId, conversaId, tipo: 'conclusao', texto: '', equipeUppChannelId: null });
-      return { sucesso: true, detalhe: 'Conclusão simulada. Nada foi alterado no UppChannel.' };
+      this.registro.registrar({ tenantId: cred.tenantId, conversaId, tipo: 'conclusao', texto: '', equipeUppchannelId: null });
+      return { sucesso: true, detalhe: 'Conclusão simulada. Nada foi alterado no Uppchannel.' };
     },
-    atualizarContato: async () => ({ sucesso: true, detalhe: 'Atualização de contato simulada. Nada foi alterado no UppChannel.' }),
-    criarCard: async () => ({ sucesso: true, detalhe: 'Card simulado criado. Nada foi alterado no UppChannel.', cardId: `demo-card-${randomUUID()}` }),
-    moverCard: async () => ({ sucesso: true, detalhe: 'Mudança de etapa simulada. Nada foi alterado no UppChannel.' }),
-    anotarCard: async () => ({ sucesso: true, detalhe: 'Anotação no card simulada. Nada foi alterado no UppChannel.' }),
-    marcarResultadoCard: async () => ({ sucesso: true, detalhe: 'Resultado do card simulado. Nada foi alterado no UppChannel.' }),
+    atualizarContato: async () => ({ sucesso: true, detalhe: 'Atualização de contato simulada. Nada foi alterado no Uppchannel.' }),
+    criarCard: async () => ({ sucesso: true, detalhe: 'Card simulado criado. Nada foi alterado no Uppchannel.', cardId: `demo-card-${randomUUID()}` }),
+    moverCard: async () => ({ sucesso: true, detalhe: 'Mudança de etapa simulada. Nada foi alterado no Uppchannel.' }),
+    anotarCard: async () => ({ sucesso: true, detalhe: 'Anotação no card simulada. Nada foi alterado no Uppchannel.' }),
+    marcarResultadoCard: async () => ({ sucesso: true, detalhe: 'Resultado do card simulado. Nada foi alterado no Uppchannel.' }),
     // O canal simulado não guarda sessões: não há de onde ler o telefone.
     telefoneDaSessao: async () => null,
   };

@@ -92,7 +92,7 @@ describe('link de entrada assinado', () => {
     expect(atorDaEntrada(t1, 'p-1')).not.toBe(atorDaEntrada(t1, 'p-2'));
     expect(atorDaEntrada(t1, 'p-1')).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(atorDaEntrada(t1)).toBe(t1);
-    expect(rotuloDoAtor('Alfa', 'Maria')).toBe('Maria via UppChannel');
+    expect(rotuloDoAtor('Alfa', 'Maria')).toBe('Maria via Uppchannel');
     expect(rotuloDoAtor('Alfa', '')).toBe('Conta Alfa');
   });
 });

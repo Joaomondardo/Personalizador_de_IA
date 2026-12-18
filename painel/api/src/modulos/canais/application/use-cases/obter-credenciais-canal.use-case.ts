@@ -12,7 +12,7 @@ export class ObterCredenciaisCanalUseCase {
     @Inject(AMBIENTE) private readonly ambiente: Ambiente,
   ) {}
 
-  /** Token UppChannel decifrado da empresa. Nunca devolver ao navegador nem registrar em log. */
+  /** Token Uppchannel decifrado da empresa. Nunca devolver ao navegador nem registrar em log. */
   async executar(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisCanal> {
     const c = await this.empresas.obterCredenciais(ctx, tenantId, t);
     return { tenantId, uppchannelToken: c.uppchannelToken, uppchannelApiUrl: this.ambiente.UPPCHANNEL_API_URL };

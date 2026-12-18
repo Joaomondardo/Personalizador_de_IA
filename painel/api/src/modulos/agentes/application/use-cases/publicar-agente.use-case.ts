@@ -52,7 +52,7 @@ export class PublicarAgenteUseCase {
     const repo = this.servico.repositorio;
     // Dados globais antes do lock: sob lock só se usa a transação aberta (sem pedir outra conexão).
     const catalogos = await this.avaliador.carregarCatalogos(ctx);
-    // Conferência dos ids no UppChannel (pendência 4.3): chamada de rede, por isso ANTES do lock. Se o rascunho mudar até lá, pede nova tentativa.
+    // Conferência dos ids no Uppchannel (pendência 4.3): chamada de rede, por isso ANTES do lock. Se o rascunho mudar até lá, pede nova tentativa.
     const previo = await this.servico.exigirAgente(ctx, agenteId, {});
     const destinos = await this.conferidor.conferir(ctx, previo.rascunho);
     const hashPrevio = previo.rascunhoHash;

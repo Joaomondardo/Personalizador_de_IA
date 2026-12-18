@@ -15,7 +15,7 @@ import {
 import { habilidadesAtivas } from '../config-agente';
 
 // Conferência (item 3.2 das pendências de decisão): os ids configurados nas habilidades (equipes, atendentes, etiquetas, painel, etapas e
-// motivos de perda) ainda existem no UppChannel? Lógica pura: quem fala com o canal é o leitor recebido. Destino que sumiu bloqueia; canal
+// motivos de perda) ainda existem no Uppchannel? Lógica pura: quem fala com o canal é o leitor recebido. Destino que sumiu bloqueia; canal
 // que não respondeu NUNCA bloqueia (vira aviso "não foi possível conferir"). Só habilidades ATIVAS e com configuração no formato certo
 // são conferidas (formato errado já é pendência própria). Sem habilidade configurada, nada é lido.
 
@@ -131,7 +131,7 @@ export async function conferirDestinos(config: unknown, leitor: LeitorDestinosCa
       habilidade,
       codigo: CODIGO_DESTINOS_NAO_CONFERIDOS,
       bloqueante: false,
-      mensagem: `Não foi possível conferir no UppChannel ${o} da habilidade "${TITULO[habilidade] ?? habilidade}" agora. Isso não impede a publicação; confira depois.`,
+      mensagem: `Não foi possível conferir no Uppchannel ${o} da habilidade "${TITULO[habilidade] ?? habilidade}" agora. Isso não impede a publicação; confira depois.`,
     });
   };
 
@@ -236,7 +236,7 @@ export async function conferirDestinos(config: unknown, leitor: LeitorDestinosCa
       habilidade: g.habilidade,
       codigo: rot.codigo,
       bloqueante: true,
-      mensagem: `Na habilidade "${TITULO[g.habilidade] ?? g.habilidade}", ${plural ? rot.plural : rot.singular} ${aspas(g.nomes)} ${plural ? 'não existem mais' : 'não existe mais'} no UppChannel. ${plural ? rot.sufixoPlural : rot.sufixo}`,
+      mensagem: `Na habilidade "${TITULO[g.habilidade] ?? g.habilidade}", ${plural ? rot.plural : rot.singular} ${aspas(g.nomes)} ${plural ? 'não existem mais' : 'não existe mais'} no Uppchannel. ${plural ? rot.sufixoPlural : rot.sufixo}`,
     });
   }
   for (const [habilidade, tipos] of duvidosos) naoConferido(habilidade, tipos);

@@ -13,7 +13,7 @@ declare global {
       sessaoEmitidaEmMs?: number;
       /** Entrada com assinatura verificada (claim `ass`), preenchida pelo GuardaSessao. */
       sessaoAssinada?: boolean;
-      /** Pessoa do UppChannel que abriu a sessão (dado do cookie, só para exibição). */
+      /** Pessoa do Uppchannel que abriu a sessão (dado do cookie, só para exibição). */
       pessoaSessao?: { id?: string; nome?: string } | null;
     }
   }

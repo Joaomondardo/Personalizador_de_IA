@@ -17,7 +17,7 @@ export class AuthController {
     private readonly sessao: SessaoService,
   ) {}
 
-  /** Link assinado do UppChannel -> cookie de sessão da conta. Toda recusa é o mesmo 401 `ACESSO_INDISPONIVEL`. */
+  /** Link assinado do Uppchannel -> cookie de sessão da conta. Toda recusa é o mesmo 401 `ACESSO_INDISPONIVEL`. */
   @Post('entrar')
   @Publico()
   @Throttle({ publico: { limit: 10, ttl: 60_000 } })

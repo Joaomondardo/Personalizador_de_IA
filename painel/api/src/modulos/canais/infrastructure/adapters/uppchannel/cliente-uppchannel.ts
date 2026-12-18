@@ -1,5 +1,5 @@
 import type { CredenciaisCanal } from '../../../domain/canal';
-import type { RequisicaoUppChannel } from './mapeamento-uppchannel';
+import type { RequisicaoUppchannel } from './mapeamento-uppchannel';
 
 export const TEMPO_LIMITE_UPPCHANNEL_MS = 15_000;
 const LIMITE_CORPO = 1_000_000;
@@ -11,7 +11,7 @@ type Fetch = typeof fetch;
  * `falhaRede`: `conexao` = a conexão nem chegou a ser feita (recusada, nome não achado, tempo de conexão): o pedido NÃO foi enviado e repetir é seguro;
  * `tempo` = tempo total esgotado e `rede` = queda de rede: o pedido pode ter sido enviado, então pode ter sido executado.
  */
-export interface RespostaUppChannel {
+export interface RespostaUppchannel {
   status: number | null;
   corpo: unknown;
   falhaRede: 'tempo' | 'rede' | 'conexao' | null;
@@ -28,7 +28,7 @@ function falhouAntesDoEnvio(erro: unknown): boolean {
 }
 
 /**
- * Valor do cabeçalho Authorization. O fluxo em uso no UppChannel (n8n, conferido em 13/12/2026) envia o token
+ * Valor do cabeçalho Authorization. O fluxo em uso no Uppchannel (n8n, conferido em 13/12/2026) envia o token
  * como foi cadastrado, sem prefixo; por isso a primeira tentativa é o valor puro. Como não se sabe se o token
  * cadastrado já traz "Bearer ", um 401 leva a UMA nova tentativa na outra forma (com ou sem o prefixo).
  */
@@ -39,10 +39,10 @@ export function formasDeAutorizacao(token: string): [string, string] {
 }
 
 /**
- * Cliente HTTP mínimo da API UppChannel. Aplica o limite de taxa por empresa e o tempo limite, e nunca
+ * Cliente HTTP mínimo da API Uppchannel. Aplica o limite de taxa por empresa e o tempo limite, e nunca
  * registra corpo, token nem URL completa. Sem rede em teste: recebe um `fetch` de dublê.
  */
-export class ClienteUppChannel {
+export class ClienteUppchannel {
   constructor(
     private readonly limitarTaxa: (tenantId: string) => Promise<void>,
     private readonly fetchFn: Fetch = fetch,
@@ -50,14 +50,14 @@ export class ClienteUppChannel {
   ) {}
 
   /** `opcoes.tempoLimiteMs`: tempo limite menor para uma leitura de tela (vale para cada tentativa); sem ele, o padrão do cliente. */
-  async chamar(cred: CredenciaisCanal, req: RequisicaoUppChannel, opcoes: { tempoLimiteMs?: number } = {}): Promise<RespostaUppChannel> {
+  async chamar(cred: CredenciaisCanal, req: RequisicaoUppchannel, opcoes: { tempoLimiteMs?: number } = {}): Promise<RespostaUppchannel> {
     const tempo = opcoes.tempoLimiteMs ?? this.tempoLimiteMs;
     const [primeira, alternativa] = formasDeAutorizacao(cred.uppchannelToken ?? '');
     const r = await this.tentar(cred, req, primeira, tempo);
     return r.status === 401 ? this.tentar(cred, req, alternativa, tempo) : r;
   }
 
-  private async tentar(cred: CredenciaisCanal, req: RequisicaoUppChannel, autorizacao: string, tempoLimiteMs: number): Promise<RespostaUppChannel> {
+  private async tentar(cred: CredenciaisCanal, req: RequisicaoUppchannel, autorizacao: string, tempoLimiteMs: number): Promise<RespostaUppchannel> {
     await this.limitarTaxa(cred.tenantId);
     try {
       const resposta = await this.fetchFn(`${cred.uppchannelApiUrl.replace(/\/+$/, '')}${req.caminho}`, {

@@ -63,7 +63,7 @@ describe('planejarAcao (regras puras do gateway)', () => {
 
   it('textos de recusa nunca parecem "não confirmada" (sinal reservado ao motor e à ExecucaoApi)', () => {
     for (const t of Object.values(RECUSAS)) expect(ehNaoConfirmada(t), t).toBe(false);
-    expect(ehNaoConfirmada(marcarNaoConfirmada('O UppChannel não respondeu.'))).toBe(true);
+    expect(ehNaoConfirmada(marcarNaoConfirmada('O Uppchannel não respondeu.'))).toBe(true);
     expect(marcarNaoConfirmada('Ação não confirmada: x')).toBe('Ação não confirmada: x');
   });
 });
@@ -119,7 +119,7 @@ describe('ExecutarAcaoUseCase (gateway)', () => {
     expect((await m.uc.executar(ctxSistema, pedido({ modo: 'teste' }))).sucesso).toBe(false);
   });
 
-  it('canalTipo do snapshot escolhe o canal; ausente ou desconhecido usa o canal UppChannel', async () => {
+  it('canalTipo do snapshot escolhe o canal; ausente ou desconhecido usa o canal Uppchannel', async () => {
     const m = montar();
     const obter = vi.fn(() => ({ tipo: 'simulado', acoes: m.canal }) as never);
     (m.uc as unknown as { canais: { obter: unknown } }).canais.obter = obter;
@@ -148,7 +148,7 @@ describe('ExecutarAcaoUseCase (gateway)', () => {
     expect(m.canal.concluir).not.toHaveBeenCalled();
   });
 
-  it('consultar_contato em produção devolve nome e telefone do UppChannel', async () => {
+  it('consultar_contato em produção devolve nome e telefone do Uppchannel', async () => {
     const r = await montar().uc.executar(ctxSistema, pedido({ acao: 'consultar_contato' }));
     expect(r).toMatchObject({ sucesso: true, simulada: false, dados: { nome: 'Ana', telefone: '+5511' } });
   });
@@ -202,12 +202,12 @@ describe('ExecutarAcaoUseCase (gateway)', () => {
 
   it('falha clara do canal: sucesso=false; resultado incerto: "não confirmada" e nunca sucesso falso', async () => {
     const m = montar();
-    m.canal.concluir.mockResolvedValueOnce({ sucesso: false, detalhe: 'O UppChannel recusou o pedido (HTTP 422).' });
+    m.canal.concluir.mockResolvedValueOnce({ sucesso: false, detalhe: 'O Uppchannel recusou o pedido (HTTP 422).' });
     const clara = await m.uc.executar(ctxSistema, pedido());
-    expect(clara).toMatchObject({ sucesso: false, detalhe: 'O UppChannel recusou o pedido (HTTP 422).' });
+    expect(clara).toMatchObject({ sucesso: false, detalhe: 'O Uppchannel recusou o pedido (HTTP 422).' });
     expect(ehNaoConfirmada(clara.detalhe)).toBe(false);
 
-    m.canal.concluir.mockResolvedValueOnce({ sucesso: false, incerta: true, detalhe: 'O UppChannel não respondeu a tempo.' });
+    m.canal.concluir.mockResolvedValueOnce({ sucesso: false, incerta: true, detalhe: 'O Uppchannel não respondeu a tempo.' });
     const incerta = await m.uc.executar(ctxSistema, pedido());
     expect(incerta.sucesso).toBe(false);
     expect(ehNaoConfirmada(incerta.detalhe)).toBe(true);
@@ -389,7 +389,7 @@ describe('travas por execução (gateway)', () => {
 
   it('um encerrador por execução: encerrador incerto ("não confirmada") barra outro, mas não uma ação que não encerra; falha clara não barra', async () => {
     const incerto = montar();
-    incerto.canal.concluir.mockResolvedValueOnce({ sucesso: false, incerta: true, detalhe: 'O UppChannel não respondeu a tempo.' });
+    incerto.canal.concluir.mockResolvedValueOnce({ sucesso: false, incerta: true, detalhe: 'O Uppchannel não respondeu a tempo.' });
     const exec = novaDe(incerto, mesma());
     expect((await exec(ACAO_EFEITO)).sucesso).toBe(false);
     expect(await exec(ACAO_ENCERRA_2)).toMatchObject({ sucesso: false, detalhe: RECUSAS.encerramentoJaFeito });
@@ -397,7 +397,7 @@ describe('travas por execução (gateway)', () => {
     expect(incerto.canal.concluir).toHaveBeenCalledTimes(2); // a 1ª (incerta) e a livre; o 2º encerrador não chegou ao canal
 
     const clara = montar({ snapshot: snapshotBase({ configAcoes: CONFIG_DESTINOS }) });
-    clara.canal.concluir.mockResolvedValueOnce({ sucesso: false, detalhe: 'O UppChannel recusou o pedido (HTTP 422).' });
+    clara.canal.concluir.mockResolvedValueOnce({ sucesso: false, detalhe: 'O Uppchannel recusou o pedido (HTTP 422).' });
     const exec2 = novaDe(clara, mesma());
     expect((await exec2(ACAO_EFEITO)).sucesso).toBe(false);
     expect((await exec2(ACAO_ENCERRA_2)).sucesso).toBe(true);

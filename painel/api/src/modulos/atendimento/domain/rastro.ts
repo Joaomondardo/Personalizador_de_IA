@@ -67,7 +67,7 @@ export interface AcaoRastro {
 export interface ConteudoRastro {
   v: 1;
   /**
-   * `telefone`: número do contato como veio do canal, para a Upp conferir com o UppChannel (só a visão `upp` o devolve; a conta cliente
+   * `telefone`: número do contato como veio do canal, para a Upp conferir com o Uppchannel (só a visão `upp` o devolve; a conta cliente
    * nunca o recebe). Ausente nas linhas gravadas antes de 16/12/2026. Fica no conteúdo CIFRADO e sai com o rastro no prazo de retenção.
    */
   contato: { nome: string; telefone?: string };

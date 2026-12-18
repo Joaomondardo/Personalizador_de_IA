@@ -17,8 +17,8 @@ import { JOB_ENVIAR_MENSAGEM } from '../domain/envio-job';
 import { dentroDaJanela, JANELA_ANTI_REPLAY_MS } from '../domain/services/verificacoes-webhook';
 import { CanalSimulado } from '../infrastructure/adapters/simulado/canal-simulado';
 import { RegistroCanalSimulado } from '../infrastructure/adapters/simulado/registro-simulado';
-import { CanalUppChannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
-import { ClienteUppChannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { CanalUppchannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
+import { ClienteUppchannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
 import { CanalFactoryImpl } from '../infrastructure/canal.factory';
 // Os testes não precisam do ruído do logger do Nest.
 Logger.overrideLogger(false);
@@ -88,15 +88,15 @@ describe('canal simulado', () => {
   });
 });
 
-describe('equipes pelo UppChannel (GET /core/v2/department, formato A CONFIRMAR)', () => {
+describe('equipes pelo Uppchannel (GET /core/v2/department, formato A CONFIRMAR)', () => {
   const resposta = (status: number, corpo: unknown = {}) => new Response(JSON.stringify(corpo), { status });
   const ctx = ContextoAcesso.sistema('t').paraTenant(tenantId);
 
   async function montarAdaptador(fetchFn: (...a: unknown[]) => Promise<Response>, credenciais: Partial<CredenciaisCanal> = {}) {
-    const { EquipesUppChannelAdapter } = await import('../infrastructure/adapters/uppchannel/equipes-uppchannel.adapter');
-    const cliente = new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50);
+    const { EquipesUppchannelAdapter } = await import('../infrastructure/adapters/uppchannel/equipes-uppchannel.adapter');
+    const cliente = new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50);
     const obterCredenciais = { executar: vi.fn(async () => cred(credenciais)) } as unknown as ObterCredenciaisCanalUseCase;
-    return { adapter: new EquipesUppChannelAdapter(obterCredenciais, cliente), obterCredenciais };
+    return { adapter: new EquipesUppchannelAdapter(obterCredenciais, cliente), obterCredenciais };
   }
   const indisponivel = { codigo: 'EQUIPES_INDISPONIVEIS', status: 503, message: expect.stringContaining('não está disponível') };
   const urlsDe = (f: ReturnType<typeof vi.fn>) => f.mock.calls.map((c) => (c as unknown as [string])[0]);
@@ -184,19 +184,19 @@ describe('equipes pelo UppChannel (GET /core/v2/department, formato A CONFIRMAR)
   });
 
   it('falha ao ler a configuração da empresa também vira equipes indisponíveis', async () => {
-    const { EquipesUppChannelAdapter } = await import('../infrastructure/adapters/uppchannel/equipes-uppchannel.adapter');
-    const cliente = new ClienteUppChannel(async () => undefined, vi.fn() as unknown as typeof fetch, 50);
-    const adapter = new EquipesUppChannelAdapter({ executar: async () => { throw new Error('banco'); } } as unknown as ObterCredenciaisCanalUseCase, cliente);
+    const { EquipesUppchannelAdapter } = await import('../infrastructure/adapters/uppchannel/equipes-uppchannel.adapter');
+    const cliente = new ClienteUppchannel(async () => undefined, vi.fn() as unknown as typeof fetch, 50);
+    const adapter = new EquipesUppchannelAdapter({ executar: async () => { throw new Error('banco'); } } as unknown as ObterCredenciaisCanalUseCase, cliente);
     await expect(adapter.listar(ctx)).rejects.toMatchObject(indisponivel);
   });
 });
 
-describe('adaptador uppchannel/UppChannel (fetch de dublê, sem rede)', () => {
+describe('adaptador uppchannel/Uppchannel (fetch de dublê, sem rede)', () => {
   const resposta = (status: number, corpo: unknown = {}) => new Response(JSON.stringify(corpo), { status });
   const montar = (fetchFn: (...a: unknown[]) => Promise<Response>) => {
     const limitar = vi.fn(async () => undefined);
-    const cliente = new ClienteUppChannel(limitar, fetchFn as unknown as typeof fetch, 50);
-    return { canal: new CanalUppChannel(cliente), limitar, fetchFn };
+    const cliente = new ClienteUppchannel(limitar, fetchFn as unknown as typeof fetch, 50);
+    return { canal: new CanalUppchannel(cliente), limitar, fetchFn };
   };
 
   it('aplica o limite de taxa por empresa antes de cada chamada e envia o token puro, como o fluxo em uso', async () => {
@@ -263,7 +263,7 @@ describe('adaptador uppchannel/UppChannel (fetch de dublê, sem rede)', () => {
     }
   });
 
-  it('sem token UppChannel: falha definitiva sem chamar a rede', async () => {
+  it('sem token Uppchannel: falha definitiva sem chamar a rede', async () => {
     const fetchFn = vi.fn(async () => resposta(200));
     const r = await montar(fetchFn).canal.saida.enviarMensagem(cred({ uppchannelToken: null }), { conversaId: 'c', texto: 't' });
     expect(r.sucesso).toBe(false);
@@ -403,9 +403,9 @@ describe('adaptador uppchannel/UppChannel (fetch de dublê, sem rede)', () => {
 
 describe('CanalFactory', () => {
   const ambiente = (demo: boolean) => ({ MODO_DEMONSTRACAO: demo }) as Ambiente;
-  const cliente = new ClienteUppChannel(async () => undefined, vi.fn() as unknown as typeof fetch);
+  const cliente = new ClienteUppchannel(async () => undefined, vi.fn() as unknown as typeof fetch);
 
-  describe('evento real do UppChannel (formato confirmado em 13/12/2026, dados fictícios)', () => {
+  describe('evento real do Uppchannel (formato confirmado em 13/12/2026, dados fictícios)', () => {
     const eventoReal = (mud: Record<string, unknown> = {}) => ({
       responseKeys: [], companyId: '11111111-1111-4111-8111-111111111111', sessionId: 'aaaaaaaa-0000-4000-8000-000000000001', callbackUrl: null, callbackId: null,
       session: { id: 'aaaaaaaa-0000-4000-8000-000000000001', createdAt: '2026-12-13T22:08:29.565345Z', departmentId: 'dep-1', userId: '00000000-0000-0000-0000-000000000000', number: '2026121300001', utm: null },
@@ -415,7 +415,7 @@ describe('CanalFactory', () => {
       lastMessage: { id: 'msg-1', createdAt: '2026-12-13T22:08:29.669Z', type: 'TEXT', text: 'oi', fileId: null, file: null },
       lastMessagesAggregated: { text: 'oi', files: [] }, senderId: null, ...mud,
     });
-    const canal = new CanalUppChannel(cliente);
+    const canal = new CanalUppchannel(cliente);
 
     it('normaliza sessão, canal, contato (telefone sem "|") e a última mensagem', () => {
       expect(canal.entrada.normalizar(eventoReal())).toEqual({
@@ -447,7 +447,7 @@ describe('CanalFactory', () => {
 
     it('transferir: um único PUT /transfer (a despedida é do gateway), DEPARTMENT para equipe e USER para atendente', async () => {
       const fetchFn = vi.fn(async () => new Response('{}', { status: 200 }));
-      const c = new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
+      const c = new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
       expect((await c.acoes.transferir(cred(), 's-1', { tipo: 'equipe', id: 'equipe-1' })).sucesso).toBe(true);
       expect((await c.acoes.transferir(cred(), 's-1', { tipo: 'atendente', id: 'user-9' })).sucesso).toBe(true);
       const chamadas = fetchFn.mock.calls as unknown as Array<[string, RequestInit]>;
@@ -458,7 +458,7 @@ describe('CanalFactory', () => {
 
     it('concluir: um único PUT /complete com a regra de CSAT escolhida', async () => {
       const fetchFn = vi.fn(async () => new Response('{}', { status: 200 }));
-      const c = new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
+      const c = new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
       for (const csat of ['INTERACTION_ONLY', 'ALWAYS', 'NEVER'] as const) expect((await c.acoes.concluir(cred(), 's-1', csat)).sucesso).toBe(true);
       const chamadas = fetchFn.mock.calls as unknown as Array<[string, RequestInit]>;
       expect(chamadas.map(([u, i]) => `${i.method} ${new URL(u).pathname}`)).toEqual(Array(3).fill('PUT /chat/v1/session/s-1/complete'));
@@ -469,7 +469,7 @@ describe('CanalFactory', () => {
 
     it('atualizarContato: PUT /core/v1/contact/phonenumber/{dígitos} com só o que muda, sem PhoneNumber, etiqueta só acrescenta', async () => {
       const fetchFn = vi.fn(async () => new Response('{}', { status: 200 }));
-      const c = new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
+      const c = new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
       const r = await c.acoes.atualizarContato(cred(), 's-1', '+55 (48) 99999-0000', { nome: 'Ana', etiquetaId: 'tag-1', campo: { chave: 'cidade', valor: 'Floripa' } });
       expect(r.sucesso).toBe(true);
       const [url, init] = (fetchFn.mock.calls as unknown as Array<[string, RequestInit]>)[0]!;
@@ -550,9 +550,9 @@ describe('envio: enfileirar e executar o job', () => {
 
   it('4xx vira ErroJobPermanente; transitório lança erro comum (a fila repete); sucesso não lança', async () => {
     const payload = { canalTipo: CANAL_UPPCHANNEL_GRAVADO, conversaId: 'c1', texto: 'SEGREDO-DA-MENSAGEM' };
-    const permanente = new EnviarMensagemUseCase(fabricaCom(async () => ({ sucesso: false, detalhe: 'O UppChannel recusou (HTTP 400).' })), credenciais, SEM_FILA, SEM_EVENTOS, FILA_VAZIA);
+    const permanente = new EnviarMensagemUseCase(fabricaCom(async () => ({ sucesso: false, detalhe: 'O Uppchannel recusou (HTTP 400).' })), credenciais, SEM_FILA, SEM_EVENTOS, FILA_VAZIA);
     await expect(permanente.executar(ctx, payload)).rejects.toBeInstanceOf(ErroJobPermanente);
-    const transitorio = new EnviarMensagemUseCase(fabricaCom(async () => ({ sucesso: false, detalhe: 'UppChannel fora (HTTP 503).', transitorio: true })), credenciais, SEM_FILA, SEM_EVENTOS, FILA_VAZIA);
+    const transitorio = new EnviarMensagemUseCase(fabricaCom(async () => ({ sucesso: false, detalhe: 'Uppchannel fora (HTTP 503).', transitorio: true })), credenciais, SEM_FILA, SEM_EVENTOS, FILA_VAZIA);
     const erro = await transitorio.executar(ctx, payload).catch((e: unknown) => e);
     expect(erro).toBeInstanceOf(Error);
     expect(erro).not.toBeInstanceOf(ErroJobPermanente);

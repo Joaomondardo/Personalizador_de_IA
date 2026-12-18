@@ -69,7 +69,7 @@ export interface PlanoAcao {
  */
 export type DecisaoPlano = { ok: true; plano: PlanoAcao } | { ok: false; detalhe: string; repetivel?: boolean };
 
-/** Resultado simulado (modo teste e demonstração): nada muda no UppChannel. */
+/** Resultado simulado (modo teste e demonstração): nada muda no Uppchannel. */
 export interface ResultadoSimulado {
   sucesso: true;
   /** Aviso de simulação: vai só à tela do chat de teste e ao `action_logs`. */
@@ -202,7 +202,7 @@ export const regraConcluirAtendimento: RegraAcao = {
     const plano: PlanoConcluir = { acao: 'concluir_atendimento', csat: config.csat ?? CSAT_PADRAO, mensagem: despedida.mensagem };
     return { ok: true, plano };
   },
-  simular: () => simulado('Conclusão simulada (teste). Nada foi alterado no UppChannel.', 'Atendimento concluído.'),
+  simular: () => simulado('Conclusão simulada (teste). Nada foi alterado no Uppchannel.', 'Atendimento concluído.'),
   textoSucesso: () => 'Atendimento concluído.',
 };
 
@@ -247,7 +247,7 @@ export const regraTransferirAtendimento: RegraAcao = {
   planejar: planejarTransferir,
   // O `detalhe` cita só a chave configurada ou o tipo (nunca nome, id nem o que o modelo escreveu).
   simular: (plano) =>
-    simulado(`Transferência simulada ${rotuloDestino(plano as PlanoTransferir)} (teste). Nada foi alterado no UppChannel.`, regraTransferirAtendimento.textoSucesso(plano)),
+    simulado(`Transferência simulada ${rotuloDestino(plano as PlanoTransferir)} (teste). Nada foi alterado no Uppchannel.`, regraTransferirAtendimento.textoSucesso(plano)),
   textoSucesso: (plano) => `Atendimento transferido ${rotuloDestino(plano as PlanoTransferir)}.`,
 };
 
@@ -347,7 +347,7 @@ export const regraAtualizarContato: RegraAcao = {
     const plano: PlanoAtualizarContato = { acao: 'atualizar_contato', alteracoes };
     return { ok: true, plano };
   },
-  simular: () => simulado('Atualização de contato simulada (teste). Nada foi alterado no UppChannel.', 'Contato atualizado.'),
+  simular: () => simulado('Atualização de contato simulada (teste). Nada foi alterado no Uppchannel.', 'Contato atualizado.'),
   textoSucesso: () => 'Contato atualizado.',
 };
 
@@ -493,7 +493,7 @@ export const regraCriarCard: RegraAcao = {
   acao: 'criar_card_crm',
   ...DEFINICOES_ACAO.criar_card_crm,
   planejar: (pedido, snapshot) => (porHabilidade(snapshot) ? planejarCriarCard(pedido, snapshot) : planejarCriarCardLegado(pedido, snapshot)),
-  simular: (plano) => simulado('Criação de card simulada (teste). Nada foi alterado no UppChannel.', regraCriarCard.textoSucesso(plano)),
+  simular: (plano) => simulado('Criação de card simulada (teste). Nada foi alterado no Uppchannel.', regraCriarCard.textoSucesso(plano)),
   textoSucesso: (plano) => {
     const chave = (plano as PlanoCriarCard).etapa.chave;
     return chave ? `Card criado na etapa "${chave}".` : 'Card criado no CRM.';
@@ -546,7 +546,7 @@ export const regraAlterarCard: RegraAcao = {
   acao: 'alterar_card_crm',
   ...DEFINICOES_ACAO.alterar_card_crm,
   planejar: (pedido, snapshot) => (porHabilidade(snapshot) ? planejarAlterarCard(pedido, snapshot) : planejarAlterarCardLegado(pedido, snapshot)),
-  simular: (plano) => simulado(`Mudança de etapa simulada${chaveEntreAspas((plano as PlanoAlterarCard).etapa.chave)} (teste). Nada foi alterado no UppChannel.`, regraAlterarCard.textoSucesso(plano)),
+  simular: (plano) => simulado(`Mudança de etapa simulada${chaveEntreAspas((plano as PlanoAlterarCard).etapa.chave)} (teste). Nada foi alterado no Uppchannel.`, regraAlterarCard.textoSucesso(plano)),
   textoSucesso: (plano) => {
     const chave = (plano as PlanoAlterarCard).etapa.chave;
     return chave ? `Card movido para a etapa "${chave}".` : 'Card movido de etapa.';
@@ -574,7 +574,7 @@ export const regraAnotarCard: RegraAcao = {
     if (lida.limite && lida.config.permitirAnotar !== true) return corrigir('Este agente não pode anotar no card.');
     return planoAnotarCard(pedido.parametros);
   },
-  simular: () => simulado('Anotação no card simulada (teste). Nada foi alterado no UppChannel.', 'Anotação registrada no card.'),
+  simular: () => simulado('Anotação no card simulada (teste). Nada foi alterado no Uppchannel.', 'Anotação registrada no card.'),
   textoSucesso: () => 'Anotação registrada no card.',
 };
 
@@ -637,7 +637,7 @@ export const regraResultadoCard: RegraAcao = {
   ...DEFINICOES_ACAO.marcar_resultado_card,
   planejar: (pedido, snapshot) => (porHabilidade(snapshot) ? planejarResultadoCard(pedido, snapshot) : planejarResultadoCardLegado(pedido, snapshot)),
   simular: (plano) =>
-    simulado(`Resultado "${(plano as PlanoResultadoCard).resultado}" simulado no card (teste). Nada foi alterado no UppChannel.`, regraResultadoCard.textoSucesso(plano)),
+    simulado(`Resultado "${(plano as PlanoResultadoCard).resultado}" simulado no card (teste). Nada foi alterado no Uppchannel.`, regraResultadoCard.textoSucesso(plano)),
   // O `detalhe` cita só o resultado e a chave do motivo da configuração (quando há limite).
   textoSucesso: (plano) => {
     const p = plano as PlanoResultadoCard;
@@ -669,7 +669,7 @@ export interface PlanoConsultarPainel extends PlanoAcao {
   readonly limiteMotivos: readonly ItemBruto[] | null;
 }
 
-const SIMULA_CONSULTA = 'Consulta simulada (teste). Nada foi alterado no UppChannel.';
+const SIMULA_CONSULTA = 'Consulta simulada (teste). Nada foi alterado no Uppchannel.';
 
 /** Busca digitada pelo modelo: uma linha, até `MAXIMO_BUSCA` caracteres. Acima disso é recusa corrigível. */
 function lerBusca(bruta: string | undefined): { ok: true; busca: string } | { ok: false; detalhe: string } {

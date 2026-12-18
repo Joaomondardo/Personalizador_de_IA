@@ -16,11 +16,11 @@ Entrada (JSON):
 | `agente_id` | uuid | Agente que atende |
 | `snapshot_id` | uuid | `agent_versions.id` (produção) ou `test_snapshots.id` (teste) |
 | `modo` | `"producao"` \| `"teste"` | |
-| `conversa_id` | string | Conversa no UppChannel (produção) ou `test_sessions.id` (teste) |
+| `conversa_id` | string | Conversa no Uppchannel (produção) ou `test_sessions.id` (teste) |
 | `mensagem` | string | Texto recebido; áudio já chega transcrito |
 | `contato` | `{ "nome": string, "telefone": string }` | Dados básicos permitidos ao agente. No teste, é o `contatoTeste` do chat (ou o contato fictício padrão): o motor o devolve em `consultar_contato`. Nunca vai a log |
 | `empresa` | `{ "dados": string, "publico_alvo": string }`, opcional | Dados ATUAIS do cadastro da empresa, já formatados pelo painel (`montarDadosEmpresaDoPrompt`), lidos a cada execução (produção e teste). `dados` é `""` quando a empresa não tem nenhum dado; `publico_alvo` nunca é vazio (traz a linha neutra fixa quando não há público-alvo). Até 20000 e 5000 caracteres. O motor só troca os marcadores do prompt (seção "Dados da empresa no prompt"). Nunca vai a log |
-| `contato_id` | string, opcional | Id do contato no canal (`contact.id` do UppChannel), até 500 caracteres. Só o motor o usa: no modo de memória "contato" (manifesto `memoria.modo`) ele compõe o `thread_id` (seção 5). Ausente ou vazio, o motor usa a memória por sessão. O painel o envia sempre que o evento o traz; o chat de teste não envia. Dado pessoal: nunca vai a log (nem como `thread_id`) |
+| `contato_id` | string, opcional | Id do contato no canal (`contact.id` do Uppchannel), até 500 caracteres. Só o motor o usa: no modo de memória "contato" (manifesto `memoria.modo`) ele compõe o `thread_id` (seção 5). Ausente ou vazio, o motor usa a memória por sessão. O painel o envia sempre que o evento o traz; o chat de teste não envia. Dado pessoal: nunca vai a log (nem como `thread_id`) |
 | `agora` | string ISO 8601, opcional | Só no teste: horário simulado, usado por `interpretar_datas`. Vem de `agoraSimulado` do chat de teste, só quando o horário cai dentro do atendimento do rascunho (fora dele o painel responde sem chamar o motor) |
 
 Saída (JSON, sempre `200` quando a chamada foi aceita, inclusive em falha de execução):
@@ -322,22 +322,22 @@ Resposta `200`: `{ "sucesso": bool, "simulada": bool, "detalhe": string, "detalh
 `repetivel: true` só aparece com `sucesso = false` e significa que o gateway recusou ANTES de agir (parâmetro fora do formato, id fora do limite configurado, `CARD_INEXISTENTE`): nada foi feito, a recusa NÃO foi gravada em `action_logs` e NÃO gastou a única tentativa da ação, então o modelo pode corrigir e chamar de novo. O motor lê o campo, não o conta no limite de ações e impõe um teto local de 3 correções por ação por execução (como essas recusas não entram em `action_logs`, o gateway não as conta). Recusa sem o campo (habilidade não liberada, configuração inválida, travas, falha) é definitiva para a ação na execução.
 `detalhe_modelo` só vem no modo `teste`, em ação simulada com sucesso: é o MESMO texto de sucesso da produção, e é ele (não `detalhe`) que o motor entrega ao modelo, para a conversa de teste se comportar como a real (sem ele o agente leria "simulada" e diria ao contato que não conseguiu registrar). `detalhe` continua sendo o aviso de simulação e é o que o painel mostra na tela do chat de teste (`acoes[].detalhe`). Sem `detalhe_modelo` (produção, recusa, erro de validação, falha) o modelo recebe `detalhe`. Na demonstração (`MODO_DEMONSTRACAO`, canal simulado, modo `producao`) o `detalhe` de sucesso já é o texto da produção (o gateway nunca repassa o texto do canal simulado ao modelo; `simulada: true` continua no log e na resposta), então o agente age como na conversa real.
 `dados` é `null` ou um objeto **por ação** (o motor trata `null` como "sem dados"). `dados` de `consultar_contato`:
-`{ "nome": string, "telefone": string }`. O telefone usado na consulta ao UppChannel NÃO vem neste pedido: o painel o lê do atendimento em curso (o motor não o envia ao gateway). O motor nunca escolhe destino. O gateway valida:
+`{ "nome": string, "telefone": string }`. O telefone usado na consulta ao Uppchannel NÃO vem neste pedido: o painel o lê do atendimento em curso (o motor não o envia ao gateway). O motor nunca escolhe destino. O gateway valida:
 o tenant (o snapshot precisa ser da empresa, do agente e do modo informados), a habilidade liberada no
 snapshot e o formato do pedido (`conversa_id`
-não vazio, até 200 caracteres). Ele NÃO confere se a conversa existe no UppChannel nem a quem pertence: age
+não vazio, até 200 caracteres). Ele NÃO confere se a conversa existe no Uppchannel nem a quem pertence: age
 na `conversa_id` que o motor recebeu do painel, e quem garante isso é o token de serviço. No modo teste
-devolve resultado simulado sem chamar o UppChannel. Erro de validação: `200` com `sucesso = false` (o erro volta ao modelo como resultado
+devolve resultado simulado sem chamar o Uppchannel. Erro de validação: `200` com `sucesso = false` (o erro volta ao modelo como resultado
 da ferramenta). Token inválido: `401`.
 
 Travas por execução (mesmo `X-Request-Id`), conferidas no gateway a partir de `action_logs`: no máximo uma chamada por ação
 com efeito; no máximo uma ação que encerra o atendimento; qualquer ação depois de um encerramento bem-sucedido é recusada;
 no máximo 6 ações com efeito. A recusa volta como `200` com `sucesso = false` e um `detalhe` claro, sem dado pessoal e
-sem a expressão "não confirmada" (nada foi enviado ao UppChannel).
+sem a expressão "não confirmada" (nada foi enviado ao Uppchannel).
 
 Sem conexão de trava livre no prazo (ver `docs/architecture.md`, "Exceções"), uma ação com efeito volta
 como `200` com `sucesso = false` e detalhe "A ação não foi executada: o sistema está ocupado agora."
-Diferente de "não confirmada": nada foi enviado ao UppChannel e a ação pode ser tentada de novo.
+Diferente de "não confirmada": nada foi enviado ao Uppchannel e a ação pode ser tentada de novo.
 
 ## 3.1 Dado externo nos resultados das ferramentas (SEC-09)
 
@@ -392,7 +392,7 @@ aceito pelo gateway SÓ quando há limite configurado (versões já publicadas):
   caracteres de controle saem, espaços se colapsam e texto que começa com `=`, `+`, `-` ou `@` ganha um `'` na frente (exportação para planilha).
 - `despedida`: texto escrito pelo AGENTE (parâmetro da ferramenta). O GATEWAY a envia ao contato ANTES da chamada de encerramento, assinada como as demais mensagens
   (`snapshot.assinatura`), sem passar pela fila e uma vez só. Se o envio da despedida falhar, o encerramento segue. O adaptador do canal NÃO envia mensagem na transferência nem na conclusão.
-- Canal (UppChannel): `PUT /chat/v1/session/{id}/complete` com `{ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule }`;
+- Canal (Uppchannel): `PUT /chat/v1/session/{id}/complete` com `{ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule }`;
   `PUT /chat/v1/session/{id}/transfer` com `{ type: "DEPARTMENT", newDepartmentId }` (equipe) ou `{ type: "USER", newUserId }` (atendente);
   `PUT /core/v1/contact/phonenumber/{phone}` (telefone do atendimento em curso, normalizado como em `consultar_contato`) com `fields` só com o que muda
   (`Name`, `Email`, `Annotation`, `Tags`, `CustomFields`; nunca `PhoneNumber`), `name`, `email`, `annotation`, `tagIds`, `customFields` e `options.tagsOperation`. Formatos de resposta: A CONFIRMAR.
@@ -419,7 +419,7 @@ aceito pelo gateway SÓ quando há limite configurado (versões já publicadas):
 ## 3.3 Catálogo do canal (painel, para as telas; fora do motor)
 
 `GET /channel/teams`, `GET /channel/agents`, `GET /channel/tags` (conta cliente gestora; painéis do CRM na §3.4) e `GET /tenants/:id/channel/{teams,agents,tags}` (conta Upp `MASTER`): `{ "itens": [ { "id": string, "nome": string } ] }`,
-`Cache-Control: no-store`, cache em memória de 60 s por empresa e recurso, até 10 páginas de 100 itens (UppChannel: `GET /core/v2/department`, `GET /core/v1/agent`, `GET /core/v1/tag`).
+`Cache-Control: no-store`, cache em memória de 60 s por empresa e recurso, até 10 páginas de 100 itens (Uppchannel: `GET /core/v2/department`, `GET /core/v1/agent`, `GET /core/v1/tag`).
 Falha, sem token ou formato inesperado: `503` com código `EQUIPES_INDISPONIVEIS`, `ATENDENTES_INDISPONIVEIS` ou `ETIQUETAS_INDISPONIVEIS`. Na demonstração (canal simulado) a lista é fictícia e fixa. O gateway reutiliza este mesmo catálogo (e o cache) para as consultas da §3.5; no modo teste (só consultas de lista) também usa o catálogo real da empresa, com as mesmas credenciais, cache e indisponibilidade da produção; nunca há lista fictícia de reserva.
 
 ## 3.4 Registrar no CRM: criar card, mover, anotar e marcar ganho/perdido
@@ -458,9 +458,9 @@ Formato antigo (versões já publicadas, só com limite): `criar_card_crm` sem i
 
 **Auditoria**: só ações reais, como as demais: `{ acao, agenteId, snapshotId, sucesso, destinoChave? }`, onde `destinoChave` é a chave da etapa ou do motivo; sem textos nem dados do contato.
 
-**API do UppChannel** (formatos de resposta A CONFIRMAR; leitura tolerante): criar `POST /crm/v2/panel/card` `{ stepId, title, description, contactIds, sessionId }` (resposta sem id legível vira "não confirmada"); mover e resultado `PUT /crm/v3/panel/card/{id}` com `fields` (`StepId`; `Status` e `LostReasonId`) e só o que muda, **nunca** etiquetas; anotar `POST /crm/v1/panel/card/{id}/note` `{ text }`. O contato vem de `contato.id` do job de atendimento; `sessionId` é a `conversaId`.
+**API do Uppchannel** (formatos de resposta A CONFIRMAR; leitura tolerante): criar `POST /crm/v2/panel/card` `{ stepId, title, description, contactIds, sessionId }` (resposta sem id legível vira "não confirmada"); mover e resultado `PUT /crm/v3/panel/card/{id}` com `fields` (`StepId`; `Status` e `LostReasonId`) e só o que muda, **nunca** etiquetas; anotar `POST /crm/v1/panel/card/{id}/note` `{ text }`. O contato vem de `contato.id` do job de atendimento; `sessionId` é a `conversaId`.
 
-**Catálogo** (painel, para as telas): `GET /channel/crm/panels` devolve `{ "itens": [ { "id", "nome" } ] }`; `GET /channel/crm/panels/:id` devolve `{ "id", "nome", "etapas": [ { "id", "nome" } ], "motivosPerda": [ { "id", "nome" } ] }`; equivalentes da conta Upp em `/tenants/:id/channel/crm/...`. Falha do canal: 503 `CRM_INDISPONIVEL` (o detalhe do painel são duas leituras no UppChannel, o painel com as etapas e os motivos de perda; a falha de qualquer uma derruba a consulta, e desde 16/12/2026 o log da API diz qual falhou e de que tipo, sem mudar esta resposta: `docs/uppchannel-verificacao.md`, seção 5). Cache de 60 s. Em demonstração: painel "Vendas", etapas Novo, Em negociação, Proposta enviada, motivos Preço e Sem interesse.
+**Catálogo** (painel, para as telas): `GET /channel/crm/panels` devolve `{ "itens": [ { "id", "nome" } ] }`; `GET /channel/crm/panels/:id` devolve `{ "id", "nome", "etapas": [ { "id", "nome" } ], "motivosPerda": [ { "id", "nome" } ] }`; equivalentes da conta Upp em `/tenants/:id/channel/crm/...`. Falha do canal: 503 `CRM_INDISPONIVEL` (o detalhe do painel são duas leituras no Uppchannel, o painel com as etapas e os motivos de perda; a falha de qualquer uma derruba a consulta, e desde 16/12/2026 o log da API diz qual falhou e de que tipo, sem mudar esta resposta: `docs/uppchannel-verificacao.md`, seção 5). Cache de 60 s. Em demonstração: painel "Vendas", etapas Novo, Em negociação, Proposta enviada, motivos Preço e Sem interesse.
 
 Limitações conhecidas: duas execuções simultâneas podem duplicar o POST de criação (o índice único só impede o vínculo duplicado); se gravar o vínculo falhar depois de criar o card real, mover/anotar dirão `CARD_INEXISTENTE`.
 

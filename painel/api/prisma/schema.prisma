@@ -74,7 +74,7 @@ model Tenant {
   diferenciais       String   @default("")
   publicoAlvo        String   @default("") @map("publico_alvo")
   horarioAtendimento String   @default("") @map("horario_atendimento")
-  // Segredo protegido: token da API UppChannel, cifrado com CHAVE_CREDENCIAIS.
+  // Segredo protegido: token da API Uppchannel, cifrado com CHAVE_CREDENCIAIS.
   uppchannelTokenCifrado String?  @map("uppchannel_token_cifrado")
   uppchannelTokenFinal   String?  @map("uppchannel_token_final")
   /// Cookies emitidos antes deste instante não valem mais (encerrar sessões da conta).
@@ -201,7 +201,7 @@ model Agent {
   avisoBase              String?      @map("aviso_base")
   arquivadoEm            DateTime?    @map("arquivado_em") @db.Timestamptz
   // P6: vínculo explícito do agente ao canal (único por tenant entre não arquivados; índice parcial na migração 0003).
-  // Valor gravado do canal UppChannel: identificador interno e histórico (ver src/compartilhado/domain/canal-gravado.ts); nunca exibido.
+  // Valor gravado do canal Uppchannel: identificador interno e histórico (ver src/compartilhado/domain/canal-gravado.ts); nunca exibido.
   canalTipo              String       @default("helena") @map("canal_tipo")
   canalRef               String?      @map("canal_ref")
   /// Webhook por agente: endereço (uuid aleatório, único dado a proteger: não há segredo) e quando foi gerado.
@@ -457,7 +457,7 @@ model Provider {
   @@map("providers")
 }
 
-// Equipes da empresa no UppChannel, destino válido de transferências.
+// Equipes da empresa no Uppchannel, destino válido de transferências.
 model Equipe {
   id           String   @id @default(uuid()) @db.Uuid
   tenantId     String   @map("tenant_id") @db.Uuid
@@ -647,7 +647,7 @@ model ConversaEncerrada {
   @@map("conversas_encerradas")
 }
 
-// Card do CRM (UppChannel) ligado a uma conversa do agente (migração 0031): "criar card" é idempotente por conversa e mover, anotar e marcar
+// Card do CRM (Uppchannel) ligado a uma conversa do agente (migração 0031): "criar card" é idempotente por conversa e mover, anotar e marcar
 // resultado agem sobre este card. Só inserção. Sem texto do contato nem do card: só ids do canal.
 model CrmCardVinculo {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

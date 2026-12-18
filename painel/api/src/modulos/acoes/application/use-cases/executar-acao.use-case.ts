@@ -185,7 +185,7 @@ export class ExecutarAcaoUseCase {
       cred = await this.canais.obterCredenciais(ctxT, pedido.tenantId);
     } catch (erro) {
       this.logger.error('Falha ao ler as credenciais do canal.', erro instanceof Error ? erro.message : String(erro));
-      return { sucesso: false, simulada: this.ambiente.MODO_DEMONSTRACAO, detalhe: 'Não foi possível ler a configuração da integração com o UppChannel.', dados: null };
+      return { sucesso: false, simulada: this.ambiente.MODO_DEMONSTRACAO, detalhe: 'Não foi possível ler a configuração da integração com o Uppchannel.', dados: null };
     }
 
     const canal = this.canais.obter(d.canalTipo);
@@ -230,7 +230,7 @@ export class ExecutarAcaoUseCase {
         tipo: 'crm.card_orfao',
         entidade: 'conversa',
         entidadeId: info.conversaId,
-        resumo: 'Card criado no UppChannel sem vínculo com a conversa; requer correção manual.',
+        resumo: 'Card criado no Uppchannel sem vínculo com a conversa; requer correção manual.',
         mudancas: { cardId: info.cardId, painelId: info.painelId, conversaId: info.conversaId, agenteId: info.agenteId, motivo: info.motivo },
       });
     } catch (erro) {
@@ -344,10 +344,10 @@ export class ExecutarAcaoUseCase {
           entidade: 'conversa',
           entidadeId: pedido.conversaId,
           resumo: r.sucesso
-            ? `Ação ${pedido.acao} executada no UppChannel.`
+            ? `Ação ${pedido.acao} executada no Uppchannel.`
             : aposDespedida
-              ? `Ação ${pedido.acao} não foi concluída no UppChannel depois de a despedida ser enviada ao contato; o atendimento segue aberto e o contato não foi avisado da falha.`
-              : `Ação ${pedido.acao} não foi concluída no UppChannel.`,
+              ? `Ação ${pedido.acao} não foi concluída no Uppchannel depois de a despedida ser enviada ao contato; o atendimento segue aberto e o contato não foi avisado da falha.`
+              : `Ação ${pedido.acao} não foi concluída no Uppchannel.`,
           // Só ids, chave e resultado: nunca nome, e-mail, telefone, texto do contato nem valor gravado.
           mudancas: {
             acao: pedido.acao,

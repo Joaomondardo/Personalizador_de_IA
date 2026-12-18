@@ -24,7 +24,7 @@ export interface ItemConversa {
   canalTipo: string;
   /** Nulo quando a última linha não pôde ser decifrada. */
   contatoNome: string | null;
-  /** Só na visão da Upp (para conferir com o UppChannel); a chave nem existe para o cliente. Nulo em linha antiga ou sem telefone. */
+  /** Só na visão da Upp (para conferir com o Uppchannel); a chave nem existe para o cliente. Nulo em linha antiga ou sem telefone. */
   contatoTelefone?: string | null;
   primeiraEm: Date;
   ultimaEm: Date;
@@ -75,7 +75,7 @@ export interface ConversaDetalhe {
   contatoTelefone?: string | null;
   /**
    * Só na visão da Upp: de onde veio o telefone. `rastro`: guardado na conversa (desde 16/12/2026). `uppchannel`: conversa antiga, consultado
-   * agora na sessão do UppChannel (não é gravado de volta). Nulo quando não há telefone.
+   * agora na sessão do Uppchannel (não é gravado de volta). Nulo quando não há telefone.
    */
   contatoTelefoneOrigem?: OrigemTelefone | null;
   itens: ItemLinhaDoTempo[];
@@ -83,7 +83,7 @@ export interface ConversaDetalhe {
 
 export type OrigemTelefone = 'rastro' | 'uppchannel';
 
-/** Valores gravados em `execution_traces.canal_tipo` que são o UppChannel: só eles têm sessão a consultar. */
+/** Valores gravados em `execution_traces.canal_tipo` que são o Uppchannel: só eles têm sessão a consultar. */
 const CANAIS_UPPCHANNEL: readonly string[] = ['uppchannel', CANAL_UPPCHANNEL_GRAVADO];
 
 /** O canal gravado com o nome antigo aparece com o nome atual, como no resto do produto. */
@@ -198,7 +198,7 @@ export class ConversasUseCase {
     const contatoNome = [...lidas].reverse().find((x) => x.conteudo)?.conteudo?.contato.nome ?? null;
     // Telefone (só Upp): o da linha mais recente que o tem; linhas anteriores a 16/12/2026 não o guardaram.
     const doRastro = [...lidas].reverse().find((x) => x.conteudo?.contato.telefone)?.conteudo?.contato.telefone ?? null;
-    // Conversa antiga do UppChannel sem telefone guardado: consulta a sessão no canal (só aqui, no detalhe: a lista faria N chamadas). Só
+    // Conversa antiga do Uppchannel sem telefone guardado: consulta a sessão no canal (só aqui, no detalhe: a lista faria N chamadas). Só
     // leitura, nunca gravada de volta (o rastro é imutável); falha, tempo esgotado ou formato desconhecido dão nulo sem derrubar a resposta.
     const consultarCanal = alvo.visao === 'upp' && !doRastro && CANAIS_UPPCHANNEL.includes(ultima.canalTipo);
     const doCanal = consultarCanal ? await this.telefoneNoCanal(ctx, ultima.canalTipo, conversaId) : null;
@@ -215,7 +215,7 @@ export class ConversasUseCase {
       entidadeId: agenteId,
       resumo: 'Conversa do agente aberta na tela Conversas.',
       // Só ids, contagem e flags: nunca texto, nome ou telefone. `telefoneExibido`: a visão da Upp mostra o telefone do contato.
-      // `telefoneConsultadoNoCanal`: o telefone foi pedido à sessão no UppChannel (achado ou não); o número nunca entra aqui.
+      // `telefoneConsultadoNoCanal`: o telefone foi pedido à sessão no Uppchannel (achado ou não); o número nunca entra aqui.
       mudancas: {
         agenteId,
         conversaId,
@@ -242,7 +242,7 @@ export class ConversasUseCase {
     try {
       return await this.canais.consultarTelefoneDaSessao(ctx, canalTipo, conversaId);
     } catch (erro) {
-      this.logger.warn(`Telefone não consultado no UppChannel (${erro instanceof Error ? erro.name : 'erro'}).`);
+      this.logger.warn(`Telefone não consultado no Uppchannel (${erro instanceof Error ? erro.name : 'erro'}).`);
       return null;
     }
   }

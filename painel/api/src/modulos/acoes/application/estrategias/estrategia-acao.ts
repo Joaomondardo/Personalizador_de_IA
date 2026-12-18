@@ -164,8 +164,8 @@ async function noPrazo<T>(promessa: Promise<T>, ms: number): Promise<T | typeof 
   }
 }
 
-const DETALHE_SEM_TEMPO_PARA_ENCERRAR = 'O tempo da ação acabou antes de chamar o UppChannel.';
-const DETALHE_ENCERRAMENTO_SEM_RESPOSTA = 'O UppChannel não respondeu a tempo ao encerrar o atendimento.';
+const DETALHE_SEM_TEMPO_PARA_ENCERRAR = 'O tempo da ação acabou antes de chamar o Uppchannel.';
+const DETALHE_ENCERRAMENTO_SEM_RESPOSTA = 'O Uppchannel não respondeu a tempo ao encerrar o atendimento.';
 const DETALHE_ENCERRAMENTO_FALHA_INESPERADA = 'Falha inesperada ao falar com o canal.';
 
 async function encerrarNoCanal(
@@ -283,7 +283,7 @@ class CriarCardEstrategia implements EstrategiaAcao {
     const contatoId = await conversa.crm.contatoId();
     const r = await canal.acoes.criarCard(cred, { etapaId: p.etapa.id, titulo: p.titulo, descricao: p.descricao, contatoId, conversaId: pedido.conversaId });
     if (!r.sucesso) return { sucesso: false, detalhe: r.detalhe, incerta: r.incerta, dados: null };
-    if (!r.cardId) return { sucesso: false, detalhe: 'O UppChannel não informou o identificador do card criado.', incerta: true, dados: null };
+    if (!r.cardId) return { sucesso: false, detalhe: 'O Uppchannel não informou o identificador do card criado.', incerta: true, dados: null };
     await this.gravarVinculo(pedido, conversa, p, r.cardId, contatoId);
     return { sucesso: true, detalhe: this.regra.textoSucesso(plano), dados: null };
   }

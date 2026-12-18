@@ -1,4 +1,4 @@
-// Gera um link de entrada ASSINADO para testes (faz o papel do UppChannel; para a conta Upp, o do operador com o segredo de administrador).
+// Gera um link de entrada ASSINADO para testes (faz o papel do Uppchannel; para a conta Upp, o do operador com o segredo de administrador).
 // O segredo vem do .env e nunca é impresso.
 // Uso: node scripts/gerar-link-entrada.mjs <company-uuid | upp> [--pessoa-id ID] [--pessoa-nome "Nome"] [--validade-s 120] [--conta-upp]
 // A conta Upp não tem id fixo. "upp" no lugar do uuid busca o id dela no banco (precisa de DATABASE_URL_DONO).
@@ -38,7 +38,7 @@ async function idDaContaUppNoBanco() {
   }
 }
 
-// A conta Upp só aceita o segredo de ADMINISTRADOR; as contas cliente, só o do UppChannel. Quem decide de verdade é a API:
+// A conta Upp só aceita o segredo de ADMINISTRADOR; as contas cliente, só o do Uppchannel. Quem decide de verdade é a API:
 // um link assinado com o segredo errado é recusado.
 let contaUpp = args.includes('--conta-upp');
 if (pedeContaUpp || !contaUpp) {

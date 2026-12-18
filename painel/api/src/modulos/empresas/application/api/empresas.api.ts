@@ -15,7 +15,7 @@ export interface EmpresasApi {
   obterEquipe(ctx: ContextoAcesso, equipeId: string, t?: TransacaoCtx): Promise<EquipeEmpresa | null>;
   /** Limite de agentes e liberação. O uso é contado por `agentes`, no mesmo lock do limite. */
   vagas(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<VagasEmpresa>;
-  /** Adição ao documento: token UppChannel (decifrado), para `canais`/`atendimento`. */
+  /** Adição ao documento: token Uppchannel (decifrado), para `canais`/`atendimento`. */
   obterCredenciais(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisEmpresa>;
 }
 

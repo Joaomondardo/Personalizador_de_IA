@@ -5,8 +5,8 @@ import type { Canal, CanalFactory, TipoCanal } from '../domain/canal';
 import { CanalSimulado } from './adapters/simulado/canal-simulado';
 import { RegistroCanalSimulado } from './adapters/simulado/registro-simulado';
 import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
-import { CanalUppChannel } from './adapters/uppchannel/canal-uppchannel';
-import { ClienteUppChannel } from './adapters/uppchannel/cliente-uppchannel';
+import { CanalUppchannel } from './adapters/uppchannel/canal-uppchannel';
+import { ClienteUppchannel } from './adapters/uppchannel/cliente-uppchannel';
 
 /** Fábrica de canais (Strategy por tipo). Em MODO_DEMONSTRACAO nenhuma chamada externa acontece. */
 @Injectable()
@@ -19,10 +19,10 @@ export class CanalFactoryImpl implements CanalFactory {
   constructor(
     @Inject(AMBIENTE) private readonly ambiente: Ambiente,
     registro: RegistroCanalSimulado,
-    cliente: ClienteUppChannel,
+    cliente: ClienteUppchannel,
   ) {
     this.simulado = new CanalSimulado(registro);
-    const uppchannel = new CanalUppChannel(cliente);
+    const uppchannel = new CanalUppchannel(cliente);
     // O valor gravado em `agents.canal_tipo` e o tipo `uppchannel` usam o mesmo adaptador.
     this.canais = new Map<TipoCanal, Canal>([
       ['simulado', this.simulado],

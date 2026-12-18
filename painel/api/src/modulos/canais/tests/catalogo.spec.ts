@@ -8,8 +8,8 @@ import type { ObterCredenciaisCanalUseCase } from '../application/use-cases/obte
 import type { Canal, CredenciaisCanal } from '../domain/canal';
 import { CanalSimulado, CATALOGO_SIMULADO } from '../infrastructure/adapters/simulado/canal-simulado';
 import { RegistroCanalSimulado } from '../infrastructure/adapters/simulado/registro-simulado';
-import { CanalUppChannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
-import { ClienteUppChannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { CanalUppchannel } from '../infrastructure/adapters/uppchannel/canal-uppchannel';
+import { ClienteUppchannel } from '../infrastructure/adapters/uppchannel/cliente-uppchannel';
 import { lerPaginaItens, requisicaoListarCatalogo } from '../infrastructure/adapters/uppchannel/mapeamento-uppchannel';
 
 Logger.overrideLogger(false);
@@ -17,7 +17,7 @@ Logger.overrideLogger(false);
 const tenantId = randomUUID();
 const cred = (m: Partial<CredenciaisCanal> = {}): CredenciaisCanal => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test', ...m });
 const resposta = (status: number, corpo: unknown = {}) => new Response(JSON.stringify(corpo), { status });
-const canalCom = (fetchFn: (...a: unknown[]) => Promise<Response>) => new CanalUppChannel(new ClienteUppChannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
+const canalCom = (fetchFn: (...a: unknown[]) => Promise<Response>) => new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
 const itensDe = (inicio: number, n: number, campo = 'name') => Array.from({ length: n }, (_, i) => ({ id: `id-${inicio + i}`, [campo]: `Item ${inicio + i}` }));
 
 describe('catálogo do canal: mapeamento', () => {
@@ -45,7 +45,7 @@ describe('catálogo do canal: mapeamento', () => {
   });
 });
 
-describe('catálogo do canal: adaptador UppChannel', () => {
+describe('catálogo do canal: adaptador Uppchannel', () => {
   it('lê as páginas em ordem com o token da empresa e junta tudo sem repetir', async () => {
     const paginas = [{ items: itensDe(0, 100), hasMorePages: true }, { items: itensDe(50, 100), hasMorePages: true }, { items: itensDe(150, 20), hasMorePages: false }];
     const fetchFn = vi.fn(async () => resposta(200, paginas[Math.min(fetchFn.mock.calls.length - 1, 2)]));

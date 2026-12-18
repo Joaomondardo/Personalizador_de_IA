@@ -10,7 +10,7 @@ export interface IntegracaoDaConta {
   uppchannel: { configurada: boolean; tokenFinal: string | null };
 }
 
-/** Integração da própria conta cliente: só o token do UppChannel. O token nunca é devolvido, nem ao gravar. */
+/** Integração da própria conta cliente: só o token do Uppchannel. O token nunca é devolvido, nem ao gravar. */
 @Injectable()
 export class IntegracaoContaUseCase {
   constructor(

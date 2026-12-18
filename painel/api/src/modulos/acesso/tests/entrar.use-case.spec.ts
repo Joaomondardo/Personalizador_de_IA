@@ -86,7 +86,7 @@ describe('EntrarUseCase', () => {
     const r = await uc.executar(ctx, link(CLIENTE, { pessoaId: 'p-1', pessoaNome: 'Maria Souza' }));
     expect(r.conta).toEqual({ id: CLIENTE, nome: 'Alfa', tipo: 'CLIENTE' });
     expect(r.pessoa).toEqual({ id: 'p-1', nome: 'Maria Souza' });
-    expect(r.sessao.nome).toBe('Maria Souza via UppChannel');
+    expect(r.sessao.nome).toBe('Maria Souza via Uppchannel');
     expect(auditoria.registrar).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ tipo: 'acesso.entrada' }), expect.anything());
     const outra = await uc.executar(ctx, link(CLIENTE, { pessoaId: 'p-1' }));
     expect(outra.sessao.ator).toBe(r.sessao.ator);
@@ -265,7 +265,7 @@ describe('P9 (U5): segredo por tipo de conta e papel da conta Upp', () => {
     await recusada(uc.executar(ctx, { ...link(UPP, { pessoaId: 'upp-1' }), sig: 'x'.repeat(64) }));
   });
 
-  it('link da conta Upp assinado com o segredo do UppChannel dá 401; com o de administrador (atual ou anterior) e pessoa concedida dá MASTER', async () => {
+  it('link da conta Upp assinado com o segredo do Uppchannel dá 401; com o de administrador (atual ou anterior) e pessoa concedida dá MASTER', async () => {
     const { uc, auditoria } = montar({ SEGREDO_ENTRADA_ADMIN_ANTERIOR: ADMIN_ANTERIOR });
     await recusada(uc.executar(ctx, link(UPP, { pessoaId: 'upp-1', segredo: SEGREDO })));
     const r = await uc.executar(ctx, link(UPP, { pessoaId: 'upp-1', pessoaNome: 'Nome do link' }));

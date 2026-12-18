@@ -53,7 +53,7 @@ export interface AgenteResolvido {
   status: StatusAgente;
   /** Só um agente PUBLICADO responde conversas reais. */
   versaoPublicadaId: string | null;
-  /** Canal do agente (o UppChannel por padrão; `simulado` só em demonstração). */
+  /** Canal do agente (o Uppchannel por padrão; `simulado` só em demonstração). */
   canalTipo: string;
 }
 
@@ -76,7 +76,7 @@ export interface SnapshotAcao {
   modo: ModoSnapshot;
   tenantId: string;
   agenteId: string;
-  /** Canal do agente (ex.: o do UppChannel). Sempre preenchido em produção; opcional no tipo para não quebrar quem monta snapshots (testes). */
+  /** Canal do agente (ex.: o do Uppchannel). Sempre preenchido em produção; opcional no tipo para não quebrar quem monta snapshots (testes). */
   canalTipo?: string;
   habilidades: string[];
   /** Nome do agente (já limpo) que assina as mensagens fixas; `null` sem assinatura. */

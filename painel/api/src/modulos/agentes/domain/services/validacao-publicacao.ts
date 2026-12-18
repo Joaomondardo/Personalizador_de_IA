@@ -63,7 +63,7 @@ export interface FatosValidacao {
   testeValido: boolean;
   /** Tamanho do prompt compilado (já calculado pelo avaliador). Ausente: o aviso de teto baixo não é avaliado. */
   promptCaracteres?: number;
-  /** Resultado da conferência dos ids no UppChannel (pendência 4.3). Ausente: nada foi conferido. */
+  /** Resultado da conferência dos ids no Uppchannel (pendência 4.3). Ausente: nada foi conferido. */
   destinosCanal?: PendenciaDestino[];
   /**
    * Estimativa por mensagem (leitura "com ações", tokenizador real). Ausente = indisponível: nenhum aviso de consumo e o aviso de teto baixo
@@ -155,7 +155,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     const pendencia = pendenciaDeConfigAcao(chave, c.habilidades.acoes?.[chave]);
     if (pendencia) bloqueio('habilidades.acoes', pendencia.codigo, pendencia.mensagem, chave);
   }
-  // Destino que sumiu do UppChannel bloqueia; canal que não respondeu é só aviso (ver `conferir-destinos.ts`).
+  // Destino que sumiu do Uppchannel bloqueia; canal que não respondeu é só aviso (ver `conferir-destinos.ts`).
   for (const d of f.destinosCanal ?? []) {
     lista.push({ etapa: 'habilidades', campo: 'habilidades.acoes', codigo: d.codigo, mensagem: d.mensagem, bloqueante: d.bloqueante, referencia: d.habilidade });
   }

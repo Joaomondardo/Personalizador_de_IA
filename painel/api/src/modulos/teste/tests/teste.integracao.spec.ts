@@ -593,13 +593,13 @@ describe('lote 5: cota, simultaneidade, horário simulado e contato de teste (Po
       saidaOk({
         resposta: '',
         encerramento: 'transferido',
-        acoes: [{ acao: 'transferir_atendimento', sucesso: true, simulada: true, detalhe: 'Transferência simulada para a equipe "Comercial". Nada foi alterado no UppChannel.' }],
+        acoes: [{ acao: 'transferir_atendimento', sucesso: true, simulada: true, detalhe: 'Transferência simulada para a equipe "Comercial". Nada foi alterado no Uppchannel.' }],
       }),
     );
     const r = await m.enviar.executar(ctxA, randomUUID(), { mensagem: 'quero um humano' });
     const cliente = serializarResultado(r);
     expect(cliente.consumo).not.toHaveProperty('modelo');
-    expect(cliente.mensagemAgente.acoes?.[0]?.detalhe).toBe('Transferência simulada para a equipe "Comercial". Nada foi alterado no UppChannel.');
+    expect(cliente.mensagemAgente.acoes?.[0]?.detalhe).toBe('Transferência simulada para a equipe "Comercial". Nada foi alterado no Uppchannel.');
     // A resposta bruta do caso de uso guarda o modelo; só o serializador do cliente o remove.
     expect(r.consumo.modelo).toBe('demonstracao');
   });

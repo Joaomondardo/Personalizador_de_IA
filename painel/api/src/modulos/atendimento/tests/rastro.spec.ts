@@ -132,7 +132,7 @@ describe('telefone do contato só fica em contato.telefone, nunca nos textos do 
   const TEL = '+5548999990000';
   const comTel = (mudar: Partial<PayloadProcessar> = {}) => payload({ contato: { id: 'ct-1', nome: 'Maria', telefone: TEL }, ...mudar });
   const comFerramenta = (argumentos: unknown, resultado: unknown) => saida({ detalhes: { ferramentas: [{ nome: 'f', argumentos, resultado }], trechos: [] } });
-  // O número do contato fica só em `contato.telefone` (para a Upp conferir com o UppChannel); o resto do conteúdo não pode tê-lo.
+  // O número do contato fica só em `contato.telefone` (para a Upp conferir com o Uppchannel); o resto do conteúdo não pode tê-lo.
   const semDigitos = (v: unknown) => {
     const copia = JSON.parse(JSON.stringify(v)) as { contato?: { telefone?: string } };
     if (copia.contato) delete copia.contato.telefone;

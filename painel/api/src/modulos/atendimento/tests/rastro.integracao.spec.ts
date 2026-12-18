@@ -260,7 +260,7 @@ describe('execution_traces: gravação (Postgres real)', () => {
     for (const segredo of [TEXTO, NOME, TELEFONE, 'Resposta enviada', 'Pedidos.pdf']) expect(linhaInteira).not.toContain(segredo);
     const lido = JSON.parse(cifra.decifrar(l.conteudo_cifrado)) as ConteudoRastro;
     expect(lido).toMatchObject({ v: 1, contato: { nome: NOME }, mensagem: { texto: TEXTO }, resposta: { original: 'Resposta original', enviada: ['Resposta enviada'] } });
-    // O número do contato fica só em `contato.telefone` (para a Upp conferir com o UppChannel); some de dentro do resto do conteúdo
+    // O número do contato fica só em `contato.telefone` (para a Upp conferir com o Uppchannel); some de dentro do resto do conteúdo
     // cifrado (argumentos e resultado da ferramenta).
     expect(lido.contato.telefone).toBe(TELEFONE);
     expect(JSON.stringify({ ...lido, contato: { nome: lido.contato.nome } })).not.toContain(TELEFONE);

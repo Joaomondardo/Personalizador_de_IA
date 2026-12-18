@@ -45,7 +45,7 @@ function regraFalsa(acao: string, parte: Partial<RegraAcao> = {}): RegraAcao {
     limitePorExecucao: 1,
     parametros: SEM_PARAMETROS,
     planejar: (pedido, snapshot) => (snapshot.habilidades.includes(pedido.acao) ? { ok: true, plano: { acao: pedido.acao } } : { ok: false, detalhe: RECUSAS.habilidadeAusente }),
-    simular: () => ({ sucesso: true, detalhe: 'Ação simulada. Nada foi alterado no UppChannel.', detalheModelo: 'Ação realizada.', dados: null }),
+    simular: () => ({ sucesso: true, detalhe: 'Ação simulada. Nada foi alterado no Uppchannel.', detalheModelo: 'Ação realizada.', dados: null }),
     textoSucesso: () => 'Ação realizada.',
     ...parte,
   };
@@ -62,7 +62,7 @@ const regraComConfig = regraFalsa(ACAO_ENCERRA_2, {
     const id = destinos?.[chave];
     return typeof id === 'string' ? { ok: true, plano: { acao: pedido.acao, equipeId: id, rotulo: chave } } : { ok: false, detalhe: RECUSAS.configuracaoInvalida };
   },
-  simular: (plano) => ({ sucesso: true, detalhe: `Transferência simulada para "${String(plano.rotulo)}". Nada foi alterado no UppChannel.`, detalheModelo: `Transferido para "${String(plano.rotulo)}".`, dados: null }),
+  simular: (plano) => ({ sucesso: true, detalhe: `Transferência simulada para "${String(plano.rotulo)}". Nada foi alterado no Uppchannel.`, detalheModelo: `Transferido para "${String(plano.rotulo)}".`, dados: null }),
   textoSucesso: (plano) => `Transferido para "${String(plano.rotulo)}".`,
 });
 

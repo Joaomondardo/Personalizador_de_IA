@@ -19,7 +19,7 @@ export class CriarEmpresaUseCase {
   ) {}
 
   /**
-   * `company` (uuid da conta no UppChannel, informado pela Upp) vira o id do tenant; colisão = COMPANY_EM_USO.
+   * `company` (uuid da conta no Uppchannel, informado pela Upp) vira o id do tenant; colisão = COMPANY_EM_USO.
    * Nasce com acesso desabilitado e limite 0: só o master libera e define o limite. O servidor gera o slug (rótulo
    * interno); em colisão (rara) tenta de novo com outro sufixo, cada tentativa em sua própria transação porque uma
    * violação de unicidade aborta a transação do Postgres.
@@ -27,7 +27,7 @@ export class CriarEmpresaUseCase {
   async executar(ctx: ContextoAcesso, entrada: Omit<NovaEmpresa, 'slug' | 'id'> & { company: string }): Promise<EmpresaDetalhada> {
     const { company, ...dados } = entrada;
     const id = companyCanonico(company);
-    if (!id) throw new ErroValidacao('Confira os campos destacados.', [{ campo: 'company', mensagem: 'Informe o uuid da conta da empresa no UppChannel.' }]);
+    if (!id) throw new ErroValidacao('Confira os campos destacados.', [{ campo: 'company', mensagem: 'Informe o uuid da conta da empresa no Uppchannel.' }]);
     if (ctx.papel !== 'MASTER') throw new ErroProibido('Só o master cria empresas.');
     for (let tentativa = 1; ; tentativa += 1) {
       const slug = gerarSlug(dados.nome, randomBytes(2).toString('hex'));

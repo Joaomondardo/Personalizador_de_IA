@@ -8,7 +8,7 @@ export interface EnvioSimuladoVisivel {
   conversaId: string;
   tipo: 'mensagem' | 'transferencia' | 'conclusao';
   texto: string;
-  equipeUppChannelId: string | null;
+  equipeUppchannelId: string | null;
   em: string;
 }
 
@@ -28,7 +28,7 @@ export class ListarEnviosSimuladosUseCase {
         conversaId: r.conversaId,
         tipo: r.tipo,
         texto: r.texto,
-        equipeUppChannelId: r.equipeUppChannelId,
+        equipeUppchannelId: r.equipeUppchannelId,
         em: r.em.toISOString(),
       })),
     };

@@ -67,7 +67,7 @@ São escolhas que o seu pedido deixa em aberto. Em cada uma vai a minha recomend
 - `ENTRADA_SEM_ASSINATURA` e `ENTRADA_SEM_ASSINATURA_ACEITO`: `API/compartilhado/infrastructure/ambiente.ts:45`, `API/modulos/acesso/application/use-cases/entrar.use-case.ts:49,71-72`, `.env.example:46`, `implantacao/docker-compose.producao.yml:126`, `implantacao/env.producao.exemplo:31`, `implantacao/gerar-env.sh:70` e os testes que dependem dela.
 - O id fixo da conta Upp (ponto F3).
 - `.claude/agents`, `.claude/hooks`, `agents/`, `docs/changelog.md`, `docs/continuar-trabalho.md`, `docs/release/`, `docs/time/`, `docs/superpowers/`, `docs/produto/`, `docs/aceite-fase-1.md`, `docs/pendencias-de-decisao.md`, `docs/teste-personas.md`, `README.md`, `reference.html` e `Spec consolidada — Personalizador de agentes (v2).md`.
-- Scripts que só servem com chamada real: `painel/api/scripts/testar-visao-real.mjs` (pago, OpenAI) e `painel/api/scripts/sondar-uppchannel.mjs` (UppChannel real).
+- Scripts que só servem com chamada real: `painel/api/scripts/testar-visao-real.mjs` (pago, OpenAI) e `painel/api/scripts/sondar-uppchannel.mjs` (Uppchannel real).
 
 ### 2.3 Código de compatibilidade com formatos antigos
 
@@ -88,7 +88,7 @@ Nem todo trecho achado é para apagar: parte é compatibilidade entre painel e m
 
 Uma etapa de cada vez. No fim de cada uma: testes daquela parte em modo demonstração, um commit local e o resultado para você. Sem push.
 
-Modo demonstração em todas: `MOTOR_MODO=demonstracao` (o motor não chama a OpenAI nem exige chave), `MODO_DEMONSTRACAO=true` (canal simulado, nenhum envio pelo UppChannel) e nenhuma chave real no `.env`.
+Modo demonstração em todas: `MOTOR_MODO=demonstracao` (o motor não chama a OpenAI nem exige chave), `MODO_DEMONSTRACAO=true` (canal simulado, nenhum envio pelo Uppchannel) e nenhuma chave real no `.env`.
 
 ### Etapa 1: banco e scripts
 
@@ -107,7 +107,7 @@ Modo demonstração em todas: `MOTOR_MODO=demonstracao` (o motor não chama a Op
 3. `npm run banco:preparar` duas vezes seguidas, para provar que repetir não quebra nem duplica.
 4. Depois do seed: existe uma conta Upp só, o id dela não é o fixo, o sinal de pessoas fictícias está falso depois do `preparar-banco` e as habilidades do catálogo estão lá.
 5. Busca no repositório por `df436025` e por `ENTRADA_SEM_ASSINATURA`: zero resultados.
-6. Busca por grafias erradas de UppChannel em textos e dados iniciais. No antigo achei uma, em `seed-dados.mjs`.
+6. Busca por grafias erradas de Uppchannel em textos e dados iniciais. No antigo achei uma, em `seed-dados.mjs`.
 
 Os testes automáticos do livro de papéis (52, em banco descartável) precisam da estrutura de testes da API e rodam na etapa 2.
 
@@ -158,7 +158,7 @@ Ajustes nas telas que ficam, por causa das que saem:
    - bases, integração, habilidades e guias;
    - Área da Upp: empresas, perfis, habilidades e provedores globais, administradores.
 4. As rotas das telas cortadas respondem "não encontrado" e não sobra nenhum link para elas.
-5. Busca por grafias erradas de UppChannel nos textos de tela.
+5. Busca por grafias erradas de Uppchannel nos textos de tela.
 
 ### Etapa 5: implantação
 
@@ -207,7 +207,7 @@ A lista fecha arquivo por arquivo durante as etapas 2 e 4. Cada relatório de et
 Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na fundação e saem, ou não, nas tasks de cada entregável:
 
 - Estimativa de consumo por mensagem e teto de tokens dentro do editor e do modal de publicar (F8).
-- Habilidades de escrita no UppChannel (criar card no CRM, atualizar contato).
+- Habilidades de escrita no Uppchannel (criar card no CRM, atualizar contato).
 - Memória da conversa, instruções adicionais e mensagem quando há problema.
 - Aba de falhas de mensagem nas empresas da Upp (`WEB/(upp)/upp/empresas/_componentes/AbaFalhas.tsx`).
 - Criação de agente pelo cliente ("Novo agente" e contador de vagas), etapa de IA e formatação, tela de Habilidades no menu. São itens de "O que não entra", mas tirá-los já é trabalho das tasks E1, E4, E5 e E7.
@@ -217,9 +217,9 @@ Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na 
 | Teste ou verificação | Por quê |
 |---|---|
 | `painel/api/scripts/testar-visao-real.mjs` | Chamada paga à OpenAI. Não vem. |
-| `painel/api/scripts/sondar-uppchannel.mjs` | Consulta o UppChannel real. Não vem. |
+| `painel/api/scripts/sondar-uppchannel.mjs` | Consulta o Uppchannel real. Não vem. |
 | Leitura de PDF e imagem com modelo real, e a busca na base com o modelo real | Em demonstração o motor e a leitura de documentos usam respostas simuladas. |
-| Transferência, conclusão e pesquisa de satisfação no UppChannel real | Precisa de token real. Em demonstração vale o canal simulado. |
+| Transferência, conclusão e pesquisa de satisfação no Uppchannel real | Precisa de token real. Em demonstração vale o canal simulado. |
 | Implantação em servidor | Sem servidor e nada em produção. |
 
 ---
@@ -227,8 +227,8 @@ Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na 
 ## 5. Regras que valem em todas as etapas
 
 - Projeto antigo somente leitura: leio arquivos e histórico, não troco de branch, não instalo nada dentro dele e não toco no banco dele (F1).
-- Sem chamadas pagas, sem envio real pelo UppChannel e nada em produção.
-- "UppChannel" com C maiúsculo em texto de tela, documentação e dados iniciais. Nomes dentro do código (variáveis como `UPPCHANNEL_API_URL`, pastas como `uppchannel/`) ficam como estão.
+- Sem chamadas pagas, sem envio real pelo Uppchannel e nada em produção.
+- "Uppchannel" com C maiúsculo em texto de tela, documentação e dados iniciais. Nomes dentro do código (variáveis como `UPPCHANNEL_API_URL`, pastas como `uppchannel/`) ficam como estão.
 - `.env`, dumps, backups e chaves fora do repositório (`.gitignore` já cobre).
 - Commits locais, um por etapa, mais um para a limpeza de compatibilidade quando houver. Sem push.
 - Migrações: `0001_inicial` é a fundação. As próximas seguem a regra do time (T4): numeração em sequência, atualizar a `main` antes de criar e, se duas colidirem, quem entrar por último renumera.
@@ -269,7 +269,7 @@ Para repetir a conferência depois de uma migração nova: `docker exec -i perso
 | Preparação como produção, em banco descartável, duas vezes | 1 conta Upp, 11 habilidades (só as implementadas), 2 perfis, nenhuma empresa de demonstração, livro de papéis vazio, sinal de pessoas fictícias **falso** |
 | Preparação em desenvolvimento | 1 conta Upp, 2 empresas de demonstração, 17 habilidades, 3 administradores fictícios no livro, sinal **verdadeiro** (é o esperado em máquina local; fora dela o `preparar-banco` força falso) |
 | Busca por `df436025` e `ENTRADA_SEM_ASSINATURA` fora de `docs/` | Zero |
-| Grafia de UppChannel | Uma correção, em `lib/seed-dados.mjs` |
+| Grafia de Uppchannel | Uma correção, em `lib/seed-dados.mjs`, pela regra daquele dia (C maiúsculo). A regra mudou em 17/12: ver "Antes da etapa 3", item 3 |
 
 **Achados no caminho:**
 
@@ -341,7 +341,7 @@ Para repetir a conferência depois de uma migração nova: `docker exec -i perso
 - Chaves antigas mantidas no cálculo do hash do rascunho (`agentes/domain/hash.ts`) e seções ausentes em versões antigas (`config-padrao.ts`, `comparar-configs.ts`).
 - O texto do `contrato/README.md` ainda descreve os formatos antigos; é atualizado quando o lado do motor sair.
 
-**Pergunta em aberto (não decidi sozinho):** o canal UppChannel é gravado no banco com o valor interno `helena` (`compartilhado/domain/canal-gravado.ts`), e existe um conversor que troca "Helena" por "UppChannel" ao exibir linhas antigas (`compartilhado/domain/nome-do-canal.ts`). Nada disso aparece em tela, documentação ou dados iniciais. Com o banco começando vazio daria para gravar `uppchannel` desde o início e apagar o conversor, mas isso muda o contrato com o motor e os dados gravados. Fica como está até você decidir.
+**Pergunta em aberto (não decidi sozinho):** o canal Uppchannel é gravado no banco com o valor interno `helena` (`compartilhado/domain/canal-gravado.ts`), e existe um conversor que troca "Helena" por "Uppchannel" ao exibir linhas antigas (`compartilhado/domain/nome-do-canal.ts`). Nada disso aparece em tela, documentação ou dados iniciais. Com o banco começando vazio daria para gravar `uppchannel` desde o início e apagar o conversor, mas isso muda o contrato com o motor e os dados gravados. Fica como está até você decidir.
 
 **Achados no caminho:**
 
@@ -395,3 +395,28 @@ Uma quarta rodada depois da correção também passou (16,9 s). Depois da corre�
 - **Dados que sobram no banco de desenvolvimento.** Os testes de integração dos outros módulos gravam no banco `personalizador` e não apagam tudo, porque várias tabelas são imutáveis. Cada rodada deixa 5 empresas "Teste ...", 48 agentes, 86 linhas de auditoria e cerca de 560 itens de revisão de base. Não causa estouro de tempo hoje (o antigo já era assim). **Proposta, se você quiser:** rodar a suíte inteira numa cópia descartável por execução, que agora custa um banco a mais. Para limpar à mão: recriar o banco e rodar `npm run banco:preparar`.
 - **Conexões:** pico de 75 a 79 em 100 durante a suíte (16 arquivos de teste em paralelo). Há folga, mas é o número a olhar se aparecer "too many clients".
 - **Testes que medem tempo de relógio:** há 17 conferências desse tipo na suíte. A de `acoes-card-concorrencia` tem folga de 0,65 s e só falhou com o servidor travado; depois da correção ficou entre 0,73 e 0,74 s nas rodadas medidas.
+
+**3. Regra de grafia (nova; substitui a anterior).** O produto se escreve **Uppchannel**, com c minúsculo, em todo texto visível: telas, documentação, dados iniciais e mensagens. O valor interno, gravado no banco e usado no contrato, é `uppchannel`. Nomes de variável de ambiente continuam em maiúsculas (`UPPCHANNEL_API_URL`).
+
+Passei o repositório inteiro: **325 trocas em 78 arquivos.**
+
+| Onde | Arquivos | Em texto | Em nome de código |
+|---|---|---|---|
+| API, código (`painel/api/src`, fora dos testes) | 45 | 112 | 65 |
+| API, testes | 23 | 63 | 37 |
+| API, esquema e scripts (`schema.prisma`, `gerar-link-entrada.mjs`, `seed-dados.mjs`) | 3 | 7 | 0 |
+| `docs/` (`fundacao.md` 12, `plano-v2-joao.md` 8, `respostas-luciano-2026-12-17.md` 1) | 3 | 21 | 0 |
+| `contrato/` (`README.md` 11 e 2 identificadores em `casos-mascara-telefone.json`) | 2 | 11 | 2 |
+| `implantacao/bootstrap-master.sql` | 1 | 1 | 0 |
+| `.env.example` | 1 | 6 | 0 |
+| **Total** | **78** | **221** | **104** |
+
+- **"Em texto"** são comentários, mensagens, descrições de teste e documentação. **"Em nome de código"** são nomes de classe, tipo e função (por exemplo, a classe `ClienteUppchannel`, que tinha o C maiúsculo), trocados para o repositório ter uma grafia só e uma busca pela grafia antiga não achar nada.
+- Um desses nomes é campo de resposta da API: `equipeUppchannelId`, na lista de envios simulados. A tela que o lê chega na etapa 4 e passa pela mesma troca.
+- Os 2 identificadores do contrato tinham o nome separado por hífen e viraram `uppchannel-pipe-...`. Só aquele arquivo os usa.
+- Dados iniciais: o campo "produtos" da conta Upp voltou a "Uppchannel+ e Personalizador de agentes".
+- **Não mexi:** `docs/referencia/` (os dois PDFs e o protótipo do William são material de referência; o protótipo não tem a grafia antiga), o `.env` local (não é versionado) e o projeto antigo.
+- O que já estava certo ficou como estava: 111 ocorrências de `uppchannel` (pastas, nomes de arquivo e valores internos) e os nomes de variável `UPPCHANNEL_*`.
+- Os documentos trazidos dos branches do notebook entraram na passada: 1 troca em `respostas-luciano-2026-12-17.md`; os dois mapeamentos não tinham a grafia antiga.
+- Depois da troca: tipos sem erro, arquitetura sem violação e a suíte inteira passando (136 arquivos, 2.291 testes).
+- A etapa 3 (motor) e a etapa 4 (telas) trazem mais arquivos do antigo; a mesma troca é aplicada neles na chegada.
