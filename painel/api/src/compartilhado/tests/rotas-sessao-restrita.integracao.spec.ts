@@ -36,10 +36,10 @@ let app: NestExpressApplication;
 let base: string;
 let rotas: RotaDescoberta[];
 let cookieRestrito: string;
+process.env.WORKER_ATIVO = 'false'; // antes da primeira leitura: `carregarAmbiente` guarda o primeiro resultado
 const origem = new URL(carregarAmbiente().WEB_URL).origin;
 
 beforeAll(async () => {
-  process.env.WORKER_ATIVO = 'false';
   app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: false });
   configurarExpress(app, 1);
   app.use(middlewareRequestId);
