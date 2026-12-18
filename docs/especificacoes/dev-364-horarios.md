@@ -101,7 +101,7 @@ Tela: o web não tem framework de teste de tela (só `typecheck` e `build`). **P
 | `painel/api/src/modulos/agentes/domain/validacao-publicacao.ts` | 90, 113-116 | pendência, `faixaValida`, `etapaDoCampo` |
 | `painel/api/src/modulos/perfis/domain/campos.ts` | 83 | `MAXIMO_FAIXAS` |
 | `painel/api/src/modulos/agentes/domain/prompt-compiler.ts` | 72-77, 120-121, 436-470, 453 | instrução, manifesto |
-| `painel/web/src/app/(app)/agentes/_componentes/vocabulario.ts` | 193-202 (`ETAPAS`) | nova etapa |
+| `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 193-202 (`ETAPAS`) | nova etapa |
 | `painel/web/.../EtapaHorarios.tsx` (de 5d5ef71) | arquivo | tela sem Fuso |
 | `motor/` `ferramentas.py` | 65-68, 89-90, 343, 576-578, 603-652, 926-927 | recusa e aviso |
 | `motor/` `tipos.py` | 124-260 | campo `horario` no manifesto |

@@ -85,7 +85,7 @@ Mensagens (rascunho de textos):
 - Pendência aprovada: "Publique os dados da empresa antes de publicar o agente."
 - Seção 9: instrução sobre a razão social (agente só informa se perguntarem).
 
-Sai do editor: etapa `empresa` (`vocabulario.ts:194,242`; `conteudo.tsx:28,206,469,518,558`).
+Sai do editor: etapa `empresa` (`_editor/vocabulario.ts:194,242`; `[id]/conteudo.tsx:28,206,469,518,558`).
 
 ## 5. Motor e contrato
 
@@ -108,18 +108,18 @@ Tela: sem framework no web; roteiro manual por estado (vazio, rascunho, publicad
 | Arquivo | Linhas | Mudança |
 |---|---|---|
 | `painel/api/prisma/schema.prisma` | `Tenant` 64-103 | sai `nome`, `horario_atendimento`, `produtos`; novos models |
-| `painel/api/src/modulos/empresas/domain/regras-empresa.ts` | 6-9, 26-32 | campos novos |
-| `painel/api/src/modulos/empresas/presentation/empresas.schema.ts` | `alterarDadosSchema` | schema novo |
+| `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts` | 6-9, 26-32 | campos novos |
+| `painel/api/src/modulos/empresas/presentation/schemas/empresas.schema.ts` | `alterarDadosSchema` | schema novo |
 | `painel/api/src/modulos/empresas/application/use-cases/alterar-dados-empresa.use-case.ts` | arquivo | vira "salvar rascunho"; novo "publicar" |
-| `painel/api/src/modulos/empresas/application/ports/empresa-repositorio.ts` | `PatchEmpresa` | rascunho e versão |
+| `painel/api/src/modulos/empresas/domain/repositories/empresa-repositorio.ts` | `PatchEmpresa` | rascunho e versão |
 | `painel/api/src/modulos/empresas/application/api/empresas.api.ts` | `obterTenant` | expõe publicado e rascunho |
 | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 17 | publicado/rascunho |
-| `.../processar-mensagem.use-case.ts` | 140 | |
-| `.../enviar-mensagem-teste.use-case.ts` | 129 | |
+| `painel/api/src/modulos/atendimento/application/use-cases/processar-mensagem.use-case.ts` | 140 | |
+| `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts` | 129 | |
 | `.../agentes/domain/prompt-compiler.ts` | 499-516 | bloco da empresa |
 | `.../agentes/domain/validacao-publicacao.ts` | `FatosValidacao`, 116 | pendência |
-| `painel/web/.../SobreAEmpresa.tsx` (:10) e `FormularioDadosEmpresa.tsx` (:21, 165-183) | | tela própria |
-| `painel/web/.../vocabulario.ts` 194, 242; `conteudo.tsx` 28, 206, 469, 518, 558 | | sai etapa `empresa` |
+| `painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx` (:10) e `FormularioDadosEmpresa.tsx` (:21, 165-183; pasta a conferir) | | tela própria |
+| `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` 194, 242; `agentes/[id]/conteudo.tsx` 28, 206, 469, 518, 558 | | sai etapa `empresa` |
 | `painel/web/.../_api/empresas.ts` | 4-58 | cliente da API |
 | `painel/api/src/modulos/empresas/tests/*` | `dominio.spec.ts`, `empresa.integracao.spec.ts`, `horario-atendimento.spec.ts` | atualizar; o terceiro sai |
 
