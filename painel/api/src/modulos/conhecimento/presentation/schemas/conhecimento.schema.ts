@@ -28,8 +28,6 @@ export const consultaBasesSchema = z.object({
 export type ConsultaBasesEntrada = z.infer<typeof consultaBasesSchema>;
 
 /** Datas `AAAA-MM-DD` opcionais; o caso de uso valida formato e janela. */
-export const consultaUsoVisaoSchema = z.object({ de: z.string().max(10).optional(), ate: z.string().max(10).optional() }).strict();
-export type ConsultaUsoVisaoEntrada = z.infer<typeof consultaUsoVisaoSchema>;
 
 export const linkSchema = z.object({
   url: z.string().trim().min(1).max(2048),

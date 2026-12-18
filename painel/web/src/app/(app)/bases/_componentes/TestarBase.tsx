@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { Alerta, AreaTexto, Botao, EstadoErro, Esqueleto, EsqueletoTexto, Selo } from '@/componentes';
 import '@/componentes/testar-base.css';
 import { ErroApi } from '@/lib/api';
@@ -216,7 +215,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
 
   let bloqueio: string | null = null;
   if (d.motivo === 'SEM_ITENS_PRONTOS') bloqueio = 'Esta base ainda não tem conteúdo pronto. Adicione itens e aguarde o processamento para poder testar.';
-  else if (d.motivo === 'SEM_PROVEDOR') bloqueio = 'Para testar a base, cadastre um provedor de IA com chave.';
+  else if (d.motivo === 'SEM_PROVEDOR') bloqueio = 'Para testar a base, é preciso um provedor de IA com chave. Fale com a Upp.';
   else if (d.motivo === 'REPROCESSAR') bloqueio = 'O conteúdo desta base precisa ser reprocessado antes do teste. Reprocesse a base e tente de novo.';
   else if (!d.disponivel) bloqueio = 'O teste desta base não está disponível agora.';
 
@@ -239,7 +238,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
       </Alerta>
       {d.arquivada && <Alerta tom="info" titulo="Esta base está arquivada">Você ainda pode testar o conteúdo dela.</Alerta>}
       {bloqueio && (
-        <Alerta tom="warning" acao={d.motivo === 'SEM_PROVEDOR' ? <Link href="/provedores" className="u-link">Ir para Provedores</Link> : undefined}>
+        <Alerta tom="warning">
           {bloqueio}
         </Alerta>
       )}

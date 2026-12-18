@@ -14,14 +14,13 @@ import { ArquivarItemUseCase } from '../../application/use-cases/arquivar-item.u
 import { AtualizarBaseUseCase } from '../../application/use-cases/atualizar-base.use-case';
 import { CriarBaseUseCase } from '../../application/use-cases/criar-base.use-case';
 import { EditarItemUseCase } from '../../application/use-cases/editar-item.use-case';
-import { ConsultarUsoVisaoUseCase } from '../../application/use-cases/consultar-uso-visao.use-case';
 import { ListarBasesUseCase } from '../../application/use-cases/listar-bases.use-case';
 import { ListarRevisoesUseCase } from '../../application/use-cases/listar-revisoes.use-case';
 import { ObterBaseUseCase } from '../../application/use-cases/obter-base.use-case';
 import { ReprocessarItemUseCase } from '../../application/use-cases/reprocessar-item.use-case';
 import { UploadDocumentoInterceptor } from '../interceptors/upload-documento.interceptor';
 import {
-  type AtualizarBaseEntrada, atualizarBaseSchema, type ConsultaUsoVisaoEntrada, consultaUsoVisaoSchema, type ConsultaBasesEntrada, consultaBasesSchema, type CriarBaseEntrada,
+  type AtualizarBaseEntrada, atualizarBaseSchema, type ConsultaBasesEntrada, consultaBasesSchema, type CriarBaseEntrada,
   criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema,
 } from '../schemas/conhecimento.schema';
 import { serializarBase, serializarDetalhe, serializarItem, serializarRevisao } from '../schemas/serializadores';
@@ -55,7 +54,6 @@ export class ConhecimentoController {
     private readonly arquivarItem: ArquivarItemUseCase,
     private readonly reprocessarItem: ReprocessarItemUseCase,
     private readonly listarRevisoes: ListarRevisoesUseCase,
-    private readonly usoVisao: ConsultarUsoVisaoUseCase,
   ) {}
 
   @Get()
@@ -72,13 +70,6 @@ export class ConhecimentoController {
   @Papeis(...ESCRITA)
   async criar(@Ctx() ctx: ContextoAcesso, @Body(new PipeZod(criarBaseSchema)) corpo: CriarBaseEntrada) {
     return serializarDetalhe(await this.criarBase.executar(ctx, corpo));
-  }
-
-  /** Consumo da leitura de imagens por IA da empresa. Antes de `:id` para não ser lida como um id. */
-  @Get('vision-usage')
-  @Papeis(...ESCRITA)
-  consumoVisao(@Ctx() ctx: ContextoAcesso, @Query(new PipeZod(consultaUsoVisaoSchema)) q: ConsultaUsoVisaoEntrada) {
-    return this.usoVisao.executar(ctx, q);
   }
 
   @Get(':id')

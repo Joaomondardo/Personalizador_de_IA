@@ -10,7 +10,6 @@ import { useSessao } from '../../_sessao/ProvedorSessao';
 import { ROTULO_TIPO_BASE, basesApi, type ResumoBase, type TipoBase } from '../../_api/bases';
 import { ModalDadosBase } from './_componentes/ModalDadosBase';
 import { SeloDisponibilidade } from './_componentes/rotulos';
-import { UsoLeituraIa } from './_componentes/UsoLeituraIa';
 
 type FiltroTipo = 'TODOS' | TipoBase;
 
@@ -122,8 +121,6 @@ export function ConteudoBases() {
           ))}
         </div>
       )}
-
-      <UsoLeituraIa />
 
       <ModalDadosBase aberto={modal} aoFechar={() => setModal(false)} aoSalvo={(b) => { setModal(false); router.push(`/bases/${b.id}`); }} />
     </Pagina>
