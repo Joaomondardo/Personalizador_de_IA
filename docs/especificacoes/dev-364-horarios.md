@@ -30,6 +30,7 @@ O agente atende 24 horas, 7 dias por semana. O horário cadastrado é o da **equ
 | O motor não corta nem bloqueia o atendimento. A regra antiga "sem faixas = sempre fora" **não se repete** | Efeito nas tasks |
 | O `horario` entra no manifesto como **campo opcional, sem subir a `versao_contrato`** (T11) | João, 18/12 (seção 5.3) |
 | `horario` malformado: o motor **ignora e registra no log**; o agente continua atendendo **sem o aviso** | João, 18/12 (seção 5.3) |
+| Quem atualiza `contrato/` com o campo `horario`: **o João**, no mesmo trabalho do HOR-5 (T11, última parte) | João, 18/12 (seção 5.3, item 21) |
 | Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
 
 **PENDENTE:** texto da recusa e do aviso padrão (rascunho, seções 4 e 5, aguardam a Upp).
@@ -85,7 +86,7 @@ O aviso de faixas juntadas é informativo: não bloqueia salvar nem publicar. A 
 
 ## 5. Motor e contrato
 
-**Manifesto:** campo opcional novo `horario` (faixas), no padrão "só quando…" do `manifesto()` (base, `prompt-compiler.ts:425-448`). O `fuso` continua fixo (`FUSO_FIXO`, l.119; uso em l.442). A `versao_contrato` **não sobe**: continua 1 (`prompt-compiler.ts:428`, `config-agente.ts:114`; João, 18/12). `horario` malformado: o motor **ignora o campo e registra no log**, e o agente continua atendendo sem o aviso (João, 18/12). Documentar em `contrato/README.md` (l.131 e l.138, que hoje diz que "o painel não tem mais configuração de horário") e `contrato/manifesto-exemplo.json:27`.
+**Manifesto:** campo opcional novo `horario` (faixas), no padrão "só quando…" do `manifesto()` (base, `prompt-compiler.ts:425-448`). O `fuso` continua fixo (`FUSO_FIXO`, l.119; uso em l.442). A `versao_contrato` **não sobe**: continua 1 (`prompt-compiler.ts:428`, `config-agente.ts:114`; João, 18/12). `horario` malformado: o motor **ignora o campo e registra no log**, e o agente continua atendendo sem o aviso (João, 18/12). Documentar em `contrato/README.md` (l.131 e l.138, que hoje diz que "o painel não tem mais configuração de horário") e `contrato/manifesto-exemplo.json:27`. Quem documenta é o João, no mesmo trabalho do HOR-5 (João, 18/12).
 
 **Instruções do agente (compilador, base):**
 - Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO` (`prompt-compiler.ts:74-75`, comentário l.68-73): hoje manda NÃO transferir; passa a ser o texto do rascunho, seção 3.
@@ -123,7 +124,7 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 | (a) | `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts` | `EtapaId` 12, `ETAPAS` 14, `etapaDoCampo` 90, `validarPublicacao` 116 | etapa e pendência de horário |
 | (a) | `painel/api/src/modulos/perfis/domain/campos.ts` | mapa de campos 34-39 | tipo `faixas` |
 | (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | 68-75, 119, 425-448 (428, 442), 486-505 | instrução nova, horário no manifesto, sai do bloco da empresa |
-| (a) | `contrato/README.md` (base) | 131, 138 | documentar `horario` |
+| (a) | `contrato/README.md` (base) | 131, 138 | documentar `horario` (o João, no HOR-5) |
 | (a) | `contrato/manifesto-exemplo.json` (base) | 27 | idem |
 | (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | `ROTULO_CAMPO` 6, `ETAPAS` 193 | etapa e rótulos |
 | (a) | `motor/motor/application/ferramentas.py` | 87-88, 104, 308, 509, 535-537, 556-575, 778-779 | recusa e aviso |
@@ -140,5 +141,5 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 ## 8. Perguntas abertas
 
 1. Texto da recusa e do aviso padrão: aguardam a Upp (rascunho, seções 4 e 5).
-2. ~~Subir `versao_contrato` ou manter 1 com campo opcional? (fundação)~~ Respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir; malformado é ignorado com log.
+2. ~~Subir `versao_contrato` ou manter 1 com campo opcional? (fundação)~~ Respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir; malformado é ignorado com log. Quem atualiza `contrato/`: o João, no HOR-5 (item 21).
 3. ~~Como testar telas, já que o web não tem framework?~~ Respondida (João, 18/12): Playwright, como na etapa 4, com capturas no roteiro.
