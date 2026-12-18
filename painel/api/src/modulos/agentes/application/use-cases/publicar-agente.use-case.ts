@@ -11,6 +11,7 @@ import { transicionar } from '../../domain/estado';
 import { comportamentoDaVersaoMudou, congelarConfig, type ConsumoCongelado, descongelarConfig } from '../../domain/services/config-versao';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { decidirPublicacaoPorConsumo, type ConfirmacaoConsumo, tetoDaVersao } from '../../domain/services/teto-tokens';
+import { bloqueiaPublicacao } from '../../domain/services/validacao-publicacao';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
 import { ConferidorDestinos } from '../services/conferidor-destinos';
@@ -86,7 +87,7 @@ export class PublicarAgenteUseCase {
       const validacao = validarAgente(agente, avaliacao, impressaoEmpresa, destinos);
       if (!validacao.podePublicar) {
         const visivel = mascararValidacao(validacao, this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
-        const pendencias = visivel.etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueante);
+        const pendencias = visivel.etapas.flatMap((e) => e.pendencias).filter(bloqueiaPublicacao);
         throw new ErroAplicacao('PUBLICACAO_BLOQUEADA', 'Resolva as pendências do agente antes de publicar.', 400, { pendencias });
       }
 

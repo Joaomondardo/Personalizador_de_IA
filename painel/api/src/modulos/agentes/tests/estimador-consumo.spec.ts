@@ -72,7 +72,8 @@ describe('avisos de consumo na validação (nunca bloqueiam)', () => {
   it('acima do limite: aviso na revisão, não bloqueante, sem tirar o podePublicar', () => {
     const r = fatos({ estimativa: 6200 });
     const p = r.etapas.flatMap((e) => e.pendencias).find((x) => x.codigo === 'CONSUMO_ACIMA_DO_LIMITE')!;
-    expect(p).toMatchObject({ etapa: 'revisao', campo: null, bloqueante: false });
+    expect(p).toMatchObject({ etapa: 'revisao', campo: null });
+    expect(p).not.toHaveProperty('bloqueia');
     expect(p.mensagem).toContain('6.200');
     expect(r.podePublicar).toBe(true);
   });

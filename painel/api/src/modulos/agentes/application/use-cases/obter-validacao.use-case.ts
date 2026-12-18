@@ -20,7 +20,7 @@ export function mascararValidacao(r: ResultadoValidacao, perfil: PerfilProjetado
   if (ehUpp) return r;
   const mascarar = (p: PendenciaPublicacao): PendenciaPublicacao => {
     if (p.campo === null || campoVisivel(perfil, ehUpp, p.campo, p.referencia)) return p;
-    return { etapa: p.etapa, campo: null, codigo: 'CONFIGURACAO_INTERNA', mensagem: MENSAGEM_INTERNA, bloqueante: p.bloqueante };
+    return { etapa: p.etapa, campo: null, codigo: 'CONFIGURACAO_INTERNA', mensagem: MENSAGEM_INTERNA, ...(p.bloqueia ? { bloqueia: p.bloqueia } : {}) };
   };
   // Os avisos de objetivo vazio e de teto baixo são inúteis (e confuso) para quem não vê o campo: some em vez de virar "configuração interna".
   const oculto = (p: PendenciaPublicacao) => (p.codigo === 'SEM_OBJETIVO' || p.codigo === 'TETO_TOKENS_BAIXO') && p.campo !== null && !campoVisivel(perfil, ehUpp, p.campo, p.referencia);
@@ -38,6 +38,7 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impr
     pendenciasOpcao: avaliacao.pendencias,
     basesSemItemPronto: avaliacao.basesSemItemPronto,
     totalVinculos: avaliacao.vinculos.length,
+    obrigatorios: avaliacao.perfil.obrigatorios,
     canalConfigurado: agente.webhookId !== null,
     promptCaracteres: avaliacao.compilacao.prompt.length,
     ...(destinosCanal ? { destinosCanal } : {}),

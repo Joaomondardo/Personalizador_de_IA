@@ -11,7 +11,7 @@ const fatos = (config = configDeTeste()): FatosValidacao => ({
 });
 const comHabilidades = (ativas: string[], acoes?: Record<string, unknown>) => configDeTeste({ habilidades: { ativas, ...(acoes ? { acoes } : {}) } as never });
 const bloqueios = (c: ReturnType<typeof configDeTeste>) =>
-  validarPublicacao(fatos(c)).etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueante && p.campo === 'habilidades.acoes');
+  validarPublicacao(fatos(c)).etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueia && p.campo === 'habilidades.acoes');
 
 describe('pendências de configuração das habilidades de atendimento', () => {
   it('habilidadesAtivas só tira repetidas e ordena: nenhuma chave é filtrada (chave fora do catálogo vira pendência de opção indisponível)', () => {

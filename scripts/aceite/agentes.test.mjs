@@ -101,7 +101,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(vazio.status, 200, JSON.stringify(vazio.corpo));
     let v = (await alfa.get(`/agents/${id}/validation`)).corpo;
     const aviso = v.etapas.find((e) => e.id === 'identidade').pendencias.find((p) => p.codigo === 'SEM_OBJETIVO');
-    assert.deepEqual(aviso, { etapa: 'identidade', campo: 'objetivo.descricao', codigo: 'SEM_OBJETIVO', mensagem: 'Descreva o objetivo do agente para ele saber o que priorizar.', bloqueante: false });
+    assert.deepEqual(aviso, { etapa: 'identidade', campo: 'objetivo.descricao', codigo: 'SEM_OBJETIVO', mensagem: 'Descreva o objetivo do agente para ele saber o que priorizar.' });
     const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': '  Qualificar leads.  ' }, revisaoBase: vazio.corpo.revisao ?? base.revisaoRascunho });
     assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
     assert.equal(ok.corpo.config.objetivo.descricao, 'Qualificar leads.');
@@ -139,7 +139,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const liga = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.assinar': true, 'identidade.nome': '***' }, revisaoBase: base.revisaoRascunho });
     assert.equal(liga.status, 200, JSON.stringify(liga.corpo));
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    const pend = v.etapas.find((e) => e.id === 'identidade').pendencias.find((p) => p.campo === 'identidade.nome' && p.bloqueante);
+    const pend = v.etapas.find((e) => e.id === 'identidade').pendencias.find((p) => p.campo === 'identidade.nome' && p.bloqueia === 'teste_e_publicacao');
     assert.equal(pend?.codigo, 'NOME_INVALIDO_PARA_ASSINAR');
     const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': nomeAntes || 'Beatriz' }, revisaoBase: liga.corpo.revisao });
     assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
@@ -241,7 +241,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(r.status, 400, JSON.stringify(r.corpo));
     assert.equal(r.corpo.codigo, 'PUBLICACAO_BLOQUEADA');
     const pendencias = r.corpo.detalhes?.pendencias ?? r.corpo.pendencias ?? [];
-    assert.ok(pendencias.length > 0 && pendencias.every((x) => x.bloqueante), JSON.stringify(r.corpo));
+    assert.ok(pendencias.length > 0 && pendencias.every((x) => x.bloqueia), JSON.stringify(r.corpo));
     assert.ok(!pendencias.some((x) => /TESTE/.test(x.codigo ?? '')), 'nenhuma pendência de teste');
     assert.ok(r.corpo.mensagem.length > 10);
     assert.ok(!r.corpo.mensagem.includes('—'));

@@ -5,6 +5,9 @@ import { type ConfigAgente, habilidadesAtivas } from '../config-agente';
 import type { PendenciaDestino } from './conferir-destinos';
 import type { LimitesConsumo } from '../../../../compartilhado/domain/limites-consumo';
 import { avisoConsumoAcimaDoLimite, avisoConsumoAcimaDoMaximo, avisoTetoTokensBaixo } from './teto-tokens';
+import { type Bloqueio, pendenciasDosObrigatorios } from './obrigatorios-publicacao';
+
+export type { Bloqueio } from './obrigatorios-publicacao';
 
 // Validação de publicação (spec 4.3 e 3.1). Função pura: recebe fatos já levantados (provedor, equipe,
 // bases) e devolve pendências em linguagem simples, agrupadas pelas etapas do formulário guiado (4.2).
@@ -29,8 +32,11 @@ export interface PendenciaPublicacao {
   campo: string | null;
   codigo: string;
   mensagem: string;
-  /** Bloqueante impede teste e publicação. Não bloqueante é só um aviso. */
-  bloqueante: boolean;
+  /**
+   * O que a pendência impede (contrato C3): `teste_e_publicacao` (as bloqueantes de antes) ou só a `publicacao` (o cliente testa à vontade
+   * e só é barrado ao publicar). Sem o campo, é só um aviso.
+   */
+  bloqueia?: Bloqueio;
   referencia?: string;
 }
 
@@ -42,9 +48,9 @@ export interface EtapaValidada {
 }
 
 export interface ResultadoValidacao {
-  /** Configuração pronta: nenhuma pendência bloqueante. */
+  /** Nenhuma pendência com `bloqueia`. */
   podePublicar: boolean;
-  /** Mesmo critério: opção indisponível ou campo obrigatório faltando bloqueia o teste (spec 3.1). */
+  /** Nenhuma pendência `teste_e_publicacao`: as que bloqueiam só a publicação deixam testar. */
   podeTestar: boolean;
   /** Indicador: existe teste do agente com o rascunho de agora (hash conferido). Não condiciona a publicação. */
   testeValido: boolean;
@@ -61,6 +67,8 @@ export interface FatosValidacao {
   totalVinculos: number;
   canalConfigurado: boolean;
   testeValido: boolean;
+  /** Obrigatórios do agente do catálogo (perfil, E1.1; ids da C2). Ausente: nenhuma pendência de obrigatório (E1.4). */
+  obrigatorios?: readonly string[];
   /** Tamanho do prompt compilado (já calculado pelo avaliador). Ausente: o aviso de teto baixo não é avaliado. */
   promptCaracteres?: number;
   /** Resultado da conferência dos ids no Uppchannel (pendência 4.3). Ausente: nada foi conferido. */
@@ -115,21 +123,23 @@ export function etapaDoCampo(campo: string): EtapaId {
 
 export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   const lista: PendenciaPublicacao[] = [];
-  const bloqueio = (campo: string, codigo: string, mensagem: string, referencia?: string) =>
-    lista.push({ etapa: etapaDoCampo(campo), campo, codigo, mensagem, bloqueante: true, ...(referencia ? { referencia } : {}) });
+  const bloqueio = (campo: string, codigo: string, mensagem: string, referencia?: string, bloqueia: Bloqueio = 'teste_e_publicacao') =>
+    lista.push({ etapa: etapaDoCampo(campo), campo, codigo, mensagem, bloqueia, ...(referencia ? { referencia } : {}) });
   const aviso = (etapa: EtapaId, campo: string | null, codigo: string, mensagem: string) =>
-    lista.push({ etapa, campo, codigo, mensagem, bloqueante: false });
+    lista.push({ etapa, campo, codigo, mensagem });
+  const obrigatorios = new Set(f.obrigatorios ?? []);
   const c = f.config;
 
   if (f.status === 'ARQUIVADO') {
-    lista.push({ etapa: 'revisao', campo: null, codigo: 'AGENTE_ARQUIVADO', mensagem: 'Este agente está arquivado. Restaure-o para testar ou publicar.', bloqueante: true });
+    lista.push({ etapa: 'revisao', campo: null, codigo: 'AGENTE_ARQUIVADO', mensagem: 'Este agente está arquivado. Restaure-o para testar ou publicar.', bloqueia: 'teste_e_publicacao' });
   }
 
   if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente.');
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
   }
-  // Aviso, nunca bloqueio: o objetivo é opcional, mas ajuda o agente a saber o que priorizar.
+  // Aviso, nunca bloqueio: o objetivo é opcional, mas ajuda o agente a saber o que priorizar. O objetivo obrigatório tem pendência própria
+  // ("Quem é o agente", `objetivo.id`), fora da regra geral dos obrigatórios.
   if (!c.objetivo?.descricao?.trim()) aviso('identidade', 'objetivo.descricao', 'SEM_OBJETIVO', 'Descreva o objetivo do agente para ele saber o que priorizar.');
 
 
@@ -137,6 +147,11 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   if (!c.ia.modelo.trim()) bloqueio('ia.modelo', 'MODELO_OBRIGATORIO', 'Escolha o modelo de IA.');
 
   for (const p of f.pendenciasOpcao) bloqueio(p.campo, p.motivo, mensagemDaPendenciaOpcao(p.motivo), p.referencia);
+
+  // Obrigatórios do agente do catálogo (E1.4). Os campos com regra própria não se repetem aqui (ver `REGRA_DO_OBRIGATORIO`).
+  for (const p of pendenciasDosObrigatorios([...obrigatorios], c, { totalVinculos: f.totalVinculos })) {
+    bloqueio(p.campo, p.codigo, p.mensagem, undefined, p.bloqueia);
+  }
 
   for (const b of f.basesSemItemPronto) {
     bloqueio('conhecimento.bases', 'BASE_SEM_ITEM_PRONTO', `A base "${b.nome}" ainda não tem nenhum item pronto. Aguarde o processamento ou adicione conteúdo.`, b.baseId);
@@ -146,7 +161,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   if (f.totalVinculos > 0 && !ativas.has('consultar_base')) {
     aviso('conhecimento', 'habilidades.ativas', 'BASE_SEM_HABILIDADE', 'Há bases vinculadas, mas a habilidade de consultar a base está desligada: o agente não vai usá-las.');
   }
-  if (ativas.has('consultar_base') && f.totalVinculos === 0) {
+  if (ativas.has('consultar_base') && f.totalVinculos === 0 && !obrigatorios.has('conhecimento.bases')) {
     aviso('conhecimento', 'conhecimento.bases', 'SEM_BASES', 'O agente pode consultar a base, mas nenhuma base está vinculada.');
   }
   // Habilidade ativa com configuração fora do formato bloqueia testar e publicar. Configuração ausente (ou vazia) NÃO bloqueia: a habilidade
@@ -157,7 +172,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   }
   // Destino que sumiu do Uppchannel bloqueia; canal que não respondeu é só aviso (ver `conferir-destinos.ts`).
   for (const d of f.destinosCanal ?? []) {
-    lista.push({ etapa: 'habilidades', campo: 'habilidades.acoes', codigo: d.codigo, mensagem: d.mensagem, bloqueante: d.bloqueante, referencia: d.habilidade });
+    lista.push({ etapa: 'habilidades', campo: 'habilidades.acoes', codigo: d.codigo, mensagem: d.mensagem, ...(d.bloqueante ? { bloqueia: 'teste_e_publicacao' as const } : {}), referencia: d.habilidade });
   }
   // Aviso, nunca bloqueio: é uma estimativa do mínimo de tokens para uma resposta (ver `teto-tokens.ts`).
   const avisoTeto = f.promptCaracteres === undefined
@@ -178,8 +193,17 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
 
   const etapas: EtapaValidada[] = ETAPAS.map((e) => {
     const pendencias = lista.filter((p) => p.etapa === e.id);
-    return { id: e.id, titulo: e.titulo, ok: !pendencias.some((p) => p.bloqueante), pendencias };
+    return { id: e.id, titulo: e.titulo, ok: !pendencias.some(bloqueiaPublicacao), pendencias };
   });
-  const podePublicar = !lista.some((p) => p.bloqueante);
-  return { podePublicar, podeTestar: podePublicar, testeValido: f.testeValido, etapas };
+  return { podePublicar: !lista.some(bloqueiaPublicacao), podeTestar: !lista.some(bloqueiaTeste), testeValido: f.testeValido, etapas };
+}
+
+/** A pendência impede publicar (qualquer valor de `bloqueia`). */
+export function bloqueiaPublicacao(p: Pick<PendenciaPublicacao, 'bloqueia'>): boolean {
+  return p.bloqueia !== undefined;
+}
+
+/** A pendência impede também o teste. */
+export function bloqueiaTeste(p: Pick<PendenciaPublicacao, 'bloqueia'>): boolean {
+  return p.bloqueia === 'teste_e_publicacao';
 }

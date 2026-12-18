@@ -400,6 +400,19 @@ Estes textos já estão no produto como provisórios. A proposta muda só a reda
 | Aba Catálogo, obrigatórios | **Campos obrigatórios.** O cliente precisa preencher estes campos para publicar o agente. Nome, saudação e horário valem para todos os agentes. |
 | Aba Catálogo, objetivos | **Objetivos que o cliente pode escolher.** O cliente escolhe o objetivo do agente nesta lista. Perguntas-guia e exemplos ajudam a completar: um por linha. |
 
+### 10.3 Pendência de campo obrigatório (E1.4) **PENDENTE**
+
+Aparece na etapa do campo quando um campo marcado como obrigatório no agente do catálogo está vazio. Impede só a publicação: o cliente continua podendo testar. Saudação, horário, objetivo e dados da empresa têm texto próprio (SAU-3, HOR-3, "Quem é o agente" e EMP-5).
+
+| Campo | Texto |
+|---|---|
+| `identidade.encerramento` | Preencha o encerramento antes de publicar. |
+| `regras.conduta` | Preencha as regras de conduta antes de publicar. |
+| `regras.cliente` | Preencha as regras da empresa antes de publicar. |
+| `habilidades.ativas` | Preencha as habilidades do agente antes de publicar. |
+| `conhecimento.bases` | Preencha a base de conhecimento antes de publicar. |
+| Qualquer outro campo, sem texto próprio | Falta preencher um campo obrigatório antes de publicar. |
+
 ## Notas para quem revisa
 
 - **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano). Neste arquivo, o produto aparece só em notas e decisões, não em texto que o cliente lê.

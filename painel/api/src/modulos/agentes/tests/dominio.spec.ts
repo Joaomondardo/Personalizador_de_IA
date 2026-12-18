@@ -158,7 +158,7 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
     const r = validarPublicacao(fatos({ pendenciasOpcao: [{ campo: 'formatacao.modelo', motivo: 'FORMATACAO_MODELO_OBRIGATORIO' }] }));
     const etapa = r.etapas.find((e) => e.id === 'respostas')!;
     expect(etapa.titulo).toBe('Formatação da mensagem');
-    expect(etapa.pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', bloqueante: true, campo: 'formatacao.modelo' })]);
+    expect(etapa.pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', bloqueia: 'teste_e_publicacao', campo: 'formatacao.modelo' })]);
     expect(r.podePublicar).toBe(false);
     expect(r.podeTestar).toBe(false);
   });
@@ -198,8 +198,8 @@ describe('validação de publicação', () => {
     const com = (identidade: Partial<typeof c.identidade>) => validarPublicacao(fatos({ config: configDeTeste({ identidade: { ...c.identidade, ...identidade } }) }));
     const r = com({ assinar: true, nome: ' *** ' });
     expect(r.podePublicar).toBe(false);
-    expect(r.etapas.find((e) => e.id === 'identidade')!.pendencias.filter((p) => p.bloqueante)).toEqual([
-      expect.objectContaining({ etapa: 'identidade', campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueante: true }),
+    expect(r.etapas.find((e) => e.id === 'identidade')!.pendencias.filter((p) => p.bloqueia)).toEqual([
+      expect.objectContaining({ etapa: 'identidade', campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueia: 'teste_e_publicacao' }),
     ]);
     expect(com({ assinar: true, nome: '_~`' }).podePublicar).toBe(false);
     expect(com({ assinar: true, nome: 'Beatriz' }).podePublicar).toBe(true);
@@ -218,7 +218,7 @@ describe('validação de publicação', () => {
   it('objetivo vazio gera aviso não bloqueante na etapa identidade; preenchido não gera; o campo pertence à etapa', () => {
     const vazio = validarPublicacao(fatos({ config: configDeTeste({ objetivo: { descricao: '  \n ' } }) }));
     const etapa = vazio.etapas.find((e) => e.id === 'identidade')!;
-    expect(etapa.pendencias).toEqual([{ etapa: 'identidade', campo: 'objetivo.descricao', codigo: 'SEM_OBJETIVO', mensagem: 'Descreva o objetivo do agente para ele saber o que priorizar.', bloqueante: false }]);
+    expect(etapa.pendencias).toEqual([{ etapa: 'identidade', campo: 'objetivo.descricao', codigo: 'SEM_OBJETIVO', mensagem: 'Descreva o objetivo do agente para ele saber o que priorizar.' }]);
     expect(etapa.ok).toBe(true);
     expect(vazio.podePublicar).toBe(true);
     const cheio = validarPublicacao(fatos({ config: configDeTeste({ objetivo: { descricao: 'Qualificar leads.' } }) }));
@@ -297,7 +297,8 @@ describe('aviso de teto de consumo baixo (TETO_TOKENS_BAIXO)', () => {
   it('com teto abaixo do mínimo: aviso não bloqueante na etapa ia, campo ia.tetoTokens, com números arredondados', () => {
     const r = validarPublicacao(fatos({ config: comTeto({ ativo: true, valor: 3000 }), promptCaracteres: 9000 }));
     const p = r.etapas.find((e) => e.id === 'ia')!.pendencias.find((x) => x.codigo === 'TETO_TOKENS_BAIXO')!;
-    expect(p).toMatchObject({ etapa: 'ia', campo: 'ia.tetoTokens', bloqueante: false });
+    expect(p).toMatchObject({ etapa: 'ia', campo: 'ia.tetoTokens' });
+    expect(p).not.toHaveProperty('bloqueia');
     expect(p.mensagem).toBe(
       'O teto de consumo (3.000 tokens) é baixo para este agente: só as instruções dele usam cerca de 3.000 tokens por consulta ao modelo. Aumente para pelo menos 7.000 ou desligue o teto, senão o agente pode não conseguir responder.',
     );

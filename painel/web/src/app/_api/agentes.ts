@@ -169,7 +169,8 @@ export interface PendenciaValidacao {
   campo: string | null;
   codigo: string;
   mensagem: string;
-  bloqueante: boolean;
+  /** O que a pendência impede (contrato C3). Sem o campo, é só um aviso. */
+  bloqueia?: 'publicacao' | 'teste_e_publicacao';
   referencia?: string;
 }
 
