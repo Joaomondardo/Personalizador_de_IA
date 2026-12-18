@@ -72,12 +72,13 @@ Auditoria (nunca com o conteúdo dos campos nem o CNPJ, só os nomes dos campos 
 - `empresa.versao_restaurada` ao restaurar;
 - `empresa.rascunho_descartado` ao descartar.
 
-## Propostas a confirmar
+## Decisões aprovadas depois da entrega
 
-- **[PROPOSTA]** Descartar sem nada publicado responde 409 `SEM_VERSAO_PUBLICADA` ("Ainda não há dados publicados para voltar."). A especificação não define esse caso.
-- **[PROPOSTA]** O evento de auditoria do descarte se chama `empresa.rascunho_descartado`. A especificação só nomeia os outros três.
-- **[PROPOSTA]** A lista de versões traz número, nota, autor, data e qual é a vigente, sem os dados de cada versão. Ver o conteúdo de uma versão antiga é a DEV-366.
-- **[PROPOSTA]** O rascunho de uma empresa nova nasce com o nome fantasia vazio (não copia o nome interno).
+- **Aprovado pelo João, 18/12.** Descartar sem nada publicado responde 409 `SEM_VERSAO_PUBLICADA` ("Ainda não há dados publicados para voltar."). A especificação não define esse caso.
+- **Aprovado pelo João, 18/12.** O evento de auditoria do descarte se chama `empresa.rascunho_descartado`. A especificação só nomeia os outros três.
+- **Aprovado pelo João, 18/12.** A lista de versões traz número, nota, autor, data e qual é a vigente, sem os dados de cada versão. Ver o conteúdo de uma versão antiga é a DEV-366.
+- **Aprovado pelo João, 18/12.** O rascunho de uma empresa nova nasce com o nome fantasia vazio (não copia o nome interno).
+- **Aprovado pelo João, 18/12.** A linha "Empresa:" das instruções do agente usa o nome interno da conta até o EMP-4, mesmo depois da 1ª publicação.
 
 ## Pendente
 
