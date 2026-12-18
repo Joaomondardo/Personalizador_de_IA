@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Abas, Alerta, AreaTexto, Botao, Busca, CaixaSelecao, Campo, Chip, Entrada, GrupoRadio, Icone, LinkTexto, Modal, ModalConfirmacao, Radio, Select, Selo } from '@/componentes';
+import { Abas, Alerta, AreaTexto, Botao, Busca, CaixaSelecao, Campo, Chip, Entrada, Icone, LinkTexto, Modal, ModalConfirmacao, Select, Selo } from '@/componentes';
 import { catalogoCanalApi, catalogoCrmApi, type ItemCatalogo, type PainelCrm, type RecursoCanal } from '../../../../_api/catalogo-canal';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import {
@@ -16,9 +16,7 @@ import {
   HABILIDADES_DE_CARD_EXISTENTE,
   LIMITES,
   gerarChave,
-  lerConcluir,
   resumoLimite,
-  CSAT_PADRAO,
   lerContato,
   lerCrm,
   lerEtapas,
@@ -30,7 +28,6 @@ import {
   type AcoesConfig,
   type CampoPersonalizado,
   type Destino,
-  type RegraCsat,
   type TipoCampo,
 } from './acoes';
 import { ValorLeitura } from './Campos';
@@ -449,46 +446,7 @@ function BlocoTransferir({ chave }: { chave: string }) {
 // Concluir atendimento
 // ---------------------------------------------------------------------------------------------------------------------------------
 
-const OPCOES_CSAT: Array<{ valor: RegraCsat; rotulo: string }> = [
-  { valor: 'INTERACTION_ONLY', rotulo: 'Padrão: só quando um atendente participou' },
-  { valor: 'ALWAYS', rotulo: 'Sempre' },
-  { valor: 'NEVER', rotulo: 'Nunca' },
-];
-
-function BlocoConcluir() {
-  const { acoes, entrada, editavel, gravar, pendencia, erro } = useAcao(HAB_CONCLUIR);
-  const csat = lerConcluir(acoes);
-  return (
-    <>
-      <Pendencia texto={pendencia} />
-      <LimiteOpcional
-        chave={HAB_CONCLUIR}
-        titulo="Ajustar a pesquisa de satisfação (opcional)"
-        editavel={editavel}
-        entrada={entrada}
-        textoSemLimite="Pesquisa de satisfação no padrão: só quando um atendente participou."
-        rotuloRemover="Voltar ao padrão"
-        textoRemover="A pesquisa de satisfação volta ao padrão do Uppchannel: só quando um atendente participou."
-        aoRemover={() => gravar({}, { imediato: true })}
-      >
-        {editavel ? (
-          <GrupoRadio rotulo="Pesquisa de satisfação ao concluir" valor={csat ?? CSAT_PADRAO} aoMudar={(v) => gravar({ ...entrada, csat: v }, { imediato: true })}>
-            {OPCOES_CSAT.map((o) => (
-              <Radio key={o.valor} valor={o.valor} rotulo={o.rotulo} />
-            ))}
-          </GrupoRadio>
-        ) : (
-          <ValorLeitura rotulo="Pesquisa de satisfação ao concluir" valor={OPCOES_CSAT.find((o) => o.valor === (csat ?? CSAT_PADRAO))?.rotulo} />
-        )}
-        {erro && (
-          <p className="u-error" role="alert">
-            {erro}
-          </p>
-        )}
-      </LimiteOpcional>
-    </>
-  );
-}
+// Sem configuração: a pesquisa de satisfação saiu da v2 (SAU-1, decisão do João de 18/12). O bloco mostra só a orientação.
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Atualizar contato
@@ -1127,7 +1085,7 @@ function BlocoCrmPorPainel({ chave }: { chave: typeof HAB_MOVER_CARD | typeof HA
 export function BlocoAcao({ chave, nome }: { chave: string; nome: string }) {
   let corpo: ReactNode = null;
   if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) corpo = <BlocoTransferir chave={chave} />;
-  else if (chave === HAB_CONCLUIR) corpo = <BlocoConcluir />;
+  else if (chave === HAB_CONCLUIR) corpo = <></>; // sem configuracao: so a orientacao (SAU-1)
   else if (chave === HAB_CONTATO) corpo = <BlocoContato />;
   else if (chave === HAB_CRM) corpo = <BlocoCrm />;
   else if (chave === HAB_MOVER_CARD) corpo = <BlocoCrmPorPainel chave={chave} />;

@@ -83,7 +83,7 @@ function estrategiaDe(regra: RegraAcao): EstrategiaAcao {
     regra,
     // Usa `canal.concluir` só como ponto de chamada ao canal que os testes observam.
     executar: async (canal, cred, pedido) => {
-      const r = await canal.acoes.concluir(cred, pedido.conversaId, 'INTERACTION_ONLY');
+      const r = await canal.acoes.concluir(cred, pedido.conversaId, 'NEVER');
       return { sucesso: r.sucesso, detalhe: r.detalhe, incerta: r.incerta, dados: null };
     },
   };

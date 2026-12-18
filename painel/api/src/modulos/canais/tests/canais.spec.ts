@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
+import { CSAT_PADRAO } from '../../../compartilhado/domain/config-acoes';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import type { FilaApi } from '../../fila/application/api/fila.api';
@@ -81,7 +82,7 @@ describe('canal simulado', () => {
     const c = new CanalSimulado(registro);
     expect((await c.saida.enviarMensagem(cred(), { conversaId: 'conv-1', texto: 'Olá' })).sucesso).toBe(true);
     await c.acoes.transferir(cred(), 'conv-1', { tipo: 'equipe', id: 'eq-h1' });
-    await c.acoes.concluir(cred(), 'conv-1', 'INTERACTION_ONLY');
+    await c.acoes.concluir(cred(), 'conv-1', 'NEVER');
     expect((await c.acoes.consultarContato(cred(), 'conv-1', null)).dados).toEqual({ nome: 'Contato simulado', telefone: '+55 11 90000-0000' });
     expect(registro.listar(tenantId).map((r) => r.tipo)).toEqual(['mensagem', 'transferencia', 'conclusao']);
     expect(registro.listar(randomUUID())).toEqual([]);
@@ -217,7 +218,7 @@ describe('adaptador uppchannel/Uppchannel (fetch de dublê, sem rede)', () => {
     for (const ruim of ['conv/../x', '..', '.', 'a\\b', 'a b']) {
       expect(await canal.saida.enviarMensagem(cred(), { conversaId: ruim, texto: 'Olá' })).toMatchObject({ sucesso: false });
       expect(await canal.acoes.transferir(cred(), ruim, { tipo: 'equipe', id: 'e1' })).toMatchObject({ sucesso: false });
-      expect(await canal.acoes.concluir(cred(), ruim, 'INTERACTION_ONLY')).toMatchObject({ sucesso: false });
+      expect(await canal.acoes.concluir(cred(), ruim, 'NEVER')).toMatchObject({ sucesso: false });
     }
     expect(fetchFn).not.toHaveBeenCalled();
   });
@@ -456,15 +457,13 @@ describe('CanalFactory', () => {
       expect(JSON.parse(chamadas[1]![1].body as string)).toEqual({ type: 'USER', newUserId: 'user-9' });
     });
 
-    it('concluir: um único PUT /complete com a regra de CSAT escolhida', async () => {
+    it('concluir: um único PUT /complete, sem pesquisa de satisfação (csatSurveyRule NEVER, SAU-1)', async () => {
       const fetchFn = vi.fn(async () => new Response('{}', { status: 200 }));
       const c = new CanalUppchannel(new ClienteUppchannel(async () => undefined, fetchFn as unknown as typeof fetch, 50));
-      for (const csat of ['INTERACTION_ONLY', 'ALWAYS', 'NEVER'] as const) expect((await c.acoes.concluir(cred(), 's-1', csat)).sucesso).toBe(true);
+      expect((await c.acoes.concluir(cred(), 's-1', CSAT_PADRAO)).sucesso).toBe(true);
       const chamadas = fetchFn.mock.calls as unknown as Array<[string, RequestInit]>;
-      expect(chamadas.map(([u, i]) => `${i.method} ${new URL(u).pathname}`)).toEqual(Array(3).fill('PUT /chat/v1/session/s-1/complete'));
-      expect(chamadas.map(([, i]) => JSON.parse(i.body as string))).toEqual(
-        ['INTERACTION_ONLY', 'ALWAYS', 'NEVER'].map((csatSurveyRule) => ({ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule })),
-      );
+      expect(chamadas.map(([u, i]) => `${i.method} ${new URL(u).pathname}`)).toEqual(['PUT /chat/v1/session/s-1/complete']);
+      expect(chamadas.map(([, i]) => JSON.parse(i.body as string))).toEqual([{ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule: 'NEVER' }]);
     });
 
     it('atualizarContato: PUT /core/v1/contact/phonenumber/{dígitos} com só o que muda, sem PhoneNumber, etiqueta só acrescenta', async () => {

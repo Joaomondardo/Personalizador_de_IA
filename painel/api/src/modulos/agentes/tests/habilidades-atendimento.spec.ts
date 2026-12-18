@@ -21,7 +21,7 @@ describe('pendências de configuração das habilidades de atendimento', () => {
   it('configurada, a habilidade libera testar e publicar; sem estar ativa a configuração faltando não pesa', () => {
     const ok = comHabilidades(['transferir_para_equipe', 'concluir_atendimento', 'atualizar_contato'], {
       transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-1', nome: 'Comercial' }] },
-      concluir_atendimento: { csat: 'NEVER' },
+      concluir_atendimento: {},
       atualizar_contato: { permitirEmail: true },
     });
     expect(bloqueios(ok)).toEqual([]);
@@ -29,7 +29,7 @@ describe('pendências de configuração das habilidades de atendimento', () => {
     expect(bloqueios(comHabilidades(['consultar_base']))).toEqual([]);
   });
 
-  it('transferir sem destino, concluir sem CSAT e atualizar contato sem nada liberado NÃO bloqueiam: configuração ausente ou vazia = sem limite', () => {
+  it('transferir sem destino, concluir sem configuração e atualizar contato sem nada liberado NÃO bloqueiam: configuração ausente ou vazia = sem limite', () => {
     const casos: Array<[string, unknown]> = [
       ['transferir_para_equipe', { destinos: [] }],
       ['transferir_para_atendente', {}],
@@ -42,12 +42,12 @@ describe('pendências de configuração das habilidades de atendimento', () => {
     for (const chave of ['transferir_para_equipe', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm']) expect(bloqueios(comHabilidades([chave])), chave).toEqual([]);
   });
 
-  it('configuração com formato inválido bloqueia com código próprio (chave repetida, CSAT desconhecido, campo de opção sem opções)', () => {
+  it('configuração com formato inválido bloqueia com código próprio (chave repetida, csat na conclusão, campo de opção sem opções)', () => {
     const destino = { chave: 'comercial', id: 'eq-1', nome: 'Comercial' };
     const repetida = { destinos: [destino, { ...destino, id: 'eq-2' }] };
     const casos: Array<[string, unknown]> = [
       ['transferir_para_equipe', repetida],
-      ['concluir_atendimento', { csat: 'TALVEZ' }],
+      ['concluir_atendimento', { csat: 'NEVER' }],
       ['atualizar_contato', { campos: [{ chave: 'plano', nome: 'Plano', tipo: 'opcao' }] }],
     ];
     for (const [chave, valor] of casos) {

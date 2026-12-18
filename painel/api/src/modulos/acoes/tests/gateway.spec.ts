@@ -73,7 +73,7 @@ describe('ExecutarAcaoUseCase (gateway)', () => {
     const m = montar();
     const r = await m.uc.executar(ctxSistema, pedido());
     expect(r).toEqual({ sucesso: true, simulada: false, detalhe: 'Atendimento concluído.', dados: null });
-    expect(m.canal.concluir).toHaveBeenCalledWith(expect.objectContaining({ tenantId }), 'conv-1', 'INTERACTION_ONLY');
+    expect(m.canal.concluir).toHaveBeenCalledWith(expect.objectContaining({ tenantId }), 'conv-1', 'NEVER');
     expect(m.registros).toHaveLength(1);
     expect(m.registros[0]).toMatchObject({ tenantId, agenteId, snapshotId, modo: 'producao', acao: ACAO_EFEITO, simulada: false, sucesso: true });
     expect(m.auditoria.registrar).toHaveBeenCalledTimes(1);

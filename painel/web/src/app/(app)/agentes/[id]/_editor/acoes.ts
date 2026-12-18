@@ -28,9 +28,6 @@ export const LIMITES = { destinos: 20, etiquetas: 30, campos: 20, etapas: 20, mo
 const CHAVE = /^[a-z][a-z0-9_]{0,39}$/;
 const CHAVE_CAMPO = /^[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}$/;
 
-export type RegraCsat = 'INTERACTION_ONLY' | 'ALWAYS' | 'NEVER';
-export const CSAT_PADRAO: RegraCsat = 'INTERACTION_ONLY';
-
 export interface Destino {
   chave: string;
   id: string;
@@ -51,9 +48,6 @@ export interface CampoPersonalizado {
 
 export interface ConfigTransferir {
   destinos?: Destino[];
-}
-export interface ConfigConcluir {
-  csat?: RegraCsat;
 }
 export interface ConfigContato {
   permitirNome?: boolean;
@@ -90,10 +84,6 @@ export function lerTransferir(acoes: AcoesConfig | undefined, chave: string): De
 /** Todos os destinos limitados, das duas habilidades de transferencia (usado pelo chat de teste para dar nome ao destino). */
 export function lerTodosDestinos(acoes: AcoesConfig | undefined): Destino[] {
   return [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE].flatMap((k) => lerTransferir(acoes, k));
-}
-export function lerConcluir(acoes: AcoesConfig | undefined): RegraCsat | undefined {
-  const c = acoes?.[HAB_CONCLUIR]?.csat;
-  return c === 'ALWAYS' || c === 'NEVER' || c === 'INTERACTION_ONLY' ? c : undefined;
 }
 export function lerContato(acoes: AcoesConfig | undefined): ConfigContato {
   const c = (acoes?.[HAB_CONTATO] ?? {}) as ConfigContato;
@@ -272,7 +262,8 @@ function sanearResultadoCard(v: Record<string, unknown>): Record<string, unknown
 /** Deixa a entrada de UMA habilidade no formato que a API aceita: linha incompleta fica so na tela e nao vai ao servidor. */
 export function sanearEntrada(chave: string, v: Record<string, unknown>): Record<string, unknown> {
   if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) return sanearTransferir(chave, v);
-  if (chave === HAB_CONCLUIR) return lerConcluir({ [HAB_CONCLUIR]: v }) ? { csat: lerConcluir({ [HAB_CONCLUIR]: v }) } : {};
+  // Concluir não tem configuração: a pesquisa de satisfação saiu da v2 (SAU-1) e a API recusa o campo csat.
+  if (chave === HAB_CONCLUIR) return {};
   if (chave === HAB_CONTATO) return sanearContato(v);
   if (chave === HAB_CRM) return sanearCrm(v);
   if (chave === HAB_MOVER_CARD) return sanearMoverCard(v);
@@ -290,15 +281,12 @@ export function montarEnvio(acoes: AcoesConfig, editavel: (chave: string) => boo
   return saida;
 }
 
-const ROTULO_CSAT: Record<RegraCsat, string> = { ALWAYS: 'sempre', NEVER: 'nunca', INTERACTION_ONLY: 'só quando um atendente participou' };
-
 /** Existe limite gravado para esta habilidade? (entrada vazia ou ausente = sem limite: o agente usa tudo da empresa.) */
 export function temLimite(chave: string, entrada: Record<string, unknown> | undefined): boolean {
   const acoes: AcoesConfig = { [chave]: entrada ?? {} };
   if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) return lerTransferir(acoes, chave).length > 0;
   if (chave === HAB_MOVER_CARD) return lerEtapas(acoes, chave).length > 0;
   if (chave === HAB_RESULTADO_CARD) return lerMotivos(acoes).length > 0;
-  if (chave === HAB_CONCLUIR) return lerConcluir(acoes) !== undefined;
   if (chave === HAB_CONTATO) {
     const c = lerContato(acoes);
     return c.permitirNome === true || c.permitirEmail === true || c.permitirAnotacao === true || c.etiquetas!.length > 0 || c.campos!.length > 0;
@@ -320,7 +308,6 @@ export function resumoLimite(chave: string, entrada: Record<string, unknown> | u
   if (chave === HAB_TRANSFERIR_ATENDENTE) return `Limitado a ${plural(lerTransferir(acoes, chave).length, 'atendente', 'atendentes')}`;
   if (chave === HAB_MOVER_CARD) return `Limitado a ${plural(lerEtapas(acoes, chave).length, 'etapa', 'etapas')}`;
   if (chave === HAB_RESULTADO_CARD) return `Limitado a ${plural(lerMotivos(acoes).length, 'motivo de perda', 'motivos de perda')}`;
-  if (chave === HAB_CONCLUIR) return `Pesquisa de satisfação: ${ROTULO_CSAT[lerConcluir(acoes)!]}`;
   if (chave === HAB_CONTATO) {
     const c = lerContato(acoes);
     const itens = [c.permitirNome && 'nome', c.permitirEmail && 'e-mail', c.permitirAnotacao && 'anotação', c.etiquetas!.length > 0 && plural(c.etiquetas!.length, 'etiqueta', 'etiquetas'), c.campos!.length > 0 && plural(c.campos!.length, 'campo', 'campos')].filter(Boolean);
@@ -343,10 +330,6 @@ export function descreverAcoes(valor: unknown): string {
   };
   if (acoes[HAB_TRANSFERIR_EQUIPE]) partes.push(`Transferir para equipe: ${destinos(HAB_TRANSFERIR_EQUIPE)}`);
   if (acoes[HAB_TRANSFERIR_ATENDENTE]) partes.push(`Transferir para atendente: ${destinos(HAB_TRANSFERIR_ATENDENTE)}`);
-  if (acoes[HAB_CONCLUIR]) {
-    const c = lerConcluir(acoes);
-    partes.push(`Concluir: pesquisa de satisfação ${c ? ROTULO_CSAT[c] : 'no padrão'}`);
-  }
   if (acoes[HAB_CONTATO]) partes.push(`Contato: ${limitado(HAB_CONTATO)}`);
   if (acoes[HAB_CRM]) partes.push(`Criar card: ${limitado(HAB_CRM)}`);
   if (acoes[HAB_MOVER_CARD]) partes.push(`Mover card: ${limitado(HAB_MOVER_CARD)}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatoConfigAcaoValido, pendenciaDeConfigAcao } from '../domain/config-acoes';
+import { CSAT_PADRAO, formatoConfigAcaoValido, pendenciaDeConfigAcao } from '../domain/config-acoes';
 
 const destino = (chave: string, mais: Record<string, unknown> = {}) => ({ chave, id: `id-${chave}`, nome: chave.toUpperCase(), ...mais });
 
@@ -18,9 +18,10 @@ describe('configuração das ações de atendimento', () => {
     expect(pendenciaDeConfigAcao('transferir_atendimento', { destinos: 'qualquer coisa' })).toBeNull();
   });
 
-  it('concluir: CSAT é um de três valores', () => {
-    for (const csat of ['INTERACTION_ONLY', 'ALWAYS', 'NEVER']) expect(formatoConfigAcaoValido('concluir_atendimento', { csat })).toBe(true);
-    expect(formatoConfigAcaoValido('concluir_atendimento', { csat: 'SEMPRE' })).toBe(false);
+  it('concluir: a pesquisa de satisfação saiu da v2 (SAU-1, João, 18/12): o campo csat não existe e quem o envia é recusado', () => {
+    expect(CSAT_PADRAO).toBe('NEVER');
+    expect(formatoConfigAcaoValido('concluir_atendimento', {})).toBe(true);
+    for (const csat of ['INTERACTION_ONLY', 'ALWAYS', 'NEVER', 'SEMPRE']) expect(formatoConfigAcaoValido('concluir_atendimento', { csat }), csat).toBe(false);
   });
 
   it('atualizar contato: etiquetas até 30, campos até 20, opção exige opções, chave do campo segura', () => {
@@ -45,8 +46,8 @@ describe('configuração das ações de atendimento', () => {
     expect(pendenciaDeConfigAcao('transferir_para_equipe', { destinos: [] })).toBeNull();
     expect(pendenciaDeConfigAcao('transferir_para_equipe', { destinos: [destino('a'), destino('a')] })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
     expect(pendenciaDeConfigAcao('transferir_para_equipe', { destinos: [destino('a')] })).toBeNull();
-    expect(pendenciaDeConfigAcao('concluir_atendimento', { csat: 'NEVER' })).toBeNull();
-    expect(pendenciaDeConfigAcao('concluir_atendimento', { csat: 'SEMPRE' })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
+    expect(pendenciaDeConfigAcao('concluir_atendimento', {})).toBeNull();
+    expect(pendenciaDeConfigAcao('concluir_atendimento', { csat: 'NEVER' })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
     expect(pendenciaDeConfigAcao('atualizar_contato', { permitirNome: false })).toBeNull();
     expect(pendenciaDeConfigAcao('atualizar_contato', { permitirEmail: true })).toBeNull();
     expect(pendenciaDeConfigAcao('atualizar_contato', { permitirEmail: 'sim' })?.mensagem).toMatch(/[a-z]/);
