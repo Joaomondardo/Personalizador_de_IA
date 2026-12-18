@@ -10,7 +10,7 @@ A empresa tem uma tela própria ("Sobre a empresa"), fora do editor do agente, c
 | Decisão | Fonte |
 |---|---|
 | Cliente (só gestor) e Upp editam os dados | P12, seção 5.1 |
-| Razão social e nome fantasia substituem o campo `nome` | Time, seção 5.1 |
+| Razão social e nome fantasia substituem o campo `nome` nos dados da empresa (`Tenant.nome` fica como nome interno da conta; linha abaixo) | Time, seção 5.1; João, 18/12 (seção 5.3, item 18) |
 | Setor, diferenciais e público-alvo continuam | Seção 5.1 |
 | Quem edita, publica. Restaurar versão segue a mesma regra (CLIENTE_GESTOR e Upp) | Time, 2ª parte; revisão das especificações |
 | Empresa tem rascunho e publicação próprios; histórico separado do agente | Time |
@@ -25,6 +25,7 @@ A empresa tem uma tela própria ("Sobre a empresa"), fora do editor do agente, c
 | As tabelas de rascunho e versões da empresa **seguem o modelo das versões dos agentes** (T12) | João, 18/12 (seção 5.3) |
 | Existe **"descartar rascunho"**: volta ao publicado | João, 18/12 (seção 5.3) |
 | Nome da conta no login e nas listas = **nome fantasia publicado**; antes da 1ª publicação, o **nome do cadastro atual** | João, 18/12 (seção 5.3) |
+| `Tenant.nome` **fica**: é o nome interno da conta, definido pela Upp na criação; é o nome mostrado até a 1ª publicação dos dados da empresa, e depois vale o nome fantasia publicado | João, 18/12 (seção 5.3, item 18) |
 | Dois gestores editando: o **segundo a salvar recebe aviso e recusa** ("os dados mudaram, recarregue") | João, 18/12 (seção 5.3) |
 | **Sem CNPJA**: os dados da empresa são preenchidos à mão (decisão 5) | João, 18/12 (seção 5.3) |
 | Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
@@ -54,7 +55,7 @@ EmpresaVersao               (imutável)
 ```
 
 - Saem de `Tenant` (base, `schema.prisma:64-102`): `horarioAtendimento` (l.76); `produtos` (l.73) sai quando a E3 decidir.
-- Nome da conta no login e nas listas: o **nome fantasia publicado**; antes da 1ª publicação, o **nome do cadastro atual** (João, 18/12). Hoje esse nome é `Tenant.nome` (l.67). Por isso `nome` **não sai** de `Tenant` como a versão anterior desta especificação previa: continua sendo o nome antes da 1ª publicação. Se depois da 1ª publicação ele é atualizado com o nome fantasia ou só deixa de ser lido: **a conferir** em EMP-2.
+- Nome da conta no login e nas listas: o **nome fantasia publicado**; antes da 1ª publicação, `Tenant.nome` (l.67). `Tenant.nome` **fica** (João, 18/12; seção 5.3, item 18): é o nome interno da conta, definido pela Upp na criação (hoje `POST /tenants`, `empresas.controller.ts:43-45`, papel MASTER). Publicar a empresa não o substitui; depois da 1ª publicação ele só deixa de ser o nome mostrado. Hoje a Upp também muda o nome depois da criação (`PATCH /tenants/:id/dados`, l.92-93; `nome` em `alterarDadosSchema`, `empresas.schema.ts:32`); se isso continua na v2: **a conferir** em EMP-2.
 - Edição ao mesmo tempo: o segundo gestor a salvar recebe aviso e recusa (João, 18/12). **[PROPOSTA]** Mesmo mecanismo do rascunho do agente, que na base recusa com `RASCUNHO_DESATUALIZADO` (409, `alterar-rascunho.use-case.ts:96`) a partir de uma revisão do rascunho; o campo de revisão em `EmpresaRascunho` fica **a conferir** em EMP-2.
 - Publicação = copiar o rascunho para uma nova `EmpresaVersao`, no molde de `AgentVersion` (base, `schema.prisma:225`).
 - Sem migração de dados: v2 do zero, só clientes novos.
@@ -115,7 +116,7 @@ Sai do editor: a etapa `empresa` (`main`, `_editor/vocabulario.ts:194` e l.242; 
 Unidade: validação de CNPJ (verificadores certos e errados; menos ou mais de 14 caracteres; alfanumérico válido e com verificador errado; letra num verificador; com máscara = válido e normalizado; minúscula normalizada para maiúscula; caractere estranho; 14 caracteres iguais); `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
 Integração: salvar rascunho; publicar cria versão e hash; atendimento lê o publicado e o teste lê o rascunho; publicar agente sem empresa publicada falha; leitor não edita, não publica, não restaura; gestor e Upp restauram; RLS nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados); duas empresas com o mesmo CNPJ salvam e publicam sem erro; restaurar versão da empresa muda só o rascunho e o atendimento segue lendo a versão publicada.
 Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` trocado com o texto novo (teste existente na base, `motor/tests/test_execucao.py:830` e l.861; só conferir).
-Integração (decisões de 18/12): descartar o rascunho volta ao publicado; o segundo gestor a salvar sobre um rascunho que mudou é recusado; o nome da conta é o nome fantasia publicado e, antes da 1ª publicação, o do cadastro.
+Integração (decisões de 18/12): descartar o rascunho volta ao publicado; o segundo gestor a salvar sobre um rascunho que mudou é recusado; antes da 1ª publicação, o nome da conta é `Tenant.nome`; depois, é o nome fantasia publicado, e `Tenant.nome` continua com o nome da criação.
 Tela (Playwright, como na etapa 4, em `painel/web/e2e/`, com capturas no roteiro; João, 18/12): vazio, rascunho, publicado, leitor; descartar; aviso de dados mudados ao salvar; aviso no editor com e sem link; tela da Upp.
 
 ## 7. Arquivos que serão alterados
@@ -124,7 +125,7 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 
 | Tipo | Arquivo | Linhas | Mudança |
 |---|---|---|---|
-| (a) | `painel/api/prisma/schema.prisma` | `Tenant` 64-102 (67, 73, 76) | saem colunas; models novos |
+| (a) | `painel/api/prisma/schema.prisma` | `Tenant` 64-102 (73, 76; `nome`, l.67, fica) | saem colunas; models novos |
 | (a) | `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts` | 7-9, 27-33 | campos novos |
 | (a) | `painel/api/src/modulos/empresas/presentation/schemas/empresas.schema.ts` | 17-21, 30-39 | schemas novos |
 | (a) | `painel/api/src/modulos/empresas/presentation/controllers/empresas.controller.ts` | 26, 51, 57-59, 92-93 | rotas de rascunho, publicação e versões |
@@ -153,6 +154,6 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 
 1. Texto do aviso ao publicar a empresa e do aviso no editor: aguardam a Upp (rascunho, seções 6 e 7).
 2. ~~Descartar rascunho da empresa: existe?~~ Respondida (João, 18/12; respostas, seção 5.3): existe; volta ao publicado.
-3. ~~`nome` da conta no login e nas listas: usar o nome fantasia publicado? Antes da 1ª publicação, o que aparece?~~ Respondida (João, 18/12): nome fantasia publicado; antes da 1ª publicação, o nome do cadastro atual. Resta conferir o que acontece com `Tenant.nome` depois da 1ª publicação (seção 2).
+3. ~~`nome` da conta no login e nas listas: usar o nome fantasia publicado? Antes da 1ª publicação, o que aparece?~~ Respondida (João, 18/12; seção 5.3, itens 4 e 18): nome fantasia publicado; antes da 1ª publicação, `Tenant.nome`, que fica como nome interno da conta. Resta só conferir se a Upp continua podendo mudar `Tenant.nome` depois da criação (seção 2).
 4. ~~Dois gestores editando ao mesmo tempo: precisa de revisão de rascunho, como `DraftRevision` do agente?~~ Respondida (João, 18/12): o segundo a salvar recebe aviso e recusa. O mecanismo (revisão do rascunho) fica **[PROPOSTA]** na seção 2.
 5. Produtos e serviços: voltam por aqui ou pela E3?
