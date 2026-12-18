@@ -17,7 +17,7 @@
 ## 1. C2: ids dos campos
 
 **Quem precisa:** todas as tasks do João. DEV-362 (`tom.preset`), DEV-364 (`horarios.*`, `identidade.saudacao`, `identidade.encerramento`, dados da empresa), DEV-366 (o histórico compara campo a campo pelo id) e DEV-368 (o guia aponta para as etapas).
-**Depende de:** quem for dono da lista de ids, que ainda não está definido (plano, T2). A lista é usada pela E1.4 (pendências), pela E5.1 (revisão) e pela E1.1 (mapa de campos por agente, C1).
+**Depende de:** o dono da lista de ids: **João assume; aguardando confirmação do time** (plano, T2; fonte: João, 18/12). A lista completa, a regra de mudança e as perguntas estão em `docs/contratos/c2-lista-de-ids.md`. A lista é usada pela E1.4 (pendências), pela E5.1 (revisão) e pela E1.1 (mapa de campos por agente, C1).
 
 ### Como é hoje na base
 
@@ -75,7 +75,7 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 
 ### Perguntas ao dono
 
-- Quem é o dono da lista de ids (e do registro `partes.ts`, se ele existir)? (T2)
+- ~~Quem é o dono da lista de ids (e do registro `partes.ts`, se ele existir)? (T2)~~ João assume; aguardando confirmação do time. O `partes.ts` ainda não existe. Ver `docs/contratos/c2-lista-de-ids.md`.
 - Os ids novos (`identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora`) podem entrar em `CAMPOS_PERMISSAO` e em `DEFINICAO_CAMPOS`?
 - O tipo novo `faixas` pode entrar em `DEFINICAO_CAMPOS`?
 - `tom.exemplo` pode sair de `CAMPOS_PERMISSAO`, de `DEFINICAO_CAMPOS` e de `CAMPOS_COM_LIMITE`?
@@ -467,7 +467,7 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 
 | Contrato | Dono | O que o João precisa dele | Status |
 |---|---|---|---|
-| C2: ids dos campos | a definir (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`; prefixo dos ids da empresa | proposta; dono em aberto |
+| C2: ids dos campos | João assume; aguardando confirmação do time (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`; prefixo dos ids da empresa | proposta em `docs/contratos/c2-lista-de-ids.md`; dono aguardando confirmação do time |
 | C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
 | C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" (proposta: `bloqueia: "publicacao" \| "teste_e_publicacao"`) | regra decidida (João, 18/12); formato com a E5 |
 | C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; decisão sobre `versao_contrato` | proposta; T11 em aberto |
