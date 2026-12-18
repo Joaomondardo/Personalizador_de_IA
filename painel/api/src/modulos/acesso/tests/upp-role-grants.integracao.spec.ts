@@ -1,5 +1,6 @@
 // Migração 0047: livro imutável de concessões do papel MASTER (ADR sessao-administrativa-e-papel-master §11: I1 a I3, I6 a I12, I15).
-// Postgres real, em bancos DESCARTÁVEIS criados no servidor local (nada é escrito no banco de desenvolvimento: o livro é imutável).
+// Postgres real, em banco DESCARTÁVEL criado no servidor local (nada é escrito no banco de desenvolvimento: o livro é imutável).
+// Cada teste começa com o banco no estado de cópia nova do modelo (`fabrica.limpo`, ver banco-descartavel.ts).
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -48,8 +49,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   while (abertos.length) await abertos.pop()!.end().catch(() => undefined);
-  if (b) await fabrica.descartar(b.nome);
-  b = await fabrica.novo();
+  b = await fabrica.limpo(b);
   dono = await abrir(b.urlDono);
   painel = await abrir(b.urlPainel);
 });

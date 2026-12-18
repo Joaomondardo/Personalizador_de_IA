@@ -20,7 +20,7 @@ const sessaoUppAssinada = (pessoaId: string, mudar: Partial<DadosSessao> = {}) =
 const sessaoUppSemAssinatura = (mudar: Partial<DadosSessao> = {}) => sessao({ tipo: 'UPP', ator: TENANT, nome: 'Conta Upp', ...mudar });
 
 const vigente = (rotulo = 'Ana do livro'): ConcessaoDaPessoa => ({ vigente: true, ultimaRevogacaoEmMs: null, rotulo });
-const ambienteDev = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5442/d' } as Ambiente;
+const ambienteDev = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5452/d' } as Ambiente;
 
 function montar(estado: (id: string) => Promise<ConcessaoDaPessoa> = async () => vigente(), ambiente: Ambiente = ambienteDev) {
   const empresas = { obterTenant: vi.fn(async () => conta) };

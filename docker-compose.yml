@@ -1,5 +1,5 @@
 # Postgres com pgvector para desenvolvimento e demonstração.
-# Nome, porta e volume próprios: não se mistura com o banco do projeto antigo (container personalizador-banco, porta 5442).
+# Nome, porta e volume próprios desta versão (container personalizador-v2-banco, porta 5452).
 # Só escuta em 127.0.0.1: nem o banco nem o motor ficam expostos à rede.
 name: personalizador-v2
 

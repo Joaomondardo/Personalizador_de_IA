@@ -17,7 +17,7 @@ const UPP = randomUUID();
 const RESP = 'master-1';
 const ctxDe = (papel: 'MASTER' | 'UPP' | 'UPP_SEM_ACESSO' | 'CLIENTE_GESTOR' = 'MASTER') =>
   ContextoAcesso.deUsuario({ usuarioId: atorDaEntrada(UPP, RESP), usuarioNome: 'Maria do livro', tenantId: UPP, papel, requestId: 'r' });
-const dev = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5442/d' } as Ambiente;
+const dev = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5452/d' } as Ambiente;
 const prod = { NODE_ENV: 'production', WEB_URL: 'https://p.exemplo.com.br', DATABASE_URL: 'postgresql://x@db.exemplo.com.br/d' } as Ambiente;
 
 function montar(opcoes: { erroNoLivro?: Error; ambiente?: Ambiente } = {}) {

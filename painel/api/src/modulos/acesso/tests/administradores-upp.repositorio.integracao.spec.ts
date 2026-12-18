@@ -45,8 +45,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await prisma?.$disconnect();
   while (abertos.length) await abertos.pop()!.end().catch(() => undefined);
-  if (b) await fabrica.descartar(b.nome);
-  b = await fabrica.novo();
+  b = await fabrica.limpo(b);
   dono = await conectar(b.urlDono);
   painel = await conectar(b.urlPainel);
   abertos.push(dono, painel);

@@ -15,9 +15,9 @@ const CASOS: Array<[string, boolean]> = [
   ['http://127.0.0.1:3100', true],
   ['http://localhost', true],
   ['http://LOCALHOST:3100/x', true],
-  ['http://[::1]:5442', true],
-  ['postgresql://u:p@127.0.0.1:5442/d', true],
-  ['postgresql://u:p@localhost:5442/d', true],
+  ['http://[::1]:5452', true],
+  ['postgresql://u:p@127.0.0.1:5452/d', true],
+  ['postgresql://u:p@localhost:5452/d', true],
   ['http://127.0.0.2', false],
   ['http://localhost.evil.com', false],
   ['http://evil.com/localhost', false],
@@ -37,7 +37,7 @@ describe('loopback: as duas funções dão o mesmo resultado (SEC-D8)', () => {
 });
 
 describe('aceitaPessoasFicticias', () => {
-  const base = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5442/d', DATABASE_URL_DONO: 'postgresql://x@localhost:5442/d' };
+  const base = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5452/d', DATABASE_URL_DONO: 'postgresql://x@localhost:5452/d' };
   it.each([
     ['development com tudo local', {}, true],
     ['test com tudo local', { NODE_ENV: 'test' }, true],

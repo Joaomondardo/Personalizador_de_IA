@@ -4,7 +4,7 @@ import { aceitaPessoasFicticias, carregarAmbiente, ehLoopback, painelEmHttps } f
 
 const valido = () => ({
   NODE_ENV: 'development',
-  DATABASE_URL: 'postgresql://painel_app:x@127.0.0.1:5442/personalizador',
+  DATABASE_URL: 'postgresql://painel_app:x@127.0.0.1:5452/personalizador',
   SESSAO_SEGREDO: 's'.repeat(40),
   CHAVE_CREDENCIAIS: randomBytes(32).toString('base64'),
   MOTOR_URL: 'http://127.0.0.1:8100',
@@ -45,7 +45,7 @@ describe('ambiente (fail-fast)', () => {
   it('SEC-001: modo demonstração só em máquina local (WEB_URL e DATABASE_URL em loopback, fora de produção)', () => {
     const demo = { ...valido(), MODO_DEMONSTRACAO: 'true' };
     expect(carregarAmbiente(demo).MODO_DEMONSTRACAO).toBe(true);
-    expect(carregarAmbiente({ ...demo, WEB_URL: 'http://127.0.0.1:3100', DATABASE_URL: 'postgresql://x:y@[::1]:5442/db' }).MODO_DEMONSTRACAO).toBe(true);
+    expect(carregarAmbiente({ ...demo, WEB_URL: 'http://127.0.0.1:3100', DATABASE_URL: 'postgresql://x:y@[::1]:5452/db' }).MODO_DEMONSTRACAO).toBe(true);
     expect(() => carregarAmbiente({ ...demo, NODE_ENV: 'production' })).toThrow(/MODO_DEMONSTRACAO/);
     expect(() => carregarAmbiente({ ...demo, WEB_URL: 'https://painel.exemplo.com.br' })).toThrow(/WEB_URL/);
     expect(() => carregarAmbiente({ ...demo, DATABASE_URL: 'postgresql://painel_app:x@db.exemplo.com.br:5432/personalizador' })).toThrow(/DATABASE_URL/);
@@ -57,7 +57,7 @@ describe('ambiente (fail-fast)', () => {
   });
 
   it('ehLoopback e painelEmHttps', () => {
-    expect(['http://localhost:3100', 'http://127.0.0.1', 'http://[::1]:3100', 'postgresql://u:p@localhost:5442/d'].map(ehLoopback)).toEqual([true, true, true, true]);
+    expect(['http://localhost:3100', 'http://127.0.0.1', 'http://[::1]:3100', 'postgresql://u:p@localhost:5452/d'].map(ehLoopback)).toEqual([true, true, true, true]);
     expect(['http://localhost.evil.test', 'http://10.0.0.1', 'https://exemplo.com', 'nao-e-url', ''].map(ehLoopback)).toEqual([false, false, false, false, false]);
     expect(painelEmHttps({ WEB_URL: 'https://painel.exemplo.com.br' })).toBe(true);
     expect(painelEmHttps({ WEB_URL: 'http://localhost:3100' })).toBe(false);
@@ -160,13 +160,13 @@ describe('P9 (U10): segredo de administrador e pessoas fictícias', () => {
   });
 
   it('aceitaPessoasFicticias: só development/test com WEB_URL e DATABASE_URL em loopback (U1)', () => {
-    const base = { NODE_ENV: 'development' as const, WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://u:p@127.0.0.1:5442/d' };
+    const base = { NODE_ENV: 'development' as const, WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://u:p@127.0.0.1:5452/d' };
     expect(aceitaPessoasFicticias(base)).toBe(true);
     expect(aceitaPessoasFicticias({ ...base, NODE_ENV: 'test' })).toBe(true);
     expect(aceitaPessoasFicticias({ ...base, NODE_ENV: 'production' })).toBe(false);
     expect(aceitaPessoasFicticias({ ...base, WEB_URL: 'https://painel.exemplo.com.br' })).toBe(false);
     expect(aceitaPessoasFicticias({ ...base, DATABASE_URL: 'postgresql://u:p@banco:5432/d' })).toBe(false);
-    expect(aceitaPessoasFicticias({ ...base, DATABASE_URL: 'postgresql://u:p@127.0.0.2:5442/d' })).toBe(false);
+    expect(aceitaPessoasFicticias({ ...base, DATABASE_URL: 'postgresql://u:p@127.0.0.2:5452/d' })).toBe(false);
     expect(aceitaPessoasFicticias({ ...base, WEB_URL: 'http://localhost.evil.com' })).toBe(false);
   });
 });

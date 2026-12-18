@@ -1,6 +1,6 @@
 // Sobe o `AppModule` INTEIRO (guard, casos de uso, livro `upp_role_grants`, auditoria) apontado para um banco DESCARTÁVEL e semeado aqui.
-// O livro é imutável: nenhum teste grava no banco de desenvolvimento. O banco é removido no fim (`encerrar`), inclusive em falha
-// (cada spec chama `encerrar` no `afterAll` e a fábrica ainda remove tudo que criou).
+// O livro é imutável: nenhum teste grava no banco de desenvolvimento. Cada spec chama `encerrar` no `afterAll` (fecha o app e as conexões);
+// o banco em si é removido no fim da execução, junto com os demais bancos descartáveis (vitest.global.ts).
 // ATENÇÃO: `carregarAmbiente()` é memoizado; por isso cada arquivo de spec sobe UM app (a variável `DATABASE_URL` é trocada antes da primeira leitura).
 import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -60,7 +60,6 @@ export async function subirApp(opcoes: OpcoesApp): Promise<AppDescartavel> {
   const encerrar = async () => {
     await app?.close().catch(() => undefined);
     await dono?.end().catch(() => undefined);
-    if (banco) await fabrica.descartar(banco.nome).catch(() => undefined);
     await fabrica.encerrar();
     restaurar();
   };

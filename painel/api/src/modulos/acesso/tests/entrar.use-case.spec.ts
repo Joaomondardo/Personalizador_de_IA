@@ -52,7 +52,7 @@ function montar(extra: Partial<Ambiente> = {}, opcoes: { auditoriaFalha?: boolea
     MODO_DEMONSTRACAO: false,
     NODE_ENV: 'development',
     WEB_URL: 'http://localhost:3100',
-    DATABASE_URL: 'postgresql://x@127.0.0.1:5442/d',
+    DATABASE_URL: 'postgresql://x@127.0.0.1:5452/d',
     UPPCHANNEL_SEGREDO_ENTRADA: SEGREDO,
     SEGREDO_ENTRADA_ADMIN: ADMIN,
     ...extra,

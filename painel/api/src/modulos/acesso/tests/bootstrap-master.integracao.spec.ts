@@ -12,6 +12,18 @@ const BOOTSTRAP = readFileSync(join(raiz, 'implantacao', 'bootstrap-master.sql')
 const VIDRO = readFileSync(join(raiz, 'implantacao', 'quebra-de-vidro-master.sql'), 'utf8');
 const CONTEINER = process.env.TESTE_CONTEINER_BANCO ?? 'personalizador-v2-banco';
 
+/**
+ * O `psql` roda DENTRO do contêiner, fora do alcance da trava de banco de teste (que confere as URLs). Por isso o contêiner precisa ser o
+ * MESMO servidor que a trava aprovou: tem de publicar a porta de `DATABASE_URL_DONO`. Contêiner de outro banco é recusado antes de qualquer `psql`.
+ */
+function exigirConteinerDoBancoDeTeste(): void {
+  const porta = new URL(process.env.DATABASE_URL_DONO ?? '').port;
+  const r = spawnSync('docker', ['port', CONTEINER, '5432/tcp'], { encoding: 'utf8' });
+  expect(r.status, 'contêiner do banco de desenvolvimento precisa estar no ar').toBe(0);
+  const publicadas = (r.stdout ?? '').split(/\r?\n/).map((l) => l.trim().split(':').pop() ?? '').filter((p) => p !== '');
+  expect(publicadas, 'o contêiner informado não publica a porta do banco de teste: não é o banco de desenvolvimento desta versão').toContain(porta);
+}
+
 interface Saida { status: number | null; out: string }
 
 function psqlAsync(b: BancoTeste, script: string, vars: Record<string, string>, { semUm = false } = {}): Promise<Saida> {
@@ -43,7 +55,7 @@ const VARS = { pessoa_id: PESSOA, pessoa_rotulo: 'Pessoa de Teste', responsavel:
 const n = async (tabela: string) => (await dono.query(`SELECT count(*)::int n FROM ${tabela}`)).rows[0].n as number;
 
 beforeAll(async () => {
-  expect(spawnSync('docker', ['exec', CONTEINER, 'true']).status, 'contêiner do banco de desenvolvimento precisa estar no ar').toBe(0);
+  exigirConteinerDoBancoDeTeste();
   await fabrica.iniciar();
 }, 240_000);
 afterAll(async () => {
@@ -52,8 +64,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await dono?.end().catch(() => undefined);
-  if (b) await fabrica.descartar(b.nome);
-  b = await fabrica.novo();
+  b = await fabrica.limpo(b);
   dono = await conectar(b.urlDono);
   await dono.query(`INSERT INTO tenants (id, company, nome, master, atualizado_em) VALUES (gen_random_uuid(), 'upp-teste', 'Upp Teste', true, now())`);
 });

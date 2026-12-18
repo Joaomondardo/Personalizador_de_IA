@@ -309,7 +309,7 @@ Para repetir a conferência depois de uma migração nova: `docker exec -i perso
 - **O "a fazer":** `administradores-upp.http.integracao.spec.ts`, linha 162. Já estava assim na tag: quem acabou de receber o papel MASTER só o vê depois de 15 segundos.
 - **Livro de papéis:** os dois arquivos (`upp-role-grants.integracao` e `bootstrap-master.integracao`) somam hoje 61 testes, todos passando. Eram 52 quando o plano foi escrito; a tag final tem 9 a mais.
 - **Testes alterados**, sempre por um destes motivos (rota cortada, id fixo da conta Upp, entrada sem assinatura, porta e nome do banco, e a configuração `retencao.dias` que os dados iniciais passaram a criar): 13 arquivos e um arquivo auxiliar. Nenhum teste foi afrouxado para passar.
-- Uma das rodadas completas teve 4 falhas por tempo esgotado nos testes que criam banco descartável; rodados de novo, sozinhos e na rodada completa seguinte, passaram. Vale observar se repete.
+- Uma das rodadas completas teve 4 falhas por tempo esgotado nos testes que criam banco descartável; rodados de novo, sozinhos e na rodada completa seguinte, passaram. **Causa encontrada e corrigida depois:** ver "Antes da etapa 3", abaixo.
 
 **Outras verificações:**
 
@@ -349,3 +349,49 @@ Para repetir a conferência depois de uma migração nova: `docker exec -i perso
 - **Os testes de integração gravam no banco de desenvolvimento.** Depois de uma rodada sobram empresas de nome "Teste ...". É herdado do antigo. O banco local foi recriado do zero ao fim da etapa (1 conta Upp, 2 empresas de demonstração, 16 habilidades). Para limpar depois de rodar os testes: recriar o banco e rodar `npm run banco:preparar`.
 - **Nesta máquina (Windows):** o Controle Inteligente de Aplicativos bloqueia o componente nativo que os testes usam para compilar (SWC). Não contornei o bloqueio: o `vitest.config.mts` usa a versão em WebAssembly do mesmo compilador (`@swc/wasm`) quando a nativa não carrega. No Linux e no CI segue a nativa. Os testes também precisam ser chamados de um caminho com a letra da unidade maiúscula (`C:/...`). Os dois avisos vão para o `LEIAME.md`.
 - A `0001_inicial` não mudou nesta etapa.
+
+### Antes da etapa 3 (17/12/2026)
+
+**1. Referências ao banco do projeto antigo (container `personalizador-banco`, porta 5442).** Procurei no repositório inteiro.
+
+| Onde | O que era | O que fiz |
+|---|---|---|
+| `docker-compose.yml` | Comentário citando o container e a porta do antigo | Reescrito: cita só o container e a porta desta versão |
+| 5 arquivos de teste da API (`ambiente.spec.ts`, `administradores-upp.use-cases.spec.ts`, `entrar.use-case.spec.ts`, `loopback.spec.ts`, `validar-sessao.service.spec.ts`) | A porta 5442 dentro de endereços de mentira, usados só para conferir texto (nenhum abria conexão) | Trocada por 5452 (12 linhas) |
+| `bootstrap-master.integracao.spec.ts` | Roda o `psql` de dentro do container, fora do alcance da trava de banco de teste | Antes de qualquer `psql`, o teste confere que o container informado publica a mesma porta que a trava aprovou. Container de outro banco é recusado |
+| Este documento (F1, nota das portas, F7 e o achado da etapa 2) | Explicações e o registro do engano | **Mantidas**, como registro do porquê do banco separado |
+
+Nenhum código, script ou configuração aponta mais para o container ou a porta do antigo.
+
+**2. Testes instáveis.** Rodei a suíte inteira três vezes seguidas, amostrando o banco, antes e depois da correção.
+
+| | Rodada 1 | Rodada 2 | Rodada 3 |
+|---|---|---|---|
+| **Antes:** resultado | passou | **3 testes falharam** e 2 erros soltos de conexão | passou |
+| Antes: tempo | 38,0 s | 90,1 s | 41,0 s |
+| Antes: checkpoints forçados no banco | 73 | 69 | 72 |
+| Antes: maior checkpoint | 135,6 s | 21,4 s | 9,8 s |
+| **Depois:** resultado | passou | passou | passou |
+| Depois: tempo | 16,8 s | 16,5 s | 17,2 s |
+| Depois: checkpoints forçados no banco | 2 (no fim) | 2 (no fim) | 2 (no fim) |
+| Depois: maior checkpoint | 0,2 s | 0,4 s | 0,8 s |
+
+Uma quarta rodada depois da correção também passou (16,9 s). Depois da correção são 137 arquivos (136 passam, 1 pulado) e 2.291 testes passando.
+
+- **Quais estouravam:** os que criam banco descartável para o livro de papéis. Na rodada 2: `upp-role-grants.integracao` (I1) e `bootstrap-master.integracao` (I5), os dois com "Hook timed out in 20000ms" na preparação do teste. Em rodadas anteriores, também `administradores-upp.repositorio.integracao`. Mesmo quando passavam, esses dois testes levavam 11 segundos, de um limite de 20.
+- **Por quê (disputa de banco, com testes em paralelo):** cinco arquivos de teste apagavam e recriavam um banco inteiro **a cada teste** (73 vezes por rodada), e cada arquivo migrava o seu próprio banco-modelo no começo (7 migrações ao mesmo tempo). No Postgres, apagar um banco (`DROP DATABASE`) força um checkpoint do servidor inteiro, que só termina depois de gravar em disco todos os arquivos criados desde o checkpoint anterior. O primeiro deles encontrava mais de 3.000 arquivos recém-criados e levava de 7 a 21 segundos no Docker do Windows. Enquanto isso, os outros arquivos de teste ficavam na fila para criar e apagar os seus bancos (7 sessões paradas ao mesmo tempo) e o limite de 20 segundos estourava.
+- **Efeitos colaterais do mesmo problema:** com a preparação interrompida, uma conexão ficava aberta num banco que era apagado em seguida, e isso virava os 2 erros soltos (`57P01`). E o servidor travado atrasava testes de outros módulos que medem tempo: `acoes-card-concorrencia` falhou com 4,9 s onde o normal é 0,7 s.
+- **O que não era:** conexões não se esgotaram (pico de 69 em 100) e dados que sobram de uma rodada para outra não causam o estouro (ver abaixo).
+- **Correção (a causa, sem mexer em tempo limite):**
+  1. Um banco-modelo só por execução, migrado uma vez; quem chega junto espera por uma trava do próprio banco.
+  2. Cada arquivo de teste usa **um** banco e, entre um teste e outro, o devolve ao estado de cópia nova: apaga as linhas, zera as sequências e confere um "retrato" do esquema (funções, privilégios, gatilhos, políticas de isolamento, restrições). Se o teste mexeu no esquema, o retrato não bate e o teste seguinte recebe uma cópia nova.
+  3. Nenhum banco é apagado durante os testes. A remoção acontece uma vez, depois do último teste (`vitest.global.ts`), todos juntos.
+  4. Um teste novo (`banco-descartavel.integracao.spec.ts`, 5 testes) prova a própria limpeza: esvazia até o livro imutável, derruba sessão pendurada e não reaproveita banco com função trocada, gatilho desligado ou privilégio novo.
+- **Arquivos:** `painel/api/vitest.global.ts` e `src/compartilhado/tests/bancos-da-rodada.ts` (novos), `vitest.config.mts`, `src/modulos/acesso/tests/banco-descartavel.ts`, `app-descartavel.ts` e três arquivos de teste que trocaram duas linhas (apagar e recriar) por uma (limpar). Nenhum teste do livro foi alterado no que confere.
+- **Bancos criados e apagados por rodada:** de 85 para 16. Nenhum sobra no fim.
+
+**O que continua valendo observar (medido, não corrigido):**
+
+- **Dados que sobram no banco de desenvolvimento.** Os testes de integração dos outros módulos gravam no banco `personalizador` e não apagam tudo, porque várias tabelas são imutáveis. Cada rodada deixa 5 empresas "Teste ...", 48 agentes, 86 linhas de auditoria e cerca de 560 itens de revisão de base. Não causa estouro de tempo hoje (o antigo já era assim). **Proposta, se você quiser:** rodar a suíte inteira numa cópia descartável por execução, que agora custa um banco a mais. Para limpar à mão: recriar o banco e rodar `npm run banco:preparar`.
+- **Conexões:** pico de 75 a 79 em 100 durante a suíte (16 arquivos de teste em paralelo). Há folga, mas é o número a olhar se aparecer "too many clients".
+- **Testes que medem tempo de relógio:** há 17 conferências desse tipo na suíte. A de `acoes-card-concorrencia` tem folga de 0,65 s e só falhou com o servidor travado; depois da correção ficou entre 0,73 e 0,74 s nas rodadas medidas.
