@@ -77,7 +77,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - contrato C2: tirar o id da lista comum (contratos, seção 1);
   - pergunta 2 da especificação: rejeitar ou ignorar `tom.exemplo` enviado.
   - `tom.formato` e `tom.notas` ficam como estão até a P2 e não travam este bloco.
-- **Situação:** **espera resposta do dono do C2** (plano T2: dono ainda não definido).
+- **Situação:** **espera resposta do dono do C2** (plano T2: João assume; aguardando confirmação do time).
 
 ### TOM-3. API: sugestões por tom e regra da troca de tom
 
@@ -626,7 +626,8 @@ Os temas a evitar dependem também da P8.
 | A v2 vai ter "Duplicar" no menu do agente? Se tiver, a frase sobre guardar o rascunho volta na confirmação de restaurar | HIS-5 | rascunho parte 2, seção 7.1 |
 | Limite de tamanho da saudação e do encerramento (o 300 do plano não está no código) | SAU-2 | `dev-364-saudacao-e-pesquisa.md`, pergunta 1 |
 | P8, P9, P10, P13 e P17: propostas que aguardam sim ou não | E4.1, E4.4, E4.8, temas a evitar, HIS-1 | `perguntas-prioritarias.md`, seção 4; plano, seção 6 |
-| CRM: a restrição "só ganho" ou "só perdido" deixou de existir (com `marcar_resultado_card`, valem os dois). **Confirmar com João** se isso precisa ir ao Luciano | nenhum bloco do João | `docs/fundacao.md`, etapa 3, "O que deixou de existir sem equivalente" |
+
+O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O João decidiu (18/12) que a restrição volta, e a base vai restaurá-la.
 
 ### Dono da E1 (E1.1 e E1.4)
 
@@ -690,7 +691,7 @@ Não estava na lista de pessoas pedida. Ficou separado porque não tem um dono d
 
 | Pergunta | Bloco | Fonte |
 |---|---|---|
-| T2: quem é o dono da lista de ids (C2) e do registro de partes? | TOM-2, SAU-2, HOR-3, HIS-1 | plano, seção 6; contratos, seção 1 |
+| T2: quem é o dono da lista de ids (C2) e do registro de partes? **João assume; aguardando confirmação do time** (fonte: João, 18/12). Ver `docs/contratos/c2-lista-de-ids.md` (branch `docs/joao-c2-ids`) | TOM-2, SAU-2, HOR-3, HIS-1 | plano, seção 6; contratos, seção 1 |
 | T11: o `horario` no manifesto sobe a `versao_contrato`? Com `horario` malformado, o motor ignora ou recusa? Quem atualiza `contrato/`? | HOR-5 | plano, seção 6; contratos, seção 3 |
 | T12: as tabelas da empresa seguem o modelo das versões dos agentes? | EMP-2 | plano, seção 6 |
 | `nome` da conta no login e nas listas: usar o nome fantasia publicado? E antes da 1ª publicação? | EMP-2 | `dev-364-dados-empresa.md`, pergunta 3 |
