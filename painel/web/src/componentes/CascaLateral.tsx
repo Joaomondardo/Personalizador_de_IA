@@ -162,7 +162,7 @@ export function CascaLateral({ itens, inicio, eyebrow, logo = true, conta, child
 
   return (
     <div className={cx('u-shell', aberta && 'u-shell--menu-aberto')} data-dica-fechada={dicaFechada ? '' : undefined}>
-      <header className="u-topbar-movel" inert={aberta}>
+      <header className="u-topbar-movel" data-theme="dark" inert={aberta}>
         <button
           ref={botaoMenu}
           type="button"
@@ -182,7 +182,7 @@ export function CascaLateral({ itens, inicio, eyebrow, logo = true, conta, child
 
       <div className="u-sidebar-veu" aria-hidden="true" onClick={fechar} />
 
-      <aside id={idBarra} ref={barra} className="u-sidebar" aria-label="Menu principal">
+      <aside id={idBarra} ref={barra} className="u-sidebar" data-theme="dark" aria-label="Menu principal">
         <div className="u-sidebar__topo">
           {marca()}
           <button type="button" className="u-sidebar__recolher" onClick={alternarRecolhida} data-rotulo="Expandir menu">

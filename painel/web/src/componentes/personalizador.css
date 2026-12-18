@@ -32,7 +32,7 @@
 .u-dropzone--erro { border-color: var(--up-border-danger); }
 .u-dropzone__titulo { color: var(--up-text-heading); font-weight: var(--up-font-weight-medium); overflow-wrap: anywhere; }
 .u-progress { width: 100%; max-width: 24rem; height: 0.5rem; border-radius: var(--up-radius-full); background: var(--up-bg-track); overflow: hidden; }
-.u-progress__barra { height: 100%; border-radius: var(--up-radius-full); background: var(--up-action-primary-bg); transition: width var(--up-duration-normal) var(--up-easing-standard); }
+.u-progress__barra { height: 100%; border-radius: var(--up-radius-full); background: var(--up-control-on-bg); transition: width var(--up-duration-normal) var(--up-easing-standard); }
 
 /* ===== Valor copiavel (segredo, link, endereco) ===== */
 .u-copiavel { display: flex; align-items: center; gap: var(--up-space-2); }
