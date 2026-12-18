@@ -46,7 +46,7 @@ beforeAll(async () => {
   await empresas.criar(master, { id: idA, slug: `teste-fluxo-a-${sufixo}`, nome: `Fluxo A ${sufixo}`, setor: 'Varejo', produtos: '', diferenciais: '', publicoAlvo: '' });
   await empresas.criar(master, { id: idB, slug: `teste-fluxo-b-${sufixo}`, nome: `Fluxo B ${sufixo}`, setor: '', produtos: '', diferenciais: '', publicoAlvo: '' });
   // Empresa que já existia sem rascunho (criada fora do repositório): o rascunho nasce na primeira leitura.
-  await dono.query(`INSERT INTO tenants (id, company, nome, setor, publico_alvo, atualizado_em) VALUES ($1, $2, $3, 'Serviços', 'Empresas', now())`, [idSemRascunho, `teste-fluxo-c-${sufixo}`, `Fluxo C ${sufixo}`]);
+  await dono.query(`INSERT INTO tenants (id, company, nome, atualizado_em) VALUES ($1, $2, $3, now())`, [idSemRascunho, `teste-fluxo-c-${sufixo}`, `Fluxo C ${sufixo}`]);
 });
 
 afterAll(async () => {
@@ -81,9 +81,9 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     }
   });
 
-  it('empresa sem rascunho: ele nasce na primeira leitura com o que já existe no cadastro', async () => {
+  it('empresa sem rascunho: ele nasce vazio na primeira leitura (setor, diferenciais e público-alvo não existem mais em tenants, EMP-4)', async () => {
     const v = await uc.obter(upp, idSemRascunho);
-    expect(v.rascunho).toMatchObject({ dados: { ...DADOS_EMPRESA_VAZIOS, setor: 'Serviços', publicoAlvo: 'Empresas' }, revisao: 0 });
+    expect(v.rascunho).toMatchObject({ dados: { ...DADOS_EMPRESA_VAZIOS }, revisao: 0 });
     expect((await uc.obter(upp, idSemRascunho)).rascunho.revisao).toBe(0);
   });
 
@@ -115,8 +115,8 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     expect(eventos[0]).toMatchObject({ tipo: 'tenant.dados_alterados', tenantId: idA, mudancas: { campos: ['razaoSocial', 'nomeFantasia', 'cnpj'] } });
     const texto = JSON.stringify(eventos);
     for (const proibido of [CNPJ, CNPJ_COM_MASCARA, 'Comércio Ltda']) expect(texto).not.toContain(proibido);
-    // Salvar não muda o cadastro de onde as instruções do agente ainda leem (EMP-4), nem o nome mostrado.
-    expect(await empresas.buscarPorId(master, idA)).toMatchObject({ nome: `Fluxo A ${sufixo}`, setor: 'Varejo' });
+    // Salvar não muda o cadastro em tenants, nem o nome mostrado (só publicar muda o nome mostrado).
+    expect(await empresas.buscarPorId(master, idA)).toMatchObject({ nome: `Fluxo A ${sufixo}`, nomeInterno: `Fluxo A ${sufixo}` });
   });
 
   it('salvar: CNPJ inválido é recusado por campo; sem campo nenhum, também; nada é gravado', async () => {

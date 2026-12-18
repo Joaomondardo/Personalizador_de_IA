@@ -10,10 +10,8 @@ export interface Empresa {
   ativo: boolean;
   acessoHabilitado: boolean;
   limiteAgentes: number;
-  setor: string;
+  /** Produtos e serviços: fica em `tenants` até a E3. Setor, diferenciais e público-alvo vivem nos dados da empresa (DEV-364, EMP-4). */
   produtos: string;
-  diferenciais: string;
-  publicoAlvo: string;
   /** Cookies emitidos antes deste instante não valem mais (encerrar sessões da conta). */
   sessoesValidasDesde: Date;
 }

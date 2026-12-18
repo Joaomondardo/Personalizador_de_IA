@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empresa-prompt.use-case';
-import { ABRE_TEXTO_CLIENTE, FECHA_TEXTO_CLIENTE, INSTRUCAO_CONTATO_ATUAL, INSTRUCAO_CONTATO_SEM_NOME, INSTRUCAO_HORARIO_ATENDIMENTO, MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_PUBLICO_ALVO, montarBlocoContatoDoPrompt, montarDadosEmpresaDoPrompt } from '../domain/services/prompt-compiler';
+import { ABRE_TEXTO_CLIENTE, FECHA_TEXTO_CLIENTE, INSTRUCAO_CONTATO_ATUAL, INSTRUCAO_CONTATO_SEM_NOME, INSTRUCAO_RAZAO_SOCIAL, MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_PUBLICO_ALVO, montarBlocoContatoDoPrompt, montarDadosEmpresaDoPrompt } from '../domain/services/prompt-compiler';
 import { higienizarNomeDoContato, mascararTelefoneParaPrompt, telefoneParaPrompt } from '../domain/services/contato-no-prompt';
 
 // Caracteres invisíveis montados por código, para o arquivo não carregar invisíveis literais.
@@ -8,7 +8,7 @@ const ZW = String.fromCharCode(0x200b);
 const BIDI = String.fromCharCode(0x202e);
 const LS = String.fromCharCode(0x2028);
 
-const empresa = { nome: 'Demo Alfa', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
+const empresa = { nome: 'Demo Alfa', razaoSocial: '', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
 const MARIA = { nome: 'Maria', telefone: '11 90000-0021' };
 
 describe('máscara do telefone para o prompt', () => {
@@ -160,18 +160,18 @@ describe('bloco Contato atual', () => {
 });
 
 describe('dados da empresa com o contato', () => {
-  it('ordem: empresa, horário + instrução, contato', () => {
-    const { dados } = montarDadosEmpresaDoPrompt({ ...empresa, horarioAtendimento: 'Segunda a sexta, das 8h às 18h' }, MARIA);
+  it('ordem: empresa (com razão social), instrução da razão social, contato', () => {
+    const { dados } = montarDadosEmpresaDoPrompt({ ...empresa, razaoSocial: 'Demo Alfa Comércio Ltda' }, MARIA);
     const i = (t: string) => dados.indexOf(t);
     expect(i('Dados da empresa:')).toBe(0);
-    expect(i('Horário de atendimento da equipe:')).toBeGreaterThan(0);
-    expect(i(INSTRUCAO_HORARIO_ATENDIMENTO)).toBeGreaterThan(i(FECHA_TEXTO_CLIENTE));
-    expect(i('### Contato atual')).toBeGreaterThan(i(INSTRUCAO_HORARIO_ATENDIMENTO));
+    expect(i('Razão social: Demo Alfa Comércio Ltda')).toBeGreaterThan(0);
+    expect(i(INSTRUCAO_RAZAO_SOCIAL)).toBeGreaterThan(i(FECHA_TEXTO_CLIENTE));
+    expect(i('### Contato atual')).toBeGreaterThan(i(INSTRUCAO_RAZAO_SOCIAL));
     expect(dados.endsWith(INSTRUCAO_CONTATO_ATUAL)).toBe(true);
     expect(dados.split('### Contato atual')).toHaveLength(2);
   });
 
-  it('sem contato (ou contato vazio): dados idêntico ao de antes; com contato e sem horário: empresa e contato', () => {
+  it('sem contato (ou contato vazio): dados idêntico ao de antes; com contato e sem razão social: empresa e contato', () => {
     const antes = montarDadosEmpresaDoPrompt(empresa);
     expect(montarDadosEmpresaDoPrompt(empresa, null)).toEqual(antes);
     expect(montarDadosEmpresaDoPrompt(empresa, { nome: '', telefone: '' })).toEqual(antes);
@@ -189,13 +189,14 @@ describe('dados da empresa com o contato', () => {
 
 describe('DadosEmpresaPromptUseCase com contato', () => {
   it('lê a empresa a cada chamada, acrescenta o contato e dois contatos seguidos não se misturam', async () => {
-    // `nome` é o nome mostrado (pode ser o nome fantasia publicado); o prompt segue com o nome interno até o EMP-4. O horário saiu do cadastro (DEV-364).
-    const obterTenant = vi.fn(async () => ({ ...empresa, nome: 'Fantasia Publicada', nomeInterno: 'Demo Alfa', horarioAtendimento: 'Segunda a sexta, das 8h às 18h' }));
-    const uc = new DadosEmpresaPromptUseCase({ obterTenant } as never);
+    // Desde o EMP-4 (DEV-364) a linha "Empresa:" usa o nome fantasia da fonte pedida; o horário não entra no bloco da empresa.
+    const dados = { razaoSocial: '', nomeFantasia: 'Fantasia Publicada', cnpj: '', setor: 'Varejo', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
+    const dadosParaInstrucoes = vi.fn(async () => ({ nomeInterno: 'Demo Alfa', produtos: 'Celulares', dados }));
+    const uc = new DadosEmpresaPromptUseCase({ dadosParaInstrucoes } as never);
     const ctx = { exigirTenant: () => 't1' } as never;
-    const a = await uc.executar(ctx, undefined, { nome: 'Maria', telefone: '11 90000-0021' });
-    const b = await uc.executar(ctx, undefined, { nome: 'João', telefone: '21 90000-0099' });
-    const sem = await uc.executar(ctx);
+    const a = await uc.executar(ctx, 'publicado', { nome: 'Maria', telefone: '11 90000-0021' });
+    const b = await uc.executar(ctx, 'publicado', { nome: 'João', telefone: '21 90000-0099' });
+    const sem = await uc.executar(ctx, 'rascunho');
     expect(a.dados).toContain('Nome: <<<TEXTO_DO_CLIENTE Maria TEXTO_DO_CLIENTE>>>');
     expect(a.dados).toContain('Telefone: 11900000021');
     expect(a.dados).not.toContain('João');
@@ -203,11 +204,12 @@ describe('DadosEmpresaPromptUseCase com contato', () => {
     expect(b.dados).not.toContain('Maria');
     expect(b.dados).toContain('Telefone: 21900000099');
     expect(b.dados).not.toContain('11900000021');
-    expect(sem.dados).toContain('Empresa: Demo Alfa');
-    expect(sem.dados).not.toContain('Fantasia Publicada');
-    expect(sem.dados).not.toContain('8h às 18h');
+    expect(sem.dados).toContain('Empresa: Fantasia Publicada');
+    expect(sem.dados).not.toContain('Demo Alfa');
+    expect(sem.dados).not.toContain('Horário');
     expect(sem.dados).not.toContain('Contato atual');
     expect(sem.dados).not.toMatch(/90000/);
-    expect(obterTenant).toHaveBeenCalledTimes(3);
+    expect(dadosParaInstrucoes).toHaveBeenCalledTimes(3);
+    expect(dadosParaInstrucoes.mock.calls.map((c) => (c as unknown[])[2])).toEqual(['publicado', 'publicado', 'rascunho']);
   });
 });

@@ -158,8 +158,10 @@ O segundo modelo (formatador) não recebe o prompt nem a data.
 
 #### Dados da empresa no prompt (P3)
 
-Decisão de 13/12/2026: editar os dados da empresa (nome, setor, produtos e serviços, diferenciais, público-alvo) muda o agente
-publicado na próxima mensagem, sem republicar e sem novo teste. Por isso o `prompt_compilado` NÃO leva os valores (e o hash de
+Decisão de 13/12/2026: mudar os dados da empresa (nome, setor, produtos e serviços, diferenciais, público-alvo) muda o agente
+publicado na próxima mensagem, sem republicar e sem novo teste. Desde o EMP-4 (DEV-364), a conversa real usa a versão PUBLICADA dos
+dados da empresa (antes da 1ª publicação, só o nome interno da conta e os produtos) e o chat de teste usa o RASCUNHO; produtos e
+serviços vêm do cadastro da conta nos dois casos, até a E3. Por isso o `prompt_compilado` NÃO leva os valores (e o hash de
 compilação não depende deles): ele leva dois marcadores, em posições fixas, e o motor os troca a cada execução pelo campo `empresa`
 da entrada (a regra de montagem do texto fica só no painel; o motor apenas substitui):
 
@@ -171,15 +173,14 @@ da entrada (a regra de montagem do texto fica só no painel; o motor apenas subs
 - Só vale a posição fixa (título + marcador): o compilador escapa `#` no começo de linha de qualquer texto do cliente e desfaz os
   três marcadores (`{ {X} }`), então texto do cliente nunca forma essa posição. A troca é uma passada só (o texto trocado não é
   reexaminado) e acontece ANTES da troca da data e hora.
-- Horário de atendimento da equipe (item 4.10): campo de texto livre do cadastro (até 1000 caracteres). Preenchido, `empresa.dados`
-  ganha a linha `Horário de atendimento da equipe: <texto>` DENTRO do bloco delimitado, depois dos Diferenciais (neutralizada como os demais
-  campos), e, logo depois do fechamento do bloco, uma instrução fixa do sistema (constante `INSTRUCAO_HORARIO_ATENDIMENTO` do painel,
-  fora do bloco do cliente): o horário é o da equipe humana; comparar com a data e hora atuais do prompt (horário de Brasília); fora do
-  horário continuar atendendo, informar o horário e NÃO transferir para equipe nem atendente; na dúvida, tratar como dentro do horário.
-  Vazio (ou só espaços e caracteres invisíveis): nenhuma das duas partes aparece e `dados` fica idêntico ao de antes; se for o único dado,
-  a seção ainda sai com a linha e a instrução. O motor não muda e o texto chega intacto. Não há trava de sistema: a não-transferência
-  depende de o modelo obedecer à instrução. Não entra no `prompt_compilado`, no hash nem na identidade de comportamento.
-- Dados do contato (sem marcador novo): o painel acrescenta ao FIM de `empresa.dados` (depois do bloco da empresa e da instrução do horário,
+- Bloco da empresa (EMP-4, DEV-364): dentro do bloco delimitado, na ordem, `Empresa: <nome fantasia>` (vazio = nome interno da conta;
+  o marcador `{{empresa}}` previsto no SAU-4 usa o mesmo nome, `nomeDaEmpresaNasInstrucoes` do painel), `Razão social:`, `Setor:`,
+  `Produtos e serviços:` e `Diferenciais:` (campo vazio = sem linha, todos neutralizados). O CNPJ não entra. Com razão social, logo depois
+  do fechamento do bloco vem uma instrução fixa do sistema (constante `INSTRUCAO_RAZAO_SOCIAL` do painel, fora do bloco do cliente; texto
+  aguardando aprovação da Upp): só informar a razão social se o contato perguntar. O horário de atendimento saiu do bloco da empresa
+  (DEV-364): é do agente, em outro bloco (HOR-4). O motor não muda e o texto chega intacto. Nada disso entra no `prompt_compilado`, no
+  hash nem na identidade de comportamento.
+- Dados do contato (sem marcador novo): o painel acrescenta ao FIM de `empresa.dados` (depois do bloco da empresa e da instrução da razão social,
   separados por linha em branco) a subseção `### Contato atual` (nível 3, para nunca formar um título "vazio" se for a única parte):
   `Nome: <<<TEXTO_DO_CLIENTE ... TEXTO_DO_CLIENTE>>>` (higienizado: sem quebras, controles nem invisíveis, sem telefone embutido, até 60
   caracteres, ao menos uma letra; vazio = sem linha), `Telefone: <número completo>` (desde 16/12/2026, PR #16, decisão do dono: só os

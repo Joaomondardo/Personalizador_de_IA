@@ -173,7 +173,7 @@ describe('webhook por agente (Postgres real)', () => {
 
   it('empresa real no banco: sem acesso habilitado responde 202 sem enfileirar e audita sem_agente; com acesso, enfileira', async () => {
     const m = montar();
-    const empresasReais = new EmpresasApiService(new EmpresaPrismaRepository(prisma), {} as never);
+    const empresasReais = new EmpresasApiService(new EmpresaPrismaRepository(prisma), {} as never, {} as never);
     const receber = new ReceberWebhookUseCase(m.agentes as never, empresasReais, m.canais as never, m.fila, m.auditoria as never, { ...carregarAmbiente(), MODO_DEMONSTRACAO: true }, tetoPadrao(), guardaEmMemoria().guarda);
     const e = evento(`m-${sufixo}-acesso`, 'ref-a');
     await dono.query('UPDATE tenants SET acesso_habilitado = false WHERE id = $1', [tenantA]);
@@ -217,8 +217,8 @@ describe('processamento (Postgres real, dublês de motor e canal)', () => {
     const espioes = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map((n) => vi.spyOn(Logger.prototype, n).mockImplementation((...a: unknown[]) => void registros.push(JSON.stringify(a))));
     try {
       const m = montar();
-      m.agentes.dadosEmpresaParaExecucao.mockImplementationOnce((async (_c: unknown, _t: unknown, contato: { nome: string; telefone: string }) =>
-        montarDadosEmpresaDoPrompt({ nome: 'Empresa Fictícia', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }, contato)) as never);
+      m.agentes.dadosEmpresaParaExecucao.mockImplementationOnce((async (_c: unknown, _fonte: unknown, contato: { nome: string; telefone: string }) =>
+        montarDadosEmpresaDoPrompt({ nome: 'Empresa Fictícia', razaoSocial: '', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }, contato)) as never);
       const promptAntes = versao(tenantA, agenteA, versaoA).promptCompilado;
       const e = { ...evento(`m-${sufixo}-contato`, 'ref-a'), contato: { id: 'c-fict', nome: NOME, telefone: TEL } };
       await m.processar.executar(ctxJob(tenantA), { ...e, recebidoEm: e.recebidoEm.toISOString(), canalTipo: 'simulado' });
@@ -251,7 +251,8 @@ describe('processamento (Postgres real, dublês de motor e canal)', () => {
     // P3: os dados da empresa são lidos a cada mensagem (nada em cache) e entram na chamada ao motor.
     expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenCalledTimes(1);
     // Dados do contato nas instruções: o contato DESTA mensagem vai por chamada (nada guardado entre contatos) e nunca à auditoria.
-    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenCalledWith(expect.anything(), undefined, { nome: 'Ana', telefone: '+5511' });
+    // DEV-364, EMP-4: o atendimento real lê a versão PUBLICADA dos dados da empresa.
+    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenCalledWith(expect.anything(), 'publicado', { nome: 'Ana', telefone: '+5511' });
     const resp = (await tipos(tenantA, JOB_RESPONDER_MENSAGEM)).find((l) => l.chave_idempotencia === `ent:${e.agenteId}:simulado:${e.mensagem.id}`);
     expect(resp?.chave_idempotencia).toBe(`ent:${e.agenteId}:simulado:${e.mensagem.id}`);
     await m.responder.executar(ctxJob(tenantA), resp?.payload);

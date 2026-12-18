@@ -29,7 +29,7 @@ beforeAll(async () => {
   prisma = new PrismaService(carregarAmbiente());
   await prisma.onModuleInit();
   repo = new EmpresaPrismaRepository(prisma);
-  api = new EmpresasApiService(repo, {} as never);
+  api = new EmpresasApiService(repo, {} as never, {} as never);
   dono = new pg.Client({ connectionString: process.env.DATABASE_URL_DONO });
   await dono.connect();
   for (const [id, c] of [[idA, 'a'], [idB, 'b']] as const) {
@@ -110,9 +110,9 @@ describe('empresas (Postgres real)', () => {
   });
 
   it('dados da empresa: atualização parcial só mexe nos campos enviados', async () => {
-    const e = await repo.atualizar(global, idB, { setor: 'Varejo', publicoAlvo: undefined });
-    expect(e).toMatchObject({ setor: 'Varejo', publicoAlvo: '', limiteAgentes: 3 });
-    await expect(repo.atualizar(global, randomUUID(), { setor: 'x' })).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
+    const e = await repo.atualizar(global, idB, { produtos: 'Celulares', nome: undefined });
+    expect(e).toMatchObject({ produtos: 'Celulares', nomeInterno: `Teste Empresas B ${sufixo}`, limiteAgentes: 3 });
+    await expect(repo.atualizar(global, randomUUID(), { produtos: 'x' })).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
   });
 
   it('integração: grava só o texto cifrado; o resumo mostra apenas os 4 finais', async () => {

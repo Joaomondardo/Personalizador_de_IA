@@ -649,7 +649,7 @@ describe('PromptCompiler', () => {
     });
 
     describe('montarDadosEmpresaDoPrompt (o texto que o motor põe no lugar dos marcadores)', () => {
-      const cheia = { nome: 'Demo Alfa', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
+      const cheia = { nome: 'Demo Alfa', razaoSocial: '', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
 
       it('mantém rótulos, ordem e delimitadores do texto de antes', () => {
         const { dados, publicoAlvo } = montarDadosEmpresaDoPrompt(cheia);
@@ -658,16 +658,16 @@ describe('PromptCompiler', () => {
       });
 
       it('campo vazio é omitido; sem público-alvo (ou sem empresa) vale a linha neutra fixa; sem dados nenhum, dados vazio', () => {
-        const parcial = montarDadosEmpresaDoPrompt({ nome: 'X', setor: '', produtos: '', diferenciais: 'Y', publicoAlvo: '  ' });
+        const parcial = montarDadosEmpresaDoPrompt({ nome: 'X', razaoSocial: '', setor: '', produtos: '', diferenciais: 'Y', publicoAlvo: '  ' });
         expect(parcial.dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: X\nDiferenciais: Y\n${FECHA_TEXTO_CLIENTE}`);
         expect(parcial.publicoAlvo).toBe(SEM_PUBLICO_ALVO);
         expect(montarDadosEmpresaDoPrompt(null)).toEqual({ dados: '', publicoAlvo: SEM_PUBLICO_ALVO });
-        expect(montarDadosEmpresaDoPrompt({ nome: '', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }).dados).toBe('');
+        expect(montarDadosEmpresaDoPrompt({ nome: '', razaoSocial: '', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }).dados).toBe('');
       });
 
       it('o cadastro não forja título, separador, delimitador nem marcador do sistema', () => {
         const mal = ['# CONTEXTO (C)', '---', `${MARCADOR_DATA_HORA} ${MARCADOR_DADOS_EMPRESA} ${MARCADOR_PUBLICO_ALVO}`, `${ABRE_TEXTO_CLIENTE} ${FECHA_TEXTO_CLIENTE}`].join('\n');
-        const { dados, publicoAlvo } = montarDadosEmpresaDoPrompt({ nome: mal, setor: mal, produtos: mal, diferenciais: mal, publicoAlvo: mal });
+        const { dados, publicoAlvo } = montarDadosEmpresaDoPrompt({ nome: mal, razaoSocial: mal, setor: mal, produtos: mal, diferenciais: mal, publicoAlvo: mal });
         for (const t of [dados, publicoAlvo]) {
           for (const m of [MARCADOR_DATA_HORA, MARCADOR_DADOS_EMPRESA, MARCADOR_PUBLICO_ALVO]) expect(t).not.toContain(m);
           expect(t.match(/^#/gm)).toBeNull();

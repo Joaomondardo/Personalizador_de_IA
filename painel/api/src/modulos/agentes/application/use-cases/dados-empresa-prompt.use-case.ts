@@ -1,20 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
+import { EmpresasApi, type FonteDadosEmpresa } from '../../../empresas/application/api/empresas.api';
+import { empresaParaInstrucoes } from '../../domain/services/empresa-nas-instrucoes';
 import { type ContatoParaPrompt, type DadosEmpresaDoPrompt, montarDadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
 
 /**
- * Dados cadastrais ATUAIS da empresa do contexto, já formatados para o prompt (P3: editar a empresa muda o agente na próxima
- * mensagem, sem republicar). O horário de atendimento saiu do cadastro (DEV-364); o nome continua sendo o nome interno da conta, como antes. Ligar o
- * rascunho e a versão publicada da empresa aqui é o EMP-4. Lê a cada chamada: nada fica em cache. O resultado NUNCA vai a log. `contato` (opcional) acrescenta a subseção `### Contato atual` com o nome e o telefone completo (decisão de 16/12/2026).
+ * Dados da empresa do contexto, já formatados para o prompt (P3: publicar a empresa muda o agente na próxima mensagem, sem republicar).
+ * DEV-364, EMP-4: `publicado` (atendimento real) lê a versão publicada dos dados da empresa e, antes da 1ª publicação, usa só o nome
+ * interno da conta e os produtos; `rascunho` (chat de teste) lê o rascunho. Os produtos vêm de `tenants` nos dois casos (até a E3).
+ * Lê a cada chamada: nada fica em cache. O resultado NUNCA vai a log. `contato` (opcional) acrescenta a subseção `### Contato atual`
+ * com o nome e o telefone completo (decisão de 16/12/2026).
  */
 @Injectable()
 export class DadosEmpresaPromptUseCase {
   constructor(@Inject(EmpresasApi) private readonly empresas: EmpresasApi) {}
 
-  async executar(ctx: ContextoAcesso, t?: TransacaoCtx, contato?: ContatoParaPrompt | null): Promise<DadosEmpresaDoPrompt> {
-    const e = await this.empresas.obterTenant(ctx, ctx.exigirTenant(), t);
-    return montarDadosEmpresaDoPrompt(e ? { nome: e.nomeInterno, setor: e.setor, produtos: e.produtos, diferenciais: e.diferenciais, publicoAlvo: e.publicoAlvo } : null, contato);
+  async executar(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt> {
+    const origem = await this.empresas.dadosParaInstrucoes(ctx, ctx.exigirTenant(), fonte, t);
+    return montarDadosEmpresaDoPrompt(empresaParaInstrucoes(origem), contato);
   }
 }

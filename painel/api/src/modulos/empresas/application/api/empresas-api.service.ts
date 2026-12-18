@@ -4,15 +4,24 @@ import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { CifraCredenciais } from '../../../../compartilhado/infrastructure/cifra';
 import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, VagasEmpresa } from '../../domain/empresa';
+import { DADOS_EMPRESA_REPOSITORIO, type DadosEmpresaRepositorio } from '../../domain/repositories/dados-empresa-repositorio';
 import { EMPRESA_REPOSITORIO, type EmpresaRepositorio } from '../../domain/repositories/empresa-repositorio';
-import type { EmpresasApi } from './empresas.api';
+import type { DadosEmpresaParaInstrucoes, EmpresasApi, FonteDadosEmpresa } from './empresas.api';
 
 @Injectable()
 export class EmpresasApiService implements EmpresasApi {
   constructor(
     @Inject(EMPRESA_REPOSITORIO) private readonly repositorio: EmpresaRepositorio,
+    @Inject(DADOS_EMPRESA_REPOSITORIO) private readonly dadosEmpresa: DadosEmpresaRepositorio,
     private readonly cifra: CifraCredenciais,
   ) {}
+
+  async dadosParaInstrucoes(ctx: ContextoAcesso, tenantId: string, fonte: FonteDadosEmpresa, t?: TransacaoCtx): Promise<DadosEmpresaParaInstrucoes | null> {
+    const e = await this.repositorio.buscarPorId(ctx, tenantId, t);
+    if (!e) return null;
+    const dados = fonte === 'publicado' ? (await this.dadosEmpresa.ultimaVersao(ctx, tenantId, t))?.dados : (await this.dadosEmpresa.obterRascunho(ctx, tenantId, {}, t))?.dados;
+    return { nomeInterno: e.nomeInterno, produtos: e.produtos, dados: dados ?? null };
+  }
 
   async obterTenant(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<Empresa | null> {
     const e = await this.repositorio.buscarPorId(ctx, tenantId, t);

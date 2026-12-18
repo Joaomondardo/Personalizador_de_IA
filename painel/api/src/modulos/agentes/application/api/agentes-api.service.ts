@@ -7,7 +7,7 @@ import { CompilarRascunhoUseCase } from '../use-cases/compilar-rascunho.use-case
 import { ConsultasInternasUseCase } from '../use-cases/consultas-internas.use-case';
 import { DadosEmpresaPromptUseCase } from '../use-cases/dados-empresa-prompt.use-case';
 import { RegistrarTesteValidoUseCase } from '../use-cases/registrar-teste-valido.use-case';
-import type { AgentesApi } from './agentes.api';
+import type { AgentesApi, FonteDadosEmpresa } from './agentes.api';
 
 @Injectable()
 export class AgentesApiService implements AgentesApi {
@@ -46,7 +46,7 @@ export class AgentesApiService implements AgentesApi {
     return this.consultas.testeValidoPara(ctx, agenteId, identidade, t);
   }
 
-  dadosEmpresaParaExecucao(ctx: ContextoAcesso, t?: TransacaoCtx, contato?: ContatoParaPrompt | null): Promise<DadosEmpresaDoPrompt> {
-    return this.dadosEmpresa.executar(ctx, t, contato);
+  dadosEmpresaParaExecucao(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt> {
+    return this.dadosEmpresa.executar(ctx, fonte, contato, t);
   }
 }

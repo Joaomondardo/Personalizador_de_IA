@@ -136,8 +136,9 @@ export class ProcessarMensagemUseCase {
       return false;
     }
 
-    // Dados ATUAIS da empresa (P3): lidos ANTES do marcador de execução, para uma falha de leitura cair no retry normal do job.
-    const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, undefined, { nome: d.contato.nome, telefone: d.contato.telefone ?? '' });
+    // Dados da empresa (P3): lidos ANTES do marcador de execução, para uma falha de leitura cair no retry normal do job. O atendimento real
+    // usa a versão PUBLICADA dos dados da empresa (DEV-364, EMP-4).
+    const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, 'publicado', { nome: d.contato.nome, telefone: d.contato.telefone ?? '' });
     const marcador = await this.fila.enfileirar(ctx, {
       tipo: JOB_MARCADOR_EXECUCAO,
       payload: { canal: d.canalTipo },

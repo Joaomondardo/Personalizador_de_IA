@@ -36,10 +36,7 @@ function paraEmpresa(t: TenantComNome): EmpresaDetalhada {
     ativo: t.ativo,
     acessoHabilitado: t.acessoHabilitado,
     limiteAgentes: t.limiteAgentes,
-    setor: t.setor,
     produtos: t.produtos,
-    diferenciais: t.diferenciais,
-    publicoAlvo: t.publicoAlvo,
     integracao: {
       uppchannelConfigurada: t.uppchannelTokenCifrado !== null,
       uppchannelTokenFinal: t.uppchannelTokenFinal,
@@ -79,8 +76,9 @@ export class EmpresaPrismaRepository implements EmpresaRepositorio {
 
   async criar(ctx: ContextoAcesso, dados: NovaEmpresa, t?: TransacaoCtx): Promise<EmpresaDetalhada> {
     try {
-      const { slug, ...dadosTenant } = dados;
-      // O rascunho dos dados da empresa nasce junto, com o que já existe no cadastro (razão social, nome fantasia e CNPJ ficam vazios).
+      const { slug, setor: _setor, diferenciais: _diferenciais, publicoAlvo: _publicoAlvo, ...dadosTenant } = dados;
+      // O rascunho dos dados da empresa nasce junto, com setor, diferenciais e público-alvo da criação (razão social, nome fantasia e CNPJ
+      // ficam vazios). Esses três vivem só no rascunho e nas versões (DEV-364, EMP-4).
       const inicial: DadosEmpresa = { ...DADOS_EMPRESA_VAZIOS, setor: dados.setor, diferenciais: dados.diferenciais, publicoAlvo: dados.publicoAlvo };
       const rascunho = { ...inicial, hash: hashDadosEmpresa(inicial) };
       // O id (uuid da conta no Uppchannel) é informado pela Upp: repetido é erro de negócio, não de geração.

@@ -71,12 +71,8 @@ model Tenant {
   ativo              Boolean  @default(true)
   acessoHabilitado   Boolean  @default(false) @map("acesso_habilitado")
   limiteAgentes      Int      @default(0) @map("limite_agentes")
-  setor              String   @default("")
+  // Setor, diferenciais e público-alvo vivem só no rascunho e nas versões da empresa (DEV-364, EMP-4). produtos fica aqui até a E3.
   produtos           String   @default("")
-  diferenciais       String   @default("")
-  // setor, diferenciais e publicoAlvo também vivem no rascunho e nas versões da empresa (DEV-364); aqui ficam até o EMP-4,
-  // porque as instruções do agente ainda leem daqui. produtos fica até a E3.
-  publicoAlvo        String   @default("") @map("publico_alvo")
   // Segredo protegido: token da API Uppchannel, cifrado com CHAVE_CREDENCIAIS.
   uppchannelTokenCifrado String?  @map("uppchannel_token_cifrado")
   uppchannelTokenFinal   String?  @map("uppchannel_token_final")

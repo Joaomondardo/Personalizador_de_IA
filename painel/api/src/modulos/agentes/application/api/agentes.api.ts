@@ -1,6 +1,9 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import type { FonteDadosEmpresa } from '../../../empresas/application/api/empresas.api';
 import type { ContatoParaPrompt, DadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
+
+export type { FonteDadosEmpresa } from '../../../empresas/application/api/empresas.api';
 import type {
   AgenteResolvido,
   ModoSnapshot,
@@ -66,12 +69,13 @@ export interface AgentesApi {
    */
   testeValidoPara(ctx: ContextoAcesso, agenteId: string, identidade: string, t?: TransacaoCtx): Promise<boolean>;
   /**
-   * Dados cadastrais ATUAIS da empresa do contexto, já formatados para o prompt (`dados` e `publicoAlvo`). Quem chama o motor
-   * (produção e chat de teste) manda o resultado a cada execução: é assim que editar a empresa muda o agente publicado sem
-   * republicar (P3). Lê o cadastro a cada chamada. Nunca vai a log. Com `contato`, `dados` ganha a subseção `### Contato atual`
-   * (nome e telefone completo, decisão de 16/12/2026); sem ele, `dados` é o de sempre.
+   * Dados da empresa do contexto, já formatados para o prompt (`dados` e `publicoAlvo`). Quem chama o motor manda o resultado a cada
+   * execução: é assim que publicar a empresa muda o agente publicado sem republicar (P3). `fonte` (DEV-364, EMP-4): o atendimento real
+   * lê a versão `publicado` (antes da 1ª publicação, só o nome interno da conta e os produtos); o chat de teste lê o `rascunho`. Lê a
+   * cada chamada. Nunca vai a log. Com `contato`, `dados` ganha a subseção `### Contato atual` (nome e telefone completo, decisão de
+   * 16/12/2026); sem ele, `dados` é o de sempre.
    */
-  dadosEmpresaParaExecucao(ctx: ContextoAcesso, t?: TransacaoCtx, contato?: ContatoParaPrompt | null): Promise<DadosEmpresaDoPrompt>;
+  dadosEmpresaParaExecucao(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt>;
 }
 
 export const AgentesApi = Symbol('AgentesApi');

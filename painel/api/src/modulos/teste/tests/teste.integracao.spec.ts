@@ -539,8 +539,9 @@ describe('lote 5: cota, simultaneidade, horário simulado e contato de teste (Po
     expect(chamadaAoMotor(m, 2)).toMatchObject({ contato });
     expect((await m.obter.executar(ctxA, ag)).contatoTeste).toEqual(contato);
     // O mesmo contato (fictício, digitado) alimenta os dados do prompt a cada mensagem; o painel monta o texto com o telefone completo.
-    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenNthCalledWith(1, ctxA, undefined, { nome: CONTATO_DE_TESTE.nome, telefone: CONTATO_DE_TESTE.telefone });
-    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenLastCalledWith(ctxA, undefined, contato);
+    // DEV-364, EMP-4: a conversa de teste lê o RASCUNHO dos dados da empresa.
+    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenNthCalledWith(1, ctxA, 'rascunho', { nome: CONTATO_DE_TESTE.nome, telefone: CONTATO_DE_TESTE.telefone });
+    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenLastCalledWith(ctxA, 'rascunho', contato);
     // O contato digitado não vai para a auditoria nem para o evento em tempo real.
     expect(JSON.stringify(m.auditoria.registrar.mock.calls)).not.toContain('Maria');
     expect(JSON.stringify(m.eventos.emitir.mock.calls)).not.toContain('Maria');
@@ -553,8 +554,8 @@ describe('lote 5: cota, simultaneidade, horário simulado e contato de teste (Po
     const espioes = (['log', 'warn', 'error', 'debug', 'verbose'] as const).map((n) => vi.spyOn(Logger.prototype, n).mockImplementation((...a: unknown[]) => void registros.push(JSON.stringify(a))));
     try {
       const m = montar();
-      m.agentes.dadosEmpresaParaExecucao.mockImplementation((async (_c: unknown, _t: unknown, contato: { nome: string; telefone: string }) =>
-        montarDadosEmpresaDoPrompt({ nome: 'Empresa Fictícia', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }, contato)) as never);
+      m.agentes.dadosEmpresaParaExecucao.mockImplementation((async (_c: unknown, _fonte: unknown, contato: { nome: string; telefone: string }) =>
+        montarDadosEmpresaDoPrompt({ nome: 'Empresa Fictícia', razaoSocial: '', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }, contato)) as never);
       const ag = randomUUID();
       await m.enviar.executar(ctxA, ag, { mensagem: 'oi', contatoTeste: { nome: NOME, telefone: TEL } });
       const empresaEnviada = (chamadaAoMotor(m) as { empresa: { dados: string } }).empresa.dados;

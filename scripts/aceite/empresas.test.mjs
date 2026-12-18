@@ -134,10 +134,10 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     await limpar(upp, { empresas: [outra] });
   });
 
-  it('dados da empresa: a Upp edita tudo; a conta de cliente edita só setor, produtos, diferenciais e público; o horário de atendimento saiu', async () => {
-    const upp1 = await upp.patch(`/tenants/${empresa.id}/dados`, { nome: `${empresa.nome} (editada)`, setor: 'Setor da Upp' });
+  it('rota de transição /dados: a Upp edita o nome interno e produtos; o cliente só produtos; horário, setor, diferenciais e público saíram (EMP-4)', async () => {
+    const upp1 = await upp.patch(`/tenants/${empresa.id}/dados`, { nome: `${empresa.nome} (editada)`, produtos: 'Produtos da Upp' });
     assert.equal(upp1.status, 200);
-    assert.equal(upp1.corpo.setor, 'Setor da Upp');
+    assert.equal(upp1.corpo.produtos, 'Produtos da Upp');
 
     const lido = await cliente.get('/tenants/atual/dados');
     assert.equal(lido.status, 200);
@@ -146,16 +146,22 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.equal(lido.corpo.acessoHabilitado, undefined, 'o cliente não vê a liberação');
     assert.equal(lido.corpo.integracao, undefined, 'o cliente não vê a integração');
 
-    const editou = await cliente.patch('/tenants/atual/dados', { setor: 'Varejo', produtos: 'Camisetas', diferenciais: 'Entrega rápida', publicoAlvo: 'Jovens' });
+    const editou = await cliente.patch('/tenants/atual/dados', { produtos: 'Camisetas' });
     assert.equal(editou.status, 200);
-    assert.equal(editou.corpo.setor, 'Varejo');
-    assert.equal(editou.corpo.publicoAlvo, 'Jovens');
+    assert.equal(editou.corpo.produtos, 'Camisetas');
 
-    // O horário de atendimento saiu do cadastro (DEV-364): enviado, é recusado; a leitura devolve o campo vazio enquanto a tela o lê.
-    const comHorario = await cliente.patch('/tenants/atual/dados', { horarioAtendimento: 'Segunda a sexta, das 9h às 18h.' });
-    assert.equal(comHorario.status, 400, JSON.stringify(comHorario.corpo));
-    assert.equal((await cliente.get('/tenants/atual/dados')).corpo.horarioAtendimento, '');
-    assert.equal((await upp.get(`/tenants/${empresa.id}`)).corpo.horarioAtendimento, '');
+    // Horário (DEV-364), setor, diferenciais e público-alvo (EMP-4) saíram desta rota: enviados, são recusados; a leitura não os traz.
+    for (const corpo of [{ horarioAtendimento: 'Segunda a sexta, das 9h às 18h.' }, { setor: 'Varejo' }, { diferenciais: 'Entrega rápida' }, { publicoAlvo: 'Jovens' }]) {
+      const r = await cliente.patch('/tenants/atual/dados', corpo);
+      assert.equal(r.status, 400, JSON.stringify(r.corpo));
+    }
+    assert.equal((await upp.patch(`/tenants/${empresa.id}/dados`, { setor: 'Setor da Upp' })).status, 400);
+    const lidoCliente = (await cliente.get('/tenants/atual/dados')).corpo;
+    const lidoUpp = (await upp.get(`/tenants/${empresa.id}`)).corpo;
+    for (const campo of ['horarioAtendimento', 'setor', 'diferenciais', 'publicoAlvo']) {
+      assert.equal(lidoCliente[campo], undefined, campo);
+      assert.equal(lidoUpp[campo], undefined, campo);
+    }
 
     const nomeBloqueado = await cliente.patch('/tenants/atual/dados', { nome: 'Nome novo' });
     assert.equal(nomeBloqueado.status, 403);
@@ -163,7 +169,7 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.equal((await cliente.patch('/tenants/atual/dados', {})).status, 400);
 
     // Por esta rota o cliente nunca alcança outra empresa nem a liberação.
-    assert.equal((await cliente.patch(`/tenants/${empresa.id}/dados`, { setor: 'x' })).status, 403);
+    assert.equal((await cliente.patch(`/tenants/${empresa.id}/dados`, { produtos: 'x' })).status, 403);
     assert.equal((await cliente.patch('/tenants/atual/dados', { acessoHabilitado: false, limiteAgentes: 50 })).status, 400);
     const depois = await upp.get(`/tenants/${empresa.id}`);
     assert.equal(depois.corpo.acessoHabilitado, true);
@@ -186,7 +192,7 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
       assert.equal(inicio.status, 200, JSON.stringify(inicio.corpo));
       assert.equal(inicio.corpo.publicada, null);
       assert.equal(inicio.corpo.rascunho.revisao, 0);
-      assert.equal(inicio.corpo.rascunho.dados.setor, 'Teste', 'o rascunho nasce com o que já existe no cadastro');
+      assert.equal(inicio.corpo.rascunho.dados.setor, 'Teste', 'o rascunho nasce com o setor enviado na criação');
       assert.equal((await gestor.get('/auth/sessao')).corpo.conta.nome, outra.nome);
 
       // Salvar: CNPJ com máscara é guardado normalizado; inválido é recusado por campo; campo desconhecido, 400.
@@ -257,10 +263,10 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
       assert.equal(descartado.corpo.rascunho.dados.setor, 'Varejo');
       assert.equal(descartado.corpo.temAlteracoes, false);
 
-      // Outra empresa não alcança estes dados; o cadastro de onde as instruções leem (rota /dados) não mudou.
+      // Outra empresa não alcança estes dados; a rota de transição (/dados) não traz mais o setor (EMP-4).
       assert.equal((await alfa.get(`/tenants/${outra.id}/empresa`)).status, 403);
       assert.equal((await alfa.post(`/tenants/${outra.id}/empresa/publish`, { nota: 'x' })).status, 403);
-      assert.equal((await gestor.get('/tenants/atual/dados')).corpo.setor, 'Teste');
+      assert.equal((await gestor.get('/tenants/atual/dados')).corpo.setor, undefined);
 
       // Auditoria: só os nomes dos campos, nunca o CNPJ.
       const evento = await esperarAuditoria(upp, { tipo: 'empresa.publicada', tenantId: outra.id }, () => true);
@@ -280,7 +286,7 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.equal(alfaDados.corpo.slug, undefined);
     assert.notEqual(alfaDados.corpo.id, empresa.id);
     assert.equal((await alfa.get(`/tenants/${empresa.id}`)).status, 403);
-    assert.equal((await alfa.patch(`/tenants/${empresa.id}/dados`, { setor: 'invasao' })).status, 403);
+    assert.equal((await alfa.patch(`/tenants/${empresa.id}/dados`, { produtos: 'invasao' })).status, 403);
   });
 
   it('integração da conta: token Uppchannel cifrado (só 4 finais) pela rota do cliente; a Upp não usa essa rota; o token nunca volta', async () => {

@@ -3,6 +3,7 @@ import { ErroConflito, ErroProibido, ErroValidacao } from '../../../compartilhad
 import type { Empresa } from '../domain/empresa';
 import {
   CAMPOS_DADOS_CLIENTE,
+  CAMPOS_DADOS_EMPRESA,
   validarAlteracaoAcesso,
   validarCamposEditaveis,
   validarLimiteAgentes,
@@ -11,7 +12,7 @@ import { companyCanonico, companyValido, gerarSlug, normalizarCompany } from '..
 
 const empresa = (extra: Partial<Empresa> = {}): Empresa => ({
   id: 'e1', slug: 'demo', nome: 'Demo', nomeInterno: 'Demo', master: false, ativo: true, acessoHabilitado: true,
-  limiteAgentes: 3, setor: '', produtos: '', diferenciais: '', publicoAlvo: '', sessoesValidasDesde: new Date(0), ...extra,
+  limiteAgentes: 3, produtos: '', sessoesValidasDesde: new Date(0), ...extra,
 });
 
 describe('company (uuid)', () => {
@@ -64,11 +65,12 @@ describe('acesso da empresa master', () => {
 });
 
 describe('campos editáveis dos dados da empresa', () => {
-  it('o cliente edita setor, produtos, diferenciais e público-alvo; o nome interno é da Upp; o horário saiu (DEV-364)', () => {
-    expect([...CAMPOS_DADOS_CLIENTE].sort()).toEqual(['diferenciais', 'produtos', 'publicoAlvo', 'setor']);
-    expect(() => validarCamposEditaveis(['setor', 'produtos'], false)).not.toThrow();
+  it('o cliente edita só produtos; o nome interno é da Upp; horário, setor, diferenciais e público-alvo saíram da rota (DEV-364, EMP-4)', () => {
+    expect([...CAMPOS_DADOS_CLIENTE]).toEqual(['produtos']);
+    expect([...CAMPOS_DADOS_EMPRESA].sort()).toEqual(['nome', 'produtos']);
+    expect(() => validarCamposEditaveis(['produtos'], false)).not.toThrow();
     expect(() => validarCamposEditaveis(['nome'], false)).toThrow(ErroProibido);
-    expect(() => validarCamposEditaveis(['setor', 'nome'], false)).toThrow(ErroProibido);
+    expect(() => validarCamposEditaveis(['produtos', 'nome'], false)).toThrow(ErroProibido);
     expect(() => validarCamposEditaveis(['nome'], true)).not.toThrow();
   });
 });

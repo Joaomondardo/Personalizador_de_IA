@@ -34,10 +34,13 @@ export class EstimadorConsumo {
     return { modo: this.ambiente.TETO_TOKENS_MODO, bloqueioMaximo: this.ambiente.TETO_TOKENS_BLOQUEIO_MAXIMO };
   }
 
-  /** Dados atuais da empresa para o prompt. Falha de leitura = sem dados (a estimativa sai um pouco menor, não falha). */
+  /**
+   * Dados da empresa para o prompt. Falha de leitura = sem dados (a estimativa sai um pouco menor, não falha). Usa o RASCUNHO dos dados
+   * da empresa (DEV-364, EMP-4): a estimativa do editor acompanha o que o chat de teste usa.
+   */
   async carregarDadosEmpresa(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt> {
     try {
-      return await this.dadosEmpresa.executar(ctx, t);
+      return await this.dadosEmpresa.executar(ctx, 'rascunho', undefined, t);
     } catch {
       return { dados: '', publicoAlvo: '' };
     }

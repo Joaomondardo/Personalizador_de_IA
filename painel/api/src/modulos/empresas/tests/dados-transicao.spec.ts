@@ -6,8 +6,8 @@ import type { EmpresaDetalhada } from '../domain/empresa';
 import { alterarDadosSchema, criarEmpresaSchema } from '../presentation/schemas/empresas.schema';
 import { empresaParaCliente, empresaParaUpp } from '../presentation/schemas/serializadores';
 
-// Rota de transição `/tenants/.../dados` (DEV-364, EMP-2): o horário de atendimento saiu do cadastro; o nome interno fica.
-// A tela atual continua lendo `horarioAtendimento`: a resposta devolve o campo vazio.
+// Rota de transição `/tenants/.../dados` (DEV-364): o horário de atendimento saiu do cadastro (EMP-2); setor, diferenciais e público-alvo
+// saíram de `tenants` e vivem só no rascunho e nas versões da empresa (EMP-4). Ficam o nome interno (só a Upp) e os produtos (até a E3).
 
 const idA = '11111111-1111-4111-8111-111111111111';
 const idB = '22222222-2222-4222-8222-222222222222';
@@ -27,27 +27,31 @@ const upp = ContextoAcesso.deUsuario({ usuarioId: 'u3', usuarioNome: 'Upp Fictí
 const detalhada = (): EmpresaDetalhada =>
   ({
     id: idA, slug: 'demo', nome: 'Fantasia Fictícia', master: false, ativo: true, acessoHabilitado: true, limiteAgentes: 3,
-    setor: 'Varejo', produtos: '', diferenciais: '', publicoAlvo: '', sessoesValidasDesde: new Date(0),
+    produtos: 'Celulares', sessoesValidasDesde: new Date(0),
     integracao: { uppchannelConfigurada: false }, criadoEm: new Date(0), atualizadoEm: new Date(0),
   }) as unknown as EmpresaDetalhada;
 
 describe('dados da empresa: rota de transição', () => {
-  it('PATCH recusa o horário (400 por campo desconhecido) e aceita o nome e os quatro campos que ficam', () => {
-    expect(alterarDadosSchema.safeParse({ horarioAtendimento: 'Seg a sex' }).success).toBe(false);
+  it('PATCH aceita só o nome e os produtos; horário, setor, diferenciais e público-alvo são recusados (400 por campo desconhecido)', () => {
+    for (const campo of ['horarioAtendimento', 'setor', 'diferenciais', 'publicoAlvo']) {
+      expect(alterarDadosSchema.safeParse({ [campo]: 'x' }).success, campo).toBe(false);
+    }
     expect(alterarDadosSchema.safeParse({ nome: 'Outro nome' }).success).toBe(true);
     expect(alterarDadosSchema.safeParse({ nome: 'x' }).success).toBe(false);
-    expect(alterarDadosSchema.safeParse({ setor: 'a', produtos: 'b', diferenciais: 'c', publicoAlvo: 'd' }).success).toBe(true);
+    expect(alterarDadosSchema.safeParse({ produtos: 'Celulares' }).success).toBe(true);
     expect(alterarDadosSchema.safeParse({}).success).toBe(true);
   });
 
-  it('a criação continua sem horário', () => {
+  it('a criação continua sem horário; setor, diferenciais e público-alvo da criação seguem aceitos (vão para o rascunho da empresa)', () => {
     expect(criarEmpresaSchema.safeParse({ company: idA, nome: 'Nova Empresa', horarioAtendimento: 'x' }).success).toBe(false);
+    expect(criarEmpresaSchema.safeParse({ company: idA, nome: 'Nova Empresa', setor: 'a', produtos: 'b', diferenciais: 'c', publicoAlvo: 'd' }).success).toBe(true);
   });
 
-  it('GET devolve o nome mostrado e o horário vazio, para Upp e cliente', () => {
+  it('GET devolve o nome mostrado e os produtos, para Upp e cliente; sem setor, diferenciais, público-alvo nem horário', () => {
     for (const r of [empresaParaUpp(detalhada()), empresaParaCliente(detalhada())]) {
       expect(r.nome).toBe('Fantasia Fictícia');
-      expect(r.horarioAtendimento).toBe('');
+      expect(r.produtos).toBe('Celulares');
+      for (const saiu of ['setor', 'diferenciais', 'publicoAlvo', 'horarioAtendimento']) expect(Object.keys(r), saiu).not.toContain(saiu);
     }
   });
 
@@ -57,21 +61,21 @@ describe('dados da empresa: rota de transição', () => {
     expect(repositorio.atualizar).toHaveBeenCalledWith(expect.anything(), idB, { nome: 'Nome interno novo' }, expect.anything());
     repositorio.atualizar.mockClear();
     await expect(uc.executar(gestor(idA), idA, { nome: 'Nome novo' })).rejects.toMatchObject({ codigo: 'CAMPO_BLOQUEADO' });
-    await expect(uc.executar(gestor(idA), idA, { setor: 'Varejo', nome: 'Nome novo' })).rejects.toBeInstanceOf(ErroProibido);
+    await expect(uc.executar(gestor(idA), idA, { produtos: 'Celulares', nome: 'Nome novo' })).rejects.toBeInstanceOf(ErroProibido);
     expect(repositorio.atualizar).not.toHaveBeenCalled();
   });
 
   it('gestor grava os campos dele e a auditoria lista só os nomes dos campos; leitor e outra empresa são recusados', async () => {
     const { uc, repositorio, auditoria } = montar();
-    await uc.executar(gestor(idA), idA, { setor: 'Texto reservado do setor' });
+    await uc.executar(gestor(idA), idA, { produtos: 'Texto reservado dos produtos' });
     expect(repositorio.atualizar).toHaveBeenCalledTimes(1);
     const evento = JSON.stringify(auditoria.registrar.mock.calls);
-    expect(evento).toContain('setor');
+    expect(evento).toContain('produtos');
     expect(evento).not.toContain('Texto reservado');
     repositorio.atualizar.mockClear();
     auditoria.registrar.mockClear();
-    await expect(uc.executar(leitor, idA, { setor: 'x' })).rejects.toBeInstanceOf(ErroProibido);
-    await expect(uc.executar(gestor(idA), idB, { setor: 'x' })).rejects.toBeInstanceOf(ErroProibido);
+    await expect(uc.executar(leitor, idA, { produtos: 'x' })).rejects.toBeInstanceOf(ErroProibido);
+    await expect(uc.executar(gestor(idA), idB, { produtos: 'x' })).rejects.toBeInstanceOf(ErroProibido);
     expect(repositorio.atualizar).not.toHaveBeenCalled();
     expect(auditoria.registrar.mock.calls.map((c) => c[1].tipo)).toEqual(['acesso.negado']);
   });

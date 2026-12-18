@@ -9,6 +9,7 @@ export interface NovaEmpresa {
   slug: string;
   /** Nome interno da conta (`tenants.nome`). */
   nome: string;
+  /** Setor, diferenciais e público-alvo vão só para o rascunho dos dados da empresa (DEV-364, EMP-4); produtos fica em `tenants` até a E3. */
   setor: string;
   produtos: string;
   diferenciais: string;
@@ -18,10 +19,7 @@ export interface NovaEmpresa {
 export interface PatchEmpresa {
   /** Nome interno da conta. Só a Upp altera. */
   nome?: string;
-  setor?: string;
   produtos?: string;
-  diferenciais?: string;
-  publicoAlvo?: string;
   acessoHabilitado?: boolean;
   limiteAgentes?: number;
 }

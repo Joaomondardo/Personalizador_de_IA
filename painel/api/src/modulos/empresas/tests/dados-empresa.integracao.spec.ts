@@ -66,13 +66,13 @@ afterAll(async () => {
 });
 
 describe('dados da empresa: modelo (Postgres real)', () => {
-  it('tenants não tem mais horario_atendimento; nome (interno), produtos, setor, diferenciais e público-alvo ficam', async () => {
+  it('tenants não tem mais horario_atendimento, setor, diferenciais nem publico_alvo (EMP-4); nome (interno) e produtos ficam', async () => {
     const { rows } = await dono.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'tenants'`,
     );
     const colunas = rows.map((r) => r.column_name);
-    expect(colunas).not.toContain('horario_atendimento');
-    expect(colunas).toEqual(expect.arrayContaining(['nome', 'produtos', 'setor', 'diferenciais', 'publico_alvo']));
+    for (const saiu of ['horario_atendimento', 'setor', 'diferenciais', 'publico_alvo']) expect(colunas).not.toContain(saiu);
+    expect(colunas).toEqual(expect.arrayContaining(['nome', 'produtos']));
   });
 
   it('as duas tabelas novas têm RLS ligada e CNPJ sem índice único', async () => {
@@ -87,14 +87,15 @@ describe('dados da empresa: modelo (Postgres real)', () => {
     expect(indices.rows.filter((i) => /UNIQUE/i.test(i.indexdef) && /cnpj/i.test(i.indexdef))).toEqual([]);
   });
 
-  it('criar empresa grava o nome interno (mostrado até a 1ª publicação) e cria o rascunho com o que já existe no cadastro', async () => {
+  it('criar empresa grava o nome interno (mostrado até a 1ª publicação) e produtos em tenants; setor, diferenciais e público-alvo vão só para o rascunho', async () => {
     const nova = await empresas.criar(global, {
       id: idNova, slug: `teste-dados-nova-${sufixo}`, nome: `Nova Fantasia ${sufixo}`, setor: 'Varejo', produtos: 'Pães', diferenciais: 'Fresco', publicoAlvo: 'Bairro',
     });
     expect(nova).toMatchObject({ nome: `Nova Fantasia ${sufixo}`, nomeInterno: `Nova Fantasia ${sufixo}` });
     const { rows } = await dono.query<{ nome: string }>('SELECT nome FROM tenants WHERE id = $1', [idNova]);
     expect(rows[0].nome).toBe(`Nova Fantasia ${sufixo}`);
-    expect(nova).toMatchObject({ setor: 'Varejo', produtos: 'Pães', diferenciais: 'Fresco', publicoAlvo: 'Bairro' });
+    expect(nova).toMatchObject({ produtos: 'Pães' });
+    for (const saiu of ['setor', 'diferenciais', 'publicoAlvo']) expect(nova).not.toHaveProperty(saiu);
     const r = await repo.obterRascunho(global, idNova);
     expect(r?.dados).toEqual({ ...DADOS_EMPRESA_VAZIOS, setor: 'Varejo', diferenciais: 'Fresco', publicoAlvo: 'Bairro' });
     expect(r?.revisao).toBe(0);

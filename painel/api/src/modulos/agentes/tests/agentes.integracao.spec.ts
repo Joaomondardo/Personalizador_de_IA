@@ -73,11 +73,17 @@ const empresasDados = new Map<string, { acessoHabilitado: boolean; limiteAgentes
   [tenantB, { acessoHabilitado: true, limiteAgentes: 5 }],
   [tenantSem, { acessoHabilitado: false, limiteAgentes: 5 }],
 ]);
-// Cadastro da empresa: mutável, para provar que editar a empresa não muda hash nem acende "desatualizado" (P3).
+// Dados da empresa: mutáveis, para provar que mudar a empresa não muda hash nem acende "desatualizado" (P3). `nome` é o nome fantasia
+// (o mesmo nas duas fontes deste fake, que só devolve o que recebeu; publicado e rascunho são separados em dados-empresa-instrucoes).
 const cadastro = { nome: 'Empresa Teste', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
 const empresas = {
   vagas: async (_c: unknown, tenantId: string) => ({ tenantId, ...empresasDados.get(tenantId)! }),
-  obterTenant: async (_c: unknown, id: string) => ({ id, company: 'demo', master: false, ativo: true, ...cadastro, nomeInterno: cadastro.nome, ...empresasDados.get(id)! }),
+  obterTenant: async (_c: unknown, id: string) => ({ id, company: 'demo', master: false, ativo: true, nome: cadastro.nome, nomeInterno: cadastro.nome, produtos: cadastro.produtos, ...empresasDados.get(id)! }),
+  dadosParaInstrucoes: async () => ({
+    nomeInterno: 'Nome interno',
+    produtos: cadastro.produtos,
+    dados: { razaoSocial: '', nomeFantasia: cadastro.nome, cnpj: '', setor: cadastro.setor, diferenciais: cadastro.diferenciais, publicoAlvo: cadastro.publicoAlvo },
+  }),
 } as unknown as EmpresasApi;
 
 // Descrições do catálogo editáveis pelo teste: uma habilidade com texto de uso estático no compilador não leva a descrição ao prompt.
@@ -780,12 +786,12 @@ describe('agentes (Postgres real)', () => {
     await publicar.executar(gestorA, a.id, { nota: 'Primeira' });
     const antes = { ...cadastro };
     try {
-      expect((await api.dadosEmpresaParaExecucao(gestorA)).dados).toContain('Produtos e serviços: Celulares');
+      expect((await api.dadosEmpresaParaExecucao(gestorA, 'publicado')).dados).toContain('Produtos e serviços: Celulares');
       Object.assign(cadastro, { nome: 'Outro Nome', setor: 'Serviços', produtos: 'Consultoria', diferenciais: 'Atendimento 24h', publicoAlvo: 'Empresas' });
       expect((await api.compilarRascunho(gestorA, a.id)).hash).toBe(snap.hash);
       expect((await api.compilarRascunho(gestorA, a.id)).identidade).toBe(snap.identidade);
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: true });
-      const atual = await api.dadosEmpresaParaExecucao(gestorA);
+      const atual = await api.dadosEmpresaParaExecucao(gestorA, 'publicado');
       expect(atual.dados).toContain('Empresa: Outro Nome');
       expect(atual.dados).toContain('Consultoria');
       expect(atual.dados).not.toContain('Celulares');

@@ -1,14 +1,30 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import type { DadosEmpresa } from '../../domain/dados-empresa';
 import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, VagasEmpresa } from '../../domain/empresa';
 
+export type { DadosEmpresa } from '../../domain/dados-empresa';
 export type { CredenciaisEmpresa, Empresa, EquipeEmpresa, VagasEmpresa } from '../../domain/empresa';
+
+/** De onde vêm os dados da empresa nas instruções do agente (DEV-364, EMP-4): o atendimento real lê o publicado; o teste, o rascunho. */
+export type FonteDadosEmpresa = 'publicado' | 'rascunho';
+
+export interface DadosEmpresaParaInstrucoes {
+  /** Nome interno da conta (`tenants.nome`). */
+  nomeInterno: string;
+  /** Produtos e serviços: ainda em `tenants` (até a E3), iguais nas duas fontes. */
+  produtos: string;
+  /** Os seis campos da versão publicada ou do rascunho. `null` antes da 1ª publicação (`publicado`) ou sem rascunho (`rascunho`). */
+  dados: DadosEmpresa | null;
+}
 
 export interface EmpresasApi {
   /** Leitura de uma conta por id (entrada por link e validação de sessão): roda em escopo global de sistema. `null` se não existe. */
   /** Encerra as sessões da conta (`sessoes_validas_desde = agora`). Só a conta Upp (escopo global). */
   revogarSessoes(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<void>;
   obterTenant(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<Empresa | null>;
+  /** Dados da empresa para as instruções do agente, da fonte pedida. `null` se a empresa não existe neste contexto. Nunca vai a log. */
+  dadosParaInstrucoes(ctx: ContextoAcesso, tenantId: string, fonte: FonteDadosEmpresa, t?: TransacaoCtx): Promise<DadosEmpresaParaInstrucoes | null>;
   /** Equipe da empresa (destino de transferência). `null` se de outro tenant ou inativa. */
   /** Equipes ativas da empresa do contexto (fonte local; quem expõe é `canais`). */
   listarEquipes(ctx: ContextoAcesso): Promise<EquipeEmpresa[]>;

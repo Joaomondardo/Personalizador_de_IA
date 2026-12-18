@@ -125,8 +125,8 @@ export class EnviarMensagemTesteUseCase {
       return { sessaoId, snapshotId: snapshot.id, contato };
     });
 
-    // Dados ATUAIS da empresa (P3): valem no teste como na produção, sem depender do hash do rascunho.
-    const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, undefined, preparo.contato);
+    // Dados da empresa (P3), sem depender do hash do rascunho do agente. O teste usa o RASCUNHO dos dados da empresa (DEV-364, EMP-4).
+    const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, 'rascunho', preparo.contato);
     // Fora de qualquer transação (I/O externo). Nunca repete a execução.
     const saida = await this.execucao.executar(ctx, {
       tenantId,

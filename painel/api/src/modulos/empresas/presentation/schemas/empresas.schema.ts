@@ -16,6 +16,7 @@ export const criarEmpresaSchema = z
       .transform(normalizarCompany)
       .refine(companyValido, 'Informe o uuid da conta da empresa no Uppchannel.'),
     nome: z.string().trim().min(2).max(120),
+    // Setor, diferenciais e público-alvo da criação vão só para o rascunho dos dados da empresa (DEV-364, EMP-4).
     setor: texto(200).default(''),
     produtos: texto(5000).default(''),
     diferenciais: texto(2000).default(''),
@@ -29,16 +30,14 @@ export const alterarAcessoSchema = z.object({ acessoHabilitado: z.boolean() }).s
 export const alterarLimiteSchema = z.object({ limiteAgentes: z.number().int().min(0).max(10_000) }).strict();
 
 /**
- * Rota de transição `/tenants/.../dados` (até o EMP-6). O horário de atendimento saiu (DEV-364): enviado, é recusado (400, campo desconhecido).
- * `nome` é o nome interno da conta: só a Upp altera (o cliente recebe 403 CAMPO_BLOQUEADO).
+ * Rota de transição `/tenants/.../dados`. Desde o EMP-4 (DEV-364) só aceita o nome interno da conta (só a Upp altera; o cliente recebe
+ * 403 CAMPO_BLOQUEADO) e produtos e serviços (fica em `tenants` até a E3). Horário, setor, diferenciais e público-alvo são recusados
+ * (400, campo desconhecido): vivem nos dados da empresa.
  */
 export const alterarDadosSchema = z
   .object({
     nome: z.string().trim().min(2).max(120).optional(),
-    setor: texto(200).optional(),
     produtos: texto(5000).optional(),
-    diferenciais: texto(2000).optional(),
-    publicoAlvo: texto(1000).optional(),
   })
   .strict();
 export type AlterarDadosDto = z.infer<typeof alterarDadosSchema>;

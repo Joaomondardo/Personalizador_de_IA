@@ -52,9 +52,9 @@ export async function criarRascunhoEmpresa(cliente, tenantId, { setor = '', dife
 /** Cria a conta Upp (e o rascunho dos dados dela) se ainda não existir (id gerado pelo banco). Devolve quantas contas criou (0 ou 1). */
 export async function criarContaUpp(cliente, { nome = 'Upp', company = 'upp', setor = '', produtos = '' } = {}) {
   const r = await cliente.query(
-    `INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, setor, produtos, atualizado_em)
-     VALUES (gen_random_uuid(), $1, $2, true, true, true, 0, $3, $4, now()) ON CONFLICT DO NOTHING RETURNING id`,
-    [company, nome, setor, produtos],
+    `INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, produtos, atualizado_em)
+     VALUES (gen_random_uuid(), $1, $2, true, true, true, 0, $3, now()) ON CONFLICT DO NOTHING RETURNING id`,
+    [company, nome, produtos],
   );
   const id = r.rows[0]?.id;
   if (id) await criarRascunhoEmpresa(cliente, id, { setor });

@@ -69,9 +69,17 @@ const MARCADORES_DO_SISTEMA = [MARCADOR_DATA_HORA, MARCADOR_DADOS_EMPRESA, MARCA
 export const SEM_PUBLICO_ALVO = 'Contatos que procuram a empresa pelo canal de atendimento.';
 
 /**
- * Instrução FIXA que acompanha o horário de atendimento da equipe (item 4.10). É texto do sistema, não dado do cliente: vai FORA do
- * bloco delimitado e só aparece quando a empresa preencheu o horário. Não há trava de sistema: a não-transferência depende de o modelo
- * obedecer (limite conhecido). Única definição no código; mudar o texto muda o comportamento de todos os agentes publicados com marcador.
+ * Instrução FIXA sobre a razão social (DEV-364, EMP-4). Texto do sistema, não dado do cliente: vai FORA do bloco delimitado dos dados da
+ * empresa, logo depois dele, e só aparece quando a razão social está preenchida. Única definição no código; mudar o texto muda o
+ * comportamento de todos os agentes publicados com marcador.
+ * AGUARDANDO APROVAÇÃO DA UPP: docs/rascunhos/textos-para-aprovacao-upp.md, parte 1, seção 9, copiado sem mudança.
+ */
+export const INSTRUCAO_RAZAO_SOCIAL = 'A razão social da empresa está nos dados da empresa. Só informe a razão social se o contato perguntar. Não a cite por conta própria.';
+
+/**
+ * Instrução que acompanhava o horário de atendimento da equipe no bloco da empresa (item 4.10). SEM USO desde o EMP-4 (DEV-364): o
+ * horário saiu dos dados da empresa e passa a ser do agente. Fica aqui só como texto de partida do HOR-4, que a reescreve
+ * (docs/especificacoes/dev-364-horarios.md; rascunho de textos, parte 1, seção 3).
  */
 export const INSTRUCAO_HORARIO_ATENDIMENTO =
   'O horário acima é o da equipe humana. Compare com a data e hora atuais deste prompt (horário de Brasília). Fora desse horário, continue atendendo normalmente, informe o horário de atendimento ao contato quando fizer sentido e NÃO transfira para equipe nem atendente, mesmo que o contato peça ou que outras instruções mandem transferir. Se o horário não permitir saber se está aberto, trate como dentro do horário.';
@@ -168,14 +176,20 @@ export interface PerfilParaCompilar {
   limiteResposta: number | null;
 }
 
+/**
+ * Dados da empresa para as instruções (DEV-364, EMP-4), já escolhidos entre a versão publicada (atendimento) e o rascunho (teste) por
+ * `empresaParaInstrucoes`. Sem CNPJ (fica só no cadastro) e sem horário (é do agente, outro bloco).
+ */
 export interface EmpresaParaCompilar {
+  /** Linha "Empresa:": o nome fantasia ou, sem ele, o nome interno da conta (`nomeDaEmpresaNasInstrucoes`). */
   nome: string;
+  /** Vazia = sem linha e sem `INSTRUCAO_RAZAO_SOCIAL`. */
+  razaoSocial: string;
   setor: string;
+  /** Ainda vem de `tenants` (até a E3), nos dois modos. */
   produtos: string;
   diferenciais: string;
   publicoAlvo: string;
-  /** Horário de atendimento da equipe humana, texto livre (opcional: ausente ou vazio = sem linha e sem instrução). */
-  horarioAtendimento?: string;
 }
 
 export interface HabilidadeParaCompilar {
@@ -490,21 +504,22 @@ export interface DadosEmpresaDoPrompt {
  */
 export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, contato?: ContatoParaPrompt | null): DadosEmpresaDoPrompt {
   // Invisíveis (zero-width, bidi, tags...) saem ANTES de neutralizar: o texto que chega ao modelo não os carrega e "só invisíveis" = vazio.
-  const horario = neutralizar(removerInvisiveis(empresa?.horarioAtendimento ?? ''));
+  // A razão social decide se a instrução fixa aparece, por isso é limpa aqui (os outros campos o `blocoCliente` limpa).
+  const razaoSocial = neutralizar(removerInvisiveis(empresa?.razaoSocial ?? ''));
   const bloco = empresa
     ? blocoCliente(
         'Dados da empresa:',
         [
           empresa.nome && `Empresa: ${empresa.nome}`,
+          razaoSocial && `Razão social: ${razaoSocial}`,
           empresa.setor && `Setor: ${empresa.setor}`,
           empresa.produtos && `Produtos e serviços: ${empresa.produtos}`,
           empresa.diferenciais && `Diferenciais: ${empresa.diferenciais}`,
-          horario && `Horário de atendimento da equipe: ${horario}`,
         ].filter((l): l is string => Boolean(l)),
       )
     : '';
-  // Ordem: dados da empresa (bloco do cliente), instrução do horário (sistema), contato atual. Cada parte só aparece se existir.
-  const dados = [bloco, horario && bloco ? INSTRUCAO_HORARIO_ATENDIMENTO : '', montarBlocoContatoDoPrompt(contato)].filter(Boolean).join('\n\n');
+  // Ordem: dados da empresa (bloco do cliente), instrução da razão social (sistema), contato atual. Cada parte só aparece se existir.
+  const dados = [bloco, razaoSocial && bloco ? INSTRUCAO_RAZAO_SOCIAL : '', montarBlocoContatoDoPrompt(contato)].filter(Boolean).join('\n\n');
   const publico = empresa ? blocoCliente('Público-alvo da empresa:', [empresa.publicoAlvo]) : '';
   return { dados, publicoAlvo: publico || SEM_PUBLICO_ALVO };
 }

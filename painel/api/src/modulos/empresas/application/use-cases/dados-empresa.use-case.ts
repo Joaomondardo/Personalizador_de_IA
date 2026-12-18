@@ -185,14 +185,14 @@ export class DadosEmpresaUseCase {
 
   /**
    * Rascunho da empresa; com `bloquear`, trava a linha até o fim da transação. Empresa que ainda não tem rascunho (criada antes desta
-   * entrega) ganha um na hora, com o que já existe no cadastro, como na criação de empresa.
+   * entrega) ganha um vazio na hora: setor, diferenciais e público-alvo não existem mais em `tenants` (DEV-364, EMP-4).
    */
   private async rascunho(ctx: ContextoAcesso, tenantId: string, bloquear: boolean, t: TransacaoCtx): Promise<RascunhoEmpresa> {
     const existente = await this.repositorio.obterRascunho(ctx, tenantId, { bloquear }, t);
     if (existente) return existente;
     const empresa = await this.empresas.buscarPorId(ctx, tenantId, t);
     if (!empresa) throw new ErroNaoEncontrado('Empresa não encontrada.');
-    await this.repositorio.criarRascunhoSeFaltar(ctx, tenantId, { ...DADOS_EMPRESA_VAZIOS, setor: empresa.setor, diferenciais: empresa.diferenciais, publicoAlvo: empresa.publicoAlvo }, t);
+    await this.repositorio.criarRascunhoSeFaltar(ctx, tenantId, { ...DADOS_EMPRESA_VAZIOS }, t);
     const criado = await this.repositorio.obterRascunho(ctx, tenantId, { bloquear }, t);
     if (!criado) throw new ErroNaoEncontrado('Empresa não encontrada.');
     return criado;

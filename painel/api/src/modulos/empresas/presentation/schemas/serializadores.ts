@@ -10,12 +10,8 @@ export function empresaParaUpp(e: EmpresaDetalhada) {
     ativo: e.ativo,
     acessoHabilitado: e.acessoHabilitado,
     limiteAgentes: e.limiteAgentes,
-    setor: e.setor,
+    // Setor, diferenciais e público-alvo saíram de `tenants` (DEV-364, EMP-4): vivem nos dados da empresa (`/tenants/:id/empresa`).
     produtos: e.produtos,
-    diferenciais: e.diferenciais,
-    publicoAlvo: e.publicoAlvo,
-    // Transição até o EMP-6: a tela ainda lê o campo. O horário saiu do cadastro (DEV-364).
-    horarioAtendimento: '',
     // Só o que a tela da Upp precisa: o token e o final dele são da conta cliente (`/tenant/integration`).
     integracao: { uppchannelConfigurada: e.integracao.uppchannelConfigurada },
     criadoEm: e.criadoEm,
@@ -28,12 +24,8 @@ export function empresaParaCliente(e: EmpresaDetalhada) {
   return {
     id: e.id,
     nome: e.nome,
-    setor: e.setor,
+    // Setor, diferenciais e público-alvo saíram de `tenants` (DEV-364, EMP-4): vivem nos dados da empresa (`/tenant/empresa`).
     produtos: e.produtos,
-    diferenciais: e.diferenciais,
-    publicoAlvo: e.publicoAlvo,
-    // Transição até o EMP-6: a tela ainda lê o campo. O horário saiu do cadastro (DEV-364).
-    horarioAtendimento: '',
     limiteAgentes: e.limiteAgentes,
   };
 }
