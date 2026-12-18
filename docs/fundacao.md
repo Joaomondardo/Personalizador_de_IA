@@ -420,3 +420,14 @@ Passei o repositório inteiro: **325 trocas em 78 arquivos.**
 - Os documentos trazidos dos branches do notebook entraram na passada: 1 troca em `respostas-luciano-2026-12-17.md`; os dois mapeamentos não tinham a grafia antiga.
 - Depois da troca: tipos sem erro, arquitetura sem violação e a suíte inteira passando (136 arquivos, 2.291 testes).
 - A etapa 3 (motor) e a etapa 4 (telas) trazem mais arquivos do antigo; a mesma troca é aplicada neles na chegada.
+
+### Etapa 3: motor (em andamento, 18/12/2026)
+
+**Testes da API com menos paralelismo.** Mesmo depois da correção dos bancos descartáveis e do worker desligado nos testes, 2 de 11 rodadas com o paralelismo padrão falharam por estouro de tempo em vários arquivos ao mesmo tempo (40 s e 60 s de duração, uma transação de 17,8 s com o banco respondendo normalmente: lentidão da máquina, Windows + Docker, não do código). Com no máximo 2 arquivos de teste ao mesmo tempo (`--maxWorkers=2`):
+
+| Rodada | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Resultado | passou | passou | passou | passou | passou |
+| Tempo | 67,9 s | 69,2 s | 68,8 s | 71,9 s | 68,0 s |
+
+As 5 passaram limpas (2.271 testes). O limite ficou fixo em `painel/api/vitest.config.mts` (`maxWorkers: 2`), para a suíte inteira: o vitest não separa o número de processos por grupo de arquivos, e os de integração estão espalhados por todos os módulos. **Custo:** a suíte passa de cerca de 17 s para cerca de 70 s. Para uma rodada rápida e local, `npx vitest run --maxWorkers=8` volta ao comportamento anterior, sabendo do risco.

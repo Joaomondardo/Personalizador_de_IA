@@ -48,6 +48,10 @@ export default defineConfig({
     include: ['src/**/tests/**/*.spec.ts'],
     globalSetup: ['./vitest.global.ts'],
     setupFiles: ['./vitest.setup.ts'],
+    // No máximo 2 arquivos de teste ao mesmo tempo. Os testes de integração dividem o mesmo banco local; com o paralelismo padrão
+    // uma lentidão da máquina (Windows + Docker) estourava o tempo de vários arquivos juntos. 5 rodadas seguidas limpas com 2 (18/12/2026,
+    // cerca de 68 s cada, contra 17 s sem o limite). Ver docs/fundacao.md, etapa 3.
+    maxWorkers: 2,
     testTimeout: 20000,
     hookTimeout: 20000,
   },
