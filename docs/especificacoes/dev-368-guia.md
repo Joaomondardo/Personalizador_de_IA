@@ -1,6 +1,6 @@
 # DEV-368: Guia por tarefa com busca (E8.1)
 
-> Especificação. Só documentação. Base: sistema antigo limpo (`$HOME\uppia-antigo`, somente leitura) como ponto de partida; **a confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. O guia é só web, e o web ainda não está na base: ponto de partida é o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5, decisão 7). Formato detalhado: `docs/mapeamentos/formato-guia.md` (branch `docs/joao-formato-guia`, ainda fora da `main`). Este arquivo **não traz o conteúdo do guia**: é **PENDENTE**.
 
 ## 1. Objetivo e decisões que valem
@@ -21,7 +21,7 @@ Guia curto, organizado por tarefa, com busca que leva ao passo, para o cliente e
 
 **Sem banco.** O guia é conteúdo estático do painel (arquivos no web), como no antigo (`_guias/cliente.ts`, `_guias/upp.ts`). Nenhuma migração.
 
-Forma proposta da entrada (substitui `Guia{id,titulo,resumo,blocos}`, `_guias/tipos.ts`):
+Forma proposta da entrada (substitui `Guia{id,titulo,resumo,blocos}`, antigo `_guias/tipos.ts:9-13`):
 
 ```
 Tarefa {
@@ -64,20 +64,22 @@ Unidade (função de busca, puro): acerto no título vem antes de sinônimo e de
 Unidade (dados): toda entrada tem 3 a 6 passos, `etapa` existente no registro e público válido.
 Tela: o web não tem framework de teste de tela; roteiro manual: busca leva ao passo, link "ir para a etapa" abre a etapa certa, tela estreita, estado de nada encontrado.
 
-## 7. Arquivos do antigo que serão alterados
+## 7. Arquivos que serão alterados
 
-| Arquivo | Mudança |
-|---|---|
-| `painel/web/src/app/_guias/tipos.ts` | novo tipo `Tarefa` |
-| `painel/web/src/app/_guias/cliente.ts` (9 guias, ~19 KB) | conteúdo refeito por tarefa, **por último** |
-| `painel/web/src/app/_guias/upp.ts` (7 guias) | idem |
-| `painel/web/src/app/_componentes/Guias.tsx` | `textoDoGuia` + `includes` (mostra o guia inteiro) vira busca por entrada com destaque do passo; reaproveita `dobrar`, índice lateral e estado "nada encontrado" |
-| `painel/web/src/app/(app)/guias/page.tsx` | passa as tarefas do cliente |
-| `painel/web/src/app/(upp)/upp/guias/page.tsx` | passa as da equipe |
-| `painel/web/src/app/(app)/agentes/[id]/conteudo.tsx` (casca do editor) | botão Guia rápido no topo, filtrado pela etapa (se P15 confirmar) |
-| `painel/web/src/app/_sessao/CascaCliente.tsx:16` e `EstruturaUpp.tsx:15` | só conferir o item de menu |
+Legenda: **(a)** existe hoje, linha conferida (antigo f25a563; o web ainda não está na base); **(b)** só no histórico do antigo; **(c)** novo.
 
-O caminho da pasta de sessão e o nome do editor: conferir na base nova (**a confirmar quando a base terminar**).
+| Tipo | Arquivo | Linhas | Mudança |
+|---|---|---|---|
+| (a) | `painel/web/src/app/_guias/tipos.ts` | `Guia` 9-13 (`blocos` l.13) | tipo `Tarefa` |
+| (a) | `painel/web/src/app/_guias/cliente.ts` | arquivo (9 guias, 19.452 bytes) | conteúdo por tarefa, **por último** |
+| (a) | `painel/web/src/app/_guias/upp.ts` | arquivo (7 guias, 10.781 bytes) | idem |
+| (a) | `painel/web/src/app/_componentes/Guias.tsx` | `dobrar` 7, `textoDoGuia` 39, filtro com `includes` 59 | busca por entrada, com destaque do passo; reaproveita `dobrar` |
+| (a) | `painel/web/src/app/(app)/guias/page.tsx` | arquivo | tarefas do cliente |
+| (a) | `painel/web/src/app/(upp)/upp/guias/page.tsx` | arquivo | tarefas da equipe |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/conteudo.tsx` (casca do editor) | etapa atual em l.206 | Guia rápido no topo, filtrado pela etapa (se P15 confirmar); linha exata do topo **a conferir** |
+| (a) | `painel/web/src/app/_sessao/CascaCliente.tsx` | 16 | só conferir o item de menu |
+| (a) | `painel/web/src/app/_sessao/EstruturaUpp.tsx` | 15 | idem |
+| (c) | função de busca por tarefa (pura, testável) | | |
 
 ## 8. Perguntas abertas
 
