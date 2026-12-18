@@ -4,7 +4,7 @@
 
 **Objetivo:** o sistema antigo funcionando neste repositório, limpo e em modo demonstração, sem nenhuma task da v2. As tasks do documento do Ruda (catálogo, campos novos, etapas novas) entram depois, em cima desta base.
 
-Este documento é o plano. Nada dele foi executado ainda.
+Este documento é o plano, aprovado em 17/12/2026. O andamento de cada etapa está na seção 6.
 
 Abreviações de caminho no projeto antigo (`C:\Users\Admin\Projetos\uppia-antigo`, somente leitura):
 
@@ -23,7 +23,7 @@ São escolhas que o seu pedido deixa em aberto. Em cada uma vai a minha recomend
 |---|---|---|
 | **F1** | **Banco separado do antigo.** Nesta máquina há um container `personalizador-banco` rodando na porta 5442: é o banco do projeto antigo, e o `docker-compose.yml` antigo usa esse mesmo nome e porta. | O repositório novo usa outro container (`personalizador-v2-banco`), outra porta (5452) e outro volume. Nunca me conecto à porta 5442. |
 | **F2** | **Como nasce a `0001_inicial`.** As migrações antigas têm SQL que o Prisma não gera sozinho (papéis do banco, regras de isolamento por empresa, gatilhos). Reescrever à mão seria arriscado. | Leio os arquivos das 43 migrações da `main` e das 0047 e 0047a da tag, aplico num banco **descartável dentro do container novo** e extraio o esquema final. Nada roda no banco do antigo. A conferência está na etapa 1. |
-| **F3** | **Conta Upp sem id fixo.** No antigo, o id `df436025-…` está em `0006_conta_upp_uuid` e em `painel/api/scripts/lib/seed-dados.mjs:14`, e os scripts acham a conta Upp por ele. | O id é gerado na criação. A conta Upp é achada pelo tipo (`UPP`), e o banco garante que só existe uma. |
+| **F3** | **Conta Upp sem id fixo.** No antigo, o id `df436025-…` está em `0006_conta_upp_uuid` e em `painel/api/scripts/lib/seed-dados.mjs:14`, e os scripts acham a conta Upp por ele. | O id é gerado na criação. A conta Upp é achada pela marca `master` da tabela de contas (não existe coluna de tipo, como eu tinha escrito), e o banco garante que só existe uma: índice único `tenants_um_master`. |
 | **F4** | **Entrada sempre assinada.** Sem `ENTRADA_SEM_ASSINATURA`, não há mais como entrar sem link assinado, nem no computador do desenvolvedor. No antigo, o `MODO_DEMONSTRACAO` também liberava a entrada sem assinatura. | Em demonstração, a entrada é por link gerado localmente (`npm run link:gerar`), com segredos de desenvolvimento criados pelo `env:gerar`. O `MODO_DEMONSTRACAO` continua só para o canal simulado. |
 | **F5** | **Quanto cortar do backend das telas que saem.** Gravações como registro de auditoria, rastro da conversa e contagem de consumo acontecem dentro do processamento de cada mensagem. Arrancá-las obriga a reescrever o núcleo já testado. | **Corte raso:** saem as telas, os arquivos da web que as servem e as rotas de leitura que só elas usam. As gravações e as tabelas ficam. A lista exata está na seção 4. |
 | **F6** | **Preços e consumo.** O módulo de preços só é usado para mostrar consumo em reais. Esse consumo aparece na tela de Atividade (que sai) e num bloco da base de conhecimento, "uso da leitura por IA" (`WEB/(app)/bases/_componentes/UsoLeituraIa.tsx`), que fica. | Sai o módulo de preços inteiro, com as duas tabelas e a busca automática da cotação do dólar, que é uma chamada externa. Sai também o bloco de consumo da tela da base. A contagem de consumo continua sendo gravada. |
@@ -223,3 +223,50 @@ Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na 
 - `.env`, dumps, backups e chaves fora do repositório (`.gitignore` já cobre).
 - Commits locais, um por etapa, mais um para a limpeza de compatibilidade quando houver. Sem push.
 - Migrações: `0001_inicial` é a fundação. As próximas seguem a regra do time (T4): numeração em sequência, atualizar a `main` antes de criar e, se duas colidirem, quem entrar por último renumera.
+
+---
+
+## 6. Andamento
+
+### Etapa 1: banco e scripts (feita em 17/12/2026)
+
+**O que entrou:** `docker-compose.yml`, `package.json`, `.env.example`, `scripts/gerar-env.mjs`, `painel/api/package.json` com o arquivo de versões travadas, `painel/api/prisma/schema.prisma`, `painel/api/prisma/migrations/0001_inicial/` e `painel/api/scripts/` (`preparar-banco`, `seed`, `bootstrap-upp`, `gerar-link-entrada`, `lib/seed-dados`, `lib/catalogo-base`). Novo: `scripts/verificacao/retrato-do-banco.sql`.
+
+**Como a `0001_inicial` foi feita e conferida (F2):**
+
+1. Banco A, descartável, no container novo: as 43 migrações da `main` antiga mais a 0047 e a 0047a, aplicadas pelo próprio Prisma, na ordem.
+2. A `0001_inicial` saiu do esquema final do banco A, sem as tabelas `precos_modelo` e `cotacoes_moeda` e sem a tabela de controle do Prisma.
+3. Banco B, descartável: só a `0001_inicial`.
+4. Comparação A × B, de duas formas:
+   - esquema completo extraído dos dois (com donos e privilégios): **idêntico**, linha a linha, fora as duas tabelas de preços;
+   - `scripts/verificacao/retrato-do-banco.sql` nos dois: papéis e seus atributos, donos, RLS ligado por tabela, as 61 políticas de isolamento, os 28 gatilhos, as 12 funções (dono, `security definer`, configuração, privilégios e corpo), privilégios por tabela e por coluna, privilégios padrão, enums, colunas, restrições e índices. **Única diferença: as linhas das duas tabelas de preços.**
+5. O banco definitivo foi recriado do zero (papéis criados pelo `preparar-banco`, não à mão) e o retrato dele também bateu com o do banco A.
+
+Para repetir a conferência depois de uma migração nova: `docker exec -i personalizador-v2-banco psql -U upp_dono -X -q -d <banco> < scripts/verificacao/retrato-do-banco.sql`, antes e depois, e comparar as duas saídas.
+
+**Dados que as migrações antigas inseriam:** num banco novo eram 7 habilidades (migrações 0030 a 0032), a configuração `retencao.dias` (0035) e um preço de modelo (0040). As 7 habilidades já estavam em `lib/seed-dados.mjs`, com os mesmos valores (conferido linha a linha). A `retencao.dias` não estava: foi acrescentada. O preço sai junto com a tabela. A conta Upp de id fixo (0006) não existe mais.
+
+**Conta Upp (F3):** id gerado pelo banco; achada por `master`. O índice único `tenants_um_master` já existia no antigo e está na `0001_inicial`: a tentativa de criar uma segunda conta Upp é recusada pelo banco (testado).
+
+**Entrada (F4):** o seed não imprime mais link sem assinatura. `npm run link:gerar -- upp --pessoa-id demo-upp` acha a conta Upp no banco e assina com `SEGREDO_ENTRADA_ADMIN`; para conta cliente, `npm run link:gerar -- <id>` assina com `UPPCHANNEL_SEGREDO_ENTRADA`.
+
+**Verificações:**
+
+| Verificação | Resultado |
+|---|---|
+| Esquema A × B | Igual, fora as tabelas de preços |
+| `prisma validate` e `prisma migrate status` | Válido; sem pendência |
+| `npm run banco:preparar` duas vezes | A segunda não cria nem altera nada (zero linhas novas) |
+| Preparação como produção, em banco descartável, duas vezes | 1 conta Upp, 11 habilidades (só as implementadas), 2 perfis, nenhuma empresa de demonstração, livro de papéis vazio, sinal de pessoas fictícias **falso** |
+| Preparação em desenvolvimento | 1 conta Upp, 2 empresas de demonstração, 17 habilidades, 3 administradores fictícios no livro, sinal **verdadeiro** (é o esperado em máquina local; fora dela o `preparar-banco` força falso) |
+| Busca por `df436025` e `ENTRADA_SEM_ASSINATURA` fora de `docs/` | Zero |
+| Grafia de UppChannel | Uma correção, em `lib/seed-dados.mjs` |
+
+**Achados no caminho:**
+
+- **Defeito no antigo (tag `rodada-4-fechamento`):** `painel/api/scripts/preparar-banco.mjs` usa `aceitaPessoasFicticias` e `definirSinalPessoasFicticias` sem importá-las. Fora de desenvolvimento o script pararia com erro depois das migrações. Aqui a importação foi acrescentada, e o caminho de produção foi executado.
+- **O esquema do Prisma não descreve tudo o que há no banco** (herdado do antigo): 7 índices, um detalhe de uma chave estrangeira e dois valores padrão existem só em SQL. Uma migração gerada automaticamente pelo Prisma tentaria apagar esses índices. Regra para o time: toda migração nova é escrita ou revisada à mão.
+- A habilidade antiga `transferir_atendimento` ("Legada", fora da escolha de todos) continua nos dados iniciais. Sai na limpeza de compatibilidade da etapa 2, junto com o código que ainda a cita.
+- Portas da API (3101), das telas (3100) e do motor (8100) seguem iguais às do antigo. Os dois projetos não sobem ao mesmo tempo nessas portas; o banco, sim (5452 aqui, 5442 lá).
+
+**Ficou para a etapa 2:** os 52 testes automáticos do livro de papéis, que precisam da estrutura de testes da API.

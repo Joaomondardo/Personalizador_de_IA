@@ -1,0 +1,26 @@
+# Postgres com pgvector para desenvolvimento e demonstração.
+# Nome, porta e volume próprios: não se mistura com o banco do projeto antigo (container personalizador-banco, porta 5442).
+# Só escuta em 127.0.0.1: nem o banco nem o motor ficam expostos à rede.
+name: personalizador-v2
+
+services:
+  banco:
+    image: pgvector/pgvector:pg16
+    container_name: personalizador-v2-banco
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: upp_dono
+      POSTGRES_PASSWORD: ${BANCO_SENHA_DONO:?defina BANCO_SENHA_DONO no .env (npm run env:gerar)}
+      POSTGRES_DB: personalizador
+    ports:
+      - "127.0.0.1:${BANCO_PORTA:-5452}:5432"
+    volumes:
+      - banco-dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U upp_dono -d personalizador"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  banco-dados:

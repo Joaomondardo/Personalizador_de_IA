@@ -1,0 +1,20 @@
+{
+  "name": "personalizador-de-agentes-v2",
+  "private": true,
+  "description": "Personalizador de agentes Upp (v2): painel (NestJS + Next.js) e motor (Python).",
+  "scripts": {
+    "env:gerar": "node scripts/gerar-env.mjs",
+    "banco:subir": "docker compose up -d --wait banco",
+    "banco:parar": "docker compose stop banco",
+    "banco:preparar": "npm --prefix painel/api run banco:preparar",
+    "link:gerar": "npm --prefix painel/api run link:gerar --",
+    "api": "npm --prefix painel/api run dev",
+    "web": "npm --prefix painel/web run dev",
+    "motor": "cd motor && uv run python -m motor",
+    "testar:api": "npm --prefix painel/api test",
+    "testar:motor": "cd motor && uv run pytest -q",
+    "testar:aceite": "node --test --test-concurrency=1 \"scripts/aceite/**/*.test.mjs\"",
+    "verificar:arquitetura": "npm --prefix painel/api run verificar:arquitetura",
+    "web:build": "npm --prefix painel/web run build"
+  }
+}

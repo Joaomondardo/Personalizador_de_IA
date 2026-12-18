@@ -14,3 +14,6 @@ Dockerfile* text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 .dockerignore text eol=lf
+
+# Migracoes sempre com LF: o Prisma guarda a soma de verificacao do arquivo, que nao pode mudar de uma maquina para outra.
+*.sql text eol=lf

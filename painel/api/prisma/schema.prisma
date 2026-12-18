@@ -1,0 +1,797 @@
+// Modelo de dados do Personalizador (spec seção 8).
+// O NestJS é dono de todas as tabelas de negócio. O motor só lê snapshots, bases e
+// credenciais de provedor e escreve apenas no esquema "motor" (checkpointer).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Papel {
+  MASTER
+  UPP
+  CLIENTE_GESTOR
+  CLIENTE_LEITOR
+}
+
+enum StatusUsuario {
+  CONVIDADO
+  ATIVO
+  DESATIVADO
+}
+
+enum StatusAgente {
+  RASCUNHO
+  PUBLICADO
+  ARQUIVADO
+}
+
+enum TipoToken {
+  CONVITE
+  RECUPERACAO
+}
+
+enum TipoItem {
+  DOCUMENTO
+  LINK
+  FAQ
+}
+
+enum StatusItem {
+  PROCESSANDO
+  PRONTO
+  ERRO
+}
+
+enum ModoExecucao {
+  TESTE
+  PRODUCAO
+}
+
+enum StatusJob {
+  PENDENTE
+  EXECUTANDO
+  CONCLUIDO
+  FALHOU
+  // Tirado da fila antes de rodar (webhook do agente trocado ou revogado). Não é falha.
+  CANCELADO
+}
+
+model Tenant {
+  id                 String   @id @default(uuid()) @db.Uuid
+  company            String   @unique
+  nome               String
+  master             Boolean  @default(false)
+  ativo              Boolean  @default(true)
+  acessoHabilitado   Boolean  @default(false) @map("acesso_habilitado")
+  limiteAgentes      Int      @default(0) @map("limite_agentes")
+  setor              String   @default("")
+  produtos           String   @default("")
+  diferenciais       String   @default("")
+  publicoAlvo        String   @default("") @map("publico_alvo")
+  horarioAtendimento String   @default("") @map("horario_atendimento")
+  // Segredo protegido: token da API UppChannel, cifrado com CHAVE_CREDENCIAIS.
+  uppchannelTokenCifrado String?  @map("uppchannel_token_cifrado")
+  uppchannelTokenFinal   String?  @map("uppchannel_token_final")
+  /// Cookies emitidos antes deste instante não valem mais (encerrar sessões da conta).
+  sessoesValidasDesde DateTime @default(dbgenerated("'epoch'::timestamptz")) @map("sessoes_validas_desde") @db.Timestamptz
+  criadoEm           DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm       DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  usuarios User[]
+  provedores Provider[]
+  habilidades TenantSkill[]
+  agentes  Agent[]
+  equipes  Equipe[]
+  bases    KnowledgeBase[]
+  perfis   ProfileTenant[]
+  jobs     Job[]
+  mensagensTeste TestMessage[]
+  mensagensFalhas FailedMessage[]
+  conversasEncerradas ConversaEncerrada[]
+  crmCardVinculos CrmCardVinculo[]
+  rastrosExecucao ExecutionTrace[]
+  conversationTraceSummaries ConversationTraceSummary[]
+  visionUsages VisionUsage[]
+
+  @@map("tenants")
+}
+
+/// DEPRECADO: sem login próprio, não há mais código que use esta tabela (dormente).
+model User {
+  id                  String        @id @default(uuid()) @db.Uuid
+  tenantId            String        @map("tenant_id") @db.Uuid
+  email               String        @unique
+  nome                String
+  senhaHash           String?       @map("senha_hash")
+  papel               Papel
+  status              StatusUsuario @default(CONVIDADO)
+  ultimoLogin         DateTime?     @map("ultimo_login") @db.Timestamptz
+  /// Cookies emitidos antes deste instante não valem mais (revogação de sessões).
+  sessoesValidasDesde DateTime      @default(now()) @map("sessoes_validas_desde") @db.Timestamptz
+  criadoEm            DateTime      @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm        DateTime      @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id])
+  tokens AccessToken[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+/// DEPRECADO: convite e recuperação de senha deixaram de existir (dormente).
+model AccessToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  tipo      TipoToken
+  tokenHash String    @unique @map("token_hash")
+  expiraEm  DateTime  @map("expira_em") @db.Timestamptz
+  usadoEm   DateTime? @map("usado_em") @db.Timestamptz
+  criadoEm  DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("access_tokens")
+}
+
+// Perfil de agente definido pela Upp: função, regras protegidas, padrões e permissões por campo.
+model AgentProfile {
+  id               String   @id @default(uuid()) @db.Uuid
+  nome             String
+  descricao        String   @default("")
+  funcao           String
+  // Método de trabalho da Upp. Só a Upp lê e edita; entra no prompt compilado. Nunca vai ao cliente.
+  metodo           String   @default("")
+  idioma           String   @default("português do Brasil")
+  // [{ id, texto, visivelCliente }]
+  regrasProtegidas Json     @map("regras_protegidas")
+  // Configuração inicial do agente (mesmo formato do rascunho).
+  padroes          Json
+  // { "secao.campo": "oculto" | "leitura" | "edicao" }
+  permissoes       Json
+  // { chaveDaHabilidade: "oculto" | "leitura" | "edicao" }
+  habilidades      Json
+  // Limites de caracteres por campo e tamanho máximo de resposta.
+  limites          Json
+  ativo            Boolean  @default(true)
+  todasEmpresas    Boolean  @default(true) @map("todas_empresas")
+  criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm     DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  empresas ProfileTenant[]
+  agentes  Agent[]
+
+  @@map("agent_profiles")
+}
+
+model ProfileTenant {
+  profileId String @map("profile_id") @db.Uuid
+  tenantId  String @map("tenant_id") @db.Uuid
+
+  profile AgentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, tenantId])
+  @@map("profile_tenants")
+}
+
+model Agent {
+  id                     String       @id @default(uuid()) @db.Uuid
+  tenantId               String       @map("tenant_id") @db.Uuid
+  profileId              String       @map("profile_id") @db.Uuid
+  nome                   String
+  status                 StatusAgente @default(RASCUNHO)
+  // Único rascunho do agente (spec 3, passo 3).
+  rascunho               Json
+  rascunhoHash           String       @map("rascunho_hash")
+  rascunhoAtualizadoEm   DateTime     @default(now()) @map("rascunho_atualizado_em") @db.Timestamptz
+  // Versão cuja restauração originou o rascunho atual (spec 3.1), quando houver.
+  rascunhoOrigemVersaoId String?      @map("rascunho_origem_versao_id") @db.Uuid
+  // Identidade de comportamento (entradas do compilador + versão do formato) do último teste em que o agente respondeu (spec 4.3). O nome da coluna
+  // ficou de quando guardava o hash do texto compilado; não é mais esse hash.
+  testeHash              String?      @map("teste_hash")
+  testeEm                DateTime?    @map("teste_em") @db.Timestamptz
+  versaoPublicadaId      String?      @unique @map("versao_publicada_id") @db.Uuid
+  // Sinaliza mudanças vindas de bases compartilhadas (spec 4.4).
+  avisoBase              String?      @map("aviso_base")
+  arquivadoEm            DateTime?    @map("arquivado_em") @db.Timestamptz
+  // P6: vínculo explícito do agente ao canal (único por tenant entre não arquivados; índice parcial na migração 0003).
+  // Valor gravado do canal UppChannel: identificador interno e histórico (ver src/compartilhado/domain/canal-gravado.ts); nunca exibido.
+  canalTipo              String       @default("helena") @map("canal_tipo")
+  canalRef               String?      @map("canal_ref")
+  /// Webhook por agente: endereço (uuid aleatório, único dado a proteger: não há segredo) e quando foi gerado.
+  webhookId              String?      @unique @map("webhook_id") @db.Uuid
+  webhookGeradoEm        DateTime?    @map("webhook_gerado_em") @db.Timestamptz
+  criadoPorId            String       @map("criado_por_id") @db.Uuid
+  criadoEm               DateTime     @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm           DateTime     @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant          Tenant               @relation(fields: [tenantId], references: [id])
+  profile         AgentProfile         @relation(fields: [profileId], references: [id])
+  versaoPublicada AgentVersion?        @relation("VersaoPublicada", fields: [versaoPublicadaId], references: [id])
+  versoes         AgentVersion[]       @relation("Versoes")
+  basesVinculadas AgentKnowledgeLink[]
+
+  @@index([tenantId, status])
+  @@map("agents")
+}
+
+// Versão publicada: imutável (trigger no banco recusa UPDATE e DELETE).
+model AgentVersion {
+  id              String   @id @default(uuid()) @db.Uuid
+  agentId         String   @map("agent_id") @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  numero          Int
+  config          Json
+  promptCompilado String   @map("prompt_compilado")
+  // Manifesto lido pelo motor: modelo, ajustes, habilidades e revisões de base (contrato/README.md).
+  execucao        Json
+  hash            String
+  nota            String
+  origem          String   @default("PUBLICACAO")
+  origemVersaoId  String?  @map("origem_versao_id") @db.Uuid
+  autorId         String   @map("autor_id") @db.Uuid
+  autorNome       String   @map("autor_nome")
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  agent       Agent  @relation("Versoes", fields: [agentId], references: [id])
+  publicadaEm Agent? @relation("VersaoPublicada")
+
+  @@unique([agentId, numero])
+  @@index([tenantId])
+  @@map("agent_versions")
+}
+
+// Rascunhos substituídos em restaurações (spec 3.1).
+model DraftRevision {
+  id                 String   @id @default(uuid()) @db.Uuid
+  agentId            String   @map("agent_id") @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  config             Json
+  motivo             String
+  restauradaVersaoId String?  @map("restaurada_versao_id") @db.Uuid
+  autorId            String   @map("autor_id") @db.Uuid
+  autorNome          String   @map("autor_nome")
+  criadoEm           DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@index([agentId])
+  @@map("draft_revisions")
+}
+
+// Configuração e prompt compilado exatos de cada teste.
+model TestSnapshot {
+  id              String   @id @default(uuid()) @db.Uuid
+  agentId         String   @map("agent_id") @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  hash            String
+  config          Json
+  promptCompilado String   @map("prompt_compilado")
+  execucao        Json
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@unique([agentId, hash])
+  @@index([tenantId])
+  @@map("test_snapshots")
+}
+
+model TestSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  agentId         String    @map("agent_id") @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  snapshotId      String?   @map("snapshot_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  horarioSimulado DateTime? @map("horario_simulado") @db.Timestamptz
+  contatoNome     String    @default("Contato de teste") @map("contato_nome")
+  contatoTelefone String    @default("+55 11 90000-0000") @map("contato_telefone")
+  encerradaEm     DateTime? @map("encerrada_em") @db.Timestamptz
+  iniciadaEm      DateTime  @default(now()) @map("iniciada_em") @db.Timestamptz
+  atualizadoEm    DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  mensagens TestMessage[]
+
+  @@index([agentId, userId])
+  @@map("test_sessions")
+}
+
+// Mensagens do chat de teste. Só inserção (trigger recusar_alteracao); `seq` dá a ordem estável.
+model TestMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  seq       BigInt   @default(autoincrement())
+  tenantId  String   @map("tenant_id") @db.Uuid
+  sessaoId  String   @map("sessao_id") @db.Uuid
+  papel     String
+  texto     String
+  status    String?
+  acoes     Json?
+  fontes    Json?
+  detalhes  Json?
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  tenant Tenant      @relation(fields: [tenantId], references: [id])
+  sessao TestSession @relation(fields: [sessaoId], references: [id])
+
+  @@index([sessaoId, seq])
+  @@index([tenantId])
+  @@map("test_messages")
+}
+
+model KnowledgeBase {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  nome           String
+  descricao      String    @default("")
+  tipo           String    @default("MISTA")
+  revisaoAtualId String?   @map("revisao_atual_id") @db.Uuid
+  arquivadaEm    DateTime? @map("arquivada_em") @db.Timestamptz
+  criadoEm       DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm   DateTime  @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant   Tenant               @relation(fields: [tenantId], references: [id])
+  revisoes KnowledgeRevision[]
+  itens    KnowledgeItem[]
+  vinculos AgentKnowledgeLink[]
+
+  @@index([tenantId])
+  @@map("knowledge_bases")
+}
+
+// Revisão imutável: o conjunto de itens que a base tinha naquele momento.
+model KnowledgeRevision {
+  id              String   @id @default(uuid()) @db.Uuid
+  baseId          String   @map("base_id") @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  numero          Int
+  modeloEmbedding String   @map("modelo_embedding")
+  resumo          String   @default("")
+  autorId         String   @map("autor_id") @db.Uuid
+  /// Nome do autor na época; o cliente não enxerga usuários da Upp (RLS). Null nas revisões anteriores à 0004 sem usuário.
+  autorNome       String?  @map("autor_nome")
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  base     KnowledgeBase           @relation(fields: [baseId], references: [id])
+  itens    KnowledgeRevisionItem[]
+  vinculos AgentKnowledgeLink[]
+
+  @@unique([baseId, numero])
+  @@index([tenantId])
+  @@map("knowledge_revisions")
+}
+
+// Item imutável: editar um item cria outro com o mesmo itemLogicoId.
+model KnowledgeItem {
+  id           String     @id @default(uuid()) @db.Uuid
+  baseId       String     @map("base_id") @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  itemLogicoId String     @map("item_logico_id") @db.Uuid
+  tipo         TipoItem
+  titulo       String
+  origem       String     @default("")
+  pergunta     String     @default("")
+  resposta     String     @default("")
+  conteudo     String     @default("")
+  status       StatusItem @default(PROCESSANDO)
+  erro         String?
+  tamanhoBytes Int        @default(0) @map("tamanho_bytes")
+  criadoEm     DateTime   @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime   @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  base     KnowledgeBase           @relation(fields: [baseId], references: [id])
+  revisoes KnowledgeRevisionItem[]
+  chunks   KnowledgeChunk[]
+
+  @@index([baseId])
+  @@index([tenantId])
+  @@map("knowledge_items")
+}
+
+model KnowledgeRevisionItem {
+  revisaoId String @map("revisao_id") @db.Uuid
+  itemId    String @map("item_id") @db.Uuid
+  tenantId  String @map("tenant_id") @db.Uuid
+
+  revisao KnowledgeRevision @relation(fields: [revisaoId], references: [id])
+  item    KnowledgeItem     @relation(fields: [itemId], references: [id])
+
+  @@id([revisaoId, itemId])
+  @@index([itemId])
+  @@map("knowledge_revision_items")
+}
+
+model KnowledgeChunk {
+  id        String                       @id @default(uuid()) @db.Uuid
+  itemId    String                       @map("item_id") @db.Uuid
+  tenantId  String                       @map("tenant_id") @db.Uuid
+  ordem     Int
+  texto     String
+  embedding Unsupported("vector(1536)")?
+
+  item KnowledgeItem @relation(fields: [itemId], references: [id])
+
+  // Uma linha por trecho: reprocessar um item não duplica (migração 0003).
+  @@unique([itemId, ordem])
+  @@index([itemId])
+  @@index([tenantId])
+  @@map("knowledge_chunks")
+}
+
+// Catálogo de habilidades mantido pela Upp (spec 5.4).
+model Skill {
+  chave        String   @id
+  nome         String
+  descricao    String
+  tipo         String
+  fase         Int
+  implementada Boolean  @default(false)
+  habilitada   Boolean  @default(true)
+  ordem        Int      @default(0)
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  porEmpresa TenantSkill[]
+
+  @@map("skills")
+}
+
+model Provider {
+  id                String   @id @default(uuid()) @db.Uuid
+  /// NULL = provedor global da Upp; preenchido = provedor da empresa.
+  tenantId          String?  @map("tenant_id") @db.Uuid
+  nome              String
+  tipo              String
+  ativo             Boolean  @default(true)
+  credencialCifrada String?  @map("credencial_cifrada")
+  credencialFinal   String?  @map("credencial_final")
+  // [{ id, nome, raciocinio, esforcos: string[], formatacao }]
+  modelos           Json
+  urlPrecos         String   @default("") @map("url_precos")
+  criadoEm          DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("providers")
+}
+
+// Equipes da empresa no UppChannel, destino válido de transferências.
+model Equipe {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  nome         String
+  uppchannelId     String   @default("") @map("uppchannel_id")
+  ativa        Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("equipes")
+}
+
+model Setting {
+  chave        String   @id
+  valor        Json
+  atualizadoEm DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  @@map("settings")
+}
+
+// Ações pedidas pelo motor ao gateway (spec 6.5).
+model ActionLog {
+  id         String       @id @default(uuid()) @db.Uuid
+  tenantId   String       @map("tenant_id") @db.Uuid
+  agentId    String       @map("agent_id") @db.Uuid
+  snapshotId String       @map("snapshot_id") @db.Uuid
+  modo       ModoExecucao
+  conversaId String       @map("conversa_id")
+  acao       String
+  simulada   Boolean
+  sucesso    Boolean
+  detalhe    String       @default("")
+  requestId  String       @default("") @map("request_id")
+  criadoEm   DateTime     @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@index([tenantId, criadoEm])
+  @@map("action_logs")
+}
+
+// Consumo por execução, separado entre teste e produção (spec 7.4).
+model TokenAudit {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  // Nulos só em linha de `origem = 'teste_base'` (Testar base: pergunta à base, sem agente). Linha de agente exige os dois (CHECK no banco).
+  agentId        String?      @map("agent_id") @db.Uuid
+  snapshotId     String?      @map("snapshot_id") @db.Uuid
+  modo           ModoExecucao
+  modelo         String
+  tokensEntrada  Int          @map("tokens_entrada")
+  tokensSaida    Int          @map("tokens_saida")
+  // Parte de `tokens_entrada` lida do cache de prefixo do provedor (medição; o teto de tokens conta o total).
+  tokensEntradaCache Int @default(dbgenerated("0")) @map("tokens_entrada_cache")
+  chamadasModelo Int          @map("chamadas_modelo")
+  duracaoMs      Int          @map("duracao_ms")
+  status         String
+  codigoFalha    String?      @map("codigo_falha")
+  demonstracao   Boolean      @default(false)
+  requestId      String       @default("") @map("request_id")
+  // 'agente' (padrão) ou 'teste_base'. A linha de teste de base tem `modo = TESTE` e nunca entra no consumo de produção nem do teste do agente.
+  origem         String       @default("agente")
+  baseId         String?      @map("base_id") @db.Uuid
+  criadoEm       DateTime     @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@index([tenantId, criadoEm])
+  @@map("token_audits")
+}
+
+// Auditoria somente de inserção (trigger no banco recusa UPDATE e DELETE).
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String?  @map("tenant_id") @db.Uuid
+  autorId    String?  @map("autor_id") @db.Uuid
+  autorNome  String   @default("") @map("autor_nome")
+  papel      String   @default("")
+  tipo       String
+  entidade   String   @default("")
+  entidadeId String   @default("") @map("entidade_id")
+  resumo     String   @default("")
+  mudancas   Json?
+  requestId  String   @default("") @map("request_id")
+  criadoEm   DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  @@index([tenantId, criadoEm])
+  @@index([tipo, criadoEm])
+  @@map("audit_logs")
+}
+
+// Vínculo agente ↔ base: fonte do rascunho (a versão publicada congela os vínculos em config).
+// Remover vínculo é DELETE: o histórico fica nas versões e na auditoria.
+model AgentKnowledgeLink {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  agentId      String   @map("agent_id") @db.Uuid
+  baseId       String   @map("base_id") @db.Uuid
+  revisaoId    String   @map("revisao_id") @db.Uuid
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  agent   Agent             @relation(fields: [agentId], references: [id])
+  base    KnowledgeBase     @relation(fields: [baseId], references: [id])
+  revisao KnowledgeRevision @relation(fields: [revisaoId], references: [id])
+
+  @@unique([agentId, baseId])
+  @@index([tenantId])
+  @@index([baseId])
+  @@map("agent_knowledge_links")
+}
+
+// Fila de tarefas pesadas (docs/architecture.md, seção 8). O claim usa SQL direto com
+// FOR UPDATE SKIP LOCKED; o índice único de idempotência é parcial (migração 0003).
+model Job {
+  id                String    @id @default(uuid()) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  tipo              String
+  payload           Json
+  status            StatusJob @default(PENDENTE)
+  prioridade        Int       @default(5)
+  tentativas        Int       @default(0)
+  executarApos      DateTime  @default(now()) @map("executar_apos") @db.Timestamptz
+  chaveIdempotencia String?   @map("chave_idempotencia")
+  // Agente dono do job (permite cancelar a fila de um agente). Nulo nos jobs que não são de agente. Índice parcial na migração 0025.
+  agenteId          String?   @map("agente_id") @db.Uuid
+  erro              String?
+  // Campos do payload apagados ao concluir ou falhar de vez (texto de contato, de resposta).
+  camposSensiveis   String[]  @default([]) @map("campos_sensiveis")
+  // Lease do worker: passou deste instante com o job EXECUTANDO, ele volta para a fila.
+  bloqueadoAte      DateTime? @map("bloqueado_ate") @db.Timestamptz
+  concluidoEm       DateTime? @map("concluido_em") @db.Timestamptz
+  criadoEm          DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm      DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, chaveIdempotencia])
+  @@index([status, executarApos, prioridade])
+  @@index([tenantId])
+  @@map("jobs")
+}
+
+// Mensagens que falharam por erro do provedor, tempo esgotado ou erro interno (migração 0025). O texto fica CIFRADO por 24 horas
+// (exceção consciente à regra de não guardar conteúdo de mensagem) e é apagado ao reprocessar, descartar ou expirar.
+// Só a conta Upp (MASTER) vê, reprocessa e descarta. Índices parciais e CHECKs estão no SQL da migração.
+model FailedMessage {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  agentId              String    @map("agent_id") @db.Uuid
+  canalTipo            String    @map("canal_tipo")
+  conversaId           String    @map("conversa_id")
+  mensagemId           String    @map("mensagem_id")
+  versaoId             String    @map("versao_id") @db.Uuid
+  codigoFalha          String    @map("codigo_falha")
+  payloadCifrado       String?   @map("payload_cifrado")
+  status               String    @default("PENDENTE")
+  tentativasReprocesso Int       @default(0) @map("tentativas_reprocesso")
+  reprocessadoEm       DateTime? @map("reprocessado_em") @db.Timestamptz
+  reprocessadoPor      String?   @map("reprocessado_por") @db.Uuid
+  expiraEm             DateTime  @map("expira_em") @db.Timestamptz
+  criadoEm             DateTime  @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm         DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, agentId, canalTipo, mensagemId], map: "failed_messages_mensagem_key")
+  @@map("failed_messages")
+}
+
+// Conversa que o agente transferiu ou concluiu de verdade (migração 0029): por 24 horas as novas mensagens dela são aceitas e descartadas.
+// Sem dado pessoal. Única tabela operacional em que a limpeza periódica APAGA linhas (DELETE), no molde de entradas_usadas.
+model ConversaEncerrada {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  agentId      String   @map("agent_id") @db.Uuid
+  canalTipo    String   @map("canal_tipo")
+  conversaId   String   @map("conversa_id")
+  motivo       String
+  encerradaEm  DateTime @default(now()) @map("encerrada_em") @db.Timestamptz
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, agentId, canalTipo, conversaId], map: "conversas_encerradas_conversa_key")
+  @@index([encerradaEm], map: "conversas_encerradas_encerrada_em_idx")
+  @@map("conversas_encerradas")
+}
+
+// Card do CRM (UppChannel) ligado a uma conversa do agente (migração 0031): "criar card" é idempotente por conversa e mover, anotar e marcar
+// resultado agem sobre este card. Só inserção. Sem texto do contato nem do card: só ids do canal.
+model CrmCardVinculo {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  agentId      String   @map("agent_id") @db.Uuid
+  conversaId   String   @map("conversa_id")
+  contatoId    String?  @map("contato_id")
+  cardId       String   @map("card_id")
+  painelId     String   @map("painel_id")
+  simulado     Boolean  @default(false)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, agentId, conversaId, simulado], map: "crm_card_vinculos_conversa_key")
+  @@map("crm_card_vinculos")
+}
+
+// Habilitação de habilidade por empresa. Ausência de linha = habilitada.
+model TenantSkill {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  skillChave   String   @map("skill_chave")
+  habilitada   Boolean  @default(true)
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  skill  Skill  @relation(fields: [skillChave], references: [chave])
+
+  @@unique([tenantId, skillChave])
+  @@map("tenant_skills")
+}
+
+// Anti-replay do link assinado de entrada: guarda o SHA-256 do nonce até o link vencer.
+model EntradaUsada {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  nonceHash    String   @unique @map("nonce_hash")
+  expiraEm     DateTime @map("expira_em") @db.Timestamptz
+  criadoEm     DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
+
+  @@index([expiraEm])
+  @@map("entradas_usadas")
+}
+
+/// Rastro de execução em produção (migrações 0035 e 0036): uma linha por mensagem do contato com decisão gravada. Só inserção (trigger);
+/// só a função `expurgar_vencidos` apaga, por prazo. Todo o conteúdo vai cifrado em `conteudo_cifrado` (CHAVE_CREDENCIAIS).
+model ExecutionTrace {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  agentId         String   @map("agent_id") @db.Uuid
+  versaoId        String   @map("versao_id") @db.Uuid
+  versaoNumero    Int      @map("versao_numero")
+  canalTipo       String   @map("canal_tipo")
+  conversaId      String   @map("conversa_id")
+  mensagemId      String   @map("mensagem_id")
+  requestId       String   @default("") @map("request_id")
+  categoria       String
+  status          String?
+  codigoFalha     String?  @map("codigo_falha")
+  encerramento    String?
+  qtdFerramentas  Int      @default(0) @map("qtd_ferramentas")
+  qtdFontes       Int      @default(0) @map("qtd_fontes")
+  tokensEntrada   Int      @default(0) @map("tokens_entrada")
+  tokensSaida     Int      @default(0) @map("tokens_saida")
+  duracaoMs       Int      @default(0) @map("duracao_ms")
+  conteudoCifrado String   @map("conteudo_cifrado")
+  criadoEm        DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  /// Transação que gravou a linha (migração 0036). Nunca enviado pela aplicação: o default e um gatilho põem `pg_current_xact_id()`.
+  /// A lista de conversas filtra por `pg_visible_in_snapshot(tx_id, snapshot)` (SQL cru no repositório).
+  txId            Unsupported("xid8") @default(dbgenerated("pg_current_xact_id()")) @map("tx_id")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, agentId, canalTipo, mensagemId, requestId], map: "execution_traces_mensagem_key")
+  @@index([tenantId, agentId, criadoEm(sort: Desc)], map: "execution_traces_agente_idx")
+  @@index([tenantId, agentId, conversaId, criadoEm], map: "execution_traces_conversa_idx")
+  @@index([criadoEm], map: "execution_traces_criado_em_idx")
+  @@map("execution_traces")
+}
+
+/// Resumo derivado da lista de conversas (migração 0042). Só leitura: mantido por gatilhos do banco.
+model ConversationTraceSummary {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  agentId       String   @map("agent_id") @db.Uuid
+  conversaId    String   @map("conversa_id")
+  canalTipo     String   @map("canal_tipo")
+  primeiraEm    DateTime @map("primeira_em") @db.Timestamptz
+  ultimaEm      DateTime @map("ultima_em") @db.Timestamptz
+  ultimaTraceId String   @map("ultima_trace_id") @db.Uuid
+  mensagens     Int
+  falhas        Int
+  txId          Unsupported("xid8") @map("tx_id")
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz
+  atualizadoEm  DateTime @default(now()) @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, agentId, conversaId, canalTipo], map: "conversation_trace_summaries_conversa_key")
+  @@index([tenantId, agentId, ultimaEm(sort: Desc), conversaId(sort: Desc), canalTipo(sort: Desc)], map: "conversation_trace_summaries_lista_idx")
+  @@index([tenantId, agentId, txId], map: "conversation_trace_summaries_tx_idx")
+  @@map("conversation_trace_summaries")
+}
+
+/// Consumo da leitura de imagens e PDF escaneado por IA (migração 0043). Só inserção: tokens e duração, nunca conteúdo.
+model VisionUsage {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  baseId        String   @map("base_id") @db.Uuid
+  itemId        String   @map("item_id") @db.Uuid
+  modelo        String
+  midia         String
+  tokensEntrada Int      @map("tokens_entrada")
+  tokensSaida   Int      @map("tokens_saida")
+  duracaoMs     Int      @map("duracao_ms")
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, criadoEm], map: "vision_usages_tenant_id_criado_em_idx")
+  @@map("vision_usages")
+}
+
+/// Livro imutável de concessões do papel MASTER da conta Upp (ADR sessao-administrativa-e-papel-master §6). Só inserção.
+/// Global, sem `tenant_id` e sem `atualizado_em`. `ordem` e `criado_em` são atribuídos pelo gatilho
+/// `upp_role_grants_conferir` depois da trava (o valor enviado é sobrescrito): o repositório não os envia. O gatilho também recusa
+/// responsável que não é MASTER vigente, concessão duplicada, revogação de quem não é MASTER e do último MASTER.
+model UppRoleGrant {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ordem               BigInt   @unique @default(autoincrement())
+  pessoaId            String   @map("pessoa_id")
+  pessoaRotulo        String?  @map("pessoa_rotulo")
+  acao                String
+  papel               String
+  responsavelId       String?  @map("responsavel_id") @db.Uuid
+  responsavelPessoaId String?  @map("responsavel_pessoa_id")
+  responsavel         String
+  motivo              String
+  criadoEm            DateTime @default(dbgenerated("clock_timestamp()")) @map("criado_em") @db.Timestamptz
+
+  @@index([pessoaId, ordem(sort: Desc)], map: "upp_role_grants_pessoa_ordem")
+  @@map("upp_role_grants")
+}
