@@ -26,13 +26,38 @@ export async function idDaContaUpp(cliente) {
   return rows[0]?.id ?? null;
 }
 
-/** Cria a conta Upp se ainda não existir (id gerado pelo banco). Devolve quantas linhas criou (0 ou 1). */
+/** Campos dos dados da empresa, na ordem do hash (DEV-364). Espelha CAMPOS_DADOS_EMPRESA_V2 da API (teste em dados-empresa.spec.ts). */
+export const CAMPOS_DADOS_EMPRESA = ['razaoSocial', 'nomeFantasia', 'cnpj', 'setor', 'diferenciais', 'publicoAlvo'];
+
+/** Mesmo cálculo de hashDadosEmpresa da API: sha256 dos pares [campo, valor] na ordem fixa. */
+export function hashDadosEmpresa(dados) {
+  return createHash('sha256').update(JSON.stringify(CAMPOS_DADOS_EMPRESA.map((c) => [c, dados[c] ?? '']))).digest('hex');
+}
+
+/**
+ * Cria o rascunho dos dados da empresa se ainda não existir, com o que já existe no cadastro (como a API faz ao criar uma empresa).
+ * Sem versão publicada: a publicação exige razão social, nome fantasia e CNPJ válido e fica com a pessoa; até lá o nome mostrado é
+ * o nome interno da conta. Devolve quantas linhas criou (0 ou 1).
+ */
+export async function criarRascunhoEmpresa(cliente, tenantId, { setor = '', diferenciais = '', publicoAlvo = '' } = {}) {
+  const dados = { razaoSocial: '', nomeFantasia: '', cnpj: '', setor, diferenciais, publicoAlvo };
+  const r = await cliente.query(
+    `INSERT INTO empresa_rascunhos (tenant_id, razao_social, nome_fantasia, cnpj, setor, diferenciais, publico_alvo, hash)
+     VALUES ($1, '', '', '', $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+    [tenantId, setor, diferenciais, publicoAlvo, hashDadosEmpresa(dados)],
+  );
+  return r.rowCount ?? 0;
+}
+
+/** Cria a conta Upp (e o rascunho dos dados dela) se ainda não existir (id gerado pelo banco). Devolve quantas contas criou (0 ou 1). */
 export async function criarContaUpp(cliente, { nome = 'Upp', company = 'upp', setor = '', produtos = '' } = {}) {
   const r = await cliente.query(
     `INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, setor, produtos, atualizado_em)
-     VALUES (gen_random_uuid(), $1, $2, true, true, true, 0, $3, $4, now()) ON CONFLICT DO NOTHING`,
+     VALUES (gen_random_uuid(), $1, $2, true, true, true, 0, $3, $4, now()) ON CONFLICT DO NOTHING RETURNING id`,
     [company, nome, setor, produtos],
   );
+  const id = r.rows[0]?.id;
+  if (id) await criarRascunhoEmpresa(cliente, id, { setor });
   return r.rowCount ?? 0;
 }
 
@@ -42,7 +67,6 @@ export const TENANTS = [
     chave: 'alfa', slug: 'demo-alfa', nome: 'Demo Alfa Comércio', master: false, limite: 3,
     setor: 'Varejo de eletrônicos', produtos: 'Smartphones, acessórios e assistência técnica',
     diferenciais: 'Entrega no mesmo dia na capital e garantia estendida', publicoAlvo: 'Consumidores finais',
-    horarioAtendimento: 'Segunda a sexta, das 8h às 18h',
   },
   {
     chave: 'beta', slug: 'demo-beta', nome: 'Demo Beta Serviços', master: false, limite: 2,

@@ -491,6 +491,38 @@ CREATE TABLE public.draft_revisions (
     criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
+-- TABLE: public.empresa_rascunhos
+-- Dados da empresa em edição (DEV-364): um por empresa. revisao sobe a cada gravação (quem salva por último com revisão velha é recusado).
+CREATE TABLE public.empresa_rascunhos (
+    tenant_id uuid NOT NULL,
+    razao_social text DEFAULT ''::text NOT NULL,
+    nome_fantasia text DEFAULT ''::text NOT NULL,
+    cnpj text DEFAULT ''::text NOT NULL,
+    setor text DEFAULT ''::text NOT NULL,
+    diferenciais text DEFAULT ''::text NOT NULL,
+    publico_alvo text DEFAULT ''::text NOT NULL,
+    hash text NOT NULL,
+    revisao integer DEFAULT 0 NOT NULL,
+    atualizado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    atualizado_por_id uuid,
+    atualizado_por_nome text
+);
+
+-- TABLE: public.empresa_versoes
+-- Versões publicadas dos dados da empresa (DEV-364), no molde de agent_versions: imutáveis (gatilho recusa UPDATE e DELETE).
+-- CNPJ dentro de dados, sem índice único: pode repetir entre empresas.
+CREATE TABLE public.empresa_versoes (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    numero integer NOT NULL,
+    dados jsonb NOT NULL,
+    hash text NOT NULL,
+    nota text NOT NULL,
+    autor_id uuid NOT NULL,
+    autor_nome text NOT NULL,
+    criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
 -- TABLE: public.entradas_usadas
 CREATE TABLE public.entradas_usadas (
     id uuid NOT NULL,
@@ -712,8 +744,7 @@ CREATE TABLE public.tenants (
     uppchannel_token_final text,
     criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     atualizado_em timestamp with time zone NOT NULL,
-    sessoes_validas_desde timestamp with time zone DEFAULT '1970-01-01 00:00:00+00'::timestamp with time zone NOT NULL,
-    horario_atendimento text DEFAULT ''::text NOT NULL
+    sessoes_validas_desde timestamp with time zone DEFAULT '1970-01-01 00:00:00+00'::timestamp with time zone NOT NULL
 );
 
 -- TABLE: public.test_messages
@@ -907,6 +938,14 @@ ALTER TABLE ONLY public.crm_card_vinculos
 ALTER TABLE ONLY public.draft_revisions
     ADD CONSTRAINT draft_revisions_pkey PRIMARY KEY (id);
 
+-- CONSTRAINT: public.empresa_rascunhos empresa_rascunhos_pkey
+ALTER TABLE ONLY public.empresa_rascunhos
+    ADD CONSTRAINT empresa_rascunhos_pkey PRIMARY KEY (tenant_id);
+
+-- CONSTRAINT: public.empresa_versoes empresa_versoes_pkey
+ALTER TABLE ONLY public.empresa_versoes
+    ADD CONSTRAINT empresa_versoes_pkey PRIMARY KEY (id);
+
 -- CONSTRAINT: public.entradas_usadas entradas_usadas_pkey
 ALTER TABLE ONLY public.entradas_usadas
     ADD CONSTRAINT entradas_usadas_pkey PRIMARY KEY (id);
@@ -1075,6 +1114,9 @@ CREATE UNIQUE INDEX crm_card_vinculos_conversa_key ON public.crm_card_vinculos U
 -- INDEX: public.draft_revisions_agent_id_idx
 CREATE INDEX draft_revisions_agent_id_idx ON public.draft_revisions USING btree (agent_id);
 
+-- INDEX: public.empresa_versoes_tenant_id_numero_key
+CREATE UNIQUE INDEX empresa_versoes_tenant_id_numero_key ON public.empresa_versoes USING btree (tenant_id, numero);
+
 -- INDEX: public.entradas_usadas_expira_em_idx
 CREATE INDEX entradas_usadas_expira_em_idx ON public.entradas_usadas USING btree (expira_em);
 
@@ -1222,6 +1264,12 @@ CREATE TRIGGER draft_revisions_imutavel BEFORE DELETE OR UPDATE ON public.draft_
 -- TRIGGER: public.draft_revisions draft_revisions_sem_truncate
 CREATE TRIGGER draft_revisions_sem_truncate BEFORE TRUNCATE ON public.draft_revisions FOR EACH STATEMENT EXECUTE FUNCTION public.recusar_alteracao();
 
+-- TRIGGER: public.empresa_versoes empresa_versoes_imutavel
+CREATE TRIGGER empresa_versoes_imutavel BEFORE DELETE OR UPDATE ON public.empresa_versoes FOR EACH ROW EXECUTE FUNCTION public.recusar_alteracao();
+
+-- TRIGGER: public.empresa_versoes empresa_versoes_sem_truncate
+CREATE TRIGGER empresa_versoes_sem_truncate BEFORE TRUNCATE ON public.empresa_versoes FOR EACH STATEMENT EXECUTE FUNCTION public.recusar_alteracao();
+
 -- TRIGGER: public.execution_traces execution_traces_imutavel
 CREATE TRIGGER execution_traces_imutavel BEFORE DELETE OR UPDATE ON public.execution_traces FOR EACH ROW EXECUTE FUNCTION public.recusar_alteracao_exceto_expurgo();
 
@@ -1325,6 +1373,14 @@ ALTER TABLE ONLY public.conversation_trace_summaries
 -- FK CONSTRAINT: public.crm_card_vinculos crm_card_vinculos_tenant_id_fkey
 ALTER TABLE ONLY public.crm_card_vinculos
     ADD CONSTRAINT crm_card_vinculos_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+-- FK CONSTRAINT: public.empresa_rascunhos empresa_rascunhos_tenant_id_fkey
+ALTER TABLE ONLY public.empresa_rascunhos
+    ADD CONSTRAINT empresa_rascunhos_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+-- FK CONSTRAINT: public.empresa_versoes empresa_versoes_tenant_id_fkey
+ALTER TABLE ONLY public.empresa_versoes
+    ADD CONSTRAINT empresa_versoes_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON UPDATE CASCADE ON DELETE RESTRICT;
 
 -- FK CONSTRAINT: public.equipes equipes_tenant_id_fkey
 ALTER TABLE ONLY public.equipes
@@ -1434,6 +1490,12 @@ ALTER TABLE public.crm_card_vinculos ENABLE ROW LEVEL SECURITY;
 
 -- ROW SECURITY: public.draft_revisions
 ALTER TABLE public.draft_revisions ENABLE ROW LEVEL SECURITY;
+
+-- ROW SECURITY: public.empresa_rascunhos
+ALTER TABLE public.empresa_rascunhos ENABLE ROW LEVEL SECURITY;
+
+-- ROW SECURITY: public.empresa_versoes
+ALTER TABLE public.empresa_versoes ENABLE ROW LEVEL SECURITY;
 
 -- ROW SECURITY: public.entradas_usadas
 ALTER TABLE public.entradas_usadas ENABLE ROW LEVEL SECURITY;
@@ -1597,6 +1659,12 @@ CREATE POLICY painel_tenant ON public.conversas_encerradas TO painel_app USING (
 -- POLICY: public.crm_card_vinculos painel_tenant
 CREATE POLICY painel_tenant ON public.crm_card_vinculos TO painel_app USING (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant()))) WITH CHECK (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant())));
 
+-- POLICY: public.empresa_rascunhos painel_tenant
+CREATE POLICY painel_tenant ON public.empresa_rascunhos TO painel_app USING (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant()))) WITH CHECK (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant())));
+
+-- POLICY: public.empresa_versoes painel_tenant
+CREATE POLICY painel_tenant ON public.empresa_versoes TO painel_app USING (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant()))) WITH CHECK (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant())));
+
 -- POLICY: public.draft_revisions painel_tenant
 CREATE POLICY painel_tenant ON public.draft_revisions TO painel_app USING (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant()))) WITH CHECK (((public.app_escopo() = 'global'::text) OR (tenant_id = public.app_tenant())));
 
@@ -1746,6 +1814,12 @@ GRANT SELECT,INSERT ON TABLE public.crm_card_vinculos TO painel_app;
 
 -- ACL: public.TABLE draft_revisions
 GRANT SELECT,INSERT ON TABLE public.draft_revisions TO painel_app;
+
+-- ACL: public.TABLE empresa_rascunhos
+GRANT SELECT,INSERT,UPDATE ON TABLE public.empresa_rascunhos TO painel_app;
+
+-- ACL: public.TABLE empresa_versoes
+GRANT SELECT,INSERT ON TABLE public.empresa_versoes TO painel_app;
 
 -- ACL: public.TABLE entradas_usadas
 GRANT SELECT,INSERT,DELETE ON TABLE public.entradas_usadas TO painel_app;

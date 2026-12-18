@@ -7,7 +7,7 @@ import pg from 'pg';
 import { aplicarCatalogoBase, inserirPerfis } from './lib/catalogo-base.mjs';
 import {
   EQUIPES, PROVEDOR_DEMONSTRACAO, PROVEDOR_OPENAI, TENANTS, idDoTenant, idFixo, perfis,
-  aceitaPessoasFicticias, concederMastersFicticios, criarContaUpp, definirSinalPessoasFicticias, idDaContaUpp,
+  aceitaPessoasFicticias, concederMastersFicticios, criarContaUpp, criarRascunhoEmpresa, definirSinalPessoasFicticias, idDaContaUpp,
 } from './lib/seed-dados.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -44,9 +44,11 @@ try {
       continue;
     }
     await inserir('tenants', `
-      INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, setor, produtos, diferenciais, publico_alvo, horario_atendimento, atualizado_em)
-      VALUES ($1, $2, $3, $4, true, true, $5, $6, $7, $8, $9, $10, now()) ON CONFLICT DO NOTHING`,
-      [idDoTenant(t.chave), t.slug, t.nome, t.master, t.limite, t.setor, t.produtos, t.diferenciais, t.publicoAlvo, t.horarioAtendimento ?? '']);
+      INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, setor, produtos, diferenciais, publico_alvo, atualizado_em)
+      VALUES ($1, $2, $3, $4, true, true, $5, $6, $7, $8, $9, now()) ON CONFLICT DO NOTHING`,
+      [idDoTenant(t.chave), t.slug, t.nome, t.master, t.limite, t.setor, t.produtos, t.diferenciais, t.publicoAlvo]);
+    // Rascunho dos dados da empresa (DEV-364): setor, diferenciais e público-alvo também ficam em tenants até o EMP-4.
+    inseridos.empresa_rascunhos = (inseridos.empresa_rascunhos ?? 0) + await criarRascunhoEmpresa(cliente, idDoTenant(t.chave), { setor: t.setor, diferenciais: t.diferenciais, publicoAlvo: t.publicoAlvo });
   }
   for (const e of EQUIPES) {
     await inserir('equipes', `

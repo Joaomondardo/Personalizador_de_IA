@@ -77,7 +77,7 @@ const empresasDados = new Map<string, { acessoHabilitado: boolean; limiteAgentes
 const cadastro = { nome: 'Empresa Teste', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
 const empresas = {
   vagas: async (_c: unknown, tenantId: string) => ({ tenantId, ...empresasDados.get(tenantId)! }),
-  obterTenant: async (_c: unknown, id: string) => ({ id, company: 'demo', master: false, ativo: true, ...cadastro, ...empresasDados.get(id)! }),
+  obterTenant: async (_c: unknown, id: string) => ({ id, company: 'demo', master: false, ativo: true, ...cadastro, nomeInterno: cadastro.nome, ...empresasDados.get(id)! }),
 } as unknown as EmpresasApi;
 
 // Descrições do catálogo editáveis pelo teste: uma habilidade com texto de uso estático no compilador não leva a descrição ao prompt.

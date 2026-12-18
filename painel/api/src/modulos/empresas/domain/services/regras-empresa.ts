@@ -3,10 +3,13 @@ import type { Empresa } from '../empresa';
 
 export const LIMITE_MAXIMO_AGENTES = 10_000;
 
-/** Campos de "dados da empresa". O cliente (gestor) edita só os cinco últimos (tudo menos o nome, que é da Upp). */
-export const CAMPOS_DADOS_EMPRESA = ['nome', 'setor', 'produtos', 'diferenciais', 'publicoAlvo', 'horarioAtendimento'] as const;
+/**
+ * Campos da rota de transição `/tenants/.../dados` (gravam em `tenants`, de onde as instruções do agente ainda leem até o EMP-4).
+ * O horário de atendimento saiu (DEV-364). `nome` é o nome interno da conta: só a Upp altera.
+ */
+export const CAMPOS_DADOS_EMPRESA = ['nome', 'setor', 'produtos', 'diferenciais', 'publicoAlvo'] as const;
 export type CampoDadosEmpresa = (typeof CAMPOS_DADOS_EMPRESA)[number];
-export const CAMPOS_DADOS_CLIENTE: readonly CampoDadosEmpresa[] = ['setor', 'produtos', 'diferenciais', 'publicoAlvo', 'horarioAtendimento'];
+export const CAMPOS_DADOS_CLIENTE: readonly CampoDadosEmpresa[] = ['setor', 'produtos', 'diferenciais', 'publicoAlvo'];
 
 export function validarLimiteAgentes(limite: number): void {
   if (!Number.isInteger(limite) || limite < 0 || limite > LIMITE_MAXIMO_AGENTES) {

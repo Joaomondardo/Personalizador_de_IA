@@ -42,6 +42,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await dono?.query('DELETE FROM equipes WHERE tenant_id = ANY($1)', [[idA, idB]]);
+  // Empresa criada pelo repositório nasce com o rascunho dos dados (DEV-364): ele sai antes da empresa.
+  await dono?.query('DELETE FROM empresa_rascunhos WHERE tenant_id IN (SELECT id FROM tenants WHERE id = ANY($1) OR company LIKE $2)', [[idA, idB, idNova, ...criadasPeloUseCase], `teste-nova-${sufixo}%`]);
   await dono?.query('DELETE FROM tenants WHERE id = ANY($1) OR company LIKE $2', [[idA, idB, idNova, ...criadasPeloUseCase], `teste-nova-${sufixo}%`]);
   await dono?.end();
   await prisma?.onModuleDestroy();

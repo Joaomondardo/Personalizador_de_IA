@@ -8,7 +8,9 @@ import { CriarEmpresaUseCase } from './application/use-cases/criar-empresa.use-c
 import { IntegracaoContaUseCase } from './application/use-cases/integracao-conta.use-case';
 import { ListarEmpresasUseCase } from './application/use-cases/listar-empresas.use-case';
 import { ObterEmpresaUseCase } from './application/use-cases/obter-empresa.use-case';
+import { DADOS_EMPRESA_REPOSITORIO } from './domain/repositories/dados-empresa-repositorio';
 import { EMPRESA_REPOSITORIO } from './domain/repositories/empresa-repositorio';
+import { DadosEmpresaPrismaRepository } from './infrastructure/repositories/dados-empresa.prisma-repository';
 import { EmpresaPrismaRepository } from './infrastructure/repositories/empresa.prisma-repository';
 import { EmpresasController } from './presentation/controllers/empresas.controller';
 import { TenantIntegracaoController } from './presentation/controllers/tenant-integracao.controller';
@@ -28,6 +30,8 @@ import { TenantIntegracaoController } from './presentation/controllers/tenant-in
     EmpresasApiService,
     EmpresaPrismaRepository,
     { provide: EMPRESA_REPOSITORIO, useExisting: EmpresaPrismaRepository },
+    DadosEmpresaPrismaRepository,
+    { provide: DADOS_EMPRESA_REPOSITORIO, useExisting: DadosEmpresaPrismaRepository },
     { provide: EmpresasApi, useExisting: EmpresasApiService },
   ],
   exports: [EmpresasApi],

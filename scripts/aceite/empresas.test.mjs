@@ -134,7 +134,7 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     await limpar(upp, { empresas: [outra] });
   });
 
-  it('dados da empresa: a Upp edita tudo; a conta de cliente edita só setor, produtos, diferenciais, público e horário de atendimento', async () => {
+  it('dados da empresa: a Upp edita tudo; a conta de cliente edita só setor, produtos, diferenciais e público; o horário de atendimento saiu', async () => {
     const upp1 = await upp.patch(`/tenants/${empresa.id}/dados`, { nome: `${empresa.nome} (editada)`, setor: 'Setor da Upp' });
     assert.equal(upp1.status, 200);
     assert.equal(upp1.corpo.setor, 'Setor da Upp');
@@ -151,19 +151,11 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.equal(editou.corpo.setor, 'Varejo');
     assert.equal(editou.corpo.publicoAlvo, 'Jovens');
 
-    // Horário de atendimento da equipe: texto livre, até 1.000 caracteres, editado pelo cliente (vale para todos os agentes da empresa).
-    const horario = 'Segunda a sexta, das 9h às 18h. Sábado, das 9h às 13h.';
-    const comHorario = await cliente.patch('/tenants/atual/dados', { horarioAtendimento: `  ${horario}  ` });
-    assert.equal(comHorario.status, 200, JSON.stringify(comHorario.corpo));
-    assert.equal(comHorario.corpo.horarioAtendimento, horario, 'o servidor apara os espaços');
-    assert.equal((await cliente.get('/tenants/atual/dados')).corpo.horarioAtendimento, horario);
-    assert.equal((await upp.get(`/tenants/${empresa.id}`)).corpo.horarioAtendimento, horario, 'a Upp vê o horário da empresa');
-    const longo = await cliente.patch('/tenants/atual/dados', { horarioAtendimento: 'x'.repeat(1001) });
-    assert.equal(longo.status, 400, JSON.stringify(longo.corpo));
-    assert.equal((await cliente.get('/tenants/atual/dados')).corpo.horarioAtendimento, horario, 'a recusa não altera o valor');
-    const limpo = await cliente.patch('/tenants/atual/dados', { horarioAtendimento: '' });
-    assert.equal(limpo.status, 200, JSON.stringify(limpo.corpo));
-    assert.equal(limpo.corpo.horarioAtendimento, '');
+    // O horário de atendimento saiu do cadastro (DEV-364): enviado, é recusado; a leitura devolve o campo vazio enquanto a tela o lê.
+    const comHorario = await cliente.patch('/tenants/atual/dados', { horarioAtendimento: 'Segunda a sexta, das 9h às 18h.' });
+    assert.equal(comHorario.status, 400, JSON.stringify(comHorario.corpo));
+    assert.equal((await cliente.get('/tenants/atual/dados')).corpo.horarioAtendimento, '');
+    assert.equal((await upp.get(`/tenants/${empresa.id}`)).corpo.horarioAtendimento, '');
 
     const nomeBloqueado = await cliente.patch('/tenants/atual/dados', { nome: 'Nome novo' });
     assert.equal(nomeBloqueado.status, 403);

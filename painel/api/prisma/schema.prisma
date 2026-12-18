@@ -64,6 +64,8 @@ enum StatusJob {
 model Tenant {
   id                 String   @id @default(uuid()) @db.Uuid
   company            String   @unique
+  // Nome interno da conta, definido pela Upp na criação. É o nome mostrado (login e listas) até a 1ª publicação dos dados da empresa;
+  // depois vale o nome fantasia publicado (DEV-364, decisão de 18/12).
   nome               String
   master             Boolean  @default(false)
   ativo              Boolean  @default(true)
@@ -72,8 +74,9 @@ model Tenant {
   setor              String   @default("")
   produtos           String   @default("")
   diferenciais       String   @default("")
+  // setor, diferenciais e publicoAlvo também vivem no rascunho e nas versões da empresa (DEV-364); aqui ficam até o EMP-4,
+  // porque as instruções do agente ainda leem daqui. produtos fica até a E3.
   publicoAlvo        String   @default("") @map("publico_alvo")
-  horarioAtendimento String   @default("") @map("horario_atendimento")
   // Segredo protegido: token da API Uppchannel, cifrado com CHAVE_CREDENCIAIS.
   uppchannelTokenCifrado String?  @map("uppchannel_token_cifrado")
   uppchannelTokenFinal   String?  @map("uppchannel_token_final")
@@ -97,8 +100,50 @@ model Tenant {
   rastrosExecucao ExecutionTrace[]
   conversationTraceSummaries ConversationTraceSummary[]
   visionUsages VisionUsage[]
+  empresaRascunho EmpresaRascunho?
+  empresaVersoes  EmpresaVersao[]
 
   @@map("tenants")
+}
+
+// Dados da empresa em edição (DEV-364): um por empresa. `revisao` sobe a cada gravação; quem grava com revisão velha é recusado.
+model EmpresaRascunho {
+  tenantId          String   @id @map("tenant_id") @db.Uuid
+  razaoSocial       String   @default("") @map("razao_social")
+  nomeFantasia      String   @default("") @map("nome_fantasia")
+  // Sempre normalizado (14 caracteres, sem máscara). Sem índice único: pode repetir entre empresas.
+  cnpj              String   @default("")
+  setor             String   @default("")
+  diferenciais      String   @default("")
+  publicoAlvo       String   @default("") @map("publico_alvo")
+  hash              String
+  revisao           Int      @default(0)
+  atualizadoEm      DateTime @default(now()) @map("atualizado_em") @db.Timestamptz
+  atualizadoPorId   String?  @map("atualizado_por_id") @db.Uuid
+  atualizadoPorNome String?  @map("atualizado_por_nome")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("empresa_rascunhos")
+}
+
+// Versão publicada dos dados da empresa: imutável (gatilho no banco recusa UPDATE e DELETE), no molde de AgentVersion.
+model EmpresaVersao {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  numero    Int
+  // Os seis campos: razaoSocial, nomeFantasia, cnpj, setor, diferenciais, publicoAlvo.
+  dados     Json
+  hash      String
+  nota      String
+  autorId   String   @map("autor_id") @db.Uuid
+  autorNome String   @map("autor_nome")
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, numero])
+  @@map("empresa_versoes")
 }
 
 /// DEPRECADO: sem login próprio, não há mais código que use esta tabela (dormente).

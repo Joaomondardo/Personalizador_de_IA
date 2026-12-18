@@ -2,7 +2,10 @@ export interface Empresa {
   id: string;
   /** Rótulo interno único (`tenants.company`). Nunca vai para URL, e-mail, sessão nem resposta ao cliente. */
   slug: string;
+  /** Nome mostrado no login e nas listas: o nome fantasia publicado ou, antes da 1ª publicação, o nome interno (DEV-364, decisão de 18/12). */
   nome: string;
+  /** Nome interno da conta (`tenants.nome`), definido pela Upp na criação. */
+  nomeInterno: string;
   master: boolean;
   ativo: boolean;
   acessoHabilitado: boolean;
@@ -11,7 +14,6 @@ export interface Empresa {
   produtos: string;
   diferenciais: string;
   publicoAlvo: string;
-  horarioAtendimento: string;
   /** Cookies emitidos antes deste instante não valem mais (encerrar sessões da conta). */
   sessoesValidasDesde: Date;
 }

@@ -27,6 +27,10 @@ export const alterarAcessoSchema = z.object({ acessoHabilitado: z.boolean() }).s
 
 export const alterarLimiteSchema = z.object({ limiteAgentes: z.number().int().min(0).max(10_000) }).strict();
 
+/**
+ * Rota de transição `/tenants/.../dados` (até o EMP-6). O horário de atendimento saiu (DEV-364): enviado, é recusado (400, campo desconhecido).
+ * `nome` é o nome interno da conta: só a Upp altera (o cliente recebe 403 CAMPO_BLOQUEADO).
+ */
 export const alterarDadosSchema = z
   .object({
     nome: z.string().trim().min(2).max(120).optional(),
@@ -34,7 +38,6 @@ export const alterarDadosSchema = z
     produtos: texto(5000).optional(),
     diferenciais: texto(2000).optional(),
     publicoAlvo: texto(1000).optional(),
-    horarioAtendimento: texto(1000).optional(),
   })
   .strict();
 export type AlterarDadosDto = z.infer<typeof alterarDadosSchema>;

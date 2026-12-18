@@ -16,7 +16,7 @@ export class AlterarDadosEmpresaUseCase {
   ) {}
 
   /**
-   * Edita nome, setor, produtos, diferenciais, público-alvo e horário de atendimento da equipe. P3 (decisão de 13/12/2026): nada aqui regrava rascunhos, versões nem
+   * Rota de transição (até o EMP-6): edita o nome interno (só a Upp), setor, produtos, diferenciais e público-alvo em `tenants`, de onde as instruções ainda leem. O horário de atendimento saiu (DEV-364). P3 (decisão de 13/12/2026): nada aqui regrava rascunhos, versões nem
    * prompts, e o hash de compilação não muda. A edição chega ao agente publicado (e ao chat de teste) porque a cada execução o painel
    * lê o cadastro e manda os dados atuais ao motor (`AgentesApi.dadosEmpresaParaExecucao`), que os coloca no lugar dos marcadores do prompt.
    */

@@ -189,7 +189,8 @@ describe('dados da empresa com o contato', () => {
 
 describe('DadosEmpresaPromptUseCase com contato', () => {
   it('lê a empresa a cada chamada, acrescenta o contato e dois contatos seguidos não se misturam', async () => {
-    const obterTenant = vi.fn(async () => ({ ...empresa, horarioAtendimento: 'Segunda a sexta, das 8h às 18h' }));
+    // `nome` é o nome mostrado (pode ser o nome fantasia publicado); o prompt segue com o nome interno até o EMP-4. O horário saiu do cadastro (DEV-364).
+    const obterTenant = vi.fn(async () => ({ ...empresa, nome: 'Fantasia Publicada', nomeInterno: 'Demo Alfa', horarioAtendimento: 'Segunda a sexta, das 8h às 18h' }));
     const uc = new DadosEmpresaPromptUseCase({ obterTenant } as never);
     const ctx = { exigirTenant: () => 't1' } as never;
     const a = await uc.executar(ctx, undefined, { nome: 'Maria', telefone: '11 90000-0021' });
@@ -202,6 +203,9 @@ describe('DadosEmpresaPromptUseCase com contato', () => {
     expect(b.dados).not.toContain('Maria');
     expect(b.dados).toContain('Telefone: 21900000099');
     expect(b.dados).not.toContain('11900000021');
+    expect(sem.dados).toContain('Empresa: Demo Alfa');
+    expect(sem.dados).not.toContain('Fantasia Publicada');
+    expect(sem.dados).not.toContain('8h às 18h');
     expect(sem.dados).not.toContain('Contato atual');
     expect(sem.dados).not.toMatch(/90000/);
     expect(obterTenant).toHaveBeenCalledTimes(3);

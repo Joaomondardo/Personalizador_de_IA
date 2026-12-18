@@ -7,6 +7,7 @@ export interface NovaEmpresa {
   id: string;
   /** Rótulo interno gerado pelo servidor. */
   slug: string;
+  /** Nome interno da conta (`tenants.nome`). */
   nome: string;
   setor: string;
   produtos: string;
@@ -15,13 +16,12 @@ export interface NovaEmpresa {
 }
 
 export interface PatchEmpresa {
+  /** Nome interno da conta. Só a Upp altera. */
   nome?: string;
   setor?: string;
   produtos?: string;
   diferenciais?: string;
   publicoAlvo?: string;
-  /** Horário de atendimento da EQUIPE humana (texto livre, até 1000). Não entra em `NovaEmpresa`: nasce vazio e se edita depois. */
-  horarioAtendimento?: string;
   acessoHabilitado?: boolean;
   limiteAgentes?: number;
 }
