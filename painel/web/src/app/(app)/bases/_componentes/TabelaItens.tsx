@@ -15,9 +15,11 @@ interface Props {
   aoEditar: (item: ItemBase) => void;
   aoArquivar: (item: ItemBase) => void;
   vazio?: React.ReactNode;
+  /** Titulo do card (E3) de um item, quando a base foi aberta a partir de um agente; `undefined` = nao mostra. */
+  tituloDoCard?: (cardId: string | null | undefined) => string | undefined;
 }
 
-export function TabelaItens({ itens, podeEscrever, tentandoId, aoTentarDeNovo, aoEditar, aoArquivar, vazio }: Props) {
+export function TabelaItens({ itens, podeEscrever, tentandoId, aoTentarDeNovo, aoEditar, aoArquivar, vazio, tituloDoCard }: Props) {
   return (
     <Tabela
       legenda="Itens da base de conhecimento"
@@ -34,6 +36,7 @@ export function TabelaItens({ itens, podeEscrever, tentandoId, aoTentarDeNovo, a
             <div>
               <strong style={{ fontWeight: 'var(--up-font-weight-medium)', color: 'var(--up-text-heading)' }}>{i.tipo === 'FAQ' ? (i.pergunta ?? i.titulo) : i.titulo}</strong>
               {i.tipo === 'LINK' && i.origem && <div className="u-linha-campo__apoio">{i.origem}</div>}
+              {tituloDoCard?.(i.cardId) && <div style={{ marginTop: 'var(--up-space-1)' }}><Selo status="info">Card: {tituloDoCard(i.cardId)}</Selo></div>}
               {i.status === 'ERRO' && (
                 <div className="u-error" role="note">
                   <span>Não foi possível processar: {i.erro ?? 'erro desconhecido'}</span>

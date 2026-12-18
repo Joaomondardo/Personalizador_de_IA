@@ -109,6 +109,17 @@ export interface VinculoBase {
   situacao: SituacaoBase;
 }
 
+/** Card da base do agente do catalogo (E3): o que o agente precisa saber. `preenchido`: ha item pronto dele na revisao vinculada. */
+export interface CardBaseAgente {
+  id: string;
+  titulo: string;
+  paraQueServe: string;
+  exemplo: string;
+  orientacoes: string[];
+  obrigatorio: boolean;
+  preenchido: boolean;
+}
+
 export interface PendenciaAgente {
   campo: string | null;
   motivo: string;
@@ -137,7 +148,8 @@ export interface DetalheAgente {
   constantes?: { instrucoesFormatacaoPadrao?: string };
   /** Regras de conduta que o cliente pode ligar ou desligar, na ordem de exibicao. */
   catalogoConduta?: Array<{ id: string; texto: string }>;
-  conhecimento: { permissao: NivelCampo; vinculos: VinculoBase[] } | null;
+  /** `cards` ausente = API antiga (sem cards). */
+  conhecimento: { permissao: NivelCampo; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
   pendencias: PendenciaAgente[];
   alertasBase: Array<{ baseId: string; baseNome: string; motivo: 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }>;
   /** Webhook do agente: so o estado. Quem gera e troca e a Upp. */

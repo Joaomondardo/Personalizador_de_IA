@@ -6,6 +6,8 @@ export interface OpcoesUpload {
   campo?: string;
   aoProgresso?: (percentual: number) => void;
   sinal?: AbortSignal;
+  /** Campos de texto enviados antes do arquivo (ex.: `cardId` do item da base). */
+  campos?: Record<string, string>;
 }
 
 export function enviarArquivo<T>(caminho: string, arquivo: File, opcoes: OpcoesUpload = {}): Promise<T> {
@@ -39,6 +41,8 @@ export function enviarArquivo<T>(caminho: string, arquivo: File, opcoes: OpcoesU
     };
     opcoes.sinal?.addEventListener('abort', () => xhr.abort());
     const form = new FormData();
+    // Texto antes do arquivo: o multer le os campos na ordem em que chegam, entao o campo ja esta no corpo quando o arquivo chega.
+    for (const [nome, valor] of Object.entries(opcoes.campos ?? {})) form.append(nome, valor);
     form.append(opcoes.campo ?? 'arquivo', arquivo);
     xhr.send(form);
   });

@@ -104,6 +104,10 @@
 .u-agente-base__meta { font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); color: var(--up-text-secondary-strong); overflow-wrap: anywhere; }
 .u-agente-base__aviso { display: flex; gap: var(--up-space-2); align-items: flex-start; font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); color: var(--up-text-body); }
 .u-agente-base__acoes { display: flex; flex-wrap: wrap; gap: var(--up-space-2); }
+/* Cards da base (E3.1) */
+.u-agente-cards__intro { margin: 0 0 var(--up-space-3); }
+.u-agente-card__guia { display: grid; gap: var(--up-space-2); margin-top: var(--up-space-2); }
+.u-agente-card__lista { margin: 0; padding-left: var(--up-space-5); font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); color: var(--up-text-body); }
 
 /* Habilidades */
 .u-agente-habilidades { display: grid; gap: var(--up-space-3); list-style: none; padding: 0; margin: 0; }

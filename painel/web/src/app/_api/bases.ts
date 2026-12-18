@@ -37,6 +37,8 @@ export interface ItemBase {
   status: StatusItem;
   erro: string | null;
   tamanhoBytes: number | null;
+  /** Card da base do agente (E3) a que o item pertence; `null`/ausente = item livre. */
+  cardId?: string | null;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -85,10 +87,10 @@ export const basesApi = {
   arquivar: (id: string) => api.post<DetalheBase>(`/knowledge-bases/${id}/archive`),
   restaurar: (id: string) => api.post<DetalheBase>(`/knowledge-bases/${id}/restore`),
   revisoes: (id: string, sinal?: AbortSignal) => api.get<RevisaoBase[]>(`/knowledge-bases/${id}/revisions`, { sinal }),
-  enviarDocumento: (id: string, arquivo: File, aoProgresso?: (p: number) => void) =>
-    enviarArquivo<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/document`, arquivo, { aoProgresso }),
-  adicionarLink: (id: string, corpo: { url: string; titulo?: string }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/link`, corpo),
-  adicionarFaq: (id: string, corpo: { pergunta: string; resposta: string }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/faq`, corpo),
+  enviarDocumento: (id: string, arquivo: File, aoProgresso?: (p: number) => void, cardId?: string | null) =>
+    enviarArquivo<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/document`, arquivo, { aoProgresso, campos: cardId ? { cardId } : undefined }),
+  adicionarLink: (id: string, corpo: { url: string; titulo?: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/link`, corpo),
+  adicionarFaq: (id: string, corpo: { pergunta: string; resposta: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/faq`, corpo),
   editarFaq: (id: string, itemId: string, corpo: { pergunta: string; resposta: string }) => api.put<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/${itemId}`, corpo),
   arquivarItem: (id: string, itemId: string) => api.post<unknown>(`/knowledge-bases/${id}/items/${itemId}/archive`),
   tentarDeNovo: (id: string, itemId: string) => api.post<{ item: ItemBase }>(`/knowledge-bases/${id}/items/${itemId}/retry`),

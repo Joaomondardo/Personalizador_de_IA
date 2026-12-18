@@ -47,8 +47,8 @@ export interface DetalheAgente {
   catalogoConduta: Array<{ id: string; texto: string }>;
   /** Valores fixos do sistema que a tela precisa (texto padrão das instruções de formatação, faixa do limite de tokens). */
   constantes: ReturnType<typeof constantesFormatacao>;
-  /** `null` quando o perfil oculta os vínculos de base. */
-  conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: BaseVinculada[] } | null;
+  /** `null` quando o perfil oculta os vínculos de base. `cards`: os cards da base do agente do catálogo (E3), com o que já tem item pronto. */
+  conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: BaseVinculada[]; cards: CardDoAgente[] } | null;
   pendencias: PendenciaOpcaoDto[];
   alertasBase: Array<{ baseId: string; baseNome: string; motivo: 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }>;
   canal: { tipo: string; configurado: boolean };
@@ -87,3 +87,14 @@ export interface AcessoAgentes {
 }
 
 export type { ResultadoValidacao };
+
+/** Card da base (E3) como a etapa "Conhecimento" o mostra. `preenchido`: há item PRONTO dele numa base vinculada e válida, na revisão vinculada. */
+export interface CardDoAgente {
+  id: string;
+  titulo: string;
+  paraQueServe: string;
+  exemplo: string;
+  orientacoes: string[];
+  obrigatorio: boolean;
+  preenchido: boolean;
+}

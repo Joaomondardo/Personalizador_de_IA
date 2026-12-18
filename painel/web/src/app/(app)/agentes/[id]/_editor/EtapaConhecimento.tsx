@@ -9,6 +9,7 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { ROTULO_TIPO_BASE, basesApi, type ResumoBase } from '../../../../_api/bases';
 import type { SituacaoBase, VinculoBase } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { CardsDaBase } from './CardsDaBase';
 import { useEditor } from './contexto';
 
 const SITUACAO: Record<SituacaoBase, { status: 'ativo' | 'info' | 'erro'; rotulo: string }> = {
@@ -19,7 +20,7 @@ const SITUACAO: Record<SituacaoBase, { status: 'ativo' | 'info' | 'erro'; rotulo
 };
 
 export function EtapaConhecimento() {
-  const { conhecimento, podeEditar, salvarVinculos } = useEditor();
+  const { agente, conhecimento, podeEditar, salvarVinculos } = useEditor();
   const { tratarErro, sessao } = useSessao();
   const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id]);
   const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
@@ -60,6 +61,9 @@ export function EtapaConhecimento() {
     <div className="u-agente-etapa">
       {podeEditar && !editavel && conhecimento.permissao === 'leitura' && <Alerta tom="info">As bases deste agente são definidas pela Upp. Você pode ver quais são, mas não alterá-las.</Alerta>}
       {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
+
+      {/* Conteudo vai para a base (escrita de gestor); o leitor so ve o que falta. */}
+      <CardsDaBase agenteId={agente.id} cards={conhecimento.cards ?? []} vinculos={vinculos} podeAdicionar={podeEditar} />
 
       <section aria-labelledby="bases-vinculadas">
         <h3 id="bases-vinculadas" className="u-agente-grupo__titulo">Bases do agente</h3>
