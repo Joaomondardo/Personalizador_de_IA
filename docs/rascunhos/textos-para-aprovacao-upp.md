@@ -1,22 +1,21 @@
 # RASCUNHO PARA APROVAÇÃO DA UPP
 
-> **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação. Onde o texto é cópia do sistema antigo, está marcado **[CÓPIA DO ANTIGO]**. O que é novo está marcado **[PROPOSTA]**.
+> **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
 
-17/12/2026 · Base: `docs/respostas-luciano-2026-12-17.md` (branch `docs/joao-respostas-luciano`) e o sistema antigo, lido sem alterar.
+17/12/2026
 
 Como ler:
-- Texto entre aspas e em bloco de citação é o texto proposto.
-- `{horário da equipe}` é um espaço que o sistema preenche com o horário cadastrado. O formato desse texto também é uma proposta (item 5).
+- Onde o texto é cópia do sistema antigo, está marcado **[CÓPIA DO ANTIGO]**. O que é novo está marcado **[PROPOSTA]**.
+- O texto proposto aparece em bloco de citação ou entre aspas.
+- `{horário da equipe}` é um espaço que o sistema preenche com o horário cadastrado.
 - Os exemplos de resposta não trazem nenhum dado da empresa (preço, prazo, endereço). Servem só para mostrar o jeito de falar.
-- Nenhum dos textos cita o nome do produto.
+- Os caminhos de arquivo e os nomes técnicos estão no fim, no apêndice "Referências técnicas".
 
 ---
 
 ## 1. Os 6 tons
 
-Fonte do antigo: `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts`. Lista de tons na linha 283, rótulos nas linhas 284-291, descrições nas linhas 292-299. A instrução para o agente vem de `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts`, linhas 123-130.
-
-O Luciano disse que valem os 6 tons do antigo e que a Upp aprova os textos.
+O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os textos.
 
 **Pergunta usada nos exemplos:** "Oi, vocês podem me ajudar com uma dúvida?"
 
@@ -80,7 +79,7 @@ O Luciano disse que valem os 6 tons do antigo e que a Upp aprova os textos.
 | **Exemplo de resposta** [PROPOSTA] | "Oi! Pode mandar a sua dúvida, vamos resolver juntos." |
 | **Instrução para o agente** [CÓPIA DO ANTIGO] | Descontraído e humanizado: linguagem leve e informal, calorosa, como uma pessoa conversando, sem perder o respeito. |
 
-**Para a Upp decidir:** se mantém os rótulos do antigo ou prefere rótulos mais curtos (o painel de referência usa só "Próximo", "Formal" e "Técnico"). Se a instrução para o agente deve mudar. Aqui ela está copiada sem mudança.
+**Para a Upp decidir:** se mantém os rótulos do sistema antigo ou prefere rótulos mais curtos (o painel de referência usa só "Próximo", "Formal" e "Técnico"). E se a instrução para o agente deve mudar: aqui ela está copiada sem mudança.
 
 ---
 
@@ -88,9 +87,11 @@ O Luciano disse que valem os 6 tons do antigo e que a Upp aprova os textos.
 
 O Luciano decidiu que esta "mensagem fora do expediente" **não é texto fixo**. É uma **orientação para o agente**: ele usa o texto como base, com as próprias palavras, nunca repete a mesma resposta na mesma conversa e, em outros assuntos, não volta a falar do horário.
 
+Este campo é escrito pelo cliente, e o agente já recebe o horário da equipe por outro caminho. Por isso o texto padrão **não** traz o horário.
+
 **Texto padrão sugerido para o campo "mensagem fora do expediente"** [PROPOSTA]:
 
-> No momento a nossa equipe não está atendendo. O atendimento por pessoas acontece {horário da equipe}. Eu continuo por aqui para ajudar no que for possível.
+> No momento a nossa equipe não está atendendo. O atendimento por pessoas volta no próximo horário da equipe. Eu continuo por aqui para ajudar no que for possível.
 
 **Como o cliente vê a explicação do campo** [PROPOSTA]:
 
@@ -100,9 +101,9 @@ O Luciano decidiu que esta "mensagem fora do expediente" **não é texto fixo**.
 
 ## 3. Nova instrução de horário (substitui a antiga)
 
-Vai no prompt do agente, fora do bloco que o cliente escreve, logo abaixo do horário da equipe. Em `prompt-compiler.ts`, constante `INSTRUCAO_HORARIO_ATENDIMENTO`, linhas 72-77.
+Esta instrução vai no prompt do agente, fora do bloco que o cliente escreve, logo abaixo do horário da equipe.
 
-**Texto antigo** [CÓPIA DO ANTIGO]. **Sai.** Manda não transferir, o contrário do que o Luciano decidiu:
+**Texto antigo** [CÓPIA DO ANTIGO]. **Sai.** Manda não transferir fora do horário, o contrário do que o Luciano decidiu:
 
 > O horário acima é o da equipe humana. Compare com a data e hora atuais deste prompt (horário de Brasília). Fora desse horário, continue atendendo normalmente, informe o horário de atendimento ao contato quando fizer sentido e NÃO transfira para equipe nem atendente, mesmo que o contato peça ou que outras instruções mandem transferir. Se o horário não permitir saber se está aberto, trate como dentro do horário.
 
@@ -110,21 +111,21 @@ Vai no prompt do agente, fora do bloco que o cliente escreve, logo abaixo do hor
 
 > O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e hora atuais deste prompt (horário de Brasília).
 >
-> Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe e diga qual é esse horário. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.
+> Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.
 >
 > Use a orientação de fora do expediente como base, com as suas palavras e no tom do atendimento. Nunca repita a mesma resposta na mesma conversa. Em outros assuntos, não volte a falar do horário.
 >
 > Se o horário não permitir saber se a equipe está atendendo agora, trate como dentro do horário.
 
-**Observação:** esta instrução só vale por instrução ao modelo. O sistema não garante que o agente obedeça. A conversa de teste serve para conferir.
+**Observação:** esta instrução só vale como pedido ao agente. O sistema não garante que ele obedeça. A conversa de teste serve para conferir.
 
 ---
 
 ## 4. Recusa quando falta a despedida fora do horário
 
-Este texto fala com o **agente**, não com o cliente. É devolvido pela ferramenta de transferência quando o agente tenta transferir fora do horário sem escrever a despedida. Só recusa **uma vez**.
+Este texto fala com o **agente**, não com o cliente. A ferramenta de transferência o devolve quando o agente tenta transferir fora do horário sem escrever a despedida. Só recusa **uma vez**.
 
-**Padrão do antigo** [CÓPIA DO ANTIGO], `motor/motor/application/ferramentas.py:90` (`DETALHE_DESPEDIDA_LONGA`):
+**Texto parecido que já existe** [CÓPIA DO ANTIGO] (recusa quando a despedida é longa demais):
 
 > A despedida passa de 300 caracteres. Escreva uma despedida mais curta.
 
@@ -132,7 +133,7 @@ Este texto fala com o **agente**, não com o cliente. É devolvido pela ferramen
 
 > A equipe está fora do horário de atendimento agora. Escreva uma despedida curta que avise o contato que o atendimento por pessoas só acontece no horário da equipe, e tente a transferência de novo.
 
-O sistema acrescenta a ele o aviso que já existe no antigo (`AVISO_ACAO_NAO_REALIZADA`, `ferramentas.py:65-68`), para o agente não dizer ao cliente que já transferiu.
+O sistema junta a esse texto um aviso que já existe no sistema antigo, para o agente não dizer ao cliente que a transferência já foi feita.
 
 ---
 
@@ -149,13 +150,17 @@ Mensagem **fixa**, enviada pelo sistema como despedida quando o agente tenta tra
 - Sobram **198 caracteres** para o horário.
 - Exemplo preenchido: "segunda a sexta, das 8h às 12h e das 14h às 18h" tem 47 caracteres. O aviso completo fica com **149 caracteres**. O exemplo é só para contar; não é o horário de nenhuma empresa.
 
-**Problema a decidir:** um horário com os 7 dias e duas faixas em cada um, escrito por extenso, passa de 198 caracteres (cerca de 278 só no horário) e o aviso estouraria os 300. Por isso há uma **versão sem o horário**, para quando ele não couber:
+**Regra proposta** [PROPOSTA]: **usar a versão sem horário quando o aviso completo passar de 300 caracteres.** Ou seja, o sistema monta o aviso com o horário e conta; se passar de 300, envia a versão abaixo.
+
+**Versão sem horário** [PROPOSTA]:
 
 > Vou encaminhar você para a nossa equipe. O atendimento por pessoas só acontece no horário da equipe, e não neste momento.
 
 Essa versão tem **121 caracteres**.
 
-**Para a Upp decidir:** a regra de quando usar a versão sem horário (por exemplo, "se o horário passar de 198 caracteres") e como o sistema escreve o horário (por exemplo, "segunda a sexta, das 8h às 12h e das 14h às 18h"). Esse formato é só uma proposta.
+**Por que a regra existe:** um horário com os 7 dias e duas faixas por dia, escrito por extenso, tem cerca de 278 caracteres só nele, e o aviso passaria dos 300.
+
+**Para a Upp decidir:** como o sistema escreve o horário no aviso (por exemplo, "segunda a sexta, das 8h às 12h e das 14h às 18h"). Esse formato é só uma proposta.
 
 ---
 
@@ -202,7 +207,7 @@ O Luciano decidiu que pode publicar sem testar, **com um aviso recomendando test
 
 ## 9. Instrução sobre a razão social
 
-Vai no prompt do agente, fora do bloco que o cliente escreve, junto do bloco "Dados da empresa". A linha "Empresa:" usa o nome fantasia. A razão social entra no bloco. O CNPJ **não** entra nas instruções do agente: fica só no cadastro.
+Vai no prompt do agente, fora do bloco que o cliente escreve, junto dos dados da empresa. A linha "Empresa:" usa o nome fantasia. A razão social entra nos dados da empresa. O CNPJ **não** entra nas instruções do agente: fica só no cadastro.
 
 [PROPOSTA]
 
@@ -212,7 +217,7 @@ Vai no prompt do agente, fora do bloco que o cliente escreve, junto do bloco "Da
 
 ## Já aprovado (não é rascunho)
 
-Texto da pendência que bloqueia a publicação do agente quando a empresa ainda não foi publicada. Aparece na validação de publicação do agente.
+Texto do aviso que bloqueia a publicação do agente quando a empresa ainda não foi publicada. Aparece na validação de publicação do agente.
 
 > Publique os dados da empresa antes de publicar o agente.
 
@@ -220,5 +225,38 @@ Texto da pendência que bloqueia a publicação do agente quando a empresa ainda
 
 ## Notas para quem revisa
 
-- Nenhum texto acima cita o nome do produto. Se algum texto passar a citar, a grafia precisa ser definida antes: o feedback do Luciano (item 11) pede "UppChannel" com C maiúsculo, e o pedido deste rascunho indicou "Uppchannel".
-- Os horários, nomes e exemplos de resposta são ilustrativos. Nada aqui descreve dados reais de empresa.
+- **Nome do produto:** o Luciano confirmou a grafia **"Uppchannel"**, com c minúsculo. Se algum texto passar a citar o produto, use essa grafia. Hoje nenhum texto acima o cita.
+- Os horários, os nomes e os exemplos de resposta são ilustrativos. Nada aqui descreve dados reais de empresa.
+
+---
+
+## Apêndice: Referências técnicas
+
+Para quem for implementar. A Upp não precisa ler esta parte.
+
+**Origem deste rascunho**
+- Respostas e decisões: `docs/respostas-luciano-2026-12-17.md`, no branch `docs/joao-respostas-luciano`.
+- Sistema antigo (somente leitura): `$HOME\uppia-antigo`. Abreviações: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MOTOR` = `motor/motor`.
+
+**Seção 1: os 6 tons**
+- Lista de tons: `WEB/(app)/agentes/[id]/_editor/vocabulario.ts:283`. Rótulos: linhas 284-291 (`ROTULO_TOM`). Descrições: linhas 292-299 (`DESCRICAO_TOM`).
+- Instrução para o agente: `API/modulos/agentes/domain/services/prompt-compiler.ts:123-130` (constante `TOM`).
+
+**Seção 3: instrução de horário**
+- Constante `INSTRUCAO_HORARIO_ATENDIMENTO`, em `API/modulos/agentes/domain/services/prompt-compiler.ts:72-77`. O texto antigo está nessa constante.
+- O bloco "Horário de atendimento da equipe" vem de `montarDadosEmpresaDoPrompt` (`prompt-compiler.ts:499-516`).
+
+**Seção 4: recusa sem despedida**
+- Padrão: `DETALHE_DESPEDIDA_LONGA`, em `MOTOR/application/ferramentas.py:90`.
+- Aviso que o sistema junta à recusa: `AVISO_ACAO_NAO_REALIZADA`, em `MOTOR/application/ferramentas.py:65-68`.
+- A recusa é devolvida por `_recusa_local` (`ferramentas.py:576-578`), nas três entradas de transferência (`:603-604`, `:613`, `:652`).
+
+**Seção 5: aviso padrão**
+- Limite da despedida: `LIMITE_DESPEDIDA = 300`, em `MOTOR/application/ferramentas.py:89`.
+- Contagens feitas aqui com espaços incluídos: parte fixa 102; exemplo de horário 47; aviso completo do exemplo 149; versão sem horário 121; horário de 7 dias com 2 faixas por extenso, cerca de 278.
+
+**Seção 9: razão social**
+- Linha "Empresa:" e bloco de dados da empresa: `API/modulos/agentes/domain/services/prompt-compiler.ts:504-511`. Frase fixa do sistema, fora do bloco do cliente, no estilo de `INSTRUCAO_HORARIO_ATENDIMENTO`.
+
+**Já aprovado**
+- Pendência bloqueante na validação de publicação do agente: `API/modulos/agentes/domain/services/validacao-publicacao.ts:116` (`validarPublicacao`), bloqueio em `publicar-agente.use-case.ts:87-88`.
