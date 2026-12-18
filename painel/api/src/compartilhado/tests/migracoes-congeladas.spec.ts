@@ -15,6 +15,8 @@ const CONGELADAS: Record<string, string> = {
   // Aplicada no servidor em 18/12/2026 (commit 794fc5c).
   '0001_inicial': '53f9dcace9e5ca00e95dcdaf60768b3f95e58126b51f183530ebc2883c63db7c',
   '0002_catalogo_e_cards_da_base': 'fefb30f320ecc2babf37989b15f6d7c08303ad43a69dfc583ea657d9fbdf0514',
+  // Só dados: cards da base dos 4 modelos em rascunho (teste em migracao-0003.integracao.spec.ts).
+  '0003_cards_dos_modelos_em_rascunho': 'e1afff70cd265b1136e93f2b5e3893894fd940c21e683a102a2cca7caf6f0a93',
 };
 
 describe('migrações congeladas', () => {

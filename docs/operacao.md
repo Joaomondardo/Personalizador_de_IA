@@ -44,6 +44,8 @@ Atualizar depois: `enviar-codigo.sh` (e `enviar-imagens.sh`, se for o caso) e `.
 
 **Atualização com a `0002_catalogo_e_cards_da_base`** (primeira depois da implantação de 18/12): o `implantar.sh` aplica a 0002 sobre o banco existente. Os 2 perfis padrão que o bootstrap de 18/12 gravou (`atendimento-geral` e `pre-vendas`) recebem os valores do catálogo de uma instalação nova (publicados, com os campos obrigatórios fixos), porque o bootstrap não atualiza perfil que já existe; perfil que a Upp editou não é tocado e fica em rascunho, com as listas vazias; a coluna `tenants.limite_agentes` sai (nenhum código a lia). Os modelos novos do catálogo entram em rascunho pelo bootstrap da fase 1.
 
+**Atualização com a `0003_cards_dos_modelos_em_rascunho`** (só dados): o bootstrap gravou Vendedor, Customer Success, Suporte e Gestor de Atendimento com a lista de cards da base vazia e não atualiza perfil que já existe. A 0003 grava nesses 4 modelos os cards aprovados em 18/12 (`docs/especificacoes/cards-base-modelos-em-rascunho.md`), os mesmos de uma instalação nova. Só mexe no modelo que ainda está sem nenhum card; se a Upp já pôs card em algum deles pela tela, esse fica como está. Os 4 continuam em rascunho.
+
 ## 3. Travas da fase 2
 
 Rodam só leitura, como `upp_dono`, entre as migrações e a subida dos serviços. Qualquer recusa termina com erro e **nenhum serviço é tocado** (a versão anterior segue no ar):
