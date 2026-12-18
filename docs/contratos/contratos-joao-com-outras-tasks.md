@@ -96,7 +96,7 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 - **Etapa de cada campo:** `etapaDoCampo` (l.90) decide pela seção do id. `identidade.*` cai na etapa `identidade`.
 - **Fatos de entrada:** `FatosValidacao` (l.54). Hoje não tem nenhum fato sobre a empresa.
 - **Pendência sem campo:** já existe um exemplo bloqueante na etapa `revisao` com `campo: null`, o `AGENTE_ARQUIVADO` (l.125).
-- **Bloqueante também bloqueia o teste:** `podeTestar` é igual a `podePublicar` (l.184; comentário na l.48).
+- **Bloqueante também bloqueia o teste:** o comentário do campo diz "Bloqueante impede teste e publicação" (`bloqueante: boolean`, l.32-33), e `podeTestar` é igual a `podePublicar` (l.184; comentário na l.48).
 - **Bloqueio na publicação:** `PUBLICACAO_BLOQUEADA` (`painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts:88`).
 
 ### Proposta
@@ -105,11 +105,14 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 
 | Código | Etapa | Campo | Bloqueia | Texto | Fonte da regra |
 |---|---|---|---|---|---|
-| `HORARIO_NAO_DEFINIDO` (nome **[PROPOSTA]**) | `horarios` (etapa nova, **[PROPOSTA]**) | `horarios.faixas` | sim | rascunho parte 2, seção 4 | obrigatório para publicar, em todos os departamentos (respostas, seção 1) |
-| `SAUDACAO_OBRIGATORIA` (código de 5d5ef71) | `identidade` | `identidade.saudacao` | sim | rascunho parte 2, seção 4 | time, P4 |
-| `ENCERRAMENTO_OBRIGATORIO` (nome **[PROPOSTA]**) | `identidade` | `identidade.encerramento` | sim | rascunho parte 2, seção 4 | Luciano, 4ª rodada, resposta 4 (respostas, seção 5.2) |
-| `EMPRESA_NAO_PUBLICADA` (nome **[PROPOSTA]**) | `revisao` (**[PROPOSTA]**, ver T13) | `null` | sim | **aprovado**: "Publique os dados da empresa antes de publicar o agente." | time, 2ª parte (respostas, seção 5.1) |
+| `HORARIO_NAO_DEFINIDO` (nome **[PROPOSTA]**) | `horarios` (etapa nova, **[PROPOSTA]**) | `horarios.faixas` || só a publicação | rascunho parte 2, seção 4 | obrigatório para publicar, em todos os departamentos (respostas, seção 1) |
+| `SAUDACAO_OBRIGATORIA` (código de 5d5ef71) | `identidade` | `identidade.saudacao` || só a publicação | rascunho parte 2, seção 4 | time, P4 |
+| `ENCERRAMENTO_OBRIGATORIO` (nome **[PROPOSTA]**) | `identidade` | `identidade.encerramento` || só a publicação | rascunho parte 2, seção 4 | Luciano, 4ª rodada, resposta 4 (respostas, seção 5.2) |
+| `EMPRESA_NAO_PUBLICADA` (nome **[PROPOSTA]**) | `revisao` (**[PROPOSTA]**, ver T13) | `null` || só a publicação | **aprovado**: "Publique os dados da empresa antes de publicar o agente." | time, 2ª parte (respostas, seção 5.1) |
 
+**Posição do João (18/12):** as quatro pendências acima bloqueiam **só a publicação, não o teste**. O cliente testa à vontade e só é barrado ao publicar. Hoje a base faz o contrário: toda pendência bloqueante impede também o teste (`validacao-publicacao.ts:32-33` e l.184).
+
+- **[PROPOSTA]** Para representar isso, trocar o booleano `bloqueante` por um campo `bloqueia`, com os valores `"publicacao"` (impede só publicar) e `"teste_e_publicacao"` (impede os dois, como as bloqueantes de hoje). Um aviso, que não impede nada, fica sem o campo ou com `"nada"` (a combinar). `podeTestar` passa a olhar só as pendências `"teste_e_publicacao"`, e `podePublicar` olha as duas. O nome e os valores são exemplo: o formato é da E5.
 - **[PROPOSTA]** Um fato novo em `FatosValidacao`: `empresaPublicada: boolean` (nome proposto). Ele indica se a empresa tem pelo menos uma versão publicada (`dev-364-dados-empresa.md`, seção 3).
 - A pendência sobre faixas inválidas fica comigo e não é pendência: faixa inválida é erro de validação ao salvar. Faixas sobrepostas ou que só encostam são juntadas, sem erro (respostas, seção 5.2).
 
@@ -118,41 +121,42 @@ Exemplo do que `GET /agents/:id/validation` (`agentes.controller.ts:139`) devolv
 ```json
 {
   "podePublicar": false,
-  "podeTestar": false,
+  "podeTestar": true,
   "testeValido": false,
   "etapas": [
     {
       "id": "identidade", "titulo": "Identidade", "ok": false,
       "pendencias": [
         { "etapa": "identidade", "campo": "identidade.encerramento", "codigo": "ENCERRAMENTO_OBRIGATORIO",
-          "mensagem": "Escreva o encerramento que o agente usa quando o atendimento termina.", "bloqueante": true }
+          "mensagem": "Escreva o encerramento que o agente usa quando o atendimento termina.", "bloqueia": "publicacao" }
       ]
     },
     {
       "id": "horarios", "titulo": "Horários", "ok": false,
       "pendencias": [
         { "etapa": "horarios", "campo": "horarios.faixas", "codigo": "HORARIO_NAO_DEFINIDO",
-          "mensagem": "Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.", "bloqueante": true }
+          "mensagem": "Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.", "bloqueia": "publicacao" }
       ]
     },
     {
       "id": "revisao", "titulo": "Revisão, teste e publicação", "ok": false,
       "pendencias": [
         { "etapa": "revisao", "campo": null, "codigo": "EMPRESA_NAO_PUBLICADA",
-          "mensagem": "Publique os dados da empresa antes de publicar o agente.", "bloqueante": true }
+          "mensagem": "Publique os dados da empresa antes de publicar o agente.", "bloqueia": "publicacao" }
       ]
     }
   ]
 }
 ```
 
-As mensagens de encerramento e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
+No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o teste (posição do João). O campo `bloqueia` é **[PROPOSTA]**. As mensagens de encerramento e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
 
 ### Já decidido
 
 - O horário é obrigatório para publicar, em todos os departamentos (respostas, seção 1).
 - A saudação é obrigatória (P4). O encerramento também (4ª rodada, resposta 4).
 - Publicar um agente exige a empresa publicada ao menos uma vez, como pendência bloqueante, com o texto aprovado (respostas, seção 5.1, decisões do time, 2ª parte).
+- Essas pendências bloqueiam só a publicação, não o teste (posição do João, 18/12).
 - Ainda **não** está decidido em qual etapa da revisão aparece a pendência da empresa (respostas, seção 5.1; plano T13).
 
 ### Perguntas ao dono (E1.4)
@@ -164,6 +168,10 @@ As mensagens de encerramento e horário são **[PROPOSTA]** (rascunho parte 2, s
 - Em qual etapa aparece `EMPRESA_NAO_PUBLICADA`: `revisao` com `campo: null`, como o `AGENTE_ARQUIVADO`, ou outra? (T13)
 - Quem levanta o fato `empresaPublicada` para `FatosValidacao`: o avaliador do agente, lendo a API do módulo `empresas/`?
 - Os códigos `HORARIO_NAO_DEFINIDO`, `ENCERRAMENTO_OBRIGATORIO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes?
+
+### Pergunta à E5
+
+- Qual formato a E5 prefere para dizer o que a pendência bloqueia: o campo `bloqueia: "publicacao" | "teste_e_publicacao"` no lugar do booleano `bloqueante`, ou outro?
 
 ---
 
@@ -358,14 +366,15 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 
 **Como é hoje na base:**
 
-- O teste lê os dados **atuais** da empresa: comentário "Dados ATUAIS da empresa (P3): valem no teste como na produção" e a chamada `dadosEmpresaParaExecucao` em `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts:128-129`.
+- O teste lê os dados **atuais** da empresa. É o estado de hoje, não um conflito com a E5. Passar a ler o rascunho é trabalho da E4.12 (João). Hoje: comentário "Dados ATUAIS da empresa (P3): valem no teste como na produção" e a chamada `dadosEmpresaParaExecucao` em `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts:128-129`.
 - O atendimento usa a mesma leitura (`processar-mensagem.use-case.ts:140`), por `agentes.api.ts:74` e `DadosEmpresaPromptUseCase` (`dados-empresa-prompt.use-case.ts:12`, `executar` l.15).
 - O texto da empresa entra por marcador a cada execução. Por isso a identidade de comportamento, que decide se o teste está válido, **não** depende da empresa (`prompt-compiler.ts:621-622`, `identidadeDeComportamento` l.626).
 
 **Proposta:**
 
 - **[PROPOSTA]** `dadosEmpresaParaExecucao` ganha uma origem: `"rascunho"` no teste e `"publicado"` no atendimento. O motor continua recebendo só o texto pronto, sem mudança (`dev-364-dados-empresa.md`, seção 5).
-- O comentário de `enviar-mensagem-teste.use-case.ts:128` deixa de valer.
+- O comentário de `enviar-mensagem-teste.use-case.ts:128` deixa de valer. A troca da leitura e do comentário fica com a E4.12 (João).
+- **Posição do João (18/12):** mudar o rascunho da empresa marca o teste do agente como **desatualizado**. Hoje isso não acontece: o indicador de "testada" compara `testeHash` com a identidade de comportamento do rascunho do agente (`obter-validacao.use-case.ts:41`; `publicar-agente.use-case.ts:92`), e essa identidade não inclui a empresa (`prompt-compiler.ts:621-622`).
 - **[PROPOSTA]** `{{empresa}}` na saudação e no encerramento usa o nome fantasia da mesma origem: rascunho no teste e publicado no atendimento (`dev-364-saudacao-e-pesquisa.md`, seção 6).
 
 ```json
@@ -378,12 +387,11 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 
 - A conversa de teste usa o rascunho da empresa e o atendimento usa o publicado (respostas, seção 5.1, decisões do time, 2ª parte).
 - O CNPJ não entra nas instruções (mesma fonte).
+- Mudar o rascunho da empresa marca o teste do agente como desatualizado (posição do João, 18/12).
 
-**Perguntas ao dono (E5):**
+**Pergunta à E5:**
 
-- A E5 aceita trocar a leitura do teste para o rascunho da empresa e ajustar o comentário de `enviar-mensagem-teste.use-case.ts:128`?
-- Mudar o rascunho da empresa deve marcar o teste do agente como desatualizado? Hoje não marca, porque a identidade de comportamento não depende da empresa.
-- O chat de teste deve avisar que está usando dados da empresa ainda não publicados?
+- Como a mudança no rascunho da empresa entra no indicador de "testada"? Hoje ele compara `testeHash` com a identidade de comportamento do rascunho do agente, que não inclui a empresa.
 
 ### 6.2 Publicar agente exige empresa publicada
 
@@ -391,7 +399,7 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 
 **Proposta:** a pendência `EMPRESA_NAO_PUBLICADA` (seção 2 deste documento).
 
-- **[PROPOSTA]** Ela **não** bloqueia o teste, porque o teste usa o rascunho da empresa e não precisa da versão publicada. Para isso, `podeTestar` deixaria de ser sempre igual a `podePublicar`. É uma proposta: a regra atual da base é "bloqueante impede teste e publicação" (`validacao-publicacao.ts:32`).
+- **Posição do João (18/12):** ela bloqueia só a publicação, não o teste, como as pendências de horário, saudação e encerramento. A forma de representar isso é a proposta do campo `bloqueia` na seção 2.
 
 **Já decidido:**
 
@@ -400,8 +408,7 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 
 **Perguntas ao dono (E5):**
 
-- `EMPRESA_NAO_PUBLICADA` bloqueia só a publicação, ou também o teste?
-- E as pendências de horário, saudação e encerramento: bloqueiam o teste também, como toda bloqueante hoje?
+- O formato de "bloqueia só a publicação" está na pergunta da seção 2.
 - O aviso "a empresa tem alterações não publicadas" fica no editor junto do aviso de ajustes não publicados do agente? E a leitura de "rascunho diferente do publicado" vem pela rota da empresa (`GET /tenants/atual/empresa`, nome **[PROPOSTA]** em `dev-364-dados-empresa.md`)?
 
 ### 6.3 Publicar sem testar, com aviso
@@ -462,10 +469,11 @@ Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `
 |---|---|---|---|
 | C2: ids dos campos | a definir (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`; prefixo dos ids da empresa | proposta; dono em aberto |
 | C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
+| C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" (proposta: `bloqueia: "publicacao" \| "teste_e_publicacao"`) | regra decidida (João, 18/12); formato com a E5 |
 | C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; decisão sobre `versao_contrato` | proposta; T11 em aberto |
 | C8: horário simulado no teste | E5 | manter `agoraSimulado` e deixá-lo valer para a transferência fora do horário | já existe na base; confirmar o uso |
-| C8: teste com rascunho da empresa | E5 | trocar a leitura do teste para o rascunho; decidir se mudar a empresa invalida o teste | decidido (time); falta a E5 aceitar |
-| C9: empresa publicada para publicar o agente | E5 e E1.4 | pendência bloqueante com texto aprovado; decidir se bloqueia o teste | decidido (time); detalhes em aberto |
+| C8: teste com rascunho da empresa | E5 | dizer como a mudança no rascunho da empresa entra no indicador de "testada" (a troca da leitura é da E4.12, João) | decidido (time; desatualizar o teste: João, 18/12); falta a forma no indicador |
+| C9: empresa publicada para publicar o agente | E5 e E1.4 | pendência que bloqueia só a publicação, com texto aprovado | decidido (time; não bloqueia o teste: João, 18/12); etapa em aberto (T13) |
 | C9: publicar sem testar | E5 | aviso recomendando testar ao publicar e ao restaurar; corrigir o comentário de `restaurar-versao` | decidido (P14); texto e lugar com a E5 |
 | C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | proposta; T7 em aberto |
 | C1 e E1.1: horário igual para todos | E1.1 | horário, saudação e encerramento sempre obrigatórios no mapa de campos; departamento para as sugestões de tom | horário igual decidido (2ª rodada); mapa depende da decisão 1 |
