@@ -3,19 +3,19 @@
 
 > **Alinhamento com as decisões de 18/12 (vale sobre o texto abaixo).** O corpo deste arquivo é a conversão fiel do `.docx` do Ruda e não foi alterado. Onde ele diverge, vale este quadro. Fontes: `docs/respostas-luciano-2026-12-17.md` (itens 13, 22, 35, 36, 37 e 44), `docs/plano-v2-joao.md` (C13 e a lista do que não vai para o repositório novo) e `docs/especificacoes/dev-364-habilidades.md`.
 >
-> **1. Departamento não é fixo (E7.1, seções 3.1 e 5).** O departamento **não é fixo** no agente do catálogo: depende do **nome da equipe que o cliente dá na plataforma** (itens 22 e 37). Por onde esse nome chega ao painel ainda está **a conferir** (item 22). **PENDENTE:** se a lista mostra o departamento; até lá, cada item mostra o **nome** e a **situação** (publicado/rascunho).
+> **1. A lista não mostra departamento (E7.1, seções 3.1 e 5).** O departamento **não é fixo** no agente do catálogo: depende do **nome da equipe que o cliente dá na plataforma** (itens 22 e 37). Por isso a lista **não mostra departamento** (João, 18/12, na revisão deste PR). Cada item mostra o **nome do agente**, o **modelo do catálogo** de onde ele veio (ex.: "Lia · SDR") e a **situação** (rascunho ou publicado). Onde o texto diz "nome e departamento", leia "nome, modelo do catálogo e situação".
 >
 > **2. Como o agente nasce (E7.1 e E1.2).** Sem "Novo agente" e **sem limite de vagas** (item 36). O agente nasce quando o cliente **escolhe um modelo no catálogo** ("Escolher no catálogo") e dá um nome; dois do mesmo modelo, pelo **Duplicar**. Feito no PR #4 (`feat/e1-catalogo`), que também tira o contador de vagas.
 >
 > **3. "Catálogo completo" = todos os modelos publicados (E1.2, seção 3.3).** O cliente vê o catálogo inteiro (item 36), mas só os modelos **publicados**. Financeiro, SDR, SDR consultivo e Recepcionista / Triagem entram; Vendedor, Customer Success, Suporte e Gestor de Atendimento ficam em **rascunho até a Upp validar** (item 35). A empresa continua precisando do **acesso liberado** pela Upp. O critério "retorna o catálogo completo" se lê como "retorna todos os modelos publicados".
 >
-> **4. Atividade e Conversas (E7.1).** As telas de Conversas e Atividade **não vão** para o repositório novo (plano, "O que não vai para o repositório novo"); a E7.1 não precisa tratá-las.
+> **4. Atividade e Conversas (E7.1).** As telas de Conversas e Atividade **ficam fora**: não vão para o repositório novo (plano, "O que não vai para o repositório novo"; confirmado pelo João, 18/12). A E7.1 não precisa tratá-las.
 >
 > **5. Habilidades num lugar só (E4.8 e E4.9, seções 3.4, 3.5 e 5).** O ponto em aberto da E4.8 está decidido: a P10 foi aprovada (item 13), e as habilidades ficam **só no editor do agente**; a tela do menu sai do cliente. A especificação das duas tasks está em `docs/especificacoes/dev-364-habilidades.md`.
 >
 > **6. ElevenLabs (E7.4, seção 4).** Está **fora da v2**, registrado como item futuro (item 44). Não vai para a DEV-368.
 >
-> **7. Teste com pessoa não técnica (E7.5, seção 3.2).** O roteiro inclui as etapas do João, e ele recebe onde a pessoa travou (plano, C13). A E7.5 é a última task. **PENDENTE:** quem participa e o roteiro final.
+> **7. Teste com pessoa não técnica (E7.5, seção 3.2).** A pessoa do teste é **alguém da Upp que não conheça o sistema** (João, 18/12). O roteiro é do Deivity e inclui as etapas do João, que recebe onde a pessoa travou (plano, C13). A E7.5 é a última task. **PENDENTE:** o roteiro final, para aprovação.
 
 **DEV-367**
 
