@@ -26,6 +26,7 @@ import { irParaBloco } from './_editor/AcoesHabilidades';
 import { lerTodosDestinos } from './_editor/acoes';
 import { EtapaRegras } from './_editor/EtapaRegras';
 import { SobreAEmpresa } from './_editor/SobreAEmpresa';
+import { AvisoEmpresaNaoPublicada } from './_editor/AvisoEmpresaNaoPublicada';
 import { EtapaComportamento, EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
@@ -390,6 +391,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         )}
 
         <div className="u-stack u-editor__avisos">
+          {/* EMP-6: junto do aviso de ajustes nao publicados do agente (selo acima). */}
+          {!arquivado && <AvisoEmpresaNaoPublicada />}
           {!arquivado && agente.versaoPublicada && !agente.canal.configurado && (
             <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
               Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.

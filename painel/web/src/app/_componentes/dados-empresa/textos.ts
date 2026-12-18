@@ -44,6 +44,8 @@ export const TEXTOS_DADOS_EMPRESA = {
   vazio: 'Publique os dados da empresa antes de publicar o agente.',
   /** [RASCUNHO p1 §7] aviso do editor do agente (sem o link), reaproveitado na propria tela para o estado "Rascunho". */
   rascunho: 'Os dados da empresa têm alterações não publicadas. Os agentes ainda usam os dados publicados antes.',
+  /** [RASCUNHO p1 §7] link do aviso no editor do agente, so para quem edita a empresa (o aviso usa o texto de `rascunho`). */
+  avisoEditorLink: 'Abrir os dados da empresa',
   /** [SISTEMA] historico de versoes do agente (versoes/conteudo.tsx). */
   versao: (numero: number) => `Versão ${numero}`,
   /** [SISTEMA] historico de versoes do agente (versoes/conteudo.tsx). */
