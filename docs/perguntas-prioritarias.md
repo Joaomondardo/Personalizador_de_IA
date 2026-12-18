@@ -18,12 +18,24 @@ As 9 decisões do documento do Ruda não estão repetidas aqui. O registro compl
 | P7 | Mensagem fora do expediente | É **orientação** para o agente, não texto fixo. Ele a usa como base, não repete a mesma resposta na conversa e não volta ao assunto. |
 | P7 | Transferência fora do horário | **Acontece**, com aviso. Sem despedida, o sistema **recusa uma vez**. Na segunda tentativa, transfere e envia um **aviso padrão de horário**. O cliente nunca fica sem transferência. Vale só para transferir, não para concluir. |
 | P7 | Campo "Horário de atendimento da equipe" (texto livre, na empresa) | **Sai**, sem migração e sem texto de referência na tela. |
-| **P3** | Saudação e encerramento: texto exato ou orientação? | **Orientação** para o agente, que usa o texto como base. Não há mensagem fixa e o webhook não muda. |
+| **P3** | Saudação e encerramento: texto exato ou orientação? Quando valem? | **Orientação** para o agente, que usa o texto como base. Não há mensagem fixa e o webhook não muda. A saudação vale **só na primeira mensagem** da conversa; o encerramento, **só quando o atendimento termina**. O **encerramento também é obrigatório para publicar**, como a saudação (4ª rodada). |
 | **P14** | Publicar exige teste? | **Não.** Pode publicar sem testar, com um **aviso recomendando testar**. Vale também para a versão restaurada pelo histórico. |
 | **P1** | Quantos estilos de tom? | **Os 6** do sistema antigo: profissional, próximo, formal, consultivo, técnico e descontraído. |
 | **P16** | Sugestões a partir do tom: quem escreve? | **A Upp aprova os textos.** Podemos propor um rascunho, marcado "RASCUNHO PARA APROVAÇÃO DA UPP". Seguimos com textos prontos, um conjunto por tom. |
 | **P12** | Dados da empresa: o que fica e quem edita? | **Cliente e equipe Upp** editam, inclusive **razão social, nome fantasia e CNPJ**. Setor, diferenciais e público-alvo continuam. A tela é própria, "sobre a empresa", **fora do editor do agente**. |
 | **Decisão 7** | Guia escrito, assistente de IA ou os dois? | **Só o guia escrito, com busca.** O assistente de IA não entra na v2; o mapeamento fica como registro em `docs/mapeamentos/assistente-ia.md`. |
+
+**4ª rodada do Luciano (17/12):**
+
+| Assunto | Resposta |
+|---|---|
+| Faixa que passa da meia-noite | Cadastrada em dois dias (ex.: 22:00–24:00 e 00:00–02:00). O fim pode ser "24:00"; 24:00 de um dia e 00:00 do seguinte são contínuos. |
+| Faixas sobrepostas no mesmo dia | Juntadas ao salvar, sem erro. |
+| Despedida ao concluir | Vale a despedida da ação "concluir atendimento"; sem despedida própria, o encerramento do agente é a base. |
+| Restaurar versão da empresa | Gera rascunho; o cliente publica depois. |
+| CNPJ | Confere os dígitos verificadores; pode repetir entre empresas (sem unicidade). |
+
+**Decisões do João depois da 4ª rodada** (não são do Luciano): o agente **sempre escreve** a despedida ao concluir, usando o encerramento como base (o sistema nunca envia o encerramento como texto fixo); faixas que só encostam no mesmo dia também são juntadas ao salvar.
 
 O que essas respostas substituem:
 
@@ -41,8 +53,7 @@ A tela tem ainda **"Formato das respostas"** (curtas, médias etc.) e **"Notas d
 
 ### 2.2 Saudação e encerramento: quando valem? (resto da P3)
 
-1. A saudação vale **só na primeira mensagem** da conversa?
-2. O encerramento vale **só quando o agente conclui o atendimento**?
+**Respondida na 4ª rodada (17/12):** saudação só na primeira mensagem; encerramento só quando o atendimento termina. Ver a P3 na seção 1.
 
 ### 2.3 Guia da equipe Upp e guia por etapa (P15)
 
@@ -56,7 +67,7 @@ A nossa proposta está na seção 4.
 Nasceu da decisão do time de dar rascunho e publicação aos dados da empresa (seção 5).
 
 1. A decisão 8 (como agrupar e mostrar o histórico) vale só para os agentes? Para a empresa, propomos mostrar campo a campo: são 6 campos na mesma tela.
-2. Voltar a uma versão anterior da empresa **gera um rascunho**, que precisa ser publicado, como nos agentes?
+2. ~~Voltar a uma versão anterior da empresa gera um rascunho?~~ **Respondida na 4ª rodada (17/12): sim**, gera rascunho, que o cliente publica depois.
 
 ---
 
