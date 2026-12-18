@@ -7,13 +7,13 @@ export const GUIAS_CLIENTE: Guia[] = [
     titulo: 'Como criar e publicar um agente',
     resumo: 'Do primeiro rascunho até o agente atendendo clientes.',
     blocos: [
-      { t: 'p', texto: 'Um agente nasce como rascunho. Enquanto não for publicado, ele não responde conversas reais. Você pode mexer à vontade: o que você escreve é salvo sozinho, inclusive os dados de "Sobre a empresa" (que valem para todos os agentes da empresa). O indicador no topo mostra "Salvo" ou o que ficou sem salvar.' },
+      { t: 'p', texto: 'Um agente nasce como rascunho. Enquanto não for publicado, ele não responde conversas reais. Você pode mexer à vontade: o que você escreve é salvo sozinho, inclusive "Produtos e serviços" (que vale para todos os agentes da empresa). O indicador no topo mostra "Salvo" ou o que ficou sem salvar.' },
       { t: 'titulo', texto: 'Passo a passo' },
       {
         t: 'passos',
         itens: [
           'Abra Agentes e use o botão para criar um agente. Escolha um perfil e dê um nome. O perfil define o que você pode ajustar.',
-          'Percorra as etapas do editor: Sobre a empresa, Identidade, Tom de voz, Comportamento, Regras, Conhecimento, IA e formatação, Habilidades. Em Conhecimento, a lista "Adicionar uma base" mostra as bases da empresa: use Adicionar para ligar uma base ao agente (bases novas se criam em Bases). Você só vê as etapas que o seu perfil libera.',
+          'Percorra as etapas do editor: Produtos e serviços, Identidade, Tom de voz, Comportamento, Regras, Conhecimento, IA e formatação, Habilidades. Em Conhecimento, a lista "Adicionar uma base" mostra as bases da empresa: use Adicionar para ligar uma base ao agente (bases novas se criam em Bases). Você só vê as etapas que o seu perfil libera.',
           'As etapas com pendência aparecem marcadas na lista lateral, e o aviso embaixo do botão Publicar diz o que falta e leva à primeira delas. Com tudo certo, use Publicar. Se quiser, teste antes com o botão Testar.',
           'Se quiser ver o agente responder antes de publicar, use o botão Testar (veja o guia sobre testes).',
           'Quando não houver pendências, use Publicar. Escreva uma nota curta dizendo o que mudou: ela fica no histórico de versões.',
@@ -77,7 +77,7 @@ export const GUIAS_CLIENTE: Guia[] = [
           'Em qualquer um desses avisos, a mensagem que você escreveu volta para a caixa de texto.',
         ],
       },
-      { t: 'p', texto: 'O que o agente sabe sobre a sua empresa (setor, produtos, diferenciais e público) você ajusta dentro do agente, em "Sobre a empresa", na primeira etapa.' },
+      { t: 'p', texto: 'Os produtos e serviços você ajusta dentro do agente, na primeira etapa. Os outros dados da empresa (razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo) ficam na tela Sobre a empresa: no teste, o agente usa o rascunho deles; nas conversas reais, a versão publicada.' },
       { t: 'titulo', texto: 'Ações simuladas' },
       { t: 'p', texto: 'No teste, as ações do agente aparecem marcadas como simuladas. Elas mostram o que o agente faria, mas nada muda na conversa de verdade.' },
       { t: 'aviso', tom: 'warning', texto: 'O teste fica bloqueado enquanto houver pendências no agente. O chat mostra o que precisa ser corrigido.' },

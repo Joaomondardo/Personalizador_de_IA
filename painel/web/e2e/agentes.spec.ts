@@ -112,10 +112,10 @@ test.describe('cadastro e edicao (rascunho)', () => {
   test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
-    const titulos = ['Empresa', 'Identidade', 'Tom', 'Comportamento', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
+    const titulos = ['Produtos', 'Identidade', 'Tom', 'Comportamento', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
     for (const t of titulos) {
       await etapa(page, new RegExp(t)).click();
-      await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Empresa' ? 'Sobre a empresa' : t}`) })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Produtos' ? 'Produtos e serviços' : t}`) })).toBeVisible();
       await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
     }
     await expect(page.getByRole('button', { name: 'Próxima etapa' })).toBeDisabled();
@@ -123,13 +123,35 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
   });
 
-  test('Sobre a empresa nao tem mais o campo de horario de atendimento da equipe (saiu do cadastro, DEV-364)', async ({ page }) => {
+  test('etapa "Produtos e serviços" (EMP-4): so o campo de produtos e o link para a tela "Sobre a empresa"; os outros dados nao ficam no editor', async ({ page }) => {
     const { id } = await novoAgente();
-    await abrirEditor(page, id);
-    await etapa(page, /Empresa/).click();
-    await expect(page.getByRole('heading', { level: 2, name: /^Sobre a empresa/ })).toBeVisible();
-    await expect(page.getByLabel(/Público-alvo/)).toBeVisible();
-    await expect(page.getByText(/Horário de atendimento da equipe/)).toHaveCount(0);
+    const original = (await api.get('/tenants/atual/dados')).corpo.produtos as string;
+    try {
+      await abrirEditor(page, id);
+      await etapa(page, /Produtos/).click();
+      await expect(page.getByRole('heading', { level: 2, name: /^Produtos e serviços/ })).toBeVisible();
+      // A etapa nao repete o nome da tela nova.
+      await expect(page.getByRole('heading', { level: 2, name: /Sobre a empresa/ })).toHaveCount(0);
+      const produtos = page.getByRole('textbox', { name: /Produtos e serviços/ });
+      await expect(produtos).toBeVisible();
+      for (const saiu of [/Razão social/, /Nome fantasia/, /CNPJ/, /Setor de atuação/, /Diferenciais/, /Público-alvo/, /Horário de atendimento/]) {
+        await expect(page.getByRole('textbox', { name: saiu })).toHaveCount(0);
+      }
+      // Produtos continua em tenants (ate a E3) e salva sozinho, como antes.
+      const valor = `Produtos E2E ${sufixo()}`;
+      const salvou = page.waitForResponse((r) => r.url().includes('/tenants/atual/dados') && r.request().method() === 'PATCH' && r.ok());
+      await produtos.fill(valor);
+      await salvou;
+      expect((await api.get('/tenants/atual/dados')).corpo.produtos).toBe(valor);
+      const link = page.getByRole('main').getByRole('link', { name: /Sobre a empresa/ });
+      await expect(link).toHaveAttribute('href', '/empresa');
+      await page.screenshot({ path: join(PASTA_EVIDENCIAS, 'dados-empresa', 'editor-etapa-produtos.png'), fullPage: true });
+      await link.click();
+      await expect(page).toHaveURL(/\/empresa$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sobre a empresa');
+    } finally {
+      await api.patch('/tenants/atual/dados', { produtos: original });
+    }
   });
 
   test('arquivar pelo editor pede confirmacao, libera a vaga e o agente sai da lista de ativos', async ({ page }) => {

@@ -1,23 +1,21 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alerta, AreaTexto, Botao, Campo, Cartao, Entrada, useToast } from '@/componentes';
+import { Alerta, AreaTexto, Botao, Campo, Cartao, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { LIMITES_DADOS, type CamposDadosEmpresa } from '../_api/empresas';
 import { useSessao } from '../_sessao/ProvedorSessao';
 
+/**
+ * So "Produtos e servicos" (DEV-364, EMP-4): fica em `tenants` ate a E3. Razao social, nome fantasia, CNPJ, setor, diferenciais e
+ * publico-alvo sao editados na tela "Sobre a empresa" (/empresa), com rascunho e publicacao.
+ */
 export interface ValoresDadosEmpresa {
-  nome: string;
-  setor: string;
   produtos: string;
-  diferenciais: string;
-  publicoAlvo: string;
 }
 
 interface Props {
   inicial: ValoresDadosEmpresa;
-  /** A Upp pode renomear a empresa; a conta cliente nao (o nome aparece bloqueado fora deste componente). */
-  editarNome?: boolean;
   somenteLeitura?: boolean;
   titulo?: string;
   descricao?: string;
@@ -31,10 +29,10 @@ interface Props {
   autoSalvar?: boolean;
 }
 
-const CHAVES = ['nome', 'setor', 'produtos', 'diferenciais', 'publicoAlvo'] as const;
+const CHAVES = ['produtos'] as const;
 
-/** Formulario dos dados que ajudam o agente: estado sujo/limpo, contador, erro por campo, aviso ao sair. */
-export function FormularioDadosEmpresa({ inicial, editarNome, somenteLeitura, titulo = 'Sobre a empresa', descricao, salvar, topo, semCartao, autoSalvar }: Props) {
+/** Formulario de produtos e servicos: estado sujo/limpo, contador, erro por campo, aviso ao sair. */
+export function FormularioDadosEmpresa({ inicial, somenteLeitura, titulo = 'Produtos e serviços', descricao, salvar, topo, semCartao, autoSalvar }: Props) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [base, setBase] = useState(inicial);
@@ -62,7 +60,7 @@ export function FormularioDadosEmpresa({ inicial, editarNome, somenteLeitura, ti
     setV(inicial);
   }, [inicial, autoSalvar]);
 
-  const sujo = useMemo(() => CHAVES.some((k) => (k === 'nome' ? editarNome : true) && v[k].trim() !== base[k]), [v, base, editarNome]);
+  const sujo = useMemo(() => CHAVES.some((k) => v[k].trim() !== base[k]), [v, base]);
 
   // Estado mais recente para a gravacao automatica (inclusive a que roda ao sair da tela).
   const vRef = useRef(v);
@@ -94,7 +92,6 @@ export function FormularioDadosEmpresa({ inicial, editarNome, somenteLeitura, ti
     const atual = vRef.current;
     const mudou: CamposDadosEmpresa = {};
     for (const k of CHAVES) {
-      if (k === 'nome' && !editarNome) continue;
       if (atual[k].trim() !== baseRef.current[k]) mudou[k] = atual[k].trim();
     }
     if (Object.keys(mudou).length === 0) return;
@@ -161,22 +158,8 @@ export function FormularioDadosEmpresa({ inicial, editarNome, somenteLeitura, ti
             {salvando ? 'Salvando...' : erro ? 'Não foi possível salvar. Corrija o campo indicado.' : sujo ? 'Alterações a salvar...' : salvoAuto ? 'Dados da empresa salvos.' : 'Estes dados são salvos sozinhos e valem para todos os agentes da empresa.'}
           </p>
         )}
-        {editarNome && (
-          <Campo rotulo="Nome da empresa" obrigatorio erro={campos.nome} contador={{ atual: v.nome.length, max: LIMITES_DADOS.nome }}>
-            <Entrada value={v.nome} onChange={set('nome')} readOnly={somenteLeitura} autoComplete="off" />
-          </Campo>
-        )}
-        <Campo rotulo="Setor de atuação" opcional erro={campos.setor} contador={{ atual: v.setor.length, max: LIMITES_DADOS.setor }} ajuda="Ex.: varejo de moda, clínica odontológica, escola de idiomas.">
-          <Entrada value={v.setor} onChange={set('setor')} readOnly={somenteLeitura} autoComplete="off" />
-        </Campo>
         <Campo rotulo="Produtos e serviços" opcional erro={campos.produtos} contador={{ atual: v.produtos.length, max: LIMITES_DADOS.produtos }} ajuda="O que a empresa vende ou presta, em poucas linhas.">
           <AreaTexto value={v.produtos} onChange={set('produtos')} readOnly={somenteLeitura} rows={4} />
-        </Campo>
-        <Campo rotulo="Diferenciais" opcional erro={campos.diferenciais} contador={{ atual: v.diferenciais.length, max: LIMITES_DADOS.diferenciais }} ajuda="O que faz a empresa ser escolhida em vez de outra.">
-          <AreaTexto value={v.diferenciais} onChange={set('diferenciais')} readOnly={somenteLeitura} rows={4} />
-        </Campo>
-        <Campo rotulo="Público-alvo" opcional erro={campos.publicoAlvo} contador={{ atual: v.publicoAlvo.length, max: LIMITES_DADOS.publicoAlvo }} ajuda="Quem costuma falar com a empresa.">
-          <AreaTexto value={v.publicoAlvo} onChange={set('publicoAlvo')} readOnly={somenteLeitura} rows={3} />
         </Campo>
     </>
   );

@@ -191,7 +191,9 @@ export interface DefinicaoEtapa {
 }
 
 export const ETAPAS: DefinicaoEtapa[] = [
-  { id: 'empresa', titulo: 'Sobre a empresa', curto: 'Empresa', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
+  // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
+  // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
+  { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
   { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Quem é o agente, como ele assina as mensagens e o que ele precisa conseguir em cada conversa.', campos: ['identidade.nome', 'identidade.assinar', 'objetivo.descricao'] },
   { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset', 'tom.formato', 'tom.exemplo', 'tom.notas'] },
   { id: 'comportamento', titulo: 'Comportamento', curto: 'Comportamento', descricao: 'Como o agente conduz a conversa, do começo ao fim. Descreva com as suas palavras.', campos: ['comportamento.descricao'] },

@@ -10,7 +10,7 @@
 
 export const TEXTOS_DADOS_EMPRESA = {
   // ---- pagina e navegacao ----
-  /** [SISTEMA] nome da etapa atual "Sobre a empresa" (editor do agente) e da tela na especificacao (dev-364-dados-empresa.md, secao 4). */
+  /** [SISTEMA] nome da antiga etapa "Sobre a empresa" do editor do agente (renomeada no EMP-4) e da tela na especificacao (dev-364-dados-empresa.md, secao 4). */
   titulo: 'Sobre a empresa',
   /** [SISTEMA] como a especificacao e as decisoes chamam os dados (dev-364-dados-empresa.md); rotulo da aba na area da Upp. */
   abaUpp: 'Dados da empresa',
@@ -26,17 +26,17 @@ export const TEXTOS_DADOS_EMPRESA = {
   nomeFantasia: 'Nome fantasia',
   /** [SISTEMA] nomes dos campos na especificacao (dev-364-dados-empresa.md, secao 1). */
   cnpj: 'CNPJ',
-  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  /** [SISTEMA] antigo FormularioDadosEmpresa.tsx (saiu de la no EMP-4). */
   setor: 'Setor de atuação',
-  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  /** [SISTEMA] antigo FormularioDadosEmpresa.tsx (saiu de la no EMP-4). */
   setorAjuda: 'Ex.: varejo de moda, clínica odontológica, escola de idiomas.',
-  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  /** [SISTEMA] antigo FormularioDadosEmpresa.tsx (saiu de la no EMP-4). */
   diferenciais: 'Diferenciais',
-  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  /** [SISTEMA] antigo FormularioDadosEmpresa.tsx (saiu de la no EMP-4). */
   diferenciaisAjuda: 'O que faz a empresa ser escolhida em vez de outra.',
-  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  /** [SISTEMA] antigo FormularioDadosEmpresa.tsx (saiu de la no EMP-4). */
   publicoAlvo: 'Público-alvo',
-  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  /** [SISTEMA] antigo FormularioDadosEmpresa.tsx (saiu de la no EMP-4). */
   publicoAlvoAjuda: 'Quem costuma falar com a empresa.',
 
   // ---- situacao: vazio, rascunho, publicado e leitor ----

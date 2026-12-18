@@ -1,13 +1,11 @@
 // Empresas: visao do cliente (dados da propria empresa) e da Upp (gestao).
 import { api } from '@/lib/api';
 
+/** Rota de transicao `/tenants/atual/dados`. Setor, diferenciais e publico-alvo sairam (DEV-364, EMP-4): ficam em `dadosEmpresaApi`. */
 export interface DadosEmpresaCliente {
   id: string;
   nome: string;
-  setor: string;
   produtos: string;
-  diferenciais: string;
-  publicoAlvo: string;
   limiteAgentes: number;
 }
 
@@ -26,24 +24,19 @@ export interface EmpresaUpp {
   ativo: boolean;
   acessoHabilitado: boolean;
   limiteAgentes: number;
-  setor: string;
   produtos: string;
-  diferenciais: string;
-  publicoAlvo: string;
   integracao: IntegracaoEmpresa;
   criadoEm: string;
   atualizadoEm: string;
 }
 
+/** Rota de transicao `/tenants/.../dados`: o nome interno (so a Upp) e produtos e servicos (ate a E3). */
 export interface CamposDadosEmpresa {
   nome?: string;
-  setor?: string;
   produtos?: string;
-  diferenciais?: string;
-  publicoAlvo?: string;
 }
 
-export const LIMITES_DADOS = { nome: 120, setor: 200, produtos: 5000, diferenciais: 2000, publicoAlvo: 1000 } as const;
+export const LIMITES_DADOS = { nome: 120, produtos: 5000 } as const;
 
 // ---- Dados da empresa com rascunho, publicacao e versoes (DEV-364: EMP-3, HIS-3; tela no EMP-6) ----
 
