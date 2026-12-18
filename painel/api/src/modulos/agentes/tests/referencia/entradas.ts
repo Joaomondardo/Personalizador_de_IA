@@ -49,7 +49,7 @@ export function entradaCompleta(): EntradaCompilador {
       acoes: {
         transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'equipe-fic-1', nome: 'Comercial Fictício' }] },
         transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'atendente-fic-1', nome: 'Maria Fictícia' }] },
-        concluir_atendimento: { csat: 'NEVER' },
+        concluir_atendimento: {},
         atualizar_contato: {
           permitirNome: true,
           permitirEmail: true,
