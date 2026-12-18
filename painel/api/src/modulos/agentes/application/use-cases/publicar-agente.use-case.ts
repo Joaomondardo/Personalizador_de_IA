@@ -9,6 +9,7 @@ import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { eventoAgentePublicado } from '../../domain/eventos/agente-publicado';
 import { transicionar } from '../../domain/estado';
 import { comportamentoDaVersaoMudou, congelarConfig, type ConsumoCongelado, descongelarConfig } from '../../domain/services/config-versao';
+import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { decidirPublicacaoPorConsumo, type ConfirmacaoConsumo, tetoDaVersao } from '../../domain/services/teto-tokens';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
@@ -81,7 +82,8 @@ export class PublicarAgenteUseCase {
       const vinculos = await repo.obterVinculos(ctx, agente.id, t);
       const avaliacao = await this.avaliador.avaliar(ctx, agente, vinculos, catalogos, t, perfil);
 
-      const validacao = validarAgente(agente, avaliacao, destinos);
+      const impressaoEmpresa = impressaoDaEmpresa(dadosEmpresa);
+      const validacao = validarAgente(agente, avaliacao, impressaoEmpresa, destinos);
       if (!validacao.podePublicar) {
         const visivel = mascararValidacao(validacao, this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
         const pendencias = visivel.etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueante);
@@ -89,7 +91,8 @@ export class PublicarAgenteUseCase {
       }
 
       const { hash, identidade, versaoFormato, prompt, execucao } = avaliacao.compilacao;
-      const testada = agente.testeHash !== null && agente.testeHash === identidade;
+      // EMP-4: testada = teste com este comportamento e com o rascunho da empresa de agora (o chat de teste usa o rascunho da empresa).
+      const testada = agente.testeHash !== null && agente.testeHash === identidadeDoTeste(identidade, impressaoEmpresa);
       if (agente.versaoPublicadaId) {
         const vigente = await repo.obterVersaoPorId(ctx, agente.versaoPublicadaId, t);
         // Mesma regra do aviso "prompt desatualizado": só o comportamento conta, não o texto renderizado.

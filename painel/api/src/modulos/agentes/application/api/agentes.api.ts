@@ -59,13 +59,18 @@ export interface AgentesApi {
    */
   obterSnapshotParaAcao(ctx: ContextoAcesso, snapshotId: string, modo: ModoSnapshot, t?: TransacaoCtx): Promise<SnapshotAcao | null>;
   /**
-   * Marca o teste como válido para a identidade de comportamento `identidadeTestada` (`SnapshotCompilado.identidade`). Devolve `false`
-   * (sem marcar) se o comportamento do rascunho mudou desde que o snapshot foi compilado.
+   * Marca o teste como válido para a identidade de comportamento `identidadeTestada` (`SnapshotCompilado.identidade`) junto com o
+   * rascunho da empresa (EMP-4: mudar o rascunho da empresa deixa o agente "não testado"). Devolve `false` (sem marcar) se o comportamento
+   * do rascunho mudou desde que o snapshot foi compilado, ou se `impressaoEmpresa` (de `impressaoEmpresaDoTeste`, lida antes de executar)
+   * não é mais a do rascunho da empresa. Sem `impressaoEmpresa`, vale o rascunho da empresa de agora.
    */
-  registrarTesteValido(ctx: ContextoAcesso, agenteId: string, identidadeTestada: string, t?: TransacaoCtx): Promise<boolean>;
+  registrarTesteValido(ctx: ContextoAcesso, agenteId: string, identidadeTestada: string, t?: TransacaoCtx, impressaoEmpresa?: string): Promise<boolean>;
+  /** Impressão do rascunho da empresa do contexto, como entra nas instruções do chat de teste (EMP-4). O chat lê antes de executar. */
+  impressaoEmpresaDoTeste(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<string>;
   /**
    * Leitura: o agente (não arquivado, da empresa do contexto) tem um teste válido gravado para exatamente esta identidade de
-   * comportamento? Sobrevive a reinício da API (vem de `agents.teste_hash`). `false` se não existe, está arquivado ou a identidade difere.
+   * comportamento e o rascunho da empresa de agora? Sobrevive a reinício da API (vem de `agents.teste_hash`). `false` se não existe,
+   * está arquivado, a identidade difere ou o rascunho da empresa mudou depois do teste (EMP-4).
    */
   testeValidoPara(ctx: ContextoAcesso, agenteId: string, identidade: string, t?: TransacaoCtx): Promise<boolean>;
   /**

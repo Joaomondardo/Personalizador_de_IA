@@ -3,6 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, type PerfilProjetado } from '../../../perfis/application/api/perfis.api';
 import type { PendenciaDestino } from '../../domain/services/conferir-destinos';
+import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { type FatosValidacao, type ResultadoValidacao, type PendenciaPublicacao, validarPublicacao } from '../../domain/services/validacao-publicacao';
 import { escopoDaEmpresa } from '../permissoes';
 import { type Avaliacao, AvaliadorAgente } from '../services/avaliador-agente';
@@ -26,8 +27,11 @@ export function mascararValidacao(r: ResultadoValidacao, perfil: PerfilProjetado
   return { ...r, etapas: r.etapas.map((e) => ({ ...e, pendencias: e.pendencias.filter((p) => !oculto(p)).map(mascarar) })) };
 }
 
-/** Junta os fatos do agente (já levantados pelo avaliador) e aplica a validação pura. */
-export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, destinosCanal?: PendenciaDestino[], consumo?: FatosValidacao['consumo']): ResultadoValidacao {
+/**
+ * Junta os fatos do agente (já levantados pelo avaliador) e aplica a validação pura. `impressaoEmpresa`: impressão do rascunho da empresa
+ * de agora (`impressaoDaEmpresa`), porque o teste vale para o agente junto com esse rascunho (EMP-4; João, 18/12, item 56).
+ */
+export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impressaoEmpresa: string, destinosCanal?: PendenciaDestino[], consumo?: FatosValidacao['consumo']): ResultadoValidacao {
   return validarPublicacao({
     status: agente.status,
     config: avaliacao.config,
@@ -38,7 +42,7 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, dest
     promptCaracteres: avaliacao.compilacao.prompt.length,
     ...(destinosCanal ? { destinosCanal } : {}),
     ...(consumo ? { consumo } : {}),
-    testeValido: agente.testeHash !== null && agente.testeHash === avaliacao.compilacao.identidade,
+    testeValido: agente.testeHash !== null && agente.testeHash === identidadeDoTeste(avaliacao.compilacao.identidade, impressaoEmpresa),
   });
 }
 
@@ -66,6 +70,6 @@ export class ObterValidacaoUseCase {
     const consumo = r
       ? { estimativa: r.estimativa.comAcoes.estimativa, tokensDoPrompt: r.estimativa.promptTokens, limites: r.limites, bloqueiaMaximo: this.estimador.politica().modo === 'ativo' && this.estimador.politica().bloqueioMaximo }
       : undefined;
-    return mascararValidacao(validarAgente(agente, avaliacao, destinos, consumo), this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
+    return mascararValidacao(validarAgente(agente, avaliacao, impressaoDaEmpresa(dadosEmpresa), destinos, consumo), this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
   }
 }

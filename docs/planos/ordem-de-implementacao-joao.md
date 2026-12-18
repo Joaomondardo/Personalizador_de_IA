@@ -416,7 +416,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - decidido: teste com o rascunho e atendimento com o publicado; CNPJ fora das instruções (respostas, seção 5.1); mudar o rascunho da empresa desatualiza o teste do agente (João, 18/12);
   - indicador de "testada" **decidido** (João, 18/12, como dono da E5; respostas, seção 5.4, item 56): mudar o rascunho da empresa deixa o agente "não testado";
   - texto: instrução sobre a razão social (rascunho parte 1, seção 9).
-- **Situação:** **feito** (registro em `docs/dados-empresa-emp4.md`). Falta o indicador de "testada" reagir ao rascunho da empresa: **pode começar já** (item 56).
+- **Situação:** **feito** (registro em `docs/dados-empresa-emp4.md`), inclusive o indicador de "testada": mudar o rascunho da empresa deixa o agente "não testado" (item 56).
 
 ### EMP-5. API: pendência `EMPRESA_NAO_PUBLICADA`
 
@@ -618,7 +618,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
 | EMP-2 tabelas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
-| EMP-4 empresa nas instruções e no teste | DEV-364 | **feito**; o indicador "testada" **pode começar já** | — |
+| EMP-4 empresa nas instruções e no teste | DEV-364 | **feito** (com o indicador "testada") | — |
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13) |
 | EMP-6 tela "Sobre a empresa" | DEV-364 | tela e saída do campo de horário **feitas** (`main`); o aviso no topo do editor **pode começar já** | Upp (texto) |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |

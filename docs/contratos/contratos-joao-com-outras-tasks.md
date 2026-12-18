@@ -395,7 +395,7 @@ Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são
 - A conversa de teste usa o rascunho da empresa e o atendimento usa o publicado (respostas, seção 5.1, decisões do time, 2ª parte).
 - O CNPJ não entra nas instruções (mesma fonte).
 - Mudar o rascunho da empresa marca o teste do agente como desatualizado (posição do João, 18/12).
-- No indicador de "testada": mudar o rascunho da empresa marca o agente como **"não testado"**, porque o teste usa o rascunho da empresa (João, 18/12, como dono da E5; respostas, seção 5.4, item 56).
+- No indicador de "testada": mudar o rascunho da empresa marca o agente como **"não testado"**, porque o teste usa o rascunho da empresa (João, 18/12, como dono da E5; respostas, seção 5.4, item 56). Feito no EMP-4: `teste_hash` guarda a identidade de comportamento junto com a impressão do rascunho da empresa (`docs/dados-empresa-emp4.md`).
 
 **Pergunta à E5:**
 
