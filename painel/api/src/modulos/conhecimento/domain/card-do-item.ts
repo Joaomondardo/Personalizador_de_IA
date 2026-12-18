@@ -1,6 +1,6 @@
 // E3: o item da base pode pertencer a um card (o `id` de um card do agente do catálogo, `perfis/domain/catalogo.ts`).
 // A base é da empresa e serve a vários agentes, por isso aqui só se confere o formato do id: o card que conta é o do agente que usa a base
-// (a pendência de card obrigatório vazio é da validação de publicação do agente). [PROPOSTA]
+// (a pendência de card obrigatório vazio é da validação de publicação do agente). Decidido pelo João em 18/12.
 
 /** Mesmo formato do id de card e de objetivo no catálogo. */
 const ID_CARD = /^[a-z0-9][a-z0-9-]{0,39}$/;

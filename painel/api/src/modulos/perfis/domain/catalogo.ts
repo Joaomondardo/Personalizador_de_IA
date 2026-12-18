@@ -63,7 +63,7 @@ export interface CardBase {
 
 /**
  * 3 a 4 cards por agente, de 1 a 3 obrigatórios (respostas, item 53). O mínimo só vale para o modelo publicado que TEM cards: perfil sem
- * cards (os de demonstração "Atendimento geral" e "Pré-vendas") continua publicável, sem base guiada. [PROPOSTA]
+ * cards (os de demonstração "Atendimento geral" e "Pré-vendas") continua publicável, sem base guiada. Decidido pelo João em 18/12.
  */
 export const MAXIMO_CARDS = 4;
 export const MINIMO_CARDS_PUBLICADO = 3;
