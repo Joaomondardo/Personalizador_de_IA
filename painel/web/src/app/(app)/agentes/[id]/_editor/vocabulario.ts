@@ -193,7 +193,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
-  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Quem é o agente, como ele assina as mensagens e o que ele precisa conseguir em cada conversa.', campos: ['identidade.nome', 'identidade.assinar', 'objetivo.descricao'] },
+  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Quem é o agente, como ele assina as mensagens e o que ele precisa conseguir em cada conversa.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento', 'objetivo.descricao'] },
   { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   { id: 'comportamento', titulo: 'Comportamento', curto: 'Comportamento', descricao: 'Como o agente conduz a conversa, do começo ao fim. Descreva com as suas palavras.', campos: ['comportamento.descricao'] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
@@ -264,24 +264,6 @@ export function validarCampo(campo: string, valor: unknown): string | null {
   return null;
 }
 
-/** Ordem em que os tons aparecem para escolha. */
-export const TONS = ['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido'] as const;
-export const ROTULO_TOM: Record<string, string> = {
-  profissional: 'Profissional e Acolhedor',
-  proximo: 'Natural e Próximo',
-  formal: 'Formal e Objetivo',
-  consultivo: 'Consultivo e Persuasivo',
-  tecnico: 'Técnico e Didático',
-  descontraido: 'Descontraído e Humanizado',
-};
-export const DESCRICAO_TOM: Record<string, string> = {
-  profissional: 'Educado e seguro, com atenção e cuidado com quem está falando.',
-  proximo: 'Simpático e natural, como uma conversa do dia a dia.',
-  formal: 'Educado, sem gírias e direto ao ponto.',
-  consultivo: 'Pergunta para entender a necessidade, orienta e mostra os benefícios, sem pressionar.',
-  tecnico: 'Preciso, com os termos do assunto, explicando passo a passo.',
-  descontraido: 'Leve, informal e caloroso, como uma pessoa conversando.',
-};
 export const DESCRICAO_ESFORCO: Record<string, string> = {
   low: 'Respostas mais rápidas e baratas.',
   medium: 'Equilíbrio entre rapidez e qualidade.',
@@ -309,12 +291,13 @@ export const DESCRICAO_MEMORIA: Record<string, string> = {
 export const ROTULO_ESFORCO: Record<string, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };
 
 /** Valor em linguagem simples para listas de diferencas. Nunca mostra JSON. */
-export function descreverValor(campo: string, valor: unknown, nomes?: { habilidades?: Record<string, string>; provedores?: Record<string, string> }): string {
+export function descreverValor(campo: string, valor: unknown, nomes?: { habilidades?: Record<string, string>; provedores?: Record<string, string>; tons?: Record<string, string> }): string {
   if (campo === 'ia.temperatura') return typeof valor === 'number' ? `${valor.toLocaleString('pt-BR')} (${faixaTemperatura(valor).curto})` : 'Padrão do modelo';
   if (valor === null || valor === undefined || valor === '') return 'Não informado';
   if (campo === 'regras.conduta' && Array.isArray(valor)) return valor.length ? `${valor.length} ${valor.length === 1 ? 'regra ligada' : 'regras ligadas'}` : 'Nenhuma regra ligada';
   if (campo === 'identidade.assinar') return valor === true ? 'Sim' : 'Não';
-  if (campo === 'tom.preset') return ROTULO_TOM[String(valor)] ?? String(valor);
+  // Rótulo do tom: vem da lista da API (`catalogoTons`); o web não guarda cópia.
+  if (campo === 'tom.preset') return nomes?.tons?.[String(valor)] ?? String(valor);
   if (campo === 'memoria.modo') return ROTULO_MEMORIA[String(valor)] ?? String(valor);
   if (campo === 'ia.esforco') return ROTULO_ESFORCO[String(valor)] ?? String(valor);
   if (campo === 'habilidades.ativas' && Array.isArray(valor)) return valor.length ? valor.map((k) => nomes?.habilidades?.[String(k)] ?? String(k)).join(', ') : 'Nenhuma';

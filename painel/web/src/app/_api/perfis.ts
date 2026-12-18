@@ -39,6 +39,8 @@ export interface ModeloPerfil {
   regrasProtegidasPadrao: RegraProtegida[];
   /** Catalogo de regras de conduta (id e texto), quando a API o informa. */
   catalogoConduta?: Array<{ id: string; texto: string }>;
+  /** Os 6 tons da lista unica (TOM-4): rotulos para o padrao de `tom.preset`, sem copia no web. */
+  catalogoTons?: Array<{ chave: string; rotulo: string }>;
 }
 
 export function definicaoDe(p: PerfilCompleto): DefinicaoPerfil {

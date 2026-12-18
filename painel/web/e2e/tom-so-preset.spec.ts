@@ -5,10 +5,12 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, PASTA_EVIDENCIAS, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
 
-const REMOVIDOS = [/Formato das respostas/, /Exemplo de resposta/, /Exemplo de tom/, /Notas sobre o tom/];
+// "Exemplo de resposta" voltou no TOM-4 só como leitura (o exemplo de cada tom): o que não pode existir é o campo livre.
+const REMOVIDOS = [/Formato das respostas/, /Exemplo de tom/, /Notas sobre o tom/];
 
 async function semCamposRemovidos(page: Page) {
   for (const texto of REMOVIDOS) await expect(page.getByText(texto)).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /Exemplo de resposta/ })).toHaveCount(0);
 }
 
 test.describe.configure({ mode: 'serial' });

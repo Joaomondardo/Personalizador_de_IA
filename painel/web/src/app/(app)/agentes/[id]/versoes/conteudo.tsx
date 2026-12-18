@@ -33,7 +33,10 @@ export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number): 
   return frases;
 }
 
-function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null; aoFechar: () => void }) {
+/** Rótulos dos tons da API (TOM-4), para mostrar o tom pelo nome. */
+type NomesTons = Record<string, string>;
+
+function VerVersao({ id, numero, aoFechar, tons }: { id: string; numero: number | null; aoFechar: () => void; tons: NomesTons }) {
   const carga = useCarregar((s) => (numero ? agentesApi.versao(id, numero, s) : Promise.resolve(null as DetalheVersao | null)), [id, numero]);
   const v = carga.dados;
   return (
@@ -52,7 +55,7 @@ function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null
                 {e.campos.filter((c) => lerCampo(v.config, c) !== undefined).map((c) => (
                   <div key={c} className="u-meta">
                     <dt>{ROTULO_CAMPO[c] ?? c}</dt>
-                    <dd style={{ whiteSpace: 'pre-wrap' }}>{descreverValor(c, lerCampo(v.config, c))}</dd>
+                    <dd style={{ whiteSpace: 'pre-wrap' }}>{descreverValor(c, lerCampo(v.config, c), { tons })}</dd>
                   </div>
                 ))}
               </dl>
@@ -64,7 +67,7 @@ function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null
   );
 }
 
-function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number] | null; aoFechar: () => void }) {
+function ModalComparar({ id, par, aoFechar, tons }: { id: string; par: [number, number] | null; aoFechar: () => void; tons: NomesTons }) {
   const carga = useCarregar((s) => (par ? agentesApi.comparar(id, par[0], par[1], s) : Promise.resolve(null as Comparacao | null)), [id, par?.[0], par?.[1]]);
   return (
     <Modal aberto={par !== null} aoFechar={aoFechar} tamanho="lg" titulo={par ? `Versão ${par[0]} comparada com a versão ${par[1]}` : 'Comparar versões'} descricao="Só aparecem os campos que mudaram." rodape={<Botao onClick={aoFechar}>Fechar</Botao>}>
@@ -79,8 +82,8 @@ function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number
           {carga.dados?.diferencas.map((d) => (
             <li key={d.campo}>
               <span className="u-agente-diferencas__campo">{ROTULO_CAMPO[d.campo] ?? d.campo}</span>
-              <span className="u-agente-diferencas__de"><span className="u-sr-only">Na versão {par?.[0]}: </span>{descreverValor(d.campo, d.de)}</span>
-              <span className="u-agente-diferencas__para"><span className="u-sr-only">Na versão {par?.[1]}: </span>{descreverValor(d.campo, d.para)}</span>
+              <span className="u-agente-diferencas__de"><span className="u-sr-only">Na versão {par?.[0]}: </span>{descreverValor(d.campo, d.de, { tons })}</span>
+              <span className="u-agente-diferencas__para"><span className="u-sr-only">Na versão {par?.[1]}: </span>{descreverValor(d.campo, d.para, { tons })}</span>
             </li>
           ))}
         </ul>
@@ -96,6 +99,7 @@ export function ConteudoVersoes() {
   const { sessao, tratarErro } = useSessao();
   const empresaId = sessao.conta.id;
   const agente = useCarregar((s) => agentesApi.obter(id, s), [id, empresaId]);
+  const nomesTons: NomesTons = Object.fromEntries((agente.dados?.catalogoTons ?? []).map((t) => [t.chave, t.rotulo]));
   const versoes = useCarregar((s) => agentesApi.versoes(id, s), [id, empresaId]);
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const [vendo, setVendo] = useState<number | null>(null);
@@ -209,8 +213,8 @@ export function ConteudoVersoes() {
         </ul>
       )}
 
-      <VerVersao id={id} numero={vendo} aoFechar={() => setVendo(null)} />
-      <ModalComparar id={id} par={comparando} aoFechar={() => setComparando(null)} />
+      <VerVersao id={id} numero={vendo} aoFechar={() => setVendo(null)} tons={nomesTons} />
+      <ModalComparar id={id} par={comparando} aoFechar={() => setComparando(null)} tons={nomesTons} />
       <ModalConfirmacao
         aberto={restaurar !== null}
         aoFechar={() => setRestaurar(null)}

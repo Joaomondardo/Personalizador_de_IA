@@ -26,7 +26,7 @@ interface Props {
 
 /** Publicacao: resumo do que muda desde a versao vigente, pendencias e a nota obrigatoria. */
 export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoAtual, aoPublicado }: Props) {
-  const { agente, config, validacao, catalogoHabilidades, provedores, consumo } = useEditor();
+  const { agente, config, validacao, catalogoHabilidades, catalogoTons, provedores, consumo } = useEditor();
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [nota, setNota] = useState('');
@@ -53,8 +53,9 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     () => ({
       habilidades: Object.fromEntries(Object.entries(catalogoHabilidades).map(([k, v]) => [k, v.nome])),
       provedores: Object.fromEntries((provedores.dados ?? []).map((p) => [p.id, p.nome])),
+      tons: Object.fromEntries(catalogoTons.map((t) => [t.chave, t.rotulo])),
     }),
-    [catalogoHabilidades, provedores.dados],
+    [catalogoHabilidades, provedores.dados, catalogoTons],
   );
 
   // O erro pode nascer fora da parte visivel do modal (celular): leva a vista ate ele e poe o foco no campo quando e de um campo.
