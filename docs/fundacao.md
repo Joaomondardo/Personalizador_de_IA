@@ -193,6 +193,15 @@ Para trazer depois, se o Luciano pedir. Regra do corte (F5): sai a tela, sai o a
 
 A lista fecha arquivo por arquivo durante as etapas 2 e 4. Cada relatório de etapa traz o que saiu de fato, e esta seção é atualizada no mesmo commit.
 
+**Como ficou na API (etapa 2), onde a tabela acima dizia "se" ou "que só ele usa":**
+
+- **Conversas:** saíram os dois controllers. O caso de uso de leitura (`atendimento/application/use-cases/conversas.use-case.ts`) ficou: os testes da gravação do rastro leem por ele para conferir o que foi gravado. Nenhuma rota o expõe.
+- **Atividade e ações:** saiu o controller. O caso de uso `listar-action-logs.use-case.ts` ficou pelo mesmo motivo (o teste de integração das ações lê por ele). Nenhuma rota o expõe.
+- **Auditoria:** saíram o controller e a exportação em CSV (`domain/csv.ts`). A consulta (`listar-auditoria.use-case.ts`) ficou porque a `AuditoriaApi`, usada por outros módulos, depende dela.
+- **Ambiente:** o controller **ficou**. A aba de webhooks das empresas (`AbaWebhooks.tsx`) usa essa rota. Na etapa 4 sai só a tela `upp/ambiente`.
+- **Consumo:** além do caso de uso e do controller, saíram `execucao/domain/custo.ts`, `domain/consumo.ts`, o esquema da rota e os dois métodos de soma do repositório (`agregarPorDia`, `agregarTokensPorModelo`), que só a tela usava.
+- **Provedores do cliente:** saíram o controller e `provedores-da-empresa.use-case.ts`.
+
 ### 4.2 O que fica mesmo sendo "fora do escopo da v2" no documento do Ruda
 
 Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na fundação e saem, ou não, nas tasks de cada entregável:
@@ -266,7 +275,77 @@ Para repetir a conferência depois de uma migração nova: `docker exec -i perso
 
 - **Defeito no antigo (tag `rodada-4-fechamento`):** `painel/api/scripts/preparar-banco.mjs` usa `aceitaPessoasFicticias` e `definirSinalPessoasFicticias` sem importá-las. Fora de desenvolvimento o script pararia com erro depois das migrações. Aqui a importação foi acrescentada, e o caminho de produção foi executado.
 - **O esquema do Prisma não descreve tudo o que há no banco** (herdado do antigo): 7 índices, um detalhe de uma chave estrangeira e dois valores padrão existem só em SQL. Uma migração gerada automaticamente pelo Prisma tentaria apagar esses índices. Regra para o time: toda migração nova é escrita ou revisada à mão.
-- A habilidade antiga `transferir_atendimento` ("Legada", fora da escolha de todos) continua nos dados iniciais. Sai na limpeza de compatibilidade da etapa 2, junto com o código que ainda a cita.
+- A habilidade antiga `transferir_atendimento` ("Legada", fora da escolha de todos) continuava nos dados iniciais. Saiu na limpeza de compatibilidade da etapa 2 (ver abaixo).
 - Portas da API (3101), das telas (3100) e do motor (8100) seguem iguais às do antigo. Os dois projetos não sobem ao mesmo tempo nessas portas; o banco, sim (5452 aqui, 5442 lá).
 
 **Ficou para a etapa 2:** os 52 testes automáticos do livro de papéis, que precisam da estrutura de testes da API.
+
+### Etapa 2: API (feita em 17/12/2026)
+
+**O que entrou:** `painel/api/src/` da `main` antiga, a parte de papéis da conta MASTER aplicada por cima, `.dependency-cruiser.cjs`, `nest-cli.json`, os `tsconfig`, `vitest.config.mts` e `vitest.setup.ts`. Vieram antes da hora, porque os testes da API leem esses arquivos: a pasta `contrato/` e três SQL de `implantacao/` (`bootstrap-master.sql`, `quebra-de-vidro-master.sql`, `normalizar-tx-id.sql`).
+
+**Papéis (P9):** 34 arquivos novos vieram da tag e 36 arquivos que existiam nos dois lados foram juntados por comparação de três pontos (a `main`, a tag e o commit anterior à rodada). Nenhum conflito. Um arquivo da tag não veio (`provedores/tests/uso-ia-http.integracao.spec.ts`), porque testa uma parte que não existe na `main`.
+
+**Entrada sempre assinada (F4):** o caminho sem assinatura foi apagado do código, não só desligado. Não existem mais a variável `ENTRADA_SEM_ASSINATURA`, o aceite dela nem o motivo "demonstração sem assinatura". Link sem assinatura é recusado em qualquer modo, com o motivo `sem_assinatura` na auditoria.
+
+**Trava do banco de teste (F7):** os testes só rodam contra banco local na porta 5452. A porta 5442 (banco do projeto antigo) deixou de ser aceita.
+
+**Testes:**
+
+| | Arquivos | Testes |
+|---|---|---|
+| Na `main` antiga | 128 (33 de integração) | |
+| Vieram da `main` | 117 | |
+| Não vieram (saíram com o que foi cortado) | 11 | |
+| Vieram da tag (papéis e trava do banco) | 20 | |
+| **Total depois da etapa 2** | **137** (37 de integração) | 2.301 |
+| Rodaram e passaram | 136 | 2.294 |
+| Pulados | 1 | 6 |
+| Marcado "a fazer" já no antigo | | 1 |
+| Falharam | 0 | 0 |
+
+- **Os 11 que não vieram**, todos de telas e rotas cortadas: `precos/tests/` (3 arquivos), `execucao/tests/consumo.integracao`, `custo` e `consumo-por-mensagem`, `atendimento/tests/conversas-http.integracao` e `conversas-limite`, `auditoria/tests/auditoria-http.integracao` e `csv`, `provedores/tests/provedores-da-empresa`.
+- **O pulado:** `acoes/tests/motor-e2e.spec.ts` (6 testes). Ele sobe o motor de verdade, que só chega na etapa 3. Fica anotado para rodar lá.
+- **O "a fazer":** `administradores-upp.http.integracao.spec.ts`, linha 162. Já estava assim na tag: quem acabou de receber o papel MASTER só o vê depois de 15 segundos.
+- **Livro de papéis:** os dois arquivos (`upp-role-grants.integracao` e `bootstrap-master.integracao`) somam hoje 61 testes, todos passando. Eram 52 quando o plano foi escrito; a tag final tem 9 a mais.
+- **Testes alterados**, sempre por um destes motivos (rota cortada, id fixo da conta Upp, entrada sem assinatura, porta e nome do banco, e a configuração `retencao.dias` que os dados iniciais passaram a criar): 13 arquivos e um arquivo auxiliar. Nenhum teste foi afrouxado para passar.
+- Uma das rodadas completas teve 4 falhas por tempo esgotado nos testes que criam banco descartável; rodados de novo, sozinhos e na rodada completa seguinte, passaram. Vale observar se repete.
+
+**Outras verificações:**
+
+| Verificação | Resultado |
+|---|---|
+| `npm run typecheck` e `npm run build` | Sem erro |
+| `npm run verificar:arquitetura` | Nenhuma violação (466 módulos) |
+| A API sobe em demonstração e `GET /saude` responde | 200 |
+| `POST /auth/entrar` sem assinatura, conta cliente e conta Upp | 401 nas duas |
+| O mesmo link com assinatura | 200 e cookie de sessão nas duas |
+| O mesmo link com a assinatura retirada | 401 nas duas |
+| `npm run banco:conferir` | 13 índices no lugar |
+
+**Limpeza de compatibilidade (commit separado, testes rodados de novo: 135 arquivos e 2.286 testes passando, o mesmo 1 arquivo pulado):**
+
+- **Habilidade antiga `transferir_atendimento`.** Saiu dos dados iniciais (em desenvolvimento o catálogo passa de 17 para 16 habilidades; em produção continua 11, porque ela já não era instalada), das regras do gateway, da restauração de versão e dos filtros de "habilidade retirada" em agentes, perfis e habilidades. Antes de tirar, conferi o que dependia dela:
+  - **A ação interna `transferir_atendimento` do gateway continua.** As duas habilidades novas (`transferir_para_equipe` e `transferir_para_atendente`) chamam essa mesma ação, e ela está no índice de idempotência do banco. O nome é igual ao da habilidade antiga, mas são coisas diferentes.
+  - Nenhum fluxo de tela ou de API dependia da habilidade: ela já era escondida de todas as listagens e descartada ao gravar.
+  - O único fluxo que ainda a usava era o de versões publicadas antes de 15/12/2026, que não existem num banco novo.
+  - Uma chave `transferir_atendimento` que apareça num rascunho agora é tratada como qualquer habilidade fora do catálogo: vira a pendência "habilidade não está mais disponível".
+  - O parâmetro por chave (`destino`) deixou de ser aceito na transferência; vale só tipo e id.
+  - 1 arquivo de teste saiu (`agentes/tests/habilidades-retiradas.spec.ts`, que testava só o mecanismo removido) e 13 foram ajustados para as duas habilidades novas, mantendo o que cada um conferia (ordem da despedida, limite de destinos, auditoria, modo teste).
+- **Variáveis `HELENA_API_URL` e `HELENA_RPS`:** não são mais lidas. Valem só `UPPCHANNEL_API_URL` e `UPPCHANNEL_RPS`.
+
+**Compatibilidade que ficou, de propósito, para sair junto com o motor (etapa 3).** São formatos que o painel e o motor tratam em par. Tirar só de um lado deixaria os dois fora de sincronia, e o teste que exercita os dois juntos (`motor-e2e`) só roda na etapa 3:
+
+- "Registrar no CRM" no formato antigo (uma habilidade liberando as quatro ações do CRM) e os parâmetros por chave de etiqueta, etapa e motivo: `acoes/domain/services/regras-acao.ts`, `compartilhado/domain/config-acoes.ts` (`converterCrmLegado`, `quandoUsar`), `agentes/application/use-cases/restaurar-versao.use-case.ts`.
+- Campos opcionais para "motor antigo" na resposta do motor (`execucao/domain/execucao.ts`, `motor-http.schema.ts`, `atendimento/domain/rastro.ts`, `teste/domain/services/formatacao-teste.ts`).
+- Chaves antigas mantidas no cálculo do hash do rascunho (`agentes/domain/hash.ts`) e seções ausentes em versões antigas (`config-padrao.ts`, `comparar-configs.ts`).
+- O texto do `contrato/README.md` ainda descreve os formatos antigos; é atualizado quando o lado do motor sair.
+
+**Pergunta em aberto (não decidi sozinho):** o canal UppChannel é gravado no banco com o valor interno `helena` (`compartilhado/domain/canal-gravado.ts`), e existe um conversor que troca "Helena" por "UppChannel" ao exibir linhas antigas (`compartilhado/domain/nome-do-canal.ts`). Nada disso aparece em tela, documentação ou dados iniciais. Com o banco começando vazio daria para gravar `uppchannel` desde o início e apagar o conversor, mas isso muda o contrato com o motor e os dados gravados. Fica como está até você decidir.
+
+**Achados no caminho:**
+
+- **Tentativa de conexão ao banco do projeto antigo, por engano.** O teste `bootstrap-master.integracao.spec.ts` veio da tag com o nome do container antigo (`personalizador-banco`) como padrão. Na primeira rodada ele executou `docker exec personalizador-banco` e tentou abrir, com `psql`, bancos descartáveis de nome `teste_0047_...`, que não existem lá. O log do container antigo mostra só a recusa (`database "teste_0047_..." does not exist`): **nada foi lido nem gravado**. O padrão foi trocado para `personalizador-v2-banco` e a trava da porta 5442 foi fechada.
+- **Os testes de integração gravam no banco de desenvolvimento.** Depois de uma rodada sobram empresas de nome "Teste ...". É herdado do antigo. O banco local foi recriado do zero ao fim da etapa (1 conta Upp, 2 empresas de demonstração, 16 habilidades). Para limpar depois de rodar os testes: recriar o banco e rodar `npm run banco:preparar`.
+- **Nesta máquina (Windows):** o Controle Inteligente de Aplicativos bloqueia o componente nativo que os testes usam para compilar (SWC). Não contornei o bloqueio: o `vitest.config.mts` usa a versão em WebAssembly do mesmo compilador (`@swc/wasm`) quando a nativa não carrega. No Linux e no CI segue a nativa. Os testes também precisam ser chamados de um caminho com a letra da unidade maiúscula (`C:/...`). Os dois avisos vão para o `LEIAME.md`.
+- A `0001_inicial` não mudou nesta etapa.
