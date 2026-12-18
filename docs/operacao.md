@@ -80,7 +80,7 @@ Data, operador e o que foi feito. Na quebra de vidro, também quem autorizou e o
 
 | Data | Operador | Operação | Autorização e motivo |
 |---|---|---|---|
-| | | | |
+| 18/12/2026 | João | Primeira implantação da v2 (`main` em 794fc5c) em `https://agents.absolutatecnologia.com.br`, no lugar da v1; bootstrap do primeiro MASTER feito pelo `bootstrap-master.sh` | Decisão do João (respostas, seção 5.4, itens 80, 82, 96 e 99) |
 
 ## 8. Pendências
 

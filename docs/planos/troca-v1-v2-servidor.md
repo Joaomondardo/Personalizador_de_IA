@@ -1,5 +1,13 @@
 # Plano da troca da v1 pela v2 no servidor com Docker
 
+> **FEITO em 18/12 (item 99 das respostas; vale sobre todo o texto abaixo).** A v2 (`main` em 794fc5c) está no ar em `https://agents.absolutatecnologia.com.br`, no lugar da v1. O João entrou como MASTER.
+> - **Nomes:** a v2 ficou com `uppia` e `/opt/uppia`, **não** `personalizador` (o item 95 não foi seguido). Em vez de renomear a v2, a v1 saiu do caminho: código, `.env` e backups dela foram para **`/opt/uppia-v1`**, e as imagens dela foram marcadas com a etiqueta **`:v1`**. O TRC-1 deixou de ser necessário.
+> - **Banco da v1: apagado depois do backup.** O dump e o `.env` da v1 estão no drive do João. Isso substitui o "parada, nunca apagada" do item 96 e a seção E da lista.
+> - **Imagens:** montadas no PC do João com `enviar-imagens.sh`. O servidor continua com 1,9 GB (não foi aumentado); perfil de memória `2gb`.
+> - **Primeiro MASTER:** o João, pelo `bootstrap-master.sh`. Registrado em `docs/operacao.md`, seção 7.
+> - **Defeito achado:** o `gerar-link.sh` precisa de `--conta-upp`. Fica com a FRENTE A.
+> - **Voltar para a v1 agora** não é mais só `start`: veja a seção D da lista.
+
 > Plano de trabalho para colocar a v2 no servidor com Docker onde hoje roda a v1 (`agents.absolutatecnologia.com.br`). Só documentação: nada aqui foi construído nem executado.
 > Decisões de base (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, João, 18/12): a v2 vai para esse servidor com os scripts de `implantacao/` (item 80); o painel pode aparecer dentro do UppChannel só em `https://app.uppchannel.com.br` (item 81); a v1 não tem clientes usando e pode ser substituída, **com backup antes** (item 82); o roteiro de homologação vale no servidor (item 83); a v1 é o repositório `UppIA-lab/uppia`, com Docker e sem Vercel nem Supabase (item 85).
 > **Item 95 (João, 18/12; vale sobre o texto abaixo):** a v1 roda na **DigitalOcean** (IP `137.184.202.121`); o DNS do domínio é da **Ostec**; **ninguém da equipe tem SSH hoje** (o João está perguntando ao Wesley quem tem a conta). Nomes da v2: `personalizador` e `/opt/personalizador`. Backup e `.env` da v1 ficam **no drive do João**. A v1 só é apagada depois de **uma semana** da v2 sem problema. Se ninguém tiver a conta, vale o caminho do **TRC-10** (servidor novo do João).
@@ -35,6 +43,8 @@ Cada bloco traz:
 Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta frente só escreve o plano.
 
 ## TRC-1. Nomes próprios para a v2
+
+> **Não foi feito (item 99).** A v2 ficou com `uppia` e `/opt/uppia`; a v1 foi movida para `/opt/uppia-v1`, com as imagens marcadas `:v1`. O texto abaixo fica como histórico.
 
 - **Dono:** FRENTE A (código em `implantacao/`); o João aprova os nomes.
 - **Por quê:** `docs/operacao.md`, seção 8: "o projeto do Compose (`uppia`), a pasta `/opt/uppia`, as imagens (`uppia/...`) e os volumes têm os mesmos nomes da implantação do projeto antigo". Com os mesmos nomes, a v2 **pega o banco da v1** e outras coisas dela.
@@ -231,6 +241,8 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 
 ## Lista de conferência da troca direta (item 96)
 
+> **Executada em 18/12 (item 99), com estas diferenças:** sem os nomes `personalizador` (passos 1, 11 e 15: a v1 foi movida para `/opt/uppia-v1`); imagens construídas fora (passo 5); banco da v1 apagado depois do backup (seção E). Quais caixas de C (passos 19 a 23) já foram feitas além da entrada do MASTER fica **a conferir** com o João.
+
 Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma conferência falhar, **pare** e avise o João: nada abaixo dela roda.
 
 **Regras da lista:**
@@ -278,12 +290,21 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 ### D. Se der errado: voltar para a v1
 
+> **Depois do item 99, os passos 24 e 25 abaixo não valem mais.** O banco da v1 foi apagado, e a v2 agora usa o projeto `uppia`. A volta, se um dia for preciso, fica assim [PROPOSTA], a conferir com a FRENTE A antes de usar:
+> 1. parar a v2: `docker compose -p uppia stop` (nunca `down -v`: o banco da v2 está no volume `uppia_banco-dados`);
+> 2. subir a v1 a partir de `/opt/uppia-v1`, com **outro nome de projeto** (por exemplo `-p uppia-v1`) e a etiqueta `:v1` das imagens. O compose da v1 também diz `name: uppia`: sem trocar o projeto, a v1 pegaria os volumes da v2;
+> 3. restaurar o dump da v1 (no drive do João) no banco novo da v1;
+> 4. se o volume de uploads da v1 também foi apagado, a cópia dele precisa existir no drive (**a conferir**);
+> 5. UppChannel: link de entrada e webhooks de volta para os da v1.
+
 - [ ] 24. Parar a v2: `docker compose -p personalizador stop` (nunca `down -v`).
 - [ ] 25. Subir a v1: `docker compose -p uppia start` (ou o comando de subida da v1, conferido no passo 4).
 - [ ] 26. UppChannel: link de entrada e webhooks de volta para os da v1 (anotados no passo 6).
 - [ ] 27. Conferir a v1 no ar e registrar na seção 7 do `docs/operacao.md`.
 
 ### E. Depois de uma semana
+
+> **Superado pelo item 99:** o banco da v1 já foi apagado, depois do backup. Ficam em `/opt/uppia-v1` o código, o `.env` e os backups, e as imagens `:v1`. Apagar esses restos continua dependendo do João.
 
 - [ ] 28. A v2 rodou **uma semana sem problema**. Até aqui, a v1 fica parada, com volumes e imagens intactos (item 96).
 - [ ] 29. Apagar a v1 só com o João autorizando, e com os backups do drive conferidos. É irreversível.
@@ -295,6 +316,14 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 - Nenhuma chamada paga antes de o João liberar (item 77).
 
 ## Perguntas abertas
+
+Depois do item 99:
+- a. O volume de uploads da v1 (`uppia_api-uploads`) também foi apagado? A cópia dele está no drive do João?
+- b. Já foram feitos: segundo MASTER (passo 19), UppChannel com link e webhooks da v2 (passo 20) e homologação (passo 22)?
+- c. O que fazer com `/opt/uppia-v1` e as imagens `:v1`, e quando?
+- d. `docs/operacao.md`, seção 8, ainda diz que os nomes precisam mudar antes de ir para o servidor da v1. Atualizar para o que foi feito (FRENTE A)?
+
+Lista anterior (as já respondidas pelo item 99 ficam como estão):
 
 1. ~~Acesso SSH, RAM e disco?~~ Conferido (item 97): SSH do João como root; 1,9 GB de RAM; 58 GB livres.
 1a. Imagens construídas fora (`enviar-imagens.sh`) ou droplet aumentado para 4 GB? (lista, passo 5)
