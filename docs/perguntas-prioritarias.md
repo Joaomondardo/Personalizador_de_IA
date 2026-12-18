@@ -83,7 +83,7 @@ Vamos propor um rascunho único, marcado "RASCUNHO PARA APROVAÇÃO DA UPP". At�
 | Texto da recusa da transferência sem despedida | Fala com o modelo, não com o contato | E4.7 |
 | Aviso ao publicar a empresa | Confirmação de publicar. O sentido: "vale para todos os agentes a partir de agora" | E4.11 |
 | Instrução "só informe a razão social se perguntarem" | Instrução fixa do sistema para o agente | E4.12 |
-| Explicação da pesquisa de satisfação (P11) | Opção recolhida, na etapa de habilidades | E4.10 |
+| Explicação da pesquisa de satisfação (P11) (Encerrada em 18/12: a pesquisa de satisfação saiu da v2 (decisão do João; ver docs/respostas-luciano-2026-12-17.md, seção 5.2)) | Opção recolhida, na etapa de habilidades | E4.10 |
 | Aviso recomendando testar antes de publicar | No botão de publicar e ao restaurar (a E5 decide onde) | E5.1 |
 
 **Já aprovado:** o texto da pendência de empresa nunca publicada, "Publique os dados da empresa antes de publicar o agente."
@@ -102,7 +102,7 @@ Cada item traz a recomendação; basta responder sim ou não.
 | **P5** | A "apresentação" citada na E2.2 faz parte da saudação, sem campo próprio. A sugestão já vem como "Olá, eu sou {{nome}}, da {{empresa}}…". | **Sim.** Menos um campo. |
 | **P6** | Se o cliente editou a saudação e depois troca o tom, o sistema **pergunta antes** de substituir. Se não editou, substitui sozinho. | **Sim.** |
 | **P8** | O destino da transferência dos "temas a evitar" é definido pela **Upp no catálogo**. Se o agente não tem transferência liberada, o cliente não consegue adicionar temas a evitar e vê uma explicação. "Sempre mencionar" vale quando o assunto for relacionado, não em toda resposta. | **Sim.** |
-| **P11** | A pesquisa de satisfação aparece recolhida, desligada, em todos os agentes que podem concluir atendimento, com uma explicação curta escrita pela Upp. | **Sim.** |
+| **P11** (Encerrada em 18/12: a pesquisa de satisfação saiu da v2 (decisão do João; ver docs/respostas-luciano-2026-12-17.md, seção 5.2)) | A pesquisa de satisfação aparece recolhida, desligada, em todos os agentes que podem concluir atendimento, com uma explicação curta escrita pela Upp. | **Sim.** |
 | **P13** | O histórico mostra as **versões publicadas**, cada uma com autor, data, nota e o que mudou por parte do agente. O rascunho atual aparece no topo como "não publicado". As alterações salvas uma a uma não aparecem. | **Sim.** Mostrar cada salvamento encheria a tela. |
 | **P15** | O guia da equipe Upp é **separado** (tarefas da Área da Upp). Os dois guias abrem já filtrados pela etapa em que a pessoa está. | **Sim.** |
 | **P17** | Em "Quem é o agente", o cliente **escolhe o objetivo numa lista** do departamento e pode completar com um texto curto opcional, guiado por perguntas. O limite de tamanho fica a definir. O campo "Comportamento" de hoje some. | **Sim.** |
