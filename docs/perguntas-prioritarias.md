@@ -2,70 +2,84 @@
 
 17/12/2026 · Entregáveis E2, E4, E6 e E8. Os números (P e T) são os do `docs/plano-v2-joao.md`.
 
-As 9 decisões do documento do Ruda não estão repetidas aqui.
+As 9 decisões do documento do Ruda não estão repetidas aqui. O registro completo das respostas do Luciano, com o mapeamento no projeto antigo, está em `docs/respostas-luciano-2026-12-17.md`.
+
+**Premissa (17/12):** a v2 começa do zero, só com clientes novos. Não há dados de produção para migrar.
 
 ---
 
-## 1. Para o Luciano
+## 1. Respondidas pelo Luciano em 17/12
 
-São 5 perguntas, cada uma muda o código.
+| # | Pergunta | Resposta |
+|---|---|---|
+| **P7** | Fora do horário, o que o agente faz? | O agente **sempre atende**, 24 horas. O horário cadastrado é o da **equipe humana** e serve para o agente informar o cliente. Fora dele, o agente responde normalmente; quando encaminha para uma equipe, avisa que o atendimento humano só acontece no horário; quando perguntam, informa. Não é a opção (a) nem a (b) da pergunta original. |
+| P7 | Formato do horário | **Por dia**, com **mais de uma faixa** no mesmo dia. A faixa vale de início (inclusive) a fim (exclusive). **Sem feriados** na v2. Fuso: sempre o **horário de Brasília**. |
+| P7 | Onde mora e se é obrigatório | **No agente.** Entra na versão publicada: mudar o horário exige publicar. É **obrigatório para publicar**, igual para todos os departamentos. |
+| P7 | Mensagem fora do expediente | É **orientação** para o agente, não texto fixo. Ele a usa como base, não repete a mesma resposta na conversa e não volta ao assunto. |
+| P7 | Transferência fora do horário | **Acontece**, com aviso. Sem despedida, o sistema **recusa uma vez**. Na segunda tentativa, transfere e envia um **aviso padrão de horário**. O cliente nunca fica sem transferência. Vale só para transferir, não para concluir. |
+| P7 | Campo "Horário de atendimento da equipe" (texto livre, na empresa) | **Sai**, sem migração e sem texto de referência na tela. |
+| **P3** | Saudação e encerramento: texto exato ou orientação? | **Orientação** para o agente, que usa o texto como base. Não há mensagem fixa e o webhook não muda. |
+| **P14** | Publicar exige teste? | **Não.** Pode publicar sem testar, com um **aviso recomendando testar**. Vale também para a versão restaurada pelo histórico. |
+| **P1** | Quantos estilos de tom? | **Os 6** do sistema antigo: profissional, próximo, formal, consultivo, técnico e descontraído. |
+| **P16** | Sugestões a partir do tom: quem escreve? | **A Upp aprova os textos.** Podemos propor um rascunho, marcado "RASCUNHO PARA APROVAÇÃO DA UPP". Seguimos com textos prontos, um conjunto por tom. |
+| **P12** | Dados da empresa: o que fica e quem edita? | **Cliente e equipe Upp** editam, inclusive **razão social, nome fantasia e CNPJ**. Setor, diferenciais e público-alvo continuam. A tela é própria, "sobre a empresa", **fora do editor do agente**. |
+| **Decisão 7** | Guia escrito, assistente de IA ou os dois? | **Só o guia escrito, com busca.** O assistente de IA não entra na v2; o mapeamento fica como registro em `docs/mapeamentos/assistente-ia.md`. |
 
-### 1.1 Fora do horário de atendimento, o que o agente faz? (P7)
+O que essas respostas substituem:
 
-> **Resposta provisória do time (17/12):** vale a opção **(b)**. Fora do horário o agente continua atendendo e não transfere, como já funciona hoje. Com horário vazio, não há restrição. Seguimos assim até o Luciano confirmar; se ele escolher a opção (a), a task de horários volta a mexer no atendimento.
+- A resposta provisória do time à P7 (T5: "fora do horário o agente não transfere").
+- A proposta antiga da P12 ("razão social e CNPJ só pela Upp").
+- Três pontos do painel de referência (`docs/referencia/painel_configuracao_ia_uppchannel.html`): a mensagem fixa fora do expediente, o horário único para todos os dias e o teste obrigatório ao restaurar.
 
-Hoje existem dois comportamentos no histórico do projeto:
+---
 
-- **(a)** O agente **não responde** fora do horário. O sistema envia uma mensagem fixa de "fora do expediente" e não chama a IA. Era assim até 11/12.
-- **(b)** O agente **continua atendendo** e só não transfere para uma pessoa. É assim desde 16/12.
+## 2. Ainda em aberto para o Luciano
 
-> **Divergência com o painel de referência:** no painel do William (`docs/referencia/painel_configuracao_ia_uppchannel.html`), fora do horário o agente responde **só com a mensagem fixa**, que é a opção **(a)**. A resposta provisória do time é a **(b)**. Precisamos que o Luciano diga qual vale.
+### 2.1 Tela de tom: o que mais fica nela? (P2)
 
-Precisamos também de:
+A tela tem ainda **"Formato das respostas"** (curtas, médias etc.) e **"Notas de tom"** (texto livre). Eles ficam? O formato se sobrepõe à escolha simples de formatação ("mensagens curtas ou longas") prevista para a etapa de IA.
 
-0. **Formato do horário:** um único horário para todos os dias marcados, como no painel de referência, ou um horário por dia, com mais de uma faixa no mesmo dia, como no sistema antigo?
-1. **Horário vazio:** se o agente não tem nenhum horário cadastrado, ele atende **24 horas** ou **não atende nunca**? O código antigo tratava como "não atende nunca", e isso derrubaria um agente esquecido sem horário.
-2. **Repetição:** a mensagem fora do expediente vai **uma vez por conversa** ou **a cada mensagem** do contato?
-3. **Feriados:** entram na v2?
-4. **Fuso:** é sempre o de São Paulo?
-5. **Horário da equipe:** a empresa tem hoje um "horário de atendimento da equipe". Ele continua ao lado do horário do agente (por exemplo, o agente atende 24 horas, mas só transfere no horário da equipe)?
-
-### 1.2 Saudação e encerramento: texto exato ou orientação? (P3)
-
-- **(a)** O contato recebe **exatamente** o texto que o cliente escreveu, enviado pelo sistema.
-- **(b)** O texto **orienta** o agente, que pode adaptar à conversa.
-
-Também:
+### 2.2 Saudação e encerramento: quando valem? (resto da P3)
 
 1. A saudação vale **só na primeira mensagem** da conversa?
-2. O encerramento é enviado **só quando o agente conclui o atendimento**?
+2. O encerramento vale **só quando o agente conclui o atendimento**?
 
-### 1.3 Publicar exige teste? (P14)
+### 2.3 Guia da equipe Upp e guia por etapa (P15)
 
-A spec de 10/12 exigia teste antes de publicar e depois de restaurar uma versão. A versão de 17/12 tirou essa exigência e deixou só um aviso. O documento do Ruda pede "teste antes de publicar qualquer mudança".
+1. O guia da equipe Upp cobre as mesmas tarefas do cliente mais as da Área da Upp, ou é outro conteúdo?
+2. O guia abre já filtrado pela etapa em que a pessoa está?
 
-- **(a)** O botão Publicar fica bloqueado até o cliente testar a versão atual.
-- **(b)** Publicar só mostra um aviso "você ainda não testou".
+A nossa proposta está na seção 4.
 
-Vale o mesmo para quem volta a uma versão anterior pelo histórico?
+### 2.4 Histórico da empresa
 
-### 1.4 Tela de tom: quantos estilos e o que mais fica nela? (P1 + P2)
+Nasceu da decisão do time de dar rascunho e publicação aos dados da empresa (seção 5).
 
-A tela atual, que foi elogiada, tem **6 estilos**: profissional, próximo, formal, consultivo, técnico e descontraído. O documento fala em "formal, próximo ou técnico".
-
-1. Ficam os **6** ou só os **3**?
-2. A tela tem ainda **"Formato das respostas"** (curtas, médias etc.) e **"Notas de tom"** (texto livre). Eles ficam? O formato se sobrepõe à escolha simples de formatação ("mensagens curtas ou longas") prevista para a etapa de IA.
-
-### 1.5 Sugestões a partir do tom: textos prontos ou IA? (P16)
-
-Ao escolher o tom, o sistema preenche o exemplo de resposta, a saudação e o encerramento.
-
-- **Nossa proposta:** textos prontos, sem custo e sempre iguais. Começamos com **um conjunto por tom** e separamos por departamento depois.
-- **Quem escreve esses textos?**
+1. A decisão 8 (como agrupar e mostrar o histórico) vale só para os agentes? Para a empresa, propomos mostrar campo a campo: são 6 campos na mesma tela.
+2. Voltar a uma versão anterior da empresa **gera um rascunho**, que precisa ser publicado, como nos agentes?
 
 ---
 
-## 2. Propostas para confirmar (sim ou não)
+## 3. Textos que a Upp precisa aprovar
+
+Vamos propor um rascunho único, marcado "RASCUNHO PARA APROVAÇÃO DA UPP". Até a aprovação, todos ficam **PENDENTES** no sistema.
+
+| Texto | Onde aparece | Task |
+|---|---|---|
+| Exemplo de resposta, saudação e encerramento de cada um dos 6 estilos de tom | Sugestões ao escolher o tom | E2.2 |
+| Mensagem fora do expediente (texto padrão) | Orientação para o agente, na etapa de horários | E4.6 |
+| Aviso padrão de horário, com até 300 caracteres | Vai ao contato quando o agente transfere fora do horário e, na segunda tentativa, continua sem despedida. Falta decidir se ele mostra o horário da equipe ou só diz que o atendimento humano é no horário | E4.7 |
+| Texto da recusa da transferência sem despedida | Fala com o modelo, não com o contato | E4.7 |
+| Aviso ao publicar a empresa | Confirmação de publicar. O sentido: "vale para todos os agentes a partir de agora" | E4.11 |
+| Instrução "só informe a razão social se perguntarem" | Instrução fixa do sistema para o agente | E4.12 |
+| Explicação da pesquisa de satisfação (P11) | Opção recolhida, na etapa de habilidades | E4.10 |
+| Aviso recomendando testar antes de publicar | No botão de publicar e ao restaurar (a E5 decide onde) | E5.1 |
+
+**Já aprovado:** o texto da pendência de empresa nunca publicada, "Publique os dados da empresa antes de publicar o agente."
+
+---
+
+## 4. Propostas para confirmar (sim ou não)
 
 Cada item traz a recomendação; basta responder sim ou não.
 
@@ -78,17 +92,47 @@ Cada item traz a recomendação; basta responder sim ou não.
 | **P6** | Se o cliente editou a saudação e depois troca o tom, o sistema **pergunta antes** de substituir. Se não editou, substitui sozinho. | **Sim.** |
 | **P8** | O destino da transferência dos "temas a evitar" é definido pela **Upp no catálogo**. Se o agente não tem transferência liberada, o cliente não consegue adicionar temas a evitar e vê uma explicação. "Sempre mencionar" vale quando o assunto for relacionado, não em toda resposta. | **Sim.** |
 | **P11** | A pesquisa de satisfação aparece recolhida, desligada, em todos os agentes que podem concluir atendimento, com uma explicação curta escrita pela Upp. | **Sim.** |
-| **P12** | Razão social e CNPJ são cadastrados pela **Upp** (Área da Upp → Empresas); o cliente vê sem editar. Nome fantasia, setor, diferenciais e público continuam editáveis pelo cliente. A empresa sai do editor do agente e vira uma tela própria. | **Sim.** |
 | **P13** | O histórico mostra as **versões publicadas**, cada uma com autor, data, nota e o que mudou por parte do agente. O rascunho atual aparece no topo como "não publicado". As alterações salvas uma a uma não aparecem. | **Sim.** Mostrar cada salvamento encheria a tela. |
 | **P15** | O guia da equipe Upp é **separado** (tarefas da Área da Upp). Os dois guias abrem já filtrados pela etapa em que a pessoa está. | **Sim.** |
 | **P17** | Em "Quem é o agente", o cliente **escolhe o objetivo numa lista** do departamento e pode completar com um texto curto opcional, guiado por perguntas. O limite de tamanho fica a definir. O campo "Comportamento" de hoje some. | **Sim.** |
 
 ---
 
-## 3. Para o time
+## 5. Decisões do time em 17/12
+
+Não são do Luciano.
+
+| Tema | Decisão |
+|---|---|
+| **T1** | O João monta a fundação. O plano está em `docs/fundacao.md`. |
+| **T4** | Migrações em sequência (0001, 0002, 0003…). Antes de criar uma, atualizar a `main`; se duas colidirem, quem entrar por último renumera. |
+| **T5** | **Substituída** pela resposta do Luciano à P7. Continua valendo: o atendimento não tem corte e a task de horários não mexe no webhook. Deixa de valer: "fora do horário o agente não transfere". |
+| Nome da empresa | **Razão social** e **Nome fantasia** substituem o campo "nome". |
+| Quem edita e publica a empresa | Do lado do cliente, só o **gestor**. E a **equipe Upp**. |
+| Publicação da empresa | Os dados da empresa têm **rascunho e publicação próprios**. A publicação vale para **todos os agentes de uma vez** e tem **histórico separado** do histórico dos agentes. |
+| Teste e atendimento | A conversa de teste usa o **rascunho** da empresa. O atendimento usa o **publicado**. |
+| Publicar um agente | Exige que a empresa tenha sido **publicada ao menos uma vez**. A pendência é bloqueante, com o texto "Publique os dados da empresa antes de publicar o agente." |
+| Aviso no editor do agente | Aparece quando a empresa tem alterações não publicadas. Quem edita a empresa vê o aviso **com link** para a tela da empresa; quem não edita vê **sem o link**. |
+| Empresa nas instruções do agente | A linha "Empresa:" é o **nome fantasia**. A **razão social** entra no bloco "Dados da empresa" e o agente só a informa se perguntarem. O **CNPJ não entra** nas instruções: fica só no cadastro. |
+
+---
+
+## 6. Para o time (em aberto)
 
 | # | Pergunta |
 |---|---|
-| **T1** | **Respondida em 17/12:** o João monta a fundação. O plano está em `docs/fundacao.md`. |
-| **T4** | **Respondida em 17/12:** migrações em sequência (0001, 0002, 0003…). Antes de criar uma, atualizar a `main`; se duas colidirem, quem entrar por último renumera. |
-| **T5** | **Respondida em 17/12:** o atendimento segue como na `main` antiga. Fora do horário o agente continua atendendo e não transfere; a E4.7 não mexe no webhook. Vale como resposta provisória à P7. |
+| **T11** | O horário do agente entra no **manifesto** (contrato painel e motor) como campo opcional. Isso sobe a `versao_contrato` (hoje `1`) ou não? |
+| **T12** | Como ficam as tabelas de **rascunho e versões da empresa** (E4.12)? Seguem o modelo das versões dos agentes? |
+| **T13** | Em qual etapa da revisão aparece a pendência da empresa nunca publicada, já que a empresa não é etapa do agente? Toca o contrato C3 (T6). |
+
+As demais perguntas ao time (T2, T3 e T6 a T10) continuam na seção 6 do plano.
+
+**Recados que saem destas respostas:**
+
+- **Dono da E5:**
+  - Publicar sem teste vale também para a versão restaurada. O aviso recomendando testar é da E5.
+  - A conversa de teste usa o rascunho da empresa (hoje lê o cadastro atual).
+  - Publicar um agente exige a empresa publicada ao menos uma vez: é uma pendência bloqueante a mais na validação e na revisão final.
+  - O editor ganha o aviso de empresa com alterações não publicadas, ao lado do aviso de ajustes não publicados do agente.
+- **Dono da E1 e quem mexe no atendimento:** o atendimento não corta fora do horário e o webhook não muda. O motor ganha uma conferência na ferramenta de transferência, e o manifesto ganha o horário do agente.
+- **Quem usa o painel de referência:** ele diverge do Luciano em três pontos (fim da seção 1). Vale a resposta do Luciano.

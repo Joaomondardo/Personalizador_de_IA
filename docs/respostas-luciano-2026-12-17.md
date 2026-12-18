@@ -1,0 +1,359 @@
+# Respostas do Luciano: 17/12/2026
+
+Registro das respostas (oito rodadas no mesmo dia; a última é decisão do time, não do Luciano), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
+
+> **Incorporado em 17/12/2026**, na `main`, ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. A dúvida da seção 1 sobre a coluna `tenants.horario_atendimento` está respondida: ela **está** no banco limpo da fundação (`0001_inicial`, porque veio com o sistema antigo) e sai na E4.12, por migração nova.
+
+O que está entre aspas ou marcado "Luciano" é resposta dele. O que está marcado **Mapeamento** vem da leitura do projeto antigo (`$HOME\uppia-antigo`, somente leitura, `main`, commit f25a563). O que nenhuma das duas fontes responde está como **PENDENTE**.
+
+Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MOTOR` = `motor/motor`, tudo dentro do projeto antigo.
+
+---
+
+## 1. Horários (P7, decisão 2) → E4.6 e E4.7
+
+### O que o Luciano respondeu
+
+- O agente **sempre atende**, 24 horas, 7 dias por semana. Não existe "agente fora do ar".
+- O horário cadastrado é o **horário de atendimento da equipe humana** e serve para o agente **informar o cliente**.
+- **Formato:** horário **por dia**, com **mais de uma faixa** no mesmo dia (modelo: `EtapaHorarios`, commit 5d5ef71). **Feriados ficam fora da v2.**
+- O horário da equipe é **obrigatório para publicar**.
+- **Fora do horário da equipe** o agente responde normalmente. Quando **encaminhar** o cliente para uma equipe, avisa que o atendimento humano só acontece no horário. Quando o cliente **perguntar** sobre horário, informa também.
+- A "mensagem fora do expediente" é uma **orientação para o agente**, não um texto fixo. Ele a usa como base e **nunca repete a mesma resposta na mesma conversa**. Em outros assuntos, não volta a falar do horário.
+- **Isso substitui a resposta provisória da T5.** O encaminhamento acontece, com o aviso. (Também resolve a divergência com o painel de referência: nem a opção (a) nem a (b) da P7; vale a descrita acima.)
+- **Agentes antigos sem horário:** continuam atendendo e só não têm o aviso até o horário ser cadastrado.
+
+**Segunda rodada (17/12):**
+
+- **Fuso:** sempre **horário de Brasília**. O `FUSO_FIXO` do antigo (`America/Sao_Paulo`, `prompt-compiler.ts:120-121`) continua.
+- O horário vale **igual para todos os departamentos**. Deixa de ser interpretação: não há mapa por departamento para o horário.
+- **O horário mora no agente.** Entra na **versão publicada**; mudar o horário **exige publicar**.
+- O campo antigo **"Horário de atendimento da equipe"** (texto livre, nos dados da empresa) **sai** quando entrar o horário estruturado.
+- **Aviso na transferência:** o sistema passa a **exigir a despedida** quando a transferência acontece **fora do horário da equipe**.
+
+**Terceira rodada (17/12):**
+
+- **A v2 começa do zero, só com clientes novos.** Não há dados de produção para migrar nem versões antigas publicadas.
+  - O campo antigo "Horário de atendimento da equipe" **sai sem migração** e **sem texto de referência na tela**.
+  - **Some o risco** das versões publicadas com a instrução antiga ("não transfira"). A frase "agentes antigos sem horário continuam atendendo" da primeira rodada fica sem objeto: todo agente novo já nasce na regra nova.
+- **Recusa por falta de despedida fora do horário: recusa UMA vez.** Na segunda tentativa sem despedida, **transfere mesmo assim** e o **sistema envia um aviso padrão de horário**. O texto é **PENDENTE** e entra no rascunho para aprovação da Upp. **O cliente nunca fica sem transferência.**
+- **Borda da faixa: [início, fim)**, como no antigo.
+
+### Efeito nas tasks
+
+- **E4.6 (tela) e E4.7 (motor):** saem da condição "resposta provisória". A obrigatoriedade do horário da equipe para publicar **deixa de estar bloqueada**, e vale para todos os departamentos (a decisão 2 não muda isso).
+- **Horário no agente:** é um campo novo da configuração do agente (rascunho, versão, hash, diferença do histórico E6.2 e revisão final da E5). Como entra na versão, **alterar exige publicar**; ao contrário dos dados da empresa, que o motor troca a cada execução.
+- O motor **não** corta nem bloqueia o atendimento. Só o texto das instruções muda.
+- Na regra antiga (`dentroDoHorario`, 5d5ef71), faixas vazias deixavam o agente "sempre fora". Isso **não se repete**: sem horário, não há aviso e o agente atende.
+- O modelo de tela e de dados é o `EtapaHorarios` do 5d5ef71 (fuso, faixas por dia, várias faixas por dia, opção "Sem atendimento").
+
+### Mapeamento no projeto antigo: o aviso cabe só nas instruções e no bloco de informações atuais?
+
+**Sim, cabe, sem mexer no webhook.** Dois pontos já existem hoje e mostram o caminho:
+
+| O quê | Onde | Observação |
+|---|---|---|
+| Instrução fixa do sistema que acompanha o horário: `INSTRUCAO_HORARIO_ATENDIMENTO` | `API/modulos/agentes/domain/services/prompt-compiler.ts:72-77` | Vai **fora** do bloco delimitado e só aparece quando há horário. O texto atual manda **NÃO transferir** fora do horário, o **contrário** do que o Luciano decidiu. **Precisa ser reescrito.** Como a v2 começa do zero, não há agente publicado com o texto antigo. |
+| Linha "Horário de atendimento da equipe: …" no bloco "Dados da empresa" | `prompt-compiler.ts:499-516` (a linha em `:510`, a instrução anexada em `:515`) | Hoje vem de um texto livre da empresa (`horarioAtendimento`, `:184-185`). |
+| Bloco "INFORMAÇÕES ATUAIS" (dados da empresa e data e hora) | `prompt-compiler.ts:609-616` (marcadores em `:56` e `:64`) | O prompt compilado é estático; o motor troca os marcadores a cada execução. |
+| Troca dos marcadores no motor | `MOTOR/application/executar_agente.py:323-324`; `MOTOR/domain/dados_empresa.py:13,36`; `MOTOR/domain/datas.py:32-57` | A data, a hora e o dia da semana chegam ao modelo, então ele consegue comparar com o horário. |
+| Fuso | `prompt-compiler.ts:120-121` e `:453` | Hoje fixo em `America/Sao_Paulo`. |
+| Webhook | `API/modulos/atendimento/domain/atendimento.ts:68` e `…/processar-mensagem.use-case.ts:283` | `fora_horario` existe só como **categoria e rótulo**. Em todo o `painel/api/src` essa palavra só aparece nesses dois lugares fora dos testes, ou seja, nada emite essa categoria nem corta o atendimento. **Não há o que mudar no webhook.** |
+
+O que **muda** para a v2 (não é decisão do Luciano, é consequência):
+1. **Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`** com as regras do Luciano: atende sempre; avisa ao encaminhar; informa quando perguntarem; usa a "mensagem fora do expediente" como base; não repete na mesma conversa; não volta ao assunto.
+2. **A fonte do horário sai do texto livre da empresa** e passa a ser o horário estruturado (dias e faixas) e a mensagem. Esse conteúdo entra no mesmo bloco, escrito em texto para o modelo.
+3. O que o cliente escreve (a mensagem fora do expediente) entra **entre delimitadores como dado, nunca como ordem** (`prompt-compiler.ts:46`). Por isso a instrução fixa do sistema precisa dizer ao agente para usar esse texto como base. Só assim "orientação" funciona.
+4. **Limite conhecido:** o comentário do código diz "não há trava de sistema: depende de o modelo obedecer". "Nunca repetir na mesma conversa" e "não voltar ao assunto" valem **só por instrução**. Confirmar na conversa de teste (E5).
+
+### Mapeamento: a ação de transferência tem mensagem própria?
+
+**Sim, tem, mas quem escreve é o agente, não o sistema.** A ação tem o parâmetro **`despedida`**: "mensagem curta de despedida ao contato, até 300 caracteres. Enviada antes da transferência".
+
+- Definição: `MOTOR/application/ferramentas.py:580-582` (transferência genérica) e `:625-631` (por equipe e por atendente). Limite: `LIMITE_DESPEDIDA = 300` em `:89`; recusa acima disso em `:90` e `:603-604`. O compilador repete o limite em `prompt-compiler.ts:149-150`.
+- A despedida é **opcional** (`:605-606`: só vai se não estiver vazia).
+- A descrição da ferramenta manda o modelo escrever "uma despedida curta" e, se der certo, **"não escreva mais nada depois"** (`ferramentas.py:152-160`).
+
+Consequência: o aviso "o atendimento humano só acontece no horário" **precisa ir dentro da despedida**, porque nada sai depois da transferência. A instrução reescrita (item 1 acima) tem de dizer isso. O sistema não garante: depende do agente. Não existe mensagem fixa de transferência no motor.
+**Decidido na segunda rodada:** fora do horário da equipe a despedida passa a ser **obrigatória**. Como fazer está na seção seguinte.
+
+### Como exigir a despedida fora do horário (mapeamento, sem implementar)
+
+**Decisão final:** fora do horário da equipe, a transferência **sem despedida é recusada uma vez**. Na **segunda** tentativa sem despedida, o sistema **transfere** e envia um **aviso padrão de horário**. O cliente nunca fica sem transferência. (Isso substitui a versão anterior deste item, que recusava sem limite.)
+
+**Padrão a seguir.** `DETALHE_DESPEDIDA_LONGA` (`MOTOR/application/ferramentas.py:90`) é conferido **antes** de chamar o gateway, nas três entradas de transferência: `_transferir_atendimento` (`:603-604`), `_transferir_atendimento_antigo` (`:613`, formato anterior a 14/12/2026) e `_transferir_para` (`:652`, equipe e atendente). Ele devolve `_recusa_local(...)` (`:576-578`): o gateway **não é chamado**, **nenhuma ação é registrada** e **a tentativa não é gasta**, então o agente pode chamar de novo (`:103-104`). O texto da recusa fala com o modelo e vem com `AVISO_ACAO_NAO_REALIZADA` (`:65-68`), que impede o agente de dizer ao cliente que transferiu.
+
+**Como ficaria** (proposta, nada implementado):
+1. **Primeira tentativa sem despedida, fora do horário:** `_recusa_local(<constante nova>)`, ao lado de `:90`, depois da conferência do tamanho e antes de `_acao_pelo_gateway`. O texto fala com o modelo: diz que a transferência está fora do horário da equipe e pede uma despedida que avise que o atendimento humano só acontece no horário. **PENDENTE:** o texto (do mesmo tipo do `DETALHE_DESPEDIDA_LONGA`; entra no rascunho para aprovação da Upp).
+2. **Segunda tentativa sem despedida:** o motor **não recusa**. Preenche o campo `despedida` com o **aviso padrão** e chama o gateway como hoje. O caminho já existe: a despedida é um parâmetro da ação, "enviada antes da transferência" (`:582`, `:604-606`), então **não é preciso mensagem nova nem mexer no webhook**.
+3. **Contagem de "uma vez".** A recusa local **não** conta hoje: `correcoes` só sobe em recusa do gateway (`:548-550`, `MAX_CORRECOES_POR_ACAO = 3` em `:107`). É preciso um contador próprio dessa recusa, por execução, para a transferência (as três entradas dividem a mesma ação, `_ja_tentada(TRANSFERIR_ATENDIMENTO)`, `:647`). **PENDENTE:** reaproveitar o dicionário `correcoes` (`:351`, `:364`) com outra chave ou criar um campo; é detalhe de implementação.
+4. **Tamanho do aviso padrão:** a despedida tem limite de 300 caracteres e o gateway recusa acima disso (`:88-89`). O texto padrão precisa caber.
+5. **Teste:** na conversa de teste o canal nunca é chamado (`:509-511`, `:531`), então o aviso padrão aparece só como resultado simulado. O horário simulado do teste (C8 da E5) vale para saber se está fora do horário.
+
+**O aviso padrão não é a "mensagem fora do expediente".** Aquela é orientação para o agente (o agente a reescreve). Este é **texto fixo do sistema**, só para o caso em que o agente não escreveu despedida. **PENDENTE:** o texto, e se ele mostra o horário da equipe (o sistema teria de montar a frase a partir das faixas) ou só diz que o atendimento humano é no horário.
+
+**De onde o motor saberia que está fora do horário.** Hoje, **de lugar nenhum**: o motor só conhece o fuso e a hora.
+- A ferramenta já tem a hora e o fuso: `self._agora()` (`:343`), `self._manifesto.fuso` (`MOTOR/domain/tipos.py:137`) e, na conversa de teste, `self._entrada.agora` quando `modo == MODO_TESTE` (`ferramentas.py:926-927`; a ferramenta de data usa isso com `descrever_momento`, `MOTOR/domain/datas.py:19-29`).
+- **Falta o horário.** O caminho natural é o **manifesto**, gravado pelo painel no snapshot da versão publicada (`API/modulos/agentes/domain/services/prompt-compiler.ts:436-470`; lido pelo motor em `MOTOR/domain/tipos.py:124-260`). Como o horário mora no agente e entra na versão, ele vai no manifesto como **campo opcional** (o manifesto já faz isso: "só quando…", `prompt-compiler.ts:454-459`, e `tipos.py` usa valor padrão quando o campo falta).
+- **Sem o campo ou sem faixas cadastradas, o motor não recusa nada.** (Pela regra do Luciano, sem horário não há aviso.)
+- O motor **não** lê o horário da empresa (`tenants.horario_atendimento`): é texto livre.
+- Isso muda o **contrato painel e motor** (`contrato/README.md:131`, `contrato/manifesto-exemplo.json:27`). **PENDENTE:** se o campo novo sobe `versao_contrato` (hoje `1`, `prompt-compiler.ts:439`) ou entra como opcional sem subir. Decisão da fundação.
+- A conferência "dentro ou fora" (dia da semana, várias faixas, fuso de Brasília) é uma função nova, do estilo do `dentroDoHorario` do 5d5ef71. **Borda decidida: [início, fim)**. Dia sem faixa conta como fora.
+
+**Riscos**
+- **O aviso padrão não passa pelo tom do agente.** Ele só entra quando a despedida continua vazia na segunda tentativa, mas chega ao cliente como texto fixo. É o preço de "nunca ficar sem transferência".
+- **Concluir atendimento** também aceita despedida (`ACOES_QUE_ENCERRAM`, `:509`). A decisão vale **só para transferência**; concluir **não** entra.
+
+### Retirada do campo antigo "Horário de atendimento da equipe" (sem migração)
+
+Como a v2 começa do zero e só com clientes novos, o campo **sai sem migração, sem conversão de texto e sem texto de referência na tela**. Não há dado de produção, nem versão publicada com a instrução antiga. Os itens de migração e aviso levantados na rodada anterior (lista de empresas, conversão do texto livre, destino de versões publicadas) **deixam de existir**.
+
+O que sobra é **não trazer** o campo para a v2 e **tirar** do código o que o usa (mapeamento do antigo, lista para a retirada):
+- Banco: `tenants.horario_atendimento` (migração `0038_horario_atendimento`, `painel/api/prisma/migrations/0038_horario_atendimento/migration.sql:3`; `schema.prisma:76`). **PENDENTE:** `docs/fundacao.md` e `docs/migracoes.md` não citam a 0038; conferir com a outra máquina se a coluna entra no banco limpo da fundação. Se entrar, sai junto com a E4.12.
+- API (módulo `empresas/`): `domain/empresa.ts:14`, `domain/repositories/empresa-repositorio.ts:24`, `domain/services/regras-empresa.ts:7,9`, `presentation/schemas/empresas.schema.ts:37`, `serializadores.ts:17,34`, repositório `:29`; rotas `GET` e `PATCH /tenants/:id/dados` e `/tenants/atual/dados`.
+- Prompt: `prompt-compiler.ts:185,501,510` e `API/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts:17`. A instrução `INSTRUCAO_HORARIO_ATENDIMENTO` (`:72-77`) é reescrita para o horário do agente (seção 1) e deixa de depender desse campo.
+- Tela: `WEB/_componentes/FormularioDadosEmpresa.tsx:15,35,182-183`, `WEB/_api/empresas.ts:11,34,46,49`, `WEB/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx:15`.
+- Dados iniciais e testes: `painel/api/scripts/lib/seed-dados.mjs:27`, `painel/api/scripts/seed.mjs:38-40`, `scripts/aceite/empresas.test.mjs:156-166`.
+- Documentação: `docs/architecture.md:52`, `docs/features/acesso-e-empresas.md:55-60,80`, `docs/operacao.md:122`.
+
+### Em aberto
+
+- **Texto padrão** da mensagem fora do expediente (orientação ao agente): **PENDENTE** (a Upp escreve).
+- **Texto da recusa** da despedida fora do horário (fala com o modelo): **PENDENTE**.
+- **Aviso padrão de horário** enviado na segunda tentativa: **PENDENTE**, no rascunho "RASCUNHO PARA APROVAÇÃO DA UPP".
+- **Contrato painel e motor:** o horário no manifesto sobe a versão do contrato? **PENDENTE** (fundação).
+- **A coluna 0038 entra no banco limpo da fundação?** **PENDENTE** (conferir com a outra máquina).
+- **Resolvidos nesta seção** (saíram dos pendentes): fuso, horário igual para todos os departamentos, onde o horário mora, destino do campo antigo, migração, versões antigas publicadas, quantas vezes recusar a transferência, borda da faixa.
+
+---
+
+## 2. Tom → E2.1 e E2.2
+
+### O que o Luciano respondeu
+
+- **Valem os 6 estilos do sistema antigo.** (Resolve a P1: o painel de referência mostra só 3; ficam os 6.)
+- **A Upp aprova os textos.** Podemos propor um rascunho, marcado **"RASCUNHO PARA APROVAÇÃO DA UPP"**.
+
+### Os 6 estilos (Mapeamento)
+
+Arquivo: `WEB/(app)/agentes/[id]/_editor/vocabulario.ts`. Lista em `:283` (`TONS`), rótulos em `:284-291` (`ROTULO_TOM`), descrições em `:292-299` (`DESCRICAO_TOM`).
+
+| # | Chave | Rótulo | Descrição no antigo |
+|---|---|---|---|
+| 1 | `profissional` | Profissional e Acolhedor | Educado e seguro, com atenção e cuidado com quem está falando. |
+| 2 | `proximo` | Natural e Próximo | Simpático e natural, como uma conversa do dia a dia. |
+| 3 | `formal` | Formal e Objetivo | Educado, sem gírias e direto ao ponto. |
+| 4 | `consultivo` | Consultivo e Persuasivo | Pergunta para entender a necessidade, orienta e mostra os benefícios, sem pressionar. |
+| 5 | `tecnico` | Técnico e Didático | Preciso, com os termos do assunto, explicando passo a passo. |
+| 6 | `descontraido` | Descontraído e Humanizado | Leve, informal e caloroso, como uma pessoa conversando. |
+
+A mesma lista aparece em outros dois lugares do antigo: `API/modulos/agentes/domain/services/prompt-compiler.ts:123-130` (o texto de cada tom que vai para o modelo) e `API/modulos/perfis/domain/campos.ts:29` (`PRESETS_TOM`). O plano já pede unificar em uma lista só. O tom padrão do antigo é `proximo` (`config-padrao.ts:11`, segundo o plano; não reconferi).
+
+Esses textos do antigo **não são os aprovados pela Upp**. Servem só de ponto de partida para o rascunho.
+
+### Efeito nas tasks
+
+- **E2.1:** a pergunta P1 está respondida (6 estilos).
+- **E2.2:** o mecanismo continua livre; os **textos** (exemplo, saudação, encerramento) seguem como rascunho para aprovação da Upp. O rascunho **não** foi escrito aqui.
+- **PENDENTE:** P2 (a tela ainda tem "Formato das respostas" e "Notas de tom"? Ficam?). O Luciano não respondeu.
+- Se a saudação e o encerramento forem sugeridos por tom, vale o que está na seção 3.
+
+---
+
+## 3. Saudação e encerramento (E4.3, P3) → E4.2 e E4.3
+
+### O que o Luciano respondeu
+
+- É **orientação para o agente**, que usa o texto **como base**. **Não é mensagem fixa.**
+
+### Efeito nas tasks
+
+- **E4.3:** fica na forma do documento do Ruda: o motor recebe os textos nas instruções. **O webhook não muda** e o sistema não envia mensagem própria. Isso fecha a P3.
+- O texto do cliente entra como dado delimitado (ver seção 1, item 3): a instrução fixa deve dizer ao agente para usá-lo como base.
+- A mesma observação sobre "limite do modelo obedecer" vale: não há como garantir que a saudação saia sempre igual. É o esperado, pois a resposta é orientação.
+- **Ainda em aberto, sem resposta do Luciano:** a saudação vale só na primeira mensagem? O encerramento vale só quando o agente conclui o atendimento? (partes da P3). **PENDENTE.**
+- P4, P5 e P6 já têm resposta registrada em `docs/perguntas-prioritarias.md`, dada pelo time; **não** foram respondidas pelo Luciano.
+
+---
+
+## 4. Publicação (P14) → E5.1, E6.1 e E6.2
+
+### O que o Luciano respondeu
+
+- **Pode publicar sem testar**, com um **aviso recomendando testar antes**.
+- Vale também para a **versão restaurada** (E6).
+- **O dono da E5 precisa ser avisado.**
+
+### Efeito nas tasks
+
+- **E6.2:** a dúvida "a exigência de teste depois de restaurar depende de P14" está resolvida: **não há exigência**, só o aviso. O comentário de `API/modulos/agentes/application/use-cases/restaurar-versao.use-case.ts` ("o teste volta a ser exigido") continua **contradizendo** isso e deve ser corrigido por quem mexer lá (o plano registra a contradição).
+- **E5.1 (outro dono):** o aviso recomendando testar é da E5. **Precisa avisar o dono da E5.** Isso é um recado para o time; este arquivo não o envia.
+- **Divergência com o painel de referência:** o painel do William diz que a versão restaurada "precisa ser testada e publicada". A resposta do Luciano manda o contrário; **vale a do Luciano**.
+- **PENDENTE:** o texto do aviso e onde ele aparece (a E5 decide; sugestão: no botão de publicar e ao restaurar).
+
+---
+
+## 5. Guia (decisão 7) → E8.1 e E8.2
+
+### O que o Luciano respondeu
+
+- **Só o guia escrito, com busca.**
+- **O assistente de IA (E8.2) não entra na v2.** O mapeamento fica no branch `docs/joao-mapeamento-assistente` como registro.
+
+### Efeito nas tasks
+
+- **E8.2:** **encerrada como registro.** O mapeamento está em `docs/mapeamentos/assistente-ia.md`, **apenas** no branch `docs/joao-mapeamento-assistente` (commit b5f0e79). Não está no branch atual nem na `main`.
+- **E8.1:** o escopo fica decidido: guia por tarefa, com busca, sem IA. O formato está em `docs/mapeamentos/formato-guia.md`, no branch `docs/joao-formato-guia` (commit 23e4f26). Esse arquivo ainda cita a decisão 7 como aberta e o assistente como assunto à parte; precisa de ajuste de redação quando for incorporado. O conteúdo da busca por texto (sem IA) não muda.
+- **Ainda PENDENTE:** o **conteúdo** final do guia. Ele continua sendo escrito por último, com as telas estáveis. Também P15 (o guia abre já filtrado pela etapa atual? o da equipe Upp repete as tarefas do cliente?).
+
+---
+
+## 5.1. Dados da empresa (P12) → E4.11 e E4.12
+
+### O que o Luciano respondeu
+
+- Os dados da empresa podem ser editados **pelo cliente e pela equipe Upp**.
+- **CNPJ, razão social e nome fantasia:** o cliente **também edita** (cliente e equipe Upp). **Isso muda em relação ao antigo**, onde o nome da empresa era só da Upp.
+- **Setor, diferenciais e público-alvo continuam** nos dados da empresa.
+- Os dados da empresa ficam numa **tela própria, "sobre a empresa"**, e **saem do editor do agente**.
+
+### Efeito nas tasks
+
+- **E4.11 (tela):** a tela da empresa passa a ser **própria**, fora do editor, com razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo. Sem horário (seção 1) e sem "Produtos e serviços" (a E3 recebe).
+- **E4.12 (API):** o cliente passa a poder gravar os três dados cadastrais. Hoje a API recusa (403, `CAMPO_BLOQUEADO`) o que não está na lista do cliente.
+- Saem da lista de PENDENTES: quem edita, se o cliente edita os três dados, se setor, diferenciais e público continuam, e se a empresa sai do editor.
+- **Bloqueios que restam em E4.11:** retirar "Produtos e serviços" espera a E3 ter o lugar novo (T8, C6); a consulta pela CNPJA espera a decisão 5.
+
+### O que muda no antigo (mapeamento, com arquivo e linha)
+
+Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, no projeto antigo.
+
+**1. A regra "o nome só pela Upp"** está em três lugares:
+- `API/modulos/empresas/domain/services/regras-empresa.ts:6-9`. `CAMPOS_DADOS_EMPRESA` tem todos os campos (`:7`) e `CAMPOS_DADOS_CLIENTE` tem **tudo menos o nome** (`:9`); o comentário de `:6` diz isso.
+- `regras-empresa.ts:26-32`, `validarCamposEditaveis`: se o campo não está na lista do cliente, a API devolve 403 `CAMPO_BLOQUEADO` ("Este campo só pode ser alterado pela Upp."). É chamada em `API/modulos/empresas/application/use-cases/alterar-dados-empresa.use-case.ts` (importada em `:8`, usada depois do teste de papel e de empresa).
+- `WEB/_componentes/FormularioDadosEmpresa.tsx`: a propriedade `editarNome` (`:21`, comentário em `:20`: "a conta cliente não") esconde o campo "Nome da empresa" (`:165-167`) e o ignora no salvar (`:98`) e no "sujo" (`:66`). O formulário do cliente não passa `editarNome`.
+- Documentação: `docs/features/acesso-e-empresas.md:60` ("o nome é da Upp, `CAMPO_BLOQUEADO`, 403").
+- **Muda na v2:** `razaoSocial`, `nomeFantasia` e `cnpj` entram nos dois conjuntos (cliente e Upp). O campo `nome` atual deixa de existir como campo próprio. A linha `Empresa: ...` do prompt (`prompt-compiler.ts:507`) passa a usar o nome fantasia (decisão abaixo).
+- **Quem é "o cliente":** só o papel `CLIENTE_GESTOR`, como hoje (`alterar-dados-empresa.use-case.ts`, teste de papel logo após `:24`). Decisão do time, abaixo.
+
+**2. Onde os dados da empresa aparecem dentro do editor do agente** (o que sai):
+- `WEB/(app)/agentes/[id]/_editor/vocabulario.ts:194`: a etapa `{ id: 'empresa', titulo: 'Sobre a empresa', … }` é a primeira da lista de etapas, e `:242` a torna **sempre visível** (`etapaVisivel`).
+- `WEB/(app)/agentes/[id]/conteudo.tsx:28` (importa `SobreAEmpresa`), `:206` (etapa inicial cai em `'empresa'`), `:469` (`<SobreAEmpresa somenteLeitura={arquivado} />`), `:518` e `:558` (a etapa não gera pendências nem conteúdo próprio).
+- `WEB/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx:10`: o comentário diz que é o **único lugar do painel onde os dados são editados**. Usa `FormularioDadosEmpresa` com `autoSalvar` e `semCartao` (`:32-38`), lendo e gravando `GET` e `PATCH /tenants/atual/dados` (`WEB/_api/empresas.ts:52-53`).
+- A Upp edita por outra rota, `PATCH /tenants/:id/dados` (`WEB/_api/empresas.ts:58`; `API/modulos/empresas/presentation/controllers/empresas.controller.ts:92-94`), na Área da Upp (`WEB/(upp)/upp/empresas/[id]/conteudo.tsx`).
+- **Muda na v2:** a etapa "Sobre a empresa" sai da lista do editor e a tela vira uma página própria. O componente `FormularioDadosEmpresa` é reaproveitável; o que muda é onde ele aparece e que os três dados novos aparecem para o cliente.
+- **Efeito que muda:** no antigo, a mudança vale na hora e sem publicar (`vocabulario.ts:194`, `alterar-dados-empresa.use-case.ts:19-23`). Na v2 isso **não vale mais**: ver a decisão do time e o mapeamento abaixo. O texto da etapa antiga **não** pode ser reaproveitado.
+
+### Decisões do time (17/12; não são do Luciano)
+
+- Os dados da empresa têm **dois campos de nome: Razão social e Nome fantasia**. Eles **substituem o campo "nome" atual**. (Saiu dos pendentes: destino do `nome`.)
+- Do lado do cliente, **só o gestor edita** os dados da empresa, como no antigo. (Saiu dos pendentes: quem é "o cliente".)
+- **Mudanças nos dados da empresa só valem depois de publicar.** A tela da empresa tem **rascunho e publicação próprios**, que valem **para todos os agentes de uma vez**, com **histórico separado** do histórico dos agentes.
+
+### Decisões do time, segunda parte (17/12; não são do Luciano)
+
+- **Quem publica a empresa:** quem edita, o **gestor do cliente** e a **equipe Upp**.
+- **A conversa de teste usa o rascunho da empresa.**
+- **Publicar um agente exige que a empresa tenha sido publicada pelo menos uma vez.**
+- **O editor do agente mostra um aviso simples** quando a empresa tem alterações não publicadas, com **link para a tela da empresa**.
+- **Ao publicar a empresa, aviso** de que vale para todos os agentes a partir de agora. **O texto final entra no rascunho para aprovação da Upp** (PENDENTE; esta frase é só o sentido, não o texto).
+- **Linha "Empresa:" das instruções:** o **nome fantasia**. **A razão social entra no bloco "Dados da empresa"**; o agente **só informa se o cliente perguntar**. **O CNPJ NÃO entra nas instruções do agente: fica só no cadastro** (correção posterior do time; a versão anterior deste item dizia que o CNPJ também entrava).
+- **Pendência "empresa nunca publicada":** aparece **na validação de publicação do agente**, como **bloqueante**, com o texto **já aprovado**: "Publique os dados da empresa antes de publicar o agente."
+- **Quem não edita a empresa vê o aviso de alterações não publicadas, sem o link.** Quem edita (gestor do cliente e equipe Upp) vê o aviso com o link.
+
+**Mapeamento no antigo dessas decisões** (nada implementado):
+- **Publicar agente exige empresa publicada.** A conferência de publicação é a validação por etapa: `API/modulos/agentes/domain/services/validacao-publicacao.ts:116` (`validarPublicacao`) e o bloqueio em `publicar-agente.use-case.ts:87-88` (`PUBLICACAO_BLOQUEADA`, "Resolva as pendências do agente antes de publicar"). A condição nova é uma pendência **bloqueante** a mais, com o texto aprovado "Publique os dados da empresa antes de publicar o agente." Ela precisa de um fato novo na entrada da validação (empresa publicada: sim ou não) e de um lugar para aparecer. Como a empresa não é parte do agente, isso toca o contrato C3 (cada parte com as próprias pendências, T6). O texto está **decidido**. **PENDENTE (só de desenho, não bloqueia):** em qual etapa da tela de revisão ela é listada, já que a empresa não é etapa do agente (a função `etapaDoCampo` está em `validacao-publicacao.ts:90`).
+- **Aviso no editor do agente.** O editor já tem o aviso de ajustes não publicados do agente (E5.1). O aviso da empresa é **outro**, separado, com link para a tela da empresa (rota própria, fora do editor). Para saber se há rascunho não publicado, o editor precisa de uma leitura nova do estado da empresa (rascunho diferente do publicado). **Decidido:** quem edita vê o aviso com o link para a tela da empresa; quem **não** edita vê o aviso **sem** o link.
+- **Teste usa o rascunho.** Em `enviar-mensagem-teste.use-case.ts:129`, `dadosEmpresaParaExecucao` hoje lê o cadastro; passa a ler o **rascunho** da empresa no teste e o **publicado** no atendimento. O motor continua recebendo só texto. Contrato C8 da E5.
+- **Linha `Empresa:` e bloco "Dados da empresa".** Em `prompt-compiler.ts:504-511` o bloco monta `Empresa: ${empresa.nome}` (`:507`), setor, produtos, diferenciais e horário. Na v2: `Empresa:` = nome fantasia; entra a linha de **razão social**; o **CNPJ não entra** (fica só no cadastro); saem `produtos` (E3) e horário (seção 1). Setor, diferenciais e público-alvo ficam. "O agente só informa a razão social se o cliente perguntar" é **instrução ao modelo**, não trava: precisa de uma frase fixa do sistema, fora do bloco delimitado, no estilo de `INSTRUCAO_HORARIO_ATENDIMENTO` (`:72-77`). O texto dessa frase está no rascunho de textos para a Upp (branch `docs/joao-rascunho-textos`). Como o CNPJ não vai ao prompt, **não há o risco de o agente repeti-lo** e **não há caso de teste do CNPJ** para a E5.
+- **Aviso ao publicar a empresa.** Texto a aprovar pela Upp, no mesmo rascunho dos outros textos pendentes (tom, saudação, aviso padrão de horário). Aparece na confirmação de publicar, na tela da empresa.
+
+### O que isso muda no antigo (mapeamento; nada implementado)
+
+Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MOTOR` = `motor/motor`.
+
+**Como é hoje: a mudança vale na hora.**
+- A tela salva sozinha: `SobreAEmpresa.tsx:10` (comentário "único lugar onde são editados") e `:32-38` (`autoSalvar`); o efeito de salvar automático está em `WEB/_componentes/FormularioDadosEmpresa.tsx:136-147`.
+- A rota grava direto na linha da empresa: `PATCH /tenants/atual/dados` (`WEB/_api/empresas.ts:53`; `API/modulos/empresas/presentation/controllers/empresas.controller.ts:57`) e `PATCH /tenants/:id/dados` (Upp, `empresas.controller.ts:92-94`; `empresas.ts:58`), ambas por `alterar-dados-empresa.use-case.ts`. Não há rascunho nem versão da empresa: só as colunas do `Tenant` (`painel/api/prisma/schema.prisma:64-101`). A auditoria guarda só o nome do campo, nunca o valor (`docs/features/acesso-e-empresas.md:80`), então **não existe histórico de valores** hoje.
+- Cada mensagem lê o cadastro **na hora**: `DadosEmpresaPromptUseCase` (`API/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts:17`, "lê a cada chamada: nada fica em cache") é chamado por `processar-mensagem.use-case.ts:140` (atendimento) e `enviar-mensagem-teste.use-case.ts:129` (teste), via `AgentesApi.dadosEmpresaParaExecucao` (`agentes.api.ts:74`, `agentes-api.service.ts:49`).
+- O texto sai pronto de `montarDadosEmpresaDoPrompt` (`prompt-compiler.ts:499-516`: bloco "Dados da empresa" e público-alvo, mais o `### Contato atual`) e vai ao motor na entrada da execução (`API/modulos/execucao/domain/execucao.ts:22`; `MOTOR/domain/tipos.py:81-82`). O motor só troca os marcadores (`MOTOR/application/executar_agente.py:323-324`, `MOTOR/domain/dados_empresa.py:36`). **O motor não conhece o cadastro: só recebe texto.**
+- As versões e o hash dos agentes **não** mudam quando a empresa muda (comentário de `alterar-dados-empresa.use-case.ts:19-23`).
+
+**Como o motor passaria a ler os dados publicados**
+- **O motor não muda.** Ele continua recebendo o texto formatado na entrada, como hoje. A mudança é **no painel**: `DadosEmpresaPromptUseCase` passa a montar o texto a partir da **versão publicada** da empresa, e não da linha editável.
+- **Não** se deve gravar os dados da empresa dentro da versão de cada agente: a publicação da empresa tem de valer para **todos os agentes de uma vez**, sem republicar um por um. Por isso a leitura continua sendo **em tempo de execução**, só que da versão publicada.
+- A subseção `### Contato atual` (nome e telefone de quem está falando, `prompt-compiler.ts:473` e `:515`) **continua ao vivo**: é do contato, não da empresa, e não passa por publicação.
+- **Empresa nunca publicada:** o motor já aceita "sem dados": a seção inteira some (`dados_empresa.py:36-45`) e o público-alvo cai no texto padrão (`SEM_PUBLICO_ALVO`, `prompt-compiler.ts:69`). Com a decisão abaixo, **um agente só é publicado depois de a empresa ter sido publicada ao menos uma vez**, então esse caso só ocorre em teste.
+- **Teste:** `enviar-mensagem-teste.use-case.ts:129` lê hoje o cadastro atual. **Decidido:** a conversa de teste usa o **rascunho** da empresa (ver abaixo). O atendimento de verdade usa só o publicado.
+
+**O que muda nas telas e na API**
+- **E4.11:** o `autoSalvar` sai e entra rascunho com botão Publicar, indicador de alterações não publicadas e aviso do que a publicação atinge (todos os agentes). A tela fica **própria**, fora do editor, como já decidido.
+- **E4.12:** as rotas de edição passam a gravar o **rascunho**; nova ação **publicar**; nova leitura da versão publicada para o atendimento e o teste. O modelo de dados é novo (rascunho e versões da empresa, separados de `AgentVersion` e `DraftRevision`, `schema.prisma:225,251`). **PENDENTE:** o desenho das tabelas (do time e da fundação); o padrão de versão dos agentes pode servir de modelo, sem reuso de código garantido.
+- **Quem publica:** quem edita: o gestor do cliente e a equipe Upp (decisão do time, abaixo).
+- **O horário** sai dos dados da empresa (seção 1), então a publicação da empresa **não** leva horário.
+- **Linha do prompt `Empresa: ...`:** passa a ser o **nome fantasia** (decisão do time, abaixo).
+
+**Impacto na E6 (histórico da empresa)**
+- **Histórico novo e separado.** O histórico atual é por agente: página `WEB/(app)/agentes/[id]/versoes/page.tsx` e `conteudo.tsx`, diferença em `API/modulos/agentes/domain/services/comparar-configs.ts` (por `CAMPOS_PERMISSAO`) e rotas em `agentes.controller.ts:163-191`. Nada disso conhece a empresa. A empresa precisa do **seu próprio** histórico, e o histórico dos agentes **não** mostra mudança da empresa.
+- **Task nova na E6** (proposta; a outra máquina decide a numeração): histórico da empresa, com lista de versões publicadas, o que mudou (campo, antes e depois) e "voltar a esta versão". O plano só tem E6.1 e E6.2, ambas por agente.
+- **Poucos campos:** são 5 a 6 campos (razão social, nome fantasia, CNPJ, setor, diferenciais, público-alvo), todos na mesma tela. O agrupamento "por parte do agente" (decisão 8) **não se aplica** a eles: o histórico da empresa pode ser campo a campo. **PENDENTE:** o Luciano ou o time confirmarem que a decisão 8 cobre só os agentes.
+- **Restaurar:** coerente com o que já existe nos agentes: voltar a uma versão da empresa **gera um rascunho**, que precisa ser publicado. Não altera o que está no ar. (O painel de referência faz isso para agentes; para a empresa é proposta nossa. **PENDENTE:** confirmar.)
+- **Reuso:** a função de resumo "o que mudou" planejada para o histórico do agente (plano, E6.1) pode servir aos campos da empresa, se for escrita genérica. O registro de partes do agente (`partes.ts`, contrato C2) **não** inclui a empresa.
+- **Aviso no editor do agente:** decidido (abaixo). O aviso "alterações não publicadas" do agente (E5) ganha um segundo aviso, o da empresa.
+- **Teste de publicação:** a P14 (publicar sem testar, com aviso) vale para agentes. Para a empresa não há conversa de teste própria; o aviso da publicação é o descrito abaixo.
+
+---
+
+## 6. Minhas tasks: livres e bloqueadas depois destas respostas
+
+Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
+
+### Livres
+
+| Task | Situação |
+|---|---|
+| **E2.1** Tela de tom | Livre. P1 respondida (6 estilos). Só P2 (Formato e Notas de tom) em aberto. |
+| **E2.2** Sugestões a partir do tom | Livre para o mecanismo, só por tom. Textos como rascunho "RASCUNHO PARA APROVAÇÃO DA UPP". Separar por departamento depende da E1.1. |
+| **E4.2** Identidade | Livre depois da E2.2. |
+| **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. |
+| **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Pendente: texto padrão da mensagem fora do expediente. |
+| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
+| **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
+| **E4.11** Dados cadastrais | Livre. Tela própria, fora do editor, com **Razão social, Nome fantasia**, CNPJ, setor, diferenciais e público-alvo; gestor e Upp editam e **publicam**; **rascunho e publicação próprios** (substituem o salvar automático), com aviso "vale para todos os agentes a partir de agora" (texto a aprovar pela Upp). O campo de horário sai sem migração. **Restam só:** a espera da E3 para retirar "Produtos e serviços" (T8) e a CNPJA (decisão 5). Pendente de texto, sem bloquear: aviso ao publicar a empresa (a Upp aprova). Texto da pendência "empresa nunca publicada" já aprovado. |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linha Razão social no bloco "Dados da empresa" com a instrução "só se perguntarem" (o CNPJ fica só no cadastro). Modelo de dados novo, a desenhar com a fundação. Só a CNPJA continua bloqueada (decisão 5). |
+| **E4.13** Pesquisa desligada por padrão | Livre. |
+| **Histórico da empresa** (task nova na E6, proposta) | Livre na estrutura: lista de versões, o que mudou por campo e voltar a uma versão (gera rascunho). Depende do modelo de versões da empresa (E4.12). Separado do histórico dos agentes. |
+| **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
+| **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). |
+
+### Bloqueadas
+
+| Task | Motivo |
+|---|---|
+| **E4.1** "Quem é o agente" | Depende do contrato da E1.1 e da decisão 1 (lista de agentes e departamentos). Nome da etapa em aberto (P17). |
+| **E4.4** Respostas padrão | Decisão 9 (quais regras e ações o cliente pode adicionar). |
+| **E4.5** Validação de regras conflitantes | Decisão 9 (como detectar conflito). |
+| **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. Qual dos dois lugares fica (P10). |
+| **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no UppChannel, sem validação com token real). |
+| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA (decisão 5). Os pendentes da P12 não bloqueiam mais. |
+| **E4.7** (fechamento) | Texto da recusa, aviso padrão (aprovação da Upp) e decisão de versão do contrato **PENDENTES**. Não travam a tela (E4.6). |
+| **E4.11 e E4.12** (consulta pela CNPJA) | Decisão 5. |
+| **E6.1 e E6.2** (agrupamento e exibição finais) | Decisão 8. A parte "base" depende da E3 (C5). |
+| **E8.1** (conteúdo final do guia) | Escrito por último, com as telas estáveis. |
+
+### Encerrada
+
+| Task | Situação |
+|---|---|
+| **E8.2** Assistente de IA | Fora da v2 por decisão do Luciano. O mapeamento fica só como registro no branch `docs/joao-mapeamento-assistente`. |
+
+---
+
+## 7. Avisos para o time
+
+1. **Dono da E5:** publicar sem teste vale também para versão restaurada; o aviso recomendando testar é da E5 (P14).
+2. **Dono da E1 e quem mexe no atendimento:** o atendimento **não** corta fora do horário e a E4.7 **não** mexe no webhook (T5 substituída). O motor ganha uma conferência na ferramenta de transferência e o manifesto ganha o horário do agente (mudança de contrato painel e motor).
+3. **Quem faz a fundação e o banco:** a v2 começa do zero e só com clientes novos; o campo `tenants.horario_atendimento` (migração 0038) **não é migrado nem mantido**. Conferir se a coluna entra no banco limpo (seção 1).
+4. **Painel de referência:** ele diverge do Luciano em dois pontos, a mensagem fixa fora do expediente e a exigência de teste ao restaurar. Vale a resposta do Luciano.
+5. **Dono da E5 precisa saber:** (a) **a conversa de teste usa o rascunho da empresa** (hoje lê o cadastro atual, `enviar-mensagem-teste.use-case.ts:129`; contrato C8) e (b) **publicar um agente exige que a empresa tenha sido publicada ao menos uma vez** (uma pendência bloqueante a mais na validação de publicação e na revisão final). Também: o editor do agente mostra um aviso simples de empresa com alterações não publicadas, com link para a tela da empresa, ao lado do aviso de ajustes não publicados do agente.
+6. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.1, E6.2, E8.2, mais a task nova do histórico da empresa. Também vale a premissa nova: v2 do zero, sem dados de produção.
