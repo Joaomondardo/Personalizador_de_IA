@@ -225,6 +225,20 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
       assert.deepEqual(versoes.corpo.itens.map((v) => [v.numero, v.nota, v.vigente]), [[2, 'Setor ajustado', true], [1, 'Primeira publicação', false]]);
       assert.deepEqual((await upp.get(`/tenants/${outra.id}/empresa/versions`)).corpo.itens.map((v) => v.numero), [2, 1]);
 
+      // Ver o conteúdo de uma versão (HIS-3): cliente e Upp, cada um pela rota dele; a lista continua sem o conteúdo.
+      assert.equal(versoes.corpo.itens[0].dados, undefined);
+      const umaVersao = await gestor.get('/tenants/atual/empresa/versions/1');
+      assert.equal(umaVersao.status, 200, JSON.stringify(umaVersao.corpo));
+      assert.equal(umaVersao.corpo.numero, 1);
+      assert.equal(umaVersao.corpo.vigente, false);
+      assert.equal(umaVersao.corpo.dados.setor, 'Teste');
+      assert.equal(umaVersao.corpo.dados.cnpj, '11222333000181');
+      assert.equal((await upp.get(`/tenants/${outra.id}/empresa/versions/2`)).corpo.dados.setor, 'Varejo');
+      assert.equal((await gestor.get('/tenants/atual/empresa/versions/99')).status, 404);
+      assert.equal((await gestor.get('/tenants/atual/empresa/versions/abc')).status, 400);
+      assert.equal((await alfa.get(`/tenants/${outra.id}/empresa/versions/1`)).status, 403);
+      assert.equal((await upp.get('/tenants/atual/empresa/versions/1')).status, 403);
+
       // Restaurar muda só o rascunho; por cima de alterações não publicadas pede confirmação.
       const restaurado = await gestor.post('/tenants/atual/empresa/versions/1/restore', {});
       assert.ok([200, 201].includes(restaurado.status), JSON.stringify(restaurado.corpo));

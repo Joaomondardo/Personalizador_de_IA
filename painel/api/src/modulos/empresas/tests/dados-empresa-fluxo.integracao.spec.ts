@@ -194,6 +194,23 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     expect(lista[0].criadoEm).toBeInstanceOf(Date);
   });
 
+  it('HIS-3: ver o conteúdo de uma versão: gestor, leitor e Upp leem; outra empresa não; versão que não existe é 404', async () => {
+    for (const ctx of [gestorA, leitorA, upp, master]) {
+      const v1 = await uc.obterVersao(ctx, idA, 1);
+      expect(v1).toMatchObject({ numero: 1, nota: 'Primeira publicação', autorNome: 'Gestora A', vigente: false });
+      expect(v1.dados).toEqual({ ...DADOS_EMPRESA_VAZIOS, ...completos, cnpj: CNPJ, setor: 'Varejo', diferenciais: 'Do primeiro gestor', publicoAlvo: v1.dados.publicoAlvo });
+      expect(v1.criadoEm).toBeInstanceOf(Date);
+    }
+    expect(await uc.obterVersao(leitorA, idA, 2)).toMatchObject({ numero: 2, vigente: true, dados: { setor: 'Varejo e serviços' } });
+    // Ler não muda nada nem gera evento.
+    expect(eventos).toEqual([]);
+    // O histórico é de cada empresa: a B não lê o da A, e a versão 1 da A não aparece como versão da B (que nunca publicou).
+    await expect(uc.obterVersao(gestorB, idA, 1)).rejects.toBeInstanceOf(ErroProibido);
+    await expect(uc.obterVersao(gestorB, idB, 1)).rejects.toMatchObject({ status: 404, codigo: 'VERSAO_NAO_ENCONTRADA' });
+    await expect(uc.obterVersao(upp, idB, 1)).rejects.toMatchObject({ status: 404, codigo: 'VERSAO_NAO_ENCONTRADA' });
+    await expect(uc.obterVersao(gestorA, idA, 99)).rejects.toMatchObject({ status: 404, codigo: 'VERSAO_NAO_ENCONTRADA' });
+  });
+
   it('restaurar muda só o rascunho: a versão publicada, a lista e o nome mostrado continuam iguais', async () => {
     const antes = await uc.obter(gestorA, idA);
     const v = await uc.restaurar(gestorA, idA, 1, { revisaoBase: antes.rascunho.revisao });

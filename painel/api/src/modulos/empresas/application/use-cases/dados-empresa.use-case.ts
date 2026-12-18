@@ -19,6 +19,11 @@ export interface VisaoDadosEmpresa {
   temAlteracoes: boolean;
 }
 
+/** Uma versão com o conteúdo (HIS-3, DEV-366). */
+export interface DetalheVersaoEmpresa extends ResumoVersaoEmpresa {
+  dados: DadosEmpresa;
+}
+
 export interface ResumoVersaoEmpresa {
   numero: number;
   nota: string;
@@ -105,6 +110,17 @@ export class DadosEmpresaUseCase {
     await this.autorizar(ctx, tenantId, false);
     const versoes = await this.repositorio.listarVersoes(ctx, tenantId);
     return versoes.map((v, i) => ({ numero: v.numero, nota: v.nota, autorNome: v.autorNome, criadoEm: v.criadoEm, vigente: i === 0 }));
+  }
+
+  /** O conteúdo de uma versão publicada (HIS-3). Quem lê os dados da empresa lê as versões dela; só leitura. */
+  async obterVersao(ctx: ContextoAcesso, tenantId: string, numero: number): Promise<DetalheVersaoEmpresa> {
+    await this.autorizar(ctx, tenantId, false);
+    return this.transacao.executar(ctx, async (t) => {
+      const versao = await this.repositorio.obterVersao(ctx, tenantId, numero, t);
+      if (!versao) throw new ErroNaoEncontrado('Não encontramos esta versão dos dados da empresa.', 'VERSAO_NAO_ENCONTRADA');
+      const ultima = await this.repositorio.ultimaVersao(ctx, tenantId, t);
+      return { numero: versao.numero, nota: versao.nota, autorNome: versao.autorNome, criadoEm: versao.criadoEm, vigente: ultima?.numero === versao.numero, dados: versao.dados };
+    });
   }
 
   /** Copia uma versão para o rascunho. Só o rascunho muda: o que está publicado continua valendo até publicar de novo. */

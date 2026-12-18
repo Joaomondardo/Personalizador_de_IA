@@ -109,6 +109,12 @@ export class EmpresasController {
     return { itens: await this.dadosEmpresa.listarVersoes(ctx, ctx.exigirTenant()) };
   }
 
+  @Get('atual/empresa/versions/:numero')
+  @SomenteCliente()
+  async versaoEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Param('numero', numero()) n: number) {
+    return this.dadosEmpresa.obterVersao(ctx, ctx.exigirTenant(), n);
+  }
+
   @Post('atual/empresa/versions/:numero/restore')
   @SomenteCliente()
   @Papeis('CLIENTE_GESTOR')
@@ -181,6 +187,12 @@ export class EmpresasController {
   @Papeis('MASTER', 'UPP')
   async versoesEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string) {
     return { itens: await this.dadosEmpresa.listarVersoes(ctx, tenantId) };
+  }
+
+  @Get(':id/empresa/versions/:numero')
+  @Papeis('MASTER', 'UPP')
+  async versaoEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Param('numero', numero()) n: number) {
+    return this.dadosEmpresa.obterVersao(ctx, tenantId, n);
   }
 
   @Post(':id/empresa/versions/:numero/restore')
