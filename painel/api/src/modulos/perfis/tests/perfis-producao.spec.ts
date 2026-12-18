@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ interface PerfilSeed {
   situacaoCatalogo?: string;
   objetivos?: unknown[];
   obrigatorios?: string[];
-  cardsBase?: Array<{ id: string; titulo: string; obrigatorio: boolean; orientacoes: string[] }>;
+  cardsBase?: Array<{ id: string; titulo: string; paraQueServe: string; exemplo: string; obrigatorio: boolean; orientacoes: string[] }>;
 }
 interface Seed {
   perfisDeProducao(): PerfilSeed[];
@@ -80,5 +81,32 @@ describe('perfis padrão do bootstrap de produção', () => {
     // Fora da base (respostas, item 53): dados da empresa, horários, transferência e follow-up.
     const todos = publicados.flatMap((p) => p.cardsBase ?? []).map((c) => c.titulo.toLowerCase());
     expect(todos.some((t) => /horário|transfer|follow/.test(t))).toBe(false);
+  });
+
+  it('cards dos 4 modelos em rascunho: iguais, campo a campo, à especificação aprovada; continuam em rascunho e o Gestor tem só 2', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    const doc = readFileSync(join(__dirname, '..', '..', '..', '..', '..', '..', 'docs', 'especificacoes', 'cards-base-modelos-em-rascunho.md'), 'utf8');
+    // Cada seção "## N. Modelo" do documento tem uma tabela com uma linha por card (a primeira célula é o id entre crases).
+    const daEspecificacao = (titulo: string) => {
+      const secao = doc.split(/^## /m).find((parte) => new RegExp(`^\\d+\\. ${titulo}\\r?\\n`).test(parte));
+      if (!secao) throw new Error(`Seção "${titulo}" não encontrada na especificação.`);
+      return secao.split(/\r?\n/).filter((linha) => linha.startsWith('| `')).map((linha) => {
+        const [id = '', tituloCard = '', paraQueServe = '', orientacoes = '', exemplo = '', obrigatorio = ''] = linha.split('|').slice(1).map((c) => c.trim());
+        return { id: id.replace(/`/g, ''), titulo: tituloCard, paraQueServe, exemplo, orientacoes: orientacoes.split('; '), obrigatorio: obrigatorio.startsWith('sim') };
+      });
+    };
+    const modelos = { Vendedor: 4, 'Customer Success': 4, Suporte: 4, 'Gestor de Atendimento': 2 };
+    for (const lista of [seed.perfisDeProducao(), seed.perfis({ provedorId: null, modelo: 'm', esforco: null })]) {
+      for (const [nome, quantos] of Object.entries(modelos)) {
+        const p = lista.find((x) => x.nome === nome);
+        expect(p?.situacaoCatalogo, nome).toBe('RASCUNHO');
+        expect(p?.cardsBase, nome).toHaveLength(quantos);
+        expect(p?.cardsBase, nome).toEqual(daEspecificacao(nome));
+        expect(validarCards(p?.cardsBase as never, 'RASCUNHO'), nome).toEqual([]);
+      }
+    }
+    // O Gestor de Atendimento não tem perguntas frequentes e só o primeiro card é obrigatório (itens 92 e 94).
+    const gestor = seed.perfisDeProducao().find((x) => x.nome === 'Gestor de Atendimento');
+    expect(gestor?.cardsBase?.map((c) => `${c.id}${c.obrigatorio ? ' *' : ''}`)).toEqual(['equipes-responsaveis *', 'criterios-qualidade']);
   });
 });

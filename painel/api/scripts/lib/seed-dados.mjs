@@ -311,6 +311,42 @@ const CARDS_BASE = {
       ['Assunto', 'Dados a pedir', 'Regra de não repetir pergunta'], 'Comercial: material e quantidade.', false),
     card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas.', ['Pergunta e resposta'], 'Qual é o endereço da fábrica?', false),
   ],
+  // Modelos em rascunho (aprovados pelo João em 18/12): copiados de docs/especificacoes/cards-base-modelos-em-rascunho.md, sem mudar texto.
+  // O servidor já tinha esses 4 modelos com a lista vazia: a migração 0003_cards_dos_modelos_em_rascunho grava os mesmos cards lá.
+  vendedor: [
+    card('produtos-servicos', 'Produtos e serviços', 'O que a empresa vende, para quem serve cada item e quanto custa.',
+      ['Produto ou serviço', 'Descrição e o que inclui', 'Preço ou "sob consulta"', 'Benefícios aprovados', 'Imagem ou catálogo em PDF (opcional)'], 'Kit com 4 câmeras: inclui instalação; preço sob consulta.', true),
+    card('condicoes-negociacao', 'Condições e limites de negociação', 'O que o agente pode oferecer e o que é sempre decisão da equipe.',
+      ['Formas de pagamento e parcelamento aceitos', 'Descontos permitidos e quando precisam de aprovação', 'Garantia e prazos oficiais', 'Link de compra de cada produto', 'O que o agente nunca concede'], 'Enviar o link de compra só depois de um aceite claro.', true),
+    card('objecoes', 'Objeções e respostas aprovadas', 'Responder objeções com respostas verdadeiras e aprovadas pela empresa.',
+      ['Objeção (preço, prazo, concorrente, prioridade)', 'Resposta aprovada', 'O que não pode prometer ou afirmar'], 'Não prometer resultado garantido.', true),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de vendas.', ['Pergunta e resposta'], 'Vocês emitem nota fiscal?', false),
+  ],
+  customerSuccess: [
+    card('o-que-foi-contratado', 'O que o cliente contratou', 'Orientar sobre os produtos, planos e funcionalidades contratados.',
+      ['Produto, serviço ou plano', 'Para que serve', 'Funcionalidades incluídas em cada plano', 'Material oficial em PDF ou link (opcional)'], 'Plano Básico: relatório mensal. Plano Completo: relatório mensal e semanal.', true),
+    card('implantacao', 'Implantação (onboarding)', 'Acompanhar os primeiros passos e saber quando a implantação terminou.',
+      ['Etapas, da contratação à ativação', 'Dados e acessos pedidos ao cliente (nunca senha)', 'O que é do cliente e o que é da empresa', 'Como saber que terminou'], 'Pedir os acessos necessários, sem pedir senha.', true),
+    card('duvidas-de-uso', 'Dúvidas de uso e procedimentos', 'Responder como usar o que foi contratado, com a documentação oficial.',
+      ['Dúvida', 'Passo a passo', 'Como confirmar que resolveu', 'Quando passar para o Suporte'], 'Erro, indisponibilidade ou integração vão para o Suporte Técnico.', true),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de acompanhamento.', ['Pergunta e resposta'], 'Como incluo um novo usuário?', false),
+  ],
+  suporte: [
+    card('produtos-atendidos', 'Produtos e serviços atendidos', 'Saber de qual produto, serviço ou módulo é a dúvida.',
+      ['Produto ou módulo', 'O que faz', 'Versões ou planos', 'Limitações conhecidas'], 'Aplicativo de pedidos: funciona no celular e no computador; não funciona sem internet.', true),
+    card('procedimentos', 'Procedimentos de solução', 'Orientar só procedimentos documentados, seguros e reversíveis.',
+      ['Problema ou sintoma', 'Passo a passo', 'Resultado esperado', 'Cuidados', 'Tutorial em PDF, imagem ou link (opcional)'], 'Confirmar com o cliente se o passo resolveu antes de encerrar.', true),
+    card('o-que-perguntar', 'O que perguntar antes de orientar', 'Coletar só o necessário para entender o problema.',
+      ['Dados a pedir por tipo de problema (o que tentou fazer, o que esperava, o que aconteceu, mensagem de erro, desde quando)', 'O que nunca pedir'], 'Nunca pedir senha, token ou código de acesso.', true),
+    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de suporte.', ['Pergunta e resposta'], 'O que faço se esqueci minha senha?', false),
+  ],
+  // Só 2 cards (exceção do item 92): não conversa com cliente final e os números vêm do Uppchannel. Sem perguntas frequentes.
+  gestor: [
+    card('equipes-responsaveis', 'Equipes e o que cada uma atende', 'Agrupar e explicar os números por equipe.',
+      ['Equipe', 'O que atende', 'Papel responsável (cargo, não nome de pessoa)'], 'Comercial: pedidos de orçamento; responsável: coordenação de vendas.', true),
+    card('criterios-qualidade', 'Critérios de qualidade', 'Avaliar amostras de atendimento com critérios aprovados pela empresa.',
+      ['Critério', 'Como avaliar', 'Exemplo de atendimento bom e ruim'], 'Respondeu à pergunta do cliente já na primeira mensagem.', false),
+  ],
 };
 
 const DEFINICOES_CATALOGO = [
@@ -383,6 +419,7 @@ const DEFINICOES_CATALOGO = [
     obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
     objetivos: [objetivo('vender', 'Conduzir até a compra', 'Descoberta, apresentação e oferta com condições oficiais.')],
     tom: 'consultivo',
+    cardsBase: CARDS_BASE.vendedor,
   },
   {
     chave: 'catalogo-customer-success',
@@ -394,6 +431,7 @@ const DEFINICOES_CATALOGO = [
     obrigatorios: ['conhecimento.bases'],
     objetivos: [objetivo('acompanhar', 'Acompanhar a implantação e o uso', 'Orienta e registra feedback depois da contratação.')],
     tom: 'proximo',
+    cardsBase: CARDS_BASE.customerSuccess,
   },
   {
     chave: 'catalogo-suporte',
@@ -405,6 +443,7 @@ const DEFINICOES_CATALOGO = [
     obrigatorios: ['conhecimento.bases'],
     objetivos: [objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.')],
     tom: 'tecnico',
+    cardsBase: CARDS_BASE.suporte,
   },
   {
     chave: 'catalogo-gestor',
@@ -416,6 +455,7 @@ const DEFINICOES_CATALOGO = [
     obrigatorios: ['conhecimento.bases'],
     objetivos: [objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.')],
     tom: 'formal',
+    cardsBase: CARDS_BASE.gestor,
   },
 ];
 
@@ -429,7 +469,7 @@ function modelosCatalogo(ia) {
     situacaoCatalogo: m.situacaoCatalogo,
     objetivos: m.objetivos,
     obrigatorios: [...OBRIGATORIOS_FIXOS, ...m.obrigatorios],
-    // Modelos em rascunho ainda sem cards: os cards entram quando forem aprovados (o mínimo de 3 só vale para publicar).
+    // Os 8 modelos têm cards. O Gestor de Atendimento tem só 2 (item 92): cabe no rascunho; o mínimo de 3 só vale para publicar.
     cardsBase: m.cardsBase ?? [],
     padroes: {
       identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
