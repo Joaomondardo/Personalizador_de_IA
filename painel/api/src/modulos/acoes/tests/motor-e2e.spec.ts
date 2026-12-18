@@ -150,9 +150,14 @@ beforeAll(async () => {
     obter: async (_c, id) => (id === snapshotTesteId ? { ...snapBase, snapshotId: id, modo: 'teste' as const, habilidades: TODAS } : null),
   });
 
-  motor = spawn('uv', ['run', 'python', '-m', 'motor'], {
+  // Padrão: `uv run`. Onde o lançador da venv é bloqueado (Windows com Controle Inteligente de Aplicativos), E2E_MOTOR_PYTHON aponta o
+  // interpretador do uv e E2E_MOTOR_PYTHONPATH o site-packages da venv (LEIAME do motor).
+  const python = process.env.E2E_MOTOR_PYTHON;
+  const [comando, args] = python ? [python, ['-m', 'motor']] : ['uv', ['run', 'python', '-m', 'motor']];
+  const extra = process.env.E2E_MOTOR_PYTHONPATH ? { PYTHONPATH: process.env.E2E_MOTOR_PYTHONPATH, PYTHONDONTWRITEBYTECODE: '1' } : {};
+  motor = spawn(comando, args, {
     cwd: resolve(RAIZ, 'motor'),
-    env: { ...process.env, MOTOR_MODO: 'demonstracao', MOTOR_PORTA: String(PORTA_MOTOR), GATEWAY_URL: URL_GATEWAY },
+    env: { ...process.env, ...extra, MOTOR_MODO: 'demonstracao', MOTOR_PORTA: String(PORTA_MOTOR), GATEWAY_URL: URL_GATEWAY },
     stdio: 'ignore',
     windowsHide: true,
   });

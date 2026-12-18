@@ -19,6 +19,22 @@ Os testes exigem o `.env` da raiz do repositório (`DATABASE_URL_DONO`, `MOTOR_D
 `CHAVE_CREDENCIAIS`) e o Postgres do projeto no ar, com as migrações aplicadas. Eles inserem dados
 com identificadores únicos usando o usuário dono e apagam tudo no final.
 
+**Windows com o Controle Inteligente de Aplicativos ligado:** o lançador da venv (`.venv\Scripts\python.exe`) é bloqueado e
+`uv run` falha ("Uma política de Controle de Aplicativo bloqueou este arquivo"). Sem desligar o controle, rode o Python que o
+`uv` instalou com o site-packages da venv:
+
+```bash
+cd motor
+uv sync --frozen
+PY="$APPDATA/uv/python/cpython-3.12-windows-x86_64-none/python.exe"
+PYTHONPATH="$PWD/.venv/Lib/site-packages" PYTHONDONTWRITEBYTECODE=1 "$PY" -m pytest -q -p no:cacheprovider
+PYTHONPATH="$PWD/.venv/Lib/site-packages" "$PY" -m motor
+```
+
+Teste ponta a ponta com a API (`painel/api/src/modulos/acoes/tests/motor-e2e.spec.ts`): `E2E_MOTOR=1 npx vitest run
+src/modulos/acoes/tests/motor-e2e.spec.ts` em `painel/api`, com as portas 3115 e 8100 livres. Ele sobe o motor com `uv run`; na
+mesma situação do Windows, informe `E2E_MOTOR_PYTHON` (o Python do uv) e `E2E_MOTOR_PYTHONPATH` (o site-packages da venv).
+
 Rotas, só na rede interna: `POST /v1/executar` (exige `Authorization: Bearer <MOTOR_TOKEN_SERVICO>`) e
 `GET /saude`.
 
