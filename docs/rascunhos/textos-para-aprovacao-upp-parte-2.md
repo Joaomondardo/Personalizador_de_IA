@@ -2,13 +2,14 @@
 
 > **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
 
-17/12/2026 · Continua o rascunho anterior (`docs/rascunhos/textos-para-aprovacao-upp.md`, chamado aqui de "parte 1"). Traz os textos que ainda estavam pendentes nas especificações.
+17/12/2026, decisões do João em 18/12/2026 · Continua o rascunho anterior (`docs/rascunhos/textos-para-aprovacao-upp.md`, chamado aqui de "parte 1"). Traz os textos que ainda estavam pendentes nas especificações.
 
 Como ler:
 - Cada seção diz **onde o texto aparece**, **quem lê** e o **texto proposto**.
 - Onde o texto é cópia do sistema antigo, está marcado **[CÓPIA DO ANTIGO]**. O que é novo está marcado **[PROPOSTA]**.
-- `{{nome}}` é o nome do agente e `{{empresa}}` é o nome fantasia da empresa. O sistema troca os dois pelos valores reais.
+- `{{nome}}` é o nome do agente e `{{empresa}}` é o nome fantasia da empresa. Os marcadores ficam guardados no campo e o sistema troca os dois pelos valores reais a cada conversa.
 - `{número}` e `{dia}` são espaços que o sistema preenche.
+- **Decisão (João):** decisão tomada pelo João em 18/12, que vale para o texto.
 - **Dúvida:** marca algo que ainda não foi decidido e de que o texto depende.
 - Os caminhos de arquivo e os nomes técnicos estão no fim, no apêndice "Referências técnicas".
 
@@ -21,6 +22,7 @@ Como ler:
 
 O que já está decidido e vale para estes textos:
 - A saudação vale só na **primeira mensagem** da conversa. A apresentação do agente faz parte da saudação.
+- Nova conversa = novo atendimento no Uppchannel (ver seção 2).
 - O encerramento vale só quando o **atendimento termina**.
 - Os dois são obrigatórios para publicar.
 
@@ -35,11 +37,13 @@ O que já está decidido e vale para estes textos:
 
 Os textos são curtos de propósito: o maior tem 119 caracteres antes de trocar `{{nome}}` e `{{empresa}}`.
 
-**Dúvidas:**
-- A troca de `{{nome}}` e `{{empresa}}` acontece **quando a sugestão é colocada no campo** (o cliente vê o nome real e pode editar) ou **a cada conversa** (o campo guarda o marcador)? Se for no campo, mudar o nome do agente ou o nome fantasia depois não atualiza a saudação.
-- Se a empresa ainda não publicou os dados, qual nome entra em `{{empresa}}`? (Publicar o agente já exige a empresa publicada, mas a sugestão aparece antes disso.)
-- O limite de caracteres desses campos ainda não foi decidido.
-- "da {{empresa}}" pode soar estranho com alguns nomes (ex.: nomes que pedem "do"). Alternativa: "Eu sou {{nome}}, assistente da {{empresa}}". A Upp escolhe.
+**Decisão (João):** `{{nome}}` e `{{empresa}}` ficam como marcadores no campo e são trocados **a cada conversa**, quando as instruções do agente são montadas. Mudar o nome do agente ou o nome fantasia atualiza a saudação e o encerramento sozinhos. Como a troca só acontece na conversa, e publicar o agente já exige a empresa publicada, sempre existe um nome fantasia para usar.
+
+**Ajuda do campo, para o cliente entender os marcadores** [PROPOSTA]:
+
+> {{nome}} vira o nome do agente e {{empresa}} vira o nome da empresa em cada conversa. Se você mudar um dos dois, o texto acompanha.
+
+**Para a Upp escolher:** "da {{empresa}}" pode soar estranho com alguns nomes (ex.: nomes que pedem "do"). Alternativa: "Eu sou {{nome}}, assistente da {{empresa}}".
 
 ---
 
@@ -60,22 +64,34 @@ Os textos são curtos de propósito: o maior tem 119 caracteres antes de trocar 
 
 **Observação:** esta instrução só vale como pedido ao agente. O sistema não garante que ele obedeça e **nunca** envia o encerramento como texto fixo. A conversa de teste serve para conferir.
 
-**Dúvida:** "primeira mensagem da conversa" quando a memória do agente é por contato (o contato volta outro dia): vale cumprimentar de novo na nova conversa? A regra decidida fala em "conversa"; o que conta como nova conversa nesse caso não foi decidido.
+**Decisão (João):** nova conversa = **novo atendimento no Uppchannel**. Se o contato abre um atendimento novo, o agente cumprimenta de novo, mesmo que a memória do agente seja por contato.
 
 ---
 
 ## 3. Pergunta ao trocar o tom com saudação ou encerramento editados
 
-**Onde aparece:** na etapa de tom, quando o cliente escolhe outro tom e já tinha editado a saudação ou o encerramento.
+**Onde aparece:** na etapa de tom, quando o cliente escolhe outro tom e já tinha editado a saudação, o encerramento ou os dois.
 **Quem lê:** o cliente.
 
-[PROPOSTA]
+**Decisão (João):** o texto que **não** foi editado troca sozinho pela sugestão do novo tom, sem perguntar. A pergunta aparece só para o texto que o cliente editou.
+
+**Só a saudação foi editada** [PROPOSTA]:
+
+> **Trocar também a saudação?**
+> Você editou a saudação deste agente. O encerramento já foi trocado pela sugestão do novo tom.
+> Botões: **Usar a sugestão do novo tom** e **Manter a minha saudação**
+
+**Só o encerramento foi editado** [PROPOSTA]:
+
+> **Trocar também o encerramento?**
+> Você editou o encerramento deste agente. A saudação já foi trocada pela sugestão do novo tom.
+> Botões: **Usar a sugestão do novo tom** e **Manter o meu encerramento**
+
+**Os dois foram editados** [PROPOSTA]:
 
 > **Trocar também a saudação e o encerramento?**
-> Você editou a saudação ou o encerramento deste agente. O novo tom tem sugestões próprias para esses textos.
+> Você editou a saudação e o encerramento deste agente. O novo tom tem sugestões próprias para esses textos.
 > Botões: **Usar as sugestões do novo tom** e **Manter os meus textos**
-
-**Dúvida:** se o cliente editou só um dos dois (por exemplo, só a saudação), o que não foi editado troca sozinho pela sugestão do novo tom? A decisão do time (P6) diz só "pergunta antes de substituir".
 
 ---
 
@@ -107,36 +123,21 @@ Os textos são curtos de propósito: o maior tem 119 caracteres antes de trocar 
 
 O texto aparece ao lado da faixa, então não precisa do número dela.
 
-**Observação:** faixas que se sobrepõem ou que só encostam no mesmo dia **não** dão erro: o sistema junta as duas ao salvar. **Dúvida:** mostrar ou não um aviso de que as faixas foram juntadas (por exemplo, "Juntamos as faixas de {dia} que se encostavam.")? Não foi decidido.
+**Faixas juntadas.** Faixas que se sobrepõem ou que só encostam no mesmo dia **não** dão erro: o sistema junta as duas ao salvar.
+
+**Decisão (João):** mostrar um aviso curto quando isso acontece.
+
+**Aviso de faixas juntadas** [PROPOSTA], aparece depois de salvar, junto do dia:
+
+> As faixas de {dia} se encontravam e foram juntadas em uma só.
 
 ---
 
-## 6. Pesquisa de satisfação
+## 6. Pesquisa de satisfação: sai da v2
 
-**Onde aparece:** na configuração da ação "concluir atendimento", num bloco recolhido. A pesquisa fica **desligada** por padrão.
-**Quem lê:** o cliente.
+**Decisão (João):** a pesquisa de satisfação não faz sentido em nenhum agente e **sai da v2**. O bloco não aparece na tela, o cliente não tem como ligar, e a ação "concluir atendimento" sempre pede ao Uppchannel para **não enviar** a pesquisa.
 
-**Título do bloco** [PROPOSTA]:
-
-> Pesquisa de satisfação (desligada)
-
-**Explicação, ao abrir o bloco** [PROPOSTA]:
-
-> Quando o atendimento é concluído, o Uppchannel pode enviar ao contato uma pesquisa perguntando o que ele achou do atendimento. Ela vem desligada. Ligue só se a sua equipe vai acompanhar as respostas.
-
-**Rótulos das três opções:**
-
-| Opção | Texto antigo [CÓPIA DO ANTIGO] | Texto proposto [PROPOSTA] |
-|---|---|---|
-| Nunca | "Nunca" | "Não enviar (padrão)" |
-| Só com atendente | "Padrão: só quando um atendente participou" | "Enviar só quando um atendente participou da conversa" |
-| Sempre | "Sempre" | "Enviar em todo atendimento concluído" |
-
-No antigo, "só quando um atendente participou" era o padrão e vinha escrito assim também no aviso do bloco ("Pesquisa de satisfação no padrão: só quando um atendente participou.") e no botão de voltar ao padrão ("A pesquisa de satisfação volta ao padrão do Uppchannel: só quando um atendente participou.", grafado "UppChannel" no antigo). Esses dois textos saem ou mudam, porque o padrão agora é "Não enviar".
-
-**Dúvidas:**
-- Em quais agentes a pesquisa "faz sentido" (P11)? A explicação acima não cita casos porque isso não foi decidido.
-- O efeito real (quando o Uppchannel envia ou não a pesquisa) só se confirma com um token real. Os rótulos seguem o que o antigo dizia de cada opção.
+Por isso esta parte **não propõe** texto de explicação nem rótulos de opções. Os textos do antigo sobre a pesquisa saem da tela.
 
 ---
 
@@ -212,13 +213,13 @@ Abaixo do texto aparece a lista de tarefas, em vez de uma tela vazia.
 
 > Ver todas as tarefas
 
-**Dúvida:** o filtro pela etapa atual depende da P15 (o guia abre já filtrado pela etapa em que o cliente está?). Se a P15 não for aprovada, este controle não existe.
+Este controle só existe se a P15 for aprovada (o guia abre já filtrado pela etapa em que o cliente está).
 
 ---
 
 ## Notas para quem revisa
 
-- **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano). Neste arquivo, só a seção 6 cita o produto.
+- **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano). Neste arquivo, o produto aparece só em notas e decisões, não em texto que o cliente lê.
 - Os nomes de agente e de empresa nos exemplos não aparecem: ficam os marcadores `{{nome}}` e `{{empresa}}`. Nada aqui descreve dados reais de empresa.
 - Textos que esta parte **não** traz porque já estão na parte 1: os 6 tons, a orientação de fora do expediente, a instrução de horário, a recusa e o aviso padrão da transferência, os avisos da empresa, o aviso de testar antes de publicar e a instrução da razão social.
 
@@ -237,6 +238,8 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 - Serviço proposto `sugerir(tom, departamento, nomeDoAgente, nomeFantasia)` (plano E2.2; `dev-362-tom.md`). Marcadores `{{nome}}` e `{{empresa}}`.
 - Campos `identidade.saudacao` e `identidade.encerramento` (existiam em 5d5ef71, `config-agente.ts:18`; removidos em 8da2381).
 - Contagem: a maior sugestão (saudação do tom consultivo) tem 119 caracteres com os marcadores.
+- Os campos guardam os marcadores; a troca por nome do agente e nome fantasia **publicado** acontece ao montar as instruções a cada execução (decisão do João), no mesmo ponto em que os dados da empresa entram hoje (`DadosEmpresaPromptUseCase`, base, `API/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts:15`). O teste usa o rascunho da empresa, como já decidido.
+- O limite de caracteres desses campos continua em aberto na especificação (`dev-364-saudacao-e-pesquisa.md`, perguntas abertas).
 
 **Seção 2: instrução fixa**
 - Nas instruções compiladas, junto das linhas "Saudação ao iniciar a conversa:" e "Encerramento:" (5d5ef71, `prompt-compiler.ts:217-218`). Na base, `compilarPrompt` em `API/modulos/agentes/domain/services/prompt-compiler.ts:519-625`.
@@ -246,12 +249,17 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 - Nomes propostos: `HORARIO_NAO_DEFINIDO`, `SAUDACAO_OBRIGATORIA` (de 5d5ef71, `validacao-publicacao.ts:130`) e `ENCERRAMENTO_OBRIGATORIO`. Aviso antigo `SEM_HORARIOS` em 5d5ef71, `validacao-publicacao.ts:136-137`.
 - Base: `validarPublicacao` em `API/modulos/agentes/domain/services/validacao-publicacao.ts:116`.
 
+**Seção 3: troca de tom**
+- O sistema precisa saber se cada texto foi editado (diferente da sugestão do tom atual) para decidir entre trocar sozinho e perguntar.
+
 **Seção 5: faixa inválida**
 - Erro `FAIXA_INVALIDA` em 5d5ef71, `validacao-publicacao.ts:134`; regra `faixaValida` nas linhas 113-115 (removida em 203aa7a). Fim "24:00" aceito (4ª rodada); faixas sobrepostas ou que só encostam são juntadas ao salvar (4ª rodada e decisão do João).
 
-**Seção 6: pesquisa de satisfação**
-- Antigo: `OPCOES_CSAT` em `WEB/(app)/agentes/[id]/_editor/AcoesHabilidades.tsx:459-463`; textos do bloco nas linhas 473-478; padrão do web em `acoes.ts:35`.
-- Base: `REGRAS_CSAT` e `CSAT_PADRAO` em `API/compartilhado/domain/config-acoes.ts:112-114` (padrão passa a `NEVER`); envio como `csatSurveyRule` em `API/modulos/canais/infrastructure/adapters/uppchannel/mapeamento-uppchannel.ts:117-121`.
+**Seção 6: pesquisa de satisfação (sai da v2)**
+- O que muda no código: `CSAT_PADRAO = 'NEVER'` **fixo**, sem opção na tela.
+- Base: `CSAT_PADRAO` em `API/compartilhado/domain/config-acoes.ts:114` passa a `'NEVER'`. O campo `csat` de `configConcluirSchema` (l.161) deixa de ser aceito do cliente, ou é ignorado (a decidir na implementação). `config.csat ?? CSAT_PADRAO` em `API/modulos/acoes/domain/services/regras-acao.ts:202` passa a usar sempre `'NEVER'`. O envio continua como `csatSurveyRule` em `API/modulos/canais/infrastructure/adapters/uppchannel/mapeamento-uppchannel.ts:117-121`.
+- Web (antigo): sai o bloco da pesquisa em `WEB/(app)/agentes/[id]/_editor/AcoesHabilidades.tsx:459-488` (`OPCOES_CSAT` e textos l.473-478) e o `CSAT_PADRAO` de `acoes.ts:35`.
+- O efeito real (nenhuma pesquisa enviada) só se confirma com um token real, fora do modo demonstração.
 
 **Seção 7: histórico**
 - Antigo: `WEB/(app)/agentes/[id]/versoes/conteudo.tsx`, estado vazio na linha 186, confirmações nas linhas 214-228.
@@ -259,3 +267,17 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 
 **Seção 8: guia**
 - Antigo: `WEB/_componentes/Guias.tsx`, busca na linha 67, textos de nada encontrado nas linhas 70 e 86.
+
+---
+
+## A aplicar nas especificações depois da main
+
+As decisões do João de 18/12 entram só neste rascunho por enquanto. As branches `docs/joao-especificacoes` e `docs/joao-respostas-luciano` estão indo para a `main` e não foram alteradas. Depois que entrarem, aplicar:
+
+1. **Marcadores trocados a cada conversa** (`{{nome}}` e `{{empresa}}` ficam no campo; mudar o nome atualiza sozinho): `docs/especificacoes/dev-362-tom.md` (serviço de sugestões) e `docs/especificacoes/dev-364-saudacao-e-pesquisa.md` (modelo de dados e instruções).
+2. **Nova conversa = novo atendimento no Uppchannel** (cumprimenta de novo): `docs/especificacoes/dev-364-saudacao-e-pesquisa.md` (instrução fixa e testes).
+3. **Troca de tom:** o texto não editado troca sozinho; a pergunta só para o editado: `docs/especificacoes/dev-362-tom.md` (tela de tom) e `docs/especificacoes/dev-364-saudacao-e-pesquisa.md` (estado Rascunho da tela de identidade).
+4. **Aviso de faixas juntadas:** `docs/especificacoes/dev-364-horarios.md` (telas e testes).
+5. **Pesquisa de satisfação sai da v2** (bloco some, `CSAT_PADRAO = 'NEVER'` fixo): `docs/especificacoes/dev-364-saudacao-e-pesquisa.md` (E4.10 e E4.13).
+
+Também registrar as cinco decisões em `docs/respostas-luciano-2026-12-17.md`, como decisões do João.
