@@ -1,6 +1,6 @@
 import type { PapelContexto } from '../../../../compartilhado/domain/papeis';
 import { IDS_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
-import { CAMPO_CONFIG_ACOES, type CampoPermissao, CAMPOS_DERIVADOS, CAMPOS_PERMISSAO, CHAVE_LIMITE_RESPOSTA, ehCampoConhecido, ehCampoDerivado, ID_REGRA_OBJETIVIDADE, TETO_TEXTO_LONGO } from '../campos';
+import { CAMPO_CONFIG_ACOES, type CampoPermissao, CAMPOS_DERIVADOS, CAMPOS_PERMISSAO, CHAVE_LIMITE_RESPOSTA, ehCampoConhecido, ehCampoDerivado, ID_REGRA_OBJETIVIDADE, LIMITE_FIXO_TEXTO, TETO_TEXTO_LONGO } from '../campos';
 import type {
   NivelPermissao,
   PerfilAgente,
@@ -295,8 +295,9 @@ export function aplicarPatch(perfil: PerfilAgente, papel: PapelContexto, atual: 
       // Sempre na ordem do catálogo, sem importar a ordem em que o cliente ligou.
       gravarCampo(saida, campo, IDS_CONDUTA.filter((id) => (valor as string[]).includes(id)));
     } else {
-      // Texto longo é gravado sem os espaços das pontas (o limite de caracteres vale após o trim).
-      gravarCampo(saida, campo, TETO_TEXTO_LONGO[campo] && typeof valor === 'string' ? valor.trim() : clonar(valor));
+      // Texto longo, saudação e encerramento são gravados sem os espaços das pontas (o limite de caracteres vale após o trim).
+      const aparar = TETO_TEXTO_LONGO[campo] !== undefined || LIMITE_FIXO_TEXTO[campo] !== undefined;
+      gravarCampo(saida, campo, aparar && typeof valor === 'string' ? valor.trim() : clonar(valor));
     }
   }
   return saida;

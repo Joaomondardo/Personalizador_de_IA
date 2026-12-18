@@ -10,6 +10,7 @@ import {
   MAXIMO_ENTRADAS_CONFIG_ACOES,
   MAXIMO_ITENS_LISTA,
   MAXIMO_TETO_TOKENS,
+  LIMITE_FIXO_TEXTO,
   TETO_TEXTO_LONGO,
 } from '../campos';
 import { MAX_LIMITE_TOKENS_RESPOSTA, MIN_LIMITE_TOKENS_RESPOSTA } from '../../../../compartilhado/domain/formatacao-mensagem';
@@ -26,6 +27,8 @@ const ehInteiro = (v: unknown): v is number => typeof v === 'number' && Number.i
 
 /** Máximo de caracteres de um campo de texto: o do perfil ou o padrão do domínio. */
 export function limiteDoCampo(limites: Record<string, number>, campo: CampoPermissao): number {
+  const fixo = LIMITE_FIXO_TEXTO[campo];
+  if (fixo !== undefined) return fixo;
   const teto = TETO_TEXTO_LONGO[campo];
   const configurado = limites[campo];
   if (typeof configurado === 'number' && configurado > 0) return teto ? Math.min(configurado, teto) : configurado;
@@ -50,6 +53,9 @@ export function validarValorCampo(
     case 'texto': {
       if (typeof valor !== 'string') return tipoInvalido(campo);
       const limite = limiteDoCampo(limites, campo);
+      // Limite fixo (saudação e encerramento): conta o texto como escrito, com os marcadores, em caracteres (code points), sem os
+      // espaços das pontas, que o servidor descarta ao gravar (João, 18/12).
+      if (LIMITE_FIXO_TEXTO[campo] !== undefined) return tamanhoEmCodePoints(valor.trim()) > limite ? excedido(campo, limite) : null;
       // Texto longo (comportamento) conta sem os espaços das pontas, que o servidor também descarta ao gravar.
       return (TETO_TEXTO_LONGO[campo] ? tamanhoEmCodePoints(valor.trim()) : valor.length) > limite ? excedido(campo, limite) : null;
     }

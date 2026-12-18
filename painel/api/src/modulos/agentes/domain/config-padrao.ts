@@ -1,13 +1,17 @@
 import { condutaPadrao } from '../../../compartilhado/domain/regras-conduta';
 import { LIMITE_TOKENS_RESPOSTA_PADRAO } from '../../../compartilhado/domain/formatacao-mensagem';
+import { sugerir } from '../../../compartilhado/domain/sugestoes-tom';
+import { TOM_PADRAO } from '../../../compartilhado/domain/tons';
 import type { ConfigAgente } from './config-agente';
 
 const ehRegistro = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function configVazia(): ConfigAgente {
+  // Saudação e encerramento nascem com a sugestão do tom padrão, com os marcadores intactos (SAU-2; textos PENDENTES da Upp, TOM-3).
+  const sugestao = sugerir(TOM_PADRAO);
   return {
-    identidade: { nome: '', assinar: false },
-    tom: { preset: 'proximo' },
+    identidade: { nome: '', assinar: false, saudacao: sugestao.saudacao, encerramento: sugestao.encerramento },
+    tom: { preset: TOM_PADRAO },
     objetivo: { descricao: '' },
     comportamento: { descricao: '' },
     formatacao: { modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: LIMITE_TOKENS_RESPOSTA_PADRAO } },

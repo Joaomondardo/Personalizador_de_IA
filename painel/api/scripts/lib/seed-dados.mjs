@@ -151,8 +151,15 @@ export const IDS_CONDUTA = ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'c
 /** Formatação da mensagem neutra: sem modelo (o cliente escolhe), instruções padrão do sistema, sem limite de tokens. */
 const FORMATACAO_PADRAO = () => ({ modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } });
 
+// Saudação e encerramento padrão de cada perfil: a sugestão do tom do perfil, igual a `sugerir(tom)` em
+// `compartilhado/domain/sugestoes-tom.ts` (um teste compara os dois). Marcadores {{nome}} e {{empresa}} ficam como estão.
+const SUGESTAO_TOM = {
+  proximo: { saudacao: 'Oi! Aqui é {{nome}}, da {{empresa}}. Me conta, como posso te ajudar?', encerramento: 'Valeu por falar com a gente! Qualquer coisa, é só chamar.' },
+  formal: { saudacao: 'Olá. Sou {{nome}}, da {{empresa}}. Em que posso ajudar?', encerramento: 'A {{empresa}} agradece o contato. Até logo.' },
+};
+
 export const CAMPOS_PERMISSAO = [
-  'identidade.nome', 'identidade.assinar',
+  'identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento',
   'tom.preset',
   'objetivo.descricao',
   'comportamento.descricao',
@@ -186,7 +193,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       descricao: 'Responde dúvidas frequentes, consulta a base de conhecimento e orienta a procurar a equipe quando necessário.',
       funcao: 'Você é um assistente de atendimento ao cliente. Ajuda o contato com dúvidas gerais usando apenas a base de conhecimento e as ferramentas liberadas, e orienta a pessoa a procurar a equipe da empresa quando não tiver a resposta.',
       padroes: {
-        identidade: { nome: 'Assistente', assinar: false },
+        identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM.proximo },
         tom: { preset: 'proximo' },
         objetivo: { descricao: '' },
         comportamento: { descricao: '' },
@@ -215,7 +222,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       descricao: 'Qualifica interessados, apresenta produtos e serviços e orienta o contato a procurar a equipe comercial.',
       funcao: 'Você é um assistente de pré-vendas. Entende o interesse do contato, apresenta produtos e serviços usando apenas a base de conhecimento e orienta o contato a procurar a equipe comercial pelos canais da empresa quando houver interesse real.',
       padroes: {
-        identidade: { nome: 'Consultor virtual', assinar: false },
+        identidade: { nome: 'Consultor virtual', assinar: false, ...SUGESTAO_TOM.formal },
         tom: { preset: 'formal' },
         objetivo: { descricao: '' },
         comportamento: { descricao: '' },

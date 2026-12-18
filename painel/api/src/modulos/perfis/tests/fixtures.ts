@@ -1,3 +1,4 @@
+import { sugerir } from '../../../compartilhado/domain/sugestoes-tom';
 import { CAMPOS_PERMISSAO, REGRAS_PROTEGIDAS_PADRAO } from '../domain/campos';
 import type { NivelPermissao, PerfilAgente } from '../domain/perfil';
 
@@ -13,7 +14,7 @@ export const LIMITES_BASE: Record<string, number> = {
 
 export function configBase(): Record<string, unknown> {
   return {
-    identidade: { nome: 'Ana', assinar: false },
+    identidade: { nome: 'Ana', assinar: false, saudacao: sugerir('proximo').saudacao, encerramento: sugerir('proximo').encerramento },
     tom: { preset: 'proximo' },
     objetivo: { descricao: '' },
     comportamento: { descricao: '' },

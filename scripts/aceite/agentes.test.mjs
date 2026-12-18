@@ -160,6 +160,31 @@ describe('agentes: criação, rascunho, limite e isolamento', () => {
     assert.deepEqual(Object.keys(depois.config.tom), ['preset']);
   });
 
+  it('saudação e encerramento (SAU-2): nascem da sugestão do tom, limite fixo de 119 caracteres e encerramento pode ficar vazio', async () => {
+    const id = criados[0].id;
+    const base = (await alfa.get(`/agents/${id}`)).corpo;
+    const { saudacao, encerramento } = base.config.identidade;
+    assert.ok(saudacao.includes('{{nome}}') && saudacao.includes('{{empresa}}'), saudacao);
+    assert.ok(encerramento.length > 0);
+    let revisao = base.revisaoRascunho;
+    for (const campo of ['identidade.saudacao', 'identidade.encerramento']) {
+      const longo = await alfa.patch(`/agents/${id}/draft`, { patch: { [campo]: 'a'.repeat(120) }, revisaoBase: revisao });
+      assert.equal(longo.status, 400, `${campo}: ${JSON.stringify(longo.corpo)}`);
+      const noLimite = await alfa.patch(`/agents/${id}/draft`, { patch: { [campo]: 'a'.repeat(119) }, revisaoBase: revisao });
+      assert.equal(noLimite.status, 200, `${campo}: ${JSON.stringify(noLimite.corpo)}`);
+      revisao = noLimite.corpo.revisao;
+    }
+    const vazio = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.encerramento': '' }, revisaoBase: revisao });
+    assert.equal(vazio.status, 200, JSON.stringify(vazio.corpo));
+    assert.equal((await alfa.get(`/agents/${id}`)).corpo.config.identidade.encerramento, '');
+    // Espaços das pontas saem ao salvar e não contam no limite (João, 18/12).
+    const pontas = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.saudacao': `  ${'a'.repeat(119)} \n` }, revisaoBase: vazio.corpo.revisao });
+    assert.equal(pontas.status, 200, JSON.stringify(pontas.corpo));
+    assert.equal((await alfa.get(`/agents/${id}`)).corpo.config.identidade.saudacao, 'a'.repeat(119));
+    const volta = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.saudacao': saudacao, 'identidade.encerramento': encerramento }, revisaoBase: pontas.corpo.revisao });
+    assert.equal(volta.status, 200, JSON.stringify(volta.corpo));
+  });
+
   it('PATCH sem revisaoBase é recusado (400)', async () => {
     const r = await alfa.patch(`/agents/${criados[0].id}/draft`, { patch: { 'objetivo.descricao': 'x' } });
     assert.equal(r.status, 400);

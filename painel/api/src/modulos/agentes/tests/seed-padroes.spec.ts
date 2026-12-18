@@ -23,13 +23,13 @@ async function dadosSeed(): Promise<DadosSeed> {
   return import(pathToFileURL(caminho).href);
 }
 
-describe('tabela das 21 folhas: as TRÊS cópias (perfis, agentes e seed) são idênticas', () => {
+describe('tabela das 23 folhas: as TRÊS cópias (perfis, agentes e seed) são idênticas', () => {
   // `agentes/domain` usa a tabela em funções puras (comparar-configs, compilador); importá-la de `perfis` pela Api
   // criaria dependência domínio -> outro módulo. Por isso a cópia fica, e este teste a guarda.
   it('mesmas folhas, mesmos campos com limite e mesma chave do limite de resposta', async () => {
     const seed = await dadosSeed();
     const perfis = [...PERMISSAO_PERFIS].sort();
-    expect(perfis).toHaveLength(21);
+    expect(perfis).toHaveLength(23);
     expect([...CAMPOS_PERMISSAO].sort()).toEqual(perfis);
     expect([...seed.CAMPOS_PERMISSAO].sort()).toEqual(perfis);
     expect([...CAMPOS_COM_LIMITE].sort()).toEqual([...COM_LIMITE_PERFIS].sort());
@@ -77,6 +77,21 @@ describe('regras de conduta', () => {
       expect(perfil.padroes.regras.conduta).toEqual([...IDS_CONDUTA]);
       expect(perfil.padroes.ia.temperatura).toBeNull();
       for (const campo of ['regras.conduta', 'regras.cliente', 'ia.temperatura', 'ia.provedorId', 'ia.modelo', 'ia.esforco']) expect(perfil.permissoes[campo], campo).toBe('edicao');
+    }
+  });
+});
+
+describe('saudação e encerramento (SAU-2)', () => {
+  it('cada perfil libera os dois campos para edição e traz como padrão a sugestão do seu tom', async () => {
+    const { sugerir } = await import('../../../compartilhado/domain/sugestoes-tom');
+    for (const perfil of (await dadosSeed()).perfis({ provedorId: 'p', modelo: 'm', esforco: null })) {
+      const sugestao = sugerir(perfil.padroes.tom.preset);
+      expect(perfil.padroes.identidade.saudacao, perfil.nome).toBe(sugestao.saudacao);
+      expect(perfil.padroes.identidade.encerramento, perfil.nome).toBe(sugestao.encerramento);
+      expect(perfil.permissoes['identidade.saudacao'], perfil.nome).toBe('edicao');
+      expect(perfil.permissoes['identidade.encerramento'], perfil.nome).toBe('edicao');
+      expect(perfil.limites).not.toHaveProperty('identidade.saudacao');
+      expect(perfil.limites).not.toHaveProperty('identidade.encerramento');
     }
   });
 });

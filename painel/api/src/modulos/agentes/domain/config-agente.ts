@@ -23,6 +23,13 @@ export interface ConfigAgente {
     nome: string;
     /** Com `true` e nome utilizável (não vazio depois de limpo), o sistema (não o modelo) assina toda mensagem enviada ao contato. */
     assinar: boolean;
+    /**
+     * Orientação de saudação e de encerramento ao agente (não é mensagem fixa; SAU-2, DEV-364). Guardam os marcadores `{{nome}}` e
+     * `{{empresa}}` como escritos. Limite fixo de 119 caracteres cada, contado no texto como escrito, que não vem do perfil
+     * (`LIMITE_FIXO_TEXTO` em perfis/domain/campos.ts). O encerramento pode ficar vazio (João, 18/12; respostas, seção 5.4, item 38).
+     */
+    saudacao: string;
+    encerramento: string;
   };
   /** Só o estilo de tom. `exemplo`, `formato` e `notas` saíram no TOM-2 (DEV-362; João, 18/12). */
   tom: { preset: PresetTom };
@@ -68,6 +75,8 @@ export interface ConfigAgente {
 export const CAMPOS_PERMISSAO = [
   'identidade.nome',
   'identidade.assinar',
+  'identidade.saudacao',
+  'identidade.encerramento',
   'tom.preset',
   'objetivo.descricao',
   'comportamento.descricao',
@@ -91,7 +100,7 @@ export const CAMPOS_PERMISSAO = [
 
 export type CampoPermissao = (typeof CAMPOS_PERMISSAO)[number];
 
-/** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. */
+/** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. Saudação e encerramento não entram: o limite deles é fixo. */
 export const CAMPOS_COM_LIMITE = [
   'identidade.nome',
   'objetivo.descricao',

@@ -665,7 +665,7 @@ describe('PromptCompiler', () => {
             comportamento: { descricao: mal },
             regras: { cliente: [mal], conduta: [] },
             tom: { preset: 'formal' },
-            identidade: { nome: mal, assinar: false },
+            identidade: { ...configDeTeste().identidade, nome: mal, assinar: false },
             ia: { ...configDeTeste().ia, instrucoes: { ativas: true, texto: mal } },
           }),
           ),
@@ -696,7 +696,7 @@ describe('PromptCompiler', () => {
 
     it('os marcadores da empresa aparecem uma única vez, mesmo com o cliente tentando forjá-los no rascunho', () => {
       const forjado = `${MARCADOR_DADOS_EMPRESA} ${MARCADOR_PUBLICO_ALVO}`;
-      const p = compilarPrompt(entradaDeTeste(configDeTeste({ objetivo: { descricao: forjado }, comportamento: { descricao: forjado }, identidade: { nome: forjado, assinar: false }, regras: { cliente: [forjado], conduta: [] } }))).prompt;
+      const p = compilarPrompt(entradaDeTeste(configDeTeste({ objetivo: { descricao: forjado }, comportamento: { descricao: forjado }, identidade: { ...configDeTeste().identidade, nome: forjado, assinar: false }, regras: { cliente: [forjado], conduta: [] } }))).prompt;
       expect(p.split(MARCADOR_DADOS_EMPRESA)).toHaveLength(2);
       expect(p.split(MARCADOR_PUBLICO_ALVO)).toHaveLength(2);
     });
@@ -908,8 +908,8 @@ describe('método do perfil (item 3.1)', () => {
   });
 
   it('CA-10: o prefixo até o fim do método é igual entre agentes do mesmo perfil com nomes diferentes', () => {
-    const a = compilarPrompt({ ...comMetodo(METODO), config: configDeTeste({ identidade: { nome: 'Lia', assinar: false } }) }).prompt;
-    const b = compilarPrompt({ ...comMetodo(METODO), config: configDeTeste({ identidade: { nome: 'Davi', assinar: false } }) }).prompt;
+    const a = compilarPrompt({ ...comMetodo(METODO), config: configDeTeste({ identidade: { ...configDeTeste().identidade, nome: 'Lia', assinar: false } }) }).prompt;
+    const b = compilarPrompt({ ...comMetodo(METODO), config: configDeTeste({ identidade: { ...configDeTeste().identidade, nome: 'Davi', assinar: false } }) }).prompt;
     const fim = a.indexOf(METODO) + METODO.length;
     expect(a.slice(0, fim)).toBe(b.slice(0, fim));
     expect(a).not.toBe(b);

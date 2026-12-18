@@ -2,7 +2,7 @@ import { TETO_INSTRUCOES_FORMATACAO } from '../../../compartilhado/domain/format
 import type { RegraProtegida } from './perfil';
 import { CHAVES_TOM } from '../../../compartilhado/domain/tons';
 
-// Tabela das 21 folhas de permissão (`"secao.campo"`). Fica aqui, e não importada de `agentes`,
+// Tabela das 23 folhas de permissão (`"secao.campo"`). Fica aqui, e não importada de `agentes`,
 // porque módulo só fala com módulo pela Api e `agentes` depende de `perfis`. O teste
 // `campos.spec.ts` compara esta tabela com a do seed e evita que as duas se separem.
 
@@ -34,6 +34,8 @@ const ID_CURTO: DefCampo = { tipo: 'identificador', max: 100, anulavel: true };
 export const DEFINICAO_CAMPOS = {
   'identidade.nome': { tipo: 'texto' },
   'identidade.assinar': { tipo: 'booleano' },
+  'identidade.saudacao': { tipo: 'texto' },
+  'identidade.encerramento': { tipo: 'texto' },
   'tom.preset': { tipo: 'enum', valores: PRESETS_TOM },
   'objetivo.descricao': { tipo: 'texto' },
   'comportamento.descricao': { tipo: 'texto' },
@@ -84,9 +86,16 @@ export const MAXIMO_ENTRADAS_CONFIG_ACOES = 20;
 /** 20 destinos nos tetos (chave, id, nome e quando usar) passam de 10 mil caracteres; 30 etiquetas mais 20 campos com opções também. */
 export const MAXIMO_CARACTERES_ENTRADA_CONFIG_ACOES = 40_000;
 
-/** Campos de texto cujo máximo de caracteres a Upp define no perfil. */
+/**
+ * Campos de texto com limite FIXO, igual para todos os agentes: o perfil não muda esse limite e nem pode informá-lo em `limites`.
+ * Conta o texto como escrito, sem trocar os marcadores (`{{nome}}` conta 8). Saudação e encerramento: 119 cada (SAU-2; João, 18/12;
+ * respostas, seção 5.3, itens 9 e 20).
+ */
+export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119 };
+
+/** Campos de texto cujo máximo de caracteres a Upp define no perfil (os de limite fixo ficam de fora). */
 export const CAMPOS_COM_LIMITE: readonly CampoPermissao[] = CAMPOS_PERMISSAO.filter(
-  (c) => DEFINICAO_CAMPOS[c].tipo === 'texto' || c === 'ia.instrucoes' || c === 'formatacao.instrucoes',
+  (c) => (DEFINICAO_CAMPOS[c].tipo === 'texto' && LIMITE_FIXO_TEXTO[c] === undefined) || c === 'ia.instrucoes' || c === 'formatacao.instrucoes',
 );
 
 /** Listas com limite opcional por item. Sem limite configurado vale `LIMITE_ITEM_LISTA_PADRAO`. */

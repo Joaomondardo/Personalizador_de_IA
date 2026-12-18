@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao } from '../../../compartilhado/domain/erros';
+import { sugerir } from '../../../compartilhado/domain/sugestoes-tom';
+import { TOM_PADRAO } from '../../../compartilhado/domain/tons';
 import type { EventoDominio } from '../../../compartilhado/domain/evento';
 import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente';
 import { EventBus } from '../../../compartilhado/infrastructure/event-bus';
@@ -404,7 +406,7 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('lista: o resumo do agente é o início do objetivo (vazio = nulo); campos removidos da identidade são desconhecidos', async () => {
+  it('lista: o resumo do agente é o início do objetivo (vazio = nulo); campos removidos da identidade (apresentação e apelido) são desconhecidos', async () => {
     const a = await criarAgente(gestorA, 'Com resumo');
     const resumo = async () => (await listarUc.executar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 50 })).itens.find((i) => i.id === a.id)!.resumo;
     expect(await resumo()).toBeNull();
@@ -412,11 +414,12 @@ describe('agentes (Postgres real)', () => {
     const r = (await resumo())!;
     expect(r.startsWith('Qualificar leads.')).toBe(true);
     expect(Array.from(r).length).toBe(160);
-    for (const campo of ['identidade.apresentacao', 'identidade.saudacao', 'identidade.encerramento', 'identidade.apelido']) {
+    for (const campo of ['identidade.apresentacao', 'identidade.apelido']) {
       const e = await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'x' } }));
       expect([400, 403]).toContain(e.status);
     }
-    expect((await obter.executar(gestorA, a.id)).config.identidade).toEqual({ nome: 'Com resumo', assinar: false });
+    expect((await obter.executar(gestorA, a.id)).config.identidade).toMatchObject({ nome: 'Com resumo', assinar: false });
+    expect(Object.keys((await obter.executar(gestorA, a.id)).config.identidade as object).sort()).toEqual(['assinar', 'encerramento', 'nome', 'saudacao']);
     await limpar(gestorA);
   });
 
@@ -460,6 +463,31 @@ describe('agentes (Postgres real)', () => {
     expect(versao.config.tom).toEqual({ preset: 'formal' });
     expect(versao.hash).toBe(snap.hash);
     expect(pub.hash).toBe(snap.hash);
+    await limpar(gestorA);
+  });
+
+  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 120 caracteres dão 400; entram na versão e no hash', async () => {
+    const a = await criarAgente(gestorA, 'Com saudação');
+    const sugestao = sugerir(TOM_PADRAO);
+    const det = await obter.executar(gestorA, a.id);
+    expect(det.config.identidade).toMatchObject({ saudacao: sugestao.saudacao, encerramento: sugestao.encerramento });
+    expect((det.config.identidade as { saudacao: string }).saudacao).toContain('{{nome}}');
+    for (const campo of ['identidade.saudacao', 'identidade.encerramento']) {
+      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(120) } }))).status, campo).toBe(400);
+    }
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': '' } });
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicar.executar(gestorA, a.id, { nota: 'Com saudação' });
+    expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.identidade).toMatchObject({ saudacao: sugestao.saudacao, encerramento: '' });
+    expect(await obter.executar(gestorA, a.id)).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false });
+    const hashDe = async () => (await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash;
+    const hashPublicado = await hashDe();
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Olá! Sou {{nome}}, da {{empresa}}.' } });
+    expect(await hashDe()).not.toBe(hashPublicado);
+    expect(await obter.executar(gestorA, a.id)).toMatchObject({ estado: 'PUBLICADO_COM_ALTERACOES', alteracoesPendentes: true });
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': sugestao.saudacao } });
+    expect(await hashDe()).toBe(hashPublicado);
     await limpar(gestorA);
   });
 

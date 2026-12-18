@@ -239,6 +239,8 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.deepEqual(Object.keys(pre).sort(), ['descricao', 'habilidades', 'id', 'limites', 'nome', 'permissoes', 'regras']);
       assert.equal(pre.permissoes['identidade.nome'], 'edicao');
       assert.equal(pre.permissoes['tom.preset'], 'edicao');
+      assert.equal(pre.permissoes['identidade.saudacao'], 'edicao');
+      assert.equal(pre.permissoes['identidade.encerramento'], 'edicao');
       assert.ok(!('ia.instrucoes' in pre.permissoes));
       assert.deepEqual(pre.regras.map((x) => x.id), ['idioma', 'objetividade']);
       // 'habilidades.ativas' está em edição: vale o nível de cada habilidade.
@@ -265,7 +267,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.ok(Array.isArray(pre.tenantIds));
       const modelo = await upp.get('/profiles/modelo');
       assert.equal(modelo.status, 200);
-      assert.equal(modelo.corpo.campos.length, 21); // `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2
+      assert.equal(modelo.corpo.campos.length, 23); // `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2; `identidade.saudacao` e `identidade.encerramento` entraram no SAU-2
       assert.ok(modelo.corpo.campos.some((c) => c.campo === 'memoria.modo'));
       assert.ok(modelo.corpo.constantes.instrucoesFormatacaoPadrao.includes("WhatsApp"));
       assert.equal(modelo.corpo.regrasProtegidasPadrao.length, 4);

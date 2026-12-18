@@ -49,9 +49,9 @@ export function configParaHash<T>(config: T): T {
     for (const [chave, ehPadrao] of Object.entries(padrao)) if (chave in copia && ehPadrao(copia[chave])) delete copia[chave];
     saida[secao] = copia;
   };
-  // `apresentacao`, `saudacao` e `encerramento` também foram removidas, mas NÃO são descartadas aqui de propósito: rascunhos e versões
-  // antigos que ainda as trazem mantêm o mesmo hash gravado (descartá-las faria todo agente publicado parecer com "alterações pendentes").
-  // O código nunca as lê; só entram no hash como parte do JSON antigo. Novos agentes não as têm.
+  // `apresentacao` foi removida, mas NÃO é descartada aqui de propósito: rascunhos e versões antigos que ainda a trazem mantêm o mesmo
+  // hash gravado (descartá-la faria todo agente publicado parecer com "alterações pendentes"). O código nunca a lê.
+  // `saudacao` e `encerramento` voltaram como folhas (SAU-2) e entram no hash como qualquer folha.
   // `apelido` foi removido: rascunhos/versões antigas ainda podem trazer a chave, que é ignorada.
   // `formatacao` neutra (sem modelo, instruções desligadas e vazias, limite desligado) conta como AUSENTE: rascunhos e versões gravados
   // antes da seção existir continuam com o mesmo hash. As chaves antigas `respostas.*` NÃO são descartadas (ver acima): seguem no hash.
