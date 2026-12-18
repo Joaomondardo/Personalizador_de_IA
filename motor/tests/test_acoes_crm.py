@@ -122,3 +122,57 @@ def test_cada_acao_so_e_tentada_uma_vez_por_execucao() -> None:
         segunda = json.loads(_tool(f, nome).executar(**args))
         assert segunda["sucesso"] is False and DETALHE_ACAO_JA_TENTADA in segunda["detalhe"]
     assert len(g.pedidos) == 4
+
+
+# ---------- resultado restrito (restaurado em 18/12/2026, João): o manifesto diz quais resultados valem ----------
+
+
+def _ferramentas_resultado(gateway: GatewayRegistrando, resultados: tuple[str, ...]) -> FerramentasExecucao:
+    f = _ferramentas(gateway)
+    f._manifesto = SimpleNamespace(habilidades=list(ACOES_CRM), consultas=(), resultados_card=resultados)  # type: ignore[attr-defined]
+    return f
+
+
+def test_resultado_padrao_oferece_os_dois() -> None:
+    d = _tool(_ferramentas(GatewayRegistrando()), "marcar_resultado_card")
+    resultado = next(p for p in d.parametros if p.nome == "resultado")
+    assert resultado.opcoes == ("ganho", "perdido")
+    assert [p.nome for p in d.parametros] == ["resultado", "motivo_id"]
+
+
+def test_so_ganho_monta_a_ferramenta_sem_perdido_nem_motivo() -> None:
+    g = GatewayRegistrando()
+    f = _ferramentas_resultado(g, ("ganho",))
+    d = _tool(f, "marcar_resultado_card")
+    assert [p.nome for p in d.parametros] == ["resultado"]
+    resultado = d.parametros[0]
+    assert resultado.opcoes == ("ganho",)
+    assert "perdido" not in resultado.descricao and "perdido" not in d.descricao
+    corpo = json.loads(d.executar(resultado="perdido"))
+    assert corpo["sucesso"] is False and "ganho" in corpo["detalhe"]
+    assert g.pedidos == []
+    assert json.loads(d.executar(resultado="ganho"))["sucesso"] is True
+    assert [p.parametros for p in g.pedidos] == [{"resultado": "ganho"}]
+
+
+def test_so_perdido_monta_a_ferramenta_sem_ganho() -> None:
+    g = GatewayRegistrando()
+    d = _tool(_ferramentas_resultado(g, ("perdido",)), "marcar_resultado_card")
+    assert [p.nome for p in d.parametros] == ["resultado", "motivo_id"]
+    assert d.parametros[0].opcoes == ("perdido",)
+    assert json.loads(d.executar(resultado="ganho"))["sucesso"] is False
+    assert g.pedidos == []
+    assert json.loads(d.executar(resultado="perdido", motivo_id="mot-1"))["sucesso"] is True
+
+
+def test_esquema_mostrado_ao_modelo_traz_so_o_resultado_liberado() -> None:
+    from motor.infrastructure.agente_langchain import converter_ferramenta
+
+    def propriedades(resultados: tuple[str, ...]) -> dict[str, Any]:
+        d = _tool(_ferramentas_resultado(GatewayRegistrando(), resultados), "marcar_resultado_card")
+        return converter_ferramenta(d).args_schema.model_json_schema()["properties"]  # type: ignore[union-attr]
+
+    assert propriedades(("ganho", "perdido"))["resultado"]["enum"] == ["ganho", "perdido"]
+    so_ganho = propriedades(("ganho",))
+    assert so_ganho["resultado"]["enum"] == ["ganho"] and "motivo_id" not in so_ganho
+    assert propriedades(("perdido",))["resultado"]["enum"] == ["perdido"]

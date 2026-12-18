@@ -141,6 +141,8 @@ class ParametroFerramenta:
     descricao: str
     # Parâmetro opcional chega como texto vazio quando o modelo não o preenche (a ferramenta ignora o vazio).
     obrigatorio: bool = True
+    # Valores aceitos, quando o parâmetro é uma escolha fechada: vão ao modelo como `enum` no esquema (a ferramenta confere de novo).
+    opcoes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

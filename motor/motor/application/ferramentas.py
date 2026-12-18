@@ -18,6 +18,7 @@ from ..domain.limites import ControleLimites
 from ..domain.retencao import ACOES_QUE_ENCERRAM
 from ..domain.tipos import (
     ACOES_COM_EFEITO,
+    RESULTADOS_CARD,
     ALTERAR_CARD_CRM,
     ANOTAR_CARD,
     ATUALIZAR_CONTATO,
@@ -686,12 +687,33 @@ class FerramentasExecucao:
             return self._recusa_local(DETALHE_ANOTACAO_LONGA)
         return self._acao_pelo_gateway(ANOTAR_CARD, {"texto": texto})
 
+    def _resultados_liberados(self) -> tuple[str, ...]:
+        # Manifesto sem o campo (ou dublê de teste sem ele): os dois resultados.
+        return getattr(self._manifesto, "resultados_card", RESULTADOS_CARD) or RESULTADOS_CARD
+
     def _definir_resultado_card(self) -> DefinicaoFerramenta:
-        resultado = ParametroFerramenta(nome="resultado", descricao='Resultado do card: "ganho" ou "perdido".')
-        motivo = ParametroFerramenta(
-            nome="motivo_id", descricao='Id do motivo da perda, exatamente como devolvido por consultar_painel_crm. Obrigatório em "perdido".', obrigatorio=False
+        """A ferramenta só oferece o resultado liberado (restrição restaurada em 18/12/2026); `motivo_id` só existe com "perdido" liberado."""
+        liberados = self._resultados_liberados()
+        if liberados == RESULTADOS_CARD:
+            resultado = ParametroFerramenta(nome="resultado", descricao='Resultado do card: "ganho" ou "perdido".', opcoes=RESULTADOS_CARD)
+            motivo = ParametroFerramenta(
+                nome="motivo_id", descricao='Id do motivo da perda, exatamente como devolvido por consultar_painel_crm. Obrigatório em "perdido".', obrigatorio=False
+            )
+            return self._definir(MARCAR_RESULTADO_CARD, self._resultado_card, (resultado, motivo))
+        if liberados == ("ganho",):
+            resultado = ParametroFerramenta(nome="resultado", descricao='Resultado do card: só "ganho" está liberado.', opcoes=liberados)
+            descricao = (
+                'Marca o card desta conversa como "ganho" (o único resultado liberado para este agente). '
+                "Só funciona depois de o card ser criado. Não encerra o atendimento. Se falhar, nada foi marcado: não afirme que marcou."
+            )
+            return self._definir(MARCAR_RESULTADO_CARD, self._resultado_card, (resultado,), descricao)
+        resultado = ParametroFerramenta(nome="resultado", descricao='Resultado do card: só "perdido" está liberado.', opcoes=liberados)
+        motivo = ParametroFerramenta(nome="motivo_id", descricao="Id do motivo da perda, exatamente como devolvido por consultar_painel_crm. Obrigatório.", obrigatorio=False)
+        descricao = (
+            'Marca o card desta conversa como "perdido" (o único resultado liberado para este agente), com o id do motivo obtido em consultar_painel_crm. '
+            "Só funciona depois de o card ser criado. Não encerra o atendimento. Se falhar, nada foi marcado: não afirme que marcou."
         )
-        return self._definir(MARCAR_RESULTADO_CARD, self._resultado_card, (resultado, motivo))
+        return self._definir(MARCAR_RESULTADO_CARD, self._resultado_card, (resultado, motivo), descricao)
 
     def _resultado_card(self, resultado: str = "", motivo_id: str = "") -> str:
         if self._ja_tentada(MARCAR_RESULTADO_CARD):
@@ -700,6 +722,9 @@ class FerramentasExecucao:
         motivo_id = motivo_id.strip()
         if not resultado:
             return self._recusa_local(DETALHE_SEM_RESULTADO)
+        liberados = self._resultados_liberados()
+        if resultado.lower() in RESULTADOS_CARD and resultado.lower() not in liberados:
+            return self._recusa_local(f"Resultado não liberado. Resultados válidos: {', '.join(liberados)}.")
         return self._acao_pelo_gateway(MARCAR_RESULTADO_CARD, {"resultado": resultado, **({"motivo_id": motivo_id} if motivo_id else {})})
 
     # ---------- consultas ao catálogo do canal (contrato, seção 3.5) ----------

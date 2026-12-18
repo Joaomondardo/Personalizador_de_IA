@@ -52,6 +52,8 @@ LISTAR_ETIQUETAS = "listar_etiquetas"
 LISTAR_PAINEIS_CRM = "listar_paineis_crm"
 CONSULTAR_PAINEL_CRM = "consultar_painel_crm"
 CONSULTAS = (LISTAR_EQUIPES, LISTAR_ATENDENTES, LISTAR_ETIQUETAS, LISTAR_PAINEIS_CRM, CONSULTAR_PAINEL_CRM)
+# Resultados de `marcar_resultado_card`, na ordem fixa. O manifesto pode restringir a um deles (restrição restaurada em 18/12/2026, João).
+RESULTADOS_CARD = ("ganho", "perdido")
 
 ESFORCOS = ("low", "medium", "high")
 NOMES_TIPO_FONTE = {"DOCUMENTO": "documento", "LINK": "link", "FAQ": "faq"}
@@ -143,6 +145,8 @@ class Manifesto:
     memoria_modo: str = MEMORIA_SESSAO
     # Consultas ao catálogo do canal que o manifesto manda montar (nomes de `CONSULTAS`). Vazio = nenhuma consulta.
     consultas: tuple[str, ...] = ()
+    # Resultados que `marcar_resultado_card` oferece ao modelo. Ausente ou fora do contrato = os dois (o gateway confere de novo).
+    resultados_card: tuple[str, ...] = RESULTADOS_CARD
 
     @classmethod
     def de_dict(cls, dados: Any) -> "Manifesto":
@@ -201,6 +205,14 @@ class Manifesto:
             else ()
         )
 
+        # `resultados_card` ausente ou torto: os dois resultados (nunca derruba a execução; o gateway recusa o não liberado).
+        bruto_resultados = dados.get("resultados_card")
+        resultados = (
+            tuple(r for r in RESULTADOS_CARD if r in bruto_resultados)
+            if isinstance(bruto_resultados, list) and bruto_resultados and all(r in RESULTADOS_CARD for r in bruto_resultados)
+            else RESULTADOS_CARD
+        )
+
         teto = dados.get("teto_tokens")
         if teto is not None and (isinstance(teto, bool) or not isinstance(teto, int) or teto <= 0):
             raise ManifestoInvalido("teto_tokens_invalido")
@@ -242,6 +254,7 @@ class Manifesto:
             limite_tokens_ignorado=limite_ignorado,
             memoria_modo=modo_memoria,
             consultas=consultas,
+            resultados_card=resultados,
         )
 
 

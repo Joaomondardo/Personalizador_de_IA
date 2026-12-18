@@ -15,7 +15,7 @@ from langchain_core.tools import StructuredTool
 from langgraph.errors import GraphRecursionError
 from pydantic import Field, create_model
 
-from ..application.portas import DefinicaoFerramenta
+from ..application.portas import DefinicaoFerramenta, ParametroFerramenta
 from ..domain.erros import ErroExecucao, ErroProvedor, LimiteIteracoesAtingido, TetoTokensAtingido
 from ..domain.formatacao import RESERVA_RACIOCINIO, cortar_em_fim_de_frase
 from ..domain.janela import cortar_janela
@@ -129,10 +129,15 @@ class ControleExecucaoMiddleware(AgentMiddleware):
 
 
 def converter_ferramenta(definicao: DefinicaoFerramenta) -> StructuredTool:
-    campos: dict[str, Any] = {
-        p.nome: (str, Field(description=p.descricao)) if p.obrigatorio else (str, Field(default="", description=p.descricao))
-        for p in definicao.parametros
-    }
+    def campo(p: ParametroFerramenta) -> tuple[type, Any]:
+        # `opcoes` vira `enum` só no esquema mostrado ao modelo: o tipo continua texto, e valor fora da lista chega à ferramenta, que
+        # devolve a recusa clara (e não o erro genérico de parâmetro inválido).
+        extra = {"json_schema_extra": {"enum": list(p.opcoes)}} if p.opcoes else {}
+        if p.obrigatorio:
+            return (str, Field(description=p.descricao, **extra))
+        return (str, Field(default="", description=p.descricao, **extra))
+
+    campos: dict[str, Any] = {p.nome: campo(p) for p in definicao.parametros}
     esquema = create_model(f"Parametros_{definicao.nome}", **campos)
     return StructuredTool.from_function(
         func=definicao.executar,

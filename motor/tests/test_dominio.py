@@ -435,3 +435,21 @@ def test_controle_guarda_o_cache_a_parte_e_o_teto_conta_o_total() -> None:
     assert controle.somar_uso(400, 50, 300) is False
     assert controle.somar_uso(100, 10, 100) is True, "510 > 500: o cache não desconta o teto"
     assert (controle.tokens_entrada, controle.tokens_saida, controle.tokens_entrada_cache) == (500, 60, 400)
+
+
+@pytest.mark.parametrize(
+    ("bruto", "esperado"),
+    [
+        (None, ("ganho", "perdido")),
+        (["ganho"], ("ganho",)),
+        (["perdido"], ("perdido",)),
+        (["perdido", "ganho"], ("ganho", "perdido")),
+        # Fora do contrato não derruba a execução: valem os dois e o gateway confere de novo.
+        ([], ("ganho", "perdido")),
+        (["empate"], ("ganho", "perdido")),
+        ("ganho", ("ganho", "perdido")),
+    ],
+)
+def test_manifesto_resultados_card(bruto: object, esperado: tuple[str, ...]) -> None:
+    mudancas = {} if bruto is None else {"resultados_card": bruto}
+    assert Manifesto.de_dict(_manifesto(**mudancas)).resultados_card == esperado
