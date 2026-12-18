@@ -1,0 +1,222 @@
+# Implantação em um único droplet (Docker + Compose). Guia: docs/operacao.md
+# Rodar SEMPRE com --env-file apontando para o .env de produção (gerado por gerar-env.sh); os scripts já fazem isso:
+#   docker compose -f implantacao/docker-compose.producao.yml --env-file implantacao/.env <comando>
+#
+# Redes (cada serviço só enxerga o que precisa):
+#   borda_web  (internal) proxy <-> web                 | web NÃO alcança api, motor nem a internet
+#   borda_api            proxy <-> api                  | com saída (api chama Uppchannel/OpenAI; proxy fala com Let's Encrypt)
+#   servicos             api <-> motor                  | com saída (motor chama a OpenAI)
+#   dados      (internal) banco, api, motor, preparar   | banco sem saída para a internet
+# Só o proxy publica portas (80 e 443).
+# Memória: o padrão é o perfil de 4 GB (soma dos tetos = 2,7 GB). Para 2 GB + swap, use o perfil comentado em
+# env.producao.exemplo (MEM_* e HEAP_*; gerar-env.sh escolhe sozinho pela RAM).
+name: uppia
+
+x-seguranca: &seguranca
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  # ---------------------------------------------------------------- banco (profile "banco-interno")
+  # Banco gerenciado: BANCO_EXTERNO=true no .env e URLs apontando para ele; o profile não é ativado.
+  banco:
+    <<: *seguranca
+    profiles: ["banco-interno"]
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: upp_dono
+      POSTGRES_PASSWORD: ${BANCO_SENHA_DONO:?defina BANCO_SENHA_DONO}
+      POSTGRES_DB: personalizador
+    # Sem "ports": o banco nunca é publicado.
+    command:
+      - postgres
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-192MB}
+      - -c
+      - effective_cache_size=${PG_CACHE_EFETIVO:-768MB}
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=${PG_MANUTENCAO:-64MB}
+    cap_drop: !reset []
+    cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
+    volumes:
+      - banco-dados:/var/lib/postgresql/data
+    shm_size: 128m
+    mem_limit: ${MEM_BANCO:-768m}
+    networks: [dados]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U upp_dono -d personalizador"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ---------------------------------------------------------------- preparar (avulso): migrações + bootstrap da conta Upp
+  preparar:
+    profiles: ["preparar"]
+    image: ${REGISTRO:-uppia}/preparar:${VERSAO_IMAGEM:-local}
+    build: { context: ../painel/api, target: preparar }
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    environment:
+      NODE_ENV: ${NODE_ENV:?defina NODE_ENV}
+      DATABASE_URL_DONO: ${DATABASE_URL_DONO:?defina DATABASE_URL_DONO}
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL}
+      MOTOR_DATABASE_URL: ${MOTOR_DATABASE_URL:?defina MOTOR_DATABASE_URL}
+    mem_limit: ${MEM_PREPARAR:-512m}
+    networks: [dados]
+    depends_on:
+      banco: { condition: service_healthy, required: false }
+
+  # ---------------------------------------------------------------- motor (nunca exposto)
+  motor:
+    <<: *seguranca
+    image: ${REGISTRO:-uppia}/motor:${VERSAO_IMAGEM:-local}
+    build: { context: ../motor }
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      MOTOR_MODO: ${MOTOR_MODO:?defina MOTOR_MODO}
+      MOTOR_PORTA: ${MOTOR_PORTA:-8100}
+      MOTOR_TOKEN_SERVICO: ${MOTOR_TOKEN_SERVICO:?defina MOTOR_TOKEN_SERVICO}
+      MOTOR_DATABASE_URL: ${MOTOR_DATABASE_URL:?defina MOTOR_DATABASE_URL}
+      CHAVE_CREDENCIAIS: ${CHAVE_CREDENCIAIS:?defina CHAVE_CREDENCIAIS}
+      GATEWAY_URL: ${GATEWAY_URL:?defina GATEWAY_URL}
+      GATEWAY_TOKEN_SERVICO: ${GATEWAY_TOKEN_SERVICO:?defina GATEWAY_TOKEN_SERVICO}
+    mem_limit: ${MEM_MOTOR:-640m}
+    networks: [dados, servicos]
+    depends_on:
+      banco: { condition: service_healthy, required: false }
+    healthcheck:
+      # Pela ponte (0.0.0.0:8101), a mesma porta que a API usa: se a ponte cair, o healthcheck acusa.
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8101/saude', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------- api (nunca publicada; só o proxy chega)
+  api:
+    <<: *seguranca
+    image: ${REGISTRO:-uppia}/api:${VERSAO_IMAGEM:-local}
+    build: { context: ../painel/api, target: final }
+    read_only: true
+    tmpfs: ["/tmp"]
+    environment:
+      NODE_ENV: ${NODE_ENV:?defina NODE_ENV}
+      NODE_OPTIONS: --max-old-space-size=${HEAP_API:-448}
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL}
+      SESSAO_SEGREDO: ${SESSAO_SEGREDO:?defina SESSAO_SEGREDO}
+      UPPCHANNEL_SEGREDO_ENTRADA: ${UPPCHANNEL_SEGREDO_ENTRADA:?defina UPPCHANNEL_SEGREDO_ENTRADA}
+      UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR: ${UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR:-}
+      # Segredo de administrador da conta Upp (sem valor padrão; docs/operacao.md). _ANTERIOR só durante a rotação.
+      SEGREDO_ENTRADA_ADMIN: ${SEGREDO_ENTRADA_ADMIN:?defina SEGREDO_ENTRADA_ADMIN}
+      SEGREDO_ENTRADA_ADMIN_ANTERIOR: ${SEGREDO_ENTRADA_ADMIN_ANTERIOR:-}
+      CHAVE_CREDENCIAIS: ${CHAVE_CREDENCIAIS:?defina CHAVE_CREDENCIAIS}
+      MOTOR_URL: ${MOTOR_URL:?defina MOTOR_URL}
+      MOTOR_TOKEN_SERVICO: ${MOTOR_TOKEN_SERVICO:?defina MOTOR_TOKEN_SERVICO}
+      GATEWAY_TOKEN_SERVICO: ${GATEWAY_TOKEN_SERVICO:?defina GATEWAY_TOKEN_SERVICO}
+      WEB_URL: ${WEB_URL:?defina WEB_URL}
+      MODO_DEMONSTRACAO: ${MODO_DEMONSTRACAO:-false}
+      EQUIPES_FONTE: ${EQUIPES_FONTE:-local}
+      API_PORTA: ${API_PORTA:-3101}
+      WEB_PORTA: ${WEB_PORTA:-3100}
+      PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-1}
+      LOG_DIR: /dados/logs
+      LOG_RETENCAO_DIAS: ${LOG_RETENCAO_DIAS:-30}
+      UPLOAD_DIR: /dados/uploads
+      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-20}
+      # Repassados vazios quando ausentes: a API trata vazio como ausente e usa o padrão (https://api.wts.chat e 5).
+      UPPCHANNEL_API_URL: ${UPPCHANNEL_API_URL:-}
+      UPPCHANNEL_RPS: ${UPPCHANNEL_RPS:-}
+      WORKER_ATIVO: ${WORKER_ATIVO:-true}
+      JOBS_INTERVALO_MS: ${JOBS_INTERVALO_MS:-1000}
+      LINK_FETCH_MAX_BYTES: ${LINK_FETCH_MAX_BYTES:-2000000}
+      LINK_FETCH_TIMEOUT_MS: ${LINK_FETCH_TIMEOUT_MS:-10000}
+      MODELO_VISAO_DOCUMENTOS: ${MODELO_VISAO_DOCUMENTOS:-gpt-4o-mini}
+      VISAO_TIMEOUT_MS: ${VISAO_TIMEOUT_MS:-90000}
+      TETO_TOKENS_MODO: ${TETO_TOKENS_MODO:-sombra}
+      TETO_TOKENS_BLOQUEIO_MAXIMO: ${TETO_TOKENS_BLOQUEIO_MAXIMO:-false}
+    volumes:
+      - api-logs:/dados/logs
+      - api-uploads:/dados/uploads
+    mem_limit: ${MEM_API:-640m}
+    networks: [dados, servicos, borda_api]
+    depends_on:
+      banco: { condition: service_healthy, required: false }
+      motor: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3102/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 40s
+
+  # ---------------------------------------------------------------- web (nunca publicada; só o proxy chega)
+  web:
+    <<: *seguranca
+    image: ${REGISTRO:-uppia}/web:${VERSAO_IMAGEM:-local}
+    build: { context: ../painel/web }
+    environment:
+      NODE_OPTIONS: --max-old-space-size=${HEAP_WEB:-320}
+    mem_limit: ${MEM_WEB:-512m}
+    networks: [borda_web]
+    # Sem depends_on da api: a web não conversa com ela (o proxy manda /api direto à API). A ordem
+    # motor -> api -> web -> proxy é garantida pelo implantar.sh.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/link-invalido',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------- proxy (Caddy): único com portas publicadas
+  proxy:
+    <<: *seguranca
+    image: caddy:2.11-alpine
+    cap_drop: !reset []
+    cap_add: ["NET_BIND_SERVICE"]
+    environment:
+      # DOMINIO preenchido: HTTPS automático (Let's Encrypt). Vazio: HTTP puro na porta 80 (SÓ homologação).
+      SITE_ENDERECO: ${DOMINIO:-:80}
+    ports:
+      - "${PORTA_HTTP:-80}:80"
+      - "${PORTA_HTTPS:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-dados:/data
+      - caddy-config:/config
+    mem_limit: ${MEM_PROXY:-128m}
+    networks: [borda_web, borda_api]
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  borda_web:
+    internal: true
+  borda_api: {}
+  servicos: {}
+  dados:
+    internal: true
+
+volumes:
+  banco-dados:
+  api-logs:
+  api-uploads:
+  caddy-dados:
+  caddy-config:

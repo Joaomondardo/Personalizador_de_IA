@@ -31,3 +31,6 @@ __pycache__/
 
 # Mapa do graphify: gerado em cada computador (graphify update .)
 graphify-out/
+
+# Marcador da quebra de vidro (hashes de segredos; modo 600). Nunca versionar.
+implantacao/.quebra-de-vidro-pendente

@@ -1,0 +1,141 @@
+# Proxy de borda. Variável: SITE_ENDERECO (o compose define: DOMINIO, ou ":80" quando DOMINIO está vazio).
+#  - Com domínio: HTTPS automático (Let's Encrypt) e redirecionamento 80 -> 443.
+#  - Sem domínio (":80"): HTTP puro, SÓ para homologação (cookie de sessão sem Secure, tudo em texto claro).
+{
+	admin localhost:2019
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_header 15s
+			# Lê o pedido inteiro (inclusive o corpo) em até 2 min: barra slowloris e comporta upload de 20 MB.
+			read_body 120s
+			idle 5m
+		}
+	}
+	# Log padrão do Caddy (erros de proxy trazem a requisição): mesma máscara do log de acesso.
+	log {
+		output stderr
+		level WARN
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp `(?i)^(/+(?:api/+)?webhooks/agent/)[^?]*|\?.*$` "${1}"
+				request>headers delete
+				request>tls delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
+{$SITE_ENDERECO::80} {
+	# Log de acesso: sem cabeçalhos (cookie, Authorization), sem query string e SEM o caminho do webhook
+	# (o caminho de /webhooks/agent/* é a credencial). O webhook nem entra neste log (log_skip abaixo); o filtro
+	# é a segunda camada, caso algum caminho de webhook passe por outro handler.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp `(?i)^(/+(?:api/+)?webhooks/agent/)[^?]*|\?.*$` "${1}"
+				request>headers delete
+				request>tls delete
+				resp_headers delete
+			}
+		}
+	}
+
+	header {
+		-Server
+		-X-Powered-By
+	}
+	# HSTS só em HTTPS. CSP, X-Frame-Options, nosniff etc. ficam por conta do helmet (API) e do Next (web).
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=15552000"
+
+	# Caminhos suspeitos (travessia, barra invertida): recusados aqui; a API também normaliza.
+	@suspeito path_regexp suspeito (\.\.|\\)
+	handle @suspeito {
+		respond "Bad Request" 400
+	}
+
+	# Gateway de ações do motor e webhooks pelo prefixo /api: NUNCA saem pelo proxy.
+	# (?i) = qualquer caixa; /+ = barras repetidas; (\./+)* = segmentos "." no meio do caminho.
+	@interno {
+		path_regexp interno (?i)^/+(?:api/+)?(?:\./+)*internal
+	}
+	handle @interno {
+		respond "Not Found" 404
+	}
+	# O webhook só é público em /webhooks/agent/*; o mesmo caminho sob /api seria rota comum (logada com o caminho).
+	@webhookSobApi {
+		path_regexp webhookapi (?i)^/+api/+(?:\./+)*webhooks
+	}
+	handle @webhookSobApi {
+		respond "Not Found" 404
+	}
+
+	# Webhook público por agente: o caminho é a credencial, então não é registrado em log.
+	handle /webhooks/agent/* {
+		log_skip
+		@naoPost not method POST
+		respond @naoPost "Method Not Allowed" 405
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy api:3102 {
+			# Sobrescreve (não repassa) o X-Forwarded-For do cliente: casa com PROXIES_CONFIAVEIS=1.
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Real-IP
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 90s
+			}
+		}
+	}
+
+	# SSE: sem buffer, sem tempo limite de resposta (a API manda batimento a cada 25 s).
+	handle /api/eventos {
+		uri strip_prefix /api
+		reverse_proxy api:3102 {
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Real-IP
+			flush_interval -1
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 0
+			}
+		}
+	}
+
+	# API do painel (o navegador chama /api/...; a API recebe sem o prefixo, como o rewrite do Next faria).
+	# 90 s = tempo limite do motor (60 s) + formatador (5 s + 10 s) + folga.
+	handle_path /api/* {
+		request_body {
+			max_size 21MB
+		}
+		reverse_proxy api:3102 {
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Real-IP
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 90s
+			}
+		}
+	}
+
+	# Telas do painel.
+	handle {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy web:3100 {
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Real-IP
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+		}
+	}
+}

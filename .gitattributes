@@ -17,3 +17,4 @@ Dockerfile* text eol=lf
 
 # Migracoes sempre com LF: o Prisma guarda a soma de verificacao do arquivo, que nao pode mudar de uma maquina para outra.
 *.sql text eol=lf
+implantacao/env.producao.exemplo text eol=lf
