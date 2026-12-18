@@ -14,6 +14,7 @@ O agente cumprimenta e se despede conforme uma orientação que o cliente edita,
 | **Encerramento obrigatório para publicar**, como a saudação (pendência bloqueante); vem preenchido pela sugestão do tom | Luciano, 4ª rodada, resposta 4 |
 | A saudação vale **só na primeira mensagem** da conversa; o encerramento vale **só quando o atendimento termina** | Luciano, 4ª rodada, resposta 3 |
 | Ao concluir o atendimento, **vale a despedida da ação "concluir atendimento"**; quando a ação não tiver despedida própria, o encerramento do agente é a base | Luciano, 4ª rodada, resposta 5 (confirmado pelo João) |
+| Ao concluir, o agente **sempre escreve** a despedida usando o encerramento como base; o sistema **nunca** envia o encerramento como texto fixo | João (respostas, seção 5.2, decisões do João) |
 | "Apresentação" faz parte da saudação (não é um quarto campo) | Time, P5 |
 | Se o cliente editou a saudação e troca o tom, o sistema **pergunta antes** de substituir | Time, P6 |
 | Texto do cliente entra como dado delimitado, com instrução fixa de usá-lo como base | Seção 3 |
@@ -66,9 +67,9 @@ Mensagens: a pergunta ao trocar o tom e a explicação do campo são **PENDENTES
 
 ## 5. Motor e contrato
 
-- Instruções (base, `prompt-compiler.ts`, `compilarPrompt` l.519-625): voltar as linhas "Saudação ao iniciar a conversa:" e "Encerramento:", como em 5d5ef71 (`prompt-compiler.ts:217-218`, removidas em 8da2381). Texto do cliente delimitado como dado, mais uma instrução fixa (texto **PENDENTE**) que diz: usar a saudação como base **só na primeira mensagem** da conversa; usar o encerramento como base **só quando o atendimento termina**; ao concluir pela ação, a despedida da ação prevalece.
-- Conversa com a ação "concluir atendimento", que tem despedida própria: base, `regras-acao.ts:199-202` (despedida até 300 caracteres, `LIMITES_TEXTO_ACAO` l.133); motor, `_concluir_atendimento` (`ferramentas.py:665`). Decidido (resposta 5): ao concluir, vale a despedida da ação; sem despedida própria, o encerramento do agente é a base.
-  Como é hoje (conferido): a ação **não** tem despedida configurada (`configConcluirSchema` só tem `csat`, `config-acoes.ts:161`); a despedida é o parâmetro `despedida` que o agente escreve ao chamar a ação (`regras-acao.ts:199`; motor, `ferramentas.py:665`). Leitura proposta: "sem despedida própria" = o agente não mandou o parâmetro, e a instrução fixa manda o agente escrever a despedida com base no encerramento. O sistema **não** envia o encerramento sozinho, porque saudação e encerramento são orientação, não mensagem fixa (seção 3). **A confirmar** (pergunta 1).
+- Instruções (base, `prompt-compiler.ts`, `compilarPrompt` l.519-625): voltar as linhas "Saudação ao iniciar a conversa:" e "Encerramento:", como em 5d5ef71 (`prompt-compiler.ts:217-218`, removidas em 8da2381). Texto do cliente delimitado como dado, mais uma instrução fixa (texto **PENDENTE**) que diz: usar a saudação como base **só na primeira mensagem** da conversa; usar o encerramento como base **só quando o atendimento termina**; ao concluir pela ação "concluir atendimento", escrever a despedida da ação **sempre** com base no encerramento.
+- Conversa com a ação "concluir atendimento", que tem despedida própria: base, `regras-acao.ts:199-202` (despedida até 300 caracteres, `LIMITES_TEXTO_ACAO` l.133); motor, `_concluir_atendimento` (`ferramentas.py:665`). Decidido (resposta 5 e decisão do João): ao concluir, vale a despedida da ação, e o agente sempre a escreve com base no encerramento.
+  Como é hoje (conferido): a ação **não** tem despedida configurada (`configConcluirSchema` só tem `csat`, `config-acoes.ts:161`); a despedida é o parâmetro `despedida` que o agente escreve ao chamar a ação (`regras-acao.ts:199`; motor, `ferramentas.py:665`). Por isso a regra mora só na instrução fixa: o agente escreve o parâmetro `despedida` usando o encerramento como base. O sistema **nunca** envia o encerramento como texto fixo, nem quando o agente não manda o parâmetro (saudação e encerramento são orientação, seção 3). Nada muda em `regras-acao.ts` nem no motor.
 - Manifesto: o texto vai nas instruções, **sem campo novo**. Motor sem mudança para a saudação.
 - Pesquisa: `csat` vai ao canal como `csatSurveyRule` (base, `mapeamento-uppchannel.ts:117-121`), com `config.csat ?? CSAT_PADRAO` (`regras-acao.ts:202`). Só o padrão muda. O efeito real (nenhuma pesquisa ao concluir) só se confirma com token real, fora do modo demonstração; **nenhuma chamada paga aqui**.
 - Webhook (`processar-mensagem.use-case.ts`) não muda.
@@ -77,9 +78,9 @@ Mensagens: a pergunta ao trocar o tom e a explicação do campo são **PENDENTES
 
 ## 6. Testes a escrever
 
-Unidade: compilador inclui saudação e encerramento delimitados e a instrução fixa (saudação só na primeira mensagem, encerramento só no fim, despedida da ação prevalece); pendência `ENCERRAMENTO_OBRIGATORIO` com encerramento vazio ou só espaços; limite do perfil respeitado; pendência `SAUDACAO_OBRIGATORIA` com saudação vazia; `CSAT_PADRAO` é `NEVER`; sem escolha, o plano de conclusão leva `NEVER`.
+Unidade: compilador inclui saudação e encerramento delimitados e a instrução fixa (saudação só na primeira mensagem, encerramento só no fim, despedida da ação escrita com base no encerramento); pendência `ENCERRAMENTO_OBRIGATORIO` com encerramento vazio ou só espaços; limite do perfil respeitado; pendência `SAUDACAO_OBRIGATORIA` com saudação vazia; `CSAT_PADRAO` é `NEVER`; sem escolha, o plano de conclusão leva `NEVER`.
 Integração: publicar sem saudação falha; publicar sem encerramento falha; agente novo já nasce com saudação e encerramento da sugestão do tom e publica sem essas pendências; com saudação e encerramento entra na versão e no hash; `requisicaoConcluir` monta `csatSurveyRule: 'NEVER'` por padrão.
-Motor: nada novo; testes da ação de concluir seguem verdes (a despedida enviada continua sendo o parâmetro da ação).
+Motor: nada novo; testes da ação de concluir seguem verdes (a despedida enviada continua sendo o parâmetro da ação). Integração: concluir sem o parâmetro `despedida` não envia o encerramento como texto (nenhuma mensagem fixa do sistema).
 Tela (sem framework no web; roteiro manual): sugestão pré-preenchida; "voltar à sugestão"; pergunta ao trocar de tom com texto editado; pesquisa recolhida e desligada.
 Aceite: no antigo há `scripts/aceite`; na base ainda não (a conferir quando a base terminar). Pesquisa não enviada por padrão só se confirma com token real (**manual**).
 
@@ -109,7 +110,6 @@ Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web e 
 
 ## 8. Perguntas abertas
 
-1. "Ação sem despedida própria" quer dizer o agente chamar "concluir atendimento" sem o parâmetro `despedida`? A ação não tem despedida configurada hoje. Confirmar a leitura da seção 5.
-2. Limite de caracteres da saudação e do encerramento (o 300 do plano não aparece no código).
-3. Texto da explicação da pesquisa e agentes em que ela "faz sentido" (P11).
-4. Efeito da pesquisa no Uppchannel: só se confirma com token real.
+1. Limite de caracteres da saudação e do encerramento (o 300 do plano não aparece no código).
+2. Texto da explicação da pesquisa e agentes em que ela "faz sentido" (P11).
+3. Efeito da pesquisa no Uppchannel: só se confirma com token real.
