@@ -18,9 +18,11 @@ A empresa tem uma tela própria ("Sobre a empresa"), fora do editor do agente, c
 | Publicar agente exige empresa publicada ao menos uma vez (pendência bloqueante) | Time |
 | Linha "Empresa:" nas instruções = nome fantasia; razão social no bloco "Dados da empresa" (agente só informa se perguntarem) | Time |
 | **CNPJ não entra nas instruções** (só cadastro) | Time |
+| CNPJ: conferir os dígitos verificadores; **pode repetir entre empresas** (sem unicidade) | Luciano, 4ª rodada, resposta 7 (seção 5.2) |
+| Restaurar versão da empresa vira **rascunho**; o cliente publica depois | Luciano, 4ª rodada, resposta 6 (seção 5.2) |
 | Campo antigo `horario_atendimento` sai sem migração (v2 do zero) | Seção 1 |
 
-**PENDENTE:** `produtos` e serviços (dependem da E3, T8/C6); busca por CNPJ (CNPJA bloqueada, decisão 5); validação do CNPJ além do formato.
+**PENDENTE:** `produtos` e serviços (dependem da E3, T8/C6); busca por CNPJ (CNPJA bloqueada, decisão 5).
 
 ## 2. Modelo de dados
 
@@ -58,12 +60,12 @@ Módulo `empresas/` da base.
 | `PATCH /tenants/atual/empresa` | CLIENTE_GESTOR | salva rascunho |
 | `POST /tenants/atual/empresa/publish` | CLIENTE_GESTOR | cria versão (nota obrigatória, como no agente) |
 | `GET /tenants/atual/empresa/versions`, `/versions/compare`, `/versions/:n` | CLIENTE_GESTOR, CLIENTE_LEITOR | histórico (`dev-366-historico.md`) |
-| `POST /tenants/atual/empresa/versions/:n/restore` | CLIENTE_GESTOR | volta a versão como rascunho |
+| `POST /tenants/atual/empresa/versions/:n/restore` | CLIENTE_GESTOR | copia a versão para o rascunho; não publica (o cliente publica depois) |
 | as mesmas, em `/tenants/:id/empresa...` (leitura, edição, publicação e restauração) | MASTER, UPP | a Upp edita, publica e restaura |
 
 Hoje (base, `empresas.controller.ts`): `GET` e `PATCH /tenants/atual/dados` (l.51 e l.57-59, `@SomenteCliente`, PATCH só CLIENTE_GESTOR) e `PATCH /tenants/:id/dados` (l.92-93, MASTER e UPP). Os nomes novos seguem o padrão da base (inglês) e são **a confirmar quando a base terminar**.
 
-Validações (base, `alterarDadosSchema`, `empresas.schema.ts:30-39`): razão social e nome fantasia 2 a 120 caracteres (o `nome` de hoje, l.32); setor 200; diferenciais 2000; público-alvo 1000. CNPJ: 14 dígitos com dígitos verificadores (proposta do plano, **PENDENTE**).
+Validações (base, `alterarDadosSchema`, `empresas.schema.ts:30-39`): razão social e nome fantasia 2 a 120 caracteres (o `nome` de hoje, l.32); setor 200; diferenciais 2000; público-alvo 1000. CNPJ: 14 dígitos com dígitos verificadores conferidos (4ª rodada); **sem** índice único no banco, pode repetir entre empresas. Aceitar ou não a máscara (pontos, barra e traço) na entrada: **a conferir** com a tela.
 Erros: validação (400); `CAMPO_BLOQUEADO` (403) de `validarCamposEditaveis` (`regras-empresa.ts:27-33`), que hoje bloqueia o cliente no `nome` e passa a não bloquear razão social nem nome fantasia; papel sem edição (403, como em `alterar-dados-empresa.use-case.ts:30`); `CONFIRMACAO_NECESSARIA` ao restaurar com rascunho alterado.
 Auditoria: `tenant.dados_alterados` só com nomes de campos (hoje `alterar-dados-empresa.use-case.ts:55`); acrescentar `empresa.publicada` e `empresa.versao_restaurada` (nomes propostos). CNPJ nunca em texto de log.
 
@@ -100,8 +102,8 @@ Sai do editor: a etapa `empresa` (antigo, `_editor/vocabulario.ts:194` e l.242; 
 
 ## 6. Testes a escrever
 
-Unidade: validação de CNPJ; `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
-Integração: salvar rascunho; publicar cria versão e hash; atendimento lê o publicado e o teste lê o rascunho; publicar agente sem empresa publicada falha; leitor não edita, não publica, não restaura; gestor e Upp restauram; RLS nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados).
+Unidade: validação de CNPJ (dígitos verificadores certos e errados; menos ou mais de 14 dígitos); `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
+Integração: salvar rascunho; publicar cria versão e hash; atendimento lê o publicado e o teste lê o rascunho; publicar agente sem empresa publicada falha; leitor não edita, não publica, não restaura; gestor e Upp restauram; RLS nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados); duas empresas com o mesmo CNPJ salvam e publicam sem erro; restaurar versão da empresa muda só o rascunho e o atendimento segue lendo a versão publicada.
 Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` trocado com o texto novo (teste existente, só conferir).
 Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor; aviso no editor com e sem link; tela da Upp.
 
@@ -139,8 +141,7 @@ Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web e 
 ## 8. Perguntas abertas
 
 1. Texto do aviso ao publicar a empresa e do aviso no editor: aguardam a Upp (rascunho, seções 6 e 7).
-2. CNPJ: só formato ou dígitos verificadores? Único por empresa?
-3. Descartar rascunho da empresa: existe?
-4. `nome` da conta no login e nas listas: usar o nome fantasia publicado? Antes da 1ª publicação, o que aparece?
-5. Dois gestores editando ao mesmo tempo: precisa de revisão de rascunho, como `DraftRevision` do agente?
-6. Produtos e serviços: voltam por aqui ou pela E3?
+2. Descartar rascunho da empresa: existe?
+3. `nome` da conta no login e nas listas: usar o nome fantasia publicado? Antes da 1ª publicação, o que aparece?
+4. Dois gestores editando ao mesmo tempo: precisa de revisão de rascunho, como `DraftRevision` do agente?
+5. Produtos e serviços: voltam por aqui ou pela E3?
