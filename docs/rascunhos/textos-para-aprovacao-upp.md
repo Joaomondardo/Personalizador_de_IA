@@ -2,7 +2,14 @@
 
 > **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
 
-17/12/2026
+17/12/2026 · Revisado em 18/12/2026 (ver "Revisão de 18/12" logo abaixo)
+
+> **Revisão de 18/12.** Mudanças nas propostas desta parte, para a Upp validar junto:
+> - Seção 1: rótulos com só a primeira letra maiúscula, se a Upp mantiver os rótulos longos.
+> - Seção 2: texto padrão da orientação de fora do expediente mais natural.
+> - Seção 3: frase da data e hora corrigida; formato do horário igual ao da seção 5.
+> - Seção 5: o aviso fixo diz que a equipe responde quando voltar; formato do horário resumido.
+> - O texto anterior de cada item mudado está no histórico do git (commit `eb2ed1d`).
 
 Como ler:
 - Onde o texto é cópia do sistema antigo, está marcado **[CÓPIA DO ANTIGO]**. O que é novo está marcado **[PROPOSTA]**.
@@ -23,7 +30,7 @@ O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os text
 
 | | |
 |---|---|
-| **Rótulo atual** [CÓPIA DO ANTIGO] | Profissional e Acolhedor |
+| **Rótulo atual** [CÓPIA DO ANTIGO] | Profissional e Acolhedor (se mantido: "Profissional e acolhedor") |
 | **Descrição atual** [CÓPIA DO ANTIGO] | Educado e seguro, com atenção e cuidado com quem está falando. |
 | **Descrição curta para o cliente** [PROPOSTA] | Educado e atencioso. Passa segurança. |
 | **Exemplo de resposta** [PROPOSTA] | "Olá! Claro, será um prazer ajudar. Qual é a sua dúvida?" |
@@ -33,7 +40,7 @@ O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os text
 
 | | |
 |---|---|
-| **Rótulo atual** [CÓPIA DO ANTIGO] | Natural e Próximo |
+| **Rótulo atual** [CÓPIA DO ANTIGO] | Natural e Próximo (se mantido: "Natural e próximo") |
 | **Descrição atual** [CÓPIA DO ANTIGO] | Simpático e natural, como uma conversa do dia a dia. |
 | **Descrição curta para o cliente** [PROPOSTA] | Simpático e natural, como uma conversa do dia a dia. (Já é curta: proposta de manter.) |
 | **Exemplo de resposta** [PROPOSTA] | "Oi! Claro que sim. Me conta qual é a sua dúvida que eu te ajudo." |
@@ -43,7 +50,7 @@ O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os text
 
 | | |
 |---|---|
-| **Rótulo atual** [CÓPIA DO ANTIGO] | Formal e Objetivo |
+| **Rótulo atual** [CÓPIA DO ANTIGO] | Formal e Objetivo (se mantido: "Formal e objetivo") |
 | **Descrição atual** [CÓPIA DO ANTIGO] | Educado, sem gírias e direto ao ponto. |
 | **Descrição curta para o cliente** [PROPOSTA] | Educado, sem gírias e direto ao ponto. (Já é curta: proposta de manter.) |
 | **Exemplo de resposta** [PROPOSTA] | "Olá. Pois não, em que posso ajudar?" |
@@ -53,7 +60,7 @@ O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os text
 
 | | |
 |---|---|
-| **Rótulo atual** [CÓPIA DO ANTIGO] | Consultivo e Persuasivo |
+| **Rótulo atual** [CÓPIA DO ANTIGO] | Consultivo e Persuasivo (se mantido: "Consultivo e persuasivo") |
 | **Descrição atual** [CÓPIA DO ANTIGO] | Pergunta para entender a necessidade, orienta e mostra os benefícios, sem pressionar. |
 | **Descrição curta para o cliente** [PROPOSTA] | Faz perguntas, orienta e mostra os benefícios, sem pressionar. |
 | **Exemplo de resposta** [PROPOSTA] | "Olá! Posso sim. Para eu te orientar melhor, me conta o que você precisa resolver?" |
@@ -63,7 +70,7 @@ O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os text
 
 | | |
 |---|---|
-| **Rótulo atual** [CÓPIA DO ANTIGO] | Técnico e Didático |
+| **Rótulo atual** [CÓPIA DO ANTIGO] | Técnico e Didático (se mantido: "Técnico e didático") |
 | **Descrição atual** [CÓPIA DO ANTIGO] | Preciso, com os termos do assunto, explicando passo a passo. |
 | **Descrição curta para o cliente** [PROPOSTA] | Preciso e didático. Explica passo a passo. |
 | **Exemplo de resposta** [PROPOSTA] | "Olá. Posso ajudar. Descreva a dúvida com o máximo de detalhes e eu explico passo a passo." |
@@ -73,13 +80,13 @@ O Luciano disse que valem os 6 tons do sistema antigo e que a Upp aprova os text
 
 | | |
 |---|---|
-| **Rótulo atual** [CÓPIA DO ANTIGO] | Descontraído e Humanizado |
+| **Rótulo atual** [CÓPIA DO ANTIGO] | Descontraído e Humanizado (se mantido: "Descontraído e humanizado") |
 | **Descrição atual** [CÓPIA DO ANTIGO] | Leve, informal e caloroso, como uma pessoa conversando. |
 | **Descrição curta para o cliente** [PROPOSTA] | Leve e informal, como uma pessoa conversando. |
 | **Exemplo de resposta** [PROPOSTA] | "Oi! Pode mandar a sua dúvida, vamos resolver juntos." |
 | **Instrução para o agente** [CÓPIA DO ANTIGO] | Descontraído e humanizado: linguagem leve e informal, calorosa, como uma pessoa conversando, sem perder o respeito. |
 
-**Para a Upp decidir:** se mantém os rótulos do sistema antigo ou prefere rótulos mais curtos (o painel de referência usa só "Próximo", "Formal" e "Técnico"). E se a instrução para o agente deve mudar: aqui ela está copiada sem mudança.
+**Para a Upp decidir:** se mantém os rótulos do sistema antigo ou prefere rótulos mais curtos (o painel de referência usa só "Próximo", "Formal" e "Técnico"). E se a instrução para o agente deve mudar: aqui ela está copiada sem mudança. Se mantiver os rótulos longos, a proposta é escrever só a primeira letra maiúscula, como no resto da tela (ex.: "Profissional e acolhedor").
 
 ---
 
@@ -91,7 +98,7 @@ Este campo é escrito pelo cliente, e o agente já recebe o horário da equipe p
 
 **Texto padrão sugerido para o campo "mensagem fora do expediente"** [PROPOSTA]:
 
-> No momento a nossa equipe não está atendendo. O atendimento por pessoas volta no próximo horário da equipe. Eu continuo por aqui para ajudar no que for possível.
+> Nossa equipe está fora do horário agora e volta a atender no próximo expediente. Enquanto isso, sigo por aqui para ajudar no que der.
 
 **Como o cliente vê a explicação do campo** [PROPOSTA]:
 
@@ -109,9 +116,9 @@ Esta instrução vai nas instruções do agente, fora do bloco que o cliente esc
 
 **Texto novo** [PROPOSTA]:
 
-> O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e hora atuais destas instruções do agente (horário de Brasília).
+> O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e a hora atuais, que estão nestas instruções (horário de Brasília).
 >
-> Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.
+> Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 12h e 14h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.
 >
 > Use a orientação de fora do expediente como base, com as suas palavras e no tom do atendimento. Nunca repita a mesma resposta na mesma conversa. Em outros assuntos, não volte a falar do horário.
 >
@@ -143,24 +150,24 @@ Mensagem **fixa**, enviada pelo sistema como despedida quando o agente tenta tra
 
 **Texto proposto** [PROPOSTA]:
 
-> Vou encaminhar você para a nossa equipe. O atendimento por pessoas só acontece no horário da equipe: {horário da equipe}.
+> Vou passar você para a nossa equipe, que atende {horário da equipe}. Assim que ela voltar, responde por aqui.
 
 **Contagem de caracteres (espaços incluídos):**
-- Parte fixa, sem o horário: **102 caracteres**.
-- Sobram **198 caracteres** para o horário.
-- Exemplo preenchido: "segunda a sexta, das 8h às 12h e das 14h às 18h" tem 47 caracteres. O aviso completo fica com **149 caracteres**. O exemplo é só para contar; não é o horário de nenhuma empresa.
+- Parte fixa, sem o horário: **90 caracteres**.
+- Sobram **210 caracteres** para o horário.
+- Exemplo preenchido no formato resumido: "seg a sex, 8h às 12h e 14h às 18h" tem 33 caracteres. O aviso completo fica com **123 caracteres**. O exemplo é só para contar; não é o horário de nenhuma empresa.
 
 **Regra proposta** [PROPOSTA]: **usar a versão sem horário quando o aviso completo passar de 300 caracteres.** Ou seja, o sistema monta o aviso com o horário e conta; se passar de 300, envia a versão abaixo.
 
 **Versão sem horário** [PROPOSTA]:
 
-> Vou encaminhar você para a nossa equipe. O atendimento por pessoas só acontece no horário da equipe, e não neste momento.
+> Vou passar você para a nossa equipe. Ela está fora do horário agora, mas responde por aqui assim que voltar.
 
-Essa versão tem **121 caracteres**.
+Essa versão tem **108 caracteres**.
 
 **Por que a regra existe:** um horário com os 7 dias e duas faixas por dia, escrito por extenso, tem cerca de 278 caracteres só nele, e o aviso passaria dos 300.
 
-**Para a Upp decidir:** como o sistema escreve o horário no aviso (por exemplo, "segunda a sexta, das 8h às 12h e das 14h às 18h"). Esse formato é só uma proposta.
+**Para a Upp decidir:** como o sistema escreve o horário no aviso. A proposta é o formato resumido, o mesmo que a instrução da seção 3 pede ao agente ("seg a sex, 8h às 12h e 14h às 18h"), para o contato ver o horário escrito do mesmo jeito venha ele do agente ou do aviso fixo. A forma por extenso ("segunda a sexta, das 8h às 12h e das 14h às 18h", 47 caracteres) também cabe.
 
 ---
 
@@ -253,7 +260,7 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 
 **Seção 5: aviso padrão**
 - Limite da despedida: `LIMITE_DESPEDIDA = 300`, em `MOTOR/application/ferramentas.py:89`.
-- Contagens feitas aqui com espaços incluídos: parte fixa 102; exemplo de horário 47; aviso completo do exemplo 149; versão sem horário 121; horário de 7 dias com 2 faixas por extenso, cerca de 278.
+- Contagens feitas aqui com espaços incluídos (revisão de 18/12): parte fixa 90; exemplo de horário resumido 33; aviso completo do exemplo 123; versão sem horário 108; horário de 7 dias com 2 faixas por extenso, cerca de 278 (passa dos 210 que sobram, por isso a regra continua).
 
 **Seção 9: razão social**
 - Linha "Empresa:" e bloco de dados da empresa: `API/modulos/agentes/domain/services/prompt-compiler.ts:504-511`. Frase fixa do sistema, fora do bloco do cliente, no estilo de `INSTRUCAO_HORARIO_ATENDIMENTO`.
