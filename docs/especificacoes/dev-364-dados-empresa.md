@@ -1,6 +1,6 @@
 # DEV-364: Dados da empresa (E4.11 e E4.12)
 
-> Especificação. Só documentação. Ponto de partida: a API da base (`origin/main`, etapa 2) e, para web e motor, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. Ponto de partida: a base na `main` (API em `painel/api` e motor em `motor/`, linhas conferidas em c567a5a) e, para o web, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura), porque o web ainda não está na base. **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.1, P12). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seções 6, 7 e 9), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
@@ -93,10 +93,10 @@ Sai do editor: a etapa `empresa` (antigo, `_editor/vocabulario.ts:194` e l.242; 
 
 ## 5. Motor e contrato
 
-- Instruções (base, `montarDadosEmpresaDoPrompt`, `prompt-compiler.ts:498-517`): `Empresa:` (l.505) passa a mostrar o nome fantasia; o bloco "Dados da empresa" ganha a razão social e a instrução da seção 9; **sem CNPJ**; sai a linha de horário (l.509) e a instrução de horário ligada a ela (l.501, l.514; ver `dev-364-horarios.md`); `Produtos e serviços` (l.507) depende da E3.
+- Instruções (base, `montarDadosEmpresaDoPrompt`, `prompt-compiler.ts:486-505`): `Empresa:` (l.493) passa a mostrar o nome fantasia; o bloco "Dados da empresa" ganha a razão social e a instrução da seção 9; **sem CNPJ**; sai a linha de horário (l.497) e a instrução de horário ligada a ela (l.489, l.502; ver `dev-364-horarios.md`); `Produtos e serviços` (l.495) depende da E3.
 - Os dados entram a cada mensagem: `DadosEmpresaPromptUseCase` (`dados-empresa-prompt.use-case.ts:12`, `executar` l.15), chamado por `dadosEmpresaParaExecucao` (`agentes.api.ts:74`). Atendimento (`processar-mensagem.use-case.ts:140`) passa a ler a versão publicada; teste (`enviar-mensagem-teste.use-case.ts:129`) lê o **rascunho**.
-- Motor (antigo) só troca marcadores: `injetar_dados_empresa` (`dados_empresa.py:35`), chamado em `executar_agente.py:324`; `EntradaExecucao.empresa` (`tipos.py:82`). **Nenhuma mudança no motor prevista**, porque o painel manda o texto pronto. O contrato só muda se o formato de `empresa` mudar: **a confirmar quando a base terminar**.
-- `identidadeDeComportamento` (`prompt-compiler.ts:638`) não depende da empresa; sem mudança.
+- Motor (base) só troca marcadores: `injetar_dados_empresa` (`motor/motor/domain/dados_empresa.py:35`), chamado em `motor/motor/application/executar_agente.py:324`; `EntradaExecucao.empresa` (`motor/motor/domain/tipos.py:79`). **Nenhuma mudança no motor prevista**, porque o painel manda o texto pronto. O contrato só muda se o formato de `empresa` mudar.
+- `identidadeDeComportamento` (`prompt-compiler.ts:626`) não depende da empresa; sem mudança.
 
 **De outras tasks:** E5 (dono do teste e da revisão: teste usa o rascunho da empresa; publicar agente exige empresa publicada; aviso no editor), E3 (produtos e serviços, T8/C6). Contratos: C2 (ids dos campos), C3 (pendência por parte), C10 (`resumo(parte, config)`).
 
@@ -104,12 +104,12 @@ Sai do editor: a etapa `empresa` (antigo, `_editor/vocabulario.ts:194` e l.242; 
 
 Unidade: validação de CNPJ (dígitos verificadores certos e errados; menos ou mais de 14 dígitos); `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
 Integração: salvar rascunho; publicar cria versão e hash; atendimento lê o publicado e o teste lê o rascunho; publicar agente sem empresa publicada falha; leitor não edita, não publica, não restaura; gestor e Upp restauram; RLS nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados); duas empresas com o mesmo CNPJ salvam e publicam sem erro; restaurar versão da empresa muda só o rascunho e o atendimento segue lendo a versão publicada.
-Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` trocado com o texto novo (teste existente, só conferir).
+Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` trocado com o texto novo (teste existente na base, `motor/tests/test_execucao.py:830` e l.861; só conferir).
 Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor; aviso no editor com e sem link; tela da Upp.
 
 ## 7. Arquivos que serão alterados
 
-Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web e motor no antigo f25a563); **(b)** só no histórico do antigo; **(c)** novo.
+Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5a; web no antigo f25a563, ainda fora da base); **(b)** só no histórico do antigo; **(c)** novo.
 
 | Tipo | Arquivo | Linhas | Mudança |
 |---|---|---|---|
@@ -124,16 +124,16 @@ Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web e 
 | (a) | `painel/api/src/modulos/agentes/application/api/agentes.api.ts` | 74 | idem |
 | (a) | `painel/api/src/modulos/atendimento/application/use-cases/processar-mensagem.use-case.ts` | 140 | lê publicado |
 | (a) | `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts` | 129 | lê rascunho |
-| (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | 498-517 | bloco da empresa |
+| (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | 486-505 | bloco da empresa |
 | (a) | `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts` | 54, 116 | pendência |
 | (a) | `painel/api/scripts/lib/seed-dados.mjs` | 45 (`horarioAtendimento`) | dados iniciais sem o campo |
 | (a) | `painel/api/src/modulos/empresas/tests/` | `dominio.spec.ts`, `empresa.integracao.spec.ts`, `horario-atendimento.spec.ts` | atualizar; o terceiro sai |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx` | 11-42 | sai do editor |
-| (a) | `painel/web/src/app/_componentes/FormularioDadosEmpresa.tsx` | `editarNome` 21, `CHAVES` 35, campos 165-184 | campos novos; sai horário (182-184) |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 194, 242 | sai etapa `empresa` |
-| (a) | `painel/web/src/app/(app)/agentes/[id]/conteudo.tsx` | 28, 206, 469, 518, 558 | idem |
-| (a) | `painel/web/src/app/_api/empresas.ts` | 4-49 (tipos e `LIMITES_DADOS` l.49), 51-58 | cliente da API |
-| (a) | `painel/web/src/app/(upp)/upp/empresas/[id]/conteudo.tsx` | abas 51-53 | aba de dados nova |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx` (antigo) | 11-42 | sai do editor |
+| (a) | `painel/web/src/app/_componentes/FormularioDadosEmpresa.tsx` (antigo) | `editarNome` 21, `CHAVES` 35, campos 165-184 | campos novos; sai horário (182-184) |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` (antigo) | 194, 242 | sai etapa `empresa` |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/conteudo.tsx` (antigo) | 28, 206, 469, 518, 558 | idem |
+| (a) | `painel/web/src/app/_api/empresas.ts` (antigo) | 4-49 (tipos e `LIMITES_DADOS` l.49), 51-58 | cliente da API |
+| (a) | `painel/web/src/app/(upp)/upp/empresas/[id]/conteudo.tsx` (antigo) | abas 51-53 | aba de dados nova |
 | (c) | tabelas `EmpresaRascunho` e `EmpresaVersao` (próxima migração) | | |
 | (c) | use-cases de publicar, listar, comparar e restaurar versão da empresa | | |
 | (c) | tela própria "Sobre a empresa" (rota **a conferir**) | | |

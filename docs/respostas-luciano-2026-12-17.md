@@ -321,6 +321,14 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 - **Despedida ao concluir:** o agente **sempre escreve** a despedida usando o encerramento como base; o sistema **nunca** envia o encerramento como texto fixo. Detalha a resposta 5: a despedida da ação é o texto que o agente escreve ao chamar "concluir atendimento" (a ação não tem despedida configurada), e o encerramento é a base desse texto.
 - **Faixas que só encostam** no mesmo dia (ex.: 08:00–12:00 e 12:00–14:00) **também são juntadas ao salvar** (viram 08:00–14:00), como as sobrepostas.
 
+Depois, em 18/12, sobre o rascunho de textos parte 2 (`docs/rascunhos/textos-para-aprovacao-upp-parte-2.md`):
+
+- **Marcadores na saudação e no encerramento:** `{{nome}}` e `{{empresa}}` ficam como marcadores no campo e são trocados a cada conversa, quando as instruções do agente são montadas. Se o nome do agente ou da empresa mudar, o texto acompanha sozinho. Sai a dúvida "qual nome usar antes de a empresa publicar" (rascunho parte 2, seção 1).
+- **Nova conversa = novo atendimento no Uppchannel:** a cada novo atendimento o agente cumprimenta de novo; "primeira mensagem da conversa" quer dizer a primeira mensagem do atendimento (rascunho parte 2, seção 2).
+- **Troca de tom:** o texto que o cliente não editou troca sozinho para a sugestão do tom novo; a pergunta aparece só para o texto editado (rascunho parte 2, seção 3).
+- **Faixas juntadas:** quando o sistema junta faixas ao salvar, a tela mostra um aviso curto (texto proposto: "As faixas de {dia} se encontravam e foram juntadas em uma só."; rascunho parte 2, seção 5).
+- **Pesquisa de satisfação sai da v2:** sem bloco na tela e sem opção; concluir o atendimento manda sempre `NEVER` (`CSAT_PADRAO` fixo). A P11 deixa de existir (rascunho parte 2, seção 6).
+
 ### Efeito nas tasks
 
 - **E4.6 (tela de horários):** a faixa aceita fim "24:00"; a regra "início antes do fim" continua, com 24:00 como o maior fim possível. Faixa que passa da meia-noite é cadastrada em dois dias. Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro; as que só encostam também (decisão do João). Saem as perguntas sobre meia-noite e sobreposição.
@@ -329,6 +337,9 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 - **E4.3 com a ação "concluir atendimento":** o agente sempre escreve a despedida da ação usando o encerramento como base; o sistema nunca envia o encerramento como texto fixo (decisão do João). Fecha a pergunta sobre precedência.
 - **Histórico da empresa (E6):** restaurar gera rascunho; sai o PENDENTE da seção 5.1.
 - **E4.11 e E4.12 (CNPJ):** validação com dígitos verificadores; **sem** índice único de CNPJ entre empresas.
+- **E2.2 e E4.3 (marcadores e troca de tom, decisões do João de 18/12):** as sugestões usam `{{nome}}` e `{{empresa}}`, trocados a cada conversa; ao trocar de tom, só o texto editado pergunta. Saudação vale na primeira mensagem de cada atendimento novo no Uppchannel.
+- **E4.6 (faixas juntadas, decisão do João de 18/12):** aviso curto na tela quando faixas são juntadas; não bloqueia salvar nem publicar.
+- **E4.10 e E4.13 (pesquisa de satisfação, decisão do João de 18/12):** saem da v2. Concluir manda sempre `NEVER`; a P11 deixa de existir.
 
 ---
 
@@ -346,10 +357,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. Saudação só na primeira mensagem, encerramento só no fim do atendimento; os dois obrigatórios para publicar; a despedida da ação "concluir atendimento" prevalece (4ª rodada). |
 | **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Fim pode ser "24:00" (meia-noite em dois dias); sobrepostas são juntadas ao salvar (4ª rodada). Pendente: texto padrão da mensagem fora do expediente. |
 | **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim); 24:00 e 00:00 do dia seguinte contínuos (4ª rodada). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
-| **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
 | **E4.11** Dados cadastrais | Livre. Tela própria, fora do editor, com **Razão social, Nome fantasia**, CNPJ, setor, diferenciais e público-alvo; gestor e Upp editam e **publicam**; **rascunho e publicação próprios** (substituem o salvar automático), com aviso "vale para todos os agentes a partir de agora" (texto a aprovar pela Upp). O campo de horário sai sem migração. **Restam só:** a espera da E3 para retirar "Produtos e serviços" (T8) e a CNPJA (decisão 5). Pendente de texto, sem bloquear: aviso ao publicar a empresa (a Upp aprova). Texto da pendência "empresa nunca publicada" já aprovado. |
 | **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; CNPJ com dígitos verificadores, sem unicidade (4ª rodada); gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linha Razão social no bloco "Dados da empresa" com a instrução "só se perguntarem" (o CNPJ fica só no cadastro). Modelo de dados novo, a desenhar com a fundação. Só a CNPJA continua bloqueada (decisão 5). |
-| **E4.13** Pesquisa desligada por padrão | Livre. |
 | **Histórico da empresa** (task nova na E6, proposta) | Livre na estrutura: lista de versões, o que mudou por campo e voltar a uma versão (gera rascunho; confirmado na 4ª rodada). Depende do modelo de versões da empresa (E4.12). Separado do histórico dos agentes. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
 | **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). |
@@ -374,6 +383,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | Task | Situação |
 |---|---|
 | **E8.2** Assistente de IA | Fora da v2 por decisão do Luciano. O mapeamento fica só como registro no branch `docs/joao-mapeamento-assistente`. |
+| **E4.10** Pesquisa de satisfação (mecanismo) | Fora da v2 por decisão do João (18/12): sem bloco na tela, sem opção; concluir manda sempre `NEVER`. A P11 deixa de existir. |
+| **E4.13** Pesquisa desligada por padrão | Fora da v2 pelo mesmo motivo: a pesquisa nunca é enviada. |
 
 ---
 
@@ -384,4 +395,4 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 3. **Quem faz a fundação e o banco:** a v2 começa do zero e só com clientes novos; o campo `tenants.horario_atendimento` (migração 0038) **não é migrado nem mantido**. Conferir se a coluna entra no banco limpo (seção 1).
 4. **Painel de referência:** ele diverge do Luciano em dois pontos, a mensagem fixa fora do expediente e a exigência de teste ao restaurar. Vale a resposta do Luciano.
 5. **Dono da E5 precisa saber:** (a) **a conversa de teste usa o rascunho da empresa** (hoje lê o cadastro atual, `enviar-mensagem-teste.use-case.ts:129`; contrato C8) e (b) **publicar um agente exige que a empresa tenha sido publicada ao menos uma vez** (uma pendência bloqueante a mais na validação de publicação e na revisão final). Também: o editor do agente mostra um aviso simples de empresa com alterações não publicadas, com link para a tela da empresa, ao lado do aviso de ajustes não publicados do agente.
-6. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.1, E6.2, E8.2, mais a task nova do histórico da empresa. Também vale a premissa nova: v2 do zero, sem dados de produção.
+6. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.1, E6.2, E8.2, mais a task nova do histórico da empresa. Pelas decisões do João de 18/12: E4.10, E4.13 e P11 (pesquisa fora da v2). Também vale a premissa nova: v2 do zero, sem dados de produção.
