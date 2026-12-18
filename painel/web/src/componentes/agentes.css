@@ -82,7 +82,7 @@
 @media (min-width: 40rem) { .u-agente-modelo-linha { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .u-agente-modelo-linha .u-field { margin-bottom: 0; }
 .u-deslizante { display: grid; gap: var(--up-space-1); max-width: 28rem; }
-.u-range { width: 100%; accent-color: var(--up-action-primary-bg); }
+.u-range { width: 100%; accent-color: var(--up-control-on-bg); }
 .u-range--padrao { accent-color: var(--up-text-secondary-strong); }
 .u-deslizante__extremos { display: flex; justify-content: space-between; font-size: var(--up-font-size-sm); color: var(--up-text-secondary-strong); }
 .u-deslizante__valor { font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }

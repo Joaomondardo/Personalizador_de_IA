@@ -11,19 +11,41 @@
  *   resolvem por heranca no DOM, entao a subarvore recupera o tema claro.
  * - Breakpoints (media query nao aceita var()): sm 600, md 960, lg 1280, xl 1440 (escala Fuse).
  *
- * A marca UppAI tem quatro tons (carvao, grafite, salvia, creme) e nenhuma cor de destaque: a acao primaria e
- * carvao no claro e creme no escuro. Degraus intermediarios derivados com contraste AA medido em cada uso.
+ * Paleta geral da Upp 2027, no mesmo padrao do simulador de propostas (UppIA-lab/simulador-propostas-upp):
+ * carvao, verde-lima (Mindaro), grafite, violeta, coral, salvia e creme.
+ * - Acao primaria e item ativo da barra lateral: verde-lima com texto carvao (16,79:1), nos dois temas.
+ * - Foco, selecao, links e informacao: violeta (texto em violeta escurecido para passar AA).
+ * - Erro e acao destrutiva: coral (texto em coral escurecido para passar AA).
+ * - Barra lateral sempre escura (carvao com o brilho verde da marca), como no simulador.
+ * Aviso continua ambar: a paleta nao tem amarelo e o aviso precisa se distinguir de informacao.
  */
 
 /* ===== 1. PRIMITIVAS (nunca em componente) ===== */
 :root {
   --up-color-white: #ffffff;
 
-  /* Marca UppAI (Identidade Visual Upp Tecnologia 2027, pagina uppAI): quatro tons, sem cor de destaque. */
+  /* Paleta oficial (Identidade Visual Upp Tecnologia 2027) */
   --up-color-carvao: #101010; /* Preto-carvao */
   --up-color-grafite: #444444; /* Grafite escuro */
   --up-color-salvia: #9aa39d; /* Cinza-salvia */
   --up-color-creme: #f8f7f1; /* Off-white creme */
+  --up-color-lima: #d7ff85; /* Verde-lima pastel / Mindaro */
+  --up-color-violeta: #7a5cff; /* Violeta medio */
+  --up-color-coral: #ff6227; /* Coral intenso */
+
+  /* Degraus derivados das cores de destaque (contraste medido em cada uso) */
+  --up-color-lima-hover: #c8f26c;
+  --up-color-lima-active: #b9e35a;
+  --up-color-lima-200: #ebffc2;
+  --up-color-violeta-50: #efebff; /* violeta a 12% sobre branco */
+  --up-color-violeta-200: #d6ccff;
+  --up-color-violeta-300: #a593ff; /* texto violeta no escuro: 6,81:1 sobre #1a1a1a */
+  --up-color-violeta-700: #5b3fd6; /* texto violeta no claro: 6,72:1 sobre branco, 5,76:1 sobre violeta-50 */
+  --up-color-coral-50: #ffe9e1; /* coral a 14% sobre branco */
+  --up-color-coral-200: #ffc4ad;
+  --up-color-coral-300: #ff8a5c; /* texto coral no escuro: 7,49:1 sobre #1a1a1a */
+  --up-color-coral-700: #a8370b; /* texto coral no claro: 5,59:1 sobre coral-50 */
+  --up-color-coral-800: #8a2d09;
 
   /* Degraus derivados dos quatro tons (a marca nao da intermediarios; contraste medido em cada uso). */
   --up-color-creme-100: #efeee7;
@@ -42,7 +64,7 @@
   --up-color-neutro-850: #242424;
   --up-color-neutro-900: #1a1a1a;
 
-  /* Cores de estado (funcionais, fora da paleta da marca: so para sucesso, aviso e erro) */
+  /* Cores de estado funcionais (so o aviso usa ambar; vermelho fica de reserva) */
   --up-color-red-100: #fee2e2;
   --up-color-red-200: #fecaca;
   --up-color-red-300: #fca5a5;
@@ -81,16 +103,19 @@
   --up-bg-surface-sunken: var(--up-color-creme-100);
   --up-bg-hover: rgba(16, 16, 16, 0.04);
   --up-bg-row-hover: rgba(16, 16, 16, 0.04);
-  --up-bg-row-selected: rgba(154, 163, 157, 0.18);
+  --up-bg-row-selected: rgba(122, 92, 255, 0.1);
   --up-bg-overlay: rgba(16, 16, 16, 0.4);
   --up-bg-track: var(--up-color-creme-200);
-  --up-bg-accent: rgba(154, 163, 157, 0.24); /* salvia translucida; texto carvao 15,9:1 */
+  --up-bg-accent: var(--up-color-violeta-50); /* selecao: violeta a 12%; texto carvao 16,31:1 */
   --up-bg-input: var(--up-color-white);
   --up-bg-disabled: var(--up-color-creme-100);
   --up-segmented-track: var(--up-color-creme-100);
   --up-segmented-active-bg: var(--up-color-white);
   --up-control-track: var(--up-color-salvia-400);
   --up-control-knob: var(--up-color-white);
+  /* Controle ligado (checkbox, radio, alternador, barra de progresso): violeta com marca branca (4,37:1) */
+  --up-control-on-bg: var(--up-color-violeta);
+  --up-control-on-fg: var(--up-color-white);
 
   /* Texto (contraste app creme / surface branca / sunken) */
   --up-text-heading: var(--up-color-carvao); /* 17,73 / 19,03 / 16,36 */
@@ -98,60 +123,64 @@
   --up-text-secondary: var(--up-color-salvia-700); /* 5,37 / 5,76 / 4,96 */
   --up-text-secondary-strong: var(--up-color-grafite); /* 9,07 / 9,74 / 8,37 */
   --up-text-placeholder: var(--up-color-salvia); /* 2,59, so placeholder */
-  --up-text-link: var(--up-color-carvao); /* link de texto e sublinhado (.u-link) */
+  --up-text-link: var(--up-color-violeta-700); /* 6,72:1 sobre branco */
   --up-text-disabled: var(--up-color-salvia);
-  --up-text-danger: var(--up-color-red-600);
+  --up-text-danger: var(--up-color-coral-700);
   --up-text-aviso: var(--up-color-amber-800); /* rotulo "Aviso": 6,07 sobre o fundo de info, 6,37 sobre o de warning */
-  --up-text-accent: var(--up-color-carvao);
-  --up-text-on-primary: var(--up-color-creme);
+  --up-text-accent: var(--up-color-violeta-700);
+  --up-text-on-primary: var(--up-color-carvao);
 
   /* Bordas */
   --up-border-default: var(--up-color-creme-200);
   --up-border-subtle: var(--up-color-creme-200);
   --up-border-strong: var(--up-color-creme-300);
   --up-border-strong-hover: var(--up-color-salvia-400);
-  --up-border-danger: var(--up-color-red-500);
-  --up-border-accent: var(--up-color-salvia);
-  --up-border-accent-strong: var(--up-color-salvia-600);
+  --up-border-danger: var(--up-color-coral);
+  --up-border-accent: var(--up-color-violeta-200);
+  --up-border-accent-strong: var(--up-color-violeta);
+  --up-border-focus: var(--up-color-violeta);
 
   /* Icones */
   --up-icon-default: var(--up-color-salvia-600); /* 4,56:1 sobre branco */
   --up-icon-subtle: var(--up-color-creme-300);
 
-  /* Acoes: primaria carvao com texto creme (17,73:1) */
-  --up-action-primary-bg: var(--up-color-carvao);
-  --up-action-primary-bg-hover: var(--up-color-neutro-800);
-  --up-action-primary-bg-active: var(--up-color-grafite);
-  --up-action-primary-fg: var(--up-color-creme);
+  /* Acoes: primaria verde-lima com texto carvao (16,79:1), como no simulador */
+  --up-action-primary-bg: var(--up-color-lima);
+  --up-action-primary-bg-hover: var(--up-color-lima-hover);
+  --up-action-primary-bg-active: var(--up-color-lima-active);
+  --up-action-primary-fg: var(--up-color-carvao);
   --up-action-primary-bg-disabled: var(--up-color-creme-200);
   --up-action-primary-fg-disabled: var(--up-color-salvia-700);
-  --up-action-warn-bg: var(--up-color-red-600);
-  --up-action-warn-bg-hover: var(--up-color-red-700);
-  --up-action-warn-bg-active: var(--up-color-red-800);
+  /* Selecao forte (aba em pilula, segmentado de destaque): carvao com texto creme, como a pilula ligada do simulador */
+  --up-action-selected-bg: var(--up-color-carvao);
+  --up-action-selected-fg: var(--up-color-creme);
+  --up-action-warn-bg: var(--up-color-coral-700); /* branco 6,4:1 */
+  --up-action-warn-bg-hover: var(--up-color-coral-800);
+  --up-action-warn-bg-active: var(--up-color-coral-800);
   --up-action-warn-fg: var(--up-color-white);
   --up-action-ghost-fg: var(--up-color-carvao);
   --up-action-ghost-bg-hover: rgba(16, 16, 16, 0.05);
   --up-action-ghost-bg-active: rgba(16, 16, 16, 0.09);
 
-  /* Feedback: info e neutro (salvia, a marca nao tem azul); sucesso, aviso e erro seguem funcionais */
-  --up-feedback-info-bg: var(--up-color-salvia-50);
-  --up-feedback-info-fg: var(--up-color-salvia-800); /* 8,21:1 */
-  --up-feedback-info-border: var(--up-color-salvia-100);
-  --up-feedback-info-bg-hover: var(--up-color-salvia-100);
-  --up-feedback-success-bg: var(--up-color-green-100);
-  --up-feedback-success-fg: var(--up-color-green-700); /* 4,57:1 */
-  --up-feedback-success-border: var(--up-color-green-200);
+  /* Feedback: info violeta, sucesso verde-lima, erro coral; aviso segue ambar */
+  --up-feedback-info-bg: var(--up-color-violeta-50);
+  --up-feedback-info-fg: var(--up-color-violeta-700); /* 5,76:1 */
+  --up-feedback-info-border: var(--up-color-violeta-200);
+  --up-feedback-info-bg-hover: var(--up-color-violeta-200);
+  --up-feedback-success-bg: var(--up-color-lima-200);
+  --up-feedback-success-fg: var(--up-color-carvao);
+  --up-feedback-success-border: var(--up-color-lima-active);
   --up-feedback-warning-bg: var(--up-color-amber-100);
   --up-feedback-warning-fg: var(--up-color-amber-700); /* 4,51:1 */
   --up-feedback-warning-border: var(--up-color-amber-200);
-  --up-feedback-danger-bg: var(--up-color-red-100);
-  --up-feedback-danger-fg: var(--up-color-red-700); /* 5,30:1 */
-  --up-feedback-danger-border: var(--up-color-red-200);
+  --up-feedback-danger-bg: var(--up-color-coral-50);
+  --up-feedback-danger-fg: var(--up-color-coral-700); /* 5,59:1 */
+  --up-feedback-danger-border: var(--up-color-coral-200);
 
-  /* Contadores */
-  --up-counter-neutral-bg: var(--up-color-carvao);
-  --up-counter-neutral-fg: var(--up-color-creme);
-  --up-counter-danger-bg: var(--up-color-red-500);
+  /* Contadores: violeta com texto branco, como o contador do menu do simulador */
+  --up-counter-neutral-bg: var(--up-color-violeta);
+  --up-counter-neutral-fg: var(--up-color-white);
+  --up-counter-danger-bg: var(--up-color-coral-700);
   --up-counter-danger-fg: var(--up-color-white);
 
   /* Painel promocional do auth-shell (ilha clara que e escura por desenho) */
@@ -160,6 +189,7 @@
   --up-text-on-auth-promo: var(--up-color-creme); /* 17,73:1 */
   --up-text-on-auth-promo-muted: var(--up-color-salvia); /* 7,34:1 */
   --up-bg-auth-promo-decor: var(--up-color-neutro-800);
+  --up-brilho-marca: rgba(215, 255, 133, 0.22); /* gradiente da marca: carvao com brilho Mindaro */
 
   /* Sombras e foco */
   --up-shadow-sm: 0 1px 2px 0 rgba(16, 16, 16, 0.05);
@@ -167,8 +197,8 @@
   --up-shadow-md: 0 4px 6px -1px rgba(16, 16, 16, 0.08), 0 2px 4px -1px rgba(16, 16, 16, 0.05);
   --up-shadow-lg: 0 10px 15px -3px rgba(16, 16, 16, 0.09), 0 4px 6px -2px rgba(16, 16, 16, 0.05);
   --up-shadow-xl: 0 20px 25px -5px rgba(16, 16, 16, 0.1), 0 10px 10px -5px rgba(16, 16, 16, 0.04);
-  --up-shadow-focus: 0 0 0 3px rgba(16, 16, 16, 0.28);
-  --up-shadow-focus-error: 0 0 0 3px rgba(239, 68, 68, 0.18);
+  --up-shadow-focus: 0 0 0 3px rgba(122, 92, 255, 0.3);
+  --up-shadow-focus-error: 0 0 0 3px rgba(255, 98, 39, 0.25);
 }
 
 /* ===== 3. SEMANTICA, TEMA ESCURO (so o que muda) ===== */
@@ -184,16 +214,18 @@
   --up-bg-surface-sunken: var(--up-color-carvao);
   --up-bg-hover: rgba(248, 247, 241, 0.06);
   --up-bg-row-hover: rgba(248, 247, 241, 0.06);
-  --up-bg-row-selected: rgba(154, 163, 157, 0.16);
+  --up-bg-row-selected: rgba(122, 92, 255, 0.16);
   --up-bg-overlay: rgba(0, 0, 0, 0.72);
   --up-bg-track: var(--up-color-neutro-750);
-  --up-bg-accent: rgba(154, 163, 157, 0.2);
+  --up-bg-accent: rgba(122, 92, 255, 0.2);
   --up-bg-input: var(--up-color-carvao);
   --up-bg-disabled: rgba(154, 163, 157, 0.12);
   --up-segmented-track: var(--up-color-carvao);
   --up-segmented-active-bg: var(--up-color-neutro-750);
   --up-control-track: var(--up-color-neutro-500); /* 3,22:1 sobre surface */
   --up-control-knob: var(--up-color-white);
+  --up-control-on-bg: var(--up-color-violeta);
+  --up-control-on-fg: var(--up-color-white);
 
   /* Texto (contraste app / surface / dialog) */
   --up-text-heading: var(--up-color-creme); /* 17,73 / 16,22 / 14,46 */
@@ -201,11 +233,11 @@
   --up-text-secondary: var(--up-color-salvia); /* 7,34 / 6,71 / 5,99 */
   --up-text-secondary-strong: var(--up-color-salvia-200); /* 12,55 / 11,48 / 10,24 */
   --up-text-placeholder: var(--up-color-salvia-600);
-  --up-text-link: var(--up-color-creme);
+  --up-text-link: var(--up-color-violeta-300); /* 6,81:1 sobre surface */
   --up-text-disabled: var(--up-color-neutro-500);
-  --up-text-danger: var(--up-color-red-400);
+  --up-text-danger: var(--up-color-coral-300);
   --up-text-aviso: var(--up-color-amber-300); /* 9,22 sobre info, 9,0 sobre warning */
-  --up-text-accent: var(--up-color-creme);
+  --up-text-accent: var(--up-color-violeta-300);
   --up-text-on-primary: var(--up-color-carvao);
 
   /* Bordas */
@@ -213,18 +245,21 @@
   --up-border-subtle: var(--up-color-neutro-800);
   --up-border-strong: var(--up-color-neutro-500);
   --up-border-strong-hover: var(--up-color-salvia);
-  --up-border-danger: var(--up-color-red-400);
-  --up-border-accent: var(--up-color-salvia);
-  --up-border-accent-strong: var(--up-color-salvia-200);
+  --up-border-danger: var(--up-color-coral-300);
+  --up-border-accent: rgba(122, 92, 255, 0.45);
+  --up-border-accent-strong: var(--up-color-violeta-300);
+  --up-border-focus: var(--up-color-violeta-300);
 
   --up-icon-default: var(--up-color-salvia); /* 6,71:1 sobre surface */
   --up-icon-subtle: var(--up-color-grafite);
 
-  /* Acoes: primaria inverte (creme com texto carvao, 17,73:1) */
-  --up-action-primary-bg: var(--up-color-creme);
-  --up-action-primary-bg-hover: var(--up-color-creme-200);
-  --up-action-primary-bg-active: var(--up-color-creme-300);
+  /* Acoes: primaria segue verde-lima com texto carvao (15,36:1 sobre a surface) */
+  --up-action-primary-bg: var(--up-color-lima);
+  --up-action-primary-bg-hover: var(--up-color-lima-hover);
+  --up-action-primary-bg-active: var(--up-color-lima-active);
   --up-action-primary-fg: var(--up-color-carvao);
+  --up-action-selected-bg: var(--up-color-creme);
+  --up-action-selected-fg: var(--up-color-carvao);
   --up-action-primary-bg-disabled: var(--up-color-neutro-750);
   --up-action-primary-fg-disabled: var(--up-color-salvia-600);
   --up-action-ghost-fg: var(--up-color-creme);
@@ -232,22 +267,22 @@
   --up-action-ghost-bg-active: rgba(248, 247, 241, 0.14);
 
   /* Feedback: fundo translucido a 16% + texto claro */
-  --up-feedback-info-bg: rgba(154, 163, 157, 0.16);
-  --up-feedback-info-fg: var(--up-color-salvia-200);
-  --up-feedback-info-border: rgba(154, 163, 157, 0.35);
-  --up-feedback-info-bg-hover: rgba(154, 163, 157, 0.28);
-  --up-feedback-success-bg: rgba(34, 197, 94, 0.16);
-  --up-feedback-success-fg: var(--up-color-green-300);
-  --up-feedback-success-border: rgba(34, 197, 94, 0.35);
+  --up-feedback-info-bg: rgba(122, 92, 255, 0.16);
+  --up-feedback-info-fg: var(--up-color-violeta-300);
+  --up-feedback-info-border: rgba(122, 92, 255, 0.4);
+  --up-feedback-info-bg-hover: rgba(122, 92, 255, 0.28);
+  --up-feedback-success-bg: rgba(215, 255, 133, 0.14);
+  --up-feedback-success-fg: var(--up-color-lima);
+  --up-feedback-success-border: rgba(215, 255, 133, 0.35);
   --up-feedback-warning-bg: rgba(245, 158, 11, 0.16);
   --up-feedback-warning-fg: var(--up-color-amber-300);
   --up-feedback-warning-border: rgba(245, 158, 11, 0.35);
-  --up-feedback-danger-bg: rgba(239, 68, 68, 0.16);
-  --up-feedback-danger-fg: var(--up-color-red-300);
-  --up-feedback-danger-border: rgba(239, 68, 68, 0.35);
+  --up-feedback-danger-bg: rgba(255, 98, 39, 0.16);
+  --up-feedback-danger-fg: var(--up-color-coral-300);
+  --up-feedback-danger-border: rgba(255, 98, 39, 0.4);
 
-  /* Contador: o par inverte */
-  --up-counter-neutral-bg: var(--up-color-creme);
+  /* Contador: violeta claro com texto carvao */
+  --up-counter-neutral-bg: var(--up-color-violeta-300);
   --up-counter-neutral-fg: var(--up-color-carvao);
 
   /* Sombras: preto sobre quase-preto nao aparece. sm e base ganham alfa; md, lg e xl ganham anel claro de 1px */
@@ -256,8 +291,8 @@
   --up-shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
   --up-shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.55), 0 4px 6px -2px rgba(0, 0, 0, 0.4);
   --up-shadow-xl: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.45);
-  --up-shadow-focus: 0 0 0 3px rgba(248, 247, 241, 0.4);
-  --up-shadow-focus-error: 0 0 0 3px rgba(252, 165, 165, 0.45);
+  --up-shadow-focus: 0 0 0 3px rgba(165, 147, 255, 0.45);
+  --up-shadow-focus-error: 0 0 0 3px rgba(255, 138, 92, 0.45);
 }
 
 /* ===== 4. ESCALAS (nao mudam com o tema) ===== */
