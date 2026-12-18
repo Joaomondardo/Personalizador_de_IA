@@ -6,6 +6,8 @@ Os `.docx` originais ficam em [`docs/referencia/dev-361-perfis-de-agente/`](../.
 
 > **Dados fictícios.** Este repositório é público. Por isso trocamos, nas fichas e nos documentos que citam essas fichas, os nomes de clientes, agentes e produtos, as cidades, os endereços, os telefones, os e-mails, os links e os IDs internos por dados inventados. A estrutura dos prompts, as regras e os fluxos ficaram como vieram.
 
+> **Decisões de 18/12.** Os dois arquivos da E1.4 abrem com um quadro "Alinhamento com as decisões de 18/12", que vale sobre o texto original: obrigatórios por agente (não por departamento), saudação e horário obrigatórios para todos, encerramento opcional e ids da lista C2. O catálogo entra com Financeiro, SDR, SDR consultivo e Recepcionista/Triagem; Vendedor, Customer Success, Suporte e Gestor de Atendimento ficam como rascunho até validar.
+
 ## Etapas
 
 | Documento | Assunto |

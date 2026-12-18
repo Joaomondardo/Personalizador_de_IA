@@ -1,6 +1,21 @@
 > Documento do Ruda (DEV-361/DEV-363), convertido do .docx original em `docs/referencia/`.
 > **Dados fictícios:** nomes de clientes, agentes, produtos, cidades, endereços, telefones, links e IDs foram trocados por dados inventados, porque este repositório é público. A estrutura e as regras dos prompts foram mantidas.
 
+> **Alinhamento com as decisões de 18/12 (vale sobre o texto abaixo).** O corpo deste arquivo é a conversão fiel do `.docx` do Ruda e não foi alterado. Onde ele diverge, vale este quadro. Fonte: João, "Personalizador de agentes v2: onde estamos em 18/12", seção "Decisões de 18/12 (rodada 6)".
+>
+> **Catálogo.** Os 8 agentes viram **modelos genéricos** do catálogo, sem o nome dos clientes de origem.
+> - **Entram:** Financeiro (seção 4), SDR (seção 5), SDR consultivo (seção 6) e Recepcionista/Triagem (seção 8).
+> - **Ficam como rascunho até validar:** Vendedor (a Bianca foi cancelada), Customer Success, Suporte e Gestor de Atendimento. O Pós-venda é o Customer Success.
+> - O cliente vê o catálogo inteiro e escolhe o agente. Sem "Novo agente" e sem limite de vagas.
+>
+> **Regras comuns (seção 3) que mudaram:**
+> - **Saudação:** obrigatória para todos os agentes (a seção 3 e as tabelas por agente dizem "Opcional").
+> - **Encerramento:** opcional. Sem ele, a linha não entra nas instruções.
+> - **Horários e dias de atendimento:** obrigatórios para todos os agentes, com o mesmo horário para todos (a seção 3 e as tabelas dizem "Condicional").
+> - **Nome, descrição e contexto da empresa:** não são campos do agente. São pedidos uma vez só, em "Sobre a empresa", e os agentes e a base reaproveitam.
+> - **Departamento:** não é fixo para os clientes. Os obrigatórios são definidos por agente.
+> - **Ids dos campos:** os da lista C2 (`docs/contratos/c2-lista-de-ids.md`). A tabela de correspondência está em [`e1-4-backend-campos-obrigatorios-por-departamento.md`](e1-4-backend-campos-obrigatorios-por-departamento.md).
+
 **UPP TECNOLOGIA**
 
 # E1.4 — Matriz de campos e permissões\npor perfil de agente
@@ -88,7 +103,7 @@ SDR de pré-vendas: recebe leads, identifica contexto e origem, consulta carteir
 | Saudação, encerramento e tom | Opcional | Cliente edita | Não pode causar repetição de saudação nem ignorar contexto. |
 | CRM, consulta de carteira, criação de card e transferência | Sempre Upp | Oculto/restrito | Credenciais, IDs, execução, confirmação e idempotência são técnicas. |
 
-# 6. Lívia — SDR consultiva (Ômega Ferramentas Ferramentas)
+# 6. Lívia — SDR consultiva (Ômega Ferramentas)
 
 SDR comercial consultiva que entende a necessidade, pesquisa produtos, qualifica e encaminha ao vendedor; também faz triagem de e-commerce, financeiro, assistência técnica, lojas e currículos.
 

@@ -1,6 +1,35 @@
 > Documento do Ruda (DEV-361/DEV-363), convertido do .docx original em `docs/referencia/`.
 > **Dados fictícios:** nomes de clientes, agentes, produtos, cidades, endereços, telefones, links e IDs foram trocados por dados inventados, porque este repositório é público. A estrutura e as regras dos prompts foram mantidas.
 
+> **Alinhamento com as decisões de 18/12 (vale sobre o texto abaixo).** O corpo deste arquivo é a conversão fiel do `.docx` do Ruda e não foi alterado. Onde ele diverge, vale este quadro. Fonte: João, "Personalizador de agentes v2: onde estamos em 18/12", seção "Decisões de 18/12 (rodada 6)"; ids da lista C2 (`docs/contratos/c2-lista-de-ids.md`, na `main`).
+>
+> **1. Sem departamento fixo.** Os obrigatórios são definidos **por agente do catálogo** (E1.1), não por departamento. O departamento depende do nome da equipe que o cliente dá. Onde o texto diz "por departamento", leia "por agente".
+>
+> **2. Obrigatórios para todos os agentes:**
+> - `identidade.nome`: nome do agente (já existe, `NOME_OBRIGATORIO`).
+> - `identidade.saudacao`: saudação (`SAUDACAO_OBRIGATORIA`).
+> - `horarios.faixas`: horário da equipe, igual para todos os agentes (`HORARIO_NAO_DEFINIDO`).
+>
+> **3. Opcional:** `identidade.encerramento`. Sem encerramento, a linha não entra nas instruções do agente e não há pendência.
+>
+> **4. Ids: os da lista C2, não os ids em inglês da seção 3.1.**
+>
+> | Id em inglês (seção 3.1 e 5) | Id que vale | Observação |
+> |---|---|---|
+> | `name` | `identidade.nome` | obrigatório |
+> | `greeting` | `identidade.saudacao` | obrigatório |
+> | `closing` | `identidade.encerramento` | **opcional** |
+> | `business_hours` | `horarios.faixas` | obrigatório |
+> | `away_message` | `horarios.mensagemFora` | não obrigatório: tem texto padrão |
+> | `company` | dados da empresa (`empresa.nomeFantasia`) | não é campo do agente: os dados são pedidos uma vez só, em "Sobre a empresa". A pendência é `EMPRESA_NAO_PUBLICADA` |
+> | `context` | dados da empresa (`empresa.setor`, `empresa.diferenciais`, `empresa.publicoAlvo`) | idem |
+> | `products_services` | **pendente** (E3, contrato C6) | onde ficam "Produtos e serviços" ainda é decisão do dono da E3 |
+> | `commercial_rules` | **pendente** | sem id na C2; entra no mapa do agente quando o catálogo (E1.1) for definido |
+>
+> **5. Formato da resposta:** em vez do `{ valid, missing_fields }` da seção 5, usar o formato que a base já tem (`PendenciaPublicacao`, com `etapa`, `campo`, `codigo`, `mensagem` e bloqueio), como propõe o contrato C3 (`docs/contratos/contratos-joao-com-outras-tasks.md`, seção 2).
+>
+> **6. Em aberto:** o conteúdo mínimo da base de conhecimento por agente (E3.3) e os campos específicos de cada agente (seção 3.2), que saem do catálogo (E1.1).
+
 **ESPECIFICAÇÃO FUNCIONAL**
 
 # E1.4 — Campos obrigatórios  
