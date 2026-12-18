@@ -510,6 +510,13 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 76. **Contas da implantação** (fonte: João, 18/12). Conta da Vercel: **do João**. OpenAI: **conta da Upp**, com chave e limite **só da homologação**. Uppchannel: a **conta de homologação que já existe**. Acesso: **só equipe e Upp**. Endereço: **o padrão da Vercel**.
 77. **Regras que continuam valendo** (fonte: João, 18/12). "Sem chamada paga" e "nada em produção" **continuam valendo no PC** e **até o João liberar a publicação**.
 
+### Decisões de 18/12: hospedagem e painel dentro do UppChannel
+
+(`docs/planos/implantacao-vercel.md`; registrado pela FRENTE C a pedido do João, exceção à regra da frente. Os itens 72 e 73 pedidos pelo João viraram 78 e 79, porque a rodada 8 da FRENTE A já usava 72 a 77.)
+
+78. **Hospedagem do Wesley** (fonte: João, 18/12). O projeto do Wesley já roda na **Vercel com Supabase** e tem a página **dentro do UppChannel**. Usar como **referência** para a entrada pelo UppChannel e, **se a conta for da Upp e Pro**, para os projetos novos. **Não substituir nada que esteja no ar.** **PENDENTE com o Wesley:** dona e plano da conta, se há clientes usando, endereço do UppChannel onde a página aparece, acesso de leitura ao repositório.
+79. **Painel dentro do UppChannel** (fonte: João, 18/12). **Permitido.** Só o endereço do UppChannel pode exibir o painel (lista por variável de ambiente); o resto continua proibido. Bloco VER-10 no plano da Vercel, dono FRENTE A.
+
 ### O que fica em aberto
 
 - **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
@@ -519,6 +526,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **Segredo de passagem (item 68):** a documentação diz que a Vercel grava `VERCEL_AUTOMATION_BYPASS_SECRET` só nas implantações do **próprio** projeto protegido (o do motor). A API, em outro projeto, precisa de uma cópia do segredo numa variável dela (a conferir na VER-7).
 - **Cron no motor protegido (item 68):** a conferir se a chamada do Cron da Vercel passa pela Deployment Protection do próprio projeto.
 - **Instrução da checagem de conflito (item 69):** texto PENDENTE para a Upp.
+- **Wesley (item 78):** dona e plano da conta, se há clientes usando, endereço do UppChannel onde a página aparece, acesso de leitura ao repositório. O VER-10 depende do endereço.
 
 ### Efeito nas tasks
 
@@ -534,6 +542,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **VER-1 a VER-9 (itens 60 a 68):** o plano `docs/planos/implantacao-vercel.md` recebe um quadro de alinhamento com estas decisões. Supabase no lugar do Neon (VER-1); Hobby (VER-4 e VER-6, com Cron diário e a fila apoiada nas novas tentativas da Queues); 4 MB (VER-3); consulta periódica só no adaptador da Vercel (VER-5); meta de 10 s (VER-6); motor protegido (VER-7).
 - **E4.4 e E4.5 (item 69), E4.1 (item 70), E4.8 e E4.9 (item 71):** as três especificações recebem um quadro de alinhamento no topo. C2 com `regras.temasEvitar`, `regras.informacoesMencionar` e `objetivo.id`.
 - **E1.1 (item 71):** a configuração padrão por habilidade e o texto "quando usar" no catálogo são do Deivity, depois do PR #4.
+- **VER-10 (item 79):** bloco novo no plano da Vercel, dono FRENTE A: `frame-ancestors` com a lista da variável, cookie `SameSite=None; Secure; Partitioned` quando embutido, plano B "Abrir em nova aba" para o Safari. Depende do VER-8 e do endereço do UppChannel (item 78).
 - **SAU-3, HOR-3 e EMP-5 (item 54):** deixam de esperar a E5 (formato decidido); continuam esperando a E1.4 (C3).
 - **HOR-6 (item 55):** deixa de esperar a E5; o horário simulado vale para a transferência, e o teste mostra se está dentro ou fora.
 - **EMP-4 (item 56):** o indicador de "testada" passa a considerar o rascunho da empresa; deixa de esperar a E5.

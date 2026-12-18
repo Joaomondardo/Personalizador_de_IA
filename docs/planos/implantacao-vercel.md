@@ -16,6 +16,10 @@
 > - **Banco: Supabase no plano grátis, no lugar do Neon** (item 67). No VER-1, onde está escrito "Neon", leia "Supabase". O que conferir muda: `CREATE ROLE` por SQL, `pgvector` e `hnsw`, o modo do pool (Supavisor), a região e a **pausa do projeto sem uso**, que precisa de reativação. Tudo **a conferir** na documentação do Supabase.
 > - **Motor num projeto separado, com Deployment Protection** (item 68). A API chama o motor com o cabeçalho `x-vercel-protection-bypass` e o segredo de `VERCEL_AUTOMATION_BYPASS_SECRET`. Conferido em 18/12: o Hobby protege a produção (escopo "All Deployments") e tem a Protection Bypass for Automation. A Vercel grava a variável só no projeto do motor; a API precisa de uma cópia (a conferir). Também a conferir: se a chamada do Cron ao motor passa pela proteção.
 
+> **Decisões de 18/12, itens 78 e 79.** Fonte: João, 18/12 (`docs/respostas-luciano-2026-12-17.md`, seção 5.4).
+> - **Hospedagem do Wesley** (item 78): o projeto do Wesley já roda na Vercel com Supabase e tem a página dentro do UppChannel. É a referência para a entrada pelo UppChannel e, se a conta for da Upp e Pro, para os projetos novos. Nada que esteja no ar é substituído. **PENDENTE com o Wesley:** dona e plano da conta, se há clientes usando, o endereço do UppChannel onde a página aparece e acesso de leitura ao repositório.
+> - **Painel dentro do UppChannel** (item 79): permitido, só para o endereço do UppChannel, numa lista por variável de ambiente. Bloco novo: VER-10.
+
 ## Como ler
 
 **Princípio:** cada troca entra como um **adaptador novo** atrás da porta que já existe. O adaptador local continua, e os testes seguem rodando no PC como hoje. Uma variável de ambiente escolhe o adaptador. Nenhum módulo de domínio ou de aplicação muda por causa da Vercel. Onde ainda não existe porta (logs, tarefas periódicas, entrada HTTP), o bloco cria a porta primeiro, com o comportamento de hoje como adaptador local.
@@ -360,6 +364,48 @@ Os nomes são **[PROPOSTA]**.
 
 ---
 
+## VER-10. Painel dentro do UppChannel
+
+- **Dono:** FRENTE A.
+- **Decisão:** item 79 (João, 18/12). O painel **pode** aparecer dentro do UppChannel. **Só** o endereço do UppChannel pode exibi-lo, por uma lista numa variável de ambiente. Qualquer outro site continua proibido.
+- **Referência:** o projeto do Wesley já roda na Vercel com Supabase e tem uma página dentro do UppChannel (item 78). Serve de referência para a entrada pelo UppChannel, sem substituir nada que esteja no ar.
+- **Hoje:**
+  - `painel/web/next.config.ts:37` manda `frame-ancestors 'none'` e `:42` manda `X-Frame-Options: DENY`. Nenhum site pode exibir o painel;
+  - `painel/api/src/compartilhado/http/sessao.service.ts:84-90` grava o cookie de sessão com `SameSite=Lax`, e `:95-99` apaga com os mesmos atributos. Dentro de um site de outro domínio, o navegador não manda um cookie `Lax` nas chamadas do painel, e a sessão não funciona;
+  - CSRF: a API **já** tem proteção além do `SameSite`. A `GuardaOrigem` (`compartilhado/http/guarda-origem.ts`, ligada para todas as rotas em `compartilhado.module.ts:78`) recusa toda mutação (`POST`, `PUT`, `PATCH`, `DELETE`) cujo cabeçalho `Origin` não seja o do painel (`WEB_URL`), e recusa mutação sem `Origin`. Só webhooks e `/internal` ficam de fora, com segredo próprio. Com `SameSite=None`, essa guarda passa a ser a principal defesa e precisa de teste próprio (abaixo). Dentro do UppChannel, o `Origin` das chamadas continua sendo o do painel, porque a página embutida é do domínio do painel;
+  - o link de entrada assinado é de **uso único** (`acesso/infrastructure/repositories/entrada.prisma-repository.ts:14`: reuso é recusado).
+- **Mudança [PROPOSTA]:**
+  - variável nova, ex.: `PAINEL_EMBUTIR_EM`, com a lista de origens que podem exibir o painel, separadas por vírgula. Só `https://`, sem curinga. Vazia (padrão) = como hoje. Conferida no `ambiente.ts`;
+  - `next.config.ts`: `frame-ancestors 'self' <lista>` quando a lista não está vazia. O `X-Frame-Options` **sai** nesse caso, porque ele não aceita lista (o `ALLOW-FROM` está obsoleto). Os navegadores atuais seguem o `frame-ancestors`. Lista vazia: fica tudo como hoje;
+  - cookie de sessão com `SameSite=None; Secure; Partitioned` **quando o painel está embutido**. Para a API saber disso, a página de entrada manda `embutido: true` no `POST /auth/entrar` quando `window.self !== window.top`, e só aceita esse valor se a lista não estiver vazia. Fora do UppChannel continua `SameSite=Lax`;
+  - `encerrar` (sair) apaga o cookie com os mesmos atributos com que foi gravado. Senão o navegador não apaga;
+  - os dois valores juntos no cabeçalho, em vez de decidir pela entrada, é a alternativa. Mais simples, mas deixa todo acesso com `SameSite=None`. Decisão de quem implementar, com teste.
+- **Arquivos:** (a) `painel/web/next.config.ts`; (a) `painel/api/src/compartilhado/http/sessao.service.ts`; (a) `painel/api/src/compartilhado/infrastructure/ambiente.ts`; (a) a rota e a página de entrada (`acesso/presentation/controllers/auth.controller.ts:21` e a página do web que chama); (c) a página do botão "Abrir em nova aba" (plano B).
+- **Testes primeiro:**
+  - Playwright, com uma página de teste que coloca o painel num `iframe`:
+    - página numa origem **da lista**: o painel abre, a entrada pelo link assinado funciona e uma ação que salva (ex.: salvar um campo do rascunho) dá certo;
+    - página numa origem **fora da lista**: o navegador recusa exibir o painel;
+    - lista vazia: nenhuma origem exibe o painel (o comportamento de hoje);
+  - cookie: embutido sai com `SameSite=None`, `Secure`, `Partitioned` e `HttpOnly`; fora do UppChannel sai com `SameSite=Lax`, como hoje; sair apaga nos dois casos;
+  - CSRF: com o cookie `SameSite=None`, uma mutação vinda de outra origem é recusada com `ORIGEM_INVALIDA`, e uma mutação sem `Origin` também;
+  - `embutido: true` com a lista vazia é ignorado;
+  - `PAINEL_EMBUTIR_EM` com `http://` ou com `*` derruba a subida (falha cedo, como os outros segredos);
+  - checagem manual, à mão, dentro do UppChannel de homologação: Chrome, Edge, Firefox e Safari, cada um com entrada, navegação, salvar e sair. O resultado entra na evidência da VER-9 (`docs/planos/roteiro-homologacao-ver9.md`, seção 6).
+- **Depende de:** VER-8 (painel e API no mesmo domínio); do endereço do UppChannel onde o painel vai aparecer (**PENDENTE com o Wesley**, item 78).
+- **Riscos:**
+  - **Safari:** bloqueia cookies de terceiros por padrão, inclusive dentro de `iframe`. Ali o painel embutido pode não conseguir sessão. **Plano B:** botão "Abrir em nova aba". Como o link de entrada é de uso único, a nova aba precisa de um **link novo** do UppChannel; **PENDENTE** com o Wesley e com o UppChannel: como a página do UppChannel gera esse segundo link;
+  - **Firefox:** já separa os cookies por site de cima. `Partitioned` combina com isso, mas confirmar no teste manual;
+  - **Chrome e Edge:** aceitam `Partitioned` (CHIPS). Os planos do Chrome para cookies de terceiros mudaram mais de uma vez: a conferir na época da implementação;
+  - cookie particionado: a sessão aberta dentro do UppChannel **não** vale numa aba solta do painel, e o contrário também. É o comportamento esperado;
+  - `SameSite=None` deixa o cookie ir em toda chamada vinda de outro site. A defesa passa a ser a `GuardaOrigem`. Qualquer rota nova que mude dado com `GET` fura essa defesa. Regra para quem implementar: mutação nunca por `GET`;
+  - a página do UppChannel pode ter a própria política de conteúdo (`frame-src`) e precisar liberar o endereço do painel. Isso é do UppChannel, não deste projeto.
+- **Conferir:**
+  - na Vercel: se a borda acrescenta ou muda `X-Frame-Options` ou `Content-Security-Policy` nas respostas do painel (a conferir);
+  - no Express: se `res.cookie` desta versão aceita a opção `partitioned` (`@nestjs/platform-express` 11.2.12, a conferir). Se não aceitar, o atributo é escrito à mão no cabeçalho;
+  - no projeto do Wesley: como ele resolveu sessão e cookie dentro do UppChannel, e se testou no Safari (**PENDENTE com o Wesley**, item 78).
+
+---
+
 ## Ordem recomendada [PROPOSTA]
 
 1. **VER-1 Banco:** sem ele nada sobe. Já mostra se a migração e o RLS passam no Neon.
@@ -371,6 +417,7 @@ Os nomes são **[PROPOSTA]**.
 7. **VER-5 Tempo real:** antes da fila, para os eventos dos jobs chegarem às telas.
 8. **VER-6 Fila:** o mais arriscado, por último entre os de construção, com tudo o resto já medido.
 9. **VER-9 Homologação:** as variáveis e o acesso entram aos poucos desde o passo 1; o roteiro de ponta a ponta roda no fim.
+10. **VER-10 Painel dentro do UppChannel:** depois do VER-8, assim que o Wesley passar o endereço do UppChannel. Pode correr em paralelo com 4 a 8. A checagem manual nos quatro navegadores entra no roteiro da VER-9.
 
 ## Estimativa por bloco [PROPOSTA]
 
@@ -387,7 +434,8 @@ Dias de trabalho de uma pessoa, com testes, sem contar espera por resposta da Up
 | VER-7 Motor | 1 a 2 dias | pool do `psycopg` e assinatura com horário |
 | VER-8 Painel | 0,5 a 1 dia | conferir *rewrite* e cookie na Vercel |
 | VER-9 Homologação | 2 dias | variáveis, acesso e o roteiro de ponta a ponta com a Upp |
-| **Total** | **cerca de 14 a 23 dias** | |
+| VER-10 Painel dentro do UppChannel | 1 a 2 dias | cookie particionado, testes de `iframe` e a checagem nos quatro navegadores; mais o plano B, se o Safari barrar |
+| **Total** | **cerca de 15 a 25 dias** | |
 
 ## Decisões do João antes de publicar
 
@@ -435,3 +483,6 @@ Dias de trabalho de uma pessoa, com testes, sem contar espera por resposta da Up
 8. O `langgraph-checkpoint-postgres` funciona com o preparo de comandos do `psycopg` desligado?
 9. Qual o limite de tamanho do envio direto do navegador ao Blob?
 10. Os termos de uso do Hobby permitem esta homologação?
+11. Com o Wesley (item 78): a dona e o plano da conta da Vercel do projeto dele; se há clientes usando; o endereço do UppChannel onde a página aparece; acesso de leitura ao repositório.
+12. Como a página do UppChannel gera um link de entrada novo para o botão "Abrir em nova aba" (VER-10, plano B), já que o link é de uso único?
+13. A borda da Vercel mexe em `X-Frame-Options` ou `Content-Security-Policy` nas respostas do painel?
