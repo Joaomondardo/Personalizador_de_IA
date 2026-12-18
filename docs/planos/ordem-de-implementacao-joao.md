@@ -85,9 +85,9 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
 - **Depende de:**
   - decidido: sai o campo livre (plano E2.1); `tom.formato` e `tom.notas` saem da configuração (João, 18/12; respostas, seção 5.3, itens 11 e 19);
   - contrato C2: tirar os três ids da lista comum (contratos, seção 1); o João é o dono do C2 (João, 18/12; respostas, seção 5.4, item 40);
-  - pergunta 2 da especificação: rejeitar ou ignorar os campos enviados;
-  - o teste de referência vai pedir a escolha entre subir `VERSAO_FORMATO` ou só atualizar os retratos (`versao-formato.ts:6-9`).
-- **Situação:** **pode começar já** (o João é o dono do C2; respostas, seção 5.4, item 40).
+  - pergunta 2 da especificação **respondida** (João, 18/12; respostas, seção 5.4, item 50): campo removido enviado à API recebe 400, como o `csat` no SAU-1;
+  - formato do prompt **decidido** (João, 18/12; respostas, seção 5.4, item 51): atualizar os retratos, sem subir `VERSAO_FORMATO`.
+- **Situação:** **feito** (na `main`). Em `tom` fica só `preset`; os três campos saíram da configuração, das 21 folhas de permissão, dos limites, do hash, da estimativa, do compilador, do seed, da lista C2 e, no web, dos ids e da etapa Tom (a tela nova é o TOM-4). Retratos e `contrato/manifesto-exemplo.json` atualizados; `VERSAO_FORMATO` continua 2. Teste de tela com capturas: `painel/web/e2e/tom-so-preset.spec.ts`.
 
 ### TOM-3. API: sugestões por tom e regra da troca de tom
 
@@ -598,7 +598,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | Bloco | Task | Situação | De quem depende |
 |---|---|---|---|
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
-| TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **pode começar já** | ninguém (o João é o dono do C2) |
+| TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **feito** (`main`) | — |
 | TOM-3 sugestões e troca de tom | DEV-362 | **feito** | — (textos com a Upp) |
 | TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; SAU-2 |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
@@ -631,7 +631,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 
-SAU-1, TOM-1, TOM-3, HOR-1, HOR-2, EMP-1, EMP-2, EMP-3, EMP-4 e GUI-1 já estão na `main`; de EMP-6 (tela), HIS-3 (ver uma versão) e HOR-5 (lado do motor), a parte que não espera resposta também.
+SAU-1, TOM-1, TOM-2, TOM-3, HOR-1, HOR-2, EMP-1, EMP-2, EMP-3, EMP-4 e GUI-1 já estão na `main`; de EMP-6 (tela), HIS-3 (ver uma versão) e HOR-5 (lado do motor), a parte que não espera resposta também.
 
 **Ordem sugerida entre os liberados (João, 18/12; respostas, seção 5.4):**
 1. TOM-3;

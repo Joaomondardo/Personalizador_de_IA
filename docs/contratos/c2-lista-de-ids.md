@@ -85,9 +85,9 @@ Colunas:
 | `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12) | sim (`SAUDACAO_OBRIGATORIA`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (`dev-364-saudacao-e-pesquisa.md`) |
 | `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | **não**: opcional (João, 18/12, rodada 6; `ENCERRAMENTO_OBRIGATORIO` saiu) | E4.3 (João) | sim | sim | sim | **novo** | especificação (idem) |
 | `tom.preset` | tom | enum de 6 tons | não (sempre tem valor; padrão `proximo`, `config-padrao.ts:10`) | E2.1 (João) | sim | não | sim | existe | base |
-| `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **sai** | especificação (`dev-362-tom.md`) |
-| `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **sai** (P2, João, 18/12: sai da tela e da configuração) | base |
-| `tom.notas` | tom | texto | não | E2.1 (João) | sim | não | sim | **sai** (P2, João, 18/12: sai da tela e da configuração) | base |
+| `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **saiu** (TOM-2, na `main`; enviado à API, 400) | especificação (`dev-362-tom.md`) |
+| `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **saiu** (P2, João, 18/12; TOM-2, na `main`; enviado à API, 400) | base |
+| `tom.notas` | tom | texto | não | E2.1 (João) | sim | não | sim | **saiu** (P2, João, 18/12; TOM-2, na `main`; enviado à API, 400) | base |
 | `objetivo.descricao` | identidade | texto | não (só aviso `SEM_OBJETIVO`, l.133) | E4.1 (João) | sim | sim (aviso) | sim | **PENDENTE**: P17 aprovada (João, 18/12), o objetivo é escolhido numa lista do agente do catálogo, definida pela Upp (João, 18/12; respostas, seção 5.3, item 31), com texto curto opcional; a forma do campo depende da E1.1 (C1) | base |
 | `comportamento.descricao` | comportamento | texto | não | E4.1 (João) | sim | não | sim | **sai** (P17 aprovada, João, 18/12: "O campo 'Comportamento' de hoje some") | base |
 | `horarios.faixas` | `horarios` (etapa nova, **[PROPOSTA]**) | `faixas` (tipo novo) | sim (`HORARIO_NAO_DEFINIDO`) | E4.6 e E4.7 (João) | sim | sim | sim | **novo** | especificação (`dev-364-horarios.md`) e plano C2 |
@@ -135,8 +135,8 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 
 | | Quantos | Quais |
 |---|---|---|
-| Existem hoje | 25 | as 24 folhas de `DEFINICAO_CAMPOS` mais a derivada `habilidades.acoes` |
-| Saem | 4 | `tom.exemplo`; `tom.formato` e `tom.notas` (P2, João, 18/12); `comportamento.descricao` (P17 aprovada, João, 18/12) |
+| Existem hoje | 22 | as 21 folhas de `DEFINICAO_CAMPOS` mais a derivada `habilidades.acoes` (eram 24 folhas antes do TOM-2) |
+| Saem | 4 | `tom.exemplo`; `tom.formato` e `tom.notas` (P2, João, 18/12; os três já saíram no TOM-2, na `main`: hoje são 21 folhas); `comportamento.descricao` (P17 aprovada, João, 18/12) |
 | Novos (do João) | 10 | `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e os 6 `empresa.*` |
 | PENDENTE | 16 | tasks de outros donos ou dono não confirmado: `formatacao.*` (3), `ia.*` (7), `problemas.mensagem`, `memoria.modo`, `conhecimento.bases`. Em tasks do João: `objetivo.descricao` (forma depende da E1.1); `respostas.temasEvitar`, `respostas.informacoesMencionar` (sem especificação) |
 

@@ -20,6 +20,8 @@ O cliente escolhe um de 6 estilos de tom e vê um exemplo de resposta que muda j
 | "Formato das respostas" e "Notas de tom" **saem da tela de tom** (P2) | João, 18/12 (respostas, seção 5.3) |
 | `tom.formato` e `tom.notas` **deixam de existir** na configuração do agente, não só na tela (complemento da P2). Em `tom` fica só `preset` | João, 18/12 (seção 5.3, item 19) |
 | O departamento **não é fixo no catálogo**: depende do nome da equipe que o cliente dá na plataforma | João, 18/12 (seção 5.3, item 22) |
+| `tom.exemplo`, `tom.formato` ou `tom.notas` enviados à API: **400**, como o `csat` no SAU-1 (pergunta 2) | João, 18/12 (seção 5.4, item 50) |
+| O prompt muda sem subir `VERSAO_FORMATO`: só os retratos de referência são atualizados (a v2 não tem agente publicado em produção) | João, 18/12 (seção 5.4, item 51) |
 | Testes de tela com Playwright, como na etapa 4, com capturas no roteiro | João, 18/12 (seção 5.3) |
 
 **PENDENTE:** textos finais dos 6 tons (rascunho aguardando a Upp); separação por departamento (o departamento depende do nome da equipe que o cliente dá na plataforma; por qual campo esse nome chega ao painel: **a conferir** com a E1.1).
@@ -37,7 +39,7 @@ Sem tabela nova e sem migração. O tom já vive em `config.tom` (`ConfigAgente`
 Sem rota nova. Tom viaja no rascunho do agente (`PATCH /agents/:id/draft`, CLIENTE_GESTOR; leitura para os outros papéis do cliente).
 
 - Validação de `tom.preset`: um dos 6 valores (enum, `perfis/domain/campos.ts:38`). Valor fora da lista: erro de validação do campo, como hoje.
-- `tom.exemplo`, `tom.formato` ou `tom.notas` recebidos de um cliente de API antigo: rejeitar ou ignorar? (pergunta 2). Na base, um id que já saiu (`identidade.apelido`) é recusado como campo desconhecido (`agentes.integracao.spec.ts:511`; aceite `scripts/aceite/agentes.test.mjs:131`).
+- `tom.exemplo`, `tom.formato` ou `tom.notas` recebidos de um cliente de API antigo: **400**, campo desconhecido (pergunta 2, respondida: João, 18/12; respostas, seção 5.4, item 50). Feito no TOM-2.
 - E2.2, serviço `sugerir(tom, departamento)` devolvendo `{exemplo, saudacao, encerramento}` (o plano previa também `nomeDoAgente`, `nomeFantasia` e `apresentacao`). Textos prontos **com os marcadores** `{{nome}}` e `{{empresa}}`, sem trocar: a troca é a cada conversa (`dev-364-saudacao-e-pesquisa.md`), por isso o serviço não precisa dos nomes. A apresentação faz parte da saudação (P5). Na 1ª versão o `departamento` entra e **não tem efeito**. O departamento não é fixo no catálogo: depende do nome da equipe que o cliente dá na plataforma (João, 18/12); por qual campo ele chega ao painel é **a conferir** com a E1.1. Exposição: função de domínio, sem rota, ou `GET /agents/:id/sugestoes?tom=` (pergunta 3). Papéis: quem edita o agente.
 - Os textos de saudação e encerramento entram em `dev-364-saudacao-e-pesquisa.md`.
 
@@ -63,7 +65,7 @@ Sai da tela: o campo "Exemplo de resposta" (l.119), "Notas de tom" (l.120) e "Fo
 - Instruções (base, `prompt-compiler.ts`): a instrução de cada tom já vem da lista única (`tomOuPadrao`, l.516; feito no TOM-1). O texto de cada tom é a "Instrução para o agente" do rascunho (seção 1). Hoje já está igual aos textos `[CÓPIA DO ANTIGO]`; a Upp pode trocar.
 - Saem das instruções: o bloco "Exemplo de resposta do cliente" (l.529; seção em l.578), junto com `tom.exemplo`; a seção "Formato das respostas" (`FORMATO`, l.125-129; uso em l.517 e l.572) e a seção "Notas de tom" (l.530; no bloco TOM, l.582), pela P2 (João, 18/12). No bloco TOM fica só o tom de voz.
 - `estimativa-consumo.ts:101-102` conta `tom.exemplo` e `tom.notas` no consumo: saem os dois.
-- O texto compilado muda. O teste de referência (`formato-referencia.spec.ts`; entradas em `tests/referencia/entradas.ts`, l.26 com `formato` `curta` e notas, e l.106 com `formato` `longa`) vai falhar e obriga a decidir entre subir `VERSAO_FORMATO` ou só atualizar os retratos (regra em `versao-formato.ts:6-9`).
+- O texto compilado muda. Decidido (João, 18/12; respostas, seção 5.4, item 51): **atualizar os retratos** de `formato-referencia.spec.ts` (e o `contrato/manifesto-exemplo.json`, saída exata do compilador), sem subir `VERSAO_FORMATO`. Feito no TOM-2.
 - O manifesto e o motor **não mudam**: o tom é só texto nas instruções.
 
 **De outras tasks:** E1 (tom por departamento: o departamento vem do nome da equipe que o cliente dá na plataforma, não do catálogo; João, 18/12), E4 (saudação e encerramento sugeridos pelo tom, `dev-364-saudacao-e-pesquisa.md`), E5 (resumo do tom na revisão, C10). Contratos: C2 (ids `tom.preset`...), C10 (`resumo`).
@@ -99,7 +101,7 @@ Legenda: **(a)** existe hoje, linha conferida (API e web na `main` 870dd44, depo
 ## 8. Perguntas abertas
 
 1. ~~P2: "Formato das respostas" e "Notas de tom" ficam?~~ Respondida (João, 18/12; respostas, seção 5.3, itens 11 e 19): saem da tela de tom e da configuração do agente.
-2. `tom.exemplo`, `tom.formato` ou `tom.notas` enviados por cliente antigo: erro ou ignorar?
+2. ~~`tom.exemplo`, `tom.formato` ou `tom.notas` enviados por cliente antigo: erro ou ignorar?~~ Respondida (João, 18/12; respostas, seção 5.4, item 50): 400, como o `csat` no SAU-1.
 3. Sugestões: só função interna ou rota?
 4. Textos dos 6 tons, exemplos e sugestões: aprovação da Upp.
 5. Tom por departamento: o departamento não é fixo no catálogo e depende do nome da equipe que o cliente dá na plataforma (João, 18/12; seção 5.3, item 22). Por qual campo esse nome chega ao painel: a conferir com a E1.1.

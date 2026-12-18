@@ -31,8 +31,8 @@
 | Id | Tipo | Situação | Fonte |
 |---|---|---|---|
 | `tom.preset` | enum de 6 tons | já existe; continua | `dev-362-tom.md`; respostas, seção 2 |
-| `tom.exemplo` | texto | **sai** (o exemplo passa a ser só de leitura, por tom) | `dev-362-tom.md` (plano E2.1) |
-| `tom.formato`, `tom.notas` | enum e texto | **saem** da tela de tom e da configuração do agente (P2, João, 18/12) | `dev-362-tom.md`; respostas, seção 5.3, itens 11 e 19 |
+| `tom.exemplo` | texto | **saiu** no TOM-2 (na `main`; o exemplo passa a ser só de leitura, por tom, no TOM-4) | `dev-362-tom.md` (plano E2.1) |
+| `tom.formato`, `tom.notas` | enum e texto | **saíram** da tela de tom e da configuração do agente no TOM-2 (P2, João, 18/12; na `main`) | `dev-362-tom.md`; respostas, seção 5.3, itens 11 e 19 |
 | `identidade.saudacao` | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo contado no texto como escrito (João, 18/12) | novo (existia em 5d5ef71) | `dev-364-saudacao-e-pesquisa.md` |
 | `identidade.encerramento` | texto com `{{nome}}` e `{{empresa}}`, com o mesmo limite fixo | novo | idem |
 | `horarios.faixas` | lista de faixas (tipo novo `faixas`) | novo | plano C2; `dev-364-horarios.md` |
@@ -78,7 +78,7 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 - ~~Quem é o dono da lista de ids (e do registro `partes.ts`, se ele existir)? (T2)~~ O João é o dono (João, 18/12; respostas, seção 5.4, item 40). O `partes.ts` ainda não existe. Ver `docs/contratos/c2-lista-de-ids.md`.
 - Os ids novos (`identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora`) podem entrar em `CAMPOS_PERMISSAO` e em `DEFINICAO_CAMPOS`?
 - O tipo novo `faixas` pode entrar em `DEFINICAO_CAMPOS`?
-- `tom.exemplo` pode sair de `CAMPOS_PERMISSAO`, de `DEFINICAO_CAMPOS` e de `CAMPOS_COM_LIMITE`?
+- ~~`tom.exemplo` pode sair de `CAMPOS_PERMISSAO`, de `DEFINICAO_CAMPOS` e de `CAMPOS_COM_LIMITE`?~~ Saiu no TOM-2, junto com `tom.formato` e `tom.notas` (o João é o dono do C2).
 - Os ids da empresa usam o prefixo `empresa.` ou outro?
 - As etapas do editor usam os mesmos ids de seção (o guia, DEV-368, aponta para a etapa atual)?
 
@@ -471,7 +471,7 @@ Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são
 
 | Contrato | Dono | O que o João precisa dele | Status |
 |---|---|---|---|
-| C2: ids dos campos | João (João, 18/12; T2 fechada) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`, `tom.formato` e `tom.notas`; prefixo dos ids da empresa | lista em `docs/contratos/c2-lista-de-ids.md`; dono: João |
+| C2: ids dos campos | João (João, 18/12; T2 fechada) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`, `tom.formato` e `tom.notas` (feito no TOM-2, na `main`); prefixo dos ids da empresa | lista em `docs/contratos/c2-lista-de-ids.md`; dono: João |
 | C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
 | C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" (proposta: `bloqueia: "publicacao" \| "teste_e_publicacao"`) | regra decidida (João, 18/12); formato com a E5 |
 | C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; documentar em `contrato/` | T11 decidida (João, 18/12): opcional, sem subir a `versao_contrato`; malformado ignorado com log; o João atualiza `contrato/` no HOR-5 |
