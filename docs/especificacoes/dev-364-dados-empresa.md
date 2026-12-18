@@ -1,6 +1,6 @@
 # DEV-364: Dados da empresa (E4.11 e E4.12)
 
-> Especificação. Só documentação. Base: sistema antigo limpo (`$HOME\uppia-antigo`, somente leitura) como ponto de partida; **a confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. Ponto de partida: a API da base (`origin/main`, etapa 2) e, para web e motor, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.1, P12). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seções 6, 7 e 9), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
@@ -12,7 +12,7 @@ A empresa tem uma tela própria ("Sobre a empresa"), fora do editor do agente, c
 | Cliente (só gestor) e Upp editam os dados | P12, seção 5.1 |
 | Razão social e nome fantasia substituem o campo `nome` | Time, seção 5.1 |
 | Setor, diferenciais e público-alvo continuam | Seção 5.1 |
-| Quem edita, publica | Time, 2ª parte |
+| Quem edita, publica. Restaurar versão segue a mesma regra (CLIENTE_GESTOR e Upp) | Time, 2ª parte; revisão das especificações |
 | Empresa tem rascunho e publicação próprios; histórico separado do agente | Time |
 | Atendimento real lê o **publicado**; o teste do agente lê o **rascunho** da empresa | Time, 2ª parte |
 | Publicar agente exige empresa publicada ao menos uma vez (pendência bloqueante) | Time |
@@ -20,11 +20,11 @@ A empresa tem uma tela própria ("Sobre a empresa"), fora do editor do agente, c
 | **CNPJ não entra nas instruções** (só cadastro) | Time |
 | Campo antigo `horario_atendimento` sai sem migração (v2 do zero) | Seção 1 |
 
-**PENDENTE:** `produtos` e serviços (dependem da E3, T8/C6); busca por CNPJ (CNPJA bloqueada, decisão 5); validação de CNPJ além do formato (ver perguntas).
+**PENDENTE:** `produtos` e serviços (dependem da E3, T8/C6); busca por CNPJ (CNPJA bloqueada, decisão 5); validação do CNPJ além do formato.
 
 ## 2. Modelo de dados
 
-Duas tabelas novas na **próxima migração** (regras em `docs/migracoes.md`: atualizar a `main` antes, RLS, políticas para `painel_app` e `GRANT` escritos à mão, revisar o `migration.sql`, rodar `npm run banco:conferir`). Modelo a copiar à mão: `agent_versions` e `draft_revisions` da `0001_inicial` (incluindo o gatilho que torna a versão imutável).
+Duas tabelas novas na **próxima migração** (`docs/migracoes.md`: atualizar a `main` antes; `ENABLE ROW LEVEL SECURITY`, políticas para `painel_app` e `GRANT` escritos à mão; revisar o `migration.sql`; `npm run banco:conferir`). Modelo a copiar, na `0001_inicial` da base: `agent_versions` (tabela l.377; RLS l.1418; política `painel_tenant` l.1589; `GRANT SELECT,INSERT` l.1729; gatilhos de imutabilidade l.1208 e l.1211).
 
 ```
 EmpresaRascunho            (1 por tenant)
@@ -40,88 +40,101 @@ EmpresaRascunho            (1 por tenant)
 
 EmpresaVersao               (imutável)
   id, tenantId, numero Int  @@unique([tenantId, numero])
-  dados           Json      // mesmos 6 campos
+  dados           Json      // os 6 campos
   hash, nota, autor, criadoEm
 ```
 
-- `Tenant.nome` e `Tenant.horarioAtendimento` saem; `produtos` sai até a E3 decidir. O nome de exibição da conta passa a ser o nome fantasia publicado (**a confirmar** com a fundação, pois `nome` é usado em listas e no login).
-- Publicação = copiar rascunho para nova `EmpresaVersao`, no mesmo molde de `AgentVersion` (nota, número sequencial, hash).
-- Tenants existentes: v2 é do zero, só clientes novos, **sem migração de dados**.
+- Saem de `Tenant` (base, `schema.prisma:64-102`): `nome` (l.67), `horarioAtendimento` (l.76); `produtos` (l.73) sai quando a E3 decidir. O nome de exibição da conta passa a ser o nome fantasia publicado (**a confirmar** com a fundação: `nome` é usado em listas e no login).
+- Publicação = copiar o rascunho para uma nova `EmpresaVersao`, no molde de `AgentVersion` (base, `schema.prisma:225`).
+- Sem migração de dados: v2 do zero, só clientes novos.
 
 ## 3. API
 
-Módulo `empresas/` (antigo: `application/api`, ports, use-cases; `empresa-repositorio.ts`, `PatchEmpresa`).
+Módulo `empresas/` da base.
 
 | Rota proposta | Papéis | Efeito |
 |---|---|---|
-| `GET /tenants/atual/empresa` | CLIENTE_GESTOR, CLIENTE_LEITOR | rascunho, última versão publicada, flag "tem alterações" |
+| `GET /tenants/atual/empresa` | CLIENTE_GESTOR, CLIENTE_LEITOR | rascunho, última versão publicada, "tem alterações" |
 | `PATCH /tenants/atual/empresa` | CLIENTE_GESTOR | salva rascunho |
 | `POST /tenants/atual/empresa/publish` | CLIENTE_GESTOR | cria versão (nota obrigatória, como no agente) |
-| `GET /tenants/atual/empresa/versions`, `/versions/compare`, `/versions/:n`, `/versions/:n/restore` | leitura: GESTOR e LEITOR; restaurar: GESTOR | histórico (ver `dev-366-historico.md`) |
-| mesmas rotas em `/tenants/:id/empresa...` | MASTER, UPP | edição e publicação pela Upp (hoje `PATCH /tenants/:id/dados`) |
+| `GET /tenants/atual/empresa/versions`, `/versions/compare`, `/versions/:n` | CLIENTE_GESTOR, CLIENTE_LEITOR | histórico (`dev-366-historico.md`) |
+| `POST /tenants/atual/empresa/versions/:n/restore` | CLIENTE_GESTOR | volta a versão como rascunho |
+| as mesmas, em `/tenants/:id/empresa...` (leitura, edição, publicação e restauração) | MASTER, UPP | a Upp edita, publica e restaura |
 
-Os nomes das rotas seguem o antigo (inglês) **a confirmar quando a base terminar**.
+Hoje (base, `empresas.controller.ts`): `GET` e `PATCH /tenants/atual/dados` (l.51 e l.57-59, `@SomenteCliente`, PATCH só CLIENTE_GESTOR) e `PATCH /tenants/:id/dados` (l.92-93, MASTER e UPP). Os nomes novos seguem o padrão da base (inglês) e são **a confirmar quando a base terminar**.
 
-Validações (do antigo `alterarDadosSchema`, `empresas.schema.ts`): razão social e nome fantasia 2 a 120 caracteres; setor 200; diferenciais 2000; público-alvo 1000. CNPJ: 14 dígitos com dígitos verificadores (proposta do plano; **PENDENTE** confirmar). Erros: `VALIDACAO` (400); `CAMPO_BLOQUEADO` (403) via `validarCamposEditaveis` (`regras-empresa.ts:26-32`) para papel sem permissão; `CONFIRMACAO_NECESSARIA` ao restaurar.
+Validações (base, `alterarDadosSchema`, `empresas.schema.ts:30-39`): razão social e nome fantasia 2 a 120 caracteres (o `nome` de hoje, l.32); setor 200; diferenciais 2000; público-alvo 1000. CNPJ: 14 dígitos com dígitos verificadores (proposta do plano, **PENDENTE**).
+Erros: validação (400); `CAMPO_BLOQUEADO` (403) de `validarCamposEditaveis` (`regras-empresa.ts:27-33`), que hoje bloqueia o cliente no `nome` e passa a não bloquear razão social nem nome fantasia; papel sem edição (403, como em `alterar-dados-empresa.use-case.ts:30`); `CONFIRMACAO_NECESSARIA` ao restaurar com rascunho alterado.
+Auditoria: `tenant.dados_alterados` só com nomes de campos (hoje `alterar-dados-empresa.use-case.ts:55`); acrescentar `empresa.publicada` e `empresa.versao_restaurada` (nomes propostos). CNPJ nunca em texto de log.
 
-Auditoria: `tenant.dados_alterados` só com nomes dos campos (como no antigo); acrescentar `empresa.publicada`. CNPJ não vai em texto de log.
-
-Pendência de publicação do agente: `EMPRESA_NAO_PUBLICADA` (bloqueante, etapa `revisao`, `validacao-publicacao.ts`). `publicar-agente.use-case.ts:87-88` já devolve `PUBLICACAO_BLOQUEADA`. O estado "empresa publicada ≥ 1 vez" entra em `FatosValidacao`.
+Pendência de publicação do agente: `EMPRESA_NAO_PUBLICADA` (nome proposto), bloqueante, etapa `revisao` (base, `validacao-publicacao.ts`: `EtapaId` l.12, exemplo de pendência bloqueante na `revisao` l.125). Entra como fato em `FatosValidacao` (l.54). O bloqueio já existe: `PUBLICACAO_BLOQUEADA` (`publicar-agente.use-case.ts:88`).
 
 ## 4. Telas
 
-Tela própria "Sobre a empresa" (hoje `SobreAEmpresa.tsx` com `autoSalvar`, `FormularioDadosEmpresa.tsx`), fora do editor. Reaproveitar, mas trocar auto-salvar por salvar rascunho + Publicar.
+Tela própria "Sobre a empresa", fora do editor. Ponto de partida no antigo: `SobreAEmpresa.tsx` (l.11-42, usa `FormularioDadosEmpresa` com `autoSalvar`, l.32-36) e `_componentes/FormularioDadosEmpresa.tsx`. O auto-salvar vira salvar rascunho + Publicar.
 
 | Estado | O que mostra |
 |---|---|
-| Vazio | campos em branco; texto explicando que o agente só publica depois de publicar a empresa |
-| Rascunho | "alterações não publicadas"; botão Publicar; Descartar (**PENDENTE**) |
+| Vazio | campos em branco; explica que o agente só publica depois de publicar a empresa |
+| Rascunho | "alterações não publicadas"; Publicar; Descartar (**PENDENTE**) |
 | Publicado | dados vigentes; número e data da versão |
-| Bloqueado | para CLIENTE_LEITOR: somente leitura, sem Publicar |
+| Bloqueado | CLIENTE_LEITOR: só leitura, sem Publicar nem Restaurar |
 
 Mensagens (rascunho de textos):
 - Seção 6: aviso ao publicar a empresa (vale para todos os agentes).
-- Seção 7: aviso no editor do agente quando a empresa tem alterações não publicadas. **Com link** para quem edita; **sem link** para quem não edita.
-- Pendência aprovada: "Publique os dados da empresa antes de publicar o agente."
-- Seção 9: instrução sobre a razão social (agente só informa se perguntarem).
+- Seção 7: aviso no editor do agente quando a empresa tem alterações não publicadas; **com link** para quem edita, **sem link** para quem não edita.
+- Pendência (texto aprovado): "Publique os dados da empresa antes de publicar o agente."
+- Seção 9: instrução sobre a razão social.
 
-Sai do editor: etapa `empresa` (`_editor/vocabulario.ts:194,242`; `[id]/conteudo.tsx:28,206,469,518,558`).
+Sai do editor: a etapa `empresa` (antigo, `_editor/vocabulario.ts:194` e l.242; `agentes/[id]/conteudo.tsx:28`, l.206, l.469, l.518 e l.558).
+Área da Upp: hoje a página da empresa (`(upp)/upp/empresas/[id]/conteudo.tsx`, abas l.51-53) **não tem tela de dados**; o cliente HTTP `salvarDados` (`_api/empresas.ts:58`) existe, mas nenhuma tela o usa (conferido por busca). A tela da Upp para editar e publicar é nova.
 
 ## 5. Motor e contrato
 
-- Instruções (`prompt-compiler.ts:499-516`, `montarDadosEmpresaDoPrompt`): `Empresa:` (l.507) passa a mostrar o nome fantasia; bloco "Dados da empresa" ganha razão social e a instrução da seção 9; **sem CNPJ**; remover a linha de horário (l.510).
-- Dados entram a cada mensagem: `DadosEmpresaPromptUseCase` (`dados-empresa-prompt.use-case.ts:17`). Passa a ler a versão publicada da empresa no atendimento (`processar-mensagem.use-case.ts:140`) e o **rascunho** no teste (`enviar-mensagem-teste.use-case.ts:129`).
-- Motor só troca marcadores (`executar_agente.py:323-324`, `dados_empresa.py:36`); `EntradaExecucao.empresa` (`tipos.py:81-82`). **Nenhuma mudança no motor prevista.** O contrato muda só se o formato de `empresa` ganhar campos (razão social, nome fantasia): **a confirmar quando a base terminar**.
-- `identidadeDeComportamento` (`prompt-compiler.ts:639`) não depende da empresa; sem mudança.
+- Instruções (base, `montarDadosEmpresaDoPrompt`, `prompt-compiler.ts:498-517`): `Empresa:` (l.505) passa a mostrar o nome fantasia; o bloco "Dados da empresa" ganha a razão social e a instrução da seção 9; **sem CNPJ**; sai a linha de horário (l.509) e a instrução de horário ligada a ela (l.501, l.514; ver `dev-364-horarios.md`); `Produtos e serviços` (l.507) depende da E3.
+- Os dados entram a cada mensagem: `DadosEmpresaPromptUseCase` (`dados-empresa-prompt.use-case.ts:12`, `executar` l.15), chamado por `dadosEmpresaParaExecucao` (`agentes.api.ts:74`). Atendimento (`processar-mensagem.use-case.ts:140`) passa a ler a versão publicada; teste (`enviar-mensagem-teste.use-case.ts:129`) lê o **rascunho**.
+- Motor (antigo) só troca marcadores: `injetar_dados_empresa` (`dados_empresa.py:35`), chamado em `executar_agente.py:324`; `EntradaExecucao.empresa` (`tipos.py:82`). **Nenhuma mudança no motor prevista**, porque o painel manda o texto pronto. O contrato só muda se o formato de `empresa` mudar: **a confirmar quando a base terminar**.
+- `identidadeDeComportamento` (`prompt-compiler.ts:638`) não depende da empresa; sem mudança.
 
-**De outras tasks:** E5 (dono do teste e da revisão: o teste usa o rascunho da empresa; publicar agente exige empresa publicada; aviso no editor), E3 (produtos e serviços, T8/C6), E1 (nada). Contratos: C2 (ids dos campos da empresa), C3 (pendência por parte), C10 (`resumo(parte, config)`).
+**De outras tasks:** E5 (dono do teste e da revisão: teste usa o rascunho da empresa; publicar agente exige empresa publicada; aviso no editor), E3 (produtos e serviços, T8/C6). Contratos: C2 (ids dos campos), C3 (pendência por parte), C10 (`resumo(parte, config)`).
 
 ## 6. Testes a escrever
 
-Unidade: validação de CNPJ; `validarCamposEditaveis` por papel; montagem do bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
-Integração: salvar rascunho; publicar cria versão e hash; atendimento lê publicado e teste lê rascunho; publicar agente sem empresa publicada falha; leitor não edita; Upp edita; isolamento por empresa (RLS) nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados).
-Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` substituído com os novos campos.
-Tela: sem framework no web; roteiro manual por estado (vazio, rascunho, publicado, leitor), e aviso no editor com e sem link.
+Unidade: validação de CNPJ; `validarCamposEditaveis` por papel; bloco "Dados da empresa" (nome fantasia, razão social, sem CNPJ, sem horário); pendência `EMPRESA_NAO_PUBLICADA`.
+Integração: salvar rascunho; publicar cria versão e hash; atendimento lê o publicado e o teste lê o rascunho; publicar agente sem empresa publicada falha; leitor não edita, não publica, não restaura; gestor e Upp restauram; RLS nas duas tabelas novas; versão imutável (UPDATE e DELETE recusados).
+Motor: marcador `{{DADOS_EMPRESA_ATUAIS}}` trocado com o texto novo (teste existente, só conferir).
+Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor; aviso no editor com e sem link; tela da Upp.
 
-## 7. Arquivos do antigo que serão alterados
+## 7. Arquivos que serão alterados
 
-| Arquivo | Linhas | Mudança |
-|---|---|---|
-| `painel/api/prisma/schema.prisma` | `Tenant` 64-103 | sai `nome`, `horario_atendimento`, `produtos`; novos models |
-| `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts` | 6-9, 26-32 | campos novos |
-| `painel/api/src/modulos/empresas/presentation/schemas/empresas.schema.ts` | `alterarDadosSchema` | schema novo |
-| `painel/api/src/modulos/empresas/application/use-cases/alterar-dados-empresa.use-case.ts` | arquivo | vira "salvar rascunho"; novo "publicar" |
-| `painel/api/src/modulos/empresas/domain/repositories/empresa-repositorio.ts` | `PatchEmpresa` | rascunho e versão |
-| `painel/api/src/modulos/empresas/application/api/empresas.api.ts` | `obterTenant` | expõe publicado e rascunho |
-| `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 17 | publicado/rascunho |
-| `painel/api/src/modulos/atendimento/application/use-cases/processar-mensagem.use-case.ts` | 140 | |
-| `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts` | 129 | |
-| `.../agentes/domain/services/prompt-compiler.ts` | 499-516 | bloco da empresa |
-| `.../agentes/domain/services/validacao-publicacao.ts` | `FatosValidacao`, 116 | pendência |
-| `painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx` (:10) e `FormularioDadosEmpresa.tsx` (:21, 165-183; pasta a conferir) | | tela própria |
-| `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` 194, 242; `agentes/[id]/conteudo.tsx` 28, 206, 469, 518, 558 | | sai etapa `empresa` |
-| `painel/web/.../_api/empresas.ts` | 4-58 | cliente da API |
-| `painel/api/src/modulos/empresas/tests/*` | `dominio.spec.ts`, `empresa.integracao.spec.ts`, `horario-atendimento.spec.ts` | atualizar; o terceiro sai |
+Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web e motor no antigo f25a563); **(b)** só no histórico do antigo; **(c)** novo.
+
+| Tipo | Arquivo | Linhas | Mudança |
+|---|---|---|---|
+| (a) | `painel/api/prisma/schema.prisma` | `Tenant` 64-102 (67, 73, 76) | saem colunas; models novos |
+| (a) | `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts` | 7-9, 27-33 | campos novos |
+| (a) | `painel/api/src/modulos/empresas/presentation/schemas/empresas.schema.ts` | 17-21, 30-39 | schemas novos |
+| (a) | `painel/api/src/modulos/empresas/presentation/controllers/empresas.controller.ts` | 26, 51, 57-59, 92-93 | rotas de rascunho, publicação e versões |
+| (a) | `painel/api/src/modulos/empresas/application/use-cases/alterar-dados-empresa.use-case.ts` | 11, 23, 30, 55 | vira "salvar rascunho" |
+| (a) | `painel/api/src/modulos/empresas/domain/repositories/empresa-repositorio.ts` | `PatchEmpresa` 17, `atualizar` 44 | rascunho e versão |
+| (a) | `painel/api/src/modulos/empresas/application/api/empresas.api.ts` | `obterTenant` 11 | publicado e rascunho |
+| (a) | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 12, 15 | publicado ou rascunho |
+| (a) | `painel/api/src/modulos/agentes/application/api/agentes.api.ts` | 74 | idem |
+| (a) | `painel/api/src/modulos/atendimento/application/use-cases/processar-mensagem.use-case.ts` | 140 | lê publicado |
+| (a) | `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts` | 129 | lê rascunho |
+| (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | 498-517 | bloco da empresa |
+| (a) | `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts` | 54, 116 | pendência |
+| (a) | `painel/api/scripts/lib/seed-dados.mjs` | 45 (`horarioAtendimento`) | dados iniciais sem o campo |
+| (a) | `painel/api/src/modulos/empresas/tests/` | `dominio.spec.ts`, `empresa.integracao.spec.ts`, `horario-atendimento.spec.ts` | atualizar; o terceiro sai |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx` | 11-42 | sai do editor |
+| (a) | `painel/web/src/app/_componentes/FormularioDadosEmpresa.tsx` | `editarNome` 21, `CHAVES` 35, campos 165-184 | campos novos; sai horário (182-184) |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 194, 242 | sai etapa `empresa` |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/conteudo.tsx` | 28, 206, 469, 518, 558 | idem |
+| (a) | `painel/web/src/app/_api/empresas.ts` | 4-49 (tipos e `LIMITES_DADOS` l.49), 51-58 | cliente da API |
+| (a) | `painel/web/src/app/(upp)/upp/empresas/[id]/conteudo.tsx` | abas 51-53 | aba de dados nova |
+| (c) | tabelas `EmpresaRascunho` e `EmpresaVersao` (próxima migração) | | |
+| (c) | use-cases de publicar, listar, comparar e restaurar versão da empresa | | |
+| (c) | tela própria "Sobre a empresa" (rota **a conferir**) | | |
 
 ## 8. Perguntas abertas
 
@@ -129,5 +142,5 @@ Tela: sem framework no web; roteiro manual por estado (vazio, rascunho, publicad
 2. CNPJ: só formato ou dígitos verificadores? Único por empresa?
 3. Descartar rascunho da empresa: existe?
 4. `nome` da conta no login e nas listas: usar o nome fantasia publicado? Antes da 1ª publicação, o que aparece?
-5. Rascunho da empresa é compartilhado por gestores simultâneos? (conflito de edição, como `DraftRevision`)
+5. Dois gestores editando ao mesmo tempo: precisa de revisão de rascunho, como `DraftRevision` do agente?
 6. Produtos e serviços: voltam por aqui ou pela E3?
