@@ -36,8 +36,7 @@ def identificador_conversa(
     Produção, por sessão: `prod:{tenant_id}:{agente_id}:sessao:{conversa_id}`. Produção, por contato:
     `prod:{tenant_id}:{agente_id}:contato:{contato_id}`. Teste: `teste:{tenant_id}:{conversa_id}`.
     Os prefixos diferentes garantem que o teste nunca enxerga memória de produção e que um `conversa_id` que comece com
-    `contato:` não colide com a memória por contato. Chaves antigas (`prod:{t}:{a}:{conversa_id}`, sem prefixo) não são migradas:
-    a retenção as trata como sessão e elas expiram em 24 h.
+    `contato:` não colide com a memória por contato.
     """
     tenant = tenant_id.lower()
     if modo == MODO_PRODUCAO:

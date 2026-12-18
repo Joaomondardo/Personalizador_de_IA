@@ -260,7 +260,7 @@ describe('concluir_atendimento (gateway real)', () => {
 describe('atualizar_contato (gateway real)', () => {
   it('sucesso: só o que foi pedido e liberado vai ao canal, com o telefone do atendimento em curso; não encerra', async () => {
     const m = montarReal();
-    const r = await roda(m, 'atualizar_contato', { nome: '  Ana   Paula ', email: 'ana@exemplo.com', etiqueta: 'VIP', campo: 'plano', valor: 'premium' });
+    const r = await roda(m, 'atualizar_contato', { nome: '  Ana   Paula ', email: 'ana@exemplo.com', etiqueta_id: 'tag-1', campo: 'plano', valor: 'premium' });
     expect(r.sucesso).toBe(true);
     expect(m.atualizarContato).toHaveBeenCalledWith(
       expect.anything(),
@@ -277,7 +277,7 @@ describe('atualizar_contato (gateway real)', () => {
   it('campo não liberado pela configuração é recusado (anotação desligada, etiqueta e campo fora da lista, opção inválida, número inválido)', async () => {
     const casos: Array<Record<string, string>> = [
       { anotacao: 'tem cachorro' },
-      { etiqueta: 'inexistente' },
+      { etiqueta_id: 'tag-fora' },
       { campo: 'cpf', valor: '123' },
       { campo: 'plano', valor: 'Ouro' },
       { campo: 'filhos', valor: 'dois' },

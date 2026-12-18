@@ -219,7 +219,7 @@ def test_manifesto_fora_do_contrato_e_recusado(mudanca: dict) -> None:
 
 
 def test_manifesto_temperatura_opcional_e_valida() -> None:
-    assert Manifesto.de_dict(_manifesto()).temperatura is None  # manifesto antigo, sem o campo
+    assert Manifesto.de_dict(_manifesto()).temperatura is None  # campo opcional ausente
     assert Manifesto.de_dict(_manifesto(temperatura=None)).temperatura is None
     assert Manifesto.de_dict(_manifesto(temperatura=0)).temperatura == 0.0
     assert Manifesto.de_dict(_manifesto(temperatura=0.7)).temperatura == 0.7
@@ -327,14 +327,6 @@ def test_injetar_momento_troca_o_marcador_pela_data_hora_e_dia_da_semana_de_bras
     assert injetar_momento(prompt, agora, "America/Sao_Paulo") == saida, "determinístico com o mesmo relógio"
 
 
-def test_injetar_momento_em_prompt_antigo_sem_marcador_acrescenta_linha_no_fim() -> None:
-    agora = datetime(2026, 12, 14, 2, 30, tzinfo=timezone.utc)  # ainda domingo (23:30) em Brasília
-    antigo = "## Função\nVocê atende.\n"
-    saida = injetar_momento(antigo, agora, "America/Sao_Paulo")
-    assert saida.startswith(antigo.rstrip())
-    assert saida.rstrip().endswith("13/12/2026, 23:30, domingo (horário de Brasília).")
-
-
 def test_injetar_momento_usa_o_fuso_do_manifesto_e_mostra_o_nome_quando_nao_e_brasilia() -> None:
     agora = datetime(2026, 12, 13, 17, 5, tzinfo=timezone.utc)
     saida = injetar_momento(f"{LINHA_FIXA_DATA_HORA}.", agora, "Europe/Lisbon")
@@ -344,11 +336,12 @@ def test_injetar_momento_usa_o_fuso_do_manifesto_e_mostra_o_nome_quando_nao_e_br
     assert "09:00, segunda-feira" in injetar_momento(LINHA_FIXA_DATA_HORA, datetime(2026, 12, 14, 9, 0), "America/Sao_Paulo")
 
 
-def test_injetar_momento_marcador_solto_em_texto_de_prompt_antigo_nao_conta_e_a_linha_final_e_acrescentada() -> None:
+def test_injetar_momento_so_troca_a_linha_fixa_marcador_solto_fica_como_estava() -> None:
     agora = datetime(2026, 12, 13, 17, 5, tzinfo=timezone.utc)
-    antigo = f"## Função\nVocê atende.\n\nTexto do cliente: {MARCADOR_DATA_HORA}\n"
-    saida = injetar_momento(antigo, agora, "America/Sao_Paulo")
-    assert saida.startswith(antigo.rstrip())
+    sem_linha_fixa = f"## Função\nVocê atende.\n\nTexto do cliente: {MARCADOR_DATA_HORA}\n"
+    assert injetar_momento(sem_linha_fixa, agora, "America/Sao_Paulo") == sem_linha_fixa
+    com_os_dois = f"{sem_linha_fixa}\n{LINHA_FIXA_DATA_HORA}.\n"
+    saida = injetar_momento(com_os_dois, agora, "America/Sao_Paulo")
     assert saida.count(MARCADOR_DATA_HORA) == 1, "o marcador do texto do cliente fica como estava"
     assert saida.rstrip().endswith("13/12/2026, 14:05, domingo (horário de Brasília).")
 
@@ -386,13 +379,13 @@ def test_injetar_dados_empresa_sem_o_campo_na_entrada_vale_como_sem_dados() -> N
     assert MARCADOR_DADOS_EMPRESA not in saida and MARCADOR_PUBLICO_ALVO not in saida
 
 
-def test_injetar_dados_empresa_prompt_antigo_sem_marcador_passa_intacto() -> None:
-    antigo = (
+def test_injetar_dados_empresa_sem_as_posicoes_fixas_nada_e_trocado() -> None:
+    sem_marcador = (
         "# CONTEXTO (C)\n\n## Dados da empresa\nDados da empresa:\n<<<TEXTO_DO_CLIENTE\nEmpresa: Velha\nTEXTO_DO_CLIENTE>>>\n\n"
         "## Data e hora\nx\n\n---\n\n# AUDIÊNCIA (A)\n\nPúblico-alvo da empresa:\n<<<TEXTO_DO_CLIENTE\nAntigos\nTEXTO_DO_CLIENTE>>>\n"
     )
-    assert injetar_dados_empresa(antigo, DadosEmpresa(dados=_DADOS, publico_alvo=_PUBLICO)) == antigo
-    assert injetar_dados_empresa(antigo, None) == antigo
+    assert injetar_dados_empresa(sem_marcador, DadosEmpresa(dados=_DADOS, publico_alvo=_PUBLICO)) == sem_marcador
+    assert injetar_dados_empresa(sem_marcador, None) == sem_marcador
 
 
 def test_injetar_dados_empresa_marcador_solto_em_texto_do_cliente_nao_conta() -> None:

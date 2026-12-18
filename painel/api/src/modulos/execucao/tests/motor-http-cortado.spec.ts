@@ -8,7 +8,8 @@ const base = {
   fontes: [],
   codigo_falha: null,
   demonstracao: false,
-  consumo: { modelo: 'm', tokens_entrada: 1, tokens_saida: 1, chamadas_modelo: 1, duracao_ms: 1 },
+  consumo: { modelo: 'm', tokens_entrada: 1, tokens_saida: 1, tokens_entrada_cache: 0, chamadas_modelo: 1, duracao_ms: 1 },
+  detalhes: null,
 };
 
 describe('detalhes.cortado do motor (opcional)', () => {
@@ -21,7 +22,7 @@ describe('detalhes.cortado do motor (opcional)', () => {
     expect(r.detalhes!.trechos[0]).toMatchObject({ cortado: true });
   });
 
-  it('motor antigo (sem cortado) continua aceito e sem a marca', () => {
+  it('item inteiro (sem cortado) fica sem a marca', () => {
     const r = lerRespostaMotor({ ...base, detalhes: { ferramentas: [{ nome: 'f', argumentos: 1, resultado: 'r' }], trechos: [{ fonte: 'F', texto: 't' }] } });
     expect(r.detalhes!.ferramentas[0]).not.toHaveProperty('cortado');
     expect(r.detalhes!.trechos[0]).not.toHaveProperty('cortado');
@@ -29,7 +30,7 @@ describe('detalhes.cortado do motor (opcional)', () => {
 });
 
 describe('acoes[].despedida_enviada do motor (opcional)', () => {
-  it('vira despedidaEnviada só quando vem true; motor antigo e ação normal ficam sem a marca', () => {
+  it('vira despedidaEnviada só quando vem true; ação normal fica sem a marca', () => {
     const r = lerRespostaMotor({
       ...base,
       acoes: [

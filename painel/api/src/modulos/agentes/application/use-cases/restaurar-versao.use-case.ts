@@ -2,9 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito, ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
-import { converterCrmLegado, HABILIDADE_CRIAR_CARD } from '../../../../compartilhado/domain/config-acoes';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho, ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
 import { compararConfigs } from '../../domain/services/comparar-configs';
@@ -64,20 +63,11 @@ export class RestaurarVersaoUseCase {
       }
 
       const daVersao = descongelarConfig(versao.config);
-      let habilidades = daVersao.config.habilidades;
-      // Versão antiga do CRM (manifesto sem `acoes_por_habilidade`: "Registrar no CRM" liberava as quatro ações): liga mover, anotar e marcar resultado
-      // além de criar, só as que a versão permitia e que o perfil libera hoje. Versão do formato novo fica como foi publicada.
-      let perfilDoAgente: PerfilAgente | null = null;
-      if (versao.execucao?.acoes_por_habilidade !== true && habilidades.ativas.includes(HABILIDADE_CRIAR_CARD)) {
-        perfilDoAgente = await this.servico.exigirPerfil(ctx, agente, t);
-        const liberadas = this.perfis.projetarParaPapel(perfilDoAgente, ctx.papel).habilidades;
-        habilidades = converterCrmLegado(habilidades, (chave) => liberadas[chave] === 'edicao');
-      }
-      let config = { ...daVersao.config, habilidades };
+      let config = daVersao.config;
       let ordenados = ordenarVinculos(daVersao.vinculos);
       if (!ctx.ehUpp) {
         // Cliente só recupera o que o perfil deixa ele editar HOJE: o que a Upp mudou depois (oculto, leitura, limite) fica como está no rascunho.
-        const perfil = perfilDoAgente ?? (await this.servico.exigirPerfil(ctx, agente, t));
+        const perfil = await this.servico.exigirPerfil(ctx, agente, t);
         const atuais = await repo.obterVinculos(ctx, agente.id, t);
         const plano = (c: unknown, v: VinculoBaseAgente[]) => ({ ...(c as Record<string, unknown>), conhecimento: { bases: v } });
         const atual = plano(normalizarConfig(agente.rascunho), atuais);

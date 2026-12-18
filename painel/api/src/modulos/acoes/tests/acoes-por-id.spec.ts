@@ -40,7 +40,7 @@ const PAINEL: PainelCanal = {
   ],
   motivosPerda: [{ id: 'mot-1', nome: 'Preço' }],
 };
-const HABILIDADES = ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm'];
+const HABILIDADES = ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card'];
 
 function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habilidades?: string[]; catalogo?: Partial<Record<RecursoCatalogo, ItemCatalogo[]>>; canalFalha?: boolean; demo?: boolean } = {}) {
   const registros: NovoRegistroAcao[] = [];
@@ -102,13 +102,11 @@ const LIMITE_TRANSFERIR = {
   transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-1', nome: 'Comercial' }] },
   transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'u-1', nome: 'Maria' }] },
 };
+/** Cada ação do CRM com o limite da SUA configuração. */
 const LIMITE_CRM = {
-  criar_card_crm: {
-    painel: { id: 'p-1', nome: 'Vendas' },
-    etapas: [{ chave: 'novo', id: 'et-1', nome: 'Novo' }],
-    permitirMover: true,
-    resultado: { permitirPerdido: true, motivos: [{ chave: 'preco', id: 'mot-1', nome: 'Preço' }] },
-  },
+  criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: [{ chave: 'novo', id: 'et-1', nome: 'Novo' }] },
+  alterar_card_crm: { etapas: [{ chave: 'novo', id: 'et-1', nome: 'Novo' }] },
+  marcar_resultado_card: { motivos: [{ chave: 'preco', id: 'mot-1', nome: 'Preço' }] },
 };
 
 describe('transferir_atendimento por id', () => {
@@ -205,10 +203,11 @@ describe('atualizar_contato sem limite e com limite', () => {
     expect((await roda(m, 'atualizar_contato', { campo: 'cpf', valor: '1' })).repetivel).toBe(true);
     expect(m.atualizarContato).not.toHaveBeenCalled();
     expect((await roda(m, 'atualizar_contato', { nome: 'Ana', etiqueta_id: 'tag-1', campo: 'cidade', valor: 'Floripa' })).sucesso).toBe(true);
-    // Formato antigo: a chave da etiqueta da configuração.
-    const antigo = montar({ config });
-    expect((await roda(antigo, 'atualizar_contato', { etiqueta: 'vip' })).sucesso).toBe(true);
-    expect((antigo.atualizarContato.mock.calls[0] as unknown as unknown[])[3]).toEqual({ etiquetaId: 'tag-1' });
+    expect((m.atualizarContato.mock.calls[0] as unknown as unknown[])[3]).toMatchObject({ etiquetaId: 'tag-1' });
+    // A chave da etiqueta da configuração não é parâmetro: só o id vale.
+    const porChave = montar({ config });
+    expect(await roda(porChave, 'atualizar_contato', { etiqueta: 'vip' })).toMatchObject({ sucesso: false, repetivel: true });
+    expect(porChave.atualizarContato).not.toHaveBeenCalled();
   });
 });
 
@@ -249,21 +248,22 @@ describe('CRM por id', () => {
     expect((await roda(m, 'alterar_card_crm', { etapa_id: 'et-2' }, { requestId })).sucesso).toBe(true);
   });
 
-  it('com limite: painel, etapas e motivos restritos; botões como antes; formato antigo sem ids cai na primeira etapa', async () => {
+  it('com limite: painel, etapas e motivos restritos, cada ação pela sua configuração; sem etapa_id o card não é criado', async () => {
     const m = montar({ config: LIMITE_CRM });
     expect((await roda(m, 'criar_card_crm', { titulo: 'a', painel_id: 'p-2', etapa_id: 'et-1' })).repetivel).toBe(true);
     expect((await roda(m, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-9' })).repetivel).toBe(true);
+    // Sem etapa informada o card NÃO cai na primeira etapa da lista.
+    expect((await roda(m, 'criar_card_crm', { titulo: 'a' })).repetivel).toBe(true);
     expect(m.criarCard).not.toHaveBeenCalled();
     expect((await roda(m, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' })).sucesso).toBe(true);
+    expect(m.criarCard).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ etapaId: 'et-1' }));
     expect((await roda(m, 'alterar_card_crm', { etapa_id: 'et-2' })).repetivel).toBe(true);
     expect((await roda(m, 'alterar_card_crm', { etapa_id: 'et-1' })).sucesso).toBe(true);
-    expect((await roda(m, 'anotar_card', { texto: 'x' })).detalhe).toMatch(/não pode anotar/);
-    expect((await roda(m, 'marcar_resultado_card', { resultado: 'ganho' })).detalhe).toMatch(/Resultado não liberado/);
+    expect((await roda(m, 'anotar_card', { texto: 'x' })).sucesso).toBe(true);
     expect((await roda(m, 'marcar_resultado_card', { resultado: 'perdido', motivo_id: 'mot-9' })).repetivel).toBe(true);
+    expect(m.marcarResultadoCard).not.toHaveBeenCalled();
     expect((await roda(m, 'marcar_resultado_card', { resultado: 'perdido', motivo_id: 'mot-1' })).sucesso).toBe(true);
-    const antigo = montar({ config: LIMITE_CRM });
-    await roda(antigo, 'criar_card_crm', { titulo: 'a' });
-    expect(antigo.criarCard).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ etapaId: 'et-1' }));
+    expect(m.marcarResultadoCard).toHaveBeenCalledWith(expect.anything(), 'card-1', 'perdido', 'mot-1');
   });
 });
 

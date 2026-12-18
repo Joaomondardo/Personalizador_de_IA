@@ -65,7 +65,7 @@ export class ExecutarAgenteUseCase {
         chamadasModelo: resultado.consumo.chamadasModelo,
         tokensEntrada: resultado.consumo.tokensEntrada,
         tokensSaida: resultado.consumo.tokensSaida,
-        tokensEntradaCache: resultado.consumo.tokensEntradaCache ?? 0,
+        tokensEntradaCache: resultado.consumo.tokensEntradaCache,
       },
     );
     return resultado;
@@ -95,7 +95,7 @@ export class ExecutarAgenteUseCase {
         modelo: s.consumo.modelo,
         tokensEntrada: s.consumo.tokensEntrada,
         tokensSaida: s.consumo.tokensSaida,
-        tokensEntradaCache: s.consumo.tokensEntradaCache ?? 0,
+        tokensEntradaCache: s.consumo.tokensEntradaCache,
         chamadasModelo: s.consumo.chamadasModelo,
         duracaoMs: s.consumo.duracaoMs,
         status: s.status,

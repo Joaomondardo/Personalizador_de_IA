@@ -45,7 +45,7 @@ describe('planejarAcao (regras puras do gateway)', () => {
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { tipo: 'equipe', id: 'eq-1', despedida: 'Até logo.' } }).success).toBe(true);
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'concluir_atendimento', parametros: { despedida: 'Até logo.' } }).success).toBe(true);
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'atualizar_contato', parametros: { nome: 'Ana' } }).success).toBe(true);
-    // Parâmetro desconhecido é recusado, inclusive a chave do formato antigo (`destino`).
+    // Parâmetro desconhecido é recusado, por exemplo `destino`.
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { equipe_id: randomUUID() } }).success).toBe(false);
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { destino: 'comercial' } }).success).toBe(false);
   });

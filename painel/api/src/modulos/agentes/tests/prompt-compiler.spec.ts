@@ -275,8 +275,8 @@ describe('PromptCompiler', () => {
 
   describe('habilidades de atendimento (transferir para equipe e atendente, concluir, atualizar contato)', () => {
     const acoes = {
-      transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-9', nome: 'Comercial', quandoUsar: 'Quando pedir proposta' }] },
-      transferir_para_atendente: { destinos: [{ chave: 'maria', tipo: 'atendente', id: 'at-3', nome: 'Maria' }] },
+      transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-9', nome: 'Comercial' }] },
+      transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'at-3', nome: 'Maria' }] },
       concluir_atendimento: { csat: 'INTERACTION_ONLY' },
       atualizar_contato: { permitirNome: true, etiquetas: [{ chave: 'vip', id: 't-1', nome: 'VIP' }], campos: [{ chave: 'cidade', nome: 'Cidade', tipo: 'opcao', opcoes: ['Floripa', 'Sampa'] }] },
     };
@@ -286,8 +286,6 @@ describe('PromptCompiler', () => {
       const r = compilarPrompt(entradaDeTeste(comAtivas(['consultar_base', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato'])));
       expect(r.execucao.habilidades).toEqual(['atualizar_contato', 'concluir_atendimento', 'consultar_base', 'transferir_para_atendente', 'transferir_para_equipe']);
       expect(r.execucao.ferramentas_consulta).toEqual(['listar_equipes', 'listar_atendentes', 'listar_etiquetas']);
-      expect(r.execucao.acoes_por_habilidade).toBe(true);
-      expect('acoes_crm' in r.execucao).toBe(false);
       expect(r.prompt).toContain('- transferir_para_equipe');
       expect(r.prompt).toContain('- transferir_para_atendente');
       expect(r.prompt).not.toContain('"transferir_atendimento"');
@@ -304,7 +302,7 @@ describe('PromptCompiler', () => {
       // Campos personalizados (limite do atualizar contato) continuam no prompt; destinos, etiquetas e ids não.
       expect(r.prompt).toContain('cidade');
       expect(r.prompt).toContain('Floripa');
-      for (const naoVai of ['eq-9', 'at-3', 't-1', 'Quando pedir proposta', 'Comercial', 'Maria', 'VIP', 'comercial']) expect(r.prompt).not.toContain(naoVai);
+      for (const naoVai of ['eq-9', 'at-3', 't-1', 'Comercial', 'Maria', 'VIP', 'comercial']) expect(r.prompt).not.toContain(naoVai);
     });
 
     it('sem configuração (sem limite) o prompt não fala em limite e o manifesto leva as consultas', () => {
@@ -314,7 +312,6 @@ describe('PromptCompiler', () => {
       expect(r.execucao.ferramentas_consulta).toEqual(['listar_equipes', 'listar_atendentes', 'listar_etiquetas']);
       const so = compilarPrompt(entradaDeTeste(comAtivas(['concluir_atendimento'], {})));
       expect('ferramentas_consulta' in so.execucao).toBe(false);
-      expect('acoes_por_habilidade' in so.execucao).toBe(false);
       // Só a transferência para equipe: só a consulta de equipes (e nunca a de atendentes).
       const equipe = compilarPrompt(entradaDeTeste(comAtivas(['transferir_para_equipe'], {})));
       expect(equipe.execucao.ferramentas_consulta).toEqual(['listar_equipes']);

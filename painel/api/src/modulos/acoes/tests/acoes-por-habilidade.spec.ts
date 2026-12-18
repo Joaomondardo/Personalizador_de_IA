@@ -42,7 +42,7 @@ const PAINEL: PainelCanal = {
 };
 const HABILIDADES = ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card'];
 
-function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habilidades?: string[]; catalogo?: Partial<Record<RecursoCatalogo, ItemCatalogo[]>>; canalFalha?: boolean; demo?: boolean; legado?: boolean } = {}) {
+function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habilidades?: string[]; catalogo?: Partial<Record<RecursoCatalogo, ItemCatalogo[]>>; canalFalha?: boolean; demo?: boolean } = {}) {
   const registros: NovoRegistroAcao[] = [];
   const ok = async (): Promise<ResultadoAcaoCanal> => ({ sucesso: true, detalhe: 'ok' });
   const transferir = vi.fn(ok);
@@ -68,7 +68,7 @@ function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habi
     listarCatalogo,
     obterPainelCrm,
   };
-  const snapshot: SnapshotAcao = snapshotBase({ habilidades: opcoes.habilidades ?? HABILIDADES, configAcoes: opcoes.config ?? {}, assinatura: null, acoesPorHabilidade: opcoes.legado !== true });
+  const snapshot: SnapshotAcao = snapshotBase({ habilidades: opcoes.habilidades ?? HABILIDADES, configAcoes: opcoes.config ?? {}, assinatura: null });
   const consultaTeste = new RegistroConsultaSnapshotTeste();
   consultaTeste.registrar({ obter: async () => ({ ...snapshot, modo: 'teste' }) });
   const auditoria = { registrar: vi.fn(async () => undefined) };
@@ -140,12 +140,17 @@ describe('transferir: uma habilidade por tipo de destino, no gateway uma ação 
     expect(JSON.stringify(m.auditoria.registrar.mock.calls)).not.toContain('eq-1');
   });
 
-  it('aceita configuração gravada com os campos antigos (`tipo`, `quandoUsar`) sem quebrar', async () => {
-    const m = montar({ config: { transferir_para_equipe: { destinos: [{ chave: 'comercial', tipo: 'equipe', id: 'eq-1', nome: 'Comercial', quandoUsar: 'x' }] } } });
-    expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-1' })).sucesso).toBe(true);
+  it('destino com campo fora do formato (`tipo`, `quandoUsar`) invalida a configuração: recusa definitiva, sem chamar o canal', async () => {
+    for (const extra of [{ tipo: 'equipe' }, { quandoUsar: 'x' }]) {
+      const m = montar({ config: { transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-1', nome: 'Comercial', ...extra }] } } });
+      const r = await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-1' });
+      expect(r, JSON.stringify(extra)).toMatchObject({ sucesso: false });
+      expect(r.repetivel, JSON.stringify(extra)).toBeUndefined();
+      expect(m.transferir).not.toHaveBeenCalled();
+    }
   });
 
-  it('parâmetros: tipo e id obrigatórios e seguros; o formato antigo por chave (`destino`) não vale no formato novo; a recusa não gasta a tentativa', async () => {
+  it('parâmetros: tipo e id obrigatórios e seguros; parâmetro por chave (`destino`) não existe; a recusa não gasta a tentativa', async () => {
     const m = montar();
     const requestId = 'req-1';
     for (const p of <Array<Record<string, string>>>[{ id: 'eq-1' }, { tipo: 'robo', id: 'eq-1' }, { tipo: 'equipe' }, { tipo: 'equipe', id: '../x' }, { destino: 'comercial' }, { tipo: 'equipe', destino: 'comercial' }]) {
@@ -202,11 +207,11 @@ describe('CRM: uma habilidade por ação', () => {
     expect(m.marcarResultadoCard).toHaveBeenCalledWith(expect.anything(), 'card-1', 'perdido', 'mot-1');
   });
 
-  it('criar com limite exige painel E etapa da lista; só o painel, sem etapas, NÃO é limite; campos antigos não pesam', async () => {
+  it('criar com limite exige painel E etapa da lista; só o painel, sem etapas, NÃO é limite; campo fora do formato invalida a configuração', async () => {
     const l = montar({ config: { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: ETAPAS } } });
     expect(await roda(l, 'criar_card_crm', { titulo: 'a', painel_id: 'p-2', etapa_id: 'et-1' })).toMatchObject({ repetivel: true });
     expect(await roda(l, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-9' })).toMatchObject({ repetivel: true });
-    // Sem etapa informada o card NÃO cai na primeira da lista (isso era do formato antigo).
+    // Sem etapa informada o card NÃO cai na primeira da lista.
     expect(await roda(l, 'criar_card_crm', { titulo: 'a' })).toMatchObject({ repetivel: true });
     expect(l.criarCard).not.toHaveBeenCalled();
     // Sem informar o painel, vale o da configuração.
@@ -214,10 +219,12 @@ describe('CRM: uma habilidade por ação', () => {
     expect(l.criarCard).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ etapaId: 'et-1' }));
     const soPainel = montar({ config: { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' } } } });
     expect((await roda(soPainel, 'criar_card_crm', { titulo: 'a', painel_id: 'p-7', etapa_id: 'et-7' })).sucesso).toBe(true);
-    const antigo = montar({ config: { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: ETAPAS, permitirMover: false, permitirAnotar: false, resultado: { permitirGanho: false } } } });
-    expect((await roda(antigo, 'criar_card_crm', { titulo: 'a', etapa_id: 'et-1' })).sucesso).toBe(true);
-    // Os campos antigos (permitirMover: false) não bloqueiam nada no formato novo: mover vale com a habilidade `alterar_card_crm` ligada.
-    expect((await roda(antigo, 'alterar_card_crm', { etapa_id: 'et-1' })).sucesso).toBe(true);
+    // Campo que não é do formato (`permitirMover`) invalida a configuração de criar: recusa definitiva, e nada é criado.
+    const fora = montar({ config: { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: ETAPAS, permitirMover: false } } });
+    const r = await roda(fora, 'criar_card_crm', { titulo: 'a', etapa_id: 'et-1' });
+    expect(r).toMatchObject({ sucesso: false });
+    expect(r.repetivel).toBeUndefined();
+    expect(fora.criarCard).not.toHaveBeenCalled();
   });
 
   it('mover com limite: só as etapas da lista; sem limite, qualquer etapa; id inseguro é recusa corrigível', async () => {
@@ -255,7 +262,7 @@ describe('CRM: uma habilidade por ação', () => {
     expect((await roda(m, 'anotar_card', { texto: 'ok' })).sucesso).toBe(true);
   });
 
-  it('modo teste simula tudo no formato novo, com o vínculo fictício', async () => {
+  it('modo teste simula tudo, com o vínculo fictício', async () => {
     const m = montar();
     const base = { modo: 'teste' as const };
     expect(await roda(m, 'anotar_card', { texto: 'x' }, base)).toMatchObject({ sucesso: false, repetivel: true });
@@ -320,30 +327,23 @@ describe('consultas no formato por habilidade', () => {
   });
 });
 
-describe('compatibilidade: versão publicada antes do formato por habilidade (snapshot sem `acoesPorHabilidade`)', () => {
-  it('criar_card_crm continua liberando as quatro ações (quem decide é a configuração antiga) e o mesmo snapshot no formato novo libera só criar', async () => {
-    const antigo = montar({ legado: true, habilidades: ['criar_card_crm'] });
-    expect((await roda(antigo, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' })).sucesso).toBe(true);
-    expect((await roda(antigo, 'alterar_card_crm', { etapa_id: 'et-2' })).sucesso).toBe(true);
-    expect((await roda(antigo, 'anotar_card', { texto: 'x' })).sucesso).toBe(true);
-    expect((await roda(antigo, 'marcar_resultado_card', { resultado: 'ganho' })).sucesso).toBe(true);
-    const novo = montar({ habilidades: ['criar_card_crm'] });
-    await roda(novo, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' });
-    expect((await roda(novo, 'anotar_card', { texto: 'x' })).detalhe).toMatch(/não está liberada/);
+describe('o que cada chave de habilidade libera', () => {
+  it('criar_card_crm sozinha libera só criar: anotar, mover e marcar resultado não estão liberadas', async () => {
+    const m = montar({ habilidades: ['criar_card_crm'] });
+    expect((await roda(m, 'criar_card_crm', { titulo: 'a', painel_id: 'p-1', etapa_id: 'et-1' })).sucesso).toBe(true);
+    expect((await roda(m, 'anotar_card', { texto: 'x' })).detalhe).toMatch(/não está liberada/);
+    expect((await roda(m, 'alterar_card_crm', { etapa_id: 'et-2' })).detalhe).toMatch(/não está liberada/);
+    expect((await roda(m, 'marcar_resultado_card', { resultado: 'ganho' })).detalhe).toMatch(/não está liberada/);
+    expect(m.anotarCard).not.toHaveBeenCalled();
+    expect(m.moverCard).not.toHaveBeenCalled();
+    expect(m.marcarResultadoCard).not.toHaveBeenCalled();
   });
 
-  it('com limite antigo, permitirMover e permitirAnotar continuam decidindo; a habilidade antiga transferir_atendimento não existe mais e não libera nada', async () => {
-    const config = { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: ETAPAS, permitirMover: true } };
-    const m = montar({ legado: true, habilidades: ['criar_card_crm'], config });
-    await roda(m, 'criar_card_crm', { titulo: 'a' });
-    expect((await roda(m, 'alterar_card_crm', { etapa: 'novo' })).sucesso).toBe(true);
-    expect((await roda(m, 'anotar_card', { texto: 'x' })).detalhe).toMatch(/não pode anotar/);
-    for (const legado of [true, false]) {
-      const t = montar({ legado, habilidades: ['transferir_atendimento'] });
-      expect((await roda(t, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-2' })).detalhe).toMatch(/não está liberada/);
-      expect((await roda(t, 'listar_equipes')).sucesso).toBe(false);
-      expect((await roda(t, 'listar_atendentes')).sucesso).toBe(false);
-      expect(t.transferir).not.toHaveBeenCalled();
-    }
+  it('a chave transferir_atendimento não é habilidade: não libera a transferência nem as listas', async () => {
+    const t = montar({ habilidades: ['transferir_atendimento'] });
+    expect((await roda(t, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-2' })).detalhe).toMatch(/não está liberada/);
+    expect((await roda(t, 'listar_equipes')).sucesso).toBe(false);
+    expect((await roda(t, 'listar_atendentes')).sucesso).toBe(false);
+    expect(t.transferir).not.toHaveBeenCalled();
   });
 });

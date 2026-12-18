@@ -86,7 +86,6 @@ export class ConsultasInternasUseCase {
       habilidades: versao.execucao.habilidades,
       assinatura: nomeQueAssina(config.identidade),
       configAcoes: configAcoesDe(config),
-      ...(versao.execucao.acoes_por_habilidade === true ? { acoesPorHabilidade: true } : {}),
     };
   }
 }

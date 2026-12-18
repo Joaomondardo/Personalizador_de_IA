@@ -267,7 +267,7 @@ def test_teto_estourado_depois_de_acao_com_efeito_faz_o_fecho(criar_motor: Criar
 
     fabrica = FabricaFalsa(roteiro, uso=(300, 100))
     motor = criar_motor(fabricas={"demonstracao": fabrica})
-    snapshot = cenario.snapshot("teste", teto_tokens=700, habilidades=["anotar_card"], acoes_por_habilidade=True)
+    snapshot = cenario.snapshot("teste", teto_tokens=700, habilidades=["anotar_card"])
     saida = motor.ok(corpo(snapshot, "oi"))
 
     assert saida["status"] == "ok" and saida["resposta"].endswith("Anotei seu pedido.")
@@ -290,7 +290,7 @@ def test_teto_estourado_sem_acao_com_efeito_continua_falha(criar_motor: CriarMot
 def test_fecho_que_ainda_pede_ferramenta_e_falha_do_teto(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
     fabrica = FabricaFalsa(lambda mensagens, resultados: ("anotar_card", {"texto": "x"}), uso=(300, 100))
     motor = criar_motor(fabricas={"demonstracao": fabrica})
-    snapshot = cenario.snapshot("teste", teto_tokens=1000, habilidades=["anotar_card"], acoes_por_habilidade=True)
+    snapshot = cenario.snapshot("teste", teto_tokens=1000, habilidades=["anotar_card"])
     saida = motor.ok(corpo(snapshot, "oi"))
     assert saida["status"] == "falha" and saida["codigo_falha"] == "teto_tokens"
     assert fabrica.chamadas == 4
@@ -803,10 +803,9 @@ def test_system_prompt_recebe_a_data_e_hora_reais_no_lugar_do_marcador(
     assert "{{DATA_HORA_ATUAL}}" not in sistema
     assert "(horário de Brasília)" in sistema
 
-    # Versão publicada antes do marcador existir: a data entra numa linha final.
-    assert motor.ok(corpo(cenario.snapshot("teste", prompt="PROMPT ANTIGO"), "oi"))["status"] == "ok"
-    antigo = str(fabrica.registro["vistas"][-1][0].content)
-    assert antigo.startswith("PROMPT ANTIGO") and "(horário de Brasília)" in antigo
+    # Só a linha fixa do compilador é trocada: um prompt sem ela vai ao modelo como está.
+    assert motor.ok(corpo(cenario.snapshot("teste", prompt="PROMPT SEM A LINHA"), "oi"))["status"] == "ok"
+    assert str(fabrica.registro["vistas"][-1][0].content) == "PROMPT SEM A LINHA"
 
 
 def test_no_teste_vale_o_horario_simulado_e_o_fuso_do_manifesto(
@@ -863,7 +862,7 @@ def test_prompt_recebe_os_dados_atuais_da_empresa_a_cada_execucao_no_teste_e_na_
             assert "{{DATA_HORA_ATUAL}}" not in texto and "(horário de Brasília)" in texto, "a data e hora continuam sendo trocadas"
 
 
-# Ordem nova do compilador (cache de prefixo): o que varia vai para o fim, em "INFORMAÇÕES ATUAIS"; a data e hora é a última seção variável.
+# Ordem do compilador (cache de prefixo): o que varia vai para o fim, em "INFORMAÇÕES ATUAIS"; a data e hora é a última seção variável.
 PROMPT_ORDEM_NOVA = (
     "# REGRAS PROTEGIDAS\n\nRegra 1.\n\n---\n\n# CONTEXTO (C)\n\n## Função\nAtender.\n\n---\n\n# RESPOSTA (R)\n\nCurto.\n\n---\n\n"
     "# AUDIÊNCIA (A)\n\n{{PUBLICO_ALVO_ATUAL}}\n\n---\n\n# INFORMAÇÕES ATUAIS\n\n## Dados da empresa\n{{DADOS_EMPRESA_ATUAIS}}\n\n## Data e hora\n"
@@ -872,7 +871,7 @@ PROMPT_ORDEM_NOVA = (
 )
 
 
-def test_ordem_nova_e_antiga_do_prompt_sao_trocadas_pelo_motor_e_o_prefixo_estavel_nao_muda(
+def test_marcadores_na_ordem_do_compilador_sao_trocados_e_o_prefixo_estavel_nao_muda(
     criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo
 ) -> None:
     fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
@@ -907,22 +906,22 @@ def test_prompt_com_marcadores_e_empresa_sem_dados_omite_a_secao(
     sistema = _sistema(fabrica)
     assert "Dados da empresa" not in sistema and "{{" not in sistema.replace("{{DATA_HORA_ATUAL}}", "")
     assert "# AUDIÊNCIA (A)\n\nContatos neutros." in sistema
-    # Painel antigo (sem o campo): mesmo resultado de "sem dados", sem marcador literal.
+    # Sem o campo `empresa` (opcional no contrato): mesmo resultado de "sem dados", sem marcador literal.
     assert motor.ok(corpo(versao, "oi"))["status"] == "ok"
     sem_campo = _sistema(fabrica)
     assert "Dados da empresa" not in sem_campo and "{{" not in sem_campo
 
 
-def test_prompt_antigo_sem_marcadores_continua_como_esta_mesmo_com_empresa_na_entrada(
+def test_prompt_sem_as_posicoes_fixas_continua_como_esta_mesmo_com_empresa_na_entrada(
     criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo
 ) -> None:
     fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
     motor = criar_motor(fabricas={"demonstracao": fabrica})
-    antigo = "## Dados da empresa\nDados da empresa:\n<<<TEXTO_DO_CLIENTE\nEmpresa: Velha\nTEXTO_DO_CLIENTE>>>\n\n# AUDIÊNCIA (A)\n\nPúblico antigo\n"
-    versao = cenario.snapshot("producao", prompt=antigo)
+    fixo = "## Dados da empresa\nDados da empresa:\n<<<TEXTO_DO_CLIENTE\nEmpresa: Velha\nTEXTO_DO_CLIENTE>>>\n\n# AUDIÊNCIA (A)\n\nPúblico fixo\n"
+    versao = cenario.snapshot("producao", prompt=fixo)
     assert motor.ok(corpo(versao, "oi", modo="producao", empresa={"dados": "Dados da empresa:\nEmpresa: Nova", "publico_alvo": "Novo"}))["status"] == "ok"
     sistema = _sistema(fabrica)
-    assert sistema.startswith(antigo.rstrip()) and "Empresa: Velha" in sistema
+    assert sistema == fixo and "Empresa: Velha" in sistema
     assert "Nova" not in sistema and "Novo" not in sistema
 
 

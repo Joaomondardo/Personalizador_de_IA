@@ -315,21 +315,6 @@ describe('Testar base: erro inesperado libera as vagas', () => {
 });
 
 describe('Testar base: falhas', () => {
-  it('motor antigo (rota ausente): 503 MOTOR_DESATUALIZADO com a mensagem própria, sem linha de consumo nem auditoria, e não conta na cota', async () => {
-    const m = montar({ cota: 1_000_000, motor: async () => { throw new ErroMotor('ROTA_AUSENTE', 'sem rota'); } });
-    const ctx = gestor(tenantA);
-    const antes = (await linhasDeConsumo(tenantA)).length;
-    const cotaAntes = await repoTokens.contarTesteDeBaseHoje(ctx, tenantA);
-    await expect(m.testar.executar(ctx, baseA, PERGUNTA)).rejects.toMatchObject({
-      status: 503,
-      codigo: 'MOTOR_DESATUALIZADO',
-      message: 'O teste da base ainda não está disponível neste servidor. Avise a Upp.',
-    });
-    expect((await linhasDeConsumo(tenantA)).length).toBe(antes);
-    expect(await repoTokens.contarTesteDeBaseHoje(ctx, tenantA)).toBe(cotaAntes);
-    expect(m.auditoria.registrar).not.toHaveBeenCalled();
-  });
-
   it('motor fora do ar: 503 CONSULTA_FALHOU com codigoFalha curto, linha de falha gravada e auditoria da falha', async () => {
     const m = montar({ cota: 1_000_000, motor: async () => { throw new ErroMotor('INDISPONIVEL', 'O motor está fora do ar.'); } });
     const antes = (await linhasDeConsumo(tenantA)).length;

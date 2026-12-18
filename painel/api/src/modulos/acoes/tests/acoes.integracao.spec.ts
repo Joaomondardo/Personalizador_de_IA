@@ -240,7 +240,7 @@ describe('acoesDaExecucao (Postgres real)', () => {
 
 describe('token_audits (Postgres real)', () => {
   it('ExecucaoApi grava o consumo (sem texto), imutável e isolado por empresa', async () => {
-    const saida: SaidaMotor = { status: 'ok', resposta: 'Resposta secreta', acoes: [], fontes: [], consumo: { modelo: 'gpt-x', tokensEntrada: 11, tokensSaida: 4, chamadasModelo: 2, duracaoMs: 99 }, codigoFalha: null, demonstracao: false, detalhes: null };
+    const saida: SaidaMotor = { status: 'ok', resposta: 'Resposta secreta', acoes: [], fontes: [], consumo: { modelo: 'gpt-x', tokensEntrada: 11, tokensSaida: 4, tokensEntradaCache: 0, chamadasModelo: 2, duracaoMs: 99 }, codigoFalha: null, demonstracao: false, detalhes: null };
     const uc = new ExecutarAgenteUseCase({ executar: async () => saida, saude: vi.fn(), consultarBase: vi.fn() }, repoTokens, semAcoes);
     const agente = randomUUID();
     const snap = randomUUID();

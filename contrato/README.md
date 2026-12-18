@@ -34,10 +34,10 @@ Saída (JSON, sempre `200` quando a chamada foi aceita, inclusive em falha de ex
 | `consumo` | objeto | `{ "modelo": string, "tokens_entrada": int, "tokens_saida": int, "chamadas_modelo": int, "duracao_ms": int }` |
 | `codigo_falha` | string \| null | `limite_iteracoes`, `tempo_esgotado`, `teto_tokens`, `erro_provedor` ou `erro_interno` |
 | `demonstracao` | bool | `true` quando o motor respondeu em modo demonstração (consumo zero) |
-| `detalhes` | objeto \| null | Nos dois modos desde 15/12/2026 (antes, só no teste): `{ "ferramentas": [{ "nome", "argumentos", "resultado" }], "trechos": [{ "fonte", "texto" }] }`. No teste o painel só repassa a usuários Upp; em produção guarda cifrado no rastro da conversa (`execution_traces`), que a conta cliente gestora vê na tela Conversas. Motor antigo envia `null` em produção e o rastro sai sem ferramentas e trechos. Limites nos dois modos (os mesmos do rastro): só as 30 primeiras ferramentas e os 30 primeiros trechos; `argumentos` e `resultado` acima de 8.000 caracteres (serializados em JSON compacto; texto conta como está) viram texto cortado em 8.000 (então `argumentos` pode chegar como string); `texto` de trecho cortado em 8.000. **Máscara do telefone (SEC-R3):** ANTES de cortar, o motor troca o telefone do contato (`contato.telefone`: com/sem +55, DDD e 9, separadores, prefixo 0, número como valor igual ao telefone) por `[telefone removido]` em `argumentos`, `resultado` (inclusive JSON em string, relido e reserializado) e `texto` dos trechos, e remove chaves com nome de telefone (`telefone_comercial`, `phone`, ...) ou troca o valor de pares `{key/name/...: <telefone>, value/valor: X}`; só então corta, sem partir o marcador (se ele não cabe inteiro no limite, some inteiro). Desde 16/12/2026 a máscara também vale para `ferramentas[].nome` e `trechos[].fonte` (mesma limpeza de texto e mesmo corte de 8.000; item cortado leva `cortado: true`); número como valor JSON igual ao telefone é mascarado também com 6 a 9 dígitos (só o inteiro exato); a chave de telefone casa por palavra inteira (`microfone`, `headphone`, `isMobile`/`mobile` isolado NÃO são chave; `mobile_number`/`mobile_phone` são); JSON em string e objetos aceitam milhares de níveis (leitura/percurso/serialização iterativos; acima de 10.000 níveis vira `[profundidade excedida]`) e estrutura com mais de 64 níveis sai em `argumentos`/`resultado` como texto. **`cortado` (opcional, só `true`):** cada item de `ferramentas` (se `argumentos` ou `resultado` foi cortado) e de `trechos` (se `texto` foi cortado) traz `"cortado": true`; item que coube inteiro NÃO traz a chave (ausente = não cortado; motor antigo nunca a envia). O painel pode ler `cortado === true` e não precisa mais podar a cauda numérica |
+| `detalhes` | objeto \| null | Nos dois modos: `{ "ferramentas": [{ "nome", "argumentos", "resultado" }], "trechos": [{ "fonte", "texto" }] }`. No teste o painel só repassa a usuários Upp; em produção guarda cifrado no rastro da conversa (`execution_traces`), que a conta cliente gestora vê na tela Conversas. Com `null` o rastro sai sem ferramentas e trechos. Limites nos dois modos (os mesmos do rastro): só as 30 primeiras ferramentas e os 30 primeiros trechos; `argumentos` e `resultado` acima de 8.000 caracteres (serializados em JSON compacto; texto conta como está) viram texto cortado em 8.000 (então `argumentos` pode chegar como string); `texto` de trecho cortado em 8.000. **Máscara do telefone (SEC-R3):** ANTES de cortar, o motor troca o telefone do contato (`contato.telefone`: com/sem +55, DDD e 9, separadores, prefixo 0, número como valor igual ao telefone) por `[telefone removido]` em `argumentos`, `resultado` (inclusive JSON em string, relido e reserializado) e `texto` dos trechos, e remove chaves com nome de telefone (`telefone_comercial`, `phone`, ...) ou troca o valor de pares `{key/name/...: <telefone>, value/valor: X}`; só então corta, sem partir o marcador (se ele não cabe inteiro no limite, some inteiro). Desde 16/12/2026 a máscara também vale para `ferramentas[].nome` e `trechos[].fonte` (mesma limpeza de texto e mesmo corte de 8.000; item cortado leva `cortado: true`); número como valor JSON igual ao telefone é mascarado também com 6 a 9 dígitos (só o inteiro exato); a chave de telefone casa por palavra inteira (`microfone`, `headphone`, `isMobile`/`mobile` isolado NÃO são chave; `mobile_number`/`mobile_phone` são); JSON em string e objetos aceitam milhares de níveis (leitura/percurso/serialização iterativos; acima de 10.000 níveis vira `[profundidade excedida]`) e estrutura com mais de 64 níveis sai em `argumentos`/`resultado` como texto. **`cortado` (opcional, só `true`):** cada item de `ferramentas` (se `argumentos` ou `resultado` foi cortado) e de `trechos` (se `texto` foi cortado) traz `"cortado": true`; item que coube inteiro NÃO traz a chave (ausente = não cortado; motor antigo nunca a envia). O painel pode ler `cortado === true` e não precisa mais podar a cauda numérica |
 | `mensagens` | lista \| ausente | Só quando `formatacao.status = "aplicada"`: de 1 a 6 itens `{ "tipo": "texto", "texto": string }` (até 4000 caracteres cada), em ordem de envio. Ausente em qualquer outro caso: o painel envia `resposta` em UMA mensagem (plano B). No modo demonstração a primeira mensagem também leva o prefixo `[Demonstração] ` |
 | `formatacao` | objeto | `{ "status": "desligada"\|"aplicada"\|"ignorada"\|"falhou", "motivo": string \| null }`. `desligada` = manifesto sem segundo modelo. `ignorada` = nem chamou (`sem_resposta`, `resposta_longa`, `resposta_curta` (até 300 caracteres depois de `strip`, um só parágrafo, sem item de lista, URL, e-mail nem marcação `* _ ~ # ` [ ] >`: sai inteira em uma mensagem, sem segundo modelo e sem consumo de formatação), `manifesto_invalido`, `atendimento_encerrado`: houve encerramento com sucesso e a resposta será descartada, então o segundo modelo não é chamado). `falhou` = chamou ou tentou e caiu no plano B (`tempo_esgotado`, `erro_provedor`, `erro_interno`, `saida_truncada`, `saida_invalida:<regra>` com regra em `quantidade`, `tipo`, `mensagem_vazia`, `mensagem_longa`, `tamanho`, `marcador`, `urls`, `emails`, `numeros`, `esquema`). Motivo é sempre código curto, nunca texto |
-| `consumo.tokens_entrada_cache` | int \| ausente | Parte de `tokens_entrada` que o provedor leu do cache de prefixo do prompt (LangChain: `usage_metadata["input_token_details"]["cache_read"]`, somado nas chamadas do AGENTE; ausente no provedor = 0). É MEDIÇÃO: já está dentro de `tokens_entrada`, o teto de tokens continua contando o total (nada é descontado) e o segundo modelo (formatador) não entra. Opcional: painel novo aceita motor antigo (vale 0) e motor novo com painel antigo (campo ignorado). O painel o grava em `token_audits.tokens_entrada_cache` (só `ADD COLUMN`, migração 0034) e o devolve no consumo do chat de teste (`tokensEntradaCache`). No log da execução sai só o número (`tokens_entrada_cache`) |
+| `consumo.tokens_entrada_cache` | int | Parte de `tokens_entrada` que o provedor leu do cache de prefixo do prompt (LangChain: `usage_metadata["input_token_details"]["cache_read"]`, somado nas chamadas do AGENTE; ausente no provedor = 0). É MEDIÇÃO: já está dentro de `tokens_entrada`, o teto de tokens continua contando o total (nada é descontado) e o segundo modelo (formatador) não entra. Obrigatório (0 quando não houve leitura de cache). O painel o grava em `token_audits.tokens_entrada_cache` e o devolve no consumo do chat de teste (`tokensEntradaCache`). No log da execução sai só o número (`tokens_entrada_cache`) |
 | `consumo.formatacao` | objeto \| ausente | `{ "modelo", "tokens_entrada", "tokens_saida" }` da segunda chamada, quando houve. Os tokens e a chamada JÁ estão somados em `consumo.tokens_*` e `consumo.chamadas_modelo` |
 
 Snapshot de outro tenant ou agente: `status = "falha"`, `codigo_falha = "erro_interno"`, sem chamar o
@@ -142,8 +142,8 @@ O motor confere `tenant_id` e `agent_id` contra a entrada e recusa se divergirem
 O `prompt_compilado` é estático (entra no hash e na versão publicada), então a data e a hora atuais não são compiladas. A seção
 `## Data e hora` do bloco `# INFORMAÇÕES ATUAIS` (no FIM do prompt, ver "Ordem do prompt e cache de prefixo" abaixo) traz uma vez o marcador `{{DATA_HORA_ATUAL}}`, e o motor o troca, a cada execução, por
 `dd/mm/aaaa, HH:MM, dia da semana (horário de Brasília)` (fuso do manifesto; no teste vale `agora`, quando enviado). O compilador
-desfaz esse marcador em qualquer texto do cliente. Versões publicadas antes do marcador existir (prompt sem ele) recebem uma
-linha final com a mesma informação. O segundo modelo (formatador) não recebe o prompt nem a data.
+desfaz esse marcador em qualquer texto do cliente. Só a linha fixa do compilador é trocada: prompt sem ela não é alterado.
+O segundo modelo (formatador) não recebe o prompt nem a data.
 
 #### Dados da empresa no prompt (P3)
 
@@ -184,11 +184,8 @@ da entrada (a regra de montagem do texto fica só no painel; o motor apenas subs
   número só. Cada execução
   monta o texto só com o contato da própria mensagem (nada fica guardado entre contatos). O limite de 20000 caracteres de `empresa.dados`
   continua folgado (o bloco do contato soma cerca de 700).
-- `empresa` ausente (painel antigo): `dados` = vazio e `publico_alvo` = a linha neutra "Contatos que procuram a empresa pelo canal de atendimento.".
-- Versões publicadas antes dos marcadores trazem os dados embutidos no texto e não têm a posição fixa: o motor não troca nada e elas
-  seguem como estão até serem publicadas de novo. `agent_versions` não é reescrita.
-- Ordem de implantação: motor novo ANTES do painel novo (painel novo com motor antigo deixaria os marcadores literais no prompt
-  dos agentes recém-publicados e dos testes). Motor novo com painel antigo é seguro.
+- `empresa` ausente (o painel sempre envia; o padrão existe para o motor nunca deixar marcador literal no prompt): `dados` = vazio e `publico_alvo` = a linha neutra "Contatos que procuram a empresa pelo canal de atendimento.".
+- Só as posições fixas do compilador contam: prompt sem elas não é alterado. Painel e motor são implantados juntos (a v2 não convive com versões anteriores de um nem de outro).
 
 #### Ordem do prompt e cache de prefixo
 
@@ -199,9 +196,7 @@ depois o que o motor troca a cada execução: `# AUDIÊNCIA (A)` (marcador do p�
 e, por último, `## Data e hora`, que muda a cada minuto); e a frase final fixa, curta, deixada por último de propósito (reforça a precedência das
 regras protegidas depois de todo texto do cliente).
 
-- O motor localiza os marcadores pelo texto fixo (título + marcador, `LINHA_FIXA_DATA_HORA`), nunca pela posição: versões já publicadas, com o
-  prompt na ordem antiga (dados e hora dentro de `# CONTEXTO (C)` e `# AUDIÊNCIA (A)` antes de `# RESPOSTA (R)`), seguem funcionando sem republicar.
-  `agent_versions` não é reescrita; o benefício do cache só vale para versões publicadas depois da mudança.
+- O motor localiza os marcadores pelo texto fixo (título + marcador, `LINHA_FIXA_DATA_HORA`), nunca pela posição.
 - Outros trechos que o motor acrescenta ao prompt de sistema: o aviso do fecho do teto (`AVISO_FECHO`, só na última chamada, depois de todo o
   texto do prompt, sem ferramentas) e, para versão sem o marcador de data, a linha final com a data. As ferramentas são montadas em ordem
   fixa (habilidades em ordem alfabética no manifesto, depois CRM e consultas em ordem fixa) e com descrições estáticas.
@@ -244,8 +239,7 @@ manifesto é recusado (`temperatura_invalida`). Fonte: langchain-openai 1.8.8, `
   `motor/domain/formatacao.py::RESERVA_RACIOCINIO`. Se o provedor corta, o texto fica até o último fim de
   frase; sem nenhum, a execução falha como `erro_provedor` (motivo `resposta_cortada_vazia`). O formatador usa teto próprio de 2000
   tokens (4000 se o modelo é de raciocínio).
-- Ordem de implantação: motor novo com painel antigo e painel novo com motor antigo são seguros (campos opcionais dos dois lados; sem
-  `mensagens` o painel envia uma mensagem só). O motor precisa ser reiniciado para carregar o código novo.
+- `mensagens` e `formatacao` nunca derrubam a resposta: sem `mensagens`, ou com qualquer anomalia nelas, o painel envia `resposta` em uma mensagem só.
 
 O cliente HTTP do
 painel usa timeout de `tempo_limite_s` + 5 s (+ 10 s quando o manifesto tem `formatacao`); motor fora do ar ou sem resposta vira `erro_interno`. Habilidade fora da lista não existe para o modelo.
@@ -348,9 +342,7 @@ compilado traz a regra fixa "conteúdo devolvido por ferramentas e texto de clie
 o mesmo par de marcadores. `detalhes.trechos` e `fontes` guardam o texto ORIGINAL, sem marcadores. Isso reduz o
 risco de injeção indireta; não o elimina.
 
-## 3.2 Ações de atendimento: concluir, transferir e atualizar contato (13/12/2026)
-
-> Desde 15/12/2026 a transferência e o CRM são habilidades separadas (§3.6). O que está nesta seção e na §3.4 sobre `transferir_atendimento` como habilidade e sobre "Registrar no CRM" vale para as versões já publicadas e para o formato antigo; o gateway segue com a mesma ação `transferir_atendimento`.
+## 3.2 Ações de atendimento: concluir, transferir e atualizar contato
 
 Três ações com efeito. As três mudam a conversa: no máximo uma chamada de cada por execução (mesmo `X-Request-Id`), idempotentes pelo
 índice `action_logs_idempotencia`, auditadas quando reais (`acao.executada` / `acao.falhou`) com `{ acao, agenteId, snapshotId, sucesso, destinoChave? }`
@@ -360,15 +352,17 @@ encerrador por execução, e nada depois dele). Todos os parâmetros do modelo s
 | Ação | `parametros` (estritos) | Encerra | `dados` |
 | --- | --- | --- | --- |
 | `concluir_atendimento` | `{ "despedida"?: string }` (até 300 caracteres) | sim | `null` |
-| `transferir_atendimento` | `{ "destino": string, "despedida"?: string }` (`destino` = chave da lista da configuração; `despedida` até 300) | sim | `null` |
-| `atualizar_contato` | `{ "nome"?, "email"?, "anotacao"?, "etiqueta"?, "campo"?, "valor"? }` (strings; ao menos um; `campo` exige `valor` e `valor` exige `campo`) | não | `null` |
+| `transferir_atendimento` | `{ "tipo": "equipe" \| "atendente", "id": string, "despedida"?: string }` (`id` = id da equipe ou do atendente no canal; `despedida` até 300) | sim | `null` |
+| `atualizar_contato` | `{ "nome"?, "email"?, "anotacao"?, "etiqueta_id"?, "campo"?, "valor"? }` (strings; ao menos um; `campo` exige `valor` e `valor` exige `campo`) | não | `null` |
 
-Configuração congelada na versão (`config.habilidades.acoes[<habilidade>]`; o gateway lê do snapshot, o modelo nunca manda ids reais):
+`transferir_atendimento` é o nome da AÇÃO no gateway; não é habilidade nem ferramenta do agente. Quem a chama são as ferramentas `transferir_para_equipe` e
+`transferir_para_atendente` (§3.6), cada uma com o `tipo` fixo. Todo parâmetro que aponta para algo do canal é um id obtido numa consulta (§3.5); não existe parâmetro por chave.
+
+Configuração congelada na versão (`config.habilidades.acoes[<habilidade>]`; o gateway lê do snapshot; a dos destinos de transferência está na §3.6):
 
 ```json
 {
   "concluir_atendimento": { "csat": "INTERACTION_ONLY | ALWAYS | NEVER" },
-  "transferir_atendimento": { "destinos": [ { "chave": "comercial", "tipo": "equipe | atendente", "id": "id no canal", "nome": "até 120", "quandoUsar": "até 200" } ] },
   "atualizar_contato": {
     "permitirNome": true, "permitirEmail": true, "permitirAnotacao": false,
     "etiquetas": [ { "chave": "interessado", "id": "id da etiqueta no canal", "nome": "até 120" } ],
@@ -377,13 +371,9 @@ Configuração congelada na versão (`config.habilidades.acoes[<habilidade>]`; o
 }
 ```
 
-**Parâmetros por id (formato atual, 14/12/2026)**: `transferir_atendimento` = `{ "tipo": "equipe" | "atendente", "id": string, "despedida"? }`;
-`atualizar_contato` troca `etiqueta` por `etiqueta_id` (id da etiqueta no canal); `concluir_atendimento` não muda. O formato antigo (`destino` = chave da configuração; `etiqueta` = chave) continua
-aceito pelo gateway SÓ quando há limite configurado (versões já publicadas): sem limite, a chave é recusada (`repetivel`) com a instrução de usar a consulta e o id.
-
 - `csat` (padrão `INTERACTION_ONLY`; sem configuração usa o padrão) vira `csatSurveyRule` no canal. A configuração de `concluir_atendimento` é opcional e não bloqueia testar nem publicar.
-- `destinos` (limite opcional): 1 a 20; `chave` em snake_case (`^[a-z][a-z0-9_]{0,39}$`) única; `id` string de 1 a 100. Ausente ou vazio = qualquer equipe ou atendente. Com limite, o `id` e o `tipo` enviados
-  precisam bater com um destino da lista; fora dele a recusa é `repetivel` e o `detalhe` manda consultar `listar_equipes`/`listar_atendentes`. Resposta e auditoria nunca repetem o id do modelo;
+- `destinos` (limite opcional, um por habilidade de transferência, §3.6): 0 a 20; `chave` em snake_case (`^[a-z][a-z0-9_]{0,39}$`) única; `id` string de 1 a 100. Ausente ou vazio = qualquer equipe ou atendente. Com limite, o `id` enviado
+  precisa ser de um destino da lista da habilidade do `tipo`; fora dele a recusa é `repetivel` e o `detalhe` manda consultar `listar_equipes`/`listar_atendentes`. Resposta e auditoria nunca repetem o id do modelo;
   `destinoChave` é a chave da configuração quando há limite, senão só o tipo.
 - `atualizar_contato`: tem limite quando algum `permitir*` está ligado ou há `etiquetas` ou `campos`; sem limite, nome, e-mail, anotação, qualquer etiqueta (por `etiqueta_id`) e qualquer campo (`campo` + `valor`) são aceitos
   (só validados no formato). `etiquetas` 0 a 30; `campos` 0 a 20 (`chave` = chave do campo personalizado no canal; `opcoes` obrigatório e não vazio em `opcao`, até 50 itens de até 100 caracteres).
@@ -422,35 +412,18 @@ aceito pelo gateway SÓ quando há limite configurado (versões já publicadas):
 `Cache-Control: no-store`, cache em memória de 60 s por empresa e recurso, até 10 páginas de 100 itens (Uppchannel: `GET /core/v2/department`, `GET /core/v1/agent`, `GET /core/v1/tag`).
 Falha, sem token ou formato inesperado: `503` com código `EQUIPES_INDISPONIVEIS`, `ATENDENTES_INDISPONIVEIS` ou `ETIQUETAS_INDISPONIVEIS`. Na demonstração (canal simulado) a lista é fictícia e fixa. O gateway reutiliza este mesmo catálogo (e o cache) para as consultas da §3.5; no modo teste (só consultas de lista) também usa o catálogo real da empresa, com as mesmas credenciais, cache e indisponibilidade da produção; nunca há lista fictícia de reserva.
 
-## 3.4 Registrar no CRM: criar card, mover, anotar e marcar ganho/perdido
+## 3.4 CRM: criar card, mover, anotar e marcar ganho/perdido
 
-> Formato ANTIGO (versões publicadas até 14/12/2026): uma habilidade só. A partir de 15/12/2026 são quatro habilidades, uma por ação, e a configuração mudou: veja a §3.6.
+Quatro ações do agente, cada uma liberada pela habilidade de mesmo nome (§3.6). Nenhuma encerra o atendimento; todas obedecem às travas da §3.2 (uma execução por ação por execução, no máximo 6 ações com efeito; recusa de parâmetro é `repetivel`).
 
-Uma habilidade para o usuário, **"Registrar no CRM"** (chave `criar_card_crm`), libera até quatro ações do agente conforme a configuração. Nenhuma encerra o atendimento; todas obedecem às travas da §3.2 (uma execução por ação por execução, no máximo 6 ações com efeito; recusa de parâmetro é `repetivel`).
-
-| Ação | Parâmetros (strings) | Libera quando |
+| Ação | Parâmetros (strings) | Observação |
 |---|---|---|
-| `criar_card_crm` | `{ "painel_id": string, "etapa_id": string, "titulo": string (1..120), "descricao"?: string (<=1000) }` | sempre |
-| `alterar_card_crm` | `{ "etapa_id": string }` | sem limite sempre; com limite, `permitirMover` |
-| `anotar_card` | `{ "texto": string (1..1000) }` | sem limite sempre; com limite, `permitirAnotar` |
-| `marcar_resultado_card` | `{ "resultado": "ganho" \| "perdido", "motivo_id"?: string }` | sem limite sempre; com limite, `resultado.permitirGanho` e/ou `resultado.permitirPerdido`; "perdido" exige `motivo_id` |
+| `criar_card_crm` | `{ "painel_id": string, "etapa_id": string, "titulo": string (1..120), "descricao"?: string (<=1000) }` | `etapa_id` sempre obrigatório; `painel_id` obrigatório sem limite (com limite vale o painel configurado e, se enviado, precisa ser ele) |
+| `alterar_card_crm` | `{ "etapa_id": string }` | move o card criado nesta conversa |
+| `anotar_card` | `{ "texto": string (1..1000) }` | sem configuração |
+| `marcar_resultado_card` | `{ "resultado": "ganho" \| "perdido", "motivo_id"?: string }` | ganho e perdido valem os dois; "perdido" exige `motivo_id` |
 
-Formato antigo (versões já publicadas, só com limite): `criar_card_crm` sem ids cai na primeira etapa da configuração; `alterar_card_crm` com `etapa` (chave); `marcar_resultado_card` com `motivo` (chave).
-
-**Configuração** = LIMITE OPCIONAL (`config.habilidades.acoes.criar_card_crm`, zod estrito). Sem `painel` (ausente ou vazia): sem limite, as quatro ações valem para qualquer painel, etapa e motivo da empresa. Com `painel`: o `painel_id` enviado precisa ser o dele, `etapas` e `motivos` (quando não vazios) restringem `etapa_id` e `motivo_id`, e `permitirMover`/`permitirAnotar`/`resultado` valem como antes:
-
-```json
-{
-  "painel": { "id": "string", "nome": "string" },
-  "etapas": [ { "chave": "novo", "id": "string", "nome": "string", "quandoUsar": "string (<=200)?" } ],
-  "permitirMover": false, "permitirAnotar": false,
-  "resultado": { "permitirGanho": false, "permitirPerdido": false, "motivos": [ { "chave": "preco", "id": "string", "nome": "string" } ] }
-}
-```
-
-`etapas` 0 a 20; `motivos` até 30; chaves únicas e no formato de chave. Publicação: configuração ausente ou vazia publica normalmente (`ACAO_SEM_CONFIGURACAO` deixou de existir para as quatro habilidades de atendimento e o CRM); formato fora do esquema dá `ACAO_CONFIGURACAO_INVALIDA`. Versões antigas continuam valendo como limite.
-
-**Manifesto**: `execucao.habilidades` contém `criar_card_crm` e o campo opcional `execucao.acoes_crm` (lista com os nomes das ações liberadas, na ordem acima; sem limite, as quatro) diz quais ferramentas o motor monta. Campo ausente ou torto = nenhuma ferramenta de CRM. O prompt explica o uso por id e manda consultar `listar_paineis_crm` e `consultar_painel_crm` antes de agir; nenhuma lista de etapas, motivos ou ids vai ao prompt.
+A configuração de cada habilidade é um LIMITE OPCIONAL e está na §3.6. O prompt explica o uso por id e manda consultar `listar_paineis_crm` e `consultar_painel_crm` antes de agir; nenhuma lista de etapas, motivos ou ids vai ao prompt.
 
 **Vínculo**: a tabela `crm_card_vinculos` (RLS por empresa) guarda, por empresa + agente + conversa + `simulado`, o card criado (`cardId`, `painelId`, `contatoId`). Criar quando já há vínculo não cria outro: devolve sucesso dizendo que já existe. Duas criações juntas na mesma conversa (por exemplo, duas mensagens do contato processadas no mesmo instante) são serializadas por uma trava do Postgres por empresa + agente + conversa + `simulado`: a segunda espera a primeira e então encontra o vínculo ("já existe"). Se a vez não vier em 20 s, a ação devolve `sucesso: false` com `repetivel: true` ("tente de novo"; nada foi chamado no canal e a tentativa não é gasta). Mover, anotar e marcar resultado sem vínculo falham com `sucesso: false` e `detalhe` começando por `CARD_INEXISTENTE:` ("crie o card antes"); nunca se cria card escondido. O `detalhe` nunca leva título, descrição, anotação, contato nem ids reais.
 
@@ -464,10 +437,10 @@ Formato antigo (versões já publicadas, só com limite): `criar_card_crm` sem i
 
 Limitações conhecidas: duas execuções simultâneas podem duplicar o POST de criação (o índice único só impede o vínculo duplicado); se gravar o vínculo falhar depois de criar o card real, mover/anotar dirão `CARD_INEXISTENTE`.
 
-## 3.5 Consultas ao catálogo: listar equipes, atendentes, etiquetas, painéis e consultar um painel (14/12/2026)
+## 3.5 Consultas ao catálogo: listar equipes, atendentes, etiquetas, painéis e consultar um painel
 
 Cinco ações de LEITURA, sem efeito, para o agente obter o id pelo nome antes de agir. Não contam no teto de 6 ações com efeito; têm teto próprio por execução (2 por consulta, 3 para `consultar_painel_crm`; acima disso a recusa é definitiva e diz "limite de consultas").
-Cada consulta só existe se alguma habilidade dona estiver ligada no snapshot (donas do formato novo na §3.6): `listar_equipes` e `listar_atendentes` (`transferir_atendimento`, formato antigo), `listar_etiquetas` (`atualizar_contato`), `listar_paineis_crm` e `consultar_painel_crm` (`criar_card_crm`); senão, recusa "não está liberada".
+Cada consulta só existe se alguma habilidade dona estiver ligada no snapshot: `listar_equipes` (`transferir_para_equipe`), `listar_atendentes` (`transferir_para_atendente`), `listar_etiquetas` (`atualizar_contato`), `listar_paineis_crm` e `consultar_painel_crm` (`criar_card_crm`, `alterar_card_crm` ou `marcar_resultado_card`); senão, recusa "não está liberada".
 
 | Ação | `parametros` | `dados` |
 |---|---|---|
@@ -479,13 +452,13 @@ Cada consulta só existe se alguma habilidade dona estiver ligada no snapshot (d
 - O `detalhe` do gateway é genérico (nunca os nomes; o motor não o repassa ao modelo). Falha do canal: `sucesso = false` com "lista indisponível", nunca "não confirmada". Consulta não é gravada em `action_logs` com dado de cliente nem audita nomes.
 - No motor, o resultado volta como JSON enxuto, `{ "sucesso": true, "itens": <bloco> }`, com as linhas `id | nome` num ÚNICO bloco de dado externo (§3.1): o id vai cru (para ser copiado exato) e os nomes, como dado, nunca ordem. O formato da linha e o uso de `busca` ficam na descrição (estática) da ferramenta, não em cada resultado. `total`, `cortado` e `aviso` só aparecem quando a lista veio cortada (teto de 25 itens: "refine com `busca`") ou vazia ("não invente um id, não aja"; com `busca`, também "tente sem busca ou com parte do nome"). `consultar_painel_crm` devolve UM bloco com as linhas de `ETAPAS` e depois as de `MOTIVOS_PERDA` (cabeçalhos de linha), sem o painel.
 
-**Manifesto**: `execucao.ferramentas_consulta` (lista opcional dos nomes das consultas a montar) é emitido pelo compilador quando alguma habilidade de ação está ativa e é também o MARCADOR DO FORMATO NOVO: para cada habilidade, o motor monta os parâmetros por id só se a consulta dela está na lista;
-sem a consulta (manifesto já publicado, sem o campo) mantém os parâmetros antigos por chave. Campo ausente ou torto = nenhuma consulta. O prompt de cada habilidade ativa explica que a ferramenta existe, que deve ser usada quando as instruções do agente mandarem, que a lista correspondente deve ser consultada antes para obter o id pelo nome,
+**Manifesto**: `execucao.ferramentas_consulta` (lista dos nomes das consultas a montar) é emitido pelo compilador quando alguma habilidade de ação com consulta está ativa. Campo ausente ou torto = nenhuma consulta;
+o motor só monta a consulta cuja habilidade dona está em `habilidades`. O prompt de cada habilidade ativa explica que a ferramenta existe, que deve ser usada quando as instruções do agente mandarem, que a lista correspondente deve ser consultada antes para obter o id pelo nome,
 que nunca se inventa id e que, se o nome não for encontrado, não se age; com limite acrescenta que só os itens que a consulta listar podem ser usados. Nenhuma lista de ids vai ao prompt.
 
-## 3.6 Habilidades separadas: uma por ação (15/12/2026)
+## 3.6 Habilidades de ação: uma por ação
 
-Decisão do dono do produto: cada ação é uma habilidade, com liga/desliga no agente e liberação por perfil próprios. "Atualizar contato" e "Concluir atendimento" não mudam.
+Cada ação é uma habilidade, com liga/desliga no agente e liberação por perfil próprios. Além de "Atualizar contato" e "Concluir atendimento" (§3.2), são seis:
 
 | Habilidade (chave) | Nome na tela | Ferramenta do agente (parâmetros) | Consultas que vêm junto |
 |---|---|---|---|
@@ -496,9 +469,9 @@ Decisão do dono do produto: cada ação é uma habilidade, com liga/desliga no 
 | `anotar_card` | Anotar no card do CRM | `anotar_card` (`texto`) | nenhuma |
 | `marcar_resultado_card` | Marcar card como ganho ou perdido | `marcar_resultado_card` (`resultado`, `motivo_id`?) | `consultar_painel_crm` (motivos) e `listar_paineis_crm` (precisa do `painel_id`) |
 
-- **Gateway**: continua a ação única `transferir_atendimento` com `{ "tipo": "equipe" | "atendente", "id", "despedida"? }`. As duas ferramentas do motor chamam essa mesma ação com o `tipo` fixo e dividem a trava de uma tentativa por execução: uma transferência por execução, de qualquer tipo; o encerramento único e a guarda de 24 h, o índice de idempotência e a auditoria (`destinoChave` = chave do destino quando há limite, senão o tipo) não mudam. No snapshot novo a ação `transferir_atendimento` exige a habilidade do `tipo` enviado (`transferir_para_equipe` ou `transferir_para_atendente`); sem ela, recusa "não está liberada" (definitiva, registrada). O parâmetro por chave (`destino`) não existe no formato novo.
-- **CRM**: cada ação existe só com a sua habilidade. Mover, anotar e marcar resultado continuam exigindo um card criado por ESTE agente nesta conversa (`CARD_INEXISTENTE:` caso contrário, `repetivel`); o prompt diz isso. Sem `painel`+`etapas` no limite de `criar_card_crm`, `etapa_id` é obrigatório (nada de "primeira etapa").
-- **Limite opcional por habilidade** (`config.habilidades.acoes.<chave>`; ausente ou vazio = sem limite; esquemas tolerantes: campos desconhecidos, como `quandoUsar`, `tipo`, `permitirMover`, `permitirAnotar` e `resultado` de rascunhos e versões antigas, são aceitos e não têm efeito):
+- **Gateway**: a transferência é a ação única `transferir_atendimento` com `{ "tipo": "equipe" | "atendente", "id", "despedida"? }`. As duas ferramentas do motor chamam essa mesma ação com o `tipo` fixo e dividem a trava de uma tentativa por execução: uma transferência por execução, de qualquer tipo; valem o encerramento único e a guarda de 24 h, o índice de idempotência e a auditoria (`destinoChave` = chave do destino quando há limite, senão o tipo). A ação exige a habilidade do `tipo` enviado (`transferir_para_equipe` ou `transferir_para_atendente`); sem ela, recusa "não está liberada" (definitiva, registrada). Não existe habilidade nem ferramenta de nome `transferir_atendimento`.
+- **CRM**: cada ação existe só com a sua habilidade. Mover, anotar e marcar resultado exigem um card criado por ESTE agente nesta conversa (`CARD_INEXISTENTE:` caso contrário, `repetivel`); o prompt diz isso. `etapa_id` é sempre obrigatório ao criar (não existe "primeira etapa").
+- **Limite opcional por habilidade** (`config.habilidades.acoes.<chave>`; ausente ou vazio = sem limite; esquemas estritos: campo desconhecido é configuração inválida):
 
 ```json
 {
@@ -510,11 +483,9 @@ Decisão do dono do produto: cada ação é uma habilidade, com liga/desliga no 
 }
 ```
 
-  `destinos` 0 a 20 (a lista de `transferir_para_equipe` só vale para `tipo = equipe`, a outra para `atendente`); `etapas` 0 a 20; `motivos` até 30; chaves únicas. `criar_card_crm` só tem limite com `painel` E ao menos uma etapa (só o painel não limita). `anotar_card` não tem configuração. Ganho e perdido valem os dois quando a habilidade está ligada; "perdido" exige `motivo_id` (da lista, se houver limite). Configuração fora do formato: `ACAO_CONFIGURACAO_INVALIDA` ao publicar e recusa definitiva na execução.
+  `destinos` 0 a 20 (a lista de `transferir_para_equipe` só vale para `tipo = equipe`, a outra para `atendente`); `etapas` 0 a 20; `motivos` até 30; chaves únicas. `criar_card_crm` só tem limite com `painel` E ao menos uma etapa (só o painel não limita). `anotar_card` não tem configuração. Ganho e perdido valem os dois quando a habilidade está ligada; "perdido" exige `motivo_id` (da lista, se houver limite). Configuração ausente ou vazia publica normalmente. Configuração fora do formato: `ACAO_CONFIGURACAO_INVALIDA` ao publicar e recusa definitiva na execução.
 - **Consultas**: `listar_equipes` existe com `transferir_para_equipe`; `listar_atendentes`, com `transferir_para_atendente`; `listar_paineis_crm` e `consultar_painel_crm`, com qualquer entre `criar_card_crm`, `alterar_card_crm` e `marcar_resultado_card` (`anotar_card` sozinha não tem consultas). Limites aplicados: `listar_equipes`/`listar_atendentes` devolvem a lista da própria habilidade; em `consultar_painel_crm` o painel é o de `criar_card_crm` (quando limitado) e as etapas são a UNIÃO das etapas das habilidades de criar/mover ligadas (sem limite em alguma delas, ou nenhuma ligada: sem limite de etapas); motivos = os de `marcar_resultado_card` (sem limite: todos do painel), e nenhum se a habilidade estiver desligada.
-- **Manifesto**: `execucao.acoes_por_habilidade: true` é emitido sempre que alguma das seis habilidades acima está ativa e é o MARCADOR DO FORMATO NOVO (campo ausente = formato antigo). `execucao.acoes_crm` deixou de ser emitido (só existe em versões antigas). `execucao.ferramentas_consulta` segue como na §3.5 (ordem: `listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`). O motor lê o marcador (`Manifesto.acoes_por_habilidade`) e monta uma ferramenta por habilidade presente em `habilidades`. O gateway recebe o mesmo marcador no snapshot (`acoesPorHabilidade`).
-- **Compatibilidade com versões publicadas** (imutáveis; nada foi reescrito em `agent_versions`): sem o marcador, o motor e o gateway seguem o comportamento antigo ao pé da letra: `transferir_atendimento` como habilidade (equipe e atendente, `destino` por chave com limite), `criar_card_crm` liberando as ações listadas em `acoes_crm` (e `permitirMover`/`permitirAnotar`/`resultado` no limite). O prompt compilado dessas versões já está congelado.
-- **Migração 0032** (dados; não aplicada pelo desenvolvedor): catálogo `skills` com as seis linhas (`transferir_atendimento` fica `implementada = false`, sem apagar); perfis (`agent_profiles.habilidades`): o nível de `transferir_atendimento` vai para as duas chaves novas e o de `criar_card_crm` para `alterar_card_crm`, `anotar_card` e `marcar_resultado_card` (nunca sobrescreve chave existente; a chave antiga sai do perfil); padrões dos perfis e rascunhos dos agentes: `transferir_atendimento` ativo vira as duas novas (com `destinos`, só o tipo que tem destino, a lista dividida por `tipo`), `criar_card_crm` ativo continua só criar (as outras três NÃO são ligadas) e perde `permitirMover`, `permitirAnotar` e `resultado`; os rascunhos alterados passam a aparecer como "alterações não publicadas". Restaurar uma versão antiga em rascunho (revisto em 16/12/2026): `transferir_atendimento` vira `transferir_para_equipe` e `transferir_para_atendente`, e `criar_card_crm` de uma versão publicada antes do formato por habilidade (manifesto sem `acoes_por_habilidade`) liga também `alterar_card_crm`, `anotar_card` e `marcar_resultado_card`, só as que a versão permitia (sem `painel`: as quatro; com `painel`: mover só com `permitirMover`, anotar só com `permitirAnotar`, resultado só com ganho ou perdido permitido) e que o perfil do agente libera hoje. Versão do formato novo volta como foi publicada.
+- **Manifesto**: `execucao.habilidades` lista as habilidades ativas e o motor monta uma ferramenta por habilidade presente. `execucao.ferramentas_consulta` segue a §3.5 (ordem: `listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`). Os campos `acoes_por_habilidade` e `acoes_crm` não existem: a v2 começa do zero e só há um formato.
 
 ## 4. Embedding de demonstração `demo-hash-v1`
 
@@ -556,4 +527,4 @@ O motor é dono do esquema `motor`. Além das tabelas do checkpointer, ele cria 
 | `sessao` | 24 horas (rede de segurança) |
 | `teste` | 24 horas |
 
-Os prefixos `sessao:` e `contato:` são disjuntos (um `conversa_id` que comece com `contato:` não colide com a memória por contato). Chaves antigas por sessão, sem o prefixo (`prod:{tenant_id}:{agente_id}:{conversa_id}`), não são migradas: a retenção as trata como sessão e elas expiram em 24 h (o modo vem da linha de `threads_atividade`; sem linha, do formato da chave, em que só o quarto campo `contato` conta como contato). Threads que já tinham memória antes da tabela existir entram na primeira varredura com `ultima_em = agora` e expiram pelo prazo do seu modo. Por sessão, quando a execução termina com `transferir_atendimento` ou `concluir_atendimento` com sucesso real (não simulada), o motor apaga a memória na hora, ainda sob a trava da conversa (inclusive quando o modelo não escreve resposta nenhuma depois de encerrar). No modo por contato a memória fica (30 dias). Os prazos ficam em `motor/motor/domain/retencao.py`.
+Os prefixos `sessao:` e `contato:` são disjuntos (um `conversa_id` que comece com `contato:` não colide com a memória por contato). O modo de cada thread vem da linha de `threads_atividade`; thread com memória e sem linha (o registro falhou, por exemplo) entra na varredura seguinte com `ultima_em = agora`, com o modo lido do formato da chave (só o quarto campo `contato` conta como contato), e expira pelo prazo do seu modo. Por sessão, quando a execução termina com `transferir_atendimento` ou `concluir_atendimento` com sucesso real (não simulada), o motor apaga a memória na hora, ainda sob a trava da conversa (inclusive quando o modelo não escreve resposta nenhuma depois de encerrar). No modo por contato a memória fica (30 dias). Os prazos ficam em `motor/motor/domain/retencao.py`.

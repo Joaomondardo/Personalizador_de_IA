@@ -14,24 +14,23 @@ export const respostaMotorSchema = z.object({
     modelo: z.string(),
     tokens_entrada: inteiro,
     tokens_saida: inteiro,
-    // Opcional: motor antigo não envia. Parte de `tokens_entrada` lida do cache de prefixo do provedor (só medição; o teto não a desconta).
-    tokens_entrada_cache: inteiro.optional(),
+    // Parte de `tokens_entrada` lida do cache de prefixo do provedor (só medição; o teto não a desconta).
+    tokens_entrada_cache: inteiro,
     chamadas_modelo: inteiro,
     duracao_ms: inteiro,
   }),
   codigo_falha: z.enum(['limite_iteracoes', 'tempo_esgotado', 'teto_tokens', 'erro_provedor', 'erro_interno']).nullable(),
   demonstracao: z.boolean(),
-  // Formatação (opcional: motor antigo não envia). Lidos sem derrubar a resposta; ver `lerFormatacao`.
+  // Formatação: lidos sem derrubar a resposta (qualquer anomalia vira plano B); ver `lerFormatacao`.
   mensagens: z.unknown().optional(),
   formatacao: z.unknown().optional(),
   detalhes: z
     .object({
-      // `cortado` opcional (só vem `true`; ausente = não cortado; motor antigo nunca envia).
+      // `cortado` opcional (só vem `true`; ausente = não cortado).
       ferramentas: z.array(z.object({ nome: z.string(), argumentos: z.unknown(), resultado: z.unknown(), cortado: z.literal(true).optional() })),
       trechos: z.array(z.object({ fonte: z.string(), texto: z.string(), cortado: z.literal(true).optional() })),
     })
-    .nullable()
-    .optional(),
+    .nullable(),
 });
 
 /** Resposta de `POST /v1/consultar-base` (contrato/README.md, seção 1.1). Campos fora do contrato são descartados (sem `.strict()`). */
@@ -128,14 +127,14 @@ export function lerRespostaMotor(corpo: unknown): SaidaMotor {
     resposta: r.resposta,
     mensagens,
     formatacao,
-    // `despedida_enviada` (`true` só em encerramento que falhou depois da despedida; `false` ou ausente = nada) vira `despedidaEnviada` só quando `true`; motor antigo nunca o envia.
+    // `despedida_enviada` (`true` só em encerramento que falhou depois da despedida; `false` ou ausente = nada) vira `despedidaEnviada` só quando `true`.
     acoes: r.acoes.map(({ despedida_enviada: despedidaEnviada, ...acao }) => (despedidaEnviada ? { ...acao, despedidaEnviada: true as const } : acao)),
     fontes: r.fontes,
     consumo: {
       modelo: r.consumo.modelo,
       tokensEntrada: r.consumo.tokens_entrada,
       tokensSaida: r.consumo.tokens_saida,
-      tokensEntradaCache: r.consumo.tokens_entrada_cache ?? 0,
+      tokensEntradaCache: r.consumo.tokens_entrada_cache,
       chamadasModelo: r.consumo.chamadas_modelo,
       duracaoMs: r.consumo.duracao_ms,
     },

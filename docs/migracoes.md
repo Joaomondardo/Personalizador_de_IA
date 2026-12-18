@@ -8,6 +8,7 @@ Vale para todo mundo que cria migração neste repositório.
 - **Antes de criar uma migração, atualize a `main`.** O número da sua é o próximo livre na `main` atualizada.
 - **Se duas colidirem, quem entrar por último renumera** a sua pasta e confere que ela ainda aplica em cima da outra.
 - Uma migração que já entrou na `main` não é editada. Correção é migração nova.
+- **Exceção enquanto a v2 não está em produção:** a v2 começa do zero e nenhum banco de produção aplicou a `0001_inicial`. Até a primeira implantação, mudança de esquema decidida para "desde o início" vai direto na `0001_inicial` (foi assim com o valor do canal, `agents.canal_tipo` = `'uppchannel'`, em 18/12/2026). Quem já tinha o banco local recria: `docker compose down -v`, `npm run banco:subir` e `npm run banco:preparar`. Toda edição na `0001_inicial` roda `npm run banco:conferir` e é avisada ao time. Depois da primeira implantação a exceção acaba.
 
 ## 2. Toda migração gerada pelo Prisma precisa de revisão à mão
 

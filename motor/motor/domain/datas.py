@@ -40,7 +40,7 @@ def texto_do_momento(agora: datetime, fuso: str) -> str:
 
 
 # Única ocorrência que vale como marcador: a linha fixa do compilador (`prompt-compiler.ts`). Um marcador solto (por exemplo dentro
-# de texto do cliente de um prompt antigo) nunca é trocado.
+# de texto do cliente) nunca é trocado.
 PREFIXO_LINHA_DATA_HORA = "Data, hora e dia da semana atuais (informados pelo sistema a cada conversa): "
 LINHA_FIXA_DATA_HORA = PREFIXO_LINHA_DATA_HORA + MARCADOR_DATA_HORA
 
@@ -48,10 +48,7 @@ LINHA_FIXA_DATA_HORA = PREFIXO_LINHA_DATA_HORA + MARCADOR_DATA_HORA
 def injetar_momento(prompt: str, agora: datetime, fuso: str) -> str:
     """Troca o marcador da linha fixa do prompt compilado pela data e hora atuais.
 
-    Versões publicadas antes do marcador existir (prompt sem a linha fixa) recebem uma linha final com a mesma informação,
-    para também saberem a data de hoje. O prompt compilado em si nunca muda (hash e versão são estáticos).
+    O compilador sempre escreve a linha fixa; um prompt sem ela não é alterado. O prompt compilado em si nunca muda (hash e
+    versão são estáticos).
     """
-    texto = texto_do_momento(agora, fuso)
-    if LINHA_FIXA_DATA_HORA in prompt:
-        return prompt.replace(LINHA_FIXA_DATA_HORA, PREFIXO_LINHA_DATA_HORA + texto)
-    return f"{prompt.rstrip()}\n\nData, hora e dia da semana atuais (informados pelo sistema): {texto}.\n"
+    return prompt.replace(LINHA_FIXA_DATA_HORA, PREFIXO_LINHA_DATA_HORA + texto_do_momento(agora, fuso))

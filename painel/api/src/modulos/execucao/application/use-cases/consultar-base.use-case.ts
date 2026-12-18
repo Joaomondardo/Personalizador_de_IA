@@ -1,6 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroAplicacao } from '../../../../compartilhado/domain/erros';
 import type { EntradaConsultaBase, SaidaConsultaBase, SaidaMotorConsultaBase } from '../../domain/consulta-base';
 import { idRequisicaoParaMotor } from '../../domain/services/id-requisicao-motor';
 import { MODELO_INDISPONIVEL } from '../../domain/services/saida-erro-interno';
@@ -47,11 +46,6 @@ export class ConsultarBaseUseCase {
     try {
       saida = await this.motor.consultarBase(entrada, requestId);
     } catch (erro) {
-      // Motor sem a rota (versão antiga): não é uma consulta feita. Nada é gravado, então não conta na cota.
-      if (erro instanceof ErroMotor && erro.motivo === 'ROTA_AUSENTE') {
-        this.logger.warn('consulta_base_motor_desatualizado', { requestId, tenantId: entrada.tenantId, baseId: entrada.baseId });
-        throw new ErroAplicacao('MOTOR_DESATUALIZADO', 'O teste da base ainda não está disponível neste servidor. Avise a Upp.', 503);
-      }
       const tempo = erro instanceof ErroMotor && erro.motivo === 'TEMPO_ESGOTADO';
       saida = saidaDeFalhaDoPainel(entrada, tempo ? 'tempo_esgotado' : 'erro_interno', Date.now() - inicio);
       motivoFalha = erro instanceof ErroMotor ? erro.motivo.toLowerCase() : 'inesperado';

@@ -100,7 +100,7 @@ const respostaMotor = {
   resposta: 'Olá!',
   acoes: [{ acao: 'transferir_atendimento', sucesso: true, simulada: false, detalhe: 'ok' }],
   fontes: [{ tipo: 'faq', nome: 'Qual o prazo?', revisao: 2 }],
-  consumo: { modelo: 'gpt-x', tokens_entrada: 10, tokens_saida: 5, chamadas_modelo: 2, duracao_ms: 321 },
+  consumo: { modelo: 'gpt-x', tokens_entrada: 10, tokens_saida: 5, tokens_entrada_cache: 0, chamadas_modelo: 2, duracao_ms: 321 },
   codigo_falha: null,
   demonstracao: false,
   detalhes: null,
@@ -198,11 +198,11 @@ describe('MotorHttpAdapter (sem rede: fetch de dublê)', () => {
     await expect(lento.executar(entrada(), 'req-12345678')).rejects.toMatchObject({ motivo: 'TEMPO_ESGOTADO' });
   });
 
-  it('formatação: lê `mensagens` e `formatacao` válidas; motor antigo (sem os campos) segue funcionando', async () => {
+  it('formatação: lê `mensagens` e `formatacao` válidas; sem os campos a resposta não cai (plano B)', async () => {
     const adaptador = (corpo: unknown) => new MotorHttpAdapter(config, (async () => json(corpo)) as unknown as typeof fetch);
-    const antigo = await adaptador(respostaMotor).executar(entrada(), 'req-12345678');
-    expect(antigo.mensagens).toBeNull();
-    expect(antigo.formatacao).toBeNull();
+    const semCampos = await adaptador(respostaMotor).executar(entrada(), 'req-12345678');
+    expect(semCampos.mensagens).toBeNull();
+    expect(semCampos.formatacao).toBeNull();
 
     const aplicada = await adaptador({
       ...respostaMotor,
@@ -273,7 +273,7 @@ describe('ExecutarAgenteUseCase', () => {
 
   const saidaOk: SaidaMotor = {
     status: 'ok', resposta: 'oi', acoes: [acao('concluir_atendimento', true)], fontes: [],
-    consumo: { modelo: 'm', tokensEntrada: 7, tokensSaida: 3, chamadasModelo: 1, duracaoMs: 50 }, codigoFalha: null, demonstracao: false, detalhes: null,
+    consumo: { modelo: 'm', tokensEntrada: 7, tokensSaida: 3, tokensEntradaCache: 0, chamadasModelo: 1, duracaoMs: 50 }, codigoFalha: null, demonstracao: false, detalhes: null,
   };
 
   it('devolve o resultado do motor com `encerramento` e grava o consumo (sem texto) com o request id enviado ao motor', async () => {
@@ -291,15 +291,15 @@ describe('ExecutarAgenteUseCase', () => {
     expect(JSON.stringify(gravados[0]!.r)).not.toContain(e.mensagem);
   });
 
-  it('grava os tokens de entrada lidos do cache junto do consumo (motor antigo grava 0)', async () => {
+  it('grava os tokens de entrada lidos do cache junto do consumo', async () => {
     const e = entrada();
     const comCache: SaidaMotor = { ...saidaOk, consumo: { ...saidaOk.consumo, tokensEntrada: 2000, tokensEntradaCache: 1536 } };
     const novo = montar({ executar: async () => comCache });
     await novo.uc.executar(ctxPara(e.tenantId), e);
     expect(novo.gravados[0]!.r).toMatchObject({ tokensEntrada: 2000, tokensEntradaCache: 1536 });
-    const antigo = montar({ executar: async () => saidaOk });
-    await antigo.uc.executar(ctxPara(e.tenantId), e);
-    expect(antigo.gravados[0]!.r.tokensEntradaCache).toBe(0);
+    const semCache = montar({ executar: async () => saidaOk });
+    await semCache.uc.executar(ctxPara(e.tenantId), e);
+    expect(semCache.gravados[0]!.r.tokensEntradaCache).toBe(0);
   });
 
   it('motor fora do ar: erro_interno sem exceção, uma única chamada e consumo registrado como falha', async () => {

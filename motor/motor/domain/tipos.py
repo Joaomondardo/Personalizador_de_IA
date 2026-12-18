@@ -29,16 +29,14 @@ MODOS_MEMORIA_AGENTE = (MEMORIA_SESSAO, MEMORIA_CONTATO)
 CONSULTAR_BASE = "consultar_base"
 CONSULTAR_CONTATO = "consultar_contato"
 INTERPRETAR_DATAS = "interpretar_datas"
-# `transferir_atendimento` é o nome da AÇÃO no gateway (e da habilidade das versões publicadas antes de 15/12/2026). No formato novo, cada tipo de
-# destino é uma habilidade e uma ferramenta: `transferir_para_equipe` e `transferir_para_atendente`, que chamam a mesma ação do gateway com o `tipo` fixo.
+# `transferir_atendimento` é o nome da AÇÃO no gateway, nunca uma habilidade. Cada tipo de destino é uma habilidade e uma ferramenta:
+# `transferir_para_equipe` e `transferir_para_atendente`, que chamam a mesma ação do gateway com o `tipo` fixo.
 TRANSFERIR_ATENDIMENTO = "transferir_atendimento"
 TRANSFERIR_PARA_EQUIPE = "transferir_para_equipe"
 TRANSFERIR_PARA_ATENDENTE = "transferir_para_atendente"
 CONCLUIR_ATENDIMENTO = "concluir_atendimento"
 ATUALIZAR_CONTATO = "atualizar_contato"
-# LEGADO ("Registrar no CRM", versões publicadas antes de 15/12/2026): UMA habilidade (a chave é a da primeira ação) que libera até quatro ações;
-# quais, quem diz é o manifesto (`acoes_crm`). No formato novo (`acoes_por_habilidade`) cada ação é uma habilidade com a sua própria chave.
-HABILIDADE_CRM = "criar_card_crm"
+# CRM: cada ação é uma habilidade com a sua própria chave e a sua própria ferramenta.
 CRIAR_CARD_CRM = "criar_card_crm"
 ALTERAR_CARD_CRM = "alterar_card_crm"
 ANOTAR_CARD = "anotar_card"
@@ -47,8 +45,7 @@ ACOES_CRM = (CRIAR_CARD_CRM, ALTERAR_CARD_CRM, ANOTAR_CARD, MARCAR_RESULTADO_CAR
 # Ações que mudam algo de verdade (as consultas não): base do "fecho" quando o teto de tokens estoura no meio do caminho.
 ACOES_COM_EFEITO = frozenset({TRANSFERIR_ATENDIMENTO, CONCLUIR_ATENDIMENTO, ATUALIZAR_CONTATO, *ACOES_CRM})
 # Ferramentas de CONSULTA ao catálogo do canal (leitura, sem efeito): o agente obtém o id pelo nome antes de agir. Cada uma só existe com a
-# habilidade dona ligada, e quem diz quais montar é o manifesto (`ferramentas_consulta`). A presença delas também marca o formato novo
-# das ações (parâmetros por id); manifesto sem o campo é de versão antiga e as ações seguem por chave.
+# habilidade dona ligada, e quem diz quais montar é o manifesto (`ferramentas_consulta`).
 LISTAR_EQUIPES = "listar_equipes"
 LISTAR_ATENDENTES = "listar_atendentes"
 LISTAR_ETIQUETAS = "listar_etiquetas"
@@ -128,7 +125,7 @@ class Manifesto:
     provedor_tipo: str
     modelo: str
     esforco: str | None
-    # 0 a 1 (uma casa) ou None = padrão do modelo. Ausente no manifesto de versões antigas = None.
+    # 0 a 1 (uma casa) ou None = padrão do modelo.
     temperatura: float | None
     teto_tokens: int | None
     tempo_limite_s: float
@@ -144,14 +141,7 @@ class Manifesto:
     limite_tokens_ignorado: bool = False
     # Memória da conversa: por sessão (padrão; manifesto sem o bloco) ou por contato.
     memoria_modo: str = MEMORIA_SESSAO
-    # Ações do CRM que a configuração libera (nomes de `ACOES_CRM`), na ordem fixa das ações. Vazio = nenhuma ferramenta de CRM (manifesto
-    # sem o campo, ou habilidade desligada). O motor não lê a configuração das ações: é por aqui que sabe quais ferramentas montar.
-    acoes_crm: tuple[str, ...] = ()
-    # `True` quando o manifesto marca o formato por habilidade (15/12/2026): cada ferramenta de CRM e de transferência existe se a sua própria
-    # habilidade está em `habilidades`. Falso (campo ausente) = versão antiga: `criar_card_crm` libera as ferramentas de `acoes_crm`.
-    acoes_por_habilidade: bool = False
-    # Consultas ao catálogo do canal que o manifesto manda montar (nomes de `CONSULTAS`). Vazio = nenhuma consulta, e as ações seguem no
-    # formato antigo (por chave) para as versões publicadas antes de 14/12/2026.
+    # Consultas ao catálogo do canal que o manifesto manda montar (nomes de `CONSULTAS`). Vazio = nenhuma consulta.
     consultas: tuple[str, ...] = ()
 
     @classmethod
@@ -197,20 +187,13 @@ class Manifesto:
         ):
             limite_resposta, limite_ignorado = None, True
 
-        # Bloco ausente ou malformado = memória por sessão (versões antigas), nunca erro.
+        # Bloco ausente ou malformado = memória por sessão, nunca erro.
         bruto_memoria = dados.get("memoria")
         modo_memoria = bruto_memoria.get("modo") if isinstance(bruto_memoria, dict) else None
         if modo_memoria not in MODOS_MEMORIA_AGENTE:
             modo_memoria = MEMORIA_SESSAO
 
-        # Campo ausente ou torto: nenhuma ferramenta de CRM (nunca derruba a execução). Nome desconhecido é ignorado.
-        bruto_crm = dados.get("acoes_crm")
-        acoes_crm: tuple[str, ...] = (
-            tuple(a for a in ACOES_CRM if a in bruto_crm) if isinstance(bruto_crm, list) and all(isinstance(a, str) for a in bruto_crm) else ()
-        )
-
-        por_habilidade = dados.get("acoes_por_habilidade") is True
-
+        # Campo ausente ou torto: nenhuma consulta (nunca derruba a execução). Nome desconhecido é ignorado.
         bruto_consultas = dados.get("ferramentas_consulta")
         consultas: tuple[str, ...] = (
             tuple(c for c in CONSULTAS if c in bruto_consultas)
@@ -258,8 +241,6 @@ class Manifesto:
             limite_tokens_resposta=limite_resposta,
             limite_tokens_ignorado=limite_ignorado,
             memoria_modo=modo_memoria,
-            acoes_crm=acoes_crm,
-            acoes_por_habilidade=por_habilidade,
             consultas=consultas,
         )
 

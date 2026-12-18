@@ -1,15 +1,14 @@
 import type { CategoriaAtendimento, PayloadProcessar } from './atendimento';
 import { z } from 'zod';
 import type { DecisaoEnvio } from './services/decisao-pos-execucao';
-import { type LimpezaTelefone, ehChaveDeTelefone, limpezaDeTelefone, MARCA_TELEFONE } from './services/telefone-no-rastro';
+import { type LimpezaTelefone, limpezaDeTelefone } from './services/telefone-no-rastro';
 
 /**
  * Rastro de execução em produção (docs/arquitetura/rastro-conversas-e-retencao.md). Uma linha por mensagem do contato com decisão
  * gravada: metadados em claro (ids, categoria, contadores, consumo) e o conteúdo inteiro CIFRADO. O telefone do contato é mascarado
  * em todo texto do conteúdo e, nas ferramentas, também somem as chaves de telefone. Limite conhecido: o motor corta cada item de
- * ferramenta/trecho em 8.000 caracteres. O motor novo mascara o telefone ANTES de cortar e marca `cortado: true` no item: o painel
- * só aplica a máscara normal. LEGADO: motor antigo (sem `cortado`) cortava antes de mascarar; para ele o painel ainda descarta a cauda
- * numérica de todo item que chega com 8.000 caracteres (`aparar` e `limparItemCortado`), a remover quando o motor antigo sair.
+ * ferramenta/trecho em 8.000 caracteres. O motor mascara o telefone ANTES de cortar e marca `cortado: true` no item: o painel
+ * só aplica a máscara normal.
  */
 
 /** Corte de cada resultado/argumentos de ferramenta (serializado) e de cada trecho: o rastro não cresce sem controle. */
@@ -123,45 +122,6 @@ export interface RastroMontado {
   conteudo: ConteudoRastro;
 }
 
-/** Caractere que pode fazer parte de um telefone formatado (dígito, espaço, separador, `+`, sublinhado e travessões Unicode). */
-const CARACTERE_DE_TELEFONE = /[\d\s().+\-/_\u2010-\u2015\u2212]/;
-
-/**
- * Descarta a cauda formada só por dígitos e separadores (equivale a `/[\d\s().+\-\/_\u2010-\u2015\u2212]+$/`, em laço para não ter
- * custo quadrático em texto com longas sequências de espaços). Num item cortado pelo motor o fim pode ser o começo de um telefone
- * (ex.: os 12 primeiros dígitos), que nenhuma máscara reconhece.
- */
-export function aparar(texto: string): string {
-  let fim = texto.length;
-  while (fim > 0 && CARACTERE_DE_TELEFONE.test(texto[fim - 1]!)) fim--;
-  return texto.slice(0, fim);
-}
-
-/**
- * `"chave": valor` com valor texto (inclusive cortado no meio), lista, objeto ou escalar. Só para texto de JSON cortado, que não dá mais
- * para ler como estrutura; nunca roda sobre JSON inteiro serializado (quebraria o parse).
- */
-const PAR_CHAVE_VALOR = /("(?:[^"\\]|\\.)*")(\s*:\s*)("(?:[^"\\]|\\.)*(?:"|$)|\[[^\]]*(?:\]|$)|\{[^}]*(?:\}|$)|[^,}\]\s"]*)/g;
-
-function limparItemCortado(bruto: string, limpar: LimpezaTelefone): string {
-  const cortado = aparar(bruto.slice(0, MAX_CARACTERES_ITEM_RASTRO));
-  const semValores = cortado.replace(PAR_CHAVE_VALOR, (par, chave: string, separador: string) =>
-    ehChaveDeTelefone(chave.slice(1, -1)) ? `${chave}${separador}"${MARCA_TELEFONE}"` : par,
-  );
-  return limpar.texto(semValores).slice(0, MAX_CARACTERES_ITEM_RASTRO);
-}
-
-/** Texto que já chegou no tamanho do corte do motor. JSON que se lê inteiro segue pelo caminho estrutural. */
-function chegouCortado(v: unknown): v is string {
-  if (typeof v !== 'string' || v.length < MAX_CARACTERES_ITEM_RASTRO) return false;
-  try {
-    const lido: unknown = JSON.parse(v);
-    return lido === null || typeof lido !== 'object';
-  } catch {
-    return true;
-  }
-}
-
 /** Valor dentro do limite fica como veio; acima, vira o texto serializado cortado em 8.000 caracteres. */
 function cortarValor(valor: unknown): { valor: unknown; cortado: boolean } {
   const v = valor === undefined ? null : valor;
@@ -171,13 +131,9 @@ function cortarValor(valor: unknown): { valor: unknown; cortado: boolean } {
 }
 
 function itemDeFerramenta(v: unknown, limpar: LimpezaTelefone, motorCortou: boolean): { valor: unknown; cortado: boolean } {
-  // Motor novo (`cortado: true`): o telefone já foi mascarado ANTES do corte; só a máscara estrutural normal do painel (defesa em
-  // profundidade), sem apará a cauda numérica nem a passada de "chave": valor.
+  // Item cortado pelo motor (`cortado: true`): o telefone já foi mascarado ANTES do corte; aqui só a máscara estrutural normal do
+  // painel (defesa em profundidade). Os demais valores são limpos pela estrutura ANTES do corte do painel.
   if (motorCortou) return { valor: cortarValor(limpar.valor(v)).valor, cortado: true };
-  // LEGADO (motor antigo, sem `cortado`) - remover quando todos os motores enviarem `cortado`: texto que chegou no tamanho do corte
-  // tem a cauda numérica e os valores de chave de telefone descartados, depois a máscara. Os demais valores (inclusive JSON inteiro)
-  // são limpos pela estrutura ANTES do corte do painel, que então nunca deixa meio telefone para trás.
-  if (chegouCortado(v)) return { valor: limparItemCortado(v, limpar), cortado: true };
   return cortarValor(limpar.valor(v));
 }
 
@@ -195,11 +151,8 @@ function ferramentaDoRastro(f: { nome: string; argumentos: unknown; resultado: u
 
 function trechoDoRastro(t: { fonte: string; texto: string; cortado?: true }, limpar: LimpezaTelefone): TrechoRastro {
   const fonte = limpar.texto(t.fonte);
-  // Motor novo: já mascarou antes de cortar; só a máscara estrutural normal, sem apara de cauda.
+  // Trecho cortado pelo motor: já foi mascarado antes do corte; só a máscara normal.
   if (t.cortado === true) return { fonte, texto: limpar.texto(t.texto).slice(0, MAX_CARACTERES_ITEM_RASTRO), cortado: true };
-  // LEGADO (motor antigo, sem `cortado`) - remover junto com `aparar`: trecho que chegou cortado (8.000 caracteres) recebe a mesma
-  // limpeza do fim dos itens de ferramenta.
-  if (t.texto.length >= MAX_CARACTERES_ITEM_RASTRO) return { fonte, texto: limparItemCortado(t.texto, limpar), cortado: true };
   const texto = limpar.texto(t.texto);
   if (texto.length <= MAX_CARACTERES_ITEM_RASTRO) return { fonte, texto };
   return { fonte, texto: texto.slice(0, MAX_CARACTERES_ITEM_RASTRO), cortado: true };

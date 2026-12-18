@@ -46,7 +46,7 @@ class LimpezaMemoria:
             if not obteve:
                 return ResultadoLimpeza(executou=False)
             agora = self._agora()
-            # Threads criados antes da tabela existir (ou por uma versão antiga do motor) começam a contar agora.
+            # Thread com memória gravada e sem registro de atividade (o registro falhou, por exemplo) começa a contar agora.
             registrados = self._atividade.registrar_orfaos(agora, self._tenant_id)
             apagados = falhas = 0
             for modo, prazo in PRAZO_POR_MODO.items():

@@ -32,24 +32,23 @@ const parametrosConsultarContato = z.object({ motivo: z.string().max(2000).optio
  * anotação 1000) e o formato são conferidos em `regras-acao.ts`, para o modelo receber um `detalhe` específico em vez do genérico
  * "parâmetros fora do formato".
  *
- * Desde 14/12/2026 o modelo manda IDS do canal (equipe, atendente, etiqueta, painel, etapa, motivo) obtidos pelas ferramentas de consulta
- * (`listar_*`); a configuração da habilidade virou LIMITE opcional e as regras conferem o id contra ela. Os parâmetros antigos por CHAVE
- * (`etiqueta`, `etapa`, `motivo`) continuam aceitos só para as versões já publicadas com o formato antigo.
+ * O modelo manda IDS do canal (equipe, atendente, etiqueta, painel, etapa, motivo) obtidos pelas ferramentas de consulta (`listar_*`);
+ * a configuração da habilidade é um LIMITE opcional e as regras conferem o id contra ela.
  */
 const TETO_TEXTO_BRUTO = 5000;
 const textoBruto = z.string().max(TETO_TEXTO_BRUTO).optional();
 const parametrosConcluir = z.object({ despedida: textoBruto }).strict();
 const parametrosTransferir = z.object({ tipo: textoBruto, id: textoBruto, despedida: textoBruto }).strict();
 const parametrosAtualizarContato = z
-  .object({ nome: textoBruto, email: textoBruto, anotacao: textoBruto, etiqueta_id: textoBruto, campo: textoBruto, valor: textoBruto, etiqueta: textoBruto })
+  .object({ nome: textoBruto, email: textoBruto, anotacao: textoBruto, etiqueta_id: textoBruto, campo: textoBruto, valor: textoBruto })
   .strict();
 
 // Ações do CRM. O modelo manda o título e a descrição do card, os IDS do painel, da etapa e do motivo (vindos das consultas), o texto da
-// anotação e o resultado ("ganho" ou "perdido"). `etapa`, `motivo` (chaves) e a criação sem ids são do formato antigo.
+// anotação e o resultado ("ganho" ou "perdido").
 const parametrosCriarCard = z.object({ painel_id: textoBruto, etapa_id: textoBruto, titulo: textoBruto, descricao: textoBruto }).strict();
-const parametrosAlterarCard = z.object({ etapa_id: textoBruto, etapa: textoBruto }).strict();
+const parametrosAlterarCard = z.object({ etapa_id: textoBruto }).strict();
 const parametrosAnotarCard = z.object({ texto: textoBruto }).strict();
-const parametrosResultadoCard = z.object({ resultado: textoBruto, motivo_id: textoBruto, motivo: textoBruto }).strict();
+const parametrosResultadoCard = z.object({ resultado: textoBruto, motivo_id: textoBruto }).strict();
 
 // Consultas ao catálogo do canal (equipes, atendentes, etiquetas, painéis e um painel): leitura, sem efeito. `busca` filtra por nome.
 const parametrosListar = z.object({ busca: textoBruto }).strict();
@@ -117,7 +116,7 @@ export function acoesComEfeito(): AcaoGateway[] {
 
 /**
  * Nomes de TODAS as ações com efeito previstas, implementadas ou não. É a lista do índice único parcial
- * `action_logs_idempotencia` (migração 0028): o índice precisa existir antes da ação, para que ela já nasça idempotente no banco.
+ * `action_logs_idempotencia`: o índice precisa existir antes da ação, para que ela já nasça idempotente no banco.
  * Uma ação com efeito nova entra aqui E em uma migração que refaça o índice; o teste de paridade falha se uma das duas ficar para trás.
  */
 export const ACOES_COM_EFEITO_PREVISTAS: readonly string[] = [

@@ -154,8 +154,8 @@ ON CONFLICT (thread_id) DO UPDATE
 SET modo = EXCLUDED.modo, ultima_em = GREATEST(motor.threads_atividade.ultima_em, EXCLUDED.ultima_em)
 """
 
-# Tenant e modo saem do formato do thread_id (`prod:{tenant}:{agente}:sessao|contato:...`, `teste:{tenant}:...`). Chave antiga de sessão
-# (`prod:{tenant}:{agente}:{conversa}`, sem prefixo) cai em `sessao`. O quarto campo decide (um `%` do LIKE atravessaria os `:`).
+# Tenant e modo saem do formato do thread_id (`prod:{tenant}:{agente}:sessao|contato:...`, `teste:{tenant}:...`).
+# O quarto campo decide entre sessão e contato (um `%` do LIKE atravessaria os `:`).
 SQL_REGISTRAR_ORFAOS = """
 INSERT INTO motor.threads_atividade (thread_id, tenant_id, modo, ultima_em)
 SELECT t.thread_id,

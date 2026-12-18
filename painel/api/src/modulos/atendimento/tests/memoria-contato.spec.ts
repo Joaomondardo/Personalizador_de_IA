@@ -20,7 +20,7 @@ function versao(memoria?: { modo: 'contato' }): VersaoPublicada {
 
 const saida = (): SaidaExecucao => ({
   status: 'ok', resposta: 'Oi', acoes: [], fontes: [], codigoFalha: null, demonstracao: true, detalhes: null, encerramento: null,
-  consumo: { modelo: 'd', tokensEntrada: 0, tokensSaida: 0, chamadasModelo: 1, duracaoMs: 1 },
+  consumo: { modelo: 'd', tokensEntrada: 0, tokensSaida: 0, tokensEntradaCache: 0, chamadasModelo: 1, duracaoMs: 1 },
 });
 
 /** Trava em memória que anota as chaves pedidas, na ordem. */

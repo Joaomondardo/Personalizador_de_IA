@@ -207,9 +207,9 @@ export class EnviarMensagemTesteUseCase {
       mensagemUsuario,
       mensagemAgente,
       mensagensAgente: [mensagemAgente, ...restantes],
-      // O status vem do motor. Motor antigo (sem `formatacao` na saída): quem tem modelo no manifesto recebe `ignorada`. Atendimento encerrado pelo
-      // agente (transferência ou conclusão): `desligada`, sem a nota "formatação não aplicada" (a resposta é só a despedida).
-      formatacao: formatacaoDoChatDeTeste(saida.formatacao, { encerrou, temFormatador: Boolean(compilado.execucao.formatacao), execucaoFalhou: falhou }),
+      // O status vem do motor. Atendimento encerrado pelo agente (transferência ou conclusão): `desligada`, sem a nota "formatação não
+      // aplicada" (a resposta é só a despedida).
+      formatacao: formatacaoDoChatDeTeste(saida.formatacao, encerrou),
       status: falhou ? 'falha' : 'ok',
       codigoFalha: saida.codigoFalha,
       mensagemFalha: falhou ? mensagemDeFalha(saida.codigoFalha) : null,
@@ -217,7 +217,7 @@ export class EnviarMensagemTesteUseCase {
       consumo: {
         tokensEntrada: saida.consumo.tokensEntrada,
         tokensSaida: saida.consumo.tokensSaida,
-        tokensEntradaCache: saida.consumo.tokensEntradaCache ?? 0,
+        tokensEntradaCache: saida.consumo.tokensEntradaCache,
         chamadasModelo: saida.consumo.chamadasModelo,
         modelo: saida.consumo.modelo,
       },

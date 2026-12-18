@@ -58,7 +58,7 @@ def _ferramentas(gateway: Any) -> FerramentasExecucao:
     f._controle = SimpleNamespace(verificar_prazo=lambda: None, restante_s=lambda: 60.0)  # type: ignore[attr-defined]
     f._request_id = "req-1"  # type: ignore[attr-defined]
     f._gateway = gateway  # type: ignore[attr-defined]
-    f._manifesto = SimpleNamespace(habilidades=["transferir_atendimento", "concluir_atendimento", "atualizar_contato"])  # type: ignore[attr-defined]
+    f._manifesto = SimpleNamespace(habilidades=["transferir_para_equipe", "concluir_atendimento", "atualizar_contato"])  # type: ignore[attr-defined]
     f.acoes = []
     f.chamadas = []
     return f
@@ -74,20 +74,20 @@ def _por_nome(ferramentas: FerramentasExecucao, nome: str) -> Any:
 def test_tres_ferramentas_com_os_parametros_do_contrato() -> None:
     f = _ferramentas(GatewayRegistrando())
     definicoes = {d.nome: d for d in f.definicoes()}
-    assert set(definicoes) == {"transferir_atendimento", "concluir_atendimento", "atualizar_contato"}
-    assert [(p.nome, p.obrigatorio) for p in definicoes["transferir_atendimento"].parametros] == [("destino", True), ("despedida", True)]
+    assert set(definicoes) == {"transferir_para_equipe", "concluir_atendimento", "atualizar_contato"}
+    assert [(p.nome, p.obrigatorio) for p in definicoes["transferir_para_equipe"].parametros] == [("id", True), ("despedida", True)]
     assert [(p.nome, p.obrigatorio) for p in definicoes["concluir_atendimento"].parametros] == [("despedida", True)]
-    assert [p.nome for p in definicoes["atualizar_contato"].parametros] == ["nome", "email", "anotacao", "etiqueta", "campo", "valor"]
+    assert [p.nome for p in definicoes["atualizar_contato"].parametros] == ["nome", "email", "anotacao", "etiqueta_id", "campo", "valor"]
     assert not any(p.obrigatorio for p in definicoes["atualizar_contato"].parametros)
 
 
-def test_transferir_manda_destino_e_despedida_como_texto() -> None:
+def test_transferir_manda_tipo_id_e_despedida_como_texto() -> None:
     gateway = GatewayRegistrando()
     f = _ferramentas(gateway)
-    corpo = json.loads(_por_nome(f, "transferir_atendimento").executar(destino=" comercial ", despedida="  Vou te passar para o time.  "))
+    corpo = json.loads(_por_nome(f, "transferir_para_equipe").executar(id=" eq-1 ", despedida="  Vou te passar para o time.  "))
     assert corpo["sucesso"] is True
     assert gateway.pedidos[0].acao == "transferir_atendimento"
-    assert gateway.pedidos[0].parametros == {"destino": "comercial", "despedida": "Vou te passar para o time."}
+    assert gateway.pedidos[0].parametros == {"tipo": "equipe", "id": "eq-1", "despedida": "Vou te passar para o time."}
 
 
 def test_concluir_sem_despedida_manda_parametros_vazios() -> None:
@@ -101,7 +101,7 @@ def test_concluir_sem_despedida_manda_parametros_vazios() -> None:
 def test_despedida_acima_do_limite_nem_chega_ao_gateway_e_nao_registra_acao() -> None:
     gateway = GatewayRegistrando()
     f = _ferramentas(gateway)
-    for nome, args in (("transferir_atendimento", {"destino": "comercial"}), ("concluir_atendimento", {})):
+    for nome, args in (("transferir_para_equipe", {"id": "eq-1"}), ("concluir_atendimento", {})):
         corpo = json.loads(_por_nome(f, nome).executar(despedida="x" * (LIMITE_DESPEDIDA + 1), **args))
         assert corpo["sucesso"] is False and DETALHE_DESPEDIDA_LONGA in corpo["detalhe"]
     assert gateway.pedidos == [] and f.acoes == []
@@ -109,8 +109,8 @@ def test_despedida_acima_do_limite_nem_chega_ao_gateway_e_nao_registra_acao() ->
 
 def test_atualizar_contato_manda_so_o_que_foi_preenchido() -> None:
     gateway = GatewayRegistrando()
-    _por_nome(_ferramentas(gateway), "atualizar_contato").executar(nome=" Ana Souza ", email="", anotacao="   ", etiqueta="vip", campo="", valor="")
-    assert gateway.pedidos[0].parametros == {"nome": "Ana Souza", "etiqueta": "vip"}
+    _por_nome(_ferramentas(gateway), "atualizar_contato").executar(nome=" Ana Souza ", email="", anotacao="   ", etiqueta_id="tag-1", campo="", valor="")
+    assert gateway.pedidos[0].parametros == {"nome": "Ana Souza", "etiqueta_id": "tag-1"}
     _por_nome(_ferramentas(gateway), "atualizar_contato").executar(campo="cidade", valor="Florianópolis")
     assert gateway.pedidos[1].parametros == {"campo": "cidade", "valor": "Florianópolis"}
 
@@ -141,8 +141,8 @@ def test_em_producao_a_despedida_nao_volta_na_saida() -> None:
 def test_cada_acao_de_efeito_so_e_tentada_uma_vez_por_execucao_e_a_repeticao_nao_chega_ao_gateway() -> None:
     gateway = GatewayRegistrando()
     f = _ferramentas(gateway)
-    primeira = json.loads(_por_nome(f, "transferir_atendimento").executar(destino="comercial", despedida="x"))
-    segunda = json.loads(_por_nome(f, "transferir_atendimento").executar(destino="suporte", despedida="x"))
+    primeira = json.loads(_por_nome(f, "transferir_para_equipe").executar(id="eq-1", despedida="x"))
+    segunda = json.loads(_por_nome(f, "transferir_para_equipe").executar(id="eq-2", despedida="x"))
     assert primeira["sucesso"] is True and segunda["sucesso"] is False and DETALHE_ACAO_JA_TENTADA in segunda["detalhe"]
     assert len(gateway.pedidos) == 1 and len(f.acoes) == 1
     # Outra ação com efeito segue disponível; recusa local por parâmetro NÃO gasta a tentativa.
@@ -156,17 +156,17 @@ def test_cada_acao_de_efeito_so_e_tentada_uma_vez_por_execucao_e_a_repeticao_nao
 
 
 def _snapshot(cenario: Cenario, modo: str) -> str:
-    return cenario.snapshot(modo, habilidades=["transferir_atendimento", "concluir_atendimento", "atualizar_contato"])
+    return cenario.snapshot(modo, habilidades=["transferir_para_equipe", "concluir_atendimento", "atualizar_contato"])
 
 
 def test_ferramentas_chegam_ao_gateway_pelo_fluxo_completo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo, gateway: GatewayFalso) -> None:
     def roteiro(mensagens: Any, resultados: list[ToolMessage]) -> Any:
-        return ("transferir_atendimento", {"destino": "comercial", "despedida": "Já te passo."}) if not resultados else "ok"
+        return ("transferir_para_equipe", {"id": "eq-1", "despedida": "Já te passo."}) if not resultados else "ok"
 
     motor = criar_motor(fabricas={"demonstracao": FabricaFalsa(roteiro)})
     saida = motor.ok(corpo(_snapshot(cenario, "teste"), "quero falar com vendas"))
     assert gateway.pedidos[0]["corpo"]["acao"] == "transferir_atendimento"
-    assert gateway.pedidos[0]["corpo"]["parametros"] == {"destino": "comercial", "despedida": "Já te passo."}
+    assert gateway.pedidos[0]["corpo"]["parametros"] == {"tipo": "equipe", "id": "eq-1", "despedida": "Já te passo."}
     assert saida["acoes"][0]["acao"] == "transferir_atendimento" and saida["acoes"][0]["despedida"] == "Já te passo."  # só no modo teste
 
 
@@ -194,7 +194,7 @@ def test_acao_recusada_nao_encerra_e_resposta_vazia_segue_sendo_falha(
     gateway.comportamento = "recusa"
 
     def roteiro(mensagens: Any, resultados: list[ToolMessage]) -> Any:
-        return ("transferir_atendimento", {"destino": "nenhum", "despedida": "x"}) if not resultados else ""
+        return ("transferir_para_equipe", {"id": "eq-0", "despedida": "x"}) if not resultados else ""
 
     motor = criar_motor(fabricas={"demonstracao": FabricaFalsa(roteiro)})
     saida = motor.ok(corpo(_snapshot(cenario, "teste"), "oi"))
@@ -229,7 +229,7 @@ FALHA_APOS_DESPEDIDA = ResultadoAcao(
 def test_falha_apos_despedida_devolve_texto_fixo_sem_o_erro_do_canal_e_marca_a_acao() -> None:
     gateway = GatewayQueFalha(FALHA_APOS_DESPEDIDA)
     f = _ferramentas(gateway)
-    corpo = json.loads(_por_nome(f, "transferir_atendimento").executar(destino="comercial", despedida="Já te passo."))
+    corpo = json.loads(_por_nome(f, "transferir_para_equipe").executar(id="eq-1", despedida="Já te passo."))
     assert corpo == {"sucesso": False, "detalhe": DETALHE_FALHA_APOS_DESPEDIDA, "aviso": AVISO_FALHA_APOS_DESPEDIDA}
     assert "Nunca diga ao contato que houve erro" in corpo["aviso"] and "não escreva mais nada" in corpo["aviso"].lower()
     assert "Uppchannel" not in json.dumps(corpo, ensure_ascii=False)
@@ -239,10 +239,10 @@ def test_falha_apos_despedida_devolve_texto_fixo_sem_o_erro_do_canal_e_marca_a_a
 def test_depois_da_falha_com_despedida_nenhum_encerramento_chega_ao_gateway_de_novo() -> None:
     gateway = GatewayQueFalha(FALHA_APOS_DESPEDIDA)
     f = _ferramentas(gateway)
-    _por_nome(f, "transferir_atendimento").executar(destino="comercial", despedida="Já te passo.")
+    _por_nome(f, "transferir_para_equipe").executar(id="eq-1", despedida="Já te passo.")
     # Concluir depois da transferência que falhou mandaria uma SEGUNDA despedida ao contato.
     segunda = json.loads(_por_nome(f, "concluir_atendimento").executar(despedida="Até logo!"))
-    terceira = json.loads(_por_nome(f, "transferir_atendimento").executar(destino="suporte", despedida="Já te passo."))
+    terceira = json.loads(_por_nome(f, "transferir_para_equipe").executar(id="eq-2", despedida="Já te passo."))
     assert DETALHE_ACAO_JA_TENTADA in segunda["detalhe"] and DETALHE_ACAO_JA_TENTADA in terceira["detalhe"]
     assert len(gateway.pedidos) == 1
 
@@ -352,7 +352,7 @@ def test_recusa_do_gateway_antes_de_agir_nao_e_falha_apos_despedida() -> None:
     # O gateway recusou (parâmetro, trava...) sem enviar a despedida: sem `despedida_enviada`, o agente segue a conversa como sempre.
     recusa = ResultadoAcao(sucesso=False, simulada=False, detalhe="Equipe de destino indisponível.", dados=None)
     f = _ferramentas(GatewayQueFalha(recusa))
-    corpo = json.loads(_por_nome(f, "transferir_atendimento").executar(destino="comercial", despedida="Já te passo."))
+    corpo = json.loads(_por_nome(f, "transferir_para_equipe").executar(id="eq-1", despedida="Já te passo."))
     assert corpo["detalhe"] == "Equipe de destino indisponível." and f.acoes[0].despedida_enviada is False
 
 
@@ -364,7 +364,7 @@ def test_fluxo_completo_falha_apos_despedida_suprime_a_resposta_do_modelo(
 
     def roteiro(mensagens: Any, resultados: list[ToolMessage]) -> Any:
         if not resultados:
-            return ("transferir_atendimento", {"destino": "comercial", "despedida": "Já te passo para o time."})
+            return ("transferir_para_equipe", {"id": "eq-1", "despedida": "Já te passo para o time."})
         textos_do_modelo.append(str(resultados[-1].content))
         return "Desculpe, tive um erro técnico e não consegui transferir. Aguarde um instante."
 

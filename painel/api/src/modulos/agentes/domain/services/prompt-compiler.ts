@@ -40,8 +40,7 @@ export { VERSAO_FORMATO };
 //   variável (o motor troca os marcadores a cada execução): AUDIÊNCIA (marcador do público-alvo) e INFORMAÇÕES ATUAIS (marcador dos dados da
 //   empresa e, por último, o da data e hora);
 //   frase final (fixa e curta, por último de propósito: reforça a precedência das regras protegidas depois de todo texto do cliente).
-// O motor localiza os marcadores por texto fixo (título + marcador), não por posição: prompts de versões já publicadas, na ordem antiga, seguem
-// funcionando sem republicar (`contrato/README.md`).
+// O motor localiza os marcadores por texto fixo (título + marcador), não por posição (`contrato/README.md`).
 // Tudo que o cliente escreve entra entre delimitadores e é tratado como dado, nunca como ordem.
 
 export const ABRE_TEXTO_CLIENTE = '<<<TEXTO_DO_CLIENTE';
@@ -408,18 +407,9 @@ function manifestoFormatacao(e: EntradaCompilador): ManifestoExecucao['formataca
 }
 
 /**
- * Marca o formato por habilidade (15/12/2026): cada ação tem habilidade e configuração PRÓPRIAS. É o que faz o gateway e o motor seguirem as regras
- * novas; manifesto sem o campo é de versão antiga e segue as regras antigas. Só presente com alguma dessas habilidades ativa.
- */
-function formatoPorHabilidadeDoManifesto(config: ConfigAgente): { acoes_por_habilidade?: true } {
-  return habilidadesAtivas(config.habilidades.ativas).some((h) => HABILIDADES_POR_ACAO.includes(h)) ? { acoes_por_habilidade: true } : {};
-}
-
-/**
  * Ferramentas de consulta ao catálogo do canal que o motor monta (contrato/README.md, seção 3.5), de onde o agente obtém os ids pelo nome:
  * equipes e atendentes com a transferência correspondente, etiquetas com atualizar contato, painéis e etapas com criar e mover o card, e as
- * etapas e motivos de perda com marcar o resultado. Só presente quando alguma habilidade pede: o manifesto (e o hash) dos demais agentes não muda.
- * Também é o marcador de que a versão usa os parâmetros por ID; manifesto sem o campo é de versão antiga (parâmetros por chave).
+ * etapas e motivos de perda com marcar o resultado. Só presente quando alguma habilidade pede.
  */
 function consultasDoManifesto(config: ConfigAgente): { ferramentas_consulta?: string[] } {
   const ativas = habilidadesAtivas(config.habilidades.ativas);
@@ -450,10 +440,8 @@ function manifesto(e: EntradaCompilador): ManifestoExecucao {
     revisoes_base: [...e.revisoesBase].sort(),
     // Sem a folha de fuso: o atendimento é 24 h e a habilidade de datas usa sempre o horário de Brasília.
     fuso: FUSO_FIXO,
-    // Só quando é por contato: por sessão é o padrão do motor e não muda o manifesto (nem o hash do teste) dos agentes existentes.
+    // Só quando é por contato: por sessão é o padrão do motor.
     ...(config.memoria?.modo === 'contato' ? { memoria: { modo: 'contato' as const } } : {}),
-    // Só com alguma habilidade do formato por ação ativa: o motor monta uma ferramenta por habilidade e o gateway usa as regras por habilidade.
-    ...formatoPorHabilidadeDoManifesto(config),
     // Só com alguma habilidade de ação ativa: o motor monta as consultas (listar equipes, atendentes, etiquetas e painéis).
     ...consultasDoManifesto(config),
   };

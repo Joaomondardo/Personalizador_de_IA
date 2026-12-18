@@ -56,7 +56,7 @@ function versao(tenantId: string, agenteId: string, versaoId: string, mudar: { h
 }
 
 function saida(mudar: Partial<SaidaExecucao> = {}): SaidaExecucao {
-  return { status: 'ok', resposta: 'Resposta', acoes: [], fontes: [], codigoFalha: null, demonstracao: true, detalhes: null, encerramento: null, consumo: { modelo: 'd', tokensEntrada: 0, tokensSaida: 0, chamadasModelo: 1, duracaoMs: 1 }, ...mudar };
+  return { status: 'ok', resposta: 'Resposta', acoes: [], fontes: [], codigoFalha: null, demonstracao: true, detalhes: null, encerramento: null, consumo: { modelo: 'd', tokensEntrada: 0, tokensSaida: 0, tokensEntradaCache: 0, chamadasModelo: 1, duracaoMs: 1 }, ...mudar };
 }
 
 /** Teto por empresa com o padrão (300/min), sem tocar o banco. */

@@ -57,7 +57,7 @@ export interface ConfigAgente {
     envio: { modo: ModoEnvio; atrasoSegundos: number };
   };
   problemas: { mensagem: string };
-  /** Memória da conversa. Rascunhos e versões antigas não têm a seção: valem `sessao` (ver `normalizarConfig`). */
+  /** Memória da conversa. Sem a seção vale `sessao` (ver `normalizarConfig`). */
   memoria: { modo: ModoMemoria };
 }
 
@@ -120,7 +120,7 @@ export interface ManifestoExecucao {
   temperatura: number | null;
   /**
    * Segundo modelo que reorganiza a resposta em mensagens (docs/arquitetura/formatacao-da-mensagem.md). `instrucoes` é o texto
-   * EFETIVO (padrão do sistema ou do cliente, já neutralizado). `null` = sem segundo modelo (versões antigas).
+   * EFETIVO (padrão do sistema ou do cliente, já neutralizado). `null` = sem segundo modelo.
    */
   formatacao: { modelo: string; esforco: EsforcoRaciocinio | null; temperatura: number | null; instrucoes: string } | null;
   /** Limite técnico de tokens da resposta do agente (200 a 4000) ou `null`. Não é o `teto_tokens` (consumo total). */
@@ -136,22 +136,9 @@ export interface ManifestoExecucao {
    */
   memoria?: { modo: ModoMemoria };
   /**
-   * LEGADO (versões publicadas antes de 15/12/2026, com a habilidade "Registrar no CRM"): os nomes das ações do CRM que a configuração liberava.
-   * O compilador novo NÃO o emite; o motor ainda o lê nas versões antigas, em que `criar_card_crm` libera as ações listadas aqui.
-   */
-  acoes_crm?: string[];
-  /**
-   * Só presente (`true`) quando alguma habilidade do formato por ação está ativa (`transferir_para_equipe`, `transferir_para_atendente`,
-   * `criar_card_crm`, `alterar_card_crm`, `anotar_card`, `marcar_resultado_card`): cada ação tem habilidade e configuração PRÓPRIAS. Sem o campo,
-   * a versão é de antes de 15/12/2026 e o gateway e o motor seguem as regras antigas (`criar_card_crm` libera as quatro ações do CRM e
-   * `transferir_atendimento` cobre equipe e atendente). Ausente em todo agente sem essas habilidades, então o manifesto (e o hash) dos demais não muda.
-   */
-  acoes_por_habilidade?: true;
-  /**
    * Só presente quando alguma habilidade de ação está ativa (transferir, atualizar contato, CRM): os nomes das ferramentas de
    * CONSULTA ao catálogo do canal que o motor monta (`listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`,
-   * `consultar_painel_crm`). É também o marcador do formato novo das ações (parâmetros por id); manifesto sem o campo é de versão publicada
-   * antes de 14/12/2026 e o motor mantém as ferramentas por chave.
+   * `consultar_painel_crm`). É por elas que o agente obtém os ids que as ações recebem.
    */
   ferramentas_consulta?: string[];
 }

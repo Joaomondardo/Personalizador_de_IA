@@ -1,15 +1,11 @@
-"""Habilidades separadas (15/12/2026): uma ferramenta por habilidade de transferência e de CRM, com as consultas que vêm junto.
-
-As versões publicadas antes (`transferir_atendimento`; `criar_card_crm` liberando as quatro ações) são cobertas por
-`test_consultas_catalogo.py`, `test_acoes_crm.py` e `test_acoes_atendimento.py`, que seguem passando sem alteração.
-"""
+"""Habilidades separadas: uma ferramenta por habilidade de transferência e de CRM, com as consultas que vêm junto."""
 
 import json
 from types import SimpleNamespace
 from typing import Any
 
 from motor.application.ferramentas import FerramentasExecucao
-from motor.domain.tipos import Manifesto, ResultadoAcao
+from motor.domain.tipos import ResultadoAcao
 
 CONSULTAS_CRM = ("listar_paineis_crm", "consultar_painel_crm")
 
@@ -29,7 +25,7 @@ def _f(gateway: Gateway, habilidades: list[str], consultas: tuple[str, ...] = ()
     f._controle = SimpleNamespace(verificar_prazo=lambda: None, restante_s=lambda: 60.0)  # type: ignore[attr-defined]
     f._request_id = "req-1"  # type: ignore[attr-defined]
     f._gateway = gateway  # type: ignore[attr-defined]
-    f._manifesto = SimpleNamespace(habilidades=habilidades, acoes_crm=(), consultas=consultas, acoes_por_habilidade=True)  # type: ignore[attr-defined]
+    f._manifesto = SimpleNamespace(habilidades=habilidades, consultas=consultas)  # type: ignore[attr-defined]
     f.acoes = []
     f.chamadas = []
     return f
@@ -41,16 +37,6 @@ def _nomes(f: FerramentasExecucao) -> list[str]:
 
 def _tool(f: FerramentasExecucao, nome: str) -> Any:
     return next(d for d in f.definicoes() if d.nome == nome)
-
-
-def test_manifesto_le_o_marcador_do_formato_por_habilidade() -> None:
-    base = {
-        "versao_contrato": 1, "provedor_id": None, "provedor_tipo": "openai", "modelo": "m", "esforco": None, "temperatura": None,
-        "teto_tokens": None, "tempo_limite_s": 30, "habilidades": ["anotar_card"], "revisoes_base": [], "fuso": "America/Sao_Paulo",
-    }
-    assert Manifesto.de_dict(base).acoes_por_habilidade is False
-    assert Manifesto.de_dict({**base, "acoes_por_habilidade": True}).acoes_por_habilidade is True
-    assert Manifesto.de_dict({**base, "acoes_por_habilidade": "sim"}).acoes_por_habilidade is False
 
 
 def test_cada_ferramenta_so_existe_com_a_sua_habilidade() -> None:
@@ -130,12 +116,3 @@ def test_ferramentas_de_crm_chamam_o_gateway_com_ids() -> None:
         ("anotar_card", {"texto": "Quer proposta"}),
         ("marcar_resultado_card", {"resultado": "perdido", "motivo_id": "mot-1"}),
     ]
-
-
-def test_formato_antigo_nao_muda_criar_card_crm_libera_so_o_que_o_manifesto_lista() -> None:
-    f = FerramentasExecucao.__new__(FerramentasExecucao)
-    f._manifesto = SimpleNamespace(habilidades=["criar_card_crm"], acoes_crm=("criar_card_crm", "anotar_card"), consultas=CONSULTAS_CRM)  # type: ignore[attr-defined]
-    assert _nomes(f) == ["criar_card_crm", "anotar_card", *CONSULTAS_CRM]
-    sem_acoes = FerramentasExecucao.__new__(FerramentasExecucao)
-    sem_acoes._manifesto = SimpleNamespace(habilidades=["criar_card_crm"], acoes_crm=(), consultas=CONSULTAS_CRM)  # type: ignore[attr-defined]
-    assert _nomes(sem_acoes) == []

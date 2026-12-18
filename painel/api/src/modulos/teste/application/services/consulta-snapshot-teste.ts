@@ -19,7 +19,7 @@ export class ConsultaSnapshotTesteImpl implements ConsultaSnapshotTeste {
     const s = await this.repositorio.obterSnapshot(ctx, snapshotId);
     if (!s) return null;
     const config = s.config as ConfigDoSnapshot;
-    const execucao = s.execucao as { habilidades?: string[]; acoes_por_habilidade?: unknown };
+    const execucao = s.execucao as { habilidades?: string[] };
     return {
       snapshotId: s.id,
       modo: 'teste',
@@ -28,7 +28,6 @@ export class ConsultaSnapshotTesteImpl implements ConsultaSnapshotTeste {
       habilidades: execucao.habilidades ?? [],
       assinatura: nomeQueAssina(config.identidade),
       configAcoes: configAcoesDe(config),
-      ...(execucao.acoes_por_habilidade === true ? { acoesPorHabilidade: true } : {}),
     };
   }
 }

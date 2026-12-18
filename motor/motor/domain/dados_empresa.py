@@ -2,7 +2,7 @@
 
 O `prompt_compilado` é estático e não leva o cadastro da empresa: leva dois marcadores, em posições fixas, e o painel manda o texto
 já formatado a cada execução. A regra de montagem do texto (rótulos, ordem, campo vazio, neutralização) fica só no painel; aqui só
-se troca. Prompt de versão publicada antes dos marcadores não tem a posição fixa e passa intacto.
+se troca. Só as posições fixas do compilador contam: fora delas nada é trocado.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ MARCADOR_PUBLICO_ALVO = "{{PUBLICO_ALVO_ATUAL}}"
 SECAO_DADOS_EMPRESA = "## Dados da empresa\n" + MARCADOR_DADOS_EMPRESA
 BLOCO_PUBLICO_ALVO = "# AUDIÊNCIA (A)\n\n" + MARCADOR_PUBLICO_ALVO
 
-# Só para painel antigo (sem `empresa` na entrada). O texto de verdade é do painel (`SEM_PUBLICO_ALVO` no compilador).
+# Padrão do contrato para `empresa` ausente ou público-alvo vazio. O texto é o mesmo do painel (`SEM_PUBLICO_ALVO` no compilador).
 PUBLICO_ALVO_SEM_DADOS = "Contatos que procuram a empresa pelo canal de atendimento."
 
 _PADRAO = re.compile(f"({re.escape(SECAO_DADOS_EMPRESA)})(\n\n)?|({re.escape(BLOCO_PUBLICO_ALVO)})")

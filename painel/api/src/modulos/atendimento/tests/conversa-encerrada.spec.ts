@@ -130,7 +130,7 @@ describe('processamento: silêncio depois de encerrar e guarda da conversa', () 
   }
   const saida = (e: Partial<SaidaExecucao>): SaidaExecucao => ({
     status: 'ok', resposta: 'Texto final do modelo', acoes: [], fontes: [], codigoFalha: null, demonstracao: false, detalhes: null, encerramento: null,
-    consumo: { modelo: 'd', tokensEntrada: 0, tokensSaida: 0, chamadasModelo: 1, duracaoMs: 1 },
+    consumo: { modelo: 'd', tokensEntrada: 0, tokensSaida: 0, tokensEntradaCache: 0, chamadasModelo: 1, duracaoMs: 1 },
     ...e,
   });
   const payload = (conversaId = 'conv-1') => ({

@@ -66,14 +66,14 @@ export interface ConsumoExecucao {
   modelo: string;
   tokensEntrada: number;
   tokensSaida: number;
-  /** Parte de `tokensEntrada` que o provedor leu do cache de prefixo (medição; já está dentro do total). Ausente = 0 (motor antigo). */
-  tokensEntradaCache?: number;
+  /** Parte de `tokensEntrada` que o provedor leu do cache de prefixo (medição; já está dentro do total). */
+  tokensEntradaCache: number;
   chamadasModelo: number;
   duracaoMs: number;
 }
 
 export interface DetalhesTeste {
-  /** `cortado: true` (opcional; motor antigo não envia): o motor já mascarou o telefone e cortou o item em 8.000 caracteres. */
+  /** `cortado: true` (só aparece no item cortado): o motor já mascarou o telefone e cortou o item em 8.000 caracteres. */
   ferramentas: Array<{ nome: string; argumentos: unknown; resultado: unknown; cortado?: true }>;
   trechos: Array<{ fonte: string; texto: string; cortado?: true }>;
 }
@@ -89,7 +89,7 @@ export interface SaidaMotor {
   demonstracao: boolean;
   /**
    * Ferramentas (argumentos e resultado) e trechos da base usados. Vem nos dois modos (desde 15/12/2026): no teste só a Upp vê; em
-   * produção vai cifrado para o rastro (`execution_traces`). Motor antigo pode mandar `null` em produção.
+   * produção vai cifrado para o rastro (`execution_traces`). `null` = sem detalhes (o rastro sai sem ferramentas e trechos).
    */
   detalhes: DetalhesTeste | null;
   /**
@@ -97,7 +97,7 @@ export interface SaidaMotor {
    * e vale `resposta` em uma mensagem só (plano B).
    */
   mensagens?: string[] | null;
-  /** O que o motor informou sobre a formatação; `null`/ausente = motor sem formatador (versão antiga). */
+  /** O que o motor informou sobre a formatação; `null`/ausente = o motor não informou de forma legível (nunca derruba a resposta). */
   formatacao?: ResultadoFormatacao | null;
 }
 

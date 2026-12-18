@@ -1,6 +1,6 @@
 # Motor de execução
 
-Serviço Python que executa os agentes do Personalizador (spec consolidada v2, seção 6). Recebe uma
+Serviço Python que executa os agentes do Personalizador (contrato com o painel em `contrato/README.md`). Recebe uma
 mensagem e o snapshot a usar, roda o loop modelo → ferramenta → modelo com a memória da conversa e
 devolve resposta, ações, fontes e consumo. O contrato com o painel está em `../contrato/README.md`.
 
@@ -47,8 +47,7 @@ segredo. A chave da API do modelo nunca vem do ambiente: fica cifrada em `provid
   Postgres (`PostgresSaver`, esquema `motor`); `MOTOR_MEMORIA=memoria` é recusado.
 - **Demonstração (`MOTOR_MODO=demonstracao`)**: só para desenvolvimento e testes. Um modelo simulado
   chama `consultar_base` uma vez e responde com o trecho encontrado, ou diz que não tem a informação.
-  Mensagens com "falar com atendente", "humano" ou "transferir" pedem `transferir_atendimento`;
-  "encerrar" ou "pode concluir" pedem `concluir_atendimento`. A resposta vem com `demonstracao=true`,
+  Ele não pede nenhuma ação (transferir, concluir, CRM). A resposta vem com `demonstracao=true`,
   prefixo `[Demonstração] ` e tokens zerados. O provedor não é consultado.
 
 O modo de cada chamada (`producao` ou `teste`, no corpo) define o snapshot lido e a memória usada:
@@ -68,8 +67,9 @@ mensagens mais recentes; a memória salva não é cortada. O motor nunca repete 
 
 Ações pelo gateway: uma ação só começa com pelo menos 3 s de prazo e entra em `acoes` antes da
 chamada, como não confirmada (`sucesso = false`); a resposta do gateway atualiza o registro. Assim,
-uma falha por tempo com a ação em voo ainda informa o painel. `transferir_atendimento` e
-`concluir_atendimento` são pedidas no máximo uma vez por execução.
+uma falha por tempo com a ação em voo ainda informa o painel. Transferir (por `transferir_para_equipe` ou
+`transferir_para_atendente`, que no gateway são a ação `transferir_atendimento`) e concluir são pedidas no máximo uma vez
+por execução.
 
 ## Estrutura
 

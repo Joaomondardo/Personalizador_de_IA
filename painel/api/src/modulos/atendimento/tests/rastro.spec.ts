@@ -38,7 +38,7 @@ const saida = (mudar: Partial<SaidaExecucao> = {}): SaidaExecucao => ({
   demonstracao: false,
   detalhes: { ferramentas: [{ nome: 'consultar_base', argumentos: { q: 'horário' }, resultado: 'ok' }], trechos: [{ fonte: 'Horários.pdf', texto: 'Das 8h às 18h.' }] },
   encerramento: null,
-  consumo: { modelo: 'm', tokensEntrada: 10, tokensSaida: 5, chamadasModelo: 1, duracaoMs: 42 },
+  consumo: { modelo: 'm', tokensEntrada: 10, tokensSaida: 5, tokensEntradaCache: 0, chamadasModelo: 1, duracaoMs: 42 },
   formatacao: { status: 'aplicada', motivo: null },
   requestId: 'job-1.abcd1234',
   ...mudar,
@@ -224,7 +224,7 @@ describe('telefone do contato só fica em contato.telefone, nunca nos textos do 
   });
 });
 
-describe('itens cortados pelo motor em 8.000 caracteres (SEC-R3)', () => {
+describe('itens acima do corte de 8.000 caracteres (SEC-R3)', () => {
   const TEL = '+5548999990000';
   const comTel = () => payload({ contato: { id: 'ct-1', nome: 'Maria', telefone: TEL } });
   const rastro = (
@@ -232,56 +232,10 @@ describe('itens cortados pelo motor em 8.000 caracteres (SEC-R3)', () => {
     trechos: Array<{ fonte: string; texto: string; cortado?: true }> = [],
   ) =>
     montarRastro(comTel(), versao, respondido, saida({ detalhes: { ferramentas, trechos } }), 'x');
-  const preenchido = (fim: string) => 'x'.repeat(MAX_CARACTERES_ITEM_RASTRO - fim.length) + fim;
-  const semDigitosDoContato = (v: string) => expect(v).not.toMatch(/\d{6,}/);
-
-  it.each([
-    ['prefixo de 12 dígitos', '554899999000'],
-    ['prefixo de 8 dígitos', '55489999'],
-    ['formatado, com parêntese e hífen', '+55 (48) 99999-'],
-    ['com travessão e espaço no fim', '+55 48 99999–0 '],
-  ])('resultado de ferramenta de 8000 caracteres terminando em %s não deixa o começo do telefone', (_n, fim) => {
-    const entrada = preenchido(fim);
-    expect(entrada).toHaveLength(MAX_CARACTERES_ITEM_RASTRO);
-    const f = rastro([{ nome: 'f', argumentos: entrada, resultado: entrada }]).conteudo.ferramentas[0]!;
-    expect(f.cortado).toBe(true);
-    semDigitosDoContato(f.resultado as string);
-    semDigitosDoContato(f.argumentos as string);
-    expect((f.resultado as string).length).toBeLessThanOrEqual(MAX_CARACTERES_ITEM_RASTRO);
-    expect(f.resultado as string).toMatch(/^x+$/);
-  });
-
-  it('trecho de 8000 caracteres terminando no prefixo do telefone: cortado, sem dígitos do contato', () => {
-    const t = rastro([], [{ fonte: 'F', texto: preenchido('Ligue 554899999000') }]).conteudo.trechos[0]!;
-    expect(t.cortado).toBe(true);
-    semDigitosDoContato(t.texto);
-    expect(t.texto).toMatch(/Ligue$/);
-  });
-
   it('o telefone inteiro dentro do item cortado continua mascarado', () => {
     const t = rastro([], [{ fonte: 'F', texto: 'Ligue 48 99999-0000 hoje ' + 'x'.repeat(MAX_CARACTERES_ITEM_RASTRO) }]).conteudo.trechos[0]!;
     expect(t.texto).toContain('[telefone removido]');
     expect(t.texto).not.toContain('99999');
-  });
-
-  it('JSON cortado: o valor de chave de telefone sai (texto, lista e valor cortado no meio) e o resto fica', () => {
-    const miolo = '{"id":7,"telefone_comercial":"+55 11 3333-4444","phones":["11 2222-1111","11 5555-6666"],"nome":"Loja","telefoneContato":"1177';
-    const entrada = miolo + 'x'.repeat(MAX_CARACTERES_ITEM_RASTRO - miolo.length);
-    expect(entrada).toHaveLength(MAX_CARACTERES_ITEM_RASTRO);
-    const f = rastro([{ nome: 'f', argumentos: {}, resultado: entrada }]).conteudo.ferramentas[0]!;
-    const r = f.resultado as string;
-    expect(f.cortado).toBe(true);
-    for (const vaza of ['3333', '4444', '2222', '5555', '1177']) expect(r).not.toContain(vaza);
-    expect(r).toContain('"telefone_comercial":"[telefone removido]"');
-    expect(r).toContain('"phones":"[telefone removido]"');
-    expect(r).toContain('"id":7');
-    expect(r).toContain('"nome":"Loja"');
-  });
-
-  it('JSON cortado logo após os dois pontos de uma chave de telefone não vaza o que vem depois', () => {
-    const miolo = '{"nome":"Loja","telefone_comercial":';
-    const r = rastro([{ nome: 'f', argumentos: {}, resultado: miolo + ' '.repeat(10) + 'x'.repeat(MAX_CARACTERES_ITEM_RASTRO) }]).conteudo.ferramentas[0]!.resultado as string;
-    expect(r).toContain('[telefone removido]');
   });
 
   it('JSON inteiro maior que o corte segue pela estrutura: chave de telefone removida', () => {
@@ -296,12 +250,6 @@ describe('itens cortados pelo motor em 8.000 caracteres (SEC-R3)', () => {
   it('abaixo do corte nada muda: texto curto terminando em número fica como veio', () => {
     const f = rastro([{ nome: 'f', argumentos: 'pedido 12345', resultado: 'total 100' }]).conteudo.ferramentas[0]!;
     expect(f).toEqual({ nome: 'f', argumentos: 'pedido 12345', resultado: 'total 100' });
-  });
-
-  it('sem custo quadrático: 8000 espaços no fim de um item cortado é instantâneo', () => {
-    const t0 = Date.now();
-    rastro([{ nome: 'f', argumentos: {}, resultado: 'x' + ' '.repeat(MAX_CARACTERES_ITEM_RASTRO) }]);
-    expect(Date.now() - t0).toBeLessThan(500);
   });
 });
 
@@ -320,7 +268,7 @@ describe('item com cortado:true (motor já mascarou antes do corte)', () => {
     expect(r.trechos[0]).toEqual({ fonte: 'F', texto: entrada, cortado: true });
   });
 
-  it('não aplica a passada de chave cortada, mas a máscara normal do telefone continua', () => {
+  it('texto cortado pelo motor fica como veio, só com a máscara normal do telefone do contato', () => {
     const miolo = '{"telefone_comercial":"1133334444","contato":"' + TEL + '","n":"';
     const entrada = miolo + 'x'.repeat(MAX_CARACTERES_ITEM_RASTRO - miolo.length);
     const f = rastro([{ nome: 'f', argumentos: {}, resultado: entrada, cortado: true }]).conteudo.ferramentas[0]!;
@@ -348,15 +296,6 @@ describe('item com cortado:true (motor já mascarou antes do corte)', () => {
     expect(f.resultado).toBe(resultado); // nada a mais a mascarar: só a máscara estrutural normal
     expect(f.resultado as string).not.toMatch(/3333|phonenumber|userphone|telefono/);
     expect((f.resultado as string).startsWith('{"x":"ok"')).toBe(true);
-  });
-
-  it('legado: sem cortado, item de 8000 caracteres mantém a poda da cauda numérica', () => {
-    const entrada = preenchido('pedido 554899999000');
-    const r = rastro([{ nome: 'f', argumentos: {}, resultado: entrada }], [{ fonte: 'F', texto: entrada }]).conteudo;
-    expect(r.ferramentas[0]).toMatchObject({ cortado: true });
-    expect(r.ferramentas[0]!.resultado as string).not.toMatch(/\d{6,}/);
-    expect(r.trechos[0]!.texto).not.toMatch(/\d{6,}/);
-    expect(r.trechos[0]!.cortado).toBe(true);
   });
 });
 

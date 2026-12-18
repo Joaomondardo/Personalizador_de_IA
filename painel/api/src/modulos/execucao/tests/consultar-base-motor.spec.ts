@@ -51,9 +51,9 @@ describe('MotorHttpAdapter.consultarBase (contrato 1.1)', () => {
     await expect(chamar(async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); })).rejects.toBeInstanceOf(ErroMotor);
   });
 
-  it('404 do motor (rota ausente, motor antigo) vira ErroMotor ROTA_AUSENTE, distinto de HTTP', async () => {
+  it('404 do motor é uma falha HTTP como outra qualquer', async () => {
     const motor = new MotorHttpAdapter({ url: 'http://m', token: 't' }, resposta({ detail: 'Not Found' }, 404) as never);
-    await expect(motor.consultarBase(entrada, 'r')).rejects.toMatchObject({ motivo: 'ROTA_AUSENTE' });
+    await expect(motor.consultarBase(entrada, 'r')).rejects.toMatchObject({ motivo: 'HTTP' });
   });
 
   it('falha do motor mantém o código; código desconhecido vira erro_interno', () => {

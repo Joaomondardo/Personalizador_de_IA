@@ -579,7 +579,7 @@ describe('contagem do limite de texto em code points', () => {
 });
 
 describe('habilidades.acoes (config das ações, sem folha própria)', () => {
-  const dest = (id: string) => ({ destinos: [{ chave: 'comercial', tipo: 'equipe', id, nome: 'Comercial' }] });
+  const dest = (id: string) => ({ destinos: [{ chave: 'comercial', id, nome: 'Comercial' }] });
   const entrada = { transferir_para_equipe: dest('eq-1') };
   const csat = { csat: 'ALWAYS' };
   const atual = { habilidades: { ativas: ['consultar_base'], acoes: { transferir_para_equipe: dest('eq-0'), concluir_atendimento: csat } } };

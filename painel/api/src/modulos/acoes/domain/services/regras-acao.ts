@@ -3,16 +3,13 @@ import {
   alterarCardTemLimite,
   CHAVE_CAMPO_CANAL,
   type CampoConfig,
-  type ConfigRegistrarCrm,
   contatoTemLimite,
   criarCardTemLimite,
-  crmTemLimite,
   CSAT_PADRAO,
   HABILIDADE_ALTERAR_CARD,
   HABILIDADE_ANOTAR_CARD,
   HABILIDADE_ATUALIZAR_CONTATO,
   HABILIDADE_CRIAR_CARD,
-  HABILIDADE_CRM,
   HABILIDADE_RESULTADO_CARD,
   HABILIDADE_TRANSFERIR_ATENDENTE,
   HABILIDADE_TRANSFERIR_EQUIPE,
@@ -20,7 +17,6 @@ import {
   lerConfigAlterarCard,
   lerConfigAtualizarContato,
   lerConfigCriarCard,
-  lerConfigRegistrarCrm,
   lerConfigConcluir,
   lerConfigResultadoCard,
   lerConfigTransferirPara,
@@ -46,12 +42,6 @@ export interface SnapshotDaAcao {
   assinatura: string | null;
   /** Config das ações da versão congelada. Define os ids permitidos (equipe, atendente, funil...): o modelo escolhe dentro deles e o id escolhido é conferido contra ela. */
   configAcoes: ConfigAcoesSnapshot;
-  /**
-   * `true` quando a versão foi compilada no formato por habilidade (15/12/2026: manifesto com `acoes_por_habilidade`): cada ação do CRM tem a
-   * habilidade e a configuração PRÓPRIAS. Ausente ou `false` = versão publicada antes disso, em que `criar_card_crm` ("Registrar no CRM")
-   * liberava as quatro ações: essas versões seguem valendo exatamente como foram publicadas.
-   */
-  acoesPorHabilidade?: boolean;
 }
 
 /** O que a regra decidiu fazer. Regras futuras acrescentam aqui os ids já resolvidos a partir de `configAcoes`. */
@@ -126,8 +116,8 @@ export const regraConsultarContato: RegraAcao = {
 };
 
 
-// ---------- ações de atendimento (13/12/2026; contrato/README.md, seção 3.2) ----------
-// Desde 14/12/2026 o modelo manda ids obtidos pelas consultas (`listar_*`); a configuração da habilidade é só um LIMITE opcional.
+// ---------- ações de atendimento (contrato/README.md, seção 3.2) ----------
+// O modelo manda ids obtidos pelas consultas (`listar_*`); a configuração da habilidade é só um LIMITE opcional.
 
 /** Limites de negócio dos textos do modelo. */
 export const LIMITES_TEXTO_ACAO = { despedida: 300, nome: 120, email: 254, valorCampo: 200, anotacao: 1000, tituloCard: 120, descricaoCard: 1000 } as const;
@@ -304,21 +294,13 @@ export const regraAtualizarContato: RegraAcao = {
       if (tamanhoCodePoints(anotacao) > LIMITES_TEXTO_ACAO.anotacao) return corrigir(`A anotação passa de ${LIMITES_TEXTO_ACAO.anotacao} caracteres.`);
       alteracoes.anotacao = neutralizarFormula(anotacao);
     }
-    if (naoVazio(p.etiqueta_id) || naoVazio(p.etiqueta)) {
+    if (naoVazio(p.etiqueta_id)) {
       const etiquetas = config.etiquetas ?? [];
       if (limite && etiquetas.length === 0) return corrigir('Este agente não pode aplicar etiquetas no contato.');
-      if (naoVazio(p.etiqueta_id)) {
-        const id = lerId(p.etiqueta_id, 'da etiqueta', 'listar_etiquetas');
-        if (!id.ok) return corrigir(id.detalhe);
-        if (limite && !etiquetas.some((e) => e.id === id.id)) return corrigir('Este agente só pode aplicar as etiquetas permitidas. Consulte listar_etiquetas e use um item da lista.');
-        alteracoes.etiquetaId = id.id;
-      } else {
-        // Formato antigo: a CHAVE da etiqueta da configuração. Sem limite não há chave a resolver.
-        if (!limite) return corrigir('Informe o id da etiqueta. Use listar_etiquetas para obtê-lo pelo nome e nunca invente um id.');
-        const etiqueta = etiquetas.find((e) => e.chave === minuscula(p.etiqueta!));
-        if (!etiqueta) return corrigir(`Etiqueta fora da lista. Etiquetas válidas: ${lista(etiquetas.map((e) => e.chave))}.`);
-        alteracoes.etiquetaId = etiqueta.id;
-      }
+      const id = lerId(p.etiqueta_id, 'da etiqueta', 'listar_etiquetas');
+      if (!id.ok) return corrigir(id.detalhe);
+      if (limite && !etiquetas.some((e) => e.id === id.id)) return corrigir('Este agente só pode aplicar as etiquetas permitidas. Consulte listar_etiquetas e use um item da lista.');
+      alteracoes.etiquetaId = id.id;
     }
     const temCampo = naoVazio(p.campo);
     const temValor = naoVazio(p.valor);
@@ -351,7 +333,7 @@ export const regraAtualizarContato: RegraAcao = {
   textoSucesso: () => 'Contato atualizado.',
 };
 
-// ---------- ações do CRM (14/12/2026; contrato/README.md, seção 3.4) ----------
+// ---------- ações do CRM (contrato/README.md, seção 3.4) ----------
 
 /** Plano de `criar_card_crm`. `chave` da etapa só existe quando ela saiu da lista da configuração (limite). */
 export interface PlanoCriarCard extends PlanoAcao {
@@ -379,19 +361,9 @@ export interface PlanoResultadoCard extends PlanoAcao {
   readonly motivo?: { readonly chave: string | null; readonly id: string };
 }
 
-type ConfigCrmLida = { ok: true; config: ConfigRegistrarCrm; limite: boolean } | { ok: false; detalhe: string };
-
-/** LEGADO: uma habilidade (`criar_card_crm`) libera as quatro ações: a habilidade precisa estar no snapshot e a configuração, se houver, no formato. */
-function lerConfigCrmDoSnapshot(snapshot: SnapshotDaAcao): ConfigCrmLida {
-  if (!snapshot.habilidades.includes(HABILIDADE_CRM)) return { ok: false, detalhe: RECUSAS.habilidadeAusente };
-  const config = lerConfigRegistrarCrm(snapshot.configAcoes[HABILIDADE_CRM]);
-  if (!config) return { ok: false, detalhe: RECUSAS.configuracaoInvalida };
-  return { ok: true, config, limite: crmTemLimite(config) };
-}
-
 type ConfigLida<T> = { ok: true; config: T } | { ok: false; detalhe: string };
 
-/** Formato por habilidade: a habilidade PRÓPRIA da ação precisa estar no snapshot e a configuração dela, se houver, no formato. */
+/** A habilidade PRÓPRIA da ação precisa estar no snapshot e a configuração dela, se houver, no formato. */
 function lerConfigDaHabilidade<T>(snapshot: SnapshotDaAcao, habilidade: string, ler: (valor: unknown) => T | null): ConfigLida<T> {
   if (!snapshot.habilidades.includes(habilidade)) return { ok: false, detalhe: RECUSAS.habilidadeAusente };
   const config = ler(snapshot.configAcoes[habilidade]);
@@ -399,16 +371,13 @@ function lerConfigDaHabilidade<T>(snapshot: SnapshotDaAcao, habilidade: string, 
   return { ok: true, config };
 }
 
-/** As versões compiladas no formato por habilidade (manifesto com `acoes_por_habilidade`) usam as regras novas; as demais, as legadas. */
-const porHabilidade = (snapshot: SnapshotDaAcao): boolean => snapshot.acoesPorHabilidade === true;
-
 const CONSULTA_ETAPAS = 'consultar_painel_crm';
 
 const chaveEntreAspas = (chave: string | null): string => (chave ? ` para "${chave}"` : '');
 
 type TextoCard = { ok: true; titulo: string; descricao: string } | { ok: false; detalhe: string };
 
-/** Título (1 a 120) e descrição (até 1000) do card, já limpos. Mensagens iguais nos dois formatos. */
+/** Título (1 a 120) e descrição (até 1000) do card, já limpos. */
 function lerTextoCard(p: PedidoAcao['parametros']): TextoCard {
   const titulo = limparLinha(p.titulo ?? '');
   if (!titulo) return { ok: false, detalhe: 'Informe o título do card.' };
@@ -430,44 +399,7 @@ function planoCriarCard(texto: { titulo: string; descricao: string }, etapa: { c
   return { ok: true, plano };
 }
 
-/** LEGADO (versões publicadas com "Registrar no CRM"). */
-function planejarCriarCardLegado(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
-  const lida = lerConfigCrmDoSnapshot(snapshot);
-  if (!lida.ok) return recusa(lida.detalhe);
-  const p = pedido.parametros;
-  const texto = lerTextoCard(p);
-  if (!texto.ok) return corrigir(texto.detalhe);
-
-  const { config, limite } = lida;
-  const etapas = config.etapas ?? [];
-  let painelId: string;
-  let etapa: { chave: string | null; id: string };
-  if (limite) {
-    painelId = config.painel!.id;
-    if (naoVazio(p.painel_id) && p.painel_id.trim() !== painelId) return corrigir('Este agente só pode criar cards no painel permitido. Consulte listar_paineis_crm e use o painel da lista.');
-    if (!naoVazio(p.etapa_id)) {
-      // Formato antigo: sem etapa informada o card nasce na PRIMEIRA etapa da configuração (a etapa de entrada).
-      if (etapas.length === 0) return corrigir(`Informe o id da etapa. Use ${CONSULTA_ETAPAS} para obtê-lo pelo nome e nunca invente um id.`);
-      etapa = { chave: etapas[0]!.chave, id: etapas[0]!.id };
-    } else {
-      const id = lerId(p.etapa_id, 'da etapa', CONSULTA_ETAPAS);
-      if (!id.ok) return corrigir(id.detalhe);
-      const daLista = etapas.find((e) => e.id === id.id);
-      if (etapas.length > 0 && !daLista) return corrigir(`Este agente só pode usar as etapas permitidas. Consulte ${CONSULTA_ETAPAS} e use um item da lista.`);
-      etapa = { chave: daLista?.chave ?? null, id: id.id };
-    }
-  } else {
-    const painel = lerId(p.painel_id, 'do painel', 'listar_paineis_crm');
-    if (!painel.ok) return corrigir(painel.detalhe);
-    const id = lerId(p.etapa_id, 'da etapa', CONSULTA_ETAPAS);
-    if (!id.ok) return corrigir(id.detalhe);
-    painelId = painel.id;
-    etapa = { chave: null, id: id.id };
-  }
-  return planoCriarCard(texto, etapa, painelId);
-}
-
-/** Formato por habilidade: `criar_card_crm` só cria. Com painel E etapas configurados o card nasce nesse painel e numa dessas etapas. */
+/** `criar_card_crm` só cria. Com painel E etapas configurados o card nasce nesse painel e numa dessas etapas. */
 function planejarCriarCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
   const lida = lerConfigDaHabilidade(snapshot, HABILIDADE_CRIAR_CARD, lerConfigCriarCard);
   if (!lida.ok) return recusa(lida.detalhe);
@@ -492,7 +424,7 @@ function planejarCriarCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): Decisa
 export const regraCriarCard: RegraAcao = {
   acao: 'criar_card_crm',
   ...DEFINICOES_ACAO.criar_card_crm,
-  planejar: (pedido, snapshot) => (porHabilidade(snapshot) ? planejarCriarCard(pedido, snapshot) : planejarCriarCardLegado(pedido, snapshot)),
+  planejar: planejarCriarCard,
   simular: (plano) => simulado('Criação de card simulada (teste). Nada foi alterado no Uppchannel.', regraCriarCard.textoSucesso(plano)),
   textoSucesso: (plano) => {
     const chave = (plano as PlanoCriarCard).etapa.chave;
@@ -505,32 +437,7 @@ function planoAlterarCard(etapa: { chave: string | null; id: string }): DecisaoP
   return { ok: true, plano };
 }
 
-/** LEGADO. */
-function planejarAlterarCardLegado(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
-  const lida = lerConfigCrmDoSnapshot(snapshot);
-  if (!lida.ok) return recusa(lida.detalhe);
-  const { config, limite } = lida;
-  if (limite && config.permitirMover !== true) return corrigir('Este agente não pode mover o card de etapa.');
-  const etapas = config.etapas ?? [];
-  const p = pedido.parametros;
-  let etapa: { chave: string | null; id: string };
-  if (!naoVazio(p.etapa_id) && naoVazio(p.etapa)) {
-    // Formato antigo: a CHAVE da etapa da configuração. A chave vem do modelo e é só comparada: o `detalhe` nunca a repete.
-    if (!limite) return corrigir(`Informe o id da etapa. Use ${CONSULTA_ETAPAS} para obtê-lo pelo nome e nunca invente um id.`);
-    const antiga = etapas.find((e) => e.chave === minuscula(p.etapa!));
-    if (!antiga) return corrigir(`Etapa fora da lista. Etapas válidas: ${lista(etapas.map((e) => e.chave))}.`);
-    etapa = { chave: antiga.chave, id: antiga.id };
-  } else {
-    const id = lerId(p.etapa_id, 'da etapa', CONSULTA_ETAPAS);
-    if (!id.ok) return corrigir(id.detalhe);
-    const daLista = limite ? etapas.find((e) => e.id === id.id) : undefined;
-    if (limite && etapas.length > 0 && !daLista) return corrigir(`Este agente só pode usar as etapas permitidas. Consulte ${CONSULTA_ETAPAS} e use um item da lista.`);
-    etapa = { chave: daLista?.chave ?? null, id: id.id };
-  }
-  return planoAlterarCard(etapa);
-}
-
-/** Formato por habilidade: `alterar_card_crm` move o card; com `etapas` configuradas só para uma delas. */
+/** `alterar_card_crm` move o card; com `etapas` configuradas só para uma delas. */
 function planejarAlterarCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
   const lida = lerConfigDaHabilidade(snapshot, HABILIDADE_ALTERAR_CARD, lerConfigAlterarCard);
   if (!lida.ok) return recusa(lida.detalhe);
@@ -545,7 +452,7 @@ function planejarAlterarCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): Deci
 export const regraAlterarCard: RegraAcao = {
   acao: 'alterar_card_crm',
   ...DEFINICOES_ACAO.alterar_card_crm,
-  planejar: (pedido, snapshot) => (porHabilidade(snapshot) ? planejarAlterarCard(pedido, snapshot) : planejarAlterarCardLegado(pedido, snapshot)),
+  planejar: planejarAlterarCard,
   simular: (plano) => simulado(`Mudança de etapa simulada${chaveEntreAspas((plano as PlanoAlterarCard).etapa.chave)} (teste). Nada foi alterado no Uppchannel.`, regraAlterarCard.textoSucesso(plano)),
   textoSucesso: (plano) => {
     const chave = (plano as PlanoAlterarCard).etapa.chave;
@@ -564,56 +471,13 @@ function planoAnotarCard(parametros: PedidoAcao['parametros']): DecisaoPlano {
 export const regraAnotarCard: RegraAcao = {
   acao: 'anotar_card',
   ...DEFINICOES_ACAO.anotar_card,
-  planejar: (pedido, snapshot) => {
-    if (porHabilidade(snapshot)) {
-      // Formato por habilidade: `anotar_card` não tem configuração; basta a habilidade própria.
-      return snapshot.habilidades.includes(HABILIDADE_ANOTAR_CARD) ? planoAnotarCard(pedido.parametros) : recusa(RECUSAS.habilidadeAusente);
-    }
-    const lida = lerConfigCrmDoSnapshot(snapshot);
-    if (!lida.ok) return recusa(lida.detalhe);
-    if (lida.limite && lida.config.permitirAnotar !== true) return corrigir('Este agente não pode anotar no card.');
-    return planoAnotarCard(pedido.parametros);
-  },
+  // `anotar_card` não tem configuração: basta a habilidade própria.
+  planejar: (pedido, snapshot) => (snapshot.habilidades.includes(HABILIDADE_ANOTAR_CARD) ? planoAnotarCard(pedido.parametros) : recusa(RECUSAS.habilidadeAusente)),
   simular: () => simulado('Anotação no card simulada (teste). Nada foi alterado no Uppchannel.', 'Anotação registrada no card.'),
   textoSucesso: () => 'Anotação registrada no card.',
 };
 
-/** LEGADO. */
-function planejarResultadoCardLegado(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
-  const lida = lerConfigCrmDoSnapshot(snapshot);
-  if (!lida.ok) return recusa(lida.detalhe);
-  const { config, limite } = lida;
-  const r = config.resultado;
-  const liberados: ('ganho' | 'perdido')[] = limite
-    ? [r?.permitirGanho === true && 'ganho', r?.permitirPerdido === true && 'perdido'].filter((x): x is 'ganho' | 'perdido' => typeof x === 'string')
-    : ['ganho', 'perdido'];
-  if (liberados.length === 0) return corrigir('Este agente não pode marcar o resultado do card.');
-  const pedido1 = minuscula(pedido.parametros.resultado ?? '');
-  const resultado = liberados.find((x) => x === pedido1);
-  if (!resultado) return corrigir(`${pedido1 ? 'Resultado não liberado.' : 'Informe o resultado.'} Resultados válidos: ${lista(liberados)}.`);
-  if (resultado === 'ganho') return { ok: true, plano: { acao: 'marcar_resultado_card', resultado } satisfies PlanoResultadoCard };
-
-  const motivos = limite ? (r?.motivos ?? []) : [];
-  const p = pedido.parametros;
-  let motivo: { chave: string | null; id: string };
-  if (!naoVazio(p.motivo_id) && naoVazio(p.motivo)) {
-    // Formato antigo: a CHAVE do motivo da configuração.
-    if (!limite) return corrigir('Informe o id do motivo da perda. Use consultar_painel_crm para obtê-lo pelo nome e nunca invente um id.');
-    const antigo = motivos.find((m) => m.chave === minuscula(p.motivo!));
-    if (!antigo) return corrigir(`Motivo fora da lista. Motivos válidos: ${lista(motivos.map((m) => m.chave))}.`);
-    motivo = { chave: antigo.chave, id: antigo.id };
-  } else {
-    const id = lerId(p.motivo_id, 'do motivo da perda', CONSULTA_ETAPAS);
-    if (!id.ok) return corrigir(id.detalhe);
-    const daLista = motivos.find((m) => m.id === id.id);
-    if (motivos.length > 0 && !daLista) return corrigir(`Este agente só pode usar os motivos de perda permitidos. Consulte ${CONSULTA_ETAPAS} e use um item da lista.`);
-    motivo = { chave: daLista?.chave ?? null, id: id.id };
-  }
-  const plano: PlanoResultadoCard = { acao: 'marcar_resultado_card', ...(motivo.chave ? { destinoChave: motivo.chave } : {}), resultado, motivo };
-  return { ok: true, plano };
-}
-
-/** Formato por habilidade: ganho e perdido valem os dois. Perdido exige `motivo_id`, que com `motivos` configurados precisa ser um deles. */
+/** Ganho e perdido valem os dois. Perdido exige `motivo_id`, que com `motivos` configurados precisa ser um deles. */
 function planejarResultadoCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
   const lida = lerConfigDaHabilidade(snapshot, HABILIDADE_RESULTADO_CARD, lerConfigResultadoCard);
   if (!lida.ok) return recusa(lida.detalhe);
@@ -635,7 +499,7 @@ function planejarResultadoCard(pedido: PedidoAcao, snapshot: SnapshotDaAcao): De
 export const regraResultadoCard: RegraAcao = {
   acao: 'marcar_resultado_card',
   ...DEFINICOES_ACAO.marcar_resultado_card,
-  planejar: (pedido, snapshot) => (porHabilidade(snapshot) ? planejarResultadoCard(pedido, snapshot) : planejarResultadoCardLegado(pedido, snapshot)),
+  planejar: planejarResultadoCard,
   simular: (plano) =>
     simulado(`Resultado "${(plano as PlanoResultadoCard).resultado}" simulado no card (teste). Nada foi alterado no Uppchannel.`, regraResultadoCard.textoSucesso(plano)),
   // O `detalhe` cita só o resultado e a chave do motivo da configuração (quando há limite).
@@ -646,7 +510,7 @@ export const regraResultadoCard: RegraAcao = {
   },
 };
 
-// ---------- consultas ao catálogo do canal (14/12/2026; contrato/README.md, seção 3.5) ----------
+// ---------- consultas ao catálogo do canal (contrato/README.md, seção 3.5) ----------
 // Leitura sem efeito: o agente consulta pelo nome para obter o id antes de agir. Cada consulta só existe com a habilidade dona ligada.
 
 export type RecursoConsulta = 'equipes' | 'atendentes' | 'etiquetas' | 'paineis';
@@ -729,12 +593,11 @@ export const regraListarEtiquetas = regraListar(
   },
 );
 
-/** Habilidades do formato por habilidade que usam as consultas do CRM: criar e mover precisam do painel e da etapa; marcar resultado, dos motivos. */
+/** Habilidades que usam as consultas do CRM: criar e mover precisam do painel e da etapa; marcar resultado, dos motivos. */
 const DONAS_DAS_CONSULTAS_CRM: readonly string[] = [HABILIDADE_CRIAR_CARD, HABILIDADE_ALTERAR_CARD, HABILIDADE_RESULTADO_CARD];
 
-/** As consultas do CRM existem com a habilidade legada `criar_card_crm` (versões antigas) ou com qualquer uma das três do formato novo que as usam. */
-const liberaConsultasCrm = (snapshot: SnapshotDaAcao): boolean =>
-  porHabilidade(snapshot) ? DONAS_DAS_CONSULTAS_CRM.some((h) => snapshot.habilidades.includes(h)) : snapshot.habilidades.includes(HABILIDADE_CRM);
+/** As consultas do CRM existem com qualquer uma das três habilidades que as usam. */
+const liberaConsultasCrm = (snapshot: SnapshotDaAcao): boolean => DONAS_DAS_CONSULTAS_CRM.some((h) => snapshot.habilidades.includes(h));
 
 /** O que as consultas do CRM podem devolver. `null` = sem limite (o canal decide); lista = só esses itens. */
 export interface LimitesConsultaCrm {
@@ -745,11 +608,11 @@ export interface LimitesConsultaCrm {
 }
 
 /**
- * Formato por habilidade: as etapas listadas servem a quem cria e a quem move o card. Cada habilidade ligada traz o seu limite; a lista
+ * As etapas listadas servem a quem cria e a quem move o card. Cada habilidade ligada traz o seu limite; a lista
  * devolvida é a UNIÃO deles, e basta uma ligada sem limite para a lista ficar sem limite (a regra de cada ação confere o seu limite de novo).
  * Sem criar nem mover ligadas, as etapas não têm limite. Os motivos de perda só valem com `marcar_resultado_card` (sem ela, nenhum é usável).
  */
-export function limitesConsultaCrmPorHabilidade(snapshot: SnapshotDaAcao): LimitesConsultaCrm | 'invalida' {
+export function limitesConsultaCrm(snapshot: SnapshotDaAcao): LimitesConsultaCrm | 'invalida' {
   const tem = (h: string) => snapshot.habilidades.includes(h);
   let painel: ItemBruto | null = null;
   const limitesEtapas: (readonly ItemBruto[] | null)[] = [];
@@ -780,13 +643,8 @@ export function limitesConsultaCrmPorHabilidade(snapshot: SnapshotDaAcao): Limit
 }
 
 export const regraListarPaineis = regraListar('listar_paineis_crm', 'paineis', 'painéis do CRM', liberaConsultasCrm, (snapshot) => {
-  if (porHabilidade(snapshot)) {
-    const limites = limitesConsultaCrmPorHabilidade(snapshot);
-    return limites === 'invalida' ? 'invalida' : limites.painel ? [limites.painel] : null;
-  }
-  const config = lerConfigRegistrarCrm(snapshot.configAcoes[HABILIDADE_CRM]);
-  if (!config) return 'invalida';
-  return crmTemLimite(config) ? [{ id: config.painel!.id, nome: config.painel!.nome }] : null;
+  const limites = limitesConsultaCrm(snapshot);
+  return limites === 'invalida' ? 'invalida' : limites.painel ? [limites.painel] : null;
 });
 
 export const regraConsultarPainel: RegraAcao = {
@@ -794,31 +652,14 @@ export const regraConsultarPainel: RegraAcao = {
   ...DEFINICOES_ACAO.consultar_painel_crm,
   planejar: (pedido, snapshot) => {
     if (!liberaConsultasCrm(snapshot)) return recusa(RECUSAS.habilidadeAusente);
-    const novo = porHabilidade(snapshot);
-    const config = novo ? null : lerConfigRegistrarCrm(snapshot.configAcoes[HABILIDADE_CRM]);
-    if (!novo && !config) return recusa(RECUSAS.configuracaoInvalida);
-    const limites = novo ? limitesConsultaCrmPorHabilidade(snapshot) : null;
+    const limites = limitesConsultaCrm(snapshot);
     if (limites === 'invalida') return recusa(RECUSAS.configuracaoInvalida);
     const busca = lerBusca(pedido.parametros.busca);
     if (!busca.ok) return corrigir(busca.detalhe);
     const painel = lerId(pedido.parametros.painel_id, 'do painel', 'listar_paineis_crm');
     if (!painel.ok) return corrigir(painel.detalhe);
 
-    let painelLimite: ItemBruto | null;
-    let limiteEtapas: readonly ItemBruto[] | null;
-    let limiteMotivos: readonly ItemBruto[] | null;
-    if (limites) {
-      ({ painel: painelLimite, etapas: limiteEtapas, motivos: limiteMotivos } = limites);
-    } else {
-      const c = config!;
-      const limite = crmTemLimite(c);
-      const etapas = c.etapas ?? [];
-      const motivos = c.resultado?.motivos ?? [];
-      painelLimite = limite ? { id: c.painel!.id, nome: c.painel!.nome } : null;
-      limiteEtapas = limite && etapas.length > 0 ? doLimiteConfig(etapas) : null;
-      // Perder não liberado = nenhum motivo é usável; liberado sem lista = qualquer motivo do painel.
-      limiteMotivos = !limite ? null : c.resultado?.permitirPerdido !== true ? [] : motivos.length > 0 ? doLimiteConfig(motivos) : null;
-    }
+    const { painel: painelLimite, etapas: limiteEtapas, motivos: limiteMotivos } = limites;
     if (painelLimite && painelLimite.id !== painel.id) return corrigir('Este agente só pode consultar o painel permitido. Consulte listar_paineis_crm e use o painel da lista.');
     const plano: PlanoConsultarPainel = { acao: 'consultar_painel_crm', painelId: painel.id, busca: busca.busca, painelLimite, limiteEtapas, limiteMotivos };
     return { ok: true, plano };

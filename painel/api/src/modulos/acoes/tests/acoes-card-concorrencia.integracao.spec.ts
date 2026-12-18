@@ -92,7 +92,7 @@ function montar(opcoes: Opcoes = {}) {
 type M = ReturnType<typeof montar>;
 /** Cada chamada é uma execução diferente do agente (`requestId` novo): é o caso de duas mensagens juntas. */
 const criar = (m: M, conversaId: string, extra: Record<string, unknown> = {}) =>
-  m.uc.executar(sistema, pedidoBase({ tenantId, agenteId, snapshotId, conversaId, acao: 'criar_card_crm', parametros: { titulo: 'Lead' }, ...extra }));
+  m.uc.executar(sistema, pedidoBase({ tenantId, agenteId, snapshotId, conversaId, acao: 'criar_card_crm', parametros: { titulo: 'Lead', etapa_id: 'et-1' }, ...extra }));
 
 const vinculos = async (conversaId: string) =>
   (await dono.query('SELECT card_id, simulado FROM crm_card_vinculos WHERE tenant_id = $1 AND conversa_id = $2', [tenantId, conversaId])).rows as Array<{ card_id: string; simulado: boolean }>;

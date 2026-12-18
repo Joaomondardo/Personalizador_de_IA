@@ -100,8 +100,6 @@ export class MotorHttpAdapter implements MotorPort {
     } catch (erro) {
       throw classificar(erro);
     }
-    // 404 aqui é a rota ausente: painel novo com motor antigo. Motivo próprio, para a API não cobrar a cota.
-    if (resposta.status === 404) throw new ErroMotor('ROTA_AUSENTE', 'O motor não tem a rota de consulta de base.');
     if (resposta.status !== 200) throw new ErroMotor('HTTP', `O motor respondeu HTTP ${resposta.status}.`);
     try {
       return lerRespostaConsultaBase(JSON.parse(texto));

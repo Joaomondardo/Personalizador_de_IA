@@ -18,7 +18,6 @@ from ..domain.limites import ControleLimites
 from ..domain.retencao import ACOES_QUE_ENCERRAM
 from ..domain.tipos import (
     ACOES_COM_EFEITO,
-    ACOES_CRM,
     ALTERAR_CARD_CRM,
     ANOTAR_CARD,
     ATUALIZAR_CONTATO,
@@ -27,7 +26,6 @@ from ..domain.tipos import (
     CONSULTAR_CONTATO,
     CONSULTAR_PAINEL_CRM,
     CRIAR_CARD_CRM,
-    HABILIDADE_CRM,
     INTERPRETAR_DATAS,
     LISTAR_ATENDENTES,
     LISTAR_EQUIPES,
@@ -96,7 +94,6 @@ LIMITE_ANOTACAO_CARD = 1000
 DETALHE_SEM_TITULO_CARD = "Informe o título do card."
 DETALHE_TITULO_LONGO = f"O título passa de {LIMITE_TITULO_CARD} caracteres. Escreva um mais curto."
 DETALHE_DESCRICAO_LONGA = f"A descrição passa de {LIMITE_DESCRICAO_CARD} caracteres. Escreva uma mais curta."
-DETALHE_SEM_ETAPA = "Informe a etapa para onde o card vai."
 DETALHE_SEM_TEXTO_ANOTACAO = "Informe o texto da anotação."
 DETALHE_ANOTACAO_LONGA = f"A anotação passa de {LIMITE_ANOTACAO_CARD} caracteres. Escreva uma mais curta."
 DETALHE_SEM_RESULTADO = "Informe o resultado do card: ganho ou perdido."
@@ -112,7 +109,6 @@ LIMITE_NOME_ITEM = 60
 CAMPOS_DO_CONTATO = ("nome", "telefone")
 LIMITE_VALOR_CONTATO = 100
 _ROTULO_DE_CAMPO = re.compile(r"(?i)\b(" + "|".join(CAMPOS_DO_CONTATO) + r")\s*:")
-DETALHE_SEM_TIPO_DESTINO = 'Informe o tipo do destino: "equipe" ou "atendente".'
 DETALHE_SEM_ID_DESTINO = "Informe o id do destino. Consulte a lista de equipes ou de atendentes para obtê-lo pelo nome."
 DETALHE_SEM_ID_ETAPA = "Informe o id da etapa. Consulte o painel do CRM para obtê-lo pelo nome."
 DETALHE_SEM_ID_PAINEL = "Informe o id do painel. Consulte a lista de painéis do CRM para obtê-lo pelo nome."
@@ -142,12 +138,6 @@ DESCRICOES = {
     INTERPRETAR_DATAS: (
         "Informa a data, a hora e o dia da semana atuais no fuso horário do atendimento. Use antes de "
         'interpretar expressões como "hoje", "amanhã" ou "sexta que vem". Não recebe parâmetros.'
-    ),
-    TRANSFERIR_ATENDIMENTO: (
-        "Transfere o atendimento para uma equipe ou atendente da empresa. Use só quando as instruções do agente mandarem. Antes, consulte "
-        "listar_equipes (ou listar_atendentes) para obter o id pelo nome; nunca invente um id. Informe o tipo (equipe ou atendente), o id e "
-        "uma despedida curta para o contato. Se der certo, o atendimento acabou para você: não escreva mais nada depois. "
-        "Se falhar, nada foi transferido: não afirme que transferiu."
     ),
     TRANSFERIR_PARA_EQUIPE: (
         "Transfere o atendimento para uma equipe da empresa. Use só quando as instruções do agente mandarem. Antes, consulte listar_equipes "
@@ -209,41 +199,16 @@ DESCRICOES = {
     ),
 }
 
-# Descrições das ferramentas no formato ANTIGO (versão publicada antes de 14/12/2026: o prompt lista chaves de destino, etiqueta, etapa e motivo).
-DESCRICOES_ANTIGAS = {
-    TRANSFERIR_ATENDIMENTO: (
-        "Transfere o atendimento para uma equipe ou atendente da empresa. Informe a chave do destino (uma das listadas no prompt) e "
-        "uma despedida curta para o contato. Se der certo, o atendimento acabou para você: não escreva mais nada depois. "
-        "Se falhar, nada foi transferido: não afirme que transferiu."
-    ),
-    ATUALIZAR_CONTATO: (
-        "Atualiza dados do contato atendido: nome, e-mail, anotação, uma etiqueta ou um campo personalizado (campo e valor juntos). "
-        "Preencha só o que for alterado e que esteja liberado no prompt. Não encerra o atendimento. "
-        "Se falhar, nada foi gravado: não afirme que gravou."
-    ),
-    CRIAR_CARD_CRM: (
-        "Cria o card desta conversa no CRM da empresa, na etapa de entrada, com um título curto e, se ajudar, uma descrição. Cada conversa "
-        "tem só um card: se já existir, a ferramenta avisa e nada é criado. Não encerra o atendimento. Se falhar, nada foi criado: não afirme que criou."
-    ),
-    ALTERAR_CARD_CRM: (
-        "Move o card desta conversa para outra etapa do CRM. Informe a chave da etapa (uma das listadas no prompt). Só funciona depois de o "
-        "card ser criado. Não encerra o atendimento. Se falhar, nada foi movido: não afirme que moveu."
-    ),
-    MARCAR_RESULTADO_CARD: (
-        'Marca o card desta conversa como "ganho" ou "perdido". Em "perdido" informe também a chave do motivo (um dos listados no prompt). '
-        "Só funciona depois de o card ser criado. Não encerra o atendimento. Se falhar, nada foi marcado: não afirme que marcou."
-    ),
-}
-
-# Habilidades donas de cada consulta (basta UMA ligada): a consulta só é montada se alguma delas estiver no snapshot. A legada
-# (`transferir_atendimento`) vale para as versões publicadas antes de 15/12/2026. As do CRM estão em `_dono_da_consulta_ligado`.
-DONOS_DA_CONSULTA = {
-    LISTAR_EQUIPES: (TRANSFERIR_ATENDIMENTO, TRANSFERIR_PARA_EQUIPE),
-    LISTAR_ATENDENTES: (TRANSFERIR_ATENDIMENTO, TRANSFERIR_PARA_ATENDENTE),
-    LISTAR_ETIQUETAS: (ATUALIZAR_CONTATO,),
-}
-# Formato por habilidade: as consultas do CRM servem a quem cria, move e marca o resultado do card.
+# Habilidades donas de cada consulta (basta UMA ligada): a consulta só é montada se alguma delas estiver no snapshot.
+# As consultas do CRM servem a quem cria, move e marca o resultado do card.
 DONOS_DAS_CONSULTAS_CRM = (CRIAR_CARD_CRM, ALTERAR_CARD_CRM, MARCAR_RESULTADO_CARD)
+DONOS_DA_CONSULTA = {
+    LISTAR_EQUIPES: (TRANSFERIR_PARA_EQUIPE,),
+    LISTAR_ATENDENTES: (TRANSFERIR_PARA_ATENDENTE,),
+    LISTAR_ETIQUETAS: (ATUALIZAR_CONTATO,),
+    LISTAR_PAINEIS_CRM: DONOS_DAS_CONSULTAS_CRM,
+    CONSULTAR_PAINEL_CRM: DONOS_DAS_CONSULTAS_CRM,
+}
 
 
 def _json(dados: dict[str, Any]) -> str:
@@ -371,7 +336,6 @@ class FerramentasExecucao:
             CONSULTAR_BASE: self._definir_consultar_base,
             CONSULTAR_CONTATO: self._definir_consultar_contato,
             INTERPRETAR_DATAS: self._definir_interpretar_datas,
-            TRANSFERIR_ATENDIMENTO: self._definir_transferir_atendimento,
             TRANSFERIR_PARA_EQUIPE: self._definir_transferir_para_equipe,
             TRANSFERIR_PARA_ATENDENTE: self._definir_transferir_para_atendente,
             CONCLUIR_ATENDIMENTO: self._definir_concluir_atendimento,
@@ -379,11 +343,6 @@ class FerramentasExecucao:
         }
         definicoes = [construtores[h]() for h in self._manifesto.habilidades if h in construtores]
         return definicoes + self._definicoes_crm() + self._definicoes_consulta()
-
-    def _formato_novo(self, consulta: str) -> bool:
-        """O manifesto manda montar a consulta `consulta`? Então a habilidade dona usa o formato novo (parâmetros por id); senão, o antigo (por chave)."""
-        # Manifesto do formato por habilidade (15/12/2026) já nasce no formato novo; o de 14/12/2026 o marca pela presença da consulta.
-        return getattr(self._manifesto, "acoes_por_habilidade", False) or consulta in getattr(self._manifesto, "consultas", ())
 
     def _definir(
         self,
@@ -475,7 +434,7 @@ class FerramentasExecucao:
     ) -> str:
         """Pede a ação ao gateway e devolve o resultado da ferramenta em JSON. Base das ferramentas de ação.
 
-        `parametros` são só chaves curtas e textos curtos (contrato, seção 3): ids reais nunca saem do modelo.
+        `parametros` são só textos curtos (contrato, seção 3): os ids vêm das consultas ao catálogo, nunca inventados pelo modelo.
         `dados` do gateway pode ser nulo ou um objeto por ação; `dados_padrao` cobre o sucesso sem dados.
         """
         resultado, confirmada = self._pedir_acao(acao, parametros)
@@ -577,47 +536,6 @@ class FerramentasExecucao:
         """Erro de parâmetro conferido aqui: o gateway nem é chamado e nenhuma ação é registrada (a chamada da ação continua disponível)."""
         return _json({"sucesso": False, "detalhe": detalhe, "aviso": AVISO_ACAO_NAO_REALIZADA})
 
-    def _definir_transferir_atendimento(self) -> DefinicaoFerramenta:
-        despedida = ParametroFerramenta(
-            nome="despedida", descricao=f"Mensagem curta de despedida ao contato, até {LIMITE_DESPEDIDA} caracteres. Enviada antes da transferência."
-        )
-        if not self._formato_novo(LISTAR_EQUIPES):
-            # Versão publicada antes de 14/12/2026: o prompt lista as chaves dos destinos.
-            antigo = (ParametroFerramenta(nome="destino", descricao="Chave exata do destino, uma das listadas no prompt (por exemplo, comercial)."), despedida)
-            return self._definir(TRANSFERIR_ATENDIMENTO, self._transferir_atendimento_antigo, antigo, DESCRICOES_ANTIGAS[TRANSFERIR_ATENDIMENTO])
-        parametros = (
-            ParametroFerramenta(nome="tipo", descricao='Tipo do destino: "equipe" ou "atendente".'),
-            ParametroFerramenta(nome="id", descricao="Id do destino, exatamente como devolvido por listar_equipes ou listar_atendentes."),
-            despedida,
-        )
-        return self._definir(TRANSFERIR_ATENDIMENTO, self._transferir_atendimento, parametros)
-
-    def _transferir_atendimento(self, tipo: str = "", id: str = "", despedida: str = "") -> str:  # noqa: A002 - o nome do parâmetro é o do contrato
-        if self._ja_tentada(TRANSFERIR_ATENDIMENTO):
-            return self._recusa_local(DETALHE_ACAO_JA_TENTADA)
-        tipo, id, despedida = tipo.strip(), id.strip(), despedida.strip()
-        if not tipo:
-            return self._recusa_local(DETALHE_SEM_TIPO_DESTINO)
-        if not id:
-            return self._recusa_local(DETALHE_SEM_ID_DESTINO)
-        if len(despedida) > LIMITE_DESPEDIDA:
-            return self._recusa_local(DETALHE_DESPEDIDA_LONGA)
-        parametros = {"tipo": tipo, "id": id}
-        if despedida:
-            parametros["despedida"] = despedida
-        return self._acao_pelo_gateway(TRANSFERIR_ATENDIMENTO, parametros)
-
-    def _transferir_atendimento_antigo(self, destino: str, despedida: str = "") -> str:
-        if self._ja_tentada(TRANSFERIR_ATENDIMENTO):
-            return self._recusa_local(DETALHE_ACAO_JA_TENTADA)
-        despedida = despedida.strip()
-        if len(despedida) > LIMITE_DESPEDIDA:
-            return self._recusa_local(DETALHE_DESPEDIDA_LONGA)
-        parametros = {"destino": destino.strip()}
-        if despedida:
-            parametros["despedida"] = despedida
-        return self._acao_pelo_gateway(TRANSFERIR_ATENDIMENTO, parametros)
-
     def _definir_transferir_para_equipe(self) -> DefinicaoFerramenta:
         return self._definir_transferir_para(TRANSFERIR_PARA_EQUIPE, self._transferir_para_equipe, "Id da equipe, exatamente como devolvido por listar_equipes.")
 
@@ -671,39 +589,20 @@ class FerramentasExecucao:
         return self._acao_pelo_gateway(CONCLUIR_ATENDIMENTO, {"despedida": despedida} if despedida else {})
 
     def _definir_atualizar_contato(self) -> DefinicaoFerramenta:
-        novo = self._formato_novo(LISTAR_ETIQUETAS)
-        etiqueta = (
-            ParametroFerramenta(nome="etiqueta_id", descricao="Id da etiqueta a acrescentar, exatamente como devolvido por listar_etiquetas.", obrigatorio=False)
-            if novo
-            else ParametroFerramenta(nome="etiqueta", descricao="Chave exata da etiqueta a acrescentar, uma das listadas no prompt.", obrigatorio=False)
-        )
         parametros = (
             ParametroFerramenta(nome="nome", descricao="Novo nome do contato.", obrigatorio=False),
             ParametroFerramenta(nome="email", descricao="Novo e-mail do contato.", obrigatorio=False),
             ParametroFerramenta(nome="anotacao", descricao="Anotação sobre o contato.", obrigatorio=False),
-            etiqueta,
+            ParametroFerramenta(nome="etiqueta_id", descricao="Id da etiqueta a acrescentar, exatamente como devolvido por listar_etiquetas.", obrigatorio=False),
             ParametroFerramenta(nome="campo", descricao="Chave do campo personalizado do contato. Vai junto com valor.", obrigatorio=False),
             ParametroFerramenta(nome="valor", descricao="Valor do campo informado em campo.", obrigatorio=False),
         )
-        if novo:
-            return self._definir(ATUALIZAR_CONTATO, self._atualizar_contato, parametros)
-        return self._definir(ATUALIZAR_CONTATO, self._atualizar_contato_antigo, parametros, DESCRICOES_ANTIGAS[ATUALIZAR_CONTATO])
+        return self._definir(ATUALIZAR_CONTATO, self._atualizar_contato, parametros)
 
     def _atualizar_contato(
         self, nome: str = "", email: str = "", anotacao: str = "", etiqueta_id: str = "", campo: str = "", valor: str = ""
     ) -> str:
-        return self._enviar_atualizacao_contato(
-            (("nome", nome), ("email", email), ("anotacao", anotacao), ("etiqueta_id", etiqueta_id), ("campo", campo), ("valor", valor))
-        )
-
-    def _atualizar_contato_antigo(
-        self, nome: str = "", email: str = "", anotacao: str = "", etiqueta: str = "", campo: str = "", valor: str = ""
-    ) -> str:
-        return self._enviar_atualizacao_contato(
-            (("nome", nome), ("email", email), ("anotacao", anotacao), ("etiqueta", etiqueta), ("campo", campo), ("valor", valor))
-        )
-
-    def _enviar_atualizacao_contato(self, pares: tuple[tuple[str, str], ...]) -> str:
+        pares = (("nome", nome), ("email", email), ("anotacao", anotacao), ("etiqueta_id", etiqueta_id), ("campo", campo), ("valor", valor))
         # Vazio é "não preenchido": só o que tem texto vai ao gateway.
         informados = {chave: texto.strip() for chave, texto in pares if isinstance(texto, str) and texto.strip()}
         if self._ja_tentada(ATUALIZAR_CONTATO):
@@ -715,28 +614,19 @@ class FerramentasExecucao:
     # ---------- CRM: criar card, mover, anotar e marcar resultado (contrato, seção 3.4) ----------
 
     def _definicoes_crm(self) -> list[DefinicaoFerramenta]:
-        """Formato por habilidade: uma ferramenta por habilidade de CRM ligada. Versão antiga: UMA habilidade (`criar_card_crm`), até quatro
-        ferramentas, só as que o manifesto libera (`acoes_crm`, derivado da configuração pelo painel)."""
+        """Uma ferramenta por habilidade de CRM ligada, na ordem fixa das ações."""
         habilidades = self._manifesto.habilidades
-        if getattr(self._manifesto, "acoes_por_habilidade", False):
-            liberadas: tuple[str, ...] = tuple(a for a in ACOES_CRM if a in habilidades)
-        elif HABILIDADE_CRM in habilidades:
-            liberadas = getattr(self._manifesto, "acoes_crm", ())
-        else:
-            return []
         construtores: dict[str, Callable[[], DefinicaoFerramenta]] = {
             CRIAR_CARD_CRM: self._definir_criar_card,
             ALTERAR_CARD_CRM: self._definir_alterar_card,
             ANOTAR_CARD: self._definir_anotar_card,
             MARCAR_RESULTADO_CARD: self._definir_resultado_card,
         }
-        return [construtor() for nome, construtor in construtores.items() if nome in liberadas]
+        return [construtor() for nome, construtor in construtores.items() if nome in habilidades]
 
     def _definir_criar_card(self) -> DefinicaoFerramenta:
         titulo = ParametroFerramenta(nome="titulo", descricao=f"Título curto do card, até {LIMITE_TITULO_CARD} caracteres.")
         descricao = ParametroFerramenta(nome="descricao", descricao=f"Descrição do card, até {LIMITE_DESCRICAO_CARD} caracteres.", obrigatorio=False)
-        if not self._formato_novo(LISTAR_PAINEIS_CRM):
-            return self._definir(CRIAR_CARD_CRM, self._criar_card_antigo, (titulo, descricao), DESCRICOES_ANTIGAS[CRIAR_CARD_CRM])
         parametros = (
             ParametroFerramenta(nome="painel_id", descricao="Id do painel, exatamente como devolvido por listar_paineis_crm."),
             ParametroFerramenta(nome="etapa_id", descricao="Id da etapa onde o card nasce, exatamente como devolvido por consultar_painel_crm."),
@@ -770,20 +660,7 @@ class FerramentasExecucao:
             parametros["descricao"] = descricao
         return self._acao_pelo_gateway(CRIAR_CARD_CRM, parametros)
 
-    def _criar_card_antigo(self, titulo: str = "", descricao: str = "") -> str:
-        if self._ja_tentada(CRIAR_CARD_CRM):
-            return self._recusa_local(DETALHE_ACAO_JA_TENTADA)
-        titulo = titulo.strip()
-        descricao = descricao.strip()
-        erro = self._validar_card(titulo, descricao)
-        if erro:
-            return self._recusa_local(erro)
-        return self._acao_pelo_gateway(CRIAR_CARD_CRM, {"titulo": titulo, **({"descricao": descricao} if descricao else {})})
-
     def _definir_alterar_card(self) -> DefinicaoFerramenta:
-        if not self._formato_novo(LISTAR_PAINEIS_CRM):
-            parametro = ParametroFerramenta(nome="etapa", descricao="Chave exata da etapa de destino, uma das listadas no prompt (por exemplo, proposta).")
-            return self._definir(ALTERAR_CARD_CRM, self._alterar_card_antigo, (parametro,), DESCRICOES_ANTIGAS[ALTERAR_CARD_CRM])
         parametro = ParametroFerramenta(nome="etapa_id", descricao="Id da etapa de destino, exatamente como devolvido por consultar_painel_crm.")
         return self._definir(ALTERAR_CARD_CRM, self._alterar_card, (parametro,))
 
@@ -794,14 +671,6 @@ class FerramentasExecucao:
         if not etapa_id:
             return self._recusa_local(DETALHE_SEM_ID_ETAPA)
         return self._acao_pelo_gateway(ALTERAR_CARD_CRM, {"etapa_id": etapa_id})
-
-    def _alterar_card_antigo(self, etapa: str = "") -> str:
-        if self._ja_tentada(ALTERAR_CARD_CRM):
-            return self._recusa_local(DETALHE_ACAO_JA_TENTADA)
-        etapa = etapa.strip()
-        if not etapa:
-            return self._recusa_local(DETALHE_SEM_ETAPA)
-        return self._acao_pelo_gateway(ALTERAR_CARD_CRM, {"etapa": etapa})
 
     def _definir_anotar_card(self) -> DefinicaoFerramenta:
         parametro = ParametroFerramenta(nome="texto", descricao=f"Anotação curta sobre o atendimento, até {LIMITE_ANOTACAO_CARD} caracteres.")
@@ -819,9 +688,6 @@ class FerramentasExecucao:
 
     def _definir_resultado_card(self) -> DefinicaoFerramenta:
         resultado = ParametroFerramenta(nome="resultado", descricao='Resultado do card: "ganho" ou "perdido".')
-        if not self._formato_novo(LISTAR_PAINEIS_CRM):
-            motivo = ParametroFerramenta(nome="motivo", descricao='Chave exata do motivo da perda, um dos listados no prompt. Só em "perdido".', obrigatorio=False)
-            return self._definir(MARCAR_RESULTADO_CARD, self._resultado_card_antigo, (resultado, motivo), DESCRICOES_ANTIGAS[MARCAR_RESULTADO_CARD])
         motivo = ParametroFerramenta(
             nome="motivo_id", descricao='Id do motivo da perda, exatamente como devolvido por consultar_painel_crm. Obrigatório em "perdido".', obrigatorio=False
         )
@@ -836,25 +702,11 @@ class FerramentasExecucao:
             return self._recusa_local(DETALHE_SEM_RESULTADO)
         return self._acao_pelo_gateway(MARCAR_RESULTADO_CARD, {"resultado": resultado, **({"motivo_id": motivo_id} if motivo_id else {})})
 
-    def _resultado_card_antigo(self, resultado: str = "", motivo: str = "") -> str:
-        if self._ja_tentada(MARCAR_RESULTADO_CARD):
-            return self._recusa_local(DETALHE_ACAO_JA_TENTADA)
-        resultado = resultado.strip()
-        motivo = motivo.strip()
-        if not resultado:
-            return self._recusa_local(DETALHE_SEM_RESULTADO)
-        return self._acao_pelo_gateway(MARCAR_RESULTADO_CARD, {"resultado": resultado, **({"motivo": motivo} if motivo else {})})
-
     # ---------- consultas ao catálogo do canal (contrato, seção 3.5) ----------
 
     def _dono_da_consulta_ligado(self, nome: str) -> bool:
-        """A consulta só existe se alguma habilidade dona dela está ligada (e, nas versões antigas do CRM, com ao menos uma ação liberada)."""
-        habilidades = self._manifesto.habilidades
-        if nome in (LISTAR_PAINEIS_CRM, CONSULTAR_PAINEL_CRM):
-            if getattr(self._manifesto, "acoes_por_habilidade", False):
-                return any(h in habilidades for h in DONOS_DAS_CONSULTAS_CRM)
-            return HABILIDADE_CRM in habilidades and bool(getattr(self._manifesto, "acoes_crm", ()))
-        return any(h in habilidades for h in DONOS_DA_CONSULTA[nome])
+        """A consulta só existe se alguma habilidade dona dela está ligada."""
+        return any(h in self._manifesto.habilidades for h in DONOS_DA_CONSULTA[nome])
 
     def _definicoes_consulta(self) -> list[DefinicaoFerramenta]:
         """Só as consultas que o manifesto manda montar E cuja habilidade dona está ligada."""

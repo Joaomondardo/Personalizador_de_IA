@@ -320,7 +320,7 @@ class ExecutarAgente:
 
         # Data e hora reais entram só em tempo de execução (o prompt compilado é estático). No teste vale o relógio simulado do chat.
         simulado = entrada.agora if entrada.modo == MODO_TESTE else None
-        # Dados ATUAIS da empresa (P3) entram antes da data: prompt antigo, sem os marcadores, passa intacto.
+        # Dados ATUAIS da empresa (P3) entram antes da data.
         prompt = injetar_dados_empresa(snapshot.prompt_compilado, entrada.empresa)
         prompt = injetar_momento(prompt, simulado or self._agora(), manifesto.fuso)
 

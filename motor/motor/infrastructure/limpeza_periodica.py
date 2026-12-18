@@ -28,7 +28,7 @@ class LimpezaPeriodica:
             self._thread.join(timeout=5)
 
     def _laco(self) -> None:
-        # A primeira varredura acontece na subida: registra os threads antigos e apaga o que já venceu.
+        # A primeira varredura acontece na subida: registra os threads sem atividade anotada e apaga o que já venceu.
         while True:
             self._uma_vez()
             if self._parar.wait(self._intervalo_s):

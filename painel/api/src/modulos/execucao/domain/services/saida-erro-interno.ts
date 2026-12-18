@@ -10,7 +10,7 @@ export function saidaErroInterno(duracaoMs: number): SaidaMotor {
     resposta: '',
     acoes: [],
     fontes: [],
-    consumo: { modelo: MODELO_INDISPONIVEL, tokensEntrada: 0, tokensSaida: 0, chamadasModelo: 0, duracaoMs },
+    consumo: { modelo: MODELO_INDISPONIVEL, tokensEntrada: 0, tokensSaida: 0, tokensEntradaCache: 0, chamadasModelo: 0, duracaoMs },
     codigoFalha: 'erro_interno',
     demonstracao: false,
     detalhes: null,

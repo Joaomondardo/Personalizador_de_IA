@@ -46,7 +46,7 @@ const config = (n: string) => ({
 function saidaOk(mudar: Partial<SaidaExecucao> = {}): SaidaExecucao {
   return {
     status: 'ok', resposta: 'Resposta do agente', acoes: [], fontes: [], codigoFalha: null, demonstracao: true, detalhes: null, encerramento: null,
-    consumo: { modelo: 'demonstracao', tokensEntrada: 0, tokensSaida: 0, chamadasModelo: 1, duracaoMs: 5 },
+    consumo: { modelo: 'demonstracao', tokensEntrada: 0, tokensSaida: 0, tokensEntradaCache: 0, chamadasModelo: 1, duracaoMs: 5 },
     ...mudar,
   };
 }
@@ -121,7 +121,7 @@ describe('chat de teste (Postgres real)', () => {
     const m = montar();
     const r = await m.enviar.executar(ctxA, agenteA, { mensagem: 'Oi' });
     expect(r).toMatchObject({ status: 'ok', testeValido: true, hashRascunho: 'h1', encerramento: null });
-    // Medição do cache de prefixo: sem o campo do motor (motor antigo) o consumo do chat de teste traz 0.
+    // Medição do cache de prefixo: sem leitura de cache o consumo do chat de teste traz 0.
     expect(r.consumo).toMatchObject({ tokensEntrada: 0, tokensEntradaCache: 0 });
     expect(m.execucao.executar).toHaveBeenCalledTimes(1);
     expect((m.execucao.executar.mock.calls[0] as unknown[] | undefined)?.[1]).toMatchObject({ modo: 'teste', tenantId: tenantA, conversaId: r.conversaId, empresa: { dados: 'Dados da empresa:\nX', publicoAlvo: 'Contatos.' } });
@@ -481,16 +481,17 @@ describe('lote 5: cota, simultaneidade, horário simulado e contato de teste (Po
     const sem = await m.enviar.executar(ctxA, ag, { mensagem: 'Oi' });
     expect(sem.mensagensAgente).toEqual([sem.mensagemAgente]);
     expect(sem.formatacao).toEqual({ status: 'desligada', motivo: null });
-    // Com modelo de formatação, mas o motor ainda não formata: uma mensagem só, `ignorada` com o motivo.
+    // Com modelo de formatação: o estado é o que o motor informou (aqui, resposta curta que saiu em uma mensagem só).
     m.agentes.compilarRascunho.mockImplementation(async (c: ContextoAcesso, a: string) => {
       const r = await original(c, a);
       return { ...r, execucao: { ...r.execucao, formatacao: { modelo: 'gpt-5-mini', esforco: 'low', temperatura: null, instrucoes: 'x' } } };
     });
+    m.execucao.executar.mockResolvedValueOnce(saidaOk({ formatacao: { status: 'ignorada', motivo: 'resposta_curta' } }));
     const com = await m.enviar.executar(ctxA, randomUUID(), { mensagem: 'Oi' });
     expect(com.mensagensAgente).toHaveLength(1);
     expect(com.mensagensAgente[0]).toEqual(com.mensagemAgente);
-    expect(com.formatacao).toEqual({ status: 'ignorada', motivo: 'motor_sem_formatador' });
-    m.execucao.executar.mockResolvedValueOnce(saidaOk({ status: 'falha', codigoFalha: 'tempo_esgotado', resposta: '' }));
+    expect(com.formatacao).toEqual({ status: 'ignorada', motivo: 'resposta_curta' });
+    m.execucao.executar.mockResolvedValueOnce(saidaOk({ status: 'falha', codigoFalha: 'tempo_esgotado', resposta: '', formatacao: { status: 'ignorada', motivo: 'sem_resposta' } }));
     const falha = await m.enviar.executar(ctxA, randomUUID(), { mensagem: 'Quebra' });
     expect(falha.formatacao).toEqual({ status: 'ignorada', motivo: 'sem_resposta' });
     expect(falha.mensagensAgente).toHaveLength(1);

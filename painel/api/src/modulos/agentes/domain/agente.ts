@@ -83,6 +83,4 @@ export interface SnapshotAcao {
   assinatura: string | null;
   /** `config.habilidades.acoes` da versão congelada (uma entrada por chave de habilidade); `{}` quando não há. Mesmo formato em produção e no teste. */
   configAcoes: Record<string, Record<string, unknown>>;
-  /** `true` quando o manifesto da versão traz `acoes_por_habilidade` (formato de 15/12/2026: uma habilidade por ação). Ausente = versão publicada antes, com as regras legadas. */
-  acoesPorHabilidade?: boolean;
 }

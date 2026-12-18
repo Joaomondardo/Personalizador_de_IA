@@ -4,7 +4,7 @@ import type { EntradaExecucao, SaidaMotor, SaudeMotor } from '../../domain/execu
 /** Falha de comunicação com o motor (fora do ar, timeout, HTTP de erro, resposta fora do contrato). */
 export class ErroMotor extends Error {
   constructor(
-    readonly motivo: 'INDISPONIVEL' | 'TEMPO_ESGOTADO' | 'HTTP' | 'FORA_DO_CONTRATO' | 'ROTA_AUSENTE',
+    readonly motivo: 'INDISPONIVEL' | 'TEMPO_ESGOTADO' | 'HTTP' | 'FORA_DO_CONTRATO',
     mensagem: string,
   ) {
     super(mensagem);

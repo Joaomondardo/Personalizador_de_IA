@@ -157,9 +157,9 @@ def _manifesto(**m: Any) -> dict[str, Any]:
 
 
 def test_manifesto_com_e_sem_formatacao_e_limite() -> None:
-    antigo = Manifesto.de_dict(_manifesto(formatacao=None))
-    assert antigo.formatacao is None and not antigo.formatacao_invalida and antigo.limite_tokens_resposta is None
-    sem_chave = Manifesto.de_dict(_manifesto())  # painel antigo: sem os campos
+    desligada = Manifesto.de_dict(_manifesto(formatacao=None))
+    assert desligada.formatacao is None and not desligada.formatacao_invalida and desligada.limite_tokens_resposta is None
+    sem_chave = Manifesto.de_dict(_manifesto())  # campos opcionais ausentes
     assert sem_chave.formatacao is None and not sem_chave.formatacao_invalida
     novo = Manifesto.de_dict(_manifesto(formatacao=_bloco(), limite_tokens_resposta=800))
     assert novo.formatacao is not None and novo.formatacao.modelo == "gpt-5-mini" and novo.limite_tokens_resposta == 800

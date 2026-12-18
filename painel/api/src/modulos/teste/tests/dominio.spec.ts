@@ -71,15 +71,14 @@ describe('formatação mostrada no chat de teste', () => {
   const ignorada = { status: 'ignorada', motivo: 'atendimento_encerrado' } as const;
 
   it('atendimento encerrado pelo agente (despedida): desligada, sem a nota "formatação não aplicada"', () => {
-    expect(formatacaoDoChatDeTeste(ignorada, { encerrou: true, temFormatador: true, execucaoFalhou: false })).toEqual({ status: 'desligada', motivo: null });
-    // Motor antigo (sem o campo): também não avisa quando houve encerramento.
-    expect(formatacaoDoChatDeTeste(undefined, { encerrou: true, temFormatador: true, execucaoFalhou: false })).toEqual({ status: 'desligada', motivo: null });
+    expect(formatacaoDoChatDeTeste(ignorada, true)).toEqual({ status: 'desligada', motivo: null });
+    expect(formatacaoDoChatDeTeste(undefined, true)).toEqual({ status: 'desligada', motivo: null });
   });
 
-  it('sem encerramento nada muda: vale o do motor, ou o fallback do manifesto', () => {
-    expect(formatacaoDoChatDeTeste({ status: 'ignorada', motivo: 'resposta_longa' }, { encerrou: false, temFormatador: true, execucaoFalhou: false })).toEqual({ status: 'ignorada', motivo: 'resposta_longa' });
-    expect(formatacaoDoChatDeTeste({ status: 'aplicada', motivo: null }, { encerrou: false, temFormatador: true, execucaoFalhou: false }).status).toBe('aplicada');
-    expect(formatacaoDoChatDeTeste(undefined, { encerrou: false, temFormatador: true, execucaoFalhou: false })).toEqual({ status: 'ignorada', motivo: 'motor_sem_formatador' });
-    expect(formatacaoDoChatDeTeste(undefined, { encerrou: false, temFormatador: false, execucaoFalhou: false })).toEqual({ status: 'desligada', motivo: null });
+  it('sem encerramento vale o que o motor informou; sem informação legível, desligada', () => {
+    expect(formatacaoDoChatDeTeste({ status: 'ignorada', motivo: 'resposta_longa' }, false)).toEqual({ status: 'ignorada', motivo: 'resposta_longa' });
+    expect(formatacaoDoChatDeTeste({ status: 'aplicada', motivo: null }, false).status).toBe('aplicada');
+    expect(formatacaoDoChatDeTeste(undefined, false)).toEqual({ status: 'desligada', motivo: null });
+    expect(formatacaoDoChatDeTeste(null, false)).toEqual({ status: 'desligada', motivo: null });
   });
 });

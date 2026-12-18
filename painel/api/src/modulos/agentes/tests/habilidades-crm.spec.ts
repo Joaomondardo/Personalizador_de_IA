@@ -5,7 +5,7 @@ import { compilarPrompt } from '../domain/services/prompt-compiler';
 import { configDeTeste, entradaDeTeste } from './fixtures';
 
 const ETAPAS = [
-  { chave: 'novo', id: 'et-1', nome: 'Novo', quandoUsar: 'Primeiro contato' },
+  { chave: 'novo', id: 'et-1', nome: 'Novo' },
   { chave: 'proposta', id: 'et-3', nome: 'Proposta enviada' },
 ];
 const PAINEL = { id: 'painel-9', nome: 'Vendas' };
@@ -20,11 +20,15 @@ const bloqueios = (c: ReturnType<typeof configDeTeste>) =>
 const compilar = (ativas: string[], acoes?: Record<string, unknown>) => compilarPrompt(entradaDeTeste(com(['consultar_base', ...ativas], acoes)));
 
 describe('configuração das habilidades do CRM e da transferência (formato do rascunho)', () => {
-  it('criar card: painel e etapas opcionais; aceita os campos antigos sem quebrar e recusa o que não é do formato', () => {
+  it('criar card: painel e etapas opcionais; recusa o que não é do formato, inclusive os campos de "Registrar no CRM"', () => {
     expect(formatoConfigAcaoValido('criar_card_crm', {})).toBe(true);
     expect(formatoConfigAcaoValido('criar_card_crm', { painel: PAINEL, etapas: ETAPAS })).toBe(true);
-    // Rascunho e versão gravados no formato "Registrar no CRM": os campos antigos só deixam de ter efeito.
-    expect(formatoConfigAcaoValido('criar_card_crm', { painel: PAINEL, etapas: ETAPAS, permitirMover: true, permitirAnotar: true, resultado: { permitirGanho: true, motivos: MOTIVOS } })).toBe(true);
+    // O formato "Registrar no CRM" (mover, anotar e resultado dentro de criar) e `quandoUsar` na etapa não são aceitos.
+    expect(formatoConfigAcaoValido('criar_card_crm', { painel: PAINEL, etapas: ETAPAS, permitirMover: true, permitirAnotar: true, resultado: { permitirGanho: true, motivos: MOTIVOS } })).toBe(false);
+    for (const campo of [{ permitirMover: true }, { permitirAnotar: true }, { resultado: { motivos: MOTIVOS } }]) {
+      expect(formatoConfigAcaoValido('criar_card_crm', { painel: PAINEL, etapas: ETAPAS, ...campo }), JSON.stringify(campo)).toBe(false);
+    }
+    expect(formatoConfigAcaoValido('criar_card_crm', { etapas: [{ ...ETAPAS[0], quandoUsar: 'Primeiro contato' }] })).toBe(false);
     expect(formatoConfigAcaoValido('criar_card_crm', { painel: 'texto' })).toBe(false);
     expect(formatoConfigAcaoValido('criar_card_crm', { etapas: [ETAPAS[0], { ...ETAPAS[1], chave: 'novo' }] })).toBe(false);
     expect(formatoConfigAcaoValido('criar_card_crm', { etapas: [{ chave: 'Novo Lead', id: 'x', nome: 'N' }] })).toBe(false);
@@ -37,6 +41,8 @@ describe('configuração das habilidades do CRM e da transferência (formato do 
     expect(formatoConfigAcaoValido('alterar_card_crm', {})).toBe(true);
     expect(formatoConfigAcaoValido('alterar_card_crm', { etapas: ETAPAS })).toBe(true);
     expect(formatoConfigAcaoValido('alterar_card_crm', { etapas: [{ chave: 'a', id: '', nome: 'A' }] })).toBe(false);
+    expect(formatoConfigAcaoValido('alterar_card_crm', { etapas: ETAPAS, painel: PAINEL })).toBe(false);
+    expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: MOTIVOS, permitirGanho: true })).toBe(false);
     expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: MOTIVOS })).toBe(true);
     expect(formatoConfigAcaoValido('marcar_resultado_card', { motivos: [...MOTIVOS, ...MOTIVOS] })).toBe(false);
     const muitos = Array.from({ length: 31 }, (_, i) => ({ chave: `m${i}`, id: `id${i}`, nome: `M${i}` }));
@@ -46,12 +52,14 @@ describe('configuração das habilidades do CRM e da transferência (formato do 
     expect(formatoConfigAcaoValido('anotar_card', { qualquer: 1 })).toBe(true);
   });
 
-  it('transferir para equipe e para atendente: destinos de 0 a 20 com chave única; aceita `tipo` e `quandoUsar` antigos', () => {
+  it('transferir para equipe e para atendente: destinos de 0 a 20 com chave única; recusa `tipo` e `quandoUsar` no destino', () => {
     const d = (chave: string, mais: Record<string, unknown> = {}) => ({ chave, id: `id-${chave}`, nome: chave, ...mais });
     for (const chave of ['transferir_para_equipe', 'transferir_para_atendente']) {
       expect(formatoConfigAcaoValido(chave, {})).toBe(true);
       expect(formatoConfigAcaoValido(chave, { destinos: [] })).toBe(true);
-      expect(formatoConfigAcaoValido(chave, { destinos: [d('a', { tipo: 'equipe', quandoUsar: 'x' })] })).toBe(true);
+      expect(formatoConfigAcaoValido(chave, { destinos: [d('a')] })).toBe(true);
+      expect(formatoConfigAcaoValido(chave, { destinos: [d('a', { tipo: 'equipe' })] })).toBe(false);
+      expect(formatoConfigAcaoValido(chave, { destinos: [d('a', { quandoUsar: 'x' })] })).toBe(false);
       expect(formatoConfigAcaoValido(chave, { destinos: [d('a'), d('a')] })).toBe(false);
       expect(formatoConfigAcaoValido(chave, { destinos: Array.from({ length: 21 }, (_, i) => d(`d${i}`)) })).toBe(false);
       expect(formatoConfigAcaoValido(chave, { destinos: [d('Comercial Geral')] })).toBe(false);
@@ -90,8 +98,8 @@ describe('prompt e manifesto das habilidades do CRM', () => {
     expect(r.prompt).not.toContain('- anotar_card:');
     expect(r.prompt).not.toContain('- marcar_resultado_card:');
     expect(r.execucao.habilidades).toEqual(['consultar_base', 'criar_card_crm']);
-    expect(r.execucao.acoes_por_habilidade).toBe(true);
-    expect('acoes_crm' in r.execucao).toBe(false);
+    // O manifesto não leva marca de formato: só existe o formato por habilidade.
+    for (const campo of ['acoes_por_habilidade', 'acoes_crm']) expect(campo in r.execucao, campo).toBe(false);
     expect(r.execucao.ferramentas_consulta).toEqual(['listar_paineis_crm', 'consultar_painel_crm']);
   });
 
@@ -102,7 +110,6 @@ describe('prompt e manifesto das habilidades do CRM', () => {
       // `CARD_INEXISTENTE` e "só funciona depois de o card existir" vivem na definição da ferramenta e no resultado dela, não no prompt.
       expect(r.prompt, chave).toContain('ESTE agente criou');
       expect(r.prompt, chave).not.toContain('- criar_card_crm:');
-      expect(r.execucao.acoes_por_habilidade, chave).toBe(true);
     }
     expect(compilar(['anotar_card']).execucao.ferramentas_consulta).toBeUndefined();
     expect(compilar(['alterar_card_crm']).execucao.ferramentas_consulta).toEqual(['listar_paineis_crm', 'consultar_painel_crm']);
@@ -119,7 +126,7 @@ describe('prompt e manifesto das habilidades do CRM', () => {
     };
     const r = compilar(['criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card', 'transferir_para_equipe'], acoes);
     expect(r.prompt.match(/Só os itens que as consultas listarem podem ser usados\./g)).toHaveLength(4);
-    for (const naoVai of ['et-1', 'et-3', 'mot-5', 'painel-9', 'eq-9', 'Primeiro contato', 'Proposta enviada', 'Vendas', 'preco', 'Comercial']) expect(r.prompt).not.toContain(naoVai);
+    for (const naoVai of ['et-1', 'et-3', 'mot-5', 'painel-9', 'eq-9', 'Proposta enviada', 'Vendas', 'preco', 'Comercial']) expect(r.prompt).not.toContain(naoVai);
   });
 
   it('sem limite (configuração ausente, vazia ou só com o painel) nenhuma frase de limite', () => {
@@ -129,11 +136,11 @@ describe('prompt e manifesto das habilidades do CRM', () => {
     }
   });
 
-  it('quem não liga nenhuma tem o mesmo prompt e o mesmo manifesto (sem os campos novos); configuração fora do formato não pesa sem a habilidade', () => {
+  it('quem não liga nenhuma tem o mesmo prompt e o mesmo manifesto (sem as consultas); configuração guardada não pesa sem a habilidade', () => {
     const sem = compilarPrompt(entradaDeTeste(configDeTeste({ habilidades: { ativas: ['consultar_base'] } })));
     const guardada = compilarPrompt(entradaDeTeste(com(['consultar_base'], { criar_card_crm: { painel: PAINEL, etapas: ETAPAS } })));
     expect(guardada.prompt).toBe(sem.prompt);
     expect(guardada.execucao).toEqual(sem.execucao);
-    for (const campo of ['acoes_crm', 'acoes_por_habilidade', 'ferramentas_consulta']) expect(campo in guardada.execucao).toBe(false);
+    expect('ferramentas_consulta' in guardada.execucao).toBe(false);
   });
 });

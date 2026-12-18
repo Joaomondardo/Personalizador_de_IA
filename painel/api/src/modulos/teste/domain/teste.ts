@@ -78,7 +78,7 @@ export interface EntradaTeste {
 export interface ConsumoTeste {
   tokensEntrada: number;
   tokensSaida: number;
-  /** Parte de `tokensEntrada` lida do cache de prefixo do provedor (para medir o desconto). 0 com motor antigo ou sem cache. */
+  /** Parte de `tokensEntrada` lida do cache de prefixo do provedor (para medir o desconto). 0 sem leitura de cache. */
   tokensEntradaCache: number;
   chamadasModelo: number;
   /** Só a Upp recebe (o serializador remove para os demais papéis). */
@@ -86,7 +86,7 @@ export interface ConsumoTeste {
 }
 
 /**
- * `desligada`: o agente não tem segundo modelo no manifesto (versões antigas). `aplicada`: a resposta veio em várias mensagens.
+ * `desligada`: o agente não tem segundo modelo no manifesto. `aplicada`: a resposta veio em várias mensagens.
  * `ignorada`: havia formatador, mas a resposta saiu em uma mensagem só (`motivo` é um código curto). `falhou`: o formatador falhou
  * e a resposta original foi enviada inteira.
  */

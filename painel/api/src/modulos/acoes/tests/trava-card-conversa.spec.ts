@@ -109,7 +109,7 @@ describe('criar_card_crm quando a vez não vem no prazo', () => {
     vi.useFakeTimers();
     const travaOcupada = { executar: (_k: string, fn: () => Promise<unknown>) => fn(), tentar: async () => ({ obtida: false }) } as unknown as TravaExclusiva;
     const m = montarGateway({ trava: travaOcupada, snapshot: snapshotBase({ habilidades: ['criar_card_crm'], configAcoes: { criar_card_crm: { painel: { id: 'p', nome: 'P' }, etapas: [{ chave: 'novo', id: 'e1', nome: 'Novo' }] } } }) });
-    const execucao = m.uc.executar(ctxSistema, pedido({ acao: 'criar_card_crm', parametros: { titulo: 'Lead' } }));
+    const execucao = m.uc.executar(ctxSistema, pedido({ acao: 'criar_card_crm', parametros: { titulo: 'Lead', etapa_id: 'e1' } }));
     await vi.advanceTimersByTimeAsync(10_000);
     const r = await execucao;
     expect(r).toMatchObject({ sucesso: false, detalhe: DETALHE_CARD_OCUPADO, repetivel: true });
