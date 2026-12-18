@@ -2,11 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { Alerta, Busca, CabecalhoPagina, EstadoVazio, Pagina } from '@/componentes';
+import { dobrar } from '../_guias/busca';
 import type { BlocoGuia, Guia } from '../_guias/tipos';
-
-function dobrar(t: string): string {
-  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
 
 function Bloco({ b }: { b: BlocoGuia }) {
   switch (b.t) {
