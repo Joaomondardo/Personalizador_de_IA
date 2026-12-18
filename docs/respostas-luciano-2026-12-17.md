@@ -345,51 +345,62 @@ Depois, em 18/12, sobre o rascunho de textos parte 2 (`docs/rascunhos/textos-par
 
 ## 5.3. Decisões do João, 18/12 (rodada 5)
 
-**Fonte de todos os itens desta seção:** João, 18/12. Não são do Luciano; algumas respondem perguntas que estavam com ele ou com o time.
+**Fonte de todos os itens desta seção:** João, 18/12. Não são do Luciano; algumas respondem perguntas que estavam com ele ou com o time. Os itens 18 a 23 vieram depois, no mesmo dia, e completam os itens 1, 4, 9, 11, 13, 15 e 17.
 
 ### Decisões
 
 | # | Tema | Decisão | Pergunta que fecha |
 |---|---|---|---|
-| 1 | Horário no manifesto (T11) | O `horario` entra no manifesto como **campo opcional, sem subir a `versao_contrato`**. Horário malformado: o motor **ignora e registra no log**, e o agente continua atendendo sem o aviso. | T11; `dev-364-horarios.md`, pergunta 2; contrato C8 |
+| 1 | Horário no manifesto (T11) | O `horario` entra no manifesto como **campo opcional, sem subir a `versao_contrato`**. Horário malformado: o motor **ignora e registra no log**, e o agente continua atendendo sem o aviso. Quem atualiza `contrato/`: item 21. | T11; `dev-364-horarios.md`, pergunta 2; contrato C8 |
 | 2 | Tabelas da empresa (T12) | As tabelas de rascunho e versões da empresa **seguem o modelo das versões dos agentes**. | T12 |
 | 3 | Descartar rascunho da empresa | **Existe** "descartar rascunho": volta ao publicado. | `dev-364-dados-empresa.md`, pergunta 2 |
-| 4 | Nome da conta | O nome da conta no login e nas listas é o **nome fantasia publicado**; antes da 1ª publicação, o **nome do cadastro atual**. | `dev-364-dados-empresa.md`, pergunta 3 |
+| 4 | Nome da conta | O nome da conta no login e nas listas é o **nome fantasia publicado**; antes da 1ª publicação, o **nome do cadastro atual**. O que é esse nome: item 18. | `dev-364-dados-empresa.md`, pergunta 3 |
 | 5 | Dois gestores editando a empresa | O segundo a salvar recebe **aviso e recusa** ("os dados mudaram, recarregue"). | `dev-364-dados-empresa.md`, pergunta 4 |
 | 6 | Paginação do histórico | **Sem paginação** na lista de versões. | `dev-366-historico.md`, pergunta 4 |
 | 7 | Formato do histórico da empresa | O histórico da empresa **segue o mesmo formato do histórico do agente** (decisão 8). | `perguntas-prioritarias.md`, seção 2.4, item 1 |
 | 8 | Testes de tela | **Playwright**, como na etapa 4, com **capturas no roteiro**. | `dev-364-horarios.md`, pergunta 3 |
-| 9 | Limite da saudação e do encerramento | **119 caracteres** cada. | `dev-364-saudacao-e-pesquisa.md`, pergunta 1 |
+| 9 | Limite da saudação e do encerramento | **119 caracteres** cada. Como o limite vale e como se conta: item 20. | `dev-364-saudacao-e-pesquisa.md`, pergunta 1 |
 | 10 | "Duplicar" | A v2 **tem "Duplicar"** no menu do agente: a frase sobre guardar o rascunho **volta** na confirmação de restaurar (rascunho parte 2, seção 7.1). | rascunho parte 2, seção 7.1 |
-| 11 | P2 | "Formato das respostas" e "Notas de tom" **saem da tela de tom**. | P2 |
+| 11 | P2 | "Formato das respostas" e "Notas de tom" **saem da tela de tom**. Saem também da configuração: item 19. | P2 |
 | 12 | P15 | O guia **abre filtrado pela etapa atual**; o guia da Upp é **separado**. | P15 |
-| 13 | P8, P9, P10, P13 e P17 | **Aprovadas** (as propostas de `perguntas-prioritarias.md`, seção 4). | P8, P9, P10, P13, P17 |
+| 13 | P8, P9, P10, P13 e P17 | **Aprovadas** (as propostas de `perguntas-prioritarias.md`, seção 4). A P9 vale pela estrutura; a justificativa "sem IA" foi trocada (item 23). | P8, P9, P10, P13, P17 |
 | 14 | Decisão 5 | **Sem CNPJA**; os dados da empresa são preenchidos à mão. | decisão 5 |
-| 15 | Decisão 9 | O conflito de regras é **checado com IA ao publicar**. Em desenvolvimento, só no modo demonstração, **sem chamada paga**. | decisão 9 (como detectar conflito) |
+| 15 | Decisão 9 | O conflito de regras é **checado com IA ao publicar**. Em desenvolvimento, só no modo demonstração, **sem chamada paga**. O que o cliente adiciona: item 23. | decisão 9 (como detectar conflito) |
 | 16 | Décima decisão | Habilidades que **escrevem no Uppchannel** só são liberadas **depois de um teste com token real numa conta de homologação**. | décima decisão |
-| 17 | Decisão 1 (catálogo de agentes) | Ver a tabela abaixo. | decisão 1 |
+| 17 | Decisão 1 (catálogo de agentes) | Ver a tabela abaixo. Departamentos: item 22. | decisão 1 |
+| 18 | `Tenant.nome` | `Tenant.nome` **fica**: é o **nome interno da conta**, definido pela Upp na criação. É o nome mostrado **até a 1ª publicação** dos dados da empresa; **depois vale o nome fantasia publicado**. | conferência "nome da conta antes da 1ª publicação" (abaixo); resto da pergunta 3 de `dev-364-dados-empresa.md` |
+| 19 | P2, na configuração | "Formato das respostas" e "Notas de tom" saem **também da configuração do agente**: `tom.formato` e `tom.notas` **deixam de existir**, não só na tela. | conferência da P2 (abaixo); resto da pergunta 1 de `dev-362-tom.md` |
+| 20 | Limite da saudação e do encerramento | Os 119 caracteres são **fixos para todos os agentes** (não vêm do perfil) e contam o **texto como escrito**: `{{nome}}` conta 8 caracteres. | resto da pergunta 1 de `dev-364-saudacao-e-pesquisa.md` |
+| 21 | T11, última parte | Quem atualiza `contrato/` com o campo `horario` é **o João**, no mesmo trabalho do HOR-5. | T11 (última parte); contrato C8 |
+| 22 | Decisão 1, departamentos | O departamento **não é fixo no catálogo**: depende do **nome da equipe que o cliente dá na plataforma**. Os 5 agentes do catálogo ficam **sem departamento fixo** (SDR, Suporte e Pós-venda incluídos). Saem os "PREENCHER". | departamentos "PREENCHER" da decisão 1 |
+| 23 | Decisão 9 e P9 | O cliente adiciona por conta própria **"Outras regras"** (itens curtos), **"temas a evitar"** (quando a transferência está liberada, como na P8) e **"sempre mencionar"**. A **P9 vale pela estrutura** (etapa única, itens curtos). A checagem de conflito é **com IA ao publicar** (decisão 9), **não sem IA** como dizia a justificativa da P9: essa justificativa foi trocada. | decisão 9 (primeira parte: o que o cliente adiciona); conferência P9 × decisão 9 |
 
 **Decisão 1, catálogo de agentes:**
 
 | Agente | Departamento | Descrição |
 |---|---|---|
-| SDR | Comercial | (não informada nesta rodada) |
-| Suporte | Atendimento ao cliente | (não informada nesta rodada) |
-| Pós-venda | Comercial | (não informada nesta rodada) |
-| Financeiro | **PREENCHER** | Automatiza cobranças preventivas, envia boletos e segundas vias e orienta sobre pagamentos para reduzir a inadimplência. |
-| Recepcionista / Triagem | **PREENCHER** | Atende o contato inicial (mensagem ou telefone), organiza agendamentos e direciona ao setor correto. |
+| SDR | sem departamento fixo (item 22) | (não informada nesta rodada) |
+| Suporte | sem departamento fixo (item 22) | (não informada nesta rodada) |
+| Pós-venda | sem departamento fixo (item 22) | (não informada nesta rodada) |
+| Financeiro | sem departamento fixo (item 22) | Automatiza cobranças preventivas, envia boletos e segundas vias e orienta sobre pagamentos para reduzir a inadimplência. |
+| Recepcionista / Triagem | sem departamento fixo (item 22) | Atende o contato inicial (mensagem ou telefone), organiza agendamentos e direciona ao setor correto. |
+
+O departamento depende do nome da equipe que o cliente dá na plataforma (item 22). Na primeira versão desta tabela, SDR e Pós-venda estavam em "Comercial", Suporte em "Atendimento ao cliente", e Financeiro e Recepcionista / Triagem em "PREENCHER"; isso deixou de valer.
 
 ### O que fica em aberto ou precisa de conferência
 
-- **P2:** a decisão tira os dois campos **da tela de tom**. Se `tom.formato` e `tom.notas` saem também da configuração do agente ou vão para outra etapa: **a conferir** com o João.
-- **P9 e decisão 9:** a recomendação aprovada da P9 dizia que, com "Outras regras" em lista de itens curtos, "a checagem de regra conflitante funciona toda sem IA". A decisão 9 diz que o conflito é checado **com IA** ao publicar. **A conferir** com o João qual das duas vale para a E4.5.
-- **Decisão 9, primeira parte:** "quais regras e ações o cliente pode adicionar" não foi respondida de forma direta nesta rodada; a forma da etapa vem da P8 e da P9 (aprovadas).
-- **Nome da conta antes da 1ª publicação:** "o nome do cadastro atual" é hoje `Tenant.nome` (`schema.prisma:67`). A especificação de dados da empresa tirava `nome` de `Tenant`; com esta decisão, o campo (ou um equivalente) continua existindo pelo menos até a 1ª publicação. **A conferir** na implementação de EMP-2.
-- **Departamentos "PREENCHER"** do Financeiro e da Recepcionista / Triagem.
+Fechadas pelos itens 18 a 23: o destino de `tom.formato` e `tom.notas` (P2), a P9 × a decisão 9, a primeira parte da decisão 9, o `Tenant.nome` depois da 1ª publicação e os departamentos "PREENCHER".
+
+Ficam para conferir:
+
+- **Departamento (item 22):** qual é a plataforma e por qual campo o nome da equipe chega ao painel: **a conferir** com o dono da E1.1. Hoje a base só conhece as equipes do Uppchannel (`painel/api/src/modulos/canais/`). O C1 do plano (seção 3) traz `departamento` no agente do catálogo, o que não combina mais com o item 22.
+- **P17 e departamento:** a P17 diz que o objetivo é escolhido "numa lista do departamento". Com o departamento fora do catálogo, de onde vem essa lista: **a conferir** (no C1 do plano, a lista é `objetivosPermitidos`, do agente do catálogo).
+- **Decisão 9, conflito encontrado:** o que acontece ao publicar quando a IA acha conflito (bloqueia ou só avisa) não foi definido; fica para a especificação da E4.5. O plano (E4.4 e E4.5) previa o aviso ao salvar e uma checagem sem IA; vale o item 23.
+- **`Tenant.nome` depois da criação (item 18):** hoje a Upp também muda o nome depois de criar a conta (`PATCH /tenants/:id/dados`, `empresas.controller.ts:92-93`; `nome` em `alterarDadosSchema`, `empresas.schema.ts:32`). Se isso continua na v2: **a conferir** em EMP-2.
 
 ### Efeito nas tasks
 
-- **E4.7 e contrato C8:** `horario` opcional no manifesto, `versao_contrato` continua `1`; malformado = ignorado com log, sem aviso e sem recusa. Fecha a T11. Libera HOR-5 (contrato e motor), que ainda espera HOR-3.
+- **E4.7 e contrato C8:** `horario` opcional no manifesto, `versao_contrato` continua `1`; malformado = ignorado com log, sem aviso e sem recusa. Fecha a T11, menos quem atualiza `contrato/` (item 21). Libera o lado do motor do HOR-5; o lado do painel ainda espera HOR-3.
 - **E4.12 e histórico da empresa:** tabelas no molde de `agent_versions`; "descartar rascunho" existe; nome da conta = nome fantasia publicado (antes, o do cadastro); edição concorrente recusada para o segundo a salvar. Fecha a T12 e as perguntas 2, 3 e 4 de `dev-364-dados-empresa.md`.
 - **E4.11 e E4.12 (CNPJA):** sem consulta pela CNPJA; preenchimento manual. Sai o bloqueio da decisão 5. Em E4.11 resta só a E3 (produtos e serviços, T8 e C6).
 - **E6 (histórico):** sem paginação; a empresa segue o formato do agente. P13 aprovada. O agrupamento final continua com a decisão 8.
@@ -402,6 +413,12 @@ Depois, em 18/12, sobre o rascunho de textos parte 2 (`docs/rascunhos/textos-par
 - **E4.8:** P10 aprovada; continua dependendo da E1.1.
 - **E4.9:** décima decisão respondida (liberação só depois do teste com token real em homologação); continua dependendo da E1.1.
 - **Testes de tela de todas as tasks:** Playwright com capturas no roteiro, em `painel/web/e2e/` (`docs/fundacao.md`, etapa 4).
+- **E4.12 (item 18):** `Tenant.nome` continua como nome interno da conta, definido pela Upp na criação. Login e listas mostram esse nome até a 1ª publicação dos dados da empresa e o nome fantasia publicado depois. Fecha a conferência de EMP-2 sobre o `Tenant.nome` depois da 1ª publicação.
+- **E2.1 (item 19):** `tom.formato` e `tom.notas` saem da configuração do agente: ids, validação, instruções ("Formato das respostas" e "Notas de tom"), estimativa de consumo e hash. Em `tom` fica só `preset`.
+- **E4.3 (item 20):** limite fixo de 119 caracteres para todos os agentes, fora dos limites do perfil, contado no texto como escrito (`{{nome}}` conta 8).
+- **E4.7 e contrato C8 (item 21):** o João documenta o `horario` em `contrato/` no HOR-5. Fecha a última parte da T11.
+- **E4.1 e E2.2 (item 22):** os agentes do catálogo não têm departamento fixo. As sugestões de tom continuam só por tom (o `departamento` segue sem efeito).
+- **E4.4 e E4.5 (item 23):** o cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9). O conflito é checado com IA ao publicar, não ao salvar e sem IA como o plano previa (E4.4 e E4.5). Nenhuma decisão pendente; falta a especificação.
 
 ---
 
@@ -413,14 +430,16 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 
 | Task | Situação |
 |---|---|
-| **E2.1** Tela de tom | Livre. P1 respondida (6 estilos). P2 respondida (rodada 5, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom. |
-| **E2.2** Sugestões a partir do tom | Livre para o mecanismo, só por tom. Textos como rascunho "RASCUNHO PARA APROVAÇÃO DA UPP". Separar por departamento depende da E1.1 (a lista de agentes e departamentos da decisão 1 saiu na rodada 5, seção 5.3). |
+| **E2.1** Tela de tom | Livre. P1 respondida (6 estilos). P2 respondida (rodada 5, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom e da configuração do agente (`tom.formato` e `tom.notas` deixam de existir; item 19). |
+| **E2.2** Sugestões a partir do tom | Livre para o mecanismo, só por tom. Textos como rascunho "RASCUNHO PARA APROVAÇÃO DA UPP". Separar por departamento: o departamento não é fixo no catálogo e depende do nome da equipe que o cliente dá na plataforma (seção 5.3, item 22); por qual campo esse nome chega ao painel, a conferir com a E1.1. |
 | **E4.2** Identidade | Livre depois da E2.2. |
-| **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. Saudação só na primeira mensagem, encerramento só no fim do atendimento; os dois obrigatórios para publicar; a despedida da ação "concluir atendimento" prevalece (4ª rodada). Limite de 119 caracteres cada (rodada 5, seção 5.3). |
+| **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. Saudação só na primeira mensagem, encerramento só no fim do atendimento; os dois obrigatórios para publicar; a despedida da ação "concluir atendimento" prevalece (4ª rodada). Limite de 119 caracteres cada, fixo para todos os agentes e contado no texto como escrito (rodada 5, seção 5.3, itens 9 e 20). |
+| **E4.4** Respostas padrão | Livre para especificar. P8 e P9 aprovadas e decisão 9 respondida (rodada 5, seção 5.3, item 23): o cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada) e "sempre mencionar", numa etapa só. Os temas a evitar dependem do destino da transferência no catálogo (abaixo, em Bloqueadas). |
+| **E4.5** Validação de regras conflitantes | Livre para especificar. Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só no modo demonstração, sem chamada paga. A P9 vale pela estrutura; a justificativa "sem IA" foi trocada (item 23). Falta definir o que acontece quando a IA acha conflito. |
 | **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Fim pode ser "24:00" (meia-noite em dois dias); sobrepostas são juntadas ao salvar (4ª rodada). Pendente: texto padrão da mensagem fora do expediente. |
-| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim); 24:00 e 00:00 do dia seguinte contínuos (4ª rodada). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão). Versão do contrato decidida: `horario` opcional, sem subir a `versao_contrato`; malformado é ignorado com log (rodada 5, seção 5.3). |
+| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim); 24:00 e 00:00 do dia seguinte contínuos (4ª rodada). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão). Versão do contrato decidida: `horario` opcional, sem subir a `versao_contrato`; malformado é ignorado com log (rodada 5, seção 5.3). O João atualiza `contrato/` no mesmo trabalho (item 21). |
 | **E4.11** Dados cadastrais | Livre. Tela própria, fora do editor, com **Razão social, Nome fantasia**, CNPJ, setor, diferenciais e público-alvo; gestor e Upp editam e **publicam**; **rascunho e publicação próprios** (substituem o salvar automático), com aviso "vale para todos os agentes a partir de agora" (texto a aprovar pela Upp). O campo de horário sai sem migração. **Resta só:** a espera da E3 para retirar "Produtos e serviços" (T8). Sem CNPJA: preenchimento manual (decisão 5, rodada 5, seção 5.3). Pendente de texto, sem bloquear: aviso ao publicar a empresa (a Upp aprova). Texto da pendência "empresa nunca publicada" já aprovado. |
-| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; CNPJ com dígitos verificadores, sem unicidade (4ª rodada); gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linha Razão social no bloco "Dados da empresa" com a instrução "só se perguntarem" (o CNPJ fica só no cadastro). Modelo de dados novo no molde das versões dos agentes (T12, rodada 5); "descartar rascunho" existe; nome da conta = nome fantasia publicado (antes da 1ª publicação, o do cadastro); o segundo gestor a salvar recebe aviso e recusa. Sem CNPJA (decisão 5, rodada 5, seção 5.3). |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; CNPJ com dígitos verificadores, sem unicidade (4ª rodada); gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linha Razão social no bloco "Dados da empresa" com a instrução "só se perguntarem" (o CNPJ fica só no cadastro). Modelo de dados novo no molde das versões dos agentes (T12, rodada 5); "descartar rascunho" existe; nome da conta = nome fantasia publicado (antes da 1ª publicação, `Tenant.nome`, o nome interno da conta definido pela Upp na criação, que continua existindo; item 18); o segundo gestor a salvar recebe aviso e recusa. Sem CNPJA (decisão 5, rodada 5, seção 5.3). |
 | **Histórico da empresa** (task nova na E6, proposta) | Livre na estrutura: lista de versões, o que mudou e voltar a uma versão (gera rascunho; confirmado na 4ª rodada). Mesmo formato do histórico do agente (decisão 8) e sem paginação (rodada 5, seção 5.3). Depende do modelo de versões da empresa (E4.12). Separado do histórico dos agentes. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
 | **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). P15 respondida: abre filtrado pela etapa atual; o guia da Upp é separado (rodada 5, seção 5.3). |
@@ -429,9 +448,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 
 | Task | Motivo |
 |---|---|
-| **E4.1** "Quem é o agente" | Depende do contrato da E1.1. Decisão 1 e P17 respondidas na rodada 5 (seção 5.3); faltam os departamentos marcados PREENCHER. |
-| **E4.4** Respostas padrão | Sem especificação. P8 e P9 aprovadas (rodada 5, seção 5.3). A parte "quais regras e ações o cliente pode adicionar" da decisão 9 não teve resposta direta. |
-| **E4.5** Validação de regras conflitantes | Sem especificação. Decisão 9 respondida (rodada 5, seção 5.3): conflito checado com IA ao publicar; em desenvolvimento, só no modo demonstração, sem chamada paga. **A conferir:** a recomendação aprovada da P9 falava em checagem sem IA. |
+| **E4.1** "Quem é o agente" | Depende do contrato da E1.1. Decisão 1 e P17 respondidas na rodada 5 (seção 5.3); os agentes do catálogo não têm departamento fixo (item 22). A conferir: de onde vem a "lista do departamento" da P17. |
+| **E4.4** (temas a evitar) | O destino da transferência dos temas a evitar é definido pela Upp no catálogo (P8): depende do contrato da E1.1 (C1). O resto da E4.4 está em Livres. |
 | **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. P10 aprovada (rodada 5, seção 5.3): só no editor do agente. |
 | **E4.9** Habilidade preenche o comportamento | Depende da E1.1. Décima decisão respondida (rodada 5, seção 5.3): habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação. |
 | **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 (a CNPJA saiu: decisão 5, rodada 5). Os pendentes da P12 não bloqueiam mais. |
@@ -457,4 +475,4 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 3. **Quem faz a fundação e o banco:** a v2 começa do zero e só com clientes novos; o campo `tenants.horario_atendimento` (migração 0038) **não é migrado nem mantido**. Conferir se a coluna entra no banco limpo (seção 1).
 4. **Painel de referência:** ele diverge do Luciano em dois pontos, a mensagem fixa fora do expediente e a exigência de teste ao restaurar. Vale a resposta do Luciano.
 5. **Dono da E5 precisa saber:** (a) **a conversa de teste usa o rascunho da empresa** (hoje lê o cadastro atual, `enviar-mensagem-teste.use-case.ts:129`; contrato C8) e (b) **publicar um agente exige que a empresa tenha sido publicada ao menos uma vez** (uma pendência bloqueante a mais na validação de publicação e na revisão final). Também: o editor do agente mostra um aviso simples de empresa com alterações não publicadas, com link para a tela da empresa, ao lado do aviso de ajustes não publicados do agente.
-6. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.1, E6.2, E8.2, mais a task nova do histórico da empresa. Pelas decisões do João de 18/12: E4.10, E4.13 e P11 (pesquisa fora da v2). Também vale a premissa nova: v2 do zero, sem dados de produção. Pela rodada 5 (seção 5.3): T11, T12, P2, P8, P9, P10, P13, P15, P17 e as decisões 1, 5, 9 e a décima.
+6. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.1, E6.2, E8.2, mais a task nova do histórico da empresa. Pelas decisões do João de 18/12: E4.10, E4.13 e P11 (pesquisa fora da v2). Também vale a premissa nova: v2 do zero, sem dados de produção. Pela rodada 5 (seção 5.3): T11, T12, P2, P8, P9, P10, P13, P15, P17 e as decisões 1, 5, 9 e a décima. Pelos itens 18 a 23 da mesma seção: C1 (departamento fora do catálogo), E2.1, E2.2, E4.1, E4.3, E4.4, E4.5 (conflito com IA ao publicar, não ao salvar), E4.7, E4.12, P2 (campos fora da configuração), P9 (justificativa trocada) e P17 ("lista do departamento").
