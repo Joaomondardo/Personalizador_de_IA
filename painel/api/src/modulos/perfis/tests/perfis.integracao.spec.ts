@@ -164,7 +164,7 @@ describe('perfis (Postgres real)', () => {
       const perfil = (await obter.executar(clienteA, soA.id, t))!;
       expect(perfil.id).toBe(soA.id);
       expect(Object.keys(perfil).sort()).toEqual(
-        ['ativo', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'situacaoCatalogo', 'todasEmpresas'],
+        ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'situacaoCatalogo', 'todasEmpresas'],
       );
       await comoCliente(clienteB);
       expect(await obter.executar(clienteB, soA.id, t)).toBeNull();
