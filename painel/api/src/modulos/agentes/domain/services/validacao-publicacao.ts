@@ -138,8 +138,9 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
   }
-  // Aviso, nunca bloqueio: o objetivo é opcional, mas ajuda o agente a saber o que priorizar. Obrigatório no catálogo, vira pendência abaixo.
-  if (!c.objetivo?.descricao?.trim() && !obrigatorios.has('objetivo.descricao')) aviso('identidade', 'objetivo.descricao', 'SEM_OBJETIVO', 'Descreva o objetivo do agente para ele saber o que priorizar.');
+  // Aviso, nunca bloqueio: o objetivo é opcional, mas ajuda o agente a saber o que priorizar. O objetivo obrigatório tem pendência própria
+  // ("Quem é o agente", `objetivo.id`), fora da regra geral dos obrigatórios.
+  if (!c.objetivo?.descricao?.trim()) aviso('identidade', 'objetivo.descricao', 'SEM_OBJETIVO', 'Descreva o objetivo do agente para ele saber o que priorizar.');
 
 
   if (!c.ia.provedorId) bloqueio('ia.provedorId', 'PROVEDOR_OBRIGATORIO', 'Escolha o provedor de IA.');

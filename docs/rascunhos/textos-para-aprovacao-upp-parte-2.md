@@ -402,12 +402,11 @@ Estes textos já estão no produto como provisórios. A proposta muda só a reda
 
 ### 10.3 Pendência de campo obrigatório (E1.4) **PENDENTE**
 
-Aparece na etapa do campo quando um campo marcado como obrigatório no agente do catálogo está vazio. Impede só a publicação: o cliente continua podendo testar. Saudação, horário e dados da empresa têm texto próprio (SAU-3, HOR-3 e EMP-5, com o João).
+Aparece na etapa do campo quando um campo marcado como obrigatório no agente do catálogo está vazio. Impede só a publicação: o cliente continua podendo testar. Saudação, horário, objetivo e dados da empresa têm texto próprio (SAU-3, HOR-3, "Quem é o agente" e EMP-5).
 
 | Campo | Texto |
 |---|---|
 | `identidade.encerramento` | Preencha o encerramento antes de publicar. |
-| `objetivo.descricao` | Preencha o objetivo do agente antes de publicar. |
 | `regras.conduta` | Preencha as regras de conduta antes de publicar. |
 | `regras.cliente` | Preencha as regras da empresa antes de publicar. |
 | `habilidades.ativas` | Preencha as habilidades do agente antes de publicar. |

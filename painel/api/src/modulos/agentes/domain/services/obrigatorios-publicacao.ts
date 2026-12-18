@@ -30,6 +30,9 @@ export const REGRA_DO_OBRIGATORIO: Readonly<Record<string, RegraObrigatorio | 'p
   'formatacao.modelo': 'propria',
   // Com dono e texto próprios: SAU-3 e HOR-3 (João). Até lá, este mecanismo não gera pendência para eles.
   'identidade.saudacao': 'propria',
+  // "Quem é o agente" (João, 18/12): o objetivo obrigatório tem pendência própria, `OBJETIVO_OBRIGATORIO`, sobre o id novo `objetivo.id`
+  // (`docs/especificacoes/dev-364-quem-e-o-agente.md`, seção 3). Quando `objetivo.id` entrar na C2 e em `IDS_OBRIGAVEIS`, entra aqui também.
+  'objetivo.descricao': 'propria',
   'horarios.faixas': 'propria',
   'horarios.mensagemFora': 'propria',
 };
@@ -37,7 +40,6 @@ export const REGRA_DO_OBRIGATORIO: Readonly<Record<string, RegraObrigatorio | 'p
 /** Rótulo do campo na mensagem genérica. Texto **PENDENTE** de aprovação da Upp (rascunho parte 2, seção 10). */
 export const ROTULO_OBRIGATORIO: Readonly<Record<string, string>> = {
   'identidade.encerramento': 'o encerramento',
-  'objetivo.descricao': 'o objetivo do agente',
   'regras.conduta': 'as regras de conduta',
   'regras.cliente': 'as regras da empresa',
   'habilidades.ativas': 'as habilidades do agente',

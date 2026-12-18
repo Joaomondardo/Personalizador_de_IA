@@ -178,7 +178,8 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 - As bloqueantes de antes viram `teste_e_publicacao`, sem mudar o comportamento. A pendência de destino do Uppchannel continua com o booleano interno (`PendenciaDestino.bloqueante`) e sai como `teste_e_publicacao`. O `PendenciaTeste` do módulo de teste (`GET /agents/:id/test`) não muda.
 - **Obrigatórios do catálogo:** `FatosValidacao.obrigatorios` recebe a lista do perfil. Cada id vazio gera `CAMPO_OBRIGATORIO`, que bloqueia só a publicação, na etapa do campo (`agentes/domain/services/obrigatorios-publicacao.ts`). Campo que ainda não existe na configuração não gera pendência. Textos na parte 2, seção 10.3, **PENDENTE**.
 - **Regra própria:** `REGRA_DO_OBRIGATORIO` marca como `'propria'` os campos que outra verificação já cobre (nome, provedor, modelo, formatação) e os que têm dono: `identidade.saudacao` (SAU-3), `horarios.faixas` e `horarios.mensagemFora` (HOR-3). Para ligar um deles, troque `'propria'` por `{ codigo, mensagem, bloqueia }`, ou crie a verificação própria e mantenha `'propria'`. A empresa (EMP-5) não é campo do agente: entra como fato novo em `FatosValidacao`.
-- Com o objetivo ou a base obrigatórios, os avisos `SEM_OBJETIVO` e `SEM_BASES` não se repetem.
+- **Objetivo fora da regra geral** (João, 18/12): o objetivo obrigatório tem pendência própria, `OBJETIVO_OBRIGATORIO` sobre o id novo `objetivo.id` ("Quem é o agente"). `objetivo.descricao` fica `'propria'` e o aviso `SEM_OBJETIVO` continua como hoje.
+- Com a base obrigatória, o aviso `SEM_BASES` não se repete.
 
 ---
 

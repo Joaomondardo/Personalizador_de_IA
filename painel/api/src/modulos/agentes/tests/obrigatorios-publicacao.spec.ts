@@ -49,23 +49,23 @@ describe('campoPreenchido', () => {
 
 describe('pendenciasDosObrigatorios', () => {
   it('obrigatório vazio gera CAMPO_OBRIGATORIO que bloqueia só a publicação, com o rótulo do campo', () => {
-    const c = configDeTeste({ objetivo: { descricao: '' } });
-    expect(pendenciasDosObrigatorios(['objetivo.descricao'], c, { totalVinculos: 1 })).toEqual([
-      { campo: 'objetivo.descricao', codigo: 'CAMPO_OBRIGATORIO', mensagem: 'Preencha o objetivo do agente antes de publicar.', bloqueia: 'publicacao' },
+    const c = configDeTeste({ regras: { cliente: [], conduta: ['x'] } });
+    expect(pendenciasDosObrigatorios(['regras.cliente'], c, { totalVinculos: 1 })).toEqual([
+      { campo: 'regras.cliente', codigo: 'CAMPO_OBRIGATORIO', mensagem: 'Preencha as regras da empresa antes de publicar.', bloqueia: 'publicacao' },
     ]);
   });
 
   it('preenchido, ausente da configuração ou com regra própria não gera nada', () => {
-    const c = configDeTeste({ objetivo: { descricao: 'ok' } });
+    const c = configDeTeste({ objetivo: { descricao: '' } });
     c.identidade.nome = '';
     c.identidade.saudacao = '';
     expect(pendenciasDosObrigatorios(['objetivo.descricao', 'identidade.nome', 'identidade.saudacao', 'horarios.faixas'], c, { totalVinculos: 1 })).toEqual([]);
   });
 
   it('ids repetidos contam uma vez; a ordem é a da lista', () => {
-    const c = configDeTeste({ objetivo: { descricao: '' }, regras: { cliente: [], conduta: ['x'] } });
-    const r = pendenciasDosObrigatorios(['regras.cliente', 'objetivo.descricao', 'regras.cliente'], c, { totalVinculos: 1 });
-    expect(r.map((p) => p.campo)).toEqual(['regras.cliente', 'objetivo.descricao']);
+    const c = configDeTeste({ regras: { cliente: [], conduta: [] } });
+    const r = pendenciasDosObrigatorios(['regras.cliente', 'regras.conduta', 'regras.cliente'], c, { totalVinculos: 1 });
+    expect(r.map((p) => p.campo)).toEqual(['regras.cliente', 'regras.conduta']);
   });
 
   it('os obrigatórios fixos (nome, saudação, horário) têm regra própria: SAU-3, HOR-3 e a validação de sempre', () => {
@@ -95,17 +95,18 @@ describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
   });
 
   it('tudo preenchido: pode publicar e testar', () => {
-    const r = validarPublicacao(fatos({ obrigatorios: [...OBRIGATORIOS_FIXOS, 'objetivo.descricao', 'regras.cliente', 'conhecimento.bases'] }));
+    const r = validarPublicacao(fatos({ obrigatorios: [...OBRIGATORIOS_FIXOS, 'regras.cliente', 'conhecimento.bases'] }));
     expect(todas(r).filter(bloqueiaPublicacao)).toEqual([]);
     expect(r.podePublicar).toBe(true);
     expect(r.podeTestar).toBe(true);
   });
 
-  it('objetivo obrigatório vazio vira bloqueio, sem repetir o aviso SEM_OBJETIVO', () => {
+  it('objetivo obrigatório fica fora da regra geral ("Quem é o agente", objetivo.id): continua só o aviso SEM_OBJETIVO', () => {
     const r = validarPublicacao(fatos({ obrigatorios: ['objetivo.descricao'], config: configDeTeste({ objetivo: { descricao: '' } }) }));
     const codigos = r.etapas.find((e) => e.id === 'identidade')!.pendencias.map((p) => p.codigo);
-    expect(codigos).toContain('CAMPO_OBRIGATORIO');
-    expect(codigos).not.toContain('SEM_OBJETIVO');
+    expect(codigos).not.toContain('CAMPO_OBRIGATORIO');
+    expect(codigos).toContain('SEM_OBJETIVO');
+    expect(r.podePublicar).toBe(true);
   });
 
   it('base obrigatória sem vínculo vira bloqueio na etapa conhecimento, sem repetir o aviso SEM_BASES', () => {
