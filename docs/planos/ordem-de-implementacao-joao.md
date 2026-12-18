@@ -103,7 +103,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - o departamento entra **sem efeito**: ele não é fixo no catálogo e depende do nome da equipe que o cliente dá na plataforma (João, 18/12; respostas, seção 5.3, item 22); por qual campo chega ao painel, a conferir com a E1.1 (contratos, seção 5);
   - pergunta 3 da especificação: função ou rota. **[PROPOSTA]** Começar como função de domínio, sem rota, e abrir a rota só se a tela precisar.
 - **Ordem:** depois de TOM-1.
-- **Situação:** **pode começar já.**
+- **Situação:** **feito**: `sugerir` e `trocarTom` em `painel/api/src/compartilhado/domain/sugestoes-tom.ts`, função de domínio sem rota. Textos do rascunho parte 2, seção 1, PENDENTES de aprovação da Upp. Encerramento vazio continua vazio na troca de tom, sem pergunta (a confirmar).
 
 ### TOM-4. Web: etapa Tom
 
@@ -599,7 +599,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 |---|---|---|---|
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
 | TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **pode começar já** | ninguém (o João é o dono do C2) |
-| TOM-3 sugestões e troca de tom | DEV-362 | **pode começar já** | ninguém (textos com a Upp; o departamento entra sem efeito) |
+| TOM-3 sugestões e troca de tom | DEV-362 | **feito** | — (textos com a Upp) |
 | TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; SAU-2 |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
 | SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **pode começar já** | ninguém (o João é o dono do C2) |
