@@ -307,9 +307,6 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const acoesMenu: AcaoMenu[] = [
     ...(agente.permissoes.editar && !arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => setDuplicando(true) }] : []),
     { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `/agentes/${agenteId}/versoes` },
-    { rotulo: 'Atividade e ações', icone: 'arquivo' as const, href: `/agentes/${agenteId}/atividade` },
-    // So o gestor ve as conversas de producao (a API responde 403 ao CLIENTE_LEITOR).
-    ...(sessao.papel === 'CLIENTE_GESTOR' ? [{ rotulo: 'Conversas', icone: 'usuarios' as const, href: `/agentes/${agenteId}/conversas` }] : []),
     ...(agente.permissoes.arquivar && !arquivado ? [{ rotulo: 'Arquivar', icone: 'caixa' as const, perigo: true, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
     ...(agente.permissoes.restaurar && arquivado ? [{ rotulo: 'Restaurar', icone: 'recarregar' as const, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
   ];

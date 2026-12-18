@@ -1,8 +1,6 @@
 // Configuracao das acoes de atendimento (`habilidades.acoes`): tipos, geracao de chave e saneamento do que vai ao servidor.
 // Os limites e formatos espelham painel/api/src/compartilhado/domain/config-acoes.ts (a API e a fonte; aqui so evitamos enviar o que ela recusa).
 
-/** Habilidade antiga (equipe e atendente juntos), RETIRADA: a API nao a devolve mais e nunca e oferecida. Fica so para ler configuracao antiga. */
-export const HAB_TRANSFERIR = 'transferir_atendimento';
 export const HAB_TRANSFERIR_EQUIPE = 'transferir_para_equipe';
 export const HAB_TRANSFERIR_ATENDENTE = 'transferir_para_atendente';
 export const HAB_CONCLUIR = 'concluir_atendimento';
@@ -11,12 +9,11 @@ export const HAB_CRM = 'criar_card_crm';
 export const HAB_MOVER_CARD = 'alterar_card_crm';
 export const HAB_ANOTAR_CARD = 'anotar_card';
 export const HAB_RESULTADO_CARD = 'marcar_resultado_card';
-export const HABILIDADES_COM_CONFIG = [HAB_TRANSFERIR, HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_ANOTAR_CARD, HAB_RESULTADO_CARD] as const;
+export const HABILIDADES_COM_CONFIG = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_ANOTAR_CARD, HAB_RESULTADO_CARD] as const;
 /** Habilidades que agem num card ja existente: so funcionam no card que o proprio agente criou na conversa. */
 export const HABILIDADES_DE_CARD_EXISTENTE: readonly string[] = [HAB_MOVER_CARD, HAB_ANOTAR_CARD, HAB_RESULTADO_CARD];
 
 export const NOME_HABILIDADE_ACAO: Record<string, string> = {
-  [HAB_TRANSFERIR]: 'Transferir atendimento',
   [HAB_TRANSFERIR_EQUIPE]: 'Transferir para equipe',
   [HAB_TRANSFERIR_ATENDENTE]: 'Transferir para atendente',
   [HAB_CONCLUIR]: 'Concluir atendimento',
@@ -27,7 +24,7 @@ export const NOME_HABILIDADE_ACAO: Record<string, string> = {
   [HAB_RESULTADO_CARD]: 'Marcar card como ganho ou perdido',
 };
 
-export const LIMITES = { destinos: 20, etiquetas: 30, campos: 20, etapas: 20, motivos: 30, opcoes: 50, chave: 40, nome: 120, quandoUsar: 200, opcao: 100, id: 100 } as const;
+export const LIMITES = { destinos: 20, etiquetas: 30, campos: 20, etapas: 20, motivos: 30, opcoes: 50, chave: 40, nome: 120, opcao: 100, id: 100 } as const;
 const CHAVE = /^[a-z][a-z0-9_]{0,39}$/;
 const CHAVE_CAMPO = /^[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}$/;
 
@@ -36,11 +33,8 @@ export const CSAT_PADRAO: RegraCsat = 'INTERACTION_ONLY';
 
 export interface Destino {
   chave: string;
-  /** So na habilidade antiga `transferir_atendimento`; nas novas o tipo vem da propria habilidade. */
-  tipo?: 'equipe' | 'atendente';
   id: string;
   nome: string;
-  quandoUsar?: string;
 }
 export interface Etiqueta {
   chave: string;
@@ -73,7 +67,6 @@ export interface EtapaCrm {
   chave: string;
   id: string;
   nome: string;
-  quandoUsar?: string;
 }
 export interface MotivoPerda {
   chave: string;
@@ -83,23 +76,20 @@ export interface MotivoPerda {
 export interface ConfigCrm {
   painel?: { id: string; nome: string };
   etapas?: EtapaCrm[];
-  permitirMover?: boolean;
-  permitirAnotar?: boolean;
-  resultado?: { permitirGanho?: boolean; permitirPerdido?: boolean; motivos?: MotivoPerda[] };
 }
 
 export type AcoesConfig = Record<string, Record<string, unknown>>;
 
 const ehLista = Array.isArray;
 
-/** Destinos gravados em UMA habilidade de transferencia (a antiga por padrao). */
-export function lerTransferir(acoes: AcoesConfig | undefined, chave: string = HAB_TRANSFERIR): Destino[] {
+/** Destinos gravados em UMA habilidade de transferencia. */
+export function lerTransferir(acoes: AcoesConfig | undefined, chave: string): Destino[] {
   const d = acoes?.[chave]?.destinos;
   return ehLista(d) ? (d as Destino[]) : [];
 }
-/** Todos os destinos limitados, das tres habilidades de transferencia (usado pelo chat de teste para dar nome ao destino). */
+/** Todos os destinos limitados, das duas habilidades de transferencia (usado pelo chat de teste para dar nome ao destino). */
 export function lerTodosDestinos(acoes: AcoesConfig | undefined): Destino[] {
-  return [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR].flatMap((k) => lerTransferir(acoes, k));
+  return [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE].flatMap((k) => lerTransferir(acoes, k));
 }
 export function lerConcluir(acoes: AcoesConfig | undefined): RegraCsat | undefined {
   const c = acoes?.[HAB_CONCLUIR]?.csat;
@@ -113,11 +103,6 @@ export function lerContato(acoes: AcoesConfig | undefined): ConfigContato {
 export interface LeituraCrm {
   painel?: { id: string; nome: string };
   etapas: EtapaCrm[];
-  permitirMover: boolean;
-  permitirAnotar: boolean;
-  permitirGanho: boolean;
-  permitirPerdido: boolean;
-  motivos: MotivoPerda[];
 }
 /** Etapas de uma habilidade de CRM (`criar_card_crm` ou `alterar_card_crm`). */
 export function lerEtapas(acoes: AcoesConfig | undefined, chave: string): EtapaCrm[] {
@@ -133,15 +118,9 @@ export function lerMotivos(acoes: AcoesConfig | undefined): MotivoPerda[] {
 export function lerCrm(acoes: AcoesConfig | undefined): LeituraCrm {
   const c = (acoes?.[HAB_CRM] ?? {}) as ConfigCrm;
   const p = c.painel;
-  const r = c.resultado && typeof c.resultado === 'object' ? c.resultado : {};
   return {
     painel: p && typeof p === 'object' && typeof p.id === 'string' ? p : undefined,
     etapas: ehLista(c.etapas) ? c.etapas : [],
-    permitirMover: c.permitirMover === true,
-    permitirAnotar: c.permitirAnotar === true,
-    permitirGanho: r.permitirGanho === true,
-    permitirPerdido: r.permitirPerdido === true,
-    motivos: ehLista(r.motivos) ? r.motivos : [],
   };
 }
 
@@ -188,18 +167,15 @@ function opcoesValidas(c: CampoPersonalizado): string[] {
 }
 
 function sanearTransferir(chave: string, v: Record<string, unknown>): Record<string, unknown> {
-  const antiga = chave === HAB_TRANSFERIR;
   const vistas = new Set<string>();
   const destinos: Destino[] = [];
   for (const d of lerTransferir({ [chave]: v }, chave)) {
     const nome = texto(d.nome).slice(0, LIMITES.nome);
     const id = texto(d.id);
     if (!CHAVE.test(d.chave ?? '') || vistas.has(d.chave) || !id || !nome) continue;
-    // Habilidade antiga: o tipo e obrigatorio e segue no destino. Nas novas, o destino so tem chave, id e nome.
-    if (antiga && d.tipo !== 'equipe' && d.tipo !== 'atendente') continue;
     vistas.add(d.chave);
-    const quando = texto(d.quandoUsar).slice(0, LIMITES.quandoUsar);
-    destinos.push({ chave: d.chave, ...(antiga ? { tipo: d.tipo } : {}), id: id.slice(0, LIMITES.id), nome, ...(quando ? { quandoUsar: quando } : {}) });
+    // O destino so tem chave, id e nome (o tipo vem da propria habilidade).
+    destinos.push({ chave: d.chave, id: id.slice(0, LIMITES.id), nome });
   }
   return { destinos: destinos.slice(0, LIMITES.destinos) };
 }
@@ -235,8 +211,7 @@ function sanearEtapas(lista: EtapaCrm[]): EtapaCrm[] {
     const nome = texto(e?.nome).slice(0, LIMITES.nome);
     if (!CHAVE.test(e?.chave ?? '') || vistas.has(e.chave) || !id || !nome) continue;
     vistas.add(e.chave);
-    const quando = texto(e.quandoUsar).slice(0, LIMITES.quandoUsar);
-    saida.push({ chave: e.chave, id: id.slice(0, LIMITES.id), nome, ...(quando ? { quandoUsar: quando } : {}) });
+    saida.push({ chave: e.chave, id: id.slice(0, LIMITES.id), nome });
   }
   return saida.slice(0, LIMITES.etapas);
 }
@@ -258,26 +233,11 @@ function sanearCrm(v: Record<string, unknown>): Record<string, unknown> {
   const c = lerCrm({ [HAB_CRM]: v });
   const idPainel = texto(c.painel?.id);
   const nomePainel = texto(c.painel?.nome).slice(0, LIMITES.nome);
-  const motivos = sanearMotivos(c.motivos);
-  const rr = ((v as ConfigCrm).resultado ?? {}) as NonNullable<ConfigCrm['resultado']>;
-  const resultado = {
-    ...(typeof rr.permitirGanho === 'boolean' ? { permitirGanho: rr.permitirGanho } : {}),
-    ...(typeof rr.permitirPerdido === 'boolean' ? { permitirPerdido: rr.permitirPerdido } : {}),
-    ...(motivos.length ? { motivos } : {}),
-  };
-  const raw = v as ConfigCrm;
   // Painel e etapas so vao ao servidor juntos: painel sem etapa (ou o contrario) fica so na tela ate o limite estar completo.
   const etapas = sanearEtapas(c.etapas);
   const limiteCompleto = !!(idPainel && nomePainel) && etapas.length > 0;
-  const quandoUsar = texto((raw as { quandoUsar?: unknown }).quandoUsar).slice(0, LIMITES.quandoUsar);
-  // `permitirMover`, `permitirAnotar`, `resultado` e `quandoUsar` sao de rascunhos antigos: nao tem mais tela, mas seguem como vieram.
-  return {
-    ...(limiteCompleto ? { painel: { id: idPainel.slice(0, LIMITES.id), nome: nomePainel }, etapas } : {}),
-    ...(quandoUsar ? { quandoUsar } : {}),
-    ...(typeof raw.permitirMover === 'boolean' ? { permitirMover: raw.permitirMover } : {}),
-    ...(typeof raw.permitirAnotar === 'boolean' ? { permitirAnotar: raw.permitirAnotar } : {}),
-    ...(Object.keys(resultado).length ? { resultado } : {}),
-  };
+  // So painel e etapas: a API recusa qualquer outro campo (quandoUsar, permitirMover, permitirAnotar, resultado nao existem na v2).
+  return limiteCompleto ? { painel: { id: idPainel.slice(0, LIMITES.id), nome: nomePainel }, etapas } : {};
 }
 
 /** `alterar_card_crm`: so as etapas (o painel serve apenas para carregar a lista na tela e nao e enviado). */
@@ -294,7 +254,7 @@ function sanearResultadoCard(v: Record<string, unknown>): Record<string, unknown
 
 /** Deixa a entrada de UMA habilidade no formato que a API aceita: linha incompleta fica so na tela e nao vai ao servidor. */
 export function sanearEntrada(chave: string, v: Record<string, unknown>): Record<string, unknown> {
-  if (chave === HAB_TRANSFERIR || chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) return sanearTransferir(chave, v);
+  if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) return sanearTransferir(chave, v);
   if (chave === HAB_CONCLUIR) return lerConcluir({ [HAB_CONCLUIR]: v }) ? { csat: lerConcluir({ [HAB_CONCLUIR]: v }) } : {};
   if (chave === HAB_CONTATO) return sanearContato(v);
   if (chave === HAB_CRM) return sanearCrm(v);
@@ -318,7 +278,7 @@ const ROTULO_CSAT: Record<RegraCsat, string> = { ALWAYS: 'sempre', NEVER: 'nunca
 /** Existe limite gravado para esta habilidade? (entrada vazia ou ausente = sem limite: o agente usa tudo da empresa.) */
 export function temLimite(chave: string, entrada: Record<string, unknown> | undefined): boolean {
   const acoes: AcoesConfig = { [chave]: entrada ?? {} };
-  if (chave === HAB_TRANSFERIR || chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) return lerTransferir(acoes, chave).length > 0;
+  if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) return lerTransferir(acoes, chave).length > 0;
   if (chave === HAB_MOVER_CARD) return lerEtapas(acoes, chave).length > 0;
   if (chave === HAB_RESULTADO_CARD) return lerMotivos(acoes).length > 0;
   if (chave === HAB_CONCLUIR) return lerConcluir(acoes) !== undefined;
@@ -339,7 +299,6 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 export function resumoLimite(chave: string, entrada: Record<string, unknown> | undefined): string | null {
   if (!temLimite(chave, entrada)) return null;
   const acoes: AcoesConfig = { [chave]: entrada ?? {} };
-  if (chave === HAB_TRANSFERIR) return `Limitado a ${plural(lerTransferir(acoes).length, 'destino', 'destinos')}`;
   if (chave === HAB_TRANSFERIR_EQUIPE) return `Limitado a ${plural(lerTransferir(acoes, chave).length, 'equipe', 'equipes')}`;
   if (chave === HAB_TRANSFERIR_ATENDENTE) return `Limitado a ${plural(lerTransferir(acoes, chave).length, 'atendente', 'atendentes')}`;
   if (chave === HAB_MOVER_CARD) return `Limitado a ${plural(lerEtapas(acoes, chave).length, 'etapa', 'etapas')}`;
@@ -365,7 +324,6 @@ export function descreverAcoes(valor: unknown): string {
     const d = lerTransferir(acoes, chave);
     return d.length ? `limitado a ${d.map((x) => x.nome).join(', ')}` : 'sem limite';
   };
-  if (acoes[HAB_TRANSFERIR]) partes.push(`Transferir: ${destinos(HAB_TRANSFERIR)}`);
   if (acoes[HAB_TRANSFERIR_EQUIPE]) partes.push(`Transferir para equipe: ${destinos(HAB_TRANSFERIR_EQUIPE)}`);
   if (acoes[HAB_TRANSFERIR_ATENDENTE]) partes.push(`Transferir para atendente: ${destinos(HAB_TRANSFERIR_ATENDENTE)}`);
   if (acoes[HAB_CONCLUIR]) {

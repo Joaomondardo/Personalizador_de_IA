@@ -11,7 +11,6 @@ import {
   HAB_CRM,
   HAB_MOVER_CARD,
   HAB_RESULTADO_CARD,
-  HAB_TRANSFERIR,
   HAB_TRANSFERIR_ATENDENTE,
   HAB_TRANSFERIR_EQUIPE,
   HABILIDADES_DE_CARD_EXISTENTE,
@@ -180,7 +179,6 @@ function Pendencia({ texto }: { texto?: string }) {
 }
 
 const ORIENTACAO: Record<string, string> = {
-  [HAB_TRANSFERIR]: "O agente transfere quando as instruções mandarem. Escreva em Comportamento, por exemplo: 'Quando terminar a triagem, transfira para a equipe Comercial.' Ele procura a equipe ou o atendente pelo nome no Uppchannel.",
   [HAB_TRANSFERIR_EQUIPE]: "O agente faz isso quando as instruções mandarem. Ex.: 'Quando terminar a triagem, transfira para a equipe Comercial.' O agente procura a equipe pelo nome no Uppchannel.",
   [HAB_TRANSFERIR_ATENDENTE]: "O agente faz isso quando as instruções mandarem. Ex.: 'Se o contato pedir para falar com a Ana, transfira para a atendente Ana Souza.' O agente procura o atendente pelo nome no Uppchannel.",
   [HAB_CONCLUIR]: "O agente conclui o atendimento quando as instruções mandarem, ou quando o assunto estiver resolvido e o contato não precisar de mais nada. Ex.: 'Se o contato disser que não tem interesse, agradeça e conclua o atendimento.'",
@@ -293,16 +291,12 @@ function LimiteOpcional({
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// Transferir (para equipe, para atendente e a habilidade antiga que cobre os dois)
+// Transferir (para equipe e para atendente)
 // ---------------------------------------------------------------------------------------------------------------------------------
-
-const ROTULO_TIPO_DESTINO: Record<'equipe' | 'atendente', string> = { equipe: 'Equipe', atendente: 'Atendente' };
 
 /** Tipos de destino que cada habilidade de transferencia aceita. */
 function tiposDaHabilidade(chave: string): Array<'equipe' | 'atendente'> {
-  if (chave === HAB_TRANSFERIR_EQUIPE) return ['equipe'];
-  if (chave === HAB_TRANSFERIR_ATENDENTE) return ['atendente'];
-  return ['equipe', 'atendente'];
+  return chave === HAB_TRANSFERIR_ATENDENTE ? ['atendente'] : ['equipe'];
 }
 
 function SeletorDestino({ aberto, aoFechar, destinos, tipos, aoEscolher }: { aberto: boolean; aoFechar: () => void; destinos: Destino[]; tipos: Array<'equipe' | 'atendente'>; aoEscolher: (tipo: 'equipe' | 'atendente', item: ItemCatalogo) => void }) {
@@ -326,7 +320,7 @@ function SeletorDestino({ aberto, aoFechar, destinos, tipos, aoEscolher }: { abe
         plural={aba === 'equipe' ? 'equipes' : 'atendentes'}
         rotuloBusca={aba === 'equipe' ? 'Buscar equipe' : 'Buscar atendente'}
         linha={(item) => {
-          const jaTem = destinos.some((d) => d.id === item.id && (!d.tipo || d.tipo === aba));
+          const jaTem = destinos.some((d) => d.id === item.id);
           return (
             <>
               <span className="u-agente-escolha__nome">{item.nome}</span>
@@ -390,12 +384,11 @@ function BlocoTransferir({ chave }: { chave: string }) {
   const alvo = unico ? nomeUnico.plural : 'equipes ou atendentes';
   const [seletor, setSeletor] = useState(false);
 
-  // `quandoUsar` de destinos ja gravados nao aparece mais na tela, mas segue no objeto e volta no envio.
   const salvar = (novos: Destino[], imediato = true) => gravar({ ...entrada, destinos: novos }, { imediato });
   function adicionar(tipo: 'equipe' | 'atendente', item: ItemCatalogo) {
     const gerada = gerarChave(item.nome, destinos.map((d) => d.chave), tipo);
     const base = { chave: gerada, id: item.id, nome: item.nome.trim().slice(0, LIMITES.nome) };
-    salvar([...destinos, unico ? base : { ...base, tipo }]);
+    salvar([...destinos, base]);
     setSeletor(false);
   }
 
@@ -425,7 +418,6 @@ function BlocoTransferir({ chave }: { chave: string }) {
               {destinos.map((d, i) => (
                 <li key={d.chave} className="u-agente-destino">
                   <div className="u-agente-destino__topo">
-                    {d.tipo && <Selo>{ROTULO_TIPO_DESTINO[d.tipo] ?? d.tipo}</Selo>}
                     <span className="u-agente-destino__nome">{d.nome}</span>
                     {editavel && <Botao soIcone icone="lixeira" variante="ghost" tamanho="sm" aria-label={`Remover ${unico ? nomeUnico.sing : 'destino'} ${d.nome}`} onClick={() => salvar(destinos.filter((_, j) => j !== i))} />}
                   </div>
@@ -1086,7 +1078,7 @@ function BlocoCrmPorPainel({ chave }: { chave: typeof HAB_MOVER_CARD | typeof HA
 /** Bloco de configuracao que abre logo abaixo da habilidade ligada. `null` para habilidades sem configuracao propria. */
 export function BlocoAcao({ chave, nome }: { chave: string; nome: string }) {
   let corpo: ReactNode = null;
-  if (chave === HAB_TRANSFERIR || chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) corpo = <BlocoTransferir chave={chave} />;
+  if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) corpo = <BlocoTransferir chave={chave} />;
   else if (chave === HAB_CONCLUIR) corpo = <BlocoConcluir />;
   else if (chave === HAB_CONTATO) corpo = <BlocoContato />;
   else if (chave === HAB_CRM) corpo = <BlocoCrm />;
