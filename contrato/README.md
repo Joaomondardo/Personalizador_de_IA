@@ -129,13 +129,24 @@ O motor confere `tenant_id` e `agent_id` contra a entrada e recusa se divergirem
   "habilidades": ["consultar_base", "consultar_contato", "interpretar_datas"],
   "revisoes_base": ["uuid de knowledge_revisions", "..."],
   "fuso": "America/Sao_Paulo",
-  "memoria": { "modo": "sessao | contato" }
+  "memoria": { "modo": "sessao | contato" },
+  "horario": { "faixas": [{ "dia": 1, "inicio": "08:00", "fim": "18:00" }] }
 }
 ```
 
 `memoria` (opcional): como o agente guarda a memória da conversa (decisão P8). O painel só o grava quando o modo é `contato`; ausente, malformado ou desconhecido vale `sessao` (versões já publicadas ficam por sessão, e o hash do teste dos agentes por sessão não muda). O motor nunca recusa o manifesto por causa desse bloco.
 
-`fuso` é sempre `America/Sao_Paulo`: o painel não tem mais configuração de horário (o agente atende 24 h) e o motor o usa na habilidade `interpretar_datas` e na data e hora do prompt (abaixo).
+`horario` (opcional): o horário de atendimento da EQUIPE humana do agente (C8, DEV-364). A `versao_contrato` continua 1.
+
+- Forma: `{ "faixas": [{ "dia": 0 a 6, "inicio": "HH:MM", "fim": "HH:MM" ou "24:00" }] }`, com `dia` 0 = domingo, pelo menos uma faixa e `inicio` antes de `fim`.
+- As faixas chegam já juntadas pelo painel (sem sobreposição). O motor não depende da ordem delas. Valem no horário de Brasília, qualquer que seja o `fuso`.
+- Cada faixa vale `[inicio, fim)`. `fim` "24:00" é o fim do dia; 24:00 de um dia e 00:00 do seguinte são contínuos, então a faixa que passa da meia-noite vem em dois dias.
+- O painel só grava o campo quando o agente tem faixas. Ausente (ou `null`): não há horário cadastrado, e o motor não avisa nem recusa nada por horário.
+- Malformado (fora da forma acima, em qualquer faixa): o motor ignora o campo inteiro, registra `horario_ignorado: true` no log da execução (só o sinal, sem o conteúdo) e o agente continua atendendo sem o aviso. O motor nunca recusa o manifesto por causa desse bloco.
+- Casos válidos e malformados: `contrato/manifesto-horario-casos.json` (lidos por `motor/tests/test_horario_manifesto.py`).
+- Situação em 18/12/2026: o motor já lê o campo (HOR-5). O painel ainda não o grava (espera o HOR-3), por isso `contrato/manifesto-exemplo.json`, que é a saída exata do compilador do painel, ainda não o traz. O uso do horário na transferência (recusa e aviso) é um bloco posterior.
+
+`fuso` é sempre `America/Sao_Paulo`: o motor o usa na habilidade `interpretar_datas` e na data e hora do prompt (abaixo). O agente atende 24 h; o horário da equipe, quando existe, vem em `horario` (acima).
 
 #### Data e hora no prompt
 

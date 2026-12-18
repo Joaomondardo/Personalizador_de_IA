@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .dados_empresa import DadosEmpresa
 from .erros import ManifestoInvalido
+from .horario import FaixaHorario
 
 MODO_PRODUCAO = "producao"
 MODO_TESTE = "teste"
@@ -119,6 +120,39 @@ def _ler_formatacao(bruto: Any) -> ConfigFormatacao | None:
     )
 
 
+_HORA_FAIXA = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+_FIM_DO_DIA = "24:00"
+
+
+def _ler_horario(bruto: Any) -> tuple[FaixaHorario, ...] | None:
+    """Faixas do `horario` do manifesto (C8), ou `None` se o bloco estiver fora do contrato.
+
+    Contrato: `{"faixas": [{"dia": 0..6, "inicio": "HH:MM", "fim": "HH:MM" ou "24:00"}]}`, com ao menos uma faixa e início antes
+    do fim. Uma faixa fora do contrato invalida o bloco inteiro: horário pela metade diria "fora do horário" na hora errada.
+    """
+    if not isinstance(bruto, dict):
+        return None
+    faixas = bruto.get("faixas")
+    if not isinstance(faixas, list) or not faixas:
+        return None
+    lidas: list[FaixaHorario] = []
+    for f in faixas:
+        if not isinstance(f, dict):
+            return None
+        dia, inicio, fim = f.get("dia"), f.get("inicio"), f.get("fim")
+        if isinstance(dia, bool) or not isinstance(dia, int) or not 0 <= dia <= 6:
+            return None
+        if not isinstance(inicio, str) or not _HORA_FAIXA.fullmatch(inicio):
+            return None
+        if not isinstance(fim, str) or not (fim == _FIM_DO_DIA or _HORA_FAIXA.fullmatch(fim)):
+            return None
+        # "HH:MM" com dois dígitos compara como texto na ordem do relógio, e "24:00" fica depois de tudo.
+        if inicio >= fim:
+            return None
+        lidas.append(FaixaHorario(dia=dia, inicio=inicio, fim=fim))
+    return tuple(lidas)
+
+
 @dataclass(frozen=True)
 class Manifesto:
     """Manifesto `execucao` gravado pelo painel no snapshot."""
@@ -147,6 +181,10 @@ class Manifesto:
     consultas: tuple[str, ...] = ()
     # Resultados que `marcar_resultado_card` oferece ao modelo. Ausente ou fora do contrato = os dois (o gateway confere de novo).
     resultados_card: tuple[str, ...] = RESULTADOS_CARD
+    # Horário da equipe humana (opcional, C8): faixas já juntadas pelo painel, no horário de Brasília. `None` = sem horário
+    # cadastrado (sem aviso e sem recusa na transferência). `horario_ignorado` marca bloco fora do contrato, que o motor ignorou.
+    horario: tuple[FaixaHorario, ...] | None = None
+    horario_ignorado: bool = False
 
     @classmethod
     def de_dict(cls, dados: Any) -> "Manifesto":
@@ -213,6 +251,11 @@ class Manifesto:
             else RESULTADOS_CARD
         )
 
+        # `horario` ausente = sem horário. Malformado NÃO derruba a execução: vira ausente e fica registrado no log (João, 18/12).
+        bruto_horario = dados.get("horario")
+        horario = None if bruto_horario is None else _ler_horario(bruto_horario)
+        horario_ignorado = bruto_horario is not None and horario is None
+
         teto = dados.get("teto_tokens")
         if teto is not None and (isinstance(teto, bool) or not isinstance(teto, int) or teto <= 0):
             raise ManifestoInvalido("teto_tokens_invalido")
@@ -253,6 +296,8 @@ class Manifesto:
             limite_tokens_resposta=limite_resposta,
             limite_tokens_ignorado=limite_ignorado,
             memoria_modo=modo_memoria,
+            horario=horario,
+            horario_ignorado=horario_ignorado,
             consultas=consultas,
             resultados_card=resultados,
         )

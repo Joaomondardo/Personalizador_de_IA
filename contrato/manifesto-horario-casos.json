@@ -1,0 +1,45 @@
+{
+  "versao": 1,
+  "descricao": "Casos do campo opcional `horario` do manifesto (C8, DEV-364, HOR-5). O motor (motor/tests/test_horario_manifesto.py) lê ESTE arquivo. Válido: o motor guarda as faixas. Malformado: o motor ignora o campo, registra `horario_ignorado` no log e o agente continua atendendo sem o aviso; o manifesto nunca é recusado por causa dele.",
+  "validos": [
+    {
+      "id": "exemplo-do-contrato",
+      "horario": {
+        "faixas": [
+          { "dia": 1, "inicio": "08:00", "fim": "12:00" },
+          { "dia": 1, "inicio": "13:00", "fim": "18:00" },
+          { "dia": 5, "inicio": "22:00", "fim": "24:00" },
+          { "dia": 6, "inicio": "00:00", "fim": "02:00" }
+        ]
+      }
+    },
+    { "id": "dia-inteiro", "horario": { "faixas": [{ "dia": 0, "inicio": "00:00", "fim": "24:00" }] } },
+    { "id": "um-minuto", "horario": { "faixas": [{ "dia": 3, "inicio": "23:59", "fim": "24:00" }] } },
+    { "id": "chave-a-mais-e-ignorada", "horario": { "faixas": [{ "dia": 2, "inicio": "09:00", "fim": "17:30", "rotulo": "x" }], "outra": 1 } }
+  ],
+  "malformados": [
+    { "id": "nao-e-objeto-texto", "horario": "08:00-18:00" },
+    { "id": "nao-e-objeto-lista", "horario": [{ "dia": 1, "inicio": "08:00", "fim": "12:00" }] },
+    { "id": "sem-faixas", "horario": {} },
+    { "id": "faixas-nao-e-lista", "horario": { "faixas": { "dia": 1, "inicio": "08:00", "fim": "12:00" } } },
+    { "id": "faixas-vazia", "horario": { "faixas": [] } },
+    { "id": "faixa-nao-e-objeto", "horario": { "faixas": ["08:00-12:00"] } },
+    { "id": "sem-dia", "horario": { "faixas": [{ "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "dia-7", "horario": { "faixas": [{ "dia": 7, "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "dia-negativo", "horario": { "faixas": [{ "dia": -1, "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "dia-texto", "horario": { "faixas": [{ "dia": "1", "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "dia-booleano", "horario": { "faixas": [{ "dia": true, "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "dia-fracionado", "horario": { "faixas": [{ "dia": 1.5, "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "inicio-sem-zero", "horario": { "faixas": [{ "dia": 1, "inicio": "8:00", "fim": "12:00" }] } },
+    { "id": "inicio-numero", "horario": { "faixas": [{ "dia": 1, "inicio": 800, "fim": "12:00" }] } },
+    { "id": "inicio-24h", "horario": { "faixas": [{ "dia": 1, "inicio": "24:00", "fim": "24:00" }] } },
+    { "id": "hora-25", "horario": { "faixas": [{ "dia": 1, "inicio": "08:00", "fim": "25:00" }] } },
+    { "id": "minuto-60", "horario": { "faixas": [{ "dia": 1, "inicio": "08:60", "fim": "12:00" }] } },
+    { "id": "fim-24-e-meia", "horario": { "faixas": [{ "dia": 1, "inicio": "08:00", "fim": "24:30" }] } },
+    { "id": "inicio-igual-ao-fim", "horario": { "faixas": [{ "dia": 1, "inicio": "08:00", "fim": "08:00" }] } },
+    { "id": "inicio-depois-do-fim", "horario": { "faixas": [{ "dia": 1, "inicio": "18:00", "fim": "08:00" }] } },
+    { "id": "com-segundos", "horario": { "faixas": [{ "dia": 1, "inicio": "08:00:00", "fim": "12:00" }] } },
+    { "id": "uma-boa-e-uma-ruim", "horario": { "faixas": [{ "dia": 1, "inicio": "08:00", "fim": "12:00" }, { "dia": 9, "inicio": "08:00", "fim": "12:00" }] } },
+    { "id": "nulo-dentro", "horario": { "faixas": [null] } }
+  ]
+}

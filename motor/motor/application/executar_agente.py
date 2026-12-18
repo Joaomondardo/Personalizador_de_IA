@@ -185,7 +185,8 @@ class ExecutarAgente:
         self._registrar(entrada, request_id, saida, erro, erro_tipo, erro_local, resultado_formatacao.duracao_ms,
                         bool(estado["manifesto"] and estado["manifesto"].limite_tokens_ignorado), estado.get("memoria"),
                         bool(estado["manifesto"] and estado["manifesto"].memoria_modo == MEMORIA_CONTATO and estado.get("memoria") == MEMORIA_SESSAO),
-                        bool(controle and controle.teto_ultrapassado and erro is None))
+                        bool(controle and controle.teto_ultrapassado and erro is None),
+                        bool(estado["manifesto"] and estado["manifesto"].horario_ignorado))
         return saida
 
     # ---------- formatação da mensagem ----------
@@ -386,6 +387,7 @@ class ExecutarAgente:
         memoria: str | None = None,
         memoria_caiu_para_sessao: bool = False,
         teto_ultrapassado: bool = False,
+        horario_ignorado: bool = False,
     ) -> None:
         campos: dict[str, Any] = {
             "evento": "execucao",
@@ -410,6 +412,8 @@ class ExecutarAgente:
             campos["formatacao_motivo"] = saida.formatacao.motivo
         if limite_tokens_ignorado:
             campos["limite_tokens_ignorado"] = True
+        if horario_ignorado:
+            campos["horario_ignorado"] = True  # `horario` do manifesto fora do contrato: ignorado, o agente atende sem o aviso (só o sinal)
         # Memória efetiva (`teste`, `sessao` ou `contato`); nunca o id do contato nem o thread.
         if memoria:
             campos["memoria"] = memoria
