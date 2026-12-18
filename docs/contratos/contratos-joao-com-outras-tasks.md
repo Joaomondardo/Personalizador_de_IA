@@ -1,0 +1,474 @@
+# Contratos das tasks do João com E1, E3 e E5
+
+> **Proposta para combinar** com os donos de E1, E3 e E5. Só documentação, nada implementado.
+> Tasks do João: DEV-362 (tom, E2), DEV-364 (horários, saudação e encerramento, dados da empresa, E4), DEV-366 (histórico, E6) e DEV-368 (guia, E8).
+> Fontes, todas na `main`: `docs/especificacoes/*.md`, `docs/plano-v2-joao.md` (seção 3, contratos C1 a C14; perguntas T1 a T13) e `docs/respostas-luciano-2026-12-17.md`. Textos citados: `docs/rascunhos/textos-para-aprovacao-upp.md` (parte 1) e `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md` (parte 2), ainda **RASCUNHO PARA APROVAÇÃO DA UPP**, salvo onde está escrito "aprovado".
+> Código: API e motor conferidos na `main` (c567a5a). O web ainda não está na base: as referências de tela são do antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura), marcadas **(antigo)**.
+
+**Como ler.** Cada contrato tem quatro partes:
+
+- **Quem precisa e de quem depende:** a task do João que precisa do contrato e a task do outro dono.
+- **Proposta:** formato do dado, nomes dos campos e um exemplo em JSON.
+- **Já decidido:** cada item com a fonte. Tudo o que é proposta do João vem marcado **[PROPOSTA]**.
+- **Perguntas ao dono:** uma por linha.
+
+---
+
+## 1. C2: ids dos campos
+
+**Quem precisa:** todas as tasks do João. DEV-362 (`tom.preset`), DEV-364 (`horarios.*`, `identidade.saudacao`, `identidade.encerramento`, dados da empresa), DEV-366 (o histórico compara campo a campo pelo id) e DEV-368 (o guia aponta para as etapas).
+**Depende de:** quem for dono da lista de ids, que ainda não está definido (plano, T2). A lista é usada pela E1.4 (pendências), pela E5.1 (revisão) e pela E1.1 (mapa de campos por agente, C1).
+
+### Como é hoje na base
+
+- Os ids são `seção.nome`, com dois níveis: `CAMPOS_PERMISSAO` (`painel/api/src/modulos/agentes/domain/config-agente.ts:68-94`) e `DEFINICAO_CAMPOS` (`painel/api/src/modulos/perfis/domain/campos.ts:33`).
+- O comparador lê exatamente dois níveis (`ler`, `painel/api/src/modulos/agentes/domain/services/comparar-configs.ts:13-17`), então um id novo precisa caber em `seção.nome`.
+- Os campos com limite pelo perfil estão em `CAMPOS_COM_LIMITE` (`config-agente.ts:98-107`).
+- Os tons válidos estão em `PRESETS_TOM` (`campos.ts:29`), e `tom.preset` em `campos.ts:36`.
+
+### Proposta
+
+| Id | Tipo | Situação | Fonte |
+|---|---|---|---|
+| `tom.preset` | enum de 6 tons | já existe; continua | `dev-362-tom.md`; respostas, seção 2 |
+| `tom.exemplo` | texto | **sai** (o exemplo passa a ser só de leitura, por tom) | `dev-362-tom.md` (plano E2.1) |
+| `tom.formato`, `tom.notas` | enum e texto | ficam como estão até a P2 ser respondida | `dev-362-tom.md` (PENDENTE, P2) |
+| `identidade.saudacao` | texto com `{{nome}}` e `{{empresa}}` | novo (existia em 5d5ef71) | `dev-364-saudacao-e-pesquisa.md` |
+| `identidade.encerramento` | texto com `{{nome}}` e `{{empresa}}` | novo | idem |
+| `horarios.faixas` | lista de faixas (tipo novo `faixas`) | novo | plano C2; `dev-364-horarios.md` |
+| `horarios.mensagemFora` | texto (orientação ao agente) | novo | idem |
+
+- **[PROPOSTA]** As duas folhas `horarios.faixas` e `horarios.mensagemFora` seguem a forma `seção.nome` do plano. A especificação de horários fala do "id `horarios`" de forma resumida. Na configuração, o horário é o objeto `horarios: { faixas, mensagemFora }` (`dev-364-horarios.md`, seção 2).
+- **[PROPOSTA]** Ids dos dados da empresa, para o histórico e o resumo da empresa. A empresa **não** faz parte da configuração do agente: estes ids só valem dentro do histórico e do resumo dela. Nomes tirados dos campos de `EmpresaRascunho` (`dev-364-dados-empresa.md`, seção 2): `empresa.razaoSocial`, `empresa.nomeFantasia`, `empresa.cnpj`, `empresa.setor`, `empresa.diferenciais` e `empresa.publicoAlvo`. `produtos` espera a E3 (C6).
+
+Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Profissional e Acolhedor", rascunho parte 2, seção 1, ainda sem aprovação):
+
+```json
+{
+  "identidade": {
+    "nome": "Ana",
+    "assinar": false,
+    "saudacao": "Olá! Eu sou {{nome}}, da {{empresa}}. Será um prazer ajudar você. Como posso ajudar?",
+    "encerramento": "Foi um prazer ajudar você. A {{empresa}} agradece o contato. Até logo!"
+  },
+  "tom": { "preset": "profissional" },
+  "horarios": {
+    "faixas": [
+      { "dia": 1, "inicio": "08:00", "fim": "12:00" },
+      { "dia": 1, "inicio": "13:00", "fim": "18:00" },
+      { "dia": 5, "inicio": "22:00", "fim": "24:00" },
+      { "dia": 6, "inicio": "00:00", "fim": "02:00" }
+    ],
+    "mensagemFora": "texto padrão do rascunho parte 1, seção 2"
+  }
+}
+```
+
+(`dia` vai de 0 a 6, com 0 = domingo; `fim` pode ser `"24:00"`.)
+
+### Já decidido
+
+- Fuso fixo de Brasília e nenhum campo de fuso (respostas, seção 1, 2ª rodada).
+- `{{nome}}` e `{{empresa}}` ficam no campo como marcadores e são trocados a cada conversa (respostas, seção 5.2, decisões do João de 18/12).
+- O horário mora no agente: entra na versão, e mudá-lo exige publicar (respostas, seção 1, 2ª rodada).
+- A pesquisa de satisfação sai da v2, então não há id de campo para ela (respostas, seção 5.2).
+
+### Perguntas ao dono
+
+- Quem é o dono da lista de ids (e do registro `partes.ts`, se ele existir)? (T2)
+- Os ids novos (`identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora`) podem entrar em `CAMPOS_PERMISSAO` e em `DEFINICAO_CAMPOS`?
+- O tipo novo `faixas` pode entrar em `DEFINICAO_CAMPOS`?
+- `tom.exemplo` pode sair de `CAMPOS_PERMISSAO`, de `DEFINICAO_CAMPOS` e de `CAMPOS_COM_LIMITE`?
+- Os ids da empresa usam o prefixo `empresa.` ou outro?
+- As etapas do editor usam os mesmos ids de seção (o guia, DEV-368, aponta para a etapa atual)?
+
+---
+
+## 2. C3: pendências por parte
+
+**Quem precisa:** DEV-364 (`HORARIO_NAO_DEFINIDO`, `SAUDACAO_OBRIGATORIA`, `ENCERRAMENTO_OBRIGATORIO`, `EMPRESA_NAO_PUBLICADA`) e DEV-366 (o histórico mostra pendências por parte).
+**Depende de:** E1.4, que diz o que é obrigatório em cada agente e junta as pendências (plano C3, T6). Também da E5.1, que mostra a lista na revisão e no Publicar.
+
+### Como é hoje na base
+
+- **Formato da pendência:** `PendenciaPublicacao`, com `etapa`, `campo` (ou `null`), `codigo`, `mensagem`, `bloqueante` e `referencia` opcional (`painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts:26-35`).
+- **Etapas:** `EtapaId` (l.12) e `ETAPAS` (l.14-24). Hoje **não** existe etapa de horários.
+- **Etapa de cada campo:** `etapaDoCampo` (l.90) decide pela seção do id. `identidade.*` cai na etapa `identidade`.
+- **Fatos de entrada:** `FatosValidacao` (l.54). Hoje não tem nenhum fato sobre a empresa.
+- **Pendência sem campo:** já existe um exemplo bloqueante na etapa `revisao` com `campo: null`, o `AGENTE_ARQUIVADO` (l.125).
+- **Bloqueante também bloqueia o teste:** `podeTestar` é igual a `podePublicar` (l.184; comentário na l.48).
+- **Bloqueio na publicação:** `PUBLICACAO_BLOQUEADA` (`painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts:88`).
+
+### Proposta
+
+- **[PROPOSTA]** Usar o formato `PendenciaPublicacao` que a base já tem, no lugar do formato do plano (`{parte, campo, codigo, mensagem, bloqueia}`). `etapa` cumpre o papel de `parte`.
+
+| Código | Etapa | Campo | Bloqueia | Texto | Fonte da regra |
+|---|---|---|---|---|---|
+| `HORARIO_NAO_DEFINIDO` (nome **[PROPOSTA]**) | `horarios` (etapa nova, **[PROPOSTA]**) | `horarios.faixas` | sim | rascunho parte 2, seção 4 | obrigatório para publicar, em todos os departamentos (respostas, seção 1) |
+| `SAUDACAO_OBRIGATORIA` (código de 5d5ef71) | `identidade` | `identidade.saudacao` | sim | rascunho parte 2, seção 4 | time, P4 |
+| `ENCERRAMENTO_OBRIGATORIO` (nome **[PROPOSTA]**) | `identidade` | `identidade.encerramento` | sim | rascunho parte 2, seção 4 | Luciano, 4ª rodada, resposta 4 (respostas, seção 5.2) |
+| `EMPRESA_NAO_PUBLICADA` (nome **[PROPOSTA]**) | `revisao` (**[PROPOSTA]**, ver T13) | `null` | sim | **aprovado**: "Publique os dados da empresa antes de publicar o agente." | time, 2ª parte (respostas, seção 5.1) |
+
+- **[PROPOSTA]** Um fato novo em `FatosValidacao`: `empresaPublicada: boolean` (nome proposto). Ele indica se a empresa tem pelo menos uma versão publicada (`dev-364-dados-empresa.md`, seção 3).
+- A pendência sobre faixas inválidas fica comigo e não é pendência: faixa inválida é erro de validação ao salvar. Faixas sobrepostas ou que só encostam são juntadas, sem erro (respostas, seção 5.2).
+
+Exemplo do que `GET /agents/:id/validation` (`agentes.controller.ts:139`) devolveria:
+
+```json
+{
+  "podePublicar": false,
+  "podeTestar": false,
+  "testeValido": false,
+  "etapas": [
+    {
+      "id": "identidade", "titulo": "Identidade", "ok": false,
+      "pendencias": [
+        { "etapa": "identidade", "campo": "identidade.encerramento", "codigo": "ENCERRAMENTO_OBRIGATORIO",
+          "mensagem": "Escreva o encerramento que o agente usa quando o atendimento termina.", "bloqueante": true }
+      ]
+    },
+    {
+      "id": "horarios", "titulo": "Horários", "ok": false,
+      "pendencias": [
+        { "etapa": "horarios", "campo": "horarios.faixas", "codigo": "HORARIO_NAO_DEFINIDO",
+          "mensagem": "Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.", "bloqueante": true }
+      ]
+    },
+    {
+      "id": "revisao", "titulo": "Revisão, teste e publicação", "ok": false,
+      "pendencias": [
+        { "etapa": "revisao", "campo": null, "codigo": "EMPRESA_NAO_PUBLICADA",
+          "mensagem": "Publique os dados da empresa antes de publicar o agente.", "bloqueante": true }
+      ]
+    }
+  ]
+}
+```
+
+As mensagens de encerramento e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
+
+### Já decidido
+
+- O horário é obrigatório para publicar, em todos os departamentos (respostas, seção 1).
+- A saudação é obrigatória (P4). O encerramento também (4ª rodada, resposta 4).
+- Publicar um agente exige a empresa publicada ao menos uma vez, como pendência bloqueante, com o texto aprovado (respostas, seção 5.1, decisões do time, 2ª parte).
+- Ainda **não** está decidido em qual etapa da revisão aparece a pendência da empresa (respostas, seção 5.1; plano T13).
+
+### Perguntas ao dono (E1.4)
+
+- A E1.4 aceita que cada parte devolva as próprias pendências no formato `PendenciaPublicacao` da base? (T6)
+- A etapa nova `horarios` pode entrar em `EtapaId` e em `ETAPAS`, e em que posição?
+- `etapaDoCampo` pode mapear a seção `horarios` para a etapa `horarios`?
+- O mapa de obrigatórios da E1.4 trata horário, saudação e encerramento como sempre obrigatórios, sem variar por departamento?
+- Em qual etapa aparece `EMPRESA_NAO_PUBLICADA`: `revisao` com `campo: null`, como o `AGENTE_ARQUIVADO`, ou outra? (T13)
+- Quem levanta o fato `empresaPublicada` para `FatosValidacao`: o avaliador do agente, lendo a API do módulo `empresas/`?
+- Os códigos `HORARIO_NAO_DEFINIDO`, `ENCERRAMENTO_OBRIGATORIO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes?
+
+---
+
+## 3. C8: horário no manifesto e horário simulado no teste
+
+**Quem precisa:** DEV-364, E4.7 (horários no motor: a recusa da transferência sem despedida fora do horário e o aviso padrão na 2ª tentativa).
+**Depende de:**
+- E5, para o horário simulado no chat de teste (plano C8, T7).
+- Quem cuida do contrato entre painel e motor, para o campo novo no manifesto e a decisão sobre `versao_contrato` (plano T11; `dev-364-horarios.md`, seção 5, "decisão da fundação").
+
+### Como é hoje na base
+
+- **Manifesto:** montado em `manifesto()` (`painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts:425-448`).
+  - `versao_contrato: 1` (l.428).
+  - `fuso: FUSO_FIXO` (l.442).
+  - Campo opcional só quando preciso: `memoria` (l.444).
+- **Lado do motor:** `Manifesto` em `motor/motor/domain/tipos.py:121`, com `fuso` na l.134. A leitura do `memoria` opcional, que cai no padrão quando falta ou vem malformado, está nas l.191-194. A do `fuso` está nas l.219-221.
+- **Documentação do contrato:**
+  - `contrato/README.md`: exemplo l.119-131; `memoria` opcional l.136; l.138, que diz que "o painel não tem mais configuração de horário".
+  - `contrato/manifesto-exemplo.json`: l.4 e l.27.
+- **Horário simulado:** já existe.
+  - Entrada: `agoraSimulado` em `painel/api/src/modulos/teste/presentation/schemas/teste.schema.ts:16`, em ISO 8601 com fuso, pela rota `POST /agents/:id/test/messages` (`teste.controller.ts:29`, l.35).
+  - Guardado na sessão de teste: `horarioSimulado`, `schema.prisma:288`; gravado em `enviar-mensagem-teste.use-case.ts:118`.
+  - Vai ao motor como `agora`: `enviar-mensagem-teste.use-case.ts:141`; no motor, `EntradaExecucao.agora`, `tipos.py:75`.
+- **Uso do horário simulado no motor:** hoje só a ferramenta de datas usa, e só no modo teste (`motor/motor/application/ferramentas.py:777-779`). A transferência (`_transferir_para`, l.562-575) ainda não olha o horário.
+- **O teste roda o rascunho:** o chat de teste compila o rascunho e grava um snapshot com o manifesto (`enviar-mensagem-teste.use-case.ts`, `garantirSnapshot`). Então um `horario` no manifesto chega ao teste sem rota nova.
+
+### Proposta
+
+- **[PROPOSTA]** Campo opcional `horario` no manifesto, no mesmo padrão do `memoria`: só sai quando o agente tem faixas. Sem `horario`, o motor não avisa e não recusa (plano E4.7: "sem horário cadastrado, não há aviso nem recusa").
+- **[PROPOSTA]** As faixas vão **já juntadas**, porque o painel junta ao salvar, e **ordenadas por dia e início**. `fim` pode ser `"24:00"`.
+
+```json
+{
+  "versao_contrato": 1,
+  "fuso": "America/Sao_Paulo",
+  "horario": {
+    "faixas": [
+      { "dia": 1, "inicio": "08:00", "fim": "12:00" },
+      { "dia": 1, "inicio": "13:00", "fim": "18:00" },
+      { "dia": 5, "inicio": "22:00", "fim": "24:00" },
+      { "dia": 6, "inicio": "00:00", "fim": "02:00" }
+    ]
+  }
+}
+```
+
+- **[PROPOSTA]** Se o `horario` vier malformado, o motor o trata como ausente e não recusa o manifesto, como já faz com `memoria`.
+- O teste continua mandando `agoraSimulado` como hoje. Exemplo do corpo de `POST /agents/:id/test/messages`, com o formato do comentário de `teste.schema.ts`:
+
+```json
+{ "mensagem": "Quero falar com um atendente", "agoraSimulado": "2026-12-25T22:30:00-03:00" }
+```
+
+- No motor (trabalho do João, E4.7), a conta de dentro ou fora do horário usa o `agora` simulado no modo teste, como a ferramenta de datas (l.778), e o relógio real em produção.
+
+### Já decidido
+
+- Fuso de Brasília, sem campo de fuso (respostas, seção 1, 2ª rodada).
+- Borda `[início, fim)`: às 18:00 em ponto já é fora (3ª rodada).
+- O fim pode ser "24:00". Faixa que passa da meia-noite é cadastrada em dois dias. 24:00 de um dia e 00:00 do seguinte são contínuos (4ª rodada, resposta 1).
+- Faixas sobrepostas são juntadas ao salvar (4ª rodada, resposta 2). As que só encostam também (decisão do João, respostas, seção 5.2). A tela mostra um aviso curto quando isso acontece (decisão do João de 18/12).
+- Fora do horário, a transferência sem despedida é recusada uma vez; na 2ª tentativa, transfere com o aviso padrão (3ª rodada).
+- O webhook não muda (respostas, seção 7, aviso 2).
+- O teste aceita horário simulado, como no antigo (plano C8).
+- **Em aberto:** subir ou não a `versao_contrato` (plano T11; `dev-364-horarios.md`, pergunta 2).
+
+### Perguntas ao dono
+
+- (E5) O chat de teste continua com o campo de horário simulado na tela, e ele também deve valer para a transferência fora do horário?
+- (E5) O teste precisa mostrar ao cliente se o horário simulado está dentro ou fora do horário da equipe, ou basta o resultado da conversa?
+- (Contrato painel e motor) O campo `horario` entra como opcional mantendo `versao_contrato: 1`, ou sobe a versão? (T11)
+- (Contrato painel e motor) Quem atualiza `contrato/README.md` (l.131-138) e `contrato/manifesto-exemplo.json` quando o campo entrar?
+- (Contrato painel e motor) Com `horario` malformado, o motor ignora o campo (como `memoria`) ou recusa o manifesto?
+
+---
+
+## 4. C10: resumo por parte, para o histórico e a revisão
+
+**Quem precisa:** DEV-366 (comparação de versões por parte, do agente e da empresa). DEV-362 e DEV-364 entregam o resumo das próprias partes (tom, identidade, horários, empresa).
+**Depende de:** E5.1 (a revisão final consome a mesma função; plano C10, T7). Também de E3 para a parte "base" (C5, C7) e da decisão 8 (agrupamento final das partes).
+
+### Como é hoje na base
+
+- A comparação é uma lista plana: `DiferencaCampo { campo, de, para }` (`painel/api/src/modulos/agentes/domain/services/comparar-configs.ts:4-8`) e `ComparacaoVersoes { a, b, diferencas }` (`consultar-versoes.use-case.ts:31-35`).
+- A rota é `GET /agents/:id/versions/compare` (`agentes.controller.ts:169`).
+- O valor legível está no web: `descreverValor` (`_editor/vocabulario.ts:327`, antigo), com os rótulos em `ROTULO_CAMPO` (l.6, antigo). O modal de publicar usa `diferencasLocais` (`_componentes/ModalPublicar.tsx:78`, antigo).
+
+### Proposta
+
+Formato da comparação, de `dev-366-historico.md`, seção 3:
+
+```json
+{
+  "a": 3,
+  "b": 4,
+  "partes": [
+    {
+      "parte": "horarios",
+      "rotulo": "Horários",
+      "mudancas": [
+        { "campo": "horarios.faixas", "rotulo": "Faixas de horário", "de": [], "para": [{ "dia": 1, "inicio": "08:00", "fim": "18:00" }], "resumo": "Segunda: 08:00 às 18:00" }
+      ]
+    },
+    {
+      "parte": "tom",
+      "rotulo": "Tom",
+      "mudancas": [
+        { "campo": "tom.preset", "rotulo": "Estilo", "de": "proximo", "para": "formal", "resumo": "Natural e Próximo → Formal e Objetivo" }
+      ]
+    }
+  ]
+}
+```
+
+- `parte` usa o id de seção do C2 e `campo` usa o id do C2 (`dev-366-historico.md`, seção 3).
+- **[PROPOSTA]** Os rótulos e os resumos acima são exemplos de forma, não textos aprovados.
+- **[PROPOSTA]** A função de cada parte é `resumo(parte, config)`, que devolve os itens legíveis daquela parte. A revisão (E5.1) mostra o resumo de uma config, e o histórico mostra o resumo da diferença entre duas. A mesma função serve aos dois (plano C10).
+- **[PROPOSTA]** Os rótulos e o texto legível passam a vir da API, e não só de `descreverValor` no web. Assim histórico e revisão falam igual.
+- Um campo oculto ao papel não aparece, como hoje (`comparar-configs.ts`, comentário l.20-21).
+- A empresa usa o mesmo formato, com os ids `empresa.*` (seção 1).
+
+### Já decidido
+
+- Diferenças mostradas por parte do agente (plano E6.2; `dev-366-historico.md`).
+- Histórico da empresa separado do histórico do agente (respostas, seção 5.1).
+- Restaurar gera rascunho, tanto do agente quanto da empresa (base, `restaurar-versao.use-case.ts:24-27`; 4ª rodada, resposta 6).
+- **Em aberto:** o agrupamento final das partes (decisão 8).
+
+### Perguntas ao dono (E5.1)
+
+- A revisão final usa a mesma função `resumo(parte, config)` do histórico? (T7)
+- O formato `{ parte, rotulo, mudancas: [{ campo, rotulo, de, para, resumo }] }` atende a revisão, ou ela precisa de outro campo?
+- Os rótulos e o texto legível vêm da API ou continuam no web (`descreverValor`, antigo)?
+- A resposta de `GET /agents/:id/versions/compare` pode mudar de lista plana para lista por parte?
+
+---
+
+## 5. E1.1: horário igual para todos os departamentos (e o mapa de campos, C1)
+
+**Quem precisa:** DEV-364 (E4.6 e E4.7) e DEV-362 (sugestões por tom, que no futuro podem variar por departamento).
+**Depende de:** E1.1 (agente do catálogo, mapa de campos por agente; plano C1) e da decisão 1 (lista de agentes e departamentos).
+
+### Como é hoje na base
+
+- Não há departamento na configuração do agente. O termo só aparece no módulo de canais, como equipes do Uppchannel (`painel/api/src/modulos/canais/`).
+
+### Proposta
+
+- O horário fica fora de qualquer mapa por departamento: um campo `horarios` por agente, igual para todos (decidido; abaixo).
+- **[PROPOSTA]** No mapa de campos do C1 (`campos: Record<IdCampo, { nivel, obrigatorio, limite? }>`), `horarios.faixas`, `identidade.saudacao` e `identidade.encerramento` entram sempre com `obrigatorio: true`, e a E1.1 não pode desligar isso por agente.
+
+```json
+{
+  "campos": {
+    "horarios.faixas": { "nivel": "edicao", "obrigatorio": true },
+    "horarios.mensagemFora": { "nivel": "edicao", "obrigatorio": false },
+    "identidade.saudacao": { "nivel": "edicao", "obrigatorio": true, "limite": null },
+    "identidade.encerramento": { "nivel": "edicao", "obrigatorio": true, "limite": null },
+    "tom.preset": { "nivel": "edicao", "obrigatorio": true }
+  }
+}
+```
+
+Os valores de `nivel`, o `obrigatorio` de `mensagemFora` e de `tom.preset` e o `limite` são **[PROPOSTA]**. O limite da saudação e do encerramento ainda está em aberto (`dev-364-saudacao-e-pesquisa.md`, pergunta 1).
+
+- **[PROPOSTA]** `sugerir(tom, departamento)` (E2.2) já recebe o departamento, sem efeito na 1ª versão (`dev-362-tom.md`, seção 3).
+
+### Já decidido
+
+- O horário é igual para todos os departamentos; não há mapa por departamento para o horário (respostas, seção 1, 2ª rodada).
+- O horário é obrigatório para publicar em todos os departamentos (respostas, seção 1, efeito nas tasks).
+- O horário mora no agente e entra na versão (2ª rodada).
+- Separar as sugestões de tom por departamento depende da E1.1 (respostas, seção 6, E2.2).
+
+### Perguntas ao dono (E1.1)
+
+- O mapa de campos por agente (C1) aceita campos sempre obrigatórios, que o catálogo não desliga (horário, saudação e encerramento)?
+- A Upp pode deixar `horarios.*` como só leitura ou oculto para um agente, ou o horário é sempre editável pelo gestor?
+- Um agente pode atender mais de um departamento? Se puder, confirmar que ele continua com um horário só.
+- Quando a E1.1 existir, o departamento chega ao painel por qual campo, para a `sugerir(tom, departamento)` usar?
+- Quando sai a decisão 1, de que depende a separação das sugestões de tom por departamento?
+
+---
+
+## 6. E5: teste e publicação (C8 e C9)
+
+**Quem precisa:** DEV-364 (dados da empresa: teste com o rascunho; publicar agente exige empresa publicada) e DEV-366 (publicar e restaurar sem exigir teste).
+**Depende de:** E5 (chat de teste, revisão final e Publicar; plano C8, C9, T7).
+
+### 6.1 O teste usa o rascunho da empresa
+
+**Como é hoje na base:**
+
+- O teste lê os dados **atuais** da empresa: comentário "Dados ATUAIS da empresa (P3): valem no teste como na produção" e a chamada `dadosEmpresaParaExecucao` em `painel/api/src/modulos/teste/application/use-cases/enviar-mensagem-teste.use-case.ts:128-129`.
+- O atendimento usa a mesma leitura (`processar-mensagem.use-case.ts:140`), por `agentes.api.ts:74` e `DadosEmpresaPromptUseCase` (`dados-empresa-prompt.use-case.ts:12`, `executar` l.15).
+- O texto da empresa entra por marcador a cada execução. Por isso a identidade de comportamento, que decide se o teste está válido, **não** depende da empresa (`prompt-compiler.ts:621-622`, `identidadeDeComportamento` l.626).
+
+**Proposta:**
+
+- **[PROPOSTA]** `dadosEmpresaParaExecucao` ganha uma origem: `"rascunho"` no teste e `"publicado"` no atendimento. O motor continua recebendo só o texto pronto, sem mudança (`dev-364-dados-empresa.md`, seção 5).
+- O comentário de `enviar-mensagem-teste.use-case.ts:128` deixa de valer.
+- **[PROPOSTA]** `{{empresa}}` na saudação e no encerramento usa o nome fantasia da mesma origem: rascunho no teste e publicado no atendimento (`dev-364-saudacao-e-pesquisa.md`, seção 6).
+
+```json
+{ "origem": "rascunho", "nomeFantasia": "Loja Exemplo", "razaoSocial": "Loja Exemplo Ltda", "setor": "...", "diferenciais": "...", "publicoAlvo": "..." }
+```
+
+(Os nomes dos campos vêm de `EmpresaRascunho`, `dev-364-dados-empresa.md`, seção 2. O CNPJ não vai ao teste nem ao atendimento: não entra nas instruções.)
+
+**Já decidido:**
+
+- A conversa de teste usa o rascunho da empresa e o atendimento usa o publicado (respostas, seção 5.1, decisões do time, 2ª parte).
+- O CNPJ não entra nas instruções (mesma fonte).
+
+**Perguntas ao dono (E5):**
+
+- A E5 aceita trocar a leitura do teste para o rascunho da empresa e ajustar o comentário de `enviar-mensagem-teste.use-case.ts:128`?
+- Mudar o rascunho da empresa deve marcar o teste do agente como desatualizado? Hoje não marca, porque a identidade de comportamento não depende da empresa.
+- O chat de teste deve avisar que está usando dados da empresa ainda não publicados?
+
+### 6.2 Publicar agente exige empresa publicada
+
+**Como é hoje na base:** a publicação bloqueia com `PUBLICACAO_BLOQUEADA` (`publicar-agente.use-case.ts:88`) se houver pendência bloqueante. Toda pendência bloqueante também bloqueia o teste (`podeTestar = podePublicar`, `validacao-publicacao.ts:184`).
+
+**Proposta:** a pendência `EMPRESA_NAO_PUBLICADA` (seção 2 deste documento).
+
+- **[PROPOSTA]** Ela **não** bloqueia o teste, porque o teste usa o rascunho da empresa e não precisa da versão publicada. Para isso, `podeTestar` deixaria de ser sempre igual a `podePublicar`. É uma proposta: a regra atual da base é "bloqueante impede teste e publicação" (`validacao-publicacao.ts:32`).
+
+**Já decidido:**
+
+- A pendência é bloqueante para publicar, com o texto aprovado "Publique os dados da empresa antes de publicar o agente." (respostas, seção 5.1).
+- O editor do agente mostra um aviso separado quando a empresa tem alterações não publicadas: com link para quem edita a empresa e sem link para quem não edita (respostas, seção 5.1). O texto está no rascunho parte 1, seção 7 **[PROPOSTA]**.
+
+**Perguntas ao dono (E5):**
+
+- `EMPRESA_NAO_PUBLICADA` bloqueia só a publicação, ou também o teste?
+- E as pendências de horário, saudação e encerramento: bloqueiam o teste também, como toda bloqueante hoje?
+- O aviso "a empresa tem alterações não publicadas" fica no editor junto do aviso de ajustes não publicados do agente? E a leitura de "rascunho diferente do publicado" vem pela rota da empresa (`GET /tenants/atual/empresa`, nome **[PROPOSTA]** em `dev-364-dados-empresa.md`)?
+
+### 6.3 Publicar sem testar, com aviso
+
+**Como é hoje na base:**
+
+- Publicar não exige teste. `testada` só é calculada para a auditoria (`publicar-agente.use-case.ts:92` e l.174), e `testeValido` é só um indicador (`validacao-publicacao.ts:50`).
+- O comentário de `restaurar-versao.use-case.ts:26` ("O teste volta a ser exigido") contradiz a decisão e deve ser corrigido (respostas, seção 4).
+
+**Proposta:** textos do aviso no rascunho parte 1, seção 8 **[PROPOSTA]**, um ao publicar e outro ao restaurar. O lugar fica com a E5. Sugestão das respostas: no botão de publicar e ao restaurar.
+
+**Já decidido:**
+
+- Pode publicar sem testar, com um aviso recomendando testar antes. Vale também para a versão restaurada (Luciano, respostas, seção 4, P14).
+- O texto e o lugar do aviso são da E5 (mesma fonte).
+
+**Perguntas ao dono (E5):**
+
+- Onde aparece o aviso recomendando testar: no modal de publicar (`ModalPublicar.tsx`, antigo), ao restaurar, ou nos dois?
+- A E5 usa os textos do rascunho parte 1, seção 8, ou escreve os próprios?
+- O aviso aparece só quando `testeValido` é falso?
+- Quem corrige o comentário de `restaurar-versao.use-case.ts:26`: a E5 ou a E6 (João)?
+
+---
+
+## 7. E3: base de conhecimento (C5, C6 e C7)
+
+**Quem precisa:** DEV-366 (parte "base" no histórico) e DEV-364 (retirar "Produtos e serviços" da empresa).
+**Depende de:** E3.
+
+### Proposta (do plano, seção 3)
+
+- **C5:** `descreverMudancas(revisoesAntes, revisoesDepois)`, que devolve `[{ base, item, tipo: "adicionado" | "removido" | "alterado" }]`. A versão do agente guarda só o par base e revisão, e o histórico não lê as tabelas da base diretamente.
+- **C6:** a E3 cria o lugar de "Produtos e serviços" na base antes de o campo sair da empresa (`Tenant.produtos`, `schema.prisma:73`).
+- **C7:** resumo da parte "base" no mesmo formato do C10 (seção 4).
+
+```json
+[ { "base": "Catálogo", "item": "Prazo de entrega", "tipo": "alterado" } ]
+```
+
+### Já decidido
+
+- Hoje `compararConfigs` já compara `conhecimento.bases` só por base e revisão (`comparar-configs.ts:34`).
+- O que a restauração faz com a base de conhecimento ainda está em aberto (`dev-366-historico.md`, pergunta 2; hoje há `camposInternosNaoRestaurados`, `restaurar-versao.use-case.ts:20`).
+
+### Perguntas ao dono (E3)
+
+- A E3 expõe `descreverMudancas` (ou equivalente) pela API do módulo, para o histórico? (C5)
+- Quando a E3 cria o lugar de "Produtos e serviços", para o campo sair da empresa? (C6, T8)
+- A E3 entrega o resumo da parte "base" no formato do C10? (C7)
+- Restaurar uma versão do agente traz de volta também as bases de conhecimento daquela versão?
+
+---
+
+## 8. Resumo
+
+| Contrato | Dono | O que o João precisa dele | Status |
+|---|---|---|---|
+| C2: ids dos campos | a definir (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`; prefixo dos ids da empresa | proposta; dono em aberto |
+| C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
+| C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; decisão sobre `versao_contrato` | proposta; T11 em aberto |
+| C8: horário simulado no teste | E5 | manter `agoraSimulado` e deixá-lo valer para a transferência fora do horário | já existe na base; confirmar o uso |
+| C8: teste com rascunho da empresa | E5 | trocar a leitura do teste para o rascunho; decidir se mudar a empresa invalida o teste | decidido (time); falta a E5 aceitar |
+| C9: empresa publicada para publicar o agente | E5 e E1.4 | pendência bloqueante com texto aprovado; decidir se bloqueia o teste | decidido (time); detalhes em aberto |
+| C9: publicar sem testar | E5 | aviso recomendando testar ao publicar e ao restaurar; corrigir o comentário de `restaurar-versao` | decidido (P14); texto e lugar com a E5 |
+| C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | proposta; T7 em aberto |
+| C1 e E1.1: horário igual para todos | E1.1 | horário, saudação e encerramento sempre obrigatórios no mapa de campos; departamento para as sugestões de tom | horário igual decidido (2ª rodada); mapa depende da decisão 1 |
+| C5: diferença da base | E3 | `descreverMudancas` para o histórico | proposta; aguarda a E3 |
+| C6: produtos e serviços | E3 | lugar novo antes de tirar o campo da empresa | aguarda a E3 (T8) |
+| C7: resumo da parte "base" | E3 | resumo no formato do C10 | proposta; aguarda a E3 |
