@@ -360,6 +360,67 @@ O que já está decidido e vale para estes textos:
 
 ---
 
+## 4. Escolha simples de IA: as três faixas
+
+Quadro de alinhamento: `docs/especificacoes/dev-365-teste-antes-de-publicar.md`, itens 1 e 8.
+
+O que já está decidido e vale para estes textos:
+- São três faixas: melhor = GPT-6.2 Sol; intermediária = GPT-6.1 Terra; mais barata = GPT-6 Luna, que é o padrão.
+- A explicação é em linguagem simples, falando de qualidade e de custo.
+- O cliente não escolhe provedor, modelo nem parâmetros técnicos.
+
+**Dúvida:** o nome do modelo (Sol, Terra, Luna) aparece para o cliente? A proposta abaixo **não** mostra: o mapeamento pede a escolha "sem revelar modelos internos". Se a Upp quiser mostrar, o nome entra numa linha pequena abaixo da descrição (ex.: "Modelo: GPT-6 Luna").
+
+### 4.1 Título e texto do bloco
+
+**Onde aparece:** na etapa que hoje se chama "IA e formatação", no lugar de "Modelo de IA".
+**Quem lê:** o cliente.
+
+| | Atual [CÓPIA DO ATUAL] | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Título | Modelo de IA | Qualidade das respostas (23) | 40 |
+| Texto | Quem gera as respostas do agente. | Escolha o nível de qualidade das respostas. Quanto maior a qualidade, maior o custo de cada conversa. (101) | 160 |
+
+### 4.2 As três faixas
+
+**Onde aparece:** um cartão por faixa, com escolha única.
+**Quem lê:** o cliente.
+**Limite [PROPOSTA]:** nome até 20; descrição até 140.
+
+| Faixa | Modelo por trás (não aparece) | Nome [PROPOSTA] | Descrição [PROPOSTA] |
+|---|---|---|---|
+| Mais barata (padrão) | GPT-6 Luna | Econômica (9) | Boa para a maioria das conversas do dia a dia. É a opção de menor custo. (71) |
+| Intermediária | GPT-6.1 Terra | Equilibrada (11) | Entende melhor conversas com várias etapas e dúvidas mais difíceis. Custa mais que a Econômica. (95) |
+| Melhor | GPT-6.2 Sol | Avançada (8) | A mais precisa, para pedidos complexos e conversas longas. É a opção de maior custo. (84) |
+
+**Selo na faixa padrão** [PROPOSTA], limite 20:
+
+> Recomendada
+
+(11)
+
+**Nota abaixo dos cartões** [PROPOSTA], limite 160:
+
+> O custo de cada conversa é cobrado na conta de IA da sua empresa. Você pode trocar a faixa quando quiser e publicar de novo.
+
+(124)
+
+**Dúvida:** confirmar que o custo é cobrado na conta de IA da empresa em todas as faixas (hoje a mensagem de consumo ao publicar diz "O custo vai para a chave de IA da sua empresa").
+
+### 4.3 Resumo na revisão e no histórico
+
+**Onde aparece:** na revisão final e no histórico, quando a faixa muda.
+**Quem lê:** o cliente.
+**Limite [PROPOSTA]:** 60.
+
+[PROPOSTA]
+
+> Qualidade das respostas: de {faixa anterior} para {faixa nova}
+
+(34 + os dois nomes)
+
+---
+
 ## Notas para quem revisa
 
 - **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano).
@@ -386,3 +447,8 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 - Etapa: `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHabilidades.tsx:44` (texto do bloco) e `_editor/vocabulario.ts:202` (nome e descrição). Orientação atual e botão "Ir para Comportamento": `_editor/AcoesHabilidades.tsx:179-212`.
 - Tela do cliente que sai: `painel/web/src/app/(app)/habilidades/_componentes/HabilidadesEmpresa.tsx` (descrição e aviso).
 - Pendência proposta: `HABILIDADE_SEM_CONFIGURACAO_DA_UPP`. Marca proposta no catálogo: `homologadaEm` e `homologadaPor`.
+
+**Seção 4: faixas de IA**
+- Hoje: bloco "Modelo de IA" em `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaIA.tsx:124`; etapa em `_editor/vocabulario.ts:201`. Catálogo de modelos: `painel/web/src/app/_api/modelos-openai.ts` (ainda GPT-5.6; muda na E5.3).
+- Id proposto para a faixa: `ia.faixa` (`melhor`, `intermediaria`, `economica`), a aprovar pelo dono do C2.
+- Mensagem de consumo ao publicar: `painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts:113`.

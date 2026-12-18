@@ -1,6 +1,42 @@
 > Documento do Ruda (DEV-365), convertido do .docx original em `docs/referencia/dev-365-teste-antes-de-publicar/`.
 > **Dados:** o original não traz dado de cliente real, então nada foi trocado.
 
+> **Alinhamento com as decisões de 18/12 (vale sobre o texto abaixo).** O corpo deste arquivo é a conversão fiel do `.docx` do Ruda e não foi alterado. Onde ele diverge, vale este quadro. Fontes: `docs/respostas-luciano-2026-12-17.md` (seção 4, P14; seção 5.3; seção 5.4, itens 37, 38 e 41); contratos C3, C8 e C10 (`docs/contratos/contratos-joao-com-outras-tasks.md`, seções 2, 3, 4 e 6); ids da lista C2 (`docs/contratos/c2-lista-de-ids.md`). O que não está decidido está marcado **PENDENTE**; sugestão está marcada **[PROPOSTA]**.
+>
+> **1. Faixas de IA (E5.2 e E5.3; decisão 3 respondida).** São **três faixas**: melhor = **GPT-6.2 Sol**; intermediária = **GPT-6.1 Terra**; mais barata = **GPT-6 Luna**, que é o **padrão** (João, 18/12; respostas, seção 5.4, item 41). Isso fecha "duas opções ou três faixas" e o que é "Luna" (seções 3.2, 3.3 e 4). O catálogo `painel/web/src/app/_api/modelos-openai.ts` ainda lista a família GPT-5.6 e muda na E5.3, com os ids conferidos no console da OpenAI. A explicação de qualidade e custo para o cliente está em `docs/rascunhos/textos-para-aprovacao-upp-parte-3.md`, seção 4 (rascunho para a Upp). **PENDENTE:** o id do campo que guarda a faixa (**[PROPOSTA]** `ia.faixa`, com os valores `melhor`, `intermediaria` e `economica`; o dono do C2 aprova).
+>
+> **2. Obrigatórios por agente, não por departamento (E1.4, seção 3.5).** O departamento **não é fixo** e sai do agente do catálogo; os campos obrigatórios são definidos **por agente do catálogo** (João, 18/12; seção 5.4, item 37). Onde o texto diz "por departamento", leia "por agente". Obrigatórios para todos os agentes: nome, saudação e horário; o encerramento é opcional (item 38). Ver o quadro da E1.4 em `docs/especificacoes/dev-361-perfis-de-agente/e1-4-backend-campos-obrigatorios-por-departamento.md`.
+>
+> **3. Formato `bloqueia` (contrato C3).** A pendência usa o `PendenciaPublicacao` da base com o campo `bloqueia` no lugar do booleano `bloqueante`: `"publicacao"` (impede só publicar) ou `"teste_e_publicacao"` (impede os dois). Saudação, horário e empresa nunca publicada bloqueiam **só a publicação**: o cliente testa à vontade (posição do João, 18/12; o Deivity adotou o formato para a E1.4). `podeTestar` olha só as `"teste_e_publicacao"`. **PENDENTE:** como representar um aviso que não bloqueia nada (sem o campo ou `"nada"`).
+>
+> **4. Publicar sem testar (E5.1).** Pode publicar sem testar, com um **aviso recomendando testar antes**, também depois de restaurar uma versão (Luciano, seção 4, P14). "Somente então publique" (seção 1) é recomendação, não trava. Texto do aviso: rascunho parte 1, seção 8.
+>
+> **5. Horário simulado (contrato C8).** O horário simulado do teste (`agoraSimulado`) vale **também para a transferência** fora do horário da equipe (recusa da transferência sem despedida e aviso padrão na 2ª tentativa), e o teste **mostra se o horário simulado está dentro ou fora** do horário da equipe.
+>
+> **6. Rascunho da empresa deixa o agente "não testado" (contrato C8, seção 6.1).** A conversa de teste usa o **rascunho** da empresa e o atendimento usa o publicado. Mudar o rascunho da empresa marca o teste do agente como **desatualizado** (o indicador de "testada" volta a "não testado"). Hoje o indicador compara só a identidade de comportamento do agente, que não inclui a empresa. **PENDENTE:** como implementar (ex.: somar à identidade a revisão do rascunho da empresa).
+>
+> **7. Comparação por etapa, também na revisão final (contrato C10; decisão 8).** A revisão final (E5.1) e o histórico usam **a mesma função de resumo por etapa**, `resumo(parte, config)`, com o formato `{ parte, rotulo, mudancas: [{ campo, rotulo, de, para, resumo }] }`. O histórico mostra, **agrupado pelas etapas do editor**, só o que mudou, com antes e depois, quem mudou e quando (João, 18/12; seção 5.4, item 45). A revisão final mostra o resumo de cada etapa da configuração atual, com "Editar" levando à etapa. **PENDENTE:** se os rótulos e os resumos vêm da API ou do web.
+>
+> **8. O que acontece com cada campo que o cliente vê hoje na etapa "IA e formatação" (E5.2 e E5.4).** Hoje a etapa tem os campos de `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:201` (rótulos em `ROTULO_CAMPO`, l.6-32; telas em `EtapaIA.tsx` e `EtapaFormatacao.tsx`). A formatação usa o **padrão da Upp para o canal** (decisão de 18/12).
+>
+> | O que o cliente vê hoje | Id (C2) | Destino |
+> |---|---|---|
+> | Provedor de IA | `ia.provedorId` | **some** da tela; resolvido pela faixa (E5.3) |
+> | Modelo | `ia.modelo` | **vira escolha simples**: as três faixas do item 1 |
+> | Nível de raciocínio | `ia.esforco` | **some**; fica com a Upp. **PENDENTE:** definido por faixa ou por agente do catálogo |
+> | Temperatura / nível de criatividade | `ia.temperatura` | **some**; fica com a Upp. **PENDENTE:** onde a Upp define |
+> | Instruções adicionais | `ia.instrucoes` | **some** da tela do cliente. **PENDENTE:** se a Upp ainda usa o campo ou se ele sai de vez |
+> | Teto de consumo por atendimento | `ia.tetoTokens` | **some**; fica com a Upp. **PENDENTE:** onde a Upp define |
+> | Modelo de formatação | `formatacao.modelo` | **some**; padrão da Upp para o canal. A pendência `FORMATACAO_MODELO_OBRIGATORIO` não pode aparecer ao cliente (pergunta C11 do plano); hoje o avaliador já resolve o modelo quando o cliente não pode editar o campo (`avaliador-agente.ts:106-113`) |
+> | Instruções de formatação | `formatacao.instrucoes` | **some**; padrão da Upp para o canal |
+> | Limite de tokens por mensagem | `formatacao.limiteTokens` | **some**; padrão da Upp para o canal |
+> | (novo) Mensagens curtas ou longas | — | **PENDENTE:** se existe essa escolha simples (seção 3.4) |
+> | Simular tempo de digitação | `ia.envio` | **PENDENTE** (some, fica com a Upp ou vira escolha simples) |
+> | Memória da conversa | `memoria.modo` | **PENDENTE** (idem) |
+> | Mensagem quando há um problema | `problemas.mensagem` | **PENDENTE** (idem) |
+>
+> **PENDENTE:** o nome da etapa depois disso, e se ela continua existindo só com a escolha da faixa. Os ids que saem da tela continuam na configuração, preenchidos pelos padrões da Upp, até a E5 decidir o contrário (C2, seção 2.1).
+
 **ESPECIFICAÇÃO FUNCIONAL**
 
 # DEV-365 — Teste antes de publicar
