@@ -16,7 +16,7 @@ const fatos = (config = configDeTeste()): FatosValidacao => ({
 });
 const com = (ativas: string[], acoes?: Record<string, unknown>) => configDeTeste({ habilidades: { ativas, ...(acoes ? { acoes } : {}) } as never });
 const bloqueios = (c: ReturnType<typeof configDeTeste>) =>
-  validarPublicacao(fatos(c)).etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueante && p.campo === 'habilidades.acoes');
+  validarPublicacao(fatos(c)).etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueia && p.campo === 'habilidades.acoes');
 const compilar = (ativas: string[], acoes?: Record<string, unknown>) => compilarPrompt(entradaDeTeste(com(['consultar_base', ...ativas], acoes)));
 
 describe('configuração das habilidades do CRM e da transferência (formato do rascunho)', () => {

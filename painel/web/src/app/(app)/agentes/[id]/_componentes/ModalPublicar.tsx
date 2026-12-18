@@ -76,7 +76,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
   const acimaDoMaximo = est !== null && est.bloqueiaMaximo && estimativa > est.maximoAbsoluto;
 
   const diferencas = versao.dados ? diferencasLocais(versao.dados.config, config) : [];
-  const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueante);
+  const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueia);
 
   async function publicar(e: React.FormEvent) {
     e.preventDefault();

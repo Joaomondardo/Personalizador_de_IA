@@ -579,8 +579,8 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.assinar': true, 'identidade.nome': '***' } });
     const v = await validacao.executar(gestorA, a.id);
     expect(v.podePublicar).toBe(false);
-    expect(v.etapas.find((e) => e.id === 'identidade')!.pendencias.filter((p) => p.bloqueante)).toEqual([
-      expect.objectContaining({ campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueante: true }),
+    expect(v.etapas.find((e) => e.id === 'identidade')!.pendencias.filter((p) => p.bloqueia)).toEqual([
+      expect.objectContaining({ campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueia: 'teste_e_publicacao' }),
     ]);
 
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'Beatriz' } });
@@ -663,14 +663,14 @@ describe('agentes (Postgres real)', () => {
     let v = await validacao.executar(gestorA, a.id);
     expect(v.podePublicar).toBe(false);
     expect(v.podeTestar).toBe(false);
-    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', campo: 'formatacao.modelo', bloqueante: true })]);
+    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', campo: 'formatacao.modelo', bloqueia: 'teste_e_publicacao' })]);
     // O teste (compilação do rascunho) também fica bloqueado, pela mesma pendência de opção.
     let snap = await api.compilarRascunho(gestorA, a.id);
     expect(snap.pendencias).toContainEqual({ campo: 'formatacao.modelo', motivo: 'FORMATACAO_MODELO_OBRIGATORIO' });
     expect(snap.execucao.formatacao).toBeNull();
 
     await trocar('modelo-que-nao-existe');
-    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_INDISPONIVEL', bloqueante: true })]);
+    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_INDISPONIVEL', bloqueia: 'teste_e_publicacao' })]);
 
     // Modelo comum do MESMO provedor: sem esforço e temperatura 0 no manifesto.
     await trocar('gpt-4.1');
@@ -706,7 +706,7 @@ describe('agentes (Postgres real)', () => {
       expect(((await obter.executar(gestorA, a.id)).config as { formatacao: { modelo: string | null } }).formatacao.modelo).toBeNull();
       await nivel('edicao');
       v = await validacao.executar(gestorA, a.id);
-      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', bloqueante: true })]);
+      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', bloqueia: 'teste_e_publicacao' })]);
       snap = await api.compilarRascunho(gestorA, a.id);
       expect(snap.execucao.formatacao).toBeNull();
     } finally {

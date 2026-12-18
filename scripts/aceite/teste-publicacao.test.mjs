@@ -81,7 +81,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
     const v = (await gestor.get(`/agents/${agenteId}/validation`)).corpo;
     const etapa = v.etapas.find((e) => e.id === 'respostas');
     assert.equal(etapa.titulo, 'Formatação da mensagem');
-    assert.ok(etapa.pendencias.some((x) => x.codigo === 'FORMATACAO_MODELO_OBRIGATORIO' && x.bloqueante));
+    assert.ok(etapa.pendencias.some((x) => x.codigo === 'FORMATACAO_MODELO_OBRIGATORIO' && x.bloqueia === 'teste_e_publicacao'));
     assert.equal(v.podePublicar, false);
     const inexistente = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'formatacao.modelo': 'modelo-que-nao-existe' }, revisaoBase: det.revisaoRascunho });
     assert.equal(inexistente.status, 200);

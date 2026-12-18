@@ -223,7 +223,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     // A API separa 'respostas' e 'ia'; na tela sao uma etapa so, com a soma das pendencias.
     for (const e of validacaoCarga.dados?.etapas ?? []) {
       const id = etapaDaTela(e.id);
-      mapa.set(id, (mapa.get(id) ?? 0) + e.pendencias.filter((p) => p.bloqueante).length);
+      mapa.set(id, (mapa.get(id) ?? 0) + e.pendencias.filter((p) => p.bloqueia).length);
     }
     return mapa;
   }, [validacaoCarga.dados]);
@@ -242,7 +242,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     recarregarDetalheRef.current();
     recarregarValidacaoRef.current();
   }, []);
-  const motivosBloqueio = useMemo(() => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => p.bloqueante).map((p) => p.mensagem), [validacaoCarga.dados]);
+  const motivosBloqueio = useMemo(() => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => p.mensagem), [validacaoCarga.dados]);
 
   const painelTeste = (aoFechar?: () => void) => (
     <PainelTeste
@@ -270,8 +270,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // A API ainda devolve a etapa `revisao` em /validation: suas pendencias (ex.: canal nao definido) nao tem tela propria.
   const etapasComPendencia = etapas.filter((e) => (pendenciasPorEtapa.get(e.id) ?? 0) > 0);
   const pendenciasGerais = v?.etapas.find((e) => e.id === 'revisao')?.pendencias ?? [];
-  const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueante);
-  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueante);
+  const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueia);
+  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia);
   let motivoPublicar: string | null = null;
   if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
@@ -515,8 +515,8 @@ function PendenciasDaEtapa({ id }: { id: IdEtapa }) {
   if (id === 'revisao' || id === 'empresa') return null; // 'revisao' ainda vem de /validation, mas nao e mais uma etapa da tela
   const camposMarcados = new Set(agente.pendencias.map((p) => p.campo).filter(Boolean));
   const lista = (validacao?.etapas.filter((e) => etapaDaTela(e.id) === id).flatMap((e) => e.pendencias) ?? []).filter((p) => !(p.campo && camposMarcados.has(p.campo)));
-  const bloqueantes = lista.filter((p) => p.bloqueante);
-  const avisos = lista.filter((p) => !p.bloqueante);
+  const bloqueantes = lista.filter((p) => p.bloqueia);
+  const avisos = lista.filter((p) => !p.bloqueia);
   if (lista.length === 0) return null;
   return (
     <div className="u-stack u-editor__pendencias">

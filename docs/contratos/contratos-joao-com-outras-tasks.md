@@ -172,6 +172,14 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 
 - Qual formato a E5 prefere para dizer o que a pendência bloqueia: o campo `bloqueia: "publicacao" | "teste_e_publicacao"` no lugar do booleano `bloqueante`, ou outro?
 
+### Como ficou na E1.4 (Deivity, 18/12)
+
+- **Formato decidido pelo João (dono da E5):** `bloqueia: "publicacao" | "teste_e_publicacao"` no lugar de `bloqueante`. Um **aviso não tem o campo** (não existe `"nada"`). `podePublicar` olha as duas; `podeTestar` olha só `teste_e_publicacao`; `EtapaValidada.ok` é falso com qualquer `bloqueia`.
+- As bloqueantes de antes viram `teste_e_publicacao`, sem mudar o comportamento. A pendência de destino do Uppchannel continua com o booleano interno (`PendenciaDestino.bloqueante`) e sai como `teste_e_publicacao`. O `PendenciaTeste` do módulo de teste (`GET /agents/:id/test`) não muda.
+- **Obrigatórios do catálogo:** `FatosValidacao.obrigatorios` recebe a lista do perfil. Cada id vazio gera `CAMPO_OBRIGATORIO`, que bloqueia só a publicação, na etapa do campo (`agentes/domain/services/obrigatorios-publicacao.ts`). Campo que ainda não existe na configuração não gera pendência. Textos na parte 2, seção 10.3, **PENDENTE**.
+- **Regra própria:** `REGRA_DO_OBRIGATORIO` marca como `'propria'` os campos que outra verificação já cobre (nome, provedor, modelo, formatação) e os que têm dono: `identidade.saudacao` (SAU-3), `horarios.faixas` e `horarios.mensagemFora` (HOR-3). Para ligar um deles, troque `'propria'` por `{ codigo, mensagem, bloqueia }`, ou crie a verificação própria e mantenha `'propria'`. A empresa (EMP-5) não é campo do agente: entra como fato novo em `FatosValidacao`.
+- Com o objetivo ou a base obrigatórios, os avisos `SEM_OBJETIVO` e `SEM_BASES` não se repetem.
+
 ---
 
 ## 3. C8: horário no manifesto e horário simulado no teste

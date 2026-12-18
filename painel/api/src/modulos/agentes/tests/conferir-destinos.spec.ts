@@ -165,12 +165,12 @@ describe('integração com a validação de publicação', () => {
     expect(v.podeTestar).toBe(false);
     const etapa = v.etapas.find((e) => e.id === 'habilidades')!;
     expect(etapa.ok).toBe(false);
-    expect(etapa.pendencias[0]).toMatchObject({ campo: 'habilidades.acoes', codigo: 'DESTINO_EQUIPE_INEXISTENTE', bloqueante: true, referencia: 'transferir_para_equipe' });
+    expect(etapa.pendencias[0]).toMatchObject({ campo: 'habilidades.acoes', codigo: 'DESTINO_EQUIPE_INEXISTENTE', bloqueia: 'teste_e_publicacao', referencia: 'transferir_para_equipe' });
 
     const aviso = await conferirDestinos(CONFIG_COMPLETA, leitorFalso({ ...TUDO, equipes: new Error('x') }));
     const va = validarPublicacao(fatos(CONFIG_COMPLETA, aviso));
     expect(va.podePublicar).toBe(true);
-    expect(va.etapas.flatMap((e) => e.pendencias).some((p) => p.codigo === 'DESTINOS_NAO_CONFERIDOS' && !p.bloqueante)).toBe(true);
+    expect(va.etapas.flatMap((e) => e.pendencias).some((p) => p.codigo === 'DESTINOS_NAO_CONFERIDOS' && !p.bloqueia)).toBe(true);
   });
 
   it('cliente que não vê a habilidade recebe a mensagem genérica, sem nome do destino (SEC-08)', async () => {
@@ -178,7 +178,7 @@ describe('integração com a validação de publicação', () => {
     const v = validarPublicacao(fatos(CONFIG_COMPLETA, sumiu));
     const perfil = { permissoes: { 'habilidades.acoes': 'edicao' }, habilidades: { atualizar_contato: 'edicao' } } as unknown as PerfilProjetado;
     const m = mascararValidacao(v, perfil, false);
-    const p = m.etapas.flatMap((e) => e.pendencias).find((x) => x.bloqueante)!;
+    const p = m.etapas.flatMap((e) => e.pendencias).find((x) => x.bloqueia)!;
     expect(p.codigo).toBe('CONFIGURACAO_INTERNA');
     expect(JSON.stringify(m)).not.toContain('Comercial');
     expect(mascararValidacao(v, perfil, true)).toBe(v);
