@@ -34,11 +34,18 @@ export interface PaginaAgentes {
   porPagina: number;
 }
 
-export interface VagasAgentes {
-  limite: number;
-  usados: number;
-  disponiveis: number;
+/** `GET /agents/acesso`. Sem limite de agentes desde 18/12 (rodada 6). */
+export interface AcessoAgentes {
   acessoHabilitado: boolean;
+}
+
+/** Objetivo que o cliente pode escolher (C1). A lista vem do agente do catalogo. */
+export interface ObjetivoCatalogo {
+  id: string;
+  titulo: string;
+  descricao: string;
+  perguntasGuia: string[];
+  exemplos: string[];
 }
 
 export interface PerfilDisponivel {
@@ -49,6 +56,9 @@ export interface PerfilDisponivel {
   permissoes: Record<string, NivelCampo>;
   habilidades: Array<{ chave: string; nome: string; descricao: string; tipo: string; nivel: NivelCampo }> | Record<string, NivelCampo>;
   limites: Record<string, number>;
+  objetivos: ObjetivoCatalogo[];
+  /** Ids da lista C2 que precisam estar preenchidos para publicar. */
+  obrigatorios: string[];
 }
 
 export interface PerfilDoAgente {
@@ -297,7 +307,7 @@ export function registrarGravacaoDeSaida(agenteId: string, p: Promise<unknown>):
 export const agentesApi = {
   listar: (c: { busca?: string; estado?: FiltroEstado; pagina?: number; porPagina?: number }, sinal?: AbortSignal) =>
     http.get<PaginaAgentes>('/agents', sinal, { busca: c.busca, estado: c.estado, pagina: c.pagina, porPagina: c.porPagina }),
-  vagas: (sinal?: AbortSignal) => http.get<VagasAgentes>('/agents/vagas', sinal),
+  acesso: (sinal?: AbortSignal) => http.get<AcessoAgentes>('/agents/acesso', sinal),
   criar: (corpo: { perfilId: string; nome: string }) => http.post<DetalheAgente>('/agents', corpo),
   obter: async (id: string, sinal?: AbortSignal) => {
     await gravacoesDeSaida.get(id);
@@ -319,6 +329,7 @@ export const agentesApi = {
   versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`/agents/${id}/versions/${n}`, sinal),
   comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`/agents/${id}/versions/compare`, sinal, { a, b }),
   restaurarVersao: (id: string, n: number, confirmar?: boolean) => http.post<ResultadoRestauracao>(`/agents/${id}/versions/${n}/restore`, confirmar ? { confirmar: true } : {}),
+  /** Catalogo do cliente: agentes PUBLICADOS no catalogo e liberados a empresa. */
   perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>('/profiles', sinal),
   provedores: (sinal?: AbortSignal) => http.get<{ itens: ProvedorDisponivel[] }>('/providers/disponiveis', sinal),
 };

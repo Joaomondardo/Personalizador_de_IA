@@ -1,6 +1,6 @@
 // Aceite do módulo agentes (Lote 2A) contra a API em execução, com entrada real por link assinado.
 // Usa demo-alfa e demo-beta. Tudo que cria tem nome único e é ARQUIVADO no fim (não há exclusão),
-// para devolver as vagas da empresa. A publicação feliz é coberta nos testes de integração
+// para não acumular agentes na empresa. A publicação feliz é coberta nos testes de integração
 // (precisa do módulo de teste); aqui se prova que publicar com pendência bloqueante é recusado. Publicar não exige teste
 // (decisão do dono, 16/12): o caminho feliz sem teste está em `teste-publicacao.test.mjs`.
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { after, before, describe, it } from 'node:test';
 import { COMPANY, exigirApi } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, sufixoUnico } from './ajudantes-acesso.mjs';
 
-describe('agentes: criação, rascunho, limite e isolamento', () => {
+describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
   let alfa;
   let beta;
   let upp;
@@ -248,21 +248,10 @@ describe('agentes: criação, rascunho, limite e isolamento', () => {
     assert.equal((await alfa.get(`/agents/${id}/versions`)).corpo.length, 0);
   });
 
-  it('estourar o limite da empresa é recusado e arquivar devolve a vaga', async (t) => {
-    const vagas = (await alfa.get('/agents/vagas')).corpo;
-    assert.equal(vagas.acessoHabilitado, true);
-    // Sem nenhuma vaga livre (agentes criados à mão ocupam a empresa), o teste arquivaria o agente que os próximos usam.
-    if (vagas.disponiveis < 1) return t.skip('Demo Alfa sem vaga livre (agentes manuais ocupam o limite): arquive-os para rodar este caso.');
-    for (let i = 0; i < vagas.disponiveis; i++) assert.equal((await criar(alfa, `vaga-${i}`)).status, 201);
-    const cheio = (await alfa.get('/agents/vagas')).corpo;
-    assert.equal(cheio.disponiveis, 0);
-    const estouro = await criar(alfa, 'estouro');
-    assert.equal(estouro.status, 409);
-    assert.equal(estouro.corpo.codigo, 'LIMITE_ATINGIDO');
-    const ultimo = criados[criados.length - 1];
-    assert.equal((await alfa.post(`/agents/${ultimo.id}/archive`, {})).status, 200);
-    assert.equal((await alfa.get('/agents/vagas')).corpo.disponiveis, 1);
-    assert.equal((await criar(alfa, 'depois-de-arquivar')).status, 201);
+  it('sem limite de agentes (18/12): o acesso liberado basta para criar; a rota de vagas não existe mais', async () => {
+    assert.deepEqual((await alfa.get('/agents/acesso')).corpo, { acessoHabilitado: true });
+    assert.equal((await alfa.get('/agents/vagas')).status, 404);
+    for (let i = 0; i < 4; i++) assert.equal((await criar(alfa, `sem-limite-${i}`)).status, 201);
   });
 
   it('webhook por agente: a Upp gera e revoga pela rota da empresa (o cliente recebe 403 nela); a rota antiga de canal não existe mais', async () => {

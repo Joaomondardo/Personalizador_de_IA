@@ -8,7 +8,7 @@ import { AvaliadorAgente } from './application/services/avaliador-agente';
 import { ConferidorDestinos } from './application/services/conferidor-destinos';
 import { EstimadorConsumo } from './application/services/estimador-consumo';
 import { ConsultaUsoProvedorAgentes } from './application/services/consulta-uso-provedor';
-import { ControleVagas } from './application/services/controle-vagas';
+import { ControleAcesso } from './application/services/controle-acesso';
 import { ServicoAgente } from './application/services/servico-agente';
 import { AlterarArquivamentoUseCase } from './application/use-cases/alterar-arquivamento.use-case';
 import { AlterarConhecimentoUseCase } from './application/use-cases/alterar-conhecimento.use-case';
@@ -24,7 +24,7 @@ import { DadosEmpresaPromptUseCase } from './application/use-cases/dados-empresa
 import { DuplicarAgenteUseCase } from './application/use-cases/duplicar-agente.use-case';
 import { ListarAgentesUseCase } from './application/use-cases/listar-agentes.use-case';
 import { ObterAgenteUseCase } from './application/use-cases/obter-agente.use-case';
-import { ObterVagasUseCase } from './application/use-cases/obter-vagas.use-case';
+import { ObterAcessoUseCase } from './application/use-cases/obter-acesso.use-case';
 import { ObterValidacaoUseCase } from './application/use-cases/obter-validacao.use-case';
 import { ProcessarBaseRevisadaUseCase } from './application/use-cases/processar-base-revisada.use-case';
 import { PublicarAgenteUseCase } from './application/use-cases/publicar-agente.use-case';
@@ -53,11 +53,11 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     AvaliadorAgente,
     ConferidorDestinos,
     EstimadorConsumo,
-    ControleVagas,
+    ControleAcesso,
     ConsultaUsoProvedorAgentes,
     // use cases
     ListarAgentesUseCase,
-    ObterVagasUseCase,
+    ObterAcessoUseCase,
     ObterAgenteUseCase,
     CriarAgenteUseCase,
     DuplicarAgenteUseCase,

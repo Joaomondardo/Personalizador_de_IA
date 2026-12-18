@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, PASTA_EVIDENCIAS, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 // "Exemplo de resposta" voltou no TOM-4 só como leitura (o exemplo de cada tom): o que não pode existir é o campo livre.
 const REMOVIDOS = [/Formato das respostas/, /Exemplo de tom/, /Notas sobre o tom/];
@@ -30,7 +30,7 @@ test.describe('TOM-2: só o estilo de tom', () => {
   });
 
   test('cliente: a etapa Tom mostra só o estilo de tom', async ({ page }) => {
-    test.skip((await vagasLivres(api)) < 1, 'A Demo Alfa nao tem vaga livre de agente (limite 3).');
+    test.skip(!(await acessoLiberado(api)), 'A Demo Alfa nao tem o acesso liberado.');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(linkDeEntrada('alfa', { pessoaId: 'e2e-tom', pessoaNome: 'Pessoa do Tom' }));
     await aguardarCasca(page);

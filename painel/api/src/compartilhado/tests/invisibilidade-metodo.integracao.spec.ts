@@ -107,12 +107,12 @@ beforeAll(async () => {
     await dono.query(`INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, atualizado_em) VALUES ($1,$2,'Teste método master',true,true,true,now())`, [masterId, `teste-metodo-master-${sufixo}`]);
     masterCriado = true;
   }
-  await dono.query(`INSERT INTO tenants (id, company, nome, ativo, acesso_habilitado, limite_agentes, atualizado_em) VALUES ($1,$2,'Teste método cliente',true,true,6,now())`, [tenantCliente, `teste-metodo-${sufixo}`]);
+  await dono.query(`INSERT INTO tenants (id, company, nome, ativo, acesso_habilitado, atualizado_em) VALUES ($1,$2,'Teste método cliente',true,true,now())`, [tenantCliente, `teste-metodo-${sufixo}`]);
   // Perfil com TUDO em edição: só as regras da camada de aplicação seguram o método.
   const permissoes = Object.fromEntries(CAMPOS_PERMISSAO.map((c) => [c, 'edicao']));
   await dono.query(
-    `INSERT INTO agent_profiles (id, nome, descricao, funcao, metodo, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, atualizado_em)
-     VALUES ($1,$2,'','Função fictícia do perfil',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,now())`,
+    `INSERT INTO agent_profiles (id, nome, descricao, funcao, metodo, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, situacao_catalogo, atualizado_em)
+     VALUES ($1,$2,'','Função fictícia do perfil',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,'PUBLICADO',now())`,
     [perfilId, `ZZ Perfil método ${sufixo}`, METODO, JSON.stringify(REGRAS_PROTEGIDAS_PADRAO), JSON.stringify({ ...configBase(), habilidades: { ativas: ['consultar_base', 'consultar_contato'] } }), JSON.stringify(permissoes), JSON.stringify({ consultar_base: 'edicao', consultar_contato: 'edicao' }), JSON.stringify(LIMITES_BASE)],
   );
   await dono.query(`INSERT INTO profile_tenants (profile_id, tenant_id) VALUES ($1,$2)`, [perfilId, tenantCliente]);
@@ -207,7 +207,7 @@ describe('o método do perfil não chega ao cliente por nenhuma rota (CA-3 e CA-
   it('leituras da empresa cliente: 200 em todas, sem o método nem o prompt', async () => {
     await percorrer([
       caso('GET /profiles', 200), caso('GET /profiles/:id', 200, { extra: '' }),
-      caso('GET /agents', 200), caso('GET /agents/vagas', 200), caso('GET /agents/:id', 200),
+      caso('GET /agents', 200), caso('GET /agents/acesso', 200), caso('GET /agents/:id', 200),
       caso('GET /agents/:id/validation', 200), caso('GET /agents/:id/versions', 200), caso('GET /agents/:id/versions/:n', 200),
       caso('GET /agents/:id/versions/compare', 200, { extra: '?a=1&b=1' }), caso('GET /agents/:id/draft-revisions', 200),
       caso('GET /agents/:id/test', 200), caso('GET /agents/:id/webhook', 200), caso('GET /agents/:id/webhook/fila', 200),

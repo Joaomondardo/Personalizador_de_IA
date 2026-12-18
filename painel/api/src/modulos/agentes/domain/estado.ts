@@ -30,11 +30,6 @@ export function estadoExibicao(status: StatusAgente, alteracoesPendentes: boolea
   return alteracoesPendentes ? 'PUBLICADO_COM_ALTERACOES' : 'PUBLICADO';
 }
 
-/** Ocupa vaga todo agente não arquivado, inclusive rascunho (spec 2.3). */
-export function ocupaVaga(status: StatusAgente): boolean {
-  return status !== 'ARQUIVADO';
-}
-
 /** Só um agente PUBLICADO responde conversas reais (P6). */
 export function atendeConversasReais(status: StatusAgente, temVersaoPublicada: boolean): boolean {
   return status === 'PUBLICADO' && temVersaoPublicada;

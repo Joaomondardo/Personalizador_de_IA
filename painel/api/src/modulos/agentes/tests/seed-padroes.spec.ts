@@ -47,7 +47,7 @@ describe('perfis do seed seguem o formato do rascunho (tipos de agentes/domain)'
     const seed = await dadosSeed();
     expect(seed.REGRAS_PROTEGIDAS).toHaveLength(4);
     const perfis = seed.perfis({ provedorId: 'p', modelo: 'm', esforco: null });
-    expect(perfis).toHaveLength(2);
+    expect(perfis).toHaveLength(10); // 2 de demonstração + 8 do catálogo (E1.1)
     for (const p of perfis) {
       expect(Object.keys(p.permissoes).sort()).toEqual([...CAMPOS_PERMISSAO].sort());
       for (const campo of [...CAMPOS_COM_LIMITE, CHAVE_LIMITE_RESPOSTA]) expect(p.limites[campo], `${p.nome}:${campo}`).toBeGreaterThan(0);

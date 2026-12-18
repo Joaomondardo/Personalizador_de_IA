@@ -43,7 +43,7 @@ export interface Avaliacao {
 }
 
 export function perfilIndisponivel(id: string): PerfilAgente {
-  return { id, nome: 'Perfil indisponível', descricao: '', funcao: '', metodo: '', idioma: 'português do Brasil', regrasProtegidas: [], padroes: {}, permissoes: {}, habilidades: {}, limites: {}, ativo: false, todasEmpresas: false };
+  return { id, nome: 'Perfil indisponível', descricao: '', funcao: '', metodo: '', idioma: 'português do Brasil', regrasProtegidas: [], padroes: {}, permissoes: {}, habilidades: {}, limites: {}, ativo: false, todasEmpresas: false, situacaoCatalogo: 'RASCUNHO', objetivos: [], obrigatorios: [] };
 }
 
 /**

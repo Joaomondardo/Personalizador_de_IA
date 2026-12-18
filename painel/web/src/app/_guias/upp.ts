@@ -4,20 +4,19 @@ import type { Guia } from './tipos';
 export const GUIAS_UPP: Guia[] = [
   {
     id: 'liberar-empresa',
-    titulo: 'Liberar uma empresa e definir o limite',
+    titulo: 'Liberar uma empresa',
     resumo: 'Do cadastro da empresa até as pessoas entrando no painel.',
     blocos: [
       {
         t: 'passos',
         itens: [
           'Em Empresas, use Nova empresa. Informe o identificador da conta da empresa no Uppchannel e o nome. A empresa nasce com o acesso desligado e o identificador não muda depois.',
-          'Abra a empresa e confira a aba Acesso e limite. Ali ficam o interruptor "Acesso liberado" e o limite de agentes.',
-          'Defina o limite de agentes (de 0 a 10.000).',
+          'Abra a empresa e confira a aba Acesso. Ali fica o interruptor "Acesso liberado". Não há limite de agentes: a empresa escolhe no catálogo quantos precisar.',
           'Na aba Agentes e webhooks, gere o webhook de cada agente que a empresa for publicar (veja o guia do webhook).',
           'Libere o acesso. As pessoas da empresa entram pelo Uppchannel; não há link para copiar e enviar.',
         ],
       },
-      { t: 'aviso', tom: 'info', texto: 'Desligar o acesso não apaga nada: agentes e bases continuam guardados, mas ninguém da empresa entra no painel. Reduzir o limite abaixo da quantidade atual também não apaga agentes, só impede criar novos.' },
+      { t: 'aviso', tom: 'info', texto: 'Desligar o acesso não apaga nada: agentes e bases continuam guardados, mas ninguém da empresa entra no painel.' },
       { t: 'p', texto: 'O token do Uppchannel é da empresa: ela mesma o guarda na tela Integração. Na página da empresa você só vê se ele está configurado.' },
       { t: 'aviso', tom: 'info', texto: 'A conta Upp não abre os agentes, as bases nem o chat de teste das empresas. A visibilidade que você tem sobre elas é a lista de agentes e webhooks de cada empresa.' },
     ],

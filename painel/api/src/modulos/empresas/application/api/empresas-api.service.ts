@@ -3,7 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { CifraCredenciais } from '../../../../compartilhado/infrastructure/cifra';
-import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, VagasEmpresa } from '../../domain/empresa';
+import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, AcessoEmpresa } from '../../domain/empresa';
 import { DADOS_EMPRESA_REPOSITORIO, type DadosEmpresaRepositorio } from '../../domain/repositories/dados-empresa-repositorio';
 import { EMPRESA_REPOSITORIO, type EmpresaRepositorio } from '../../domain/repositories/empresa-repositorio';
 import type { DadosEmpresaParaInstrucoes, EmpresasApi, FonteDadosEmpresa } from './empresas.api';
@@ -43,10 +43,10 @@ export class EmpresasApiService implements EmpresasApi {
     return equipe?.ativa ? equipe : null;
   }
 
-  async vagas(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<VagasEmpresa> {
+  async acesso(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<AcessoEmpresa> {
     const e = await this.repositorio.buscarPorId(ctx, tenantId, t);
     if (!e) throw new ErroNaoEncontrado('Empresa não encontrada.');
-    return { tenantId: e.id, acessoHabilitado: e.ativo && e.acessoHabilitado, limiteAgentes: e.limiteAgentes };
+    return { tenantId: e.id, acessoHabilitado: e.ativo && e.acessoHabilitado };
   }
 
   async obterCredenciais(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisEmpresa> {

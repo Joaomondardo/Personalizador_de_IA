@@ -8,15 +8,6 @@
 .u-locked__valor { white-space: pre-wrap; }
 
 /* ===== Listagem ===== */
-.u-agente-vagas-bloco { display: grid; gap: var(--up-space-4); margin-bottom: var(--up-space-5); }
-.u-agente-vagas { display: grid; gap: var(--up-space-2); padding: var(--up-space-4); background: var(--up-bg-surface); border: 1px solid var(--up-border-default); border-radius: var(--up-radius-xl); }
-.u-agente-vagas__texto { color: var(--up-text-heading); }
-.u-agente-vagas__apoio { font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); color: var(--up-text-secondary); }
-/* Com espaco, o uso de vagas vira uma faixa: texto | barra | apoio */
-@container conteudo (min-width: 45rem) {
-  .u-agente-vagas { grid-template-columns: auto minmax(8rem, 1fr) auto; align-items: center; column-gap: var(--up-space-6); padding: var(--up-space-3) var(--up-space-5); }
-  .u-agente-vagas .u-progress { max-width: none; }
-}
 .u-agente-menu-topo { position: relative; z-index: 2; flex: 0 0 auto; }
 .u-agente-aviso-card { font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); color: var(--up-feedback-warning-fg); }
 .u-menu-acoes { position: relative; }

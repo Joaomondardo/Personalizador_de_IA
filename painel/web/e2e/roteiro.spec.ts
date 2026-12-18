@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, observarHosts, PASTA_EVIDENCIAS, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, observarHosts, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'roteiro');
 let passo = 0;
@@ -41,7 +41,7 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
 
   test('cliente: entrada assinada, agentes, editor, teste, publicacao, versoes e restauracao, bases, integracao, habilidades e guias', async ({ page }) => {
     test.setTimeout(240_000);
-    test.skip((await vagasLivres(api)) < 1, 'A Demo Alfa nao tem vaga livre de agente (limite 3).');
+    test.skip(!(await acessoLiberado(api)), 'A Demo Alfa nao tem o acesso liberado.');
     const hosts = observarHosts(page);
     await page.setViewportSize({ width: 1440, height: 900 });
 

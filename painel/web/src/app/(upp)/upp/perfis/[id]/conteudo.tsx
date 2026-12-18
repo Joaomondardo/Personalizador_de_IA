@@ -11,11 +11,12 @@ import { useGuardaNavegacao } from '@/lib/usarGuardaNavegacao';
 import { habilidadesApi } from '../../../../_api/habilidades';
 import { definicaoDe, perfisApi, TETO_METODO, tetoDoLimite, type DefinicaoPerfil, type PerfilCompleto } from '../../../../_api/perfis';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { AbaCatalogo } from '../_componentes/AbaCatalogo';
 import { AbaEmpresas } from '../_componentes/AbaEmpresas';
 import { AbaPadroes } from '../_componentes/AbaPadroes';
 import { AbaGeral, AbaHabilidades, AbaLimites, AbaMatriz, AbaRegras } from '../_componentes/abas-simples';
 
-type Aba = 'geral' | 'permissoes' | 'limites' | 'habilidades' | 'regras' | 'padroes' | 'empresas';
+type Aba = 'geral' | 'catalogo' | 'permissoes' | 'limites' | 'habilidades' | 'regras' | 'padroes' | 'empresas';
 
 /** Em qual aba mora cada erro de campo da API (prefixo do caminho). */
 function abaDoCampo(campo: string): Aba {
@@ -25,6 +26,7 @@ function abaDoCampo(campo: string): Aba {
   if (p === 'habilidades') return 'habilidades';
   if (p === 'regrasProtegidas') return 'regras';
   if (p === 'padroes') return 'padroes';
+  if (p === 'objetivos' || p === 'obrigatorios' || p === 'situacaoCatalogo') return 'catalogo';
   return 'geral';
 }
 
@@ -39,6 +41,11 @@ function validarLocal(d: DefinicaoPerfil): Record<string, string> {
     if (!r.texto.trim()) e[`regrasProtegidas.${i}.texto`] = 'Escreva o texto da regra.';
     if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(r.id)) e[`regrasProtegidas.${i}.id`] = 'Use letras minúsculas, números e hífen (até 40).';
     else if (d.regrasProtegidas.findIndex((x) => x.id === r.id) !== i) e[`regrasProtegidas.${i}.id`] = 'Já existe uma regra com este identificador. Escolha outro.';
+  });
+  d.objetivos.forEach((o, i) => {
+    if (!o.titulo.trim()) e[`objetivos.${i}.titulo`] = 'Dê um título ao objetivo.';
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(o.id)) e[`objetivos.${i}.id`] = 'Use letras minúsculas, números e hífen (até 40).';
+    else if (d.objetivos.findIndex((x) => x.id === o.id) !== i) e[`objetivos.${i}.id`] = 'Já existe um objetivo com este identificador.';
   });
   return e;
 }
@@ -67,7 +74,8 @@ export function ConteudoPerfil() {
   useEffect(() => {
     if (!origem) return;
     const d = definicaoDe(origem);
-    setDef(novo ? { ...d, nome: '', descricao: '', ativo: true } : d);
+    // Copia nasce em rascunho no catalogo: so aparece ao cliente depois que a Upp publicar.
+    setDef(novo ? { ...d, nome: '', descricao: '', ativo: true, situacaoCatalogo: 'RASCUNHO' } : d);
     setErros({});
     setAviso(null);
   }, [origem?.id, origem?.atualizadoEm, novo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -93,7 +101,7 @@ export function ConteudoPerfil() {
   }
 
   const mudar = (p: Partial<DefinicaoPerfil>) => setDef((d) => (d ? { ...d, ...p } : d));
-  const contagem: Record<Aba, number> = { geral: 0, permissoes: 0, limites: 0, habilidades: 0, regras: 0, padroes: 0, empresas: 0 };
+  const contagem: Record<Aba, number> = { geral: 0, catalogo: 0, permissoes: 0, limites: 0, habilidades: 0, regras: 0, padroes: 0, empresas: 0 };
   for (const k of Object.keys(erros)) contagem[abaDoCampo(k)] += 1;
   const rotuloAba = (t: string, a: Aba) => (contagem[a] > 0 ? <>{t}<Contador valor={contagem[a]} tom="alerta" rotulo={`${contagem[a]} com erro`} /></> : t);
 
@@ -161,6 +169,7 @@ export function ConteudoPerfil() {
         prefixoId="perfil"
         itens={[
           { id: 'geral', rotulo: rotuloAba('Geral', 'geral') },
+          { id: 'catalogo', rotulo: rotuloAba('Catálogo', 'catalogo') },
           { id: 'permissoes', rotulo: rotuloAba('Permissões', 'permissoes') },
           { id: 'limites', rotulo: rotuloAba('Limites', 'limites') },
           { id: 'habilidades', rotulo: rotuloAba('Habilidades', 'habilidades') },
@@ -171,6 +180,7 @@ export function ConteudoPerfil() {
       />
       <div role="tabpanel" id={`perfil-painel-${aba}`} aria-labelledby={`perfil-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
         {aba === 'geral' && <AbaGeral def={def} mudar={mudar} erros={erros} />}
+        {aba === 'catalogo' && <AbaCatalogo def={def} mudar={mudar} modelo={modelo.dados} erros={erros} />}
         {aba === 'permissoes' && <AbaMatriz def={def} mudar={mudar} modelo={modelo.dados} erros={erros} />}
         {aba === 'limites' && <AbaLimites def={def} mudar={mudar} modelo={modelo.dados} erros={erros} />}
         {aba === 'habilidades' && <AbaHabilidades def={def} mudar={mudar} habilidades={habs.dados.itens} erros={erros} />}

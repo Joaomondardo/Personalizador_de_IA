@@ -58,6 +58,9 @@ export function perfilBase(
     limites: { ...LIMITES_BASE },
     ativo: true,
     todasEmpresas: true,
+    situacaoCatalogo: 'PUBLICADO',
+    objetivos: [],
+    obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'],
     ...extra,
   };
 }

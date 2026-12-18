@@ -16,7 +16,7 @@ import { EstimarConsumoUseCase } from '../../application/use-cases/estimar-consu
 import { ListarAgentesUseCase } from '../../application/use-cases/listar-agentes.use-case';
 import { ObterAgenteUseCase } from '../../application/use-cases/obter-agente.use-case';
 import { ObterValidacaoUseCase } from '../../application/use-cases/obter-validacao.use-case';
-import { ObterVagasUseCase } from '../../application/use-cases/obter-vagas.use-case';
+import { ObterAcessoUseCase } from '../../application/use-cases/obter-acesso.use-case';
 import { PublicarAgenteUseCase } from '../../application/use-cases/publicar-agente.use-case';
 import { RestaurarVersaoUseCase } from '../../application/use-cases/restaurar-versao.use-case';
 import { PipeNumeroVersao, PipeUuid } from '../pipes';
@@ -37,7 +37,7 @@ const ESCRITA = ['CLIENTE_GESTOR'] as const;
 export class AgentesController {
   constructor(
     private readonly listarAgentes: ListarAgentesUseCase,
-    private readonly obterVagas: ObterVagasUseCase,
+    private readonly obterAcesso: ObterAcessoUseCase,
     private readonly obterAgente: ObterAgenteUseCase,
     private readonly criarAgente: CriarAgenteUseCase,
     private readonly duplicarAgente: DuplicarAgenteUseCase,
@@ -59,9 +59,9 @@ export class AgentesController {
   }
 
   // Declarada antes de `:id` para não ser lida como um id.
-  @Get('vagas')
-  vagas(@Ctx() ctx: ContextoAcesso) {
-    return this.obterVagas.executar(ctx);
+  @Get('acesso')
+  acesso(@Ctx() ctx: ContextoAcesso) {
+    return this.obterAcesso.executar(ctx);
   }
 
   @Post()

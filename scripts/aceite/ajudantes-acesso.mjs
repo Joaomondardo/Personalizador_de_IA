@@ -41,7 +41,7 @@ export const entrarBeta = (extras) => entrarComo(COMPANY.beta, extras);
 
 export const sufixoUnico = () => randomBytes(4).toString('hex');
 
-/** Master cria uma empresa de teste (nasce desabilitada e com limite 0). */
+/** Master cria uma empresa de teste (nasce desabilitada). */
 export async function criarEmpresaDeTeste(master, prefixo = 'aceite') {
   const sufixo = sufixoUnico();
   // `company` é o uuid da conta (no produto vem do Uppchannel) e vira o id da empresa; o slug interno é gerado pelo servidor.
@@ -65,11 +65,10 @@ export async function esperarAuditoria(_upp, consulta, serve, tentativas = 20) {
   return null;
 }
 
-/** Limpeza: fecha o acesso e o limite das empresas criadas pelo teste (não há DELETE para o painel). */
+/** Limpeza: fecha o acesso das empresas criadas pelo teste (não há DELETE para o painel). */
 export async function limpar(upp, { empresas = [] }) {
   for (const e of empresas) {
     await upp.patch(`/tenants/${e.id}/acesso`, { acessoHabilitado: false });
-    await upp.patch(`/tenants/${e.id}/limite`, { limiteAgentes: 0 });
   }
 }
 

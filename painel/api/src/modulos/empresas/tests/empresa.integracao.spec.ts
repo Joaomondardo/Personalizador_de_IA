@@ -34,7 +34,7 @@ beforeAll(async () => {
   await dono.connect();
   for (const [id, c] of [[idA, 'a'], [idB, 'b']] as const) {
     await dono.query(
-      `INSERT INTO tenants (id, company, nome, acesso_habilitado, limite_agentes, atualizado_em) VALUES ($1, $2, $3, true, 3, now())`,
+      `INSERT INTO tenants (id, company, nome, acesso_habilitado, atualizado_em) VALUES ($1, $2, $3, true, now())`,
       [id, `teste-emp-${c}-${sufixo}`, `Teste Empresas ${c.toUpperCase()} ${sufixo}`],
     );
   }
@@ -52,7 +52,7 @@ afterAll(async () => {
 describe('empresas (Postgres real)', () => {
   it('escopo global cria empresa desabilitada, com limite 0, e rejeita slug repetido', async () => {
     const nova = await repo.criar(global, { id: idNova, slug: `teste-nova-${sufixo}`, nome: 'Nova', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' });
-    expect(nova).toMatchObject({ acessoHabilitado: false, limiteAgentes: 0, master: false, ativo: true });
+    expect(nova).toMatchObject({ acessoHabilitado: false, master: false, ativo: true });
     await expect(
       repo.criar(global, { id: randomUUID(), slug: `teste-nova-${sufixo}`, nome: 'Outra', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }),
     ).rejects.toMatchObject({ codigo: 'SLUG_EM_USO' });
@@ -89,13 +89,13 @@ describe('empresas (Postgres real)', () => {
     }
   });
 
-  it('RLS: o cliente não cria empresa nem altera a própria liberação ou limite (nem direto no repositório)', async () => {
+  it('RLS: o cliente não cria empresa nem altera a própria liberação (nem direto no repositório)', async () => {
     await expect(
       repo.criar(clienteA, { id: randomUUID(), slug: `teste-nova-${sufixo}-x`, nome: 'Invasão', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }),
     ).rejects.toBeTruthy();
-    await expect(repo.atualizar(clienteA, idA, { limiteAgentes: 99, acessoHabilitado: false })).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
+    await expect(repo.atualizar(clienteA, idA, { acessoHabilitado: false })).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
     const depois = await repo.buscarPorId(global, idA);
-    expect(depois).toMatchObject({ limiteAgentes: 3, acessoHabilitado: true });
+    expect(depois).toMatchObject({ acessoHabilitado: true });
   });
 
   it('o cliente lê só a própria empresa; a Upp lê todas, com busca por nome e contagem de usuários', async () => {
@@ -111,7 +111,7 @@ describe('empresas (Postgres real)', () => {
 
   it('dados da empresa: atualização parcial só mexe nos campos enviados', async () => {
     const e = await repo.atualizar(global, idB, { produtos: 'Celulares', nome: undefined });
-    expect(e).toMatchObject({ produtos: 'Celulares', nomeInterno: `Teste Empresas B ${sufixo}`, limiteAgentes: 3 });
+    expect(e).toMatchObject({ produtos: 'Celulares', nomeInterno: `Teste Empresas B ${sufixo}` });
     await expect(repo.atualizar(global, randomUUID(), { produtos: 'x' })).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
   });
 

@@ -30,7 +30,7 @@ import { AgentesApiService } from '../application/api/agentes-api.service';
 import { AvaliadorAgente } from '../application/services/avaliador-agente';
 import { EstimadorConsumo } from '../application/services/estimador-consumo';
 import { CodificadorTokensGpt } from '../infrastructure/adapters/codificador-tokens';
-import { ControleVagas } from '../application/services/controle-vagas';
+import { ControleAcesso } from '../application/services/controle-acesso';
 import { ServicoAgente } from '../application/services/servico-agente';
 import { AlterarArquivamentoUseCase } from '../application/use-cases/alterar-arquivamento.use-case';
 import { AlterarConhecimentoUseCase } from '../application/use-cases/alterar-conhecimento.use-case';
@@ -44,7 +44,7 @@ import { WebhooksAgenteUseCase } from '../application/use-cases/webhooks-agente.
 import { DuplicarAgenteUseCase } from '../application/use-cases/duplicar-agente.use-case';
 import { ListarAgentesUseCase } from '../application/use-cases/listar-agentes.use-case';
 import { ObterAgenteUseCase } from '../application/use-cases/obter-agente.use-case';
-import { ObterVagasUseCase } from '../application/use-cases/obter-vagas.use-case';
+import { ObterAcessoUseCase } from '../application/use-cases/obter-acesso.use-case';
 import { ConferidorDestinos } from '../application/services/conferidor-destinos';
 import { ObterValidacaoUseCase } from '../application/use-cases/obter-validacao.use-case';
 import { ProcessarBaseRevisadaUseCase } from '../application/use-cases/processar-base-revisada.use-case';
@@ -69,17 +69,17 @@ const gestorB = mk(tenantB, 'CLIENTE_GESTOR', 'Gestor B');
 const uppEmA = mk(tenantA, 'UPP', 'Upp');
 const gestorSem = mk(tenantSem, 'CLIENTE_GESTOR', 'Gestor sem acesso');
 
-// Empresas: limite e acesso mutáveis (o banco guarda só a contagem de agentes).
-const empresasDados = new Map<string, { acessoHabilitado: boolean; limiteAgentes: number }>([
-  [tenantA, { acessoHabilitado: true, limiteAgentes: 3 }],
-  [tenantB, { acessoHabilitado: true, limiteAgentes: 5 }],
-  [tenantSem, { acessoHabilitado: false, limiteAgentes: 5 }],
+// Empresas: liberação do acesso mutável. Sem limite de agentes desde 18/12 (rodada 6).
+const empresasDados = new Map<string, { acessoHabilitado: boolean }>([
+  [tenantA, { acessoHabilitado: true }],
+  [tenantB, { acessoHabilitado: true }],
+  [tenantSem, { acessoHabilitado: false }],
 ]);
 // Dados da empresa: mutáveis, para provar que mudar a empresa não muda hash nem acende "desatualizado" (P3). `nome` é o nome fantasia
 // (o mesmo nas duas fontes deste fake, que só devolve o que recebeu; publicado e rascunho são separados em dados-empresa-instrucoes).
 const cadastro = { nome: 'Empresa Teste', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
 const empresas = {
-  vagas: async (_c: unknown, tenantId: string) => ({ tenantId, ...empresasDados.get(tenantId)! }),
+  acesso: async (_c: unknown, tenantId: string) => ({ tenantId, ...empresasDados.get(tenantId)! }),
   obterTenant: async (_c: unknown, id: string) => ({ id, company: 'demo', master: false, ativo: true, nome: cadastro.nome, nomeInterno: cadastro.nome, produtos: cadastro.produtos, ...empresasDados.get(id)! }),
   dadosParaInstrucoes: async () => ({
     nomeInterno: 'Nome interno',
@@ -149,7 +149,7 @@ let consultaWebhook: ConsultarWebhookAgenteUseCase;
 let criarWebhooks: (ambiente: ReturnType<typeof carregarAmbiente>) => WebhooksAgenteUseCase;
 /** Publicação com a política de consumo do modo pedido (o resto do ambiente é o real). */
 let criarPublicar: (modo: 'sombra' | 'ativo') => PublicarAgenteUseCase;
-let vagas: ObterVagasUseCase;
+let acesso: ObterAcessoUseCase;
 let baseRevisada: ProcessarBaseRevisadaUseCase;
 let api: AgentesApiService;
 let filaApi: FilaApiService;
@@ -183,7 +183,7 @@ async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0,
   return criar.executar(ctx, { perfilId, nome });
 }
 
-/** Libera as vagas do tenant arquivando tudo que sobrou de testes anteriores. */
+/** Arquiva tudo que sobrou de testes anteriores no tenant. */
 async function limpar(ctx: ContextoAcesso) {
   const p = await repo.listar(ctx.paraTenant(ctx.tenantId!), { estado: 'ATIVOS', pagina: 1, porPagina: 100 });
   for (const { agente } of p.itens) await arquivamento.arquivar(ctx, agente.id);
@@ -200,15 +200,15 @@ beforeAll(async () => {
   }
   const base = perfilBase({ 'ia.instrucoes': 'oculto', 'problemas.mensagem': 'leitura' });
   await dono.query(
-    `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, atualizado_em)
-     VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,now())`,
+    `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, situacao_catalogo, atualizado_em)
+     VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,'PUBLICADO',now())`,
     [perfilId, `ZZ Perfil agentes ${sufixo}`, 'Função interna secreta do perfil', JSON.stringify(REGRAS_PROTEGIDAS_PADRAO), JSON.stringify({ ...configBase(), habilidades: { ativas: ['consultar_base', 'consultar_contato'] } }), JSON.stringify(base.permissoes), JSON.stringify(base.habilidades), JSON.stringify(LIMITES_BASE)],
   );
   for (const t of [tenantA, tenantB, tenantSem]) await dono.query(`INSERT INTO profile_tenants (profile_id, tenant_id) VALUES ($1,$2)`, [perfilId, t]);
   const padroesConsumo = configBase() as Record<string, unknown> & { ia: Record<string, unknown> };
   await dono.query(
-    `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, atualizado_em)
-     VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,now())`,
+    `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, situacao_catalogo, atualizado_em)
+     VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,'PUBLICADO',now())`,
     [
       perfilConsumoId,
       `ZZ Perfil consumo ${sufixo}`,
@@ -231,10 +231,10 @@ beforeAll(async () => {
   const servico = new ServicoAgente(repo, perfis, conhecimento);
   servicoAgente = servico;
   const avaliador = new AvaliadorAgente(repo, repo, perfis, habilidades, provedores, conhecimento);
-  const controle = new ControleVagas(repo, empresas);
+  const controle = new ControleAcesso(empresas);
   obter = new ObterAgenteUseCase(servico, avaliador, perfis, new DadosEmpresaPromptUseCase(empresas));
   listarUc = new ListarAgentesUseCase(servico, perfis);
-  vagas = new ObterVagasUseCase(controle);
+  acesso = new ObterAcessoUseCase(controle);
   criar = new CriarAgenteUseCase(servico, transacao, controle, perfis, auditoria, obter);
   duplicar = new DuplicarAgenteUseCase(servico, transacao, controle, auditoria, obter);
   rascunho = new AlterarRascunhoUseCase(servico, transacao, perfis, auditoria, provedores as unknown as ProvedoresApi);
@@ -288,34 +288,36 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('limite atômico: N criações simultâneas com limite L dão exatamente L sucessos', async () => {
+  it('sem limite de agentes (18/12): criações simultâneas passam todas; acesso liberado', async () => {
     await limpar(gestorA);
-    const resultados = await Promise.allSettled(Array.from({ length: 10 }, () => criarAgente(gestorA)));
-    const ok = resultados.filter((r) => r.status === 'fulfilled');
-    const erros = resultados.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-    expect(ok).toHaveLength(3);
-    expect(erros).toHaveLength(7);
-    for (const e of erros) expect((e.reason as ErroAplicacao).codigo).toBe('LIMITE_ATINGIDO');
-    expect(await vagas.executar(gestorA)).toMatchObject({ limite: 3, usados: 3, disponiveis: 0, acessoHabilitado: true });
+    const resultados = await Promise.allSettled(Array.from({ length: 6 }, () => criarAgente(gestorA)));
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(6);
+    expect((await repo.listar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 10 })).total).toBe(6);
+    expect(await acesso.executar(gestorA)).toEqual({ acessoHabilitado: true });
+    await limpar(gestorA);
   });
 
-  it('duplicar e restaurar também respeitam o limite; arquivar libera a vaga; reduzir o limite não apaga nada', async () => {
-    const lista = await repo.listar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 10 });
-    const um = lista.itens[0]!.agente.id;
-    expect((await falha(duplicar.executar(gestorA, um, {}))).codigo).toBe('LIMITE_ATINGIDO');
-    await arquivamento.arquivar(gestorA, um);
-    const copia = await duplicar.executar(gestorA, lista.itens[1]!.agente.id, { nome: 'Cópia' });
-    expect(copia).toMatchObject({ estado: 'RASCUNHO', nome: 'Cópia', canal: { configurado: false }, versaoPublicada: null });
-    expect((await falha(arquivamento.restaurar(gestorA, um))).codigo).toBe('LIMITE_ATINGIDO');
-    empresasDados.get(tenantA)!.limiteAgentes = 1;
-    expect((await vagas.executar(gestorA)).usados).toBe(3);
-    expect((await repo.listar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 10 })).total).toBe(3);
-    expect((await falha(criarAgente())).codigo).toBe('LIMITE_ATINGIDO');
-    empresasDados.get(tenantA)!.limiteAgentes = 3;
-    await limpar(gestorA);
-    // Restaurar com vaga volta ao status de antes.
-    const restaurado = await arquivamento.restaurar(gestorA, um);
+  it('dois do mesmo modelo pelo Duplicar; arquivar e restaurar sem vaga', async () => {
+    const um = await criarAgente(gestorA, 'SDR equipe 1');
+    const copia = await duplicar.executar(gestorA, um.id, { nome: 'SDR equipe 2' });
+    expect(copia).toMatchObject({ estado: 'RASCUNHO', nome: 'SDR equipe 2', canal: { configurado: false }, versaoPublicada: null });
+    await arquivamento.arquivar(gestorA, um.id);
+    const restaurado = await arquivamento.restaurar(gestorA, um.id);
     expect(restaurado.estado).toBe('RASCUNHO');
+    await limpar(gestorA);
+  });
+
+  it('catálogo: modelo em rascunho não cria agente, mas o agente que já nasceu dele continua funcionando', async () => {
+    const a = await criarAgente(gestorA, 'Antes do rascunho');
+    await dono.query(`UPDATE agent_profiles SET situacao_catalogo = 'RASCUNHO' WHERE id = $1`, [perfilId]);
+    try {
+      const e = await falha(criarAgente(gestorA));
+      expect(e.codigo).toBe('PERFIL_NAO_ENCONTRADO');
+      expect((await obter.executar(gestorA, a.id)).id).toBe(a.id);
+      expect((await duplicar.executar(gestorA, a.id, { nome: 'Cópia do rascunho' })).estado).toBe('RASCUNHO');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET situacao_catalogo = 'PUBLICADO' WHERE id = $1`, [perfilId]);
+    }
     await limpar(gestorA);
   });
 

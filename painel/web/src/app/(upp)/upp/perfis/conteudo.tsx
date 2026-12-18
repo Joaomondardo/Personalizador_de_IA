@@ -31,6 +31,7 @@ export function ConteudoPerfis() {
           colunas={[
             { id: 'nome', cabecalho: 'Perfil', larguraMinima: '14rem', celula: (p) => (<div><Link href={`/upp/perfis/${p.id}`} className="u-link" style={{ fontWeight: 'var(--up-font-weight-medium)' }}>{p.nome}</Link>{p.descricao && <div className="u-linha-campo__apoio">{p.descricao}</div>}</div>) },
             { id: 'ativo', cabecalho: 'Situação', celula: (p) => (p.ativo ? <Selo status="ativo" /> : <Selo status="inativo" />) },
+            { id: 'catalogo', cabecalho: 'Catálogo', celula: (p) => (p.situacaoCatalogo === 'PUBLICADO' ? <Selo status="concluido">Publicado</Selo> : <Selo status="pendente">Rascunho</Selo>) },
             { id: 'disp', cabecalho: 'Disponível para', celula: (p) => (p.todasEmpresas ? 'Todas as empresas' : p.tenantIds.length === 0 ? 'Nenhuma empresa' : p.tenantIds.length === 1 ? '1 empresa' : `${p.tenantIds.length} empresas`) },
             { id: 'atual', cabecalho: 'Atualizado em', celula: (p) => formatarData(p.atualizadoEm) },
           ]}

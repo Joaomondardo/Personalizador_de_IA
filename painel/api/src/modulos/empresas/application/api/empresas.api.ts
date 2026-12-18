@@ -1,10 +1,10 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { DadosEmpresa } from '../../domain/dados-empresa';
-import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, VagasEmpresa } from '../../domain/empresa';
+import type { AcessoEmpresa, CredenciaisEmpresa, Empresa, EquipeEmpresa } from '../../domain/empresa';
 
 export type { DadosEmpresa } from '../../domain/dados-empresa';
-export type { CredenciaisEmpresa, Empresa, EquipeEmpresa, VagasEmpresa } from '../../domain/empresa';
+export type { AcessoEmpresa, CredenciaisEmpresa, Empresa, EquipeEmpresa } from '../../domain/empresa';
 
 /** De onde vêm os dados da empresa nas instruções do agente (DEV-364, EMP-4): o atendimento real lê o publicado; o teste, o rascunho. */
 export type FonteDadosEmpresa = 'publicado' | 'rascunho';
@@ -29,8 +29,8 @@ export interface EmpresasApi {
   /** Equipes ativas da empresa do contexto (fonte local; quem expõe é `canais`). */
   listarEquipes(ctx: ContextoAcesso): Promise<EquipeEmpresa[]>;
   obterEquipe(ctx: ContextoAcesso, equipeId: string, t?: TransacaoCtx): Promise<EquipeEmpresa | null>;
-  /** Limite de agentes e liberação. O uso é contado por `agentes`, no mesmo lock do limite. */
-  vagas(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<VagasEmpresa>;
+  /** Liberação do acesso ao Personalizador (empresa ativa e acesso habilitado). */
+  acesso(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<AcessoEmpresa>;
   /** Adição ao documento: token Uppchannel (decifrado), para `canais`/`atendimento`. */
   obterCredenciais(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisEmpresa>;
 }

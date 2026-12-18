@@ -17,6 +17,7 @@ import type {
   PerfilCompleto,
   PerfilParaCliente,
 } from '../perfil';
+import { IDS_OBRIGAVEIS, OBRIGATORIOS_FIXOS } from '../catalogo';
 import { projetarParaPapel } from './politica-campos';
 
 /**
@@ -43,6 +44,8 @@ export function montarPerfilParaCliente(
     permissoes: p.permissoes,
     habilidades,
     limites: p.limites,
+    objetivos: perfil.objetivos.map((o) => ({ ...o, perguntasGuia: [...o.perguntasGuia], exemplos: [...o.exemplos] })),
+    obrigatorios: [...perfil.obrigatorios],
   };
 }
 
@@ -62,6 +65,9 @@ export function paraPerfilAgente(p: PerfilCompleto): PerfilAgente {
     limites: p.limites,
     ativo: p.ativo,
     todasEmpresas: p.todasEmpresas,
+    situacaoCatalogo: p.situacaoCatalogo,
+    objetivos: p.objetivos,
+    obrigatorios: p.obrigatorios,
   };
 }
 
@@ -76,5 +82,7 @@ export function modeloDePerfil() {
     catalogoTons: catalogoTons(),
     constantes: constantesFormatacao(),
     regrasProtegidasPadrao: REGRAS_PROTEGIDAS_PADRAO.map((r) => ({ ...r })),
+    idsObrigaveis: [...IDS_OBRIGAVEIS],
+    obrigatoriosFixos: [...OBRIGATORIOS_FIXOS],
   };
 }

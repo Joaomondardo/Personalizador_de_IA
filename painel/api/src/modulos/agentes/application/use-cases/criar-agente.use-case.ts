@@ -7,7 +7,7 @@ import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho } from '../../domain/hash';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
-import { ControleVagas } from '../services/controle-vagas';
+import { ControleAcesso } from '../services/controle-acesso';
 import { ServicoAgente } from '../services/servico-agente';
 import type { DetalheAgente } from './dto';
 import { ObterAgenteUseCase } from './obter-agente.use-case';
@@ -21,13 +21,16 @@ export function validarNomeAgente(nome: string, limite: number): string {
   return limpo;
 }
 
-/** `POST /agents`: nasce em RASCUNHO com os padrões do perfil, ocupa vaga e não atende ninguém até a primeira publicação. */
+/**
+ * `POST /agents`: o cliente escolhe um agente do catálogo (perfil PUBLICADO e liberado à empresa) e o agente nasce em RASCUNHO com os
+ * padrões dele, sem atender ninguém até a primeira publicação. Sem limite de agentes (18/12): dois do mesmo modelo, pelo "Duplicar".
+ */
 @Injectable()
 export class CriarAgenteUseCase {
   constructor(
     private readonly servico: ServicoAgente,
     private readonly transacao: Transacao,
-    private readonly vagas: ControleVagas,
+    private readonly acesso: ControleAcesso,
     @Inject(PerfisApi) private readonly perfis: PerfisApi,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
     private readonly obter: ObterAgenteUseCase,
@@ -40,9 +43,9 @@ export class CriarAgenteUseCase {
     const autor = this.servico.autor(ctx);
 
     const agenteId = await this.transacao.executar(ctx, async (t) => {
-      await this.vagas.reservar(ctx, t);
-      const perfil = await this.perfis.obterPerfil(ctx, entrada.perfilId, t);
-      if (!perfil) throw new ErroNaoEncontrado('Este perfil não está disponível para a sua empresa.', 'PERFIL_NAO_ENCONTRADO');
+      await this.acesso.exigir(ctx, t);
+      const perfil = await this.perfis.obterModeloDoCatalogo(ctx, entrada.perfilId, t);
+      if (!perfil) throw new ErroNaoEncontrado('Este agente não está disponível no catálogo da sua empresa.', 'PERFIL_NAO_ENCONTRADO');
       const nome = validarNomeAgente(entrada.nome, perfil.limites['identidade.nome'] ?? LIMITE_NOME_PADRAO);
 
       const config = normalizarConfig(clonarJson(perfil.padroes));

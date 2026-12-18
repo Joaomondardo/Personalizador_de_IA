@@ -1,4 +1,4 @@
-// Aceite F1: módulo empresas (tenants, limite, dados da empresa, integração da conta, equipes) na visão do cliente.
+// Aceite F1: módulo empresas (tenants, acesso, dados da empresa, integração da conta, equipes) na visão do cliente.
 // A conta Upp administra as empresas; a conta de cliente edita só os dados da própria empresa e a integração dela.
 // Não altera as empresas do seed: cria empresas únicas e as fecha no fim.
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import { COMPANY, exigirApi, SLUG_ANTIGO } from './ajudantes.mjs';
 import { criarEmpresaDeTeste, entrarAlfa, entrarComo, entrarUpp, esperarAuditoria, limpar } from './ajudantes-acesso.mjs';
 
-describe('empresas: tenants, limite, dados da empresa e integração da conta', () => {
+describe('empresas: tenants, acesso, dados da empresa e integração da conta', () => {
   let upp;
   let alfa;
   let empresa;
@@ -26,12 +26,12 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     await limpar(upp, { empresas: empresa ? [empresa] : [] });
   });
 
-  it('empresa nasce com acesso desabilitado e limite 0; company (uuid) é obrigatório e único; o servidor gera o slug', async () => {
+  it('empresa nasce com acesso desabilitado e sem limite de agentes; company (uuid) é obrigatório e único; o servidor gera o slug', async () => {
     const nova = await criarEmpresaDeTeste(upp, 'nasce');
     const r = await upp.get(`/tenants/${nova.id}`);
     assert.equal(r.status, 200);
     assert.equal(r.corpo.acessoHabilitado, false);
-    assert.equal(r.corpo.limiteAgentes, 0);
+    assert.equal(r.corpo.limiteAgentes, undefined);
     assert.equal(r.corpo.master, false);
     assert.equal(r.corpo.totalUsuarios, undefined, 'não existe mais contagem de usuários');
     assert.match(r.corpo.id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
@@ -77,33 +77,17 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.equal((await cliente.get(`/tenants/${empresa.id}`)).status, 403);
   });
 
-  it('o cliente não altera liberação nem limite (403, também por chamada direta)', async () => {
+  it('o cliente não altera a liberação (403, também por chamada direta)', async () => {
     for (const quem of [cliente, alfa]) {
-      assert.equal((await quem.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: 99 })).status, 403);
       assert.equal((await quem.patch(`/tenants/${empresa.id}/acesso`, { acessoHabilitado: false })).status, 403);
     }
     const r = await upp.get(`/tenants/${empresa.id}`);
-    assert.equal(r.corpo.limiteAgentes, 0);
     assert.equal(r.corpo.acessoHabilitado, true);
   });
 
-  it('a Upp altera o limite; valores inválidos são recusados; a mudança é auditada com antes e depois', async () => {
-    for (const ruim of [-1, 1.5, '3', null, 10_001]) {
-      assert.equal((await upp.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: ruim })).status, 400, `limite ${ruim}`);
-    }
-    const r = await upp.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: 5 });
-    assert.equal(r.status, 200);
-    assert.equal(r.corpo.limiteAgentes, 5);
-    const reduzido = await upp.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: 2 });
-    assert.equal(reduzido.corpo.limiteAgentes, 2);
-    const evento = await esperarAuditoria(
-      upp,
-      { tipo: 'tenant.limite_alterado', tenantId: empresa.id },
-      (e) => e.mudancas?.antes?.limiteAgentes === 5 && e.mudancas?.depois?.limiteAgentes === 2,
-    );
-    assert.ok(evento, 'auditoria do limite (5 para 2) não encontrada');
-    assert.equal(evento.entidadeId, empresa.id);
-    assert.equal(evento.papel, 'MASTER');
+  it('sem limite de agentes (18/12): a rota de limite não existe mais, nem para a Upp', async () => {
+    assert.equal((await upp.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: 5 })).status, 404);
+    assert.equal((await upp.get(`/tenants/${empresa.id}`)).corpo.limiteAgentes, undefined);
   });
 
   it('habilitar e desabilitar o acesso é auditado; a conta Upp nunca é desabilitada', async () => {
@@ -173,7 +157,6 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.equal((await cliente.patch('/tenants/atual/dados', { acessoHabilitado: false, limiteAgentes: 50 })).status, 400);
     const depois = await upp.get(`/tenants/${empresa.id}`);
     assert.equal(depois.corpo.acessoHabilitado, true);
-    assert.equal(depois.corpo.limiteAgentes, 2);
 
     // A conta Upp não lê nem grava pela rota do cliente.
     assert.equal((await upp.get('/tenants/atual/dados')).status, 403);

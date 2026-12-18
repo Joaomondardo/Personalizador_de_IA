@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'tom4-sau5');
 const PERGUNTA_EXEMPLO = 'Oi, vocês podem me ajudar com uma dúvida?';
@@ -80,7 +80,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
   });
 
   test('vazio: tom padrão com o exemplo; saudação e encerramento com a sugestão, marcadores e ajuda', async ({ page }) => {
-    test.skip((await vagasLivres(api)) < 1, 'A Demo Alfa nao tem vaga livre de agente (limite 3).');
+    test.skip(!(await acessoLiberado(api)), 'A Demo Alfa nao tem o acesso liberado.');
     agenteId = (await criarAgenteRascunho(api, `E2E tom4 ${sufixo()}`)).id;
     catalogo = (await api.get(`/agents/${agenteId}`)).corpo.catalogoTons;
     expect(catalogo.map((t) => t.chave)).toEqual(['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido']);

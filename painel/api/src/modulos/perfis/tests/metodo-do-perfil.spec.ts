@@ -57,14 +57,14 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
     const completo: PerfilCompleto = { ...perfil, tenantIds: [], criadoEm: new Date(), atualizadoEm: new Date() };
     expect(paraPerfilAgente(completo).metodo).toBe(SENTINELA);
     expect(Object.keys(paraPerfilAgente(completo)).sort()).toEqual(
-      ['ativo', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'padroes', 'permissoes', 'regrasProtegidas', 'todasEmpresas'],
+      ['ativo', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'situacaoCatalogo', 'todasEmpresas'],
     );
   });
 
   it('montarPerfilParaCliente tem exatamente as chaves esperadas e nenhum texto do método', () => {
     for (const papel of ['CLIENTE_GESTOR', 'CLIENTE_LEITOR'] as const) {
       const r = montarPerfilParaCliente(perfil, papel, []);
-      expect(Object.keys(r).sort()).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'permissoes', 'regras']);
+      expect(Object.keys(r).sort()).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regras']);
       expect(JSON.stringify(r)).not.toContain(SENTINELA);
     }
   });

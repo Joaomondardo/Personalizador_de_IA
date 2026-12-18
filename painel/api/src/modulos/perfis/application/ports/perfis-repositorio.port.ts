@@ -10,12 +10,15 @@ export interface DisponibilidadePerfil {
 export interface PerfisRepositorio {
   /** Todos os perfis, ativos ou não, sem filtro de empresa (visão da Upp). */
   listarTodos(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<PerfilCompleto[]>;
-  /** Perfis ativos disponibilizados à empresa do contexto (`todasEmpresas` ou vínculo). */
+  /** Catálogo do cliente: perfis ativos, PUBLICADOS no catálogo e disponibilizados à empresa do contexto (`todasEmpresas` ou vínculo). */
   listarDisponiveis(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<PerfilCompleto[]>;
   /** Sem filtro de disponibilidade nem de ativo (visão da Upp). */
   obterPorId(ctx: ContextoAcesso, id: string, t?: TransacaoCtx): Promise<PerfilCompleto | null>;
-  /** `null` se o perfil não existe, está inativo ou não é disponibilizado à empresa do contexto. */
-  obterDisponivel(ctx: ContextoAcesso, id: string, t?: TransacaoCtx): Promise<PerfilCompleto | null>;
+  /**
+   * `null` se o perfil não existe, está inativo ou não é disponibilizado à empresa do contexto.
+   * Com `noCatalogo`, também `null` se estiver em rascunho no catálogo (escolha de modelo para criar agente).
+   */
+  obterDisponivel(ctx: ContextoAcesso, id: string, t?: TransacaoCtx, opcoes?: { noCatalogo?: boolean }): Promise<PerfilCompleto | null>;
   criar(ctx: ContextoAcesso, def: DefinicaoPerfil, t?: TransacaoCtx): Promise<PerfilCompleto>;
   atualizar(ctx: ContextoAcesso, id: string, def: DefinicaoPerfil, t?: TransacaoCtx): Promise<PerfilCompleto | null>;
   /** Substitui os vínculos com empresas. Empresa inexistente vira ErroValidacao. Só em escopo global. */

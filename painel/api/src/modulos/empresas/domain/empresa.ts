@@ -9,7 +9,6 @@ export interface Empresa {
   master: boolean;
   ativo: boolean;
   acessoHabilitado: boolean;
-  limiteAgentes: number;
   /** Produtos e serviços: fica em `tenants` até a E3. Setor, diferenciais e público-alvo vivem nos dados da empresa (DEV-364, EMP-4). */
   produtos: string;
   /** Cookies emitidos antes deste instante não valem mais (encerrar sessões da conta). */
@@ -25,11 +24,10 @@ export interface EquipeEmpresa {
   ativa: boolean;
 }
 
-/** Só configuração: a contagem de agentes em uso é do módulo `agentes` (dependência vai nessa direção). */
-export interface VagasEmpresa {
+/** Liberação do acesso ao Personalizador. Sem limite de agentes desde 18/12 (rodada 6). */
+export interface AcessoEmpresa {
   tenantId: string;
   acessoHabilitado: boolean;
-  limiteAgentes: number;
 }
 
 /** Segredos do tenant já decifrados, para os adaptadores de canal. Nunca vão para resposta HTTP nem log. */

@@ -148,20 +148,19 @@ export const GUIAS_CLIENTE: Guia[] = [
     ],
   },
   {
-    id: 'limite',
-    titulo: 'Limite de agentes',
-    resumo: 'Quantos agentes sua empresa pode ter e como liberar uma vaga.',
+    id: 'catalogo',
+    titulo: 'Escolher um agente no catálogo',
+    resumo: 'Como criar um agente a partir do catálogo da Upp e ter dois do mesmo tipo.',
     blocos: [
-      { t: 'p', texto: 'A Upp define quantos agentes a sua empresa pode ter ao mesmo tempo. Na lista de agentes, o indicador mostra quantos estão em uso, por exemplo "2 de 3".' },
+      { t: 'p', texto: 'Os agentes nascem do catálogo da Upp. Na lista de agentes, use Escolher no catálogo, escolha o agente e dê um nome. Ele nasce como rascunho e só atende clientes depois de publicado.' },
       {
         t: 'lista',
         itens: [
-          'Criar e duplicar um agente ocupam uma vaga.',
-          'Agentes arquivados não ocupam vaga.',
-          'Restaurar um agente arquivado ocupa uma vaga de novo e só é possível se houver vaga.',
+          'Não há limite de agentes: escolha no catálogo quantos precisar.',
+          'Para ter dois agentes do mesmo tipo, por exemplo um para cada equipe, use Duplicar no agente que já existe.',
+          'Arquivar tira o agente do atendimento sem apagar nada. Restaurar traz o agente de volta.',
         ],
       },
-      { t: 'aviso', tom: 'info', texto: 'No limite, o botão de criar agente fica desabilitado. Arquive um agente que você não usa mais para liberar uma vaga, ou peça à Upp para aumentar o limite.' },
       { t: 'p', texto: 'Se você não conseguir entrar no painel, o acesso da sua empresa pode estar desligado. Fale com a Upp.' },
     ],
   },
