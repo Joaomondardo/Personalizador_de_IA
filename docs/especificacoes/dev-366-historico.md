@@ -13,7 +13,7 @@ O cliente vê o que mudou entre versões, por parte (tom, horários, ...), e vol
 | Restaurar versão gera rascunho; nada vai ao ar sem publicar | Base, `restaurar-versao.use-case.ts:25-28` (mantido) |
 | Histórico da empresa separado do histórico do agente | Time, seção 5.1 |
 | Restaurar versão da empresa: CLIENTE_GESTOR e Upp (MASTER, UPP), igual à edição | Time (quem edita, publica); revisão das especificações |
-| Voltar a uma versão da empresa gera rascunho da empresa | Proposta, no molde do agente (pergunta 3) |
+| Voltar a uma versão da empresa gera **rascunho** da empresa; o cliente publica depois | Luciano, 4ª rodada, resposta 6 (respostas, seção 5.2) |
 | O horário entra na versão do agente (muda o hash) | Time, seção 1 |
 | Diferenças mostradas por parte do agente | Plano E6.2, contratos C2 e C10 |
 
@@ -81,7 +81,7 @@ Nenhuma mudança no motor. O histórico lê `AgentVersion.config` e `promptCompi
 ## 6. Testes a escrever
 
 Unidade: `compararConfigs` agrupa por parte; campo oculto ao papel não aparece; `conhecimento.bases` compara só base e revisão; `memoria.modo` ausente = `sessao` (regras de hoje, l.30-44); `resumo` por parte.
-Integração: publicar sem testar funciona; restaurar gera rascunho, não publica e não mexe na versão vigente; restaurar sem confirmar com rascunho alterado devolve 409; leitor lista e compara, não restaura; gestor e Upp restauram a empresa, leitor não; histórico da empresa não se mistura com o do agente; RLS.
+Integração: publicar sem testar funciona; restaurar gera rascunho, não publica e não mexe na versão vigente; restaurar sem confirmar com rascunho alterado devolve 409; leitor lista e compara, não restaura; gestor e Upp restauram a empresa, leitor não; restaurar a empresa muda só o rascunho dela e não publica; histórico da empresa não se mistura com o do agente; RLS.
 Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor; aviso de teste ao publicar; confirmar ao restaurar.
 
 ## 7. Arquivos que serão alterados
@@ -107,6 +107,5 @@ Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web no
 
 1. Agrupamento final das partes (decisão 8).
 2. A restauração do agente traz também a base de conhecimento? Hoje há `camposInternosNaoRestaurados` (`restaurar-versao.use-case.ts:21`); revisar com a E3.
-3. Restaurar versão da empresa gera rascunho (proposta) ou publica direto?
-4. Textos do estado vazio e do aviso de restauração: sem texto aprovado.
-5. Paginação da lista de versões? Hoje lista todas.
+3. Textos do estado vazio e do aviso de restauração: sem texto aprovado.
+4. Paginação da lista de versões? Hoje lista todas.
