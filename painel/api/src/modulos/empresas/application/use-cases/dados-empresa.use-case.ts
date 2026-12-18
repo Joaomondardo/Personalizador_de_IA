@@ -6,6 +6,7 @@ import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, type DadosEmpresa, type RascunhoEmpresa, type VersaoEmpresa } from '../../domain/dados-empresa';
 import { DADOS_EMPRESA_REPOSITORIO, type DadosEmpresaRepositorio } from '../../domain/repositories/dados-empresa-repositorio';
 import { EMPRESA_REPOSITORIO, type EmpresaRepositorio } from '../../domain/repositories/empresa-repositorio';
+import { compararDadosEmpresa, type MudancasDaEtapaEmpresa } from '../../domain/services/comparar-dados-empresa';
 import { prepararPatchRascunho, validarPublicacaoEmpresa } from '../../domain/services/rascunho-empresa';
 
 /** Mesmo limite da nota de publicação dos agentes. */
@@ -22,6 +23,16 @@ export interface VisaoDadosEmpresa {
 /** Uma versão com o conteúdo (HIS-3, DEV-366). */
 export interface DetalheVersaoEmpresa extends ResumoVersaoEmpresa {
   dados: DadosEmpresa;
+}
+
+/** Comparação de duas versões (HIS-3): o mesmo formato da comparação de versões do agente (HIS-1, C10). */
+export interface ComparacaoVersoesEmpresa {
+  a: number;
+  b: number;
+  /** Quem publicou cada versão e quando (decisão 8). */
+  versaoA: { numero: number; autorNome: string; criadoEm: Date };
+  versaoB: { numero: number; autorNome: string; criadoEm: Date };
+  etapas: MudancasDaEtapaEmpresa[];
 }
 
 export interface ResumoVersaoEmpresa {
@@ -121,6 +132,13 @@ export class DadosEmpresaUseCase {
       const ultima = await this.repositorio.ultimaVersao(ctx, tenantId, t);
       return { numero: versao.numero, nota: versao.nota, autorNome: versao.autorNome, criadoEm: versao.criadoEm, vigente: ultima?.numero === versao.numero, dados: versao.dados };
     });
+  }
+
+  /** Compara duas versões publicadas (HIS-3). Quem lê os dados da empresa compara; só leitura, sem evento. */
+  async compararVersoes(ctx: ContextoAcesso, tenantId: string, a: number, b: number): Promise<ComparacaoVersoesEmpresa> {
+    const [va, vb] = await Promise.all([this.obterVersao(ctx, tenantId, a), this.obterVersao(ctx, tenantId, b)]);
+    const autoria = (v: DetalheVersaoEmpresa) => ({ numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm });
+    return { a, b, versaoA: autoria(va), versaoB: autoria(vb), etapas: compararDadosEmpresa(va.dados, vb.dados) };
   }
 
   /** Copia uma versão para o rascunho. Só o rascunho muda: o que está publicado continua valendo até publicar de novo. */

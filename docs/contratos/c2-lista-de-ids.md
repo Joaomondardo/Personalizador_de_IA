@@ -2,7 +2,7 @@
 
 > **Dono:** o João (fonte: João, 18/12; respostas, seção 5.4, item 40; fecha a T2 do plano). Vale o padrão desta lista, não os ids em inglês da E1.4 do Ruda.
 > Só documentação, nada implementado. Base conferida na `main` (a5d62f2). Web: na `main` depois da etapa 4 (linhas conferidas em 870dd44).
-> Atualizado com as decisões do João de 18/12, rodada 5 (`docs/respostas-luciano-2026-12-17.md`, seção 5.3, itens 1 a 23).
+> Atualizado com as decisões do João de 18/12, rodada 5 (`docs/respostas-luciano-2026-12-17.md`, seção 5.3, itens 1 a 23), e rodada 7 (seção 5.4, itens 69 e 70: ids da etapa "Respostas padrão" e de "Quem é o agente").
 > Fontes:
 > - `docs/plano-v2-joao.md` ("plano"): seção 1 (registro único de partes), seção 3 (C2) e seção 6 (T2);
 > - `docs/contratos/contratos-joao-com-outras-tasks.md` ("contratos"), seção 1;
@@ -88,14 +88,15 @@ Colunas:
 | `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **saiu** (TOM-2, na `main`; enviado à API, 400) | especificação (`dev-362-tom.md`) |
 | `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **saiu** (P2, João, 18/12; TOM-2, na `main`; enviado à API, 400) | base |
 | `tom.notas` | tom | texto | não | E2.1 (João) | sim | não | sim | **saiu** (P2, João, 18/12; TOM-2, na `main`; enviado à API, 400) | base |
-| `objetivo.descricao` | identidade | texto | não (só aviso `SEM_OBJETIVO`, l.133) | E4.1 (João) | sim | sim (aviso) | sim | **PENDENTE**: P17 aprovada (João, 18/12), o objetivo é escolhido numa lista do agente do catálogo, definida pela Upp (João, 18/12; respostas, seção 5.3, item 31), com texto curto opcional; a forma do campo depende da E1.1 (C1) | base |
+| `objetivo.id` | `quem` (etapa "Quem é o agente", a primeira do editor) | identificador de um objetivo do agente do catálogo | quando o catálogo marcar como obrigatório; a pendência vem da regra geral da E1.4. Objetivo retirado do catálogo bloqueia a publicação até escolher outro | E4.1 (João) | sim (o catálogo marca o obrigatório) | sim | sim | **novo** (item 70, João, 18/12) | especificação (`dev-364-quem-e-o-agente.md`) |
+| `objetivo.descricao` | `quem` | texto curto, até 300, limite fixo para todos | não | E4.1 (João) | sim | sim | sim | **muda**: vira o texto curto ao lado do objetivo escolhido; com catálogo sem objetivos, é o único campo da etapa (item 70, João, 18/12) | base e especificação |
 | `comportamento.descricao` | comportamento | texto | não | E4.1 (João) | sim | não | sim | **sai** (P17 aprovada, João, 18/12: "O campo 'Comportamento' de hoje some") | base |
 | `horarios.faixas` | `horarios` (etapa nova, **[PROPOSTA]**) | `faixas` (tipo novo) | sim (`HORARIO_NAO_DEFINIDO`) | E4.6 e E4.7 (João) | sim | sim | sim | **novo** | especificação (`dev-364-horarios.md`) e plano C2 |
 | `horarios.mensagemFora` | `horarios` (**[PROPOSTA]**) | texto | não **[PROPOSTA]** (tem texto padrão) | E4.6 (João) | sim | não | sim | **novo** | especificação e plano C2 |
-| `regras.conduta` | regras | `conduta` (ids do catálogo) | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada, João, 18/12: fica na etapa "Respostas padrão"; id da etapa a conferir) | base |
+| `regras.conduta` | regras | `conduta` (ids do catálogo) | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada, João, 18/12: fica na etapa "Respostas padrão", id `regras`, item 69) | base |
 | `regras.cliente` | regras | lista de textos | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada pela estrutura, João, 18/12: "Outras regras" vira lista de itens curtos, na etapa "Respostas padrão"; o cliente adiciona por conta própria e o conflito é checado com IA ao publicar, decisão 9; se a IA apontar conflito, a publicação para e mostra o conflito, mas o gestor pode confirmar e "publicar mesmo assim"; a confirmação fica registrada na auditoria, item 34) | base |
-| `respostas.temasEvitar` | respostas | **PENDENTE** | **PENDENTE** | E4.4 (João, plano C2) | **PENDENTE** | **PENDENTE** | **PENDENTE** | **PENDENTE** (sem especificação). Decidido (João, 18/12; item 23): o cliente adiciona por conta própria, só quando a transferência está liberada (P8) | plano C2 |
-| `respostas.informacoesMencionar` | respostas | **PENDENTE** | **PENDENTE** | E4.4 (João, plano C2) | **PENDENTE** | **PENDENTE** | **PENDENTE** | **PENDENTE** (sem especificação). Decidido (João, 18/12; item 23): o cliente adiciona por conta própria ("sempre mencionar"; vale quando o assunto for relacionado, P8) | plano C2 |
+| `regras.temasEvitar` | regras | lista de textos (mecanismo atual: 300 por item, até 50) | não. Transferência desligada com temas cadastrados gera pendência que bloqueia só a publicação | E4.4 (João) | sim (o catálogo diz se a transferência é permitida) | sim | sim | **novo** (item 69, João, 18/12; o plano chamava de `respostas.temasEvitar`). Só existe com a transferência liberada: permitida no catálogo **e** ligada pelo cliente; todos os temas vão para o destino do catálogo | especificação (`dev-364-regras.md`) |
+| `regras.informacoesMencionar` | regras | lista de textos (mecanismo atual: 300 por item, até 50) | não | E4.4 (João) | sim | não | sim | **novo** (item 69, João, 18/12; o plano chamava de `respostas.informacoesMencionar`). "Sempre mencionar"; vale quando o assunto for relacionado (P8) | especificação (`dev-364-regras.md`) |
 | `habilidades.ativas` | habilidades | `habilidades` | não (pendência de opção quando a habilidade não está disponível) | E4.8 (João) | sim | sim | sim | existe | base |
 | `habilidades.acoes` (derivada) | habilidades | config por ação | condicional (configuração fora do formato bloqueia, l.154-157) | E4.9 (João) | segue `habilidades.ativas` | sim | **PENDENTE**: não está em `CAMPOS_PERMISSAO`, então o histórico de hoje não a compara | existe | base (`campos.ts:76`) |
 | `formatacao.modelo` | respostas | identificador | sim (`FORMATACAO_MODELO_OBRIGATORIO`, `avaliador-agente.ts:118`) | **PENDENTE** (E5.4? plano C11) | sim | sim | sim | existe | base |
@@ -113,7 +114,7 @@ Colunas:
 | `conhecimento.bases` | conhecimento | bases (vínculos fora da config) | condicional (`BASE_SEM_ITEM_PRONTO`, l.141-143) | **PENDENTE** (E3?) | sim | sim | sim (só base e revisão, l.34) | existe | base |
 
 - **"E5.2?" e "E5.4?":** o plano só liga "IA" e "formatação" a essas tasks na pergunta C11. Não há confirmação de quem é dono desses ids.
-- **`respostas.*`:** os dois ids estão no plano (C2), mas ainda não têm especificação. A decisão 9 saiu (o cliente adiciona os dois por conta própria; João, 18/12); tipo, parte e obrigatoriedade esperam a especificação da E4.4.
+- **`regras.temasEvitar` e `regras.informacoesMencionar`:** no plano (C2) apareciam como `respostas.*`. O item 69 (João, 18/12) fixou a seção `regras`, a mesma de `regras.conduta` e `regras.cliente`, e a etapa "Respostas padrão" com id `regras`.
 - **Partes novas:** `horarios` e `empresa` hoje cairiam na etapa `ia`, porque `etapaDoCampo` manda seção desconhecida para lá (l.111-112). A etapa nova está no contrato C3 (contratos, seção 2).
 
 ### 2.2 Dados da empresa (fora da configuração do agente)
@@ -137,8 +138,8 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 |---|---|---|
 | Existem hoje | 24 | as 23 folhas de `DEFINICAO_CAMPOS` mais a derivada `habilidades.acoes` (eram 24 folhas antes do TOM-2 e 21 depois dele; a SAU-2 somou `identidade.saudacao` e `identidade.encerramento`) |
 | Saem | 4 | `tom.exemplo`; `tom.formato` e `tom.notas` (P2, João, 18/12; os três já saíram no TOM-2, na `main`: hoje são 21 folhas); `comportamento.descricao` (P17 aprovada, João, 18/12) |
-| Novos (do João) | 10 | `identidade.saudacao` e `identidade.encerramento` (já entraram na SAU-2, na `main`), `horarios.faixas`, `horarios.mensagemFora` e os 6 `empresa.*` |
-| PENDENTE | 16 | tasks de outros donos ou dono não confirmado: `formatacao.*` (3), `ia.*` (7), `problemas.mensagem`, `memoria.modo`, `conhecimento.bases`. Em tasks do João: `objetivo.descricao` (forma depende da E1.1); `respostas.temasEvitar`, `respostas.informacoesMencionar` (sem especificação) |
+| Novos (do João) | 13 | `identidade.saudacao` e `identidade.encerramento` (já entraram na SAU-2, na `main`), `horarios.faixas`, `horarios.mensagemFora`, os 6 `empresa.*`, `objetivo.id` (item 70), `regras.temasEvitar` e `regras.informacoesMencionar` (item 69) |
+| PENDENTE | 13 | tasks de outros donos ou dono não confirmado: `formatacao.*` (3), `ia.*` (7), `problemas.mensagem`, `memoria.modo`, `conhecimento.bases`. Nas tasks do João, nenhum: `objetivo.*` e `regras.*` fecharam nos itens 69 e 70 |
 
 ---
 
@@ -194,6 +195,4 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 | `ia.envio`, `memoria.modo`, `problemas.mensagem` | nenhum documento diz o dono | donos da E1 e da E5 |
 | `conhecimento.bases` | dono não confirmado | dono da E3 |
 | `habilidades.acoes` no histórico | não está em `CAMPOS_PERMISSAO`, então `compararConfigs` não a compara | João (E4.9 e E6), ao fazer o C10 |
-| `objetivo.descricao` | P17 aprovada; a lista é do agente do catálogo, definida pela Upp (João, 18/12; respostas, seção 5.3, item 31); a forma (lista e texto curto) depende do C1 | dono da E1.1 |
-| `respostas.temasEvitar`, `respostas.informacoesMencionar` | sem especificação; P8 e P9 aprovadas, decisão 9 respondida (o cliente adiciona os dois; conflito com IA ao publicar, com "publicar mesmo assim" confirmado pelo gestor e registrado na auditoria, item 34) | João (especificação da E4.4) |
 | `empresa.cnpj` obrigatório para publicar a empresa? | a especificação só diz o formato | João (E4.12) |

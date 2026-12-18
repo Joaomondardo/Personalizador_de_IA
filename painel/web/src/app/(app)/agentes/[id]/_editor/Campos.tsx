@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { AreaTexto, BloqueadoPelaUpp, Botao, Campo, Entrada } from '@/componentes';
 import { milhar, tamanhoTexto } from '@/lib/formatar';
 import { useEditor } from './contexto';
+import { LIMITE_FIXO_TEXTO, tamanhoComoAApi } from './troca-tom';
 import { ROTULO_CAMPO, lerCampo } from './vocabulario';
 
 /** Valor sem edicao porque o agente esta arquivado. Nao diz "Definido pela Upp": o motivo e outro. */
@@ -53,7 +54,7 @@ export function CampoTexto({ campo, multilinha, linhas = 3, ajuda, placeholder, 
   if (modo === 'leitura') return <ValorLeitura rotulo={rotulo} valor={valor} ajuda={ajuda} />;
   const max = limite(campo);
   return (
-    <Campo rotulo={rotulo} obrigatorio={obrigatorio} erro={errosCampo[campo] ?? pendenciaDoCampo(campo) ?? aviso} ajuda={ajudaComTokens} contador={max ? { atual: campo === 'comportamento.descricao' || campo === 'objetivo.descricao' ? tamanhoTexto(valor.trim()) : valor.length, max } : undefined}>
+    <Campo rotulo={rotulo} obrigatorio={obrigatorio} erro={errosCampo[campo] ?? pendenciaDoCampo(campo) ?? aviso} ajuda={ajudaComTokens} contador={max ? { atual: LIMITE_FIXO_TEXTO[campo] ? tamanhoComoAApi(valor) : campo === 'comportamento.descricao' || campo === 'objetivo.descricao' ? tamanhoTexto(valor.trim()) : valor.length, max } : undefined}>
       {multilinha ? (
         <AreaTexto value={valor} rows={linhas} placeholder={placeholder} onChange={(e) => alterar(campo, e.target.value)} />
       ) : (

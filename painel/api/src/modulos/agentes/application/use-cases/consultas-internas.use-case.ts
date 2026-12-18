@@ -5,9 +5,11 @@ import { configAcoesDe } from '../../../../compartilhado/domain/config-acoes';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { AgenteResolvido, ModoSnapshot, ResumoAgente, SnapshotAcao, VersaoPublicada } from '../../domain/agente';
 import { descongelarConfig } from '../../domain/services/config-versao';
+import { identidadeDoTeste } from '../../domain/services/identidade-do-teste';
 import type { VersaoRegistro } from '../../domain/registros';
 import { escopoDaEmpresa } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
+import { DadosEmpresaPromptUseCase } from './dados-empresa-prompt.use-case';
 
 const paraVersaoPublicada = (v: VersaoRegistro): VersaoPublicada => ({
   versaoId: v.id,
@@ -23,7 +25,10 @@ const paraVersaoPublicada = (v: VersaoRegistro): VersaoPublicada => ({
 /** Consultas de leitura que outros módulos fazem pela `AgentesApi` (webhook, gateway de ações, atendimento). */
 @Injectable()
 export class ConsultasInternasUseCase {
-  constructor(private readonly servico: ServicoAgente) {}
+  constructor(
+    private readonly servico: ServicoAgente,
+    private readonly dadosEmpresa: DadosEmpresaPromptUseCase,
+  ) {}
 
   async versaoPublicada(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<VersaoPublicada | null> {
     const ctx = escopoDaEmpresa(ctx0);
@@ -43,11 +48,12 @@ export class ConsultasInternasUseCase {
       .map((a) => ({ agenteId: a.id, nome: a.nome, status: a.status, versaoPublicadaId: a.versaoPublicadaId, webhookGeradoEm: a.webhookId ? a.webhookGeradoEm : null }));
   }
 
-  /** Leitura de `teste_hash`: vale só para a identidade de comportamento informada (a do rascunho de agora). */
+  /** Leitura de `teste_hash`: vale só para a identidade de comportamento informada (a do rascunho de agora) com o rascunho da empresa de agora (EMP-4). */
   async testeValidoPara(ctx0: ContextoAcesso, agenteId: string, identidade: string, t?: TransacaoCtx): Promise<boolean> {
     const ctx = escopoDaEmpresa(ctx0);
     const agente = await this.servico.repositorio.obter(ctx, agenteId, {}, t);
-    return agente !== null && agente.status !== 'ARQUIVADO' && agente.testeHash !== null && agente.testeHash === identidade;
+    if (agente === null || agente.status === 'ARQUIVADO' || agente.testeHash === null) return false;
+    return agente.testeHash === identidadeDoTeste(identidade, await this.dadosEmpresa.impressaoDoRascunho(ctx, t));
   }
 
   /** P6: agente não arquivado ligado ao canal. O chamador decide por `status` e `versaoPublicadaId` se responde. */
