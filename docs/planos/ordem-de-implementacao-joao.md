@@ -36,7 +36,7 @@ Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto e
 - já na `main`: SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 (seção 8);
 - os testes de aceite estão na base, em `scripts/aceite/`.
 
-**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. A situação dos blocos abaixo já considera essas respostas.
+**Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. No complemento do mesmo dia (itens 18 a 23): `Tenant.nome` fica como nome interno da conta; `tom.formato` e `tom.notas` saem também da configuração; o limite de 119 é fixo e contado no texto como escrito; o João atualiza `contrato/` no HOR-5; o departamento não é fixo no catálogo; a decisão 9 diz o que o cliente adiciona e troca a justificativa "sem IA" da P9. A situação dos blocos abaixo já considera essas respostas.
 
 ---
 
@@ -60,27 +60,32 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - decidido: os 6 estilos (respostas, seção 2, P1); lista numa fonte só (plano E2.2); padrão `proximo` (`config-padrao.ts:10`);
   - texto: os 6 tons (rascunho parte 1, seção 1). Até a aprovação ficam os textos que já estão no código.
   - O local do módulo está "a conferir" na especificação. **[PROPOSTA]** Começar na API, porque o web ainda não está na base, e mover para um pacote comum na etapa 4, se fizer sentido.
-- **Situação:** **feito** (na `main`, b91b920): `painel/api/src/compartilhado/domain/tons.ts`. O web ainda tem cópias próprias (`_editor/vocabulario.ts:283-299` e `agentes/conteudo.tsx:21-28`), que ficam para TOM-4.
+- **Situação:** **feito** (na `main`, b91b920): `painel/api/src/compartilhado/domain/tons.ts`. O web ainda tem cópias próprias (`_editor/vocabulario.ts:283-299`, `agentes/conteudo.tsx:21-28` e, na tela de perfis da Área da Upp, `AbaPadroes.tsx:29-36`), que ficam para TOM-4.
 
-### TOM-2. Modelo e API: sai `tom.exemplo`
+### TOM-2. Modelo e API: saem `tom.exemplo`, `tom.formato` e `tom.notas`
 
-- **Arquivos (a):**
-  - `config-agente.ts`: `CAMPOS_PERMISSAO` 71-74, `CAMPOS_COM_LIMITE` 100-101;
-  - `campos.ts`: 36-39;
+- **Arquivos (a, linhas na `main` 870dd44):**
+  - `config-agente.ts`: `FormatoResposta` 7, `tom` 28, `CAMPOS_PERMISSAO` 71-74, `CAMPOS_COM_LIMITE` 100-101;
+  - `campos.ts`: `FORMATOS_RESPOSTA` 28, campos 38-41;
   - `config-padrao.ts`: 10;
+  - `hash.ts`: 88;
   - `estimativa-consumo.ts`: 101-102;
-  - `painel/api/scripts/lib/seed-dados.mjs`: 166;
-  - `prompt-compiler.ts`: 524.
+  - `prompt-compiler.ts`: `FORMATO` 125-129; uso 517, 529-530, 572, 578 e 582;
+  - `painel/api/scripts/lib/seed-dados.mjs`: 132, 166, 183, 195, 206 e 214;
+  - web, junto com os ids (regra proposta do C2, `c2-lista-de-ids.md`, seção 3): `_editor/vocabulario.ts` (`ROTULO_CAMPO` 10-12, `LIMITE_PADRAO` 35, `ETAPAS` 196, `descreverValor` 331), `(upp)/upp/perfis/_componentes/AbaPadroes.tsx:37` e `_api/perfis.ts:86-88`;
+  - testes que usam os campos, inclusive os retratos do formato de referência (lista em `dev-362-tom.md`, seção 7).
 - **Testes primeiro:**
   - salvar `tom.preset` válido e inválido;
+  - a configuração não tem mais `tom.exemplo`, `tom.formato` nem `tom.notas`;
   - publicar guarda o tom na versão e no hash;
-  - o compilador não tem mais o bloco "Exemplo de resposta do cliente".
+  - o compilador não tem mais "Exemplo de resposta do cliente", "Formato das respostas" nem "Notas de tom";
+  - a estimativa não conta `tom.exemplo` nem `tom.notas`.
 - **Depende de:**
-  - decidido: sai o campo livre (plano E2.1);
-  - contrato C2: tirar o id da lista comum (contratos, seção 1);
-  - pergunta 2 da especificação: rejeitar ou ignorar `tom.exemplo` enviado.
-  - P2 respondida (João, 18/12; respostas, seção 5.3): `tom.formato` e `tom.notas` saem da tela de tom. Se saem também da configuração: a conferir com o João. Não trava este bloco.
-- **Situação:** **espera resposta do dono do C2** (plano T2: João assume; aguardando confirmação do time).
+  - decidido: sai o campo livre (plano E2.1); `tom.formato` e `tom.notas` saem da configuração (João, 18/12; respostas, seção 5.3, itens 11 e 19);
+  - contrato C2: tirar os três ids da lista comum (contratos, seção 1);
+  - pergunta 2 da especificação: rejeitar ou ignorar os campos enviados;
+  - o teste de referência vai pedir a escolha entre subir `VERSAO_FORMATO` ou só atualizar os retratos (`versao-formato.ts:6-9`).
+- **Situação:** **espera resposta do dono do C2** (plano T2: João assume; aguardando confirmação do time). O bloco cresceu com a P2; a situação não mudou.
 
 ### TOM-3. API: sugestões por tom e regra da troca de tom
 
@@ -92,7 +97,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
 - **Depende de:**
   - decidido: textos prontos, um conjunto por tom (P16); marcadores trocados a cada conversa e regra da troca de tom (respostas, seção 5.2, decisões do João de 18/12);
   - texto: sugestões de saudação e encerramento (rascunho parte 2, seção 1, incluindo o "da/do" que a Upp escolhe);
-  - E1.1: o departamento entra **sem efeito** até o C1 existir (contratos, seção 5);
+  - o departamento entra **sem efeito**: ele não é fixo no catálogo e depende do nome da equipe que o cliente dá na plataforma (João, 18/12; respostas, seção 5.3, item 22); por qual campo chega ao painel, a conferir com a E1.1 (contratos, seção 5);
   - pergunta 3 da especificação: função ou rota. **[PROPOSTA]** Começar como função de domínio, sem rota, e abrir a rota só se a tela precisar.
 - **Ordem:** depois de TOM-1.
 - **Situação:** **pode começar já.**
@@ -102,11 +107,12 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
 - **Arquivos (a, `main`):**
   - `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6-10, `ETAPAS` tom 196, `TONS` 283, `ROTULO_TOM` 284-291, `DESCRICAO_TOM` 292-299;
   - `_editor/EtapasTexto.tsx`: `FormatoRespostas` 68 (uso l.118), `EtapaTom` 96-123;
-  - `agentes/conteudo.tsx`: `ROTULO_TOM` próprio 21-28.
+  - `agentes/conteudo.tsx`: `ROTULO_TOM` próprio 21-28;
+  - `(upp)/upp/perfis/_componentes/AbaPadroes.tsx`: cópia dos tons 29-36.
 - **Testes primeiro:** Playwright, como na etapa 4, com capturas no roteiro (João, 18/12; respostas, seção 5.3): estados vazio, rascunho, publicado e leitura; o exemplo muda com o tom; o campo livre, "Formato das respostas" e "Notas de tom" não aparecem; troca de tom com nenhum, um e os dois textos editados.
 - **Depende de:**
   - etapa 4: **feita**;
-  - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom;
+  - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom (e da configuração, em TOM-2);
   - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2 (dono do C2);
   - textos: parte 1, seção 1, e parte 2, seção 3.
 - **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento espera SAU-2.
@@ -136,20 +142,20 @@ Especificação: `docs/especificacoes/dev-364-saudacao-e-pesquisa.md`. O motor n
 ### SAU-2. Modelo e API: `identidade.saudacao` e `identidade.encerramento`
 
 - **Arquivos (a):**
-  - `config-agente.ts`: `identidade` 23, `CAMPOS_PERMISSAO` 68-94, `CAMPOS_COM_LIMITE` 98-107;
+  - `config-agente.ts`: `identidade` 23, `CAMPOS_PERMISSAO` 68-94 (os dois campos **não** entram em `CAMPOS_COM_LIMITE` 98-107: o limite é fixo);
   - `config-padrao.ts`: `configVazia()` 7, com a sugestão do tom padrão;
   - `perfis/domain/campos.ts`: 34-35;
   - (b) a forma de 5d5ef71 (`config-agente.ts:18`), sem `apresentacao`.
 - **Testes primeiro (integração):**
   - um agente novo já nasce com saudação e encerramento da sugestão do tom, com os marcadores;
   - os dois entram na versão e no hash;
-  - o limite do perfil é respeitado.
+  - limite fixo de 119 caracteres, igual para todos os agentes e contado no texto como escrito (`{{nome}}` conta 8); o perfil não muda esse limite.
 - **Depende de:**
   - decidido: são orientação ao agente, não mensagem fixa (P3); "apresentação" faz parte da saudação (P5);
   - contrato C2 (ids; contratos, seção 1);
-  - limite de tamanho: **119 caracteres cada** (João, 18/12; respostas, seção 5.3). Se é limite do perfil ou fixo, e se conta os marcadores: a conferir na implementação;
+  - limite: **119 caracteres cada, fixo para todos os agentes** e contado no texto como escrito (João, 18/12; respostas, seção 5.3, itens 9 e 20);
   - TOM-3, para o valor inicial.
-- **Situação:** **espera resposta do dono do C2** (T2). O limite foi respondido.
+- **Situação:** **espera resposta do dono do C2** (T2). O limite está todo decidido.
 
 ### SAU-3. API: pendências de saudação e de encerramento
 
@@ -195,7 +201,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - `_editor/EtapasTexto.tsx`: 9, 44-50;
   - `_editor/vocabulario.ts`: `ROTULO_CAMPO` 6, `ETAPAS` identidade 195;
   - o bloco da pesquisa (`AcoesHabilidades.tsx`) e o `CSAT_PADRAO` do web (`acoes.ts`) **já saíram** na SAU-1.
-- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): sugestão já preenchida com os marcadores e a ajuda; "voltar à sugestão"; limite de 119 caracteres; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
+- **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): sugestão já preenchida com os marcadores e a ajuda; "voltar à sugestão"; limite de 119 caracteres contado no texto como escrito; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
 - **Depende de:**
   - etapa 4: **feita**;
   - SAU-2 (dono do C2);
@@ -293,8 +299,8 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
 - **Depende de:**
   - HOR-3, só para o lado do painel (o manifesto precisa do campo na configuração);
   - T11 respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir a `versao_contrato`; malformado ignorado com log;
-  - contrato C8 (contratos, seção 3); quem atualiza `contrato/` continua em aberto (T11, última parte).
-- **Situação:** **pode começar já** o lado do motor (leitura opcional e malformado). O lado do painel espera HOR-3 (dono do C2, E1.4 e E5).
+  - contrato C8 (contratos, seção 3); a documentação em `contrato/` é do João, neste bloco (T11, última parte (João, 18/12; respostas, seção 5.3, item 21).
+- **Situação:** **pode começar já** o lado do motor (leitura opcional e malformado). A documentação em `contrato/` é do João, neste bloco. O lado do painel espera HOR-3 (dono do C2, E1.4 e E5).
 
 ### HOR-6. Motor: recusa e aviso na transferência
 
@@ -348,7 +354,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 ### EMP-2. Modelo e migração: rascunho e versões da empresa
 
 - **Arquivos (a):**
-  - `schema.prisma`: `Tenant` 64-102 (saem `nome` l.67 e `horarioAtendimento` l.76; `produtos` l.73 espera a E3);
+  - `schema.prisma`: `Tenant` 64-102 (sai `horarioAtendimento` l.76; `nome` l.67 fica; `produtos` l.73 espera a E3);
   - a "próxima migração" (`docs/migracoes.md`), com o modelo de `agent_versions` na `0001_inicial`;
   - `seed-dados.mjs`: 45;
   - `empresas/tests/`.
@@ -359,9 +365,9 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 - **Depende de:**
   - decidido: rascunho e publicação próprios; razão social e nome fantasia no lugar de `nome` (respostas, seção 5.1);
   - T12 respondida (João, 18/12; respostas, seção 5.3): as tabelas seguem o modelo das versões dos agentes;
-  - nome da conta respondido: nome fantasia publicado; antes da 1ª publicação, o nome do cadastro atual. Por isso `Tenant.nome` não sai (o que acontece com ele depois da 1ª publicação: a conferir);
+  - nome da conta respondido: nome fantasia publicado; antes da 1ª publicação, `Tenant.nome`, que **fica** como nome interno da conta, definido pela Upp na criação (João, 18/12; respostas, seção 5.3, itens 4 e 18). Publicar a empresa não o muda. A conferir só se a Upp continua podendo mudá-lo depois da criação (hoje, `PATCH /tenants/:id/dados`);
   - edição ao mesmo tempo respondida: o segundo a salvar recebe aviso e recusa. **[PROPOSTA]** Revisão do rascunho, como `RASCUNHO_DESATUALIZADO` do agente (`alterar-rascunho.use-case.ts:96`).
-- **Testes primeiro (a mais):** nome da conta antes e depois da 1ª publicação; o segundo gestor a salvar é recusado.
+- **Testes primeiro (a mais):** nome da conta antes e depois da 1ª publicação; publicar a empresa não muda `Tenant.nome`; o segundo gestor a salvar é recusado.
 - **Situação:** **pode começar já.**
 
 ### EMP-3. API: rotas de rascunho, publicação, versões e restauração
@@ -568,16 +574,15 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
 
 E4.1, E4.4, E4.5, E4.8 e E4.9 não têm especificação. A ordem e os bloqueios estão no plano (seção 5, "Etapa 2" e "Etapa 3") e nas respostas (seção 6, "Bloqueadas"):
 
-Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catálogo de agentes), decisão 9, décima decisão, P8, P9, P10 e P17.
+Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catálogo de agentes), decisão 9, décima decisão, P8, P9, P10 e P17. No complemento (itens 22 e 23): os departamentos e a primeira parte da decisão 9.
 
 | Task | Espera |
 |---|---|
-| E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR (Comercial), Suporte (Atendimento ao cliente), Pós-venda (Comercial), Financeiro e Recepcionista / Triagem (departamentos: PREENCHER). P17 aprovada |
-| E4.4 e E4.5 | Decisão 9 respondida: conflito de regras checado com IA ao publicar (em desenvolvimento, só modo demonstração, sem chamada paga). P9 aprovada. A conferir com o João: a P9 propunha checagem sem IA, e a primeira parte da decisão 9 (quais regras e ações o cliente pode adicionar) não foi respondida diretamente (respostas, seção 5.3) |
+| E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem, nenhum com departamento fixo (o departamento depende do nome da equipe que o cliente dá na plataforma). P17 aprovada. A conferir: de onde vem a "lista do departamento" da P17 |
+| E4.4 e E4.5 | **Nenhuma decisão pendente: a especificação pode ser escrita já.** O cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9, pela estrutura). Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só modo demonstração, sem chamada paga. A justificativa "sem IA" da P9 foi trocada. O que acontece quando a IA acha conflito fica para a especificação. Os temas a evitar dependem do destino da transferência no catálogo (P8, C1 da E1.1) |
 | E4.8 | C1 da E1.1. P10 aprovada |
 | E4.9 | E1.1. Décima decisão respondida: habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação |
 
-Os temas a evitar dependiam da P8, aprovada.
 
 ---
 
@@ -586,8 +591,8 @@ Os temas a evitar dependiam da P8, aprovada.
 | Bloco | Task | Situação | De quem depende |
 |---|---|---|---|
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
-| TOM-2 sai `tom.exemplo` | DEV-362 | espera resposta | dono do C2 (T2) |
-| TOM-3 sugestões e troca de tom | DEV-362 | **pode começar já** | ninguém (textos com a Upp; departamento com a E1.1, sem efeito por ora) |
+| TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | espera resposta | dono do C2 (T2) |
+| TOM-3 sugestões e troca de tom | DEV-362 | **pode começar já** | ninguém (textos com a Upp; o departamento entra sem efeito) |
 | TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; dono do C2 (via SAU-2) |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
 | SAU-2 campos de saudação e encerramento | DEV-364 | espera resposta | dono do C2 (T2) |
@@ -598,7 +603,7 @@ Os temas a evitar dependiam da P8, aprovada.
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
 | HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | dono do C2; E1.4 (C3); E5 (formato) |
 | HOR-4 instruções de horário | DEV-364 | espera resposta | dono do C2 (via HOR-3); Upp |
-| HOR-5 `horario` no manifesto | DEV-364 | **pode começar já** o lado do motor; o painel espera HOR-3 | C8; dono do C2, E1.4 e E5 (via HOR-3) |
+| HOR-5 `horario` no manifesto | DEV-364 | **pode começar já** o lado do motor (a documentação em `contrato/` é do João); o painel espera HOR-3 | dono do C2, E1.4 e E5 (via HOR-3) |
 | HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | E5 (horário simulado); Upp |
 | HOR-7 etapa de horários | DEV-364 | espera resposta | dono do C2, E1.4 e E5 (via HOR-3); Upp |
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
@@ -616,7 +621,8 @@ Os temas a evitar dependiam da P8, aprovada.
 | GUI-1 tipo e busca | DEV-368 | **pode começar já** | ninguém (ids das etapas novas só nos dados) |
 | GUI-2 páginas e guia no editor | DEV-368 | **pode começar** depois de GUI-1 | Upp |
 | GUI-3 conteúdo | DEV-368 | espera telas estáveis | telas estáveis; donos das tasks; E7 |
-| E4.1, E4.4, E4.5, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1); conferência com o João (P9 e decisão 9) |
+| E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
+| E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 
 SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 já estão na `main`.
 
@@ -625,7 +631,8 @@ SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 já estão na `main`.
 2. TOM-3 e a parte do tom de TOM-4;
 3. HOR-5, lado do motor;
 4. GUI-1 e depois GUI-2;
-5. HIS-3, depois de EMP-3.
+5. HIS-3, depois de EMP-3;
+6. as especificações da E4.4 e da E4.5.
 
 ---
 
@@ -636,9 +643,10 @@ SAU-1, TOM-1, HOR-1, HOR-2 e EMP-1 já estão na `main`.
 | Pergunta | Bloco | Fonte |
 |---|---|---|
 | Decisão 8: como agrupar e mostrar o histórico (o histórico da empresa segue o mesmo formato, João, 18/12; respostas, seção 5.3) | HIS-1, HIS-3 | plano, seção 5, item 20; `perguntas-prioritarias.md`, seção 2.4 |
-| Decisão 1: departamentos de Financeiro e Recepcionista / Triagem (PREENCHER) | E4.1; departamento em TOM-3 | respostas, seção 5.3 |
 
-Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: P2, P15, decisão 1 (exceto os dois departamentos acima), decisão 5, decisão 9, décima decisão, "Duplicar", limite da saudação e do encerramento, P8, P9, P10, P13 e P17. A conferir com o João, não com o Luciano: a P9 propunha checagem de conflito sem IA e a decisão 9 diz com IA; a primeira parte da decisão 9 (quais regras e ações o cliente pode adicionar) não foi respondida diretamente; se `tom.formato` e `tom.notas` saem também da configuração (P2).
+Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: P2, P15, decisão 1, decisão 5, decisão 9, décima decisão, "Duplicar", limite da saudação e do encerramento, P8, P9, P10, P13 e P17. O complemento do mesmo dia (itens 18 a 23) fechou as conferências que estavam aqui: departamentos (nenhum fixo no catálogo), primeira parte da decisão 9, P9 × decisão 9 (vale a checagem com IA ao publicar; a justificativa da P9 foi trocada) e `tom.formato` e `tom.notas` (saem da configuração).
+
+A conferir com o João: de onde vem a "lista do departamento" da P17 (E4.1), já que o departamento não é fixo no catálogo; o que acontece ao publicar quando a IA acha conflito (E4.5, na especificação); se a Upp continua podendo mudar `Tenant.nome` depois da criação (EMP-2).
 
 O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O João decidiu (18/12) que a restrição volta, e a base vai restaurá-la.
 
@@ -652,7 +660,8 @@ O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O Jo
 | Em qual etapa aparece `EMPRESA_NAO_PUBLICADA`? (T13) Quem levanta o fato `empresaPublicada`? | EMP-5 | contratos, seção 2 |
 | Os códigos `HORARIO_NAO_DEFINIDO`, `ENCERRAMENTO_OBRIGATORIO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes? | SAU-3, HOR-3, EMP-5 | contratos, seção 2 |
 | O mapa de campos (C1) aceita campos sempre obrigatórios? A Upp pode deixar `horarios.*` só leitura ou oculto? | HOR-3, SAU-2 | contratos, seção 5 |
-| Um agente pode atender mais de um departamento (e continua com um horário só)? Por qual campo o departamento chega ao painel? | TOM-3, HOR-3 | contratos, seção 5 |
+| O departamento depende do nome da equipe que o cliente dá na plataforma (João, 18/12). Qual é a plataforma e por qual campo esse nome chega ao painel? Um agente pode atender mais de um departamento (e continua com um horário só)? | TOM-3, HOR-3 | contratos, seção 5 |
+| O C1 do plano traz `departamento` no agente do catálogo. Com o departamento fora do catálogo, esse campo sai do C1 ou passa a vir do nome da equipe? | TOM-3, E4.1 | contratos, seção 5 |
 
 ### Dono da E3
 
@@ -705,6 +714,5 @@ Não estava na lista de pessoas pedida. Ficou separado porque não tem um dono d
 | Pergunta | Bloco | Fonte |
 |---|---|---|
 | T2: quem é o dono da lista de ids (C2) e do registro de partes? **João assume; aguardando confirmação do time** (fonte: João, 18/12). Ver `docs/contratos/c2-lista-de-ids.md` (branch `docs/joao-c2-ids`) | TOM-2, SAU-2, HOR-3, HIS-1 | plano, seção 6; contratos, seção 1 |
-| T11, última parte: quem atualiza `contrato/` com o campo `horario`? | HOR-5 | contratos, seção 3 |
 
-Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: T11 (campo opcional, sem subir a `versao_contrato`; malformado ignorado com log), T12, `nome` da conta, dois gestores editando ao mesmo tempo, "descartar rascunho", paginação da lista de versões e como testar telas (Playwright, com capturas no roteiro).
+Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: T11 (campo opcional, sem subir a `versao_contrato`; malformado ignorado com log; o João atualiza `contrato/` no HOR-5, item 21), T12, `nome` da conta, dois gestores editando ao mesmo tempo, "descartar rascunho", paginação da lista de versões e como testar telas (Playwright, com capturas no roteiro).
