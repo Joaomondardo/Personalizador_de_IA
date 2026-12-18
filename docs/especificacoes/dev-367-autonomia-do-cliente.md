@@ -15,7 +15,7 @@
 >
 > **6. ElevenLabs (E7.4, seção 4).** Está **fora da v2**, registrado como item futuro (item 44). Não vai para a DEV-368.
 >
-> **7. Teste com pessoa não técnica (E7.5, seção 3.2).** A pessoa do teste é **alguém da Upp que não conheça o sistema** (João, 18/12). O roteiro é do Deivity e inclui as etapas do João, que recebe onde a pessoa travou (plano, C13). A E7.5 é a última task. **PENDENTE:** o roteiro final, para aprovação.
+> **7. Teste com pessoa não técnica (E7.5, seção 3.2).** A pessoa do teste é **alguém da Upp que não conheça o sistema** (João, 18/12). O roteiro foi escrito pelo Deivity; a E7.5 agora é do João (item 84). O roteiro inclui as etapas do João, que recebe onde a pessoa travou (plano, C13). A E7.5 é a última task. **PENDENTE:** o roteiro final, para aprovação.
 
 **DEV-367**
 

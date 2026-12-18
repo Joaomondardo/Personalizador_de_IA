@@ -11,7 +11,7 @@
 > - Só a Upp marca e desmarca a homologação, com auditoria. Mudança de código não tira a marca sozinha.
 > - O roteiro e a evidência do teste real entram no roteiro da VER-9 (`docs/planos/implantacao-vercel.md`). A evidência fica num documento no repositório, sem token e sem dado de cliente.
 > - "Quando usar": **opção A**, um texto por habilidade no agente do catálogo.
-> - Configuração padrão por habilidade no catálogo: sim. O Deivity faz na E1.1, depois do PR #4.
+> - Configuração padrão por habilidade no catálogo: sim. Fica na E1.1, depois do PR #4; a E1 é do João (item 84).
 > - Ajustes do cliente: os que o perfil deixar editar.
 > - A trava por empresa continua, na Área da Upp.
 > - Nomes de rotas e caminhos ficam com quem implementar.

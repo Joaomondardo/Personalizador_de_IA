@@ -1,6 +1,6 @@
 # E7.5: roteiro do teste com pessoa não técnica **PENDENTE**
 
-> Roteiro do Deivity (dono da E7.5), para aprovação. Base: DEV-367, seção 3.2 (`docs/especificacoes/dev-367-autonomia-do-cliente.md`), contrato C13 do plano (`docs/plano-v2-joao.md`) e as respostas do João de 18/12 no PR #6.
+> Roteiro escrito pelo Deivity, para aprovação. Dono da E7.5 desde o item 84 das respostas (João, 18/12): o João. Base: DEV-367, seção 3.2 (`docs/especificacoes/dev-367-autonomia-do-cliente.md`), contrato C13 do plano (`docs/plano-v2-joao.md`) e as respostas do João de 18/12 no PR #6.
 > **Nenhum dado real de cliente.** A empresa, os produtos e as perguntas do teste são inventados (seção 2).
 
 ## 1. Objetivo e participante

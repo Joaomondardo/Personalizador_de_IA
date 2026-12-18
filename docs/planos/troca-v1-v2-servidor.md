@@ -1,0 +1,223 @@
+# Plano da troca da v1 pela v2 no servidor com Docker
+
+> Plano de trabalho para colocar a v2 no servidor com Docker onde hoje roda a v1 (`agents.absolutatecnologia.com.br`). Só documentação: nada aqui foi construído nem executado.
+> Decisões de base (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, João, 18/12): a v2 vai para esse servidor com os scripts de `implantacao/` (item 80); o painel pode aparecer dentro do UppChannel só em `https://app.uppchannel.com.br` (item 81); a v1 não tem clientes usando e pode ser substituída, **com backup antes** (item 82); o roteiro de homologação vale no servidor (item 83); a v1 é o repositório `UppIA-lab/uppia`, com Docker e sem Vercel nem Supabase (item 85).
+> Regras que continuam valendo (item 77): "sem chamada paga" e "nada em produção" **até o João liberar a publicação**.
+> Formato dos blocos: o mesmo de `docs/planos/implantacao-vercel.md`. Tudo o que é sugestão deste documento está marcado **[PROPOSTA]**. O que depende de quem tem acesso ao servidor está marcado **PENDENTE** ou **a conferir**.
+> Base usada: `main` em cb2853c. As linhas citadas são dessa base.
+
+> **A v1 não foi lida.** Deste computador, `git clone https://github.com/UppIA-lab/uppia.git` responde "Repository not found" (sem acesso). O que este plano diz da v1 vem de duas fontes indiretas:
+> - o commit d2dc1e1 da v2, que diz que `implantacao/` veio da tag `rodada-4-fechamento` do projeto antigo e lista o que saiu;
+> - `docs/operacao.md`, seção 8, que diz que os nomes no servidor são os mesmos da implantação do projeto antigo.
+>
+> Se a v1 que está no ar é igual a essa tag fica **a conferir**, no repositório da v1 ou no próprio servidor. Nada na v1 é alterado por este plano: só lido.
+
+## Como ler
+
+**Princípio:** a v2 sobe **ao lado** da v1, com nomes próprios e banco novo. A v1 só é parada no fim (TRC-7), sem apagar o volume dela, e volta com um comando se for preciso.
+
+Cada bloco traz:
+- **Dono:** quem faz. "Quem opera o servidor" é PENDENTE (TRC-9).
+- **Hoje:** o que existe, com arquivo e linha.
+- **Fazer:** o que muda.
+- **Conferir:** o que precisa ser visto no servidor ou na v1 antes.
+- **Riscos.**
+
+Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta frente só escreve o plano.
+
+## TRC-1. Nomes próprios para a v2
+
+- **Dono:** FRENTE A (código em `implantacao/`); o João aprova os nomes.
+- **Por quê:** `docs/operacao.md`, seção 8: "o projeto do Compose (`uppia`), a pasta `/opt/uppia`, as imagens (`uppia/...`) e os volumes têm os mesmos nomes da implantação do projeto antigo". Com os mesmos nomes, a v2 **pega o banco da v1** e outras coisas dela.
+- **Hoje e o que acontece se nada mudar:**
+
+| O quê | Onde está na v2 | Nome hoje | O que acontece no servidor da v1 |
+|---|---|---|---|
+| Projeto do Compose | `implantacao/docker-compose.producao.yml:13` (`name: uppia`) | `uppia` | O Compose trata a v2 como **o mesmo projeto** da v1: recria os contêineres dela e usa os volumes dela, inclusive o banco. |
+| Volumes | `docker-compose.producao.yml:217-222` | `banco-dados`, `api-logs`, `api-uploads`, `caddy-dados`, `caddy-config` | O Docker prefixa com o nome do projeto (`uppia_banco-dados` etc.). Com o mesmo projeto, são **os volumes da v1**. |
+| Redes | `docker-compose.producao.yml:209-216` | `borda_web`, `borda_api`, `servicos`, `dados` | Também prefixadas pelo projeto; mesmo efeito. |
+| Pasta | `enviar-codigo.sh:3,46`; `enviar-imagens.sh:7,46`; `instalar-servidor.sh:85-93`; `restaurar.sh:3` (exemplo) | `/opt/uppia` | O `enviar-codigo.sh` faz `cd /opt/uppia; rm -rf painel motor contrato scripts docs` e extrai por cima: **apaga o código da v1** e mistura o `implantacao/` das duas. |
+| Imagens | `docker-compose.producao.yml:64,82,109,166`; `_comum.sh:52`; `enviar-imagens.sh:8,23`; `env.producao.exemplo` (`REGISTRO=uppia`, `VERSAO_IMAGEM=local`) | `uppia/preparar`, `uppia/motor`, `uppia/api`, `uppia/web`, todas com a etiqueta `local` | Construir a v2 **sobrescreve as imagens da v1** com o mesmo nome e etiqueta. A volta para a v1 (TRC-7) deixa de funcionar sem reconstruir. |
+| Pasta e nome dos backups | `backup.sh:4,15` (padrão); `env.producao.exemplo` (`BACKUP_DIR=/opt/uppia/backups`); `backup.sh:23` (`uppia-<data>-<rótulo>.dump`) | `/opt/uppia/backups`, prefixo `uppia-` | A rotação (`backup.sh:45`, `ls ... uppia-*-<rótulo>.dump | tail`) conta os arquivos das duas versões juntos e **apaga backups da v1**. |
+| Trava entre operações | `_comum.sh:32` | `/tmp/uppia-operacao.lock` | Backup da v1 e implantação da v2 se bloqueiam. Não estraga dado, mas confunde. |
+| Ajuste do sistema | `instalar-servidor.sh:112`; `desligar-senha-ssh.sh:12` | `/etc/sysctl.d/99-uppia.conf`, `/etc/ssh/sshd_config.d/99-uppia-sem-senha.conf` | Só se rodar esses scripts de novo. Ver abaixo. |
+
+- **Fazer [PROPOSTA]:**
+  - nomes novos: projeto `personalizador`, pasta `/opt/personalizador`, imagens `personalizador/...`, backups em `/opt/personalizador/backups` com prefixo `personalizador-`, trava `/tmp/personalizador-operacao.lock`. Os nomes finais são do João;
+  - os volumes não precisam de nome escrito à mão: com o projeto novo, eles nascem como `personalizador_banco-dados` etc.;
+  - o `docs/operacao.md` (seções 1, 2, 5 e 8) acompanha os nomes novos;
+  - os nomes do `.tar` temporário (`enviar-codigo.sh:25,44`) e da variável `UPPIA_TRAVA` (`_comum.sh:30-34`) não batem com nada da v1 no disco; podem ficar.
+- **Não rodar no servidor da v1:** `instalar-servidor.sh`. Ele foi feito para um Ubuntu limpo: Docker, ufw, fail2ban, swap e pastas. No servidor da v1 isso já existe (a conferir). Se faltar alguma parte, ela é feita à mão, com a pessoa que opera o servidor.
+- **Conferir no servidor, antes de tudo (só leitura):**
+  - `docker compose ls` e `docker volume ls`: nome real do projeto e dos volumes da v1;
+  - `docker image ls`: nomes e etiquetas das imagens da v1;
+  - `ls /opt`: pasta real da v1;
+  - se o prefixo `uppia` da v1 é o mesmo desta tabela. Se a v1 usar outro nome, a tabela muda.
+- **Riscos:** um nome esquecido só aparece na hora de subir. Por isso o TRC-3 começa com uma conferência dos nomes no `docker compose config` da v2, antes do primeiro `up`.
+
+## TRC-2. Backup da v1
+
+- **Dono:** quem opera o servidor (PENDENTE, TRC-9).
+- **Fazer:**
+  1. Conferir espaço: `df -h` (disco), `docker system df` (imagens e volumes) e `du -sh` da pasta de backups da v1.
+  2. Rodar o backup **da própria v1**, com o `backup.sh` dela, na pasta dela: `cd /opt/uppia/implantacao && ./backup.sh antes-troca` (o caminho e o script da v1 são a conferir; ela pode não ter o mesmo `backup.sh`).
+  3. Guardar uma cópia **fora do servidor e fora do repositório**: o dump (`.dump`) e o `.env` da v1. O backup é só do banco; sem o `.env` (e a `CHAVE_CREDENCIAIS` dele, se a v1 tiver) as credenciais cifradas não voltam.
+  4. Conferir que o dump abre: `pg_restore --list <dump> | head` (só lista, não restaura).
+  5. Registrar na tabela da seção 7 do `docs/operacao.md`: data, operador e onde a cópia ficou, sem caminho que exponha segredo.
+- **Onde a cópia fica:** **PENDENTE.** Precisa ser um lugar com acesso só da equipe (cofre ou armazenamento da Upp). Nunca no repositório, nunca em pasta pública, nunca anexado em ticket.
+- **Uploads da v1:** se a v1 guardar arquivos num volume (na v2 é `api-uploads`), o backup do banco não leva esses arquivos. Copiar o volume é a conferir com quem opera o servidor.
+- **Riscos:**
+  - disco cheio no meio do dump. O `backup.sh` da v2 grava em `.parcial` e só renomeia no fim (`backup.sh:24-38`); o da v1 é a conferir;
+  - a rotação da v1 pode apagar este backup depois de alguns dias (14 automáticos e 5 por rótulo, se for igual à v2). A cópia fora do servidor resolve.
+
+## TRC-3. Subida da v2 num segundo endereço [PROPOSTA]
+
+- **Dono:** quem opera o servidor; a FRENTE A ajuda nos scripts.
+- **Ideia:** a v2 sobe com banco novo, ao lado da v1, num endereço de teste. A homologação (`docs/planos/roteiro-homologacao-ver9.md`) roda nesse endereço. A v1 continua no ar no endereço principal até o TRC-7.
+- **O que impede o jeito simples:** o proxy da v2 (Caddy) é o único serviço com portas publicadas e usa **80 e 443** (`docker-compose.producao.yml:190-192`). A v1 já ocupa essas portas (a conferir). Dois proxies não dividem as mesmas portas. `PORTA_HTTP` e `PORTA_HTTPS` existem só para ensaios locais (`env.producao.exemplo`, fim).
+- **Opções:**
+
+| Opção | Como | A favor | Contra |
+|---|---|---|---|
+| (a) Proxy da v1 encaminha um subdomínio para a v2 | Um subdomínio novo (por exemplo, um nome de teste sob o domínio da v1) aponta para o mesmo IP. O proxy da v1 ganha um bloco que encaminha esse nome para o web e a API da v2, numa rede Docker compartilhada. O proxy da v2 não sobe. | HTTPS normal; mesmo servidor; o volume da v1 não é tocado. | Mexe na configuração do proxy da v1 (não no banco). O `Caddyfile` da v2 tem regras próprias (bloqueio de `/internal`, `/api/webhooks`, cabeçalhos) que precisam ser repetidas no proxy da v1. A v1 não foi lida: a conferir se o proxy dela é Caddy. |
+| (b) v2 em portas diferentes | `PORTA_HTTP=8080` (por exemplo), sem domínio, em HTTP puro (`--ip IP --aceito-http`). | Não mexe em nada da v1. | HTTP puro: o cookie não é `Secure` e o caminho do webhook trafega aberto; o próprio `env.producao.exemplo` proíbe dado real de cliente e chave real sem teto de gasto nesse modo. Com HTTPS em porta diferente, o Let's Encrypt não emite o certificado (precisa da porta 80 ou 443). O painel em HTTP também não pode aparecer dentro do `https://app.uppchannel.com.br`. Serve só para um teste de fumaça. |
+| (c) Outro servidor, temporário | A v2 sobe num servidor novo com o `instalar-servidor.sh`, como na seção 2 do `docs/operacao.md`; na troca, migra para o servidor da v1 ou fica nele. | Nenhum risco para a v1; os scripts rodam como foram feitos. | Custo e conta de outro servidor (PENDENTE); a homologação não acontece no servidor final. |
+
+- **Recomendação [PROPOSTA]:** (a), se o proxy da v1 for Caddy e a pessoa que opera o servidor topar a mudança nele. Se não, (c). A (b) só para um primeiro teste de fumaça, sem chave real.
+- **Fazer, depois de escolhida a opção:**
+  1. TRC-1 pronto (nomes novos); `docker compose config` da v2 mostra só nomes `personalizador`.
+  2. Código em `/opt/personalizador` (`enviar-codigo.sh` com a pasta nova). Se o servidor tiver menos de 4 GB, imagens construídas fora (`enviar-imagens.sh`).
+  3. `.env` novo (TRC-4) com o endereço de teste.
+  4. Fase 1, `bootstrap-master.sh`, fase 2 e primeiro link, como na seção 2 do `docs/operacao.md` (passos 3 a 8), na pasta nova.
+  5. Conferir que o volume da v1 não mudou: `docker volume ls` antes e depois; o banco da v2 é `personalizador_banco-dados`.
+- **Memória e disco:** duas pilhas no mesmo servidor. No perfil de 4 GB, a soma dos tetos da v2 é 2,7 GB; no de 2 GB, 1,4 GB (`env.producao.exemplo`, bloco "Memória"). O `gerar-env.sh` escolhe o perfil pela RAM **total** (`gerar-env.sh:54-55`), sem descontar o que a v1 usa. Conferir `free -m` com a v1 no ar e, se preciso, escolher o perfil menor à mão. Disco: imagens das duas versões, dois bancos e os backups; conferir com `df -h`.
+- **DNS:** o subdomínio de teste (opção a) e quem cria o registro são **PENDENTE**.
+
+## TRC-4. Variáveis
+
+- **Dono:** quem opera o servidor (gera o `.env`); o João decide os valores marcados PENDENTE.
+- **O que o `gerar-env.sh` cria** (no servidor, a partir de `env.producao.exemplo`, com `chmod 600`, e nunca sobrescreve um `.env` que já existe):
+  - segredos aleatórios: `BANCO_SENHA_DONO`, `BANCO_SENHA_PAINEL`, `BANCO_SENHA_MOTOR`, `SESSAO_SEGREDO`, `CHAVE_CREDENCIAIS` (chave AES, base64 de 32 bytes), `MOTOR_TOKEN_SERVICO`, `GATEWAY_TOKEN_SERVICO`, `UPPCHANNEL_SEGREDO_ENTRADA` (ponto de partida; ver TRC-5) e `SEGREDO_ENTRADA_ADMIN`;
+  - as três URLs do banco com essas senhas;
+  - `DOMINIO`, `WEB_URL` e `HOMOLOGACAO_HTTP` pelo modo escolhido (`--dominio` ou `--ip ... --aceito-http`);
+  - o perfil de memória pela RAM.
+- **A v2 não reaproveita segredo da v1.** Banco novo, segredos novos. A exceção possível é o segredo do UppChannel (TRC-5).
+- **O que muda da v1 para a v2** (comparação pela tag `rodada-4-fechamento`, commit d2dc1e1; o `env.producao.exemplo` da v1 real é **a conferir**):
+
+| Variável | v1 (tag) | v2 | Por quê |
+|---|---|---|---|
+| `ENTRADA_SEM_ASSINATURA`, `ENTRADA_SEM_ASSINATURA_ACEITO` | existiam | **saíram** | Na v2 a entrada é sempre por link assinado. |
+| `CONFIGURACAO_PREVIA_SEM_EMPRESAS` | existia | **saiu** | Saiu junto com a trava das autorizações da chave da Upp (migrações 0045 e 0046 da v1). |
+| `HELENA_*` | existiam | **saíram** | A API da v2 não lê. |
+| `COTACAO_USD_*` | existiam | **saíram** | A API da v2 não lê. |
+| `PAINEL_EMBUTIR_EM` | não existia | **nova, ainda não implementada** | VER-10 (TRC-8). Valor decidido: `https://app.uppchannel.com.br` (item 81). |
+| Nomes de operação (`BACKUP_DIR`, `REGISTRO`) | `/opt/uppia/backups`, `uppia` | nomes do TRC-1 | Não misturar com a v1. |
+
+- **Valores a decidir no `.env` da v2:** `DOMINIO` e `WEB_URL` (endereço de teste no TRC-3, principal no TRC-7); `TETO_TOKENS_MODO` (`sombra` no modelo); `MODELO_VISAO_DOCUMENTOS` (`gpt-4o-mini` no modelo). Todos **PENDENTE** com o João.
+- **Cópia do `.env`:** fora do servidor, no mesmo lugar seguro do TRC-2. Sem ela, um restauro perde as credenciais cifradas.
+
+## TRC-5. Segredo de entrada do UppChannel
+
+- **Dono:** **PENDENTE.**
+- **Hoje:** o UppChannel abre o painel por um link assinado com `UPPCHANNEL_SEGREDO_ENTRADA`. Na v2 o link é a página `/entrar` com os parâmetros `company`, `exp`, `nonce` e `sig` (`painel/web/src/app/_sessao/PortaEntrada.tsx`), e cada link vale uma vez.
+- **PENDENTE:**
+  - quem tem o valor do segredo que o UppChannel usa hoje para a v1, ou quem reconfigura o UppChannel com um valor novo;
+  - se o link que o UppChannel monta para a v1 tem o mesmo caminho e os mesmos parâmetros da v2 (a v1 não foi lida). Se não tiver, o UppChannel precisa mudar o link na troca;
+  - em qual conta do UppChannel isso é configurado (a conta de homologação que já existe, ou outra).
+- **Duas saídas:**
+  - reaproveitar o valor da v1 no `.env` da v2 (o link do UppChannel continua igual, se o formato bater);
+  - gerar um valor novo e combinar a troca com o UppChannel. Durante a troca, `UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR` aceita o antigo (`docs/operacao.md`, seção 4).
+- **Regra:** o valor nunca vai para o repositório, para documento, ticket ou conversa. Passa só de pessoa para pessoa, por canal seguro, e entra direto no `.env`.
+
+## TRC-6. Modo real
+
+- **Dono:** quem opera o servidor; o João cadastra a chave.
+- **O que precisa estar ligado** (o `implantar.sh` recusa subir sem isso; `docs/operacao.md`, seção 3):
+  - `NODE_ENV=production`;
+  - `MODO_DEMONSTRACAO=false`;
+  - `MOTOR_MODO=producao`;
+  - `SEGREDO_ENTRADA_ADMIN` com 32 caracteres ou mais e diferente de `UPPCHANNEL_SEGREDO_ENTRADA`;
+  - nenhuma dessas variáveis definida também no shell;
+  - HTTP puro só com aceite explícito (`HOMOLOGACAO_HTTP=sim`).
+- **Também precisa:** `WORKER_ATIVO=true` (a fila de tarefas roda); o banco passar pelas três travas da fase 2 (sem pessoa fictícia; pelo menos um MASTER vigente).
+- **Chave da OpenAI:** o João cadastra na tela **Provedores de IA** do painel (`painel/web/src/app/(app)/provedores`). A tela é só da conta Upp e só para MASTER, então o João precisa ser MASTER: o primeiro MASTER sai do `bootstrap-master.sh`, entre as fases (`docs/operacao.md`, seção 2, passo 6). A chave fica no banco, cifrada com a `CHAVE_CREDENCIAIS`. Nunca no `.env`, no repositório ou em documento.
+- **Chamada paga:** a chave só é cadastrada **quando o João liberar** (item 77). Antes disso, a v2 sobe e passa pelos testes sem IA.
+- **Quem é a pessoa do `bootstrap-master.sh`:** **PENDENTE** (o id é dado pelo responsável pelo produto; `docs/operacao.md`, seção 2).
+
+## TRC-7. Troca do endereço principal e volta para a v1
+
+- **Dono:** quem opera o servidor; o João autoriza o dia.
+- **Antes:** homologação aprovada no endereço de teste (roteiro da VER-9); backup da v1 conferido (TRC-2); cópia dos dois `.env` fora do servidor.
+- **Fazer [PROPOSTA]:**
+  1. Avisar quem usa a v1 (não há clientes, item 82; a equipe interna, a conferir).
+  2. Backup da v1 de novo, com rótulo próprio (TRC-2).
+  3. Parar a v1 **sem apagar volume**: `docker compose -p uppia stop` (o nome do projeto é o conferido no TRC-1). **Nunca** `down -v`.
+  4. No `.env` da v2: `DOMINIO` e `WEB_URL` passam para o endereço principal; troque também o `SESSAO_SEGREDO` (o domínio mudou; `docs/operacao.md`, seção 4).
+  5. Opção (a) ou (b) do TRC-3: o proxy da v2 passa a usar as portas 80 e 443. Opção (c): o DNS do endereço principal passa a apontar para o servidor da v2.
+  6. `./implantar.sh --sem-build` na pasta da v2. O certificado do endereço principal é pedido de novo pelo proxy da v2 (o volume `caddy-dados` é outro).
+  7. Webhooks: a URL de webhook mostrada na v2 é endereço mais caminho. Com o endereço novo, os webhooks dos agentes são gerados de novo e cadastrados no UppChannel. Quem cadastra: **PENDENTE**.
+  8. Link de entrada do UppChannel apontando para a v2 (TRC-5).
+  9. Teste rápido: entrada pelo UppChannel, uma mensagem de teste, saúde (`/api/saude` pela borda, como o `implantar.sh:198`), logs (`docker compose logs`).
+  10. Registrar na seção 7 do `docs/operacao.md`.
+- **Como voltar para a v1:**
+  1. Parar a v2: `docker compose -p personalizador stop` (sem `down -v`).
+  2. Subir a v1: `docker compose -p uppia start` (ou o comando de subida da v1, a conferir).
+  3. Webhooks e link de entrada do UppChannel voltam para os da v1 (por isso ficam anotados antes da troca, sem expor o valor).
+  4. Funciona porque o volume e as imagens da v1 não foram tocados (TRC-1). Se a v1 tiver sido parada há muito tempo, o certificado dela é renovado pelo proxy dela ao subir.
+- **Quando apagar a v1:** **PENDENTE** com o João. [PROPOSTA] Só depois de um período combinado com a v2 no ar, e com o backup fora do servidor conferido. Apagar volume e imagens da v1 é irreversível.
+
+## TRC-8. Painel dentro do UppChannel
+
+- **Dono:** FRENTE A.
+- **O bloco está escrito em `docs/planos/implantacao-vercel.md`, VER-10.** O plano da Vercel está em espera (item 80), mas o VER-10 não depende da Vercel e vale no servidor (item 81).
+- **No servidor, o que muda em relação ao VER-10:**
+  - endereço que pode exibir o painel: só `https://app.uppchannel.com.br` (item 81), em `PAINEL_EMBUTIR_EM`;
+  - a dependência do VER-8 (painel e API no mesmo domínio) já está atendida: o Caddy serve os dois no mesmo endereço;
+  - o `Caddyfile` deixa `Content-Security-Policy` e `X-Frame-Options` para a aplicação (`implantacao/Caddyfile:52`): a mudança fica só no `painel/web/next.config.ts:37,42` e no cookie (`sessao.service.ts:84-99`), como o VER-10 descreve;
+  - precisa de HTTPS: com HTTP puro (opção b do TRC-3) o painel não aparece dentro do UppChannel.
+- **Referência:** a v1 também proíbe ser exibida dentro de outro site (`frame-ancestors 'none'`, item 85). Não serve de exemplo para este bloco.
+- **Teste:** a checagem manual nos quatro navegadores do VER-10 entra na evidência da homologação (roteiro da VER-9, seção 6).
+
+## TRC-9. Servidor e acesso
+
+- **PENDENTE:**
+  - provedor do servidor (onde está hospedado), plano, RAM e disco;
+  - quem tem acesso SSH e com que usuário; se o acesso é só por chave;
+  - quem opera a troca (TRC-2, TRC-3 e TRC-7) e quem autoriza.
+- **Regra:** este plano não pede nem registra senha, chave SSH, IP ou segredo. O acesso é combinado direto com quem cuida do servidor.
+
+## Ordem [PROPOSTA]
+
+1. TRC-9: saber quem opera o servidor e conferir o que existe nele (lista "Conferir" do TRC-1, só leitura).
+2. TRC-2: backup da v1 e cópia fora do servidor.
+3. TRC-1: nomes novos em `implantacao/` (FRENTE A), com `docs/operacao.md` acompanhando.
+4. Escolha da opção do TRC-3 pelo João; DNS do endereço de teste.
+5. TRC-4, TRC-5 e TRC-6: `.env` novo, segredo do UppChannel, subida em duas fases, MASTER.
+6. TRC-8 em paralelo, quando a FRENTE A chegar nele.
+7. Homologação no endereço de teste (`docs/planos/roteiro-homologacao-ver9.md`).
+8. TRC-7: troca do endereço principal, com o João autorizando o dia.
+
+## O que não é feito por este plano
+
+- Nenhuma alteração na v1 (código, banco, volumes, configuração) até o TRC-7, e mesmo ali só parar, sem apagar.
+- Nenhum segredo, chave, IP, link de entrada, URL de webhook ou `pessoa_id` em documento ou no repositório.
+- Nenhuma chamada paga antes de o João liberar (item 77).
+
+## Perguntas abertas
+
+1. Qual o provedor do servidor, a RAM e o disco, e quem tem acesso SSH? (TRC-9)
+2. Quem opera a troca e quem autoriza cada passo? (TRC-9)
+3. O nome real do projeto do Compose, da pasta, das imagens e dos volumes da v1 é `uppia` e `/opt/uppia`, como diz a seção 8 do `docs/operacao.md`? (TRC-1, a conferir no servidor)
+4. Quais nomes a v2 usa? A proposta é `personalizador` e `/opt/personalizador`. (TRC-1)
+5. Onde fica a cópia do backup e do `.env` fora do servidor? (TRC-2 e TRC-4)
+6. A v1 guarda arquivos enviados num volume? Esse volume também entra no backup? (TRC-2)
+7. Qual opção de segundo endereço: (a) proxy da v1 encaminha um subdomínio, (b) portas diferentes em HTTP, (c) outro servidor? (TRC-3)
+8. Qual o subdomínio de teste e quem cria o registro no DNS? (TRC-3)
+9. O proxy da v1 é Caddy? (TRC-3, a conferir)
+10. O `env.producao.exemplo` da v1 real é igual ao da tag `rodada-4-fechamento`? Deste computador o repositório `UppIA-lab/uppia` não abre. (TRC-4)
+11. Quais valores de `TETO_TOKENS_MODO` e `MODELO_VISAO_DOCUMENTOS` na v2? (TRC-4)
+12. Quem tem o segredo de entrada que o UppChannel usa hoje, ou quem reconfigura o UppChannel? Reaproveitar ou gerar um novo? (TRC-5)
+13. O link de entrada que o UppChannel monta para a v1 tem o mesmo caminho e os mesmos parâmetros da v2 (`/entrar` com `company`, `exp`, `nonce`, `sig`)? (TRC-5)
+14. Quem é a pessoa do primeiro MASTER (`bootstrap-master.sh`)? (TRC-6)
+15. Quem cadastra os webhooks novos e o link de entrada no UppChannel na troca? (TRC-7)
+16. Quando a v1 pode ser apagada de vez? (TRC-7)

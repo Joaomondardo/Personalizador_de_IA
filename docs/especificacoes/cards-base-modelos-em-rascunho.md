@@ -97,4 +97,4 @@ Todos dentro da regra do item 53 (3 a 4 cards, de 1 a 3 obrigatórios), menos o 
 3. Customer Success: cobrança, planos e SLA entram na base do CS ou ficam com o Financeiro e a Upp?
 4. Gestor de Atendimento: metas e prazos são preenchidos pelo cliente (card) ou configurados pela Upp? Se for pela Upp, qual card entra no lugar?
 5. Os exemplos marcados PENDENTE: o João escreve, ou ficam como nos aprovados (exemplos inventados, sem dado real)?
-6. Ao aprovar, quem passa os cards para `CARDS_BASE` no seed: o Deivity, como nos 4 aprovados?
+6. Ao aprovar, quem passa os cards para `CARDS_BASE` no seed? A E3 é do João (item 84); o código do PR #9 fica com a FRENTE A.
