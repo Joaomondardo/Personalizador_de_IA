@@ -1,0 +1,185 @@
+import type { MotivoPendencia, PendenciaOpcao, StatusAgente } from '../agente';
+import { limparNome } from '../../../../compartilhado/domain/assinatura';
+import { pendenciaDeConfigAcao } from '../../../../compartilhado/domain/config-acoes';
+import { type ConfigAgente, habilidadesAtivas } from '../config-agente';
+import type { PendenciaDestino } from './conferir-destinos';
+import type { LimitesConsumo } from '../../../../compartilhado/domain/limites-consumo';
+import { avisoConsumoAcimaDoLimite, avisoConsumoAcimaDoMaximo, avisoTetoTokensBaixo } from './teto-tokens';
+
+// Validação de publicação (spec 4.3 e 3.1). Função pura: recebe fatos já levantados (provedor, equipe,
+// bases) e devolve pendências em linguagem simples, agrupadas pelas etapas do formulário guiado (4.2).
+
+export type EtapaId = 'identidade' | 'tom' | 'comportamento' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+
+export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
+  { id: 'identidade', titulo: 'Identidade' },
+  { id: 'tom', titulo: 'Tom' },
+  { id: 'comportamento', titulo: 'Comportamento' },
+  { id: 'regras', titulo: 'Regras' },
+  { id: 'conhecimento', titulo: 'Conhecimento' },
+  { id: 'respostas', titulo: 'Formatação da mensagem' },
+  { id: 'habilidades', titulo: 'Habilidades' },
+  { id: 'ia', titulo: 'Ajustes de IA' },
+  { id: 'revisao', titulo: 'Revisão, teste e publicação' },
+];
+
+export interface PendenciaPublicacao {
+  etapa: EtapaId;
+  /** `null` quando o campo é interno e o cliente não o enxerga (a mensagem fica genérica). */
+  campo: string | null;
+  codigo: string;
+  mensagem: string;
+  /** Bloqueante impede teste e publicação. Não bloqueante é só um aviso. */
+  bloqueante: boolean;
+  referencia?: string;
+}
+
+export interface EtapaValidada {
+  id: EtapaId;
+  titulo: string;
+  ok: boolean;
+  pendencias: PendenciaPublicacao[];
+}
+
+export interface ResultadoValidacao {
+  /** Configuração pronta: nenhuma pendência bloqueante. */
+  podePublicar: boolean;
+  /** Mesmo critério: opção indisponível ou campo obrigatório faltando bloqueia o teste (spec 3.1). */
+  podeTestar: boolean;
+  /** Indicador: existe teste do agente com o rascunho de agora (hash conferido). Não condiciona a publicação. */
+  testeValido: boolean;
+  etapas: EtapaValidada[];
+}
+
+export interface FatosValidacao {
+  status: StatusAgente;
+  config: ConfigAgente;
+  /** Opções que deixaram de existir ou de ser liberadas (provedor, modelo, equipe, habilidade, base). */
+  pendenciasOpcao: PendenciaOpcao[];
+  /** Bases vinculadas e válidas, mas sem nenhum item pronto. */
+  basesSemItemPronto: Array<{ baseId: string; nome: string }>;
+  totalVinculos: number;
+  canalConfigurado: boolean;
+  testeValido: boolean;
+  /** Tamanho do prompt compilado (já calculado pelo avaliador). Ausente: o aviso de teto baixo não é avaliado. */
+  promptCaracteres?: number;
+  /** Resultado da conferência dos ids no UppChannel (pendência 4.3). Ausente: nada foi conferido. */
+  destinosCanal?: PendenciaDestino[];
+  /**
+   * Estimativa por mensagem (leitura "com ações", tokenizador real). Ausente = indisponível: nenhum aviso de consumo e o aviso de teto baixo
+   * volta à conta por caracteres. Os avisos nunca bloqueiam: quem recusa ou pede confirmação é a publicação.
+   */
+  consumo?: { estimativa: number; tokensDoPrompt: number; limites: LimitesConsumo; bloqueiaMaximo: boolean };
+}
+
+const MENSAGEM_OPCAO: Record<MotivoPendencia, string> = {
+  PROVEDOR_INDISPONIVEL: 'O provedor de IA escolhido não está mais disponível. Escolha outro.',
+  PROVEDOR_SEM_CHAVE: 'O provedor de IA escolhido ainda não tem chave cadastrada. Fale com a Upp.',
+  MODELO_INDISPONIVEL: 'O modelo escolhido não está mais disponível. Escolha outro.',
+  ESFORCO_INCOMPATIVEL: 'O nível de raciocínio escolhido não combina com o modelo. Escolha outro.',
+  FORMATACAO_MODELO_OBRIGATORIO: 'Escolha o modelo de formatação das mensagens.',
+  FORMATACAO_MODELO_INDISPONIVEL: 'O modelo de formatação escolhido não está mais disponível no provedor do agente. Escolha outro.',
+  HABILIDADE_INDISPONIVEL: 'Uma habilidade ativa não está mais disponível. Remova-a ou fale com a Upp.',
+  BASE_INDISPONIVEL: 'Uma base de conhecimento vinculada foi arquivada ou não existe mais. Remova-a para continuar.',
+};
+
+export function mensagemDaPendenciaOpcao(motivo: MotivoPendencia): string {
+  return MENSAGEM_OPCAO[motivo];
+}
+
+export function etapaDoCampo(campo: string): EtapaId {
+  // `ia.envio` (simular tempo de digitação) fica na etapa da formatação, não na de IA.
+  if (campo === 'ia.envio' || campo === 'memoria.modo') return 'respostas';
+  const secao = campo.split('.')[0];
+  switch (secao) {
+    case 'tom':
+      return 'tom';
+    case 'objetivo':
+    case 'identidade':
+      return 'identidade';
+    case 'comportamento':
+      return 'comportamento';
+    case 'conhecimento':
+      return 'conhecimento';
+    case 'respostas':
+    case 'formatacao':
+      return 'respostas';
+    case 'regras':
+      return 'regras';
+    case 'habilidades':
+      return 'habilidades';
+    default:
+      return 'ia';
+  }
+}
+
+export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
+  const lista: PendenciaPublicacao[] = [];
+  const bloqueio = (campo: string, codigo: string, mensagem: string, referencia?: string) =>
+    lista.push({ etapa: etapaDoCampo(campo), campo, codigo, mensagem, bloqueante: true, ...(referencia ? { referencia } : {}) });
+  const aviso = (etapa: EtapaId, campo: string | null, codigo: string, mensagem: string) =>
+    lista.push({ etapa, campo, codigo, mensagem, bloqueante: false });
+  const c = f.config;
+
+  if (f.status === 'ARQUIVADO') {
+    lista.push({ etapa: 'revisao', campo: null, codigo: 'AGENTE_ARQUIVADO', mensagem: 'Este agente está arquivado. Restaure-o para testar ou publicar.', bloqueante: true });
+  }
+
+  if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente.');
+  if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
+    bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
+  }
+  // Aviso, nunca bloqueio: o objetivo é opcional, mas ajuda o agente a saber o que priorizar.
+  if (!c.objetivo?.descricao?.trim()) aviso('identidade', 'objetivo.descricao', 'SEM_OBJETIVO', 'Descreva o objetivo do agente para ele saber o que priorizar.');
+
+
+  if (!c.ia.provedorId) bloqueio('ia.provedorId', 'PROVEDOR_OBRIGATORIO', 'Escolha o provedor de IA.');
+  if (!c.ia.modelo.trim()) bloqueio('ia.modelo', 'MODELO_OBRIGATORIO', 'Escolha o modelo de IA.');
+
+  for (const p of f.pendenciasOpcao) bloqueio(p.campo, p.motivo, mensagemDaPendenciaOpcao(p.motivo), p.referencia);
+
+  for (const b of f.basesSemItemPronto) {
+    bloqueio('conhecimento.bases', 'BASE_SEM_ITEM_PRONTO', `A base "${b.nome}" ainda não tem nenhum item pronto. Aguarde o processamento ou adicione conteúdo.`, b.baseId);
+  }
+
+  const ativas = new Set(c.habilidades.ativas);
+  if (f.totalVinculos > 0 && !ativas.has('consultar_base')) {
+    aviso('conhecimento', 'habilidades.ativas', 'BASE_SEM_HABILIDADE', 'Há bases vinculadas, mas a habilidade de consultar a base está desligada: o agente não vai usá-las.');
+  }
+  if (ativas.has('consultar_base') && f.totalVinculos === 0) {
+    aviso('conhecimento', 'conhecimento.bases', 'SEM_BASES', 'O agente pode consultar a base, mas nenhuma base está vinculada.');
+  }
+  // Habilidade ativa com configuração fora do formato bloqueia testar e publicar. Configuração ausente (ou vazia) NÃO bloqueia: a habilidade
+  // roda sem limite, como no rascunho antigo que ainda a lista sem configurá-la (ver `pendenciaDeConfigAcao`).
+  for (const chave of habilidadesAtivas(c.habilidades.ativas)) {
+    const pendencia = pendenciaDeConfigAcao(chave, c.habilidades.acoes?.[chave]);
+    if (pendencia) bloqueio('habilidades.acoes', pendencia.codigo, pendencia.mensagem, chave);
+  }
+  // Destino que sumiu do UppChannel bloqueia; canal que não respondeu é só aviso (ver `conferir-destinos.ts`).
+  for (const d of f.destinosCanal ?? []) {
+    lista.push({ etapa: 'habilidades', campo: 'habilidades.acoes', codigo: d.codigo, mensagem: d.mensagem, bloqueante: d.bloqueante, referencia: d.habilidade });
+  }
+  // Aviso, nunca bloqueio: é uma estimativa do mínimo de tokens para uma resposta (ver `teto-tokens.ts`).
+  const avisoTeto = f.promptCaracteres === undefined
+    ? null
+    : avisoTetoTokensBaixo(c, f.promptCaracteres, f.consumo ? { tokensDoPrompt: f.consumo.tokensDoPrompt, minimo: f.consumo.estimativa } : undefined);
+  if (avisoTeto) aviso('ia', 'ia.tetoTokens', 'TETO_TOKENS_BAIXO', avisoTeto);
+  // Consumo por mensagem (spec 8.1 e 8.5): aviso para todos os papéis, na revisão. Estimativa indisponível = sem aviso, nada bloqueia.
+  if (f.consumo) {
+    if (f.consumo.estimativa > f.consumo.limites.maximoAbsoluto) {
+      aviso('revisao', null, 'CONSUMO_ACIMA_DO_MAXIMO', avisoConsumoAcimaDoMaximo(f.consumo.estimativa, f.consumo.limites, f.consumo.bloqueiaMaximo));
+    } else if (f.consumo.estimativa > f.consumo.limites.limitePorMensagem) {
+      aviso('revisao', null, 'CONSUMO_ACIMA_DO_LIMITE', avisoConsumoAcimaDoLimite(f.consumo.estimativa, f.consumo.limites));
+    }
+  }
+  if (!f.canalConfigurado) {
+    aviso('revisao', null, 'SEM_CANAL', 'O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso. Na lista de agentes, abra o menu "..." do cartão dele e escolha "Webhook".');
+  }
+
+  const etapas: EtapaValidada[] = ETAPAS.map((e) => {
+    const pendencias = lista.filter((p) => p.etapa === e.id);
+    return { id: e.id, titulo: e.titulo, ok: !pendencias.some((p) => p.bloqueante), pendencias };
+  });
+  const podePublicar = !lista.some((p) => p.bloqueante);
+  return { podePublicar, podeTestar: podePublicar, testeValido: f.testeValido, etapas };
+}

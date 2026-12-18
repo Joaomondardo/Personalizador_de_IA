@@ -1,0 +1,71 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import { PerfisApi, type PerfilProjetado } from '../../../perfis/application/api/perfis.api';
+import type { PendenciaDestino } from '../../domain/services/conferir-destinos';
+import { type FatosValidacao, type ResultadoValidacao, type PendenciaPublicacao, validarPublicacao } from '../../domain/services/validacao-publicacao';
+import { escopoDaEmpresa } from '../permissoes';
+import { type Avaliacao, AvaliadorAgente } from '../services/avaliador-agente';
+import { ConferidorDestinos } from '../services/conferidor-destinos';
+import { EstimadorConsumo } from '../services/estimador-consumo';
+import { ServicoAgente } from '../services/servico-agente';
+import { campoVisivel } from '../services/visibilidade';
+import type { AgenteRegistro } from '../../domain/registros';
+
+const MENSAGEM_INTERNA = 'Há uma configuração interna que precisa de ajuste. Fale com a Upp.';
+
+/** Esconde do cliente o nome de campo e a mensagem de pendências sobre campos que o perfil oculta. */
+export function mascararValidacao(r: ResultadoValidacao, perfil: PerfilProjetado, ehUpp: boolean): ResultadoValidacao {
+  if (ehUpp) return r;
+  const mascarar = (p: PendenciaPublicacao): PendenciaPublicacao => {
+    if (p.campo === null || campoVisivel(perfil, ehUpp, p.campo, p.referencia)) return p;
+    return { etapa: p.etapa, campo: null, codigo: 'CONFIGURACAO_INTERNA', mensagem: MENSAGEM_INTERNA, bloqueante: p.bloqueante };
+  };
+  // Os avisos de objetivo vazio e de teto baixo são inúteis (e confuso) para quem não vê o campo: some em vez de virar "configuração interna".
+  const oculto = (p: PendenciaPublicacao) => (p.codigo === 'SEM_OBJETIVO' || p.codigo === 'TETO_TOKENS_BAIXO') && p.campo !== null && !campoVisivel(perfil, ehUpp, p.campo, p.referencia);
+  return { ...r, etapas: r.etapas.map((e) => ({ ...e, pendencias: e.pendencias.filter((p) => !oculto(p)).map(mascarar) })) };
+}
+
+/** Junta os fatos do agente (já levantados pelo avaliador) e aplica a validação pura. */
+export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, destinosCanal?: PendenciaDestino[], consumo?: FatosValidacao['consumo']): ResultadoValidacao {
+  return validarPublicacao({
+    status: agente.status,
+    config: avaliacao.config,
+    pendenciasOpcao: avaliacao.pendencias,
+    basesSemItemPronto: avaliacao.basesSemItemPronto,
+    totalVinculos: avaliacao.vinculos.length,
+    canalConfigurado: agente.webhookId !== null,
+    promptCaracteres: avaliacao.compilacao.prompt.length,
+    ...(destinosCanal ? { destinosCanal } : {}),
+    ...(consumo ? { consumo } : {}),
+    testeValido: agente.testeHash !== null && agente.testeHash === avaliacao.compilacao.identidade,
+  });
+}
+
+/** `GET /agents/:id/validation`: pendências em linguagem simples por etapa e `podePublicar`. */
+@Injectable()
+export class ObterValidacaoUseCase {
+  constructor(
+    private readonly servico: ServicoAgente,
+    private readonly avaliador: AvaliadorAgente,
+    private readonly estimador: EstimadorConsumo,
+    @Inject(PerfisApi) private readonly perfis: PerfisApi,
+    private readonly conferidor: ConferidorDestinos,
+  ) {}
+
+  async executar(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<ResultadoValidacao> {
+    const ctx = escopoDaEmpresa(ctx0);
+    const catalogos = await this.avaliador.carregarCatalogos(ctx);
+    const agente = await this.servico.exigirAgente(ctx, agenteId, {}, t);
+    const perfil = await this.servico.exigirPerfil(ctx, agente, t);
+    const vinculos = await this.servico.repositorio.obterVinculos(ctx, agente.id, t);
+    const avaliacao = await this.avaliador.avaliar(ctx, agente, vinculos, catalogos, t, perfil);
+    const destinos = await this.conferidor.conferir(ctx, avaliacao.config);
+    const dadosEmpresa = await this.estimador.carregarDadosEmpresa(ctx, t);
+    const r = this.estimador.estimar(avaliacao, dadosEmpresa);
+    const consumo = r
+      ? { estimativa: r.estimativa.comAcoes.estimativa, tokensDoPrompt: r.estimativa.promptTokens, limites: r.limites, bloqueiaMaximo: this.estimador.politica().modo === 'ativo' && this.estimador.politica().bloqueioMaximo }
+      : undefined;
+    return mascararValidacao(validarAgente(agente, avaliacao, destinos, consumo), this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
+  }
+}

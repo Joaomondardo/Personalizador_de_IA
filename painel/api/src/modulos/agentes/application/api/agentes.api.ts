@@ -1,0 +1,77 @@
+import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import type { ContatoParaPrompt, DadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
+import type {
+  AgenteResolvido,
+  ModoSnapshot,
+  ResumoAgente,
+  SnapshotAcao,
+  SnapshotCompilado,
+  VersaoPublicada,
+} from '../../domain/agente';
+
+export type { ContatoParaPrompt };
+
+export type {
+  AgenteResolvido,
+  MotivoPendencia,
+  ModoSnapshot,
+  PendenciaOpcao,
+  ResumoAgente,
+  SnapshotAcao,
+  SnapshotCompilado,
+  StatusAgente,
+  VersaoPublicada,
+} from '../../domain/agente';
+export type {
+  CampoPermissao,
+  ConfigAgente,
+  EsforcoRaciocinio,
+  ManifestoExecucao,
+  ModoEnvio,
+  PresetTom,
+} from '../../domain/config-agente';
+export type { DadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
+export { CAMPOS_PERMISSAO, CAMPOS_COM_LIMITE, CHAVE_LIMITE_RESPOSTA } from '../../domain/config-agente';
+
+export interface AgentesApi {
+  /** Compila o rascunho atual do agente (PromptCompiler) e devolve config, prompt, manifesto e pendências. */
+  compilarRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<SnapshotCompilado>;
+  /** Versão publicada atual; `null` se o agente nunca foi publicado ou está arquivado. */
+  obterVersaoPublicada(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<VersaoPublicada | null>;
+  /**
+   * Webhook por agente: acha o agente pelo uuid do endereço (`POST /webhooks/agent/:webhookId`), em escopo global de
+   * sistema, sem filtro de empresa. `null` se o webhook não existe ou foi revogado. Devolve também o
+   * canal e o estado: quem chama decide por `status` e `versaoPublicadaId` se responde (só PUBLICADO responde).
+   */
+  obterAgentePorWebhook(ctx: ContextoAcesso, webhookId: string, t?: TransacaoCtx): Promise<AgenteResolvido | null>;
+  /**
+   * Nome, estado e idade do webhook dos agentes (da empresa do contexto). Agente que não existe na empresa fica de fora do resultado.
+   */
+  obterResumos(ctx: ContextoAcesso, agenteIds: string[], t?: TransacaoCtx): Promise<ResumoAgente[]>;
+  /**
+   * Snapshot com o que o gateway de ações valida. Só atende `modo = 'producao'` (agent_versions, da empresa do contexto);
+   * `null` se não existe ou é de outro tenant. Para `modo = 'teste'` devolve SEMPRE `null`: `test_snapshots` é do módulo
+   * `teste`, então o módulo `acoes` deve perguntar ao `TesteApi` nesse modo.
+   */
+  obterSnapshotParaAcao(ctx: ContextoAcesso, snapshotId: string, modo: ModoSnapshot, t?: TransacaoCtx): Promise<SnapshotAcao | null>;
+  /**
+   * Marca o teste como válido para a identidade de comportamento `identidadeTestada` (`SnapshotCompilado.identidade`). Devolve `false`
+   * (sem marcar) se o comportamento do rascunho mudou desde que o snapshot foi compilado.
+   */
+  registrarTesteValido(ctx: ContextoAcesso, agenteId: string, identidadeTestada: string, t?: TransacaoCtx): Promise<boolean>;
+  /**
+   * Leitura: o agente (não arquivado, da empresa do contexto) tem um teste válido gravado para exatamente esta identidade de
+   * comportamento? Sobrevive a reinício da API (vem de `agents.teste_hash`). `false` se não existe, está arquivado ou a identidade difere.
+   */
+  testeValidoPara(ctx: ContextoAcesso, agenteId: string, identidade: string, t?: TransacaoCtx): Promise<boolean>;
+  /**
+   * Dados cadastrais ATUAIS da empresa do contexto, já formatados para o prompt (`dados` e `publicoAlvo`). Quem chama o motor
+   * (produção e chat de teste) manda o resultado a cada execução: é assim que editar a empresa muda o agente publicado sem
+   * republicar (P3). Lê o cadastro a cada chamada. Nunca vai a log. Com `contato`, `dados` ganha a subseção `### Contato atual`
+   * (nome e telefone completo, decisão de 16/12/2026); sem ele, `dados` é o de sempre.
+   */
+  dadosEmpresaParaExecucao(ctx: ContextoAcesso, t?: TransacaoCtx, contato?: ContatoParaPrompt | null): Promise<DadosEmpresaDoPrompt>;
+}
+
+export const AgentesApi = Symbol('AgentesApi');

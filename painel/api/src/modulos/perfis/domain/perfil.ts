@@ -1,0 +1,106 @@
+export type NivelPermissao = 'oculto' | 'leitura' | 'edicao';
+
+export interface RegraProtegida {
+  id: string;
+  texto: string;
+  /** Regra visível ao cliente (leitura). As demais ficam internas. */
+  visivelCliente: boolean;
+}
+
+export interface PerfilAgente {
+  id: string;
+  nome: string;
+  descricao: string;
+  funcao: string;
+  /** Método de trabalho da Upp (como conduzir a conversa). Só a Upp vê; vai ao prompt compilado, nunca ao cliente. Vazio = sem método. */
+  metodo: string;
+  idioma: string;
+  regrasProtegidas: RegraProtegida[];
+  /** Mesmo formato do rascunho do agente (ConfigAgente), tipado como mapa neste módulo. */
+  padroes: Record<string, unknown>;
+  /** `"secao.campo"` → nível. Campo ausente vale `oculto`. */
+  permissoes: Record<string, NivelPermissao>;
+  /** Chave da habilidade → nível. */
+  habilidades: Record<string, NivelPermissao>;
+  /** `"identidade.nome"` → máximo de caracteres; `"resposta.tamanhoMaximo"` → tamanho da resposta. */
+  limites: Record<string, number>;
+  ativo: boolean;
+  todasEmpresas: boolean;
+}
+
+/** Visão do perfil para o cliente: sem o que está oculto e sem regras internas. */
+export interface PerfilProjetado {
+  id: string;
+  nome: string;
+  descricao: string;
+  regrasVisiveis: RegraProtegida[];
+  permissoes: Record<string, Exclude<NivelPermissao, 'oculto'>>;
+  habilidades: Record<string, Exclude<NivelPermissao, 'oculto'>>;
+  limites: Record<string, number>;
+}
+
+export type MotivoViolacao =
+  | 'OCULTO'
+  | 'SOMENTE_LEITURA'
+  | 'LIMITE_EXCEDIDO'
+  | 'CAMPO_DESCONHECIDO'
+  /** Adição ao Lote 0: valor com tipo ou formato incorreto. */
+  | 'TIPO_INVALIDO';
+
+export interface ViolacaoPatch {
+  campo: string;
+  motivo: MotivoViolacao;
+  limite?: number;
+  /** Adição ao Lote 0: em `habilidades.ativas`, a habilidade que causou a violação. */
+  habilidade?: string;
+}
+
+export type ResultadoValidacaoPatch = { ok: true } | { ok: false; violacoes: ViolacaoPatch[] };
+
+/** Perfil como a Upp o vê: completo, com a disponibilidade por empresa. */
+export interface PerfilCompleto extends PerfilAgente {
+  /** Empresas liberadas individualmente (vale quando `todasEmpresas` é falso). */
+  tenantIds: string[];
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+/** O que a Upp envia ao criar ou substituir um perfil (a disponibilidade tem rota própria). */
+export interface DefinicaoPerfil {
+  nome: string;
+  descricao: string;
+  funcao: string;
+  /** Ausente = não mexe no método gravado (PUT de aba/cliente antigo não apaga o texto). */
+  metodo?: string;
+  idioma: string;
+  regrasProtegidas: RegraProtegida[];
+  padroes: Record<string, unknown>;
+  permissoes: Record<string, NivelPermissao>;
+  habilidades: Record<string, NivelPermissao>;
+  limites: Record<string, number>;
+  ativo: boolean;
+}
+
+/** Dados mínimos de uma habilidade do catálogo (estruturalmente igual a `Habilidade` do módulo habilidades). */
+export interface HabilidadeCatalogo {
+  chave: string;
+  nome: string;
+  descricao: string;
+  tipo: string;
+}
+
+export interface HabilidadeDoPerfil extends HabilidadeCatalogo {
+  nivel: Exclude<NivelPermissao, 'oculto'>;
+}
+
+/** Resposta de `GET /profiles` e `GET /profiles/:id` para o cliente. Sem `funcao`, `padroes`, nem regras internas. */
+export interface PerfilParaCliente {
+  id: string;
+  nome: string;
+  descricao: string;
+  /** Só as regras protegidas com `visivelCliente`. */
+  regras: Array<{ id: string; texto: string }>;
+  permissoes: Record<string, Exclude<NivelPermissao, 'oculto'>>;
+  habilidades: HabilidadeDoPerfil[];
+  limites: Record<string, number>;
+}

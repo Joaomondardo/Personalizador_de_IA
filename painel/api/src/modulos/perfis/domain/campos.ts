@@ -1,0 +1,134 @@
+import { TETO_INSTRUCOES_FORMATACAO } from '../../../compartilhado/domain/formatacao-mensagem';
+import type { RegraProtegida } from './perfil';
+
+// Tabela das 24 folhas de permissão (`"secao.campo"`). Fica aqui, e não importada de `agentes`,
+// porque módulo só fala com módulo pela Api e `agentes` depende de `perfis`. O teste
+// `campos.spec.ts` compara esta tabela com a do seed e evita que as duas se separem.
+
+export type DefCampo =
+  | { tipo: 'texto' }
+  | { tipo: 'lista-texto' }
+  | { tipo: 'enum'; valores: readonly string[]; anulavel?: boolean }
+  | { tipo: 'booleano' }
+  /** Texto curto sem limite configurável (fuso, ids). */
+  | { tipo: 'identificador'; max: number; anulavel?: boolean }
+  | { tipo: 'habilidades' }
+  | { tipo: 'instrucoes' }
+  | { tipo: 'teto-tokens' }
+  /** `{ ativo, valor }` com `valor` inteiro de 200 a 4000, validado só quando `ativo` (limite de tokens da resposta do agente). */
+  | { tipo: 'limite-tokens' }
+  | { tipo: 'envio' }
+  | { tipo: 'bases' }
+  /** Lista de ids do catálogo de regras de conduta (ligadas), sem repetição. */
+  | { tipo: 'conduta' }
+  /** Número de 0 a 1 com uma casa decimal, ou `null` (padrão do modelo). */
+  | { tipo: 'temperatura' };
+
+const FORMATOS_RESPOSTA = ['curta', 'longa', 'automatico'] as const;
+const ESFORCOS = ['low', 'medium', 'high'] as const;
+const PRESETS_TOM = ['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido'] as const;
+const MODOS_MEMORIA = ['sessao', 'contato'] as const;
+const ID_CURTO: DefCampo = { tipo: 'identificador', max: 100, anulavel: true };
+
+export const DEFINICAO_CAMPOS = {
+  'identidade.nome': { tipo: 'texto' },
+  'identidade.assinar': { tipo: 'booleano' },
+  'tom.preset': { tipo: 'enum', valores: PRESETS_TOM },
+  'tom.formato': { tipo: 'enum', valores: FORMATOS_RESPOSTA },
+  'tom.exemplo': { tipo: 'texto' },
+  'tom.notas': { tipo: 'texto' },
+  'objetivo.descricao': { tipo: 'texto' },
+  'comportamento.descricao': { tipo: 'texto' },
+  'formatacao.modelo': ID_CURTO,
+  'formatacao.instrucoes': { tipo: 'instrucoes' },
+  'formatacao.limiteTokens': { tipo: 'limite-tokens' },
+  'habilidades.ativas': { tipo: 'habilidades' },
+  'regras.cliente': { tipo: 'lista-texto' },
+  'regras.conduta': { tipo: 'conduta' },
+  'ia.provedorId': ID_CURTO,
+  'ia.modelo': { tipo: 'identificador', max: 100 },
+  'ia.esforco': { tipo: 'enum', valores: ESFORCOS, anulavel: true },
+  'ia.temperatura': { tipo: 'temperatura' },
+  'ia.instrucoes': { tipo: 'instrucoes' },
+  'ia.tetoTokens': { tipo: 'teto-tokens' },
+  'ia.envio': { tipo: 'envio' },
+  'problemas.mensagem': { tipo: 'texto' },
+  'memoria.modo': { tipo: 'enum', valores: MODOS_MEMORIA },
+  'conhecimento.bases': { tipo: 'bases' },
+} as const satisfies Record<string, DefCampo>;
+
+export type CampoPermissao = keyof typeof DEFINICAO_CAMPOS;
+
+export const CAMPOS_PERMISSAO = Object.keys(DEFINICAO_CAMPOS) as CampoPermissao[];
+
+/** Folhas que existem no JSON do rascunho/padrões. `conhecimento.bases` governa os vínculos, que ficam fora da config. */
+export const CAMPOS_DE_CONFIG = CAMPOS_PERMISSAO.filter((c) => c !== 'conhecimento.bases');
+
+export function ehCampoConhecido(campo: string): campo is CampoPermissao {
+  return Object.prototype.hasOwnProperty.call(DEFINICAO_CAMPOS, campo);
+}
+
+/**
+ * Folhas de config SEM permissão própria: valem o nível da folha governante (`habilidades.acoes` segue `habilidades.ativas`, e cada
+ * entrada segue o nível da própria habilidade). Por isso não entram em `DEFINICAO_CAMPOS` nem em `permissoes`/`padroes` dos perfis
+ * (nenhuma migração de dados) nem no catálogo das cópias (web e seed). Aceitas pelo patch do rascunho; valor validado por `validarConfigAcoes`.
+ */
+export const CAMPOS_DERIVADOS = { 'habilidades.acoes': 'habilidades.ativas' } as const satisfies Record<string, CampoPermissao>;
+export type CampoDerivado = keyof typeof CAMPOS_DERIVADOS;
+export const CAMPO_CONFIG_ACOES: CampoDerivado = 'habilidades.acoes';
+
+export function ehCampoDerivado(campo: string): campo is CampoDerivado {
+  return Object.prototype.hasOwnProperty.call(CAMPOS_DERIVADOS, campo);
+}
+
+/** Limites do formato genérico de `habilidades.acoes` (o formato de cada ação de atendimento está em `compartilhado/domain/config-acoes.ts`). */
+export const MAXIMO_ENTRADAS_CONFIG_ACOES = 20;
+/** 20 destinos nos tetos (chave, id, nome e quando usar) passam de 10 mil caracteres; 30 etiquetas mais 20 campos com opções também. */
+export const MAXIMO_CARACTERES_ENTRADA_CONFIG_ACOES = 40_000;
+
+/** Campos de texto cujo máximo de caracteres a Upp define no perfil. */
+export const CAMPOS_COM_LIMITE: readonly CampoPermissao[] = CAMPOS_PERMISSAO.filter(
+  (c) => DEFINICAO_CAMPOS[c].tipo === 'texto' || c === 'ia.instrucoes' || c === 'formatacao.instrucoes',
+);
+
+/** Listas com limite opcional por item. Sem limite configurado vale `LIMITE_ITEM_LISTA_PADRAO`. */
+export const CAMPOS_LISTA: readonly CampoPermissao[] = CAMPOS_PERMISSAO.filter((c) => DEFINICAO_CAMPOS[c].tipo === 'lista-texto');
+
+/** Chave de `limites` com o tamanho máximo da resposta do agente (regra protegida de objetividade). */
+export const CHAVE_LIMITE_RESPOSTA = 'resposta.tamanhoMaximo';
+
+/** Limites usados quando o perfil não define o do campo. Evitam texto e listas sem teto. */
+export const LIMITE_TEXTO_PADRAO = 2000;
+export const LIMITE_ITEM_LISTA_PADRAO = 300;
+export const MAXIMO_ITENS_LISTA = 50;
+export const MAXIMO_BASES = 50;
+export const MAXIMO_TETO_TOKENS = 1_000_000;
+/** Atraso de digitação por mensagem: 30 s em gravações NOVAS. Valores antigos (até 3600) seguem gravados e a execução os limita a 30 s. */
+export const MAXIMO_ATRASO_SEGUNDOS = 30;
+export const MAXIMO_LIMITE_CONFIGURAVEL = 20_000;
+
+/**
+ * Teto absoluto de caracteres (após trim) de campos de texto com tamanho fixo (objetivo, comportamento), valendo mesmo se o perfil definir mais.
+ * Também é o limite quando o perfil não informa o do campo. Evita prompt sem teto.
+ */
+export const TETO_TEXTO_LONGO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': TETO_INSTRUCOES_FORMATACAO };
+
+/** Teto de caracteres (após trim) do método do perfil. NÃO é folha de `DEFINICAO_CAMPOS`: é campo do perfil, nunca entra em padrões, permissões nem config do agente. */
+export const TETO_METODO_PERFIL = 8000;
+
+export const ID_REGRA_OBJETIVIDADE = 'objetividade';
+
+/** As quatro regras protegidas padrão de todo perfil (spec 5.6). Não podem ser removidas. */
+export const REGRAS_PROTEGIDAS_PADRAO: readonly RegraProtegida[] = [
+  { id: 'idioma', texto: 'Responder em português do Brasil, salvo se o perfil definir outro idioma.', visivelCliente: true },
+  { id: ID_REGRA_OBJETIVIDADE, texto: 'Dar respostas curtas e objetivas, dentro do limite de tamanho do perfil.', visivelCliente: true },
+  {
+    id: 'sem-invencao',
+    texto:
+      'Não inventar dados: preço, prazo, horário, cadastro ou política só vêm da base de conhecimento, de uma ferramenta ou da configuração. Sem a informação, dizer que não sabe e orientar a pessoa a procurar a equipe da empresa pelos canais de atendimento.',
+    visivelCliente: false,
+  },
+  { id: 'sem-falso-sucesso', texto: 'Nunca afirmar que uma ação foi feita sem o retorno de sucesso da ferramenta.', visivelCliente: false },
+];
+
+export const IDS_REGRAS_PADRAO: readonly string[] = REGRAS_PROTEGIDAS_PADRAO.map((r) => r.id);

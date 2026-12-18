@@ -1,0 +1,18 @@
+{
+  "descricao": "Mapa modelo -> codificacao de tokens (ADR teto-de-tokens-por-mensagem, secao 3.2). Vale o prefixo mais longo do id do modelo, em minusculo. Repetido como constante no painel (agentes/domain/services/contagem-tokens.ts) e, na fatia 2, no motor; um teste de cada lado confere que a constante e igual a este arquivo.",
+  "versao": 1,
+  "prefixos": [
+    { "prefixo": "gpt-5", "codificacao": "o200k_base" },
+    { "prefixo": "gpt-4.1", "codificacao": "o200k_base" },
+    { "prefixo": "gpt-4o", "codificacao": "o200k_base" },
+    { "prefixo": "chatgpt-4o", "codificacao": "o200k_base" },
+    { "prefixo": "o1", "codificacao": "o200k_base" },
+    { "prefixo": "o3", "codificacao": "o200k_base" },
+    { "prefixo": "o4", "codificacao": "o200k_base" },
+    { "prefixo": "gpt-oss", "codificacao": "o200k_base" },
+    { "prefixo": "gpt-4", "codificacao": "cl100k_base" },
+    { "prefixo": "gpt-3.5", "codificacao": "cl100k_base" }
+  ],
+  "provedor_demonstracao": "o200k_base",
+  "aproximacao": { "caracteres_por_token": 4, "margem": 1.2 }
+}

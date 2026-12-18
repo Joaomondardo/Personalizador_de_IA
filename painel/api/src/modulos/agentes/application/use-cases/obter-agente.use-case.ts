@@ -1,0 +1,111 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
+import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
+import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import { PerfisApi } from '../../../perfis/application/api/perfis.api';
+import { normalizarConfig } from '../../domain/config-padrao';
+import { estadoExibicao } from '../../domain/estado';
+import { hashRascunho } from '../../domain/hash';
+import { comportamentoDaVersaoMudou, descongelarConfig } from '../../domain/services/config-versao';
+import { mensagemDaPendenciaOpcao } from '../../domain/services/validacao-publicacao';
+import { escopoDaEmpresa } from '../permissoes';
+import { type BaseVinculada, AvaliadorAgente } from '../services/avaliador-agente';
+import { ServicoAgente } from '../services/servico-agente';
+import { campoVisivel } from '../services/visibilidade';
+import type { DetalheAgente, PendenciaOpcaoDto } from './dto';
+
+/** `GET /agents/:id`: a config já projetada para o papel. Nada oculto sai daqui. */
+@Injectable()
+export class ObterAgenteUseCase {
+  constructor(
+    private readonly servico: ServicoAgente,
+    private readonly avaliador: AvaliadorAgente,
+    @Inject(PerfisApi) private readonly perfis: PerfisApi,
+  ) {}
+
+  async executar(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<DetalheAgente> {
+    const ctx = escopoDaEmpresa(ctx0);
+    const repo = this.servico.repositorio;
+    const catalogos = await this.avaliador.carregarCatalogos(ctx);
+    const agente = await this.servico.exigirAgente(ctx, agenteId, {}, t);
+    const { perfil, indisponivel } = await this.servico.perfilParaLeitura(ctx, agente, t);
+    const [vinculosBrutos, revisaoRascunho, versao] = await Promise.all([
+      repo.obterVinculos(ctx, agenteId, t),
+      repo.contarRevisoesRascunho(ctx, agenteId, t),
+      agente.versaoPublicadaId ? repo.obterVersaoPorId(ctx, agente.versaoPublicadaId, t) : Promise.resolve(null),
+    ]);
+    const origem = agente.rascunhoOrigemVersaoId ? await repo.obterVersaoPorId(ctx, agente.rascunhoOrigemVersaoId, t) : null;
+
+    const avaliacao = indisponivel ? null : await this.avaliador.avaliar(ctx, agente, vinculosBrutos, catalogos, t, perfil);
+
+    const ehUpp = ctx.ehUpp;
+    const perfilProj = this.perfis.projetarParaPapel(perfil, ctx.papel);
+    const config = this.perfis.projetarConfig(perfil, ctx.papel, normalizarConfig(agente.rascunho) as unknown as Record<string, unknown>);
+    delete config.conhecimento;
+
+    let alteracoesPendentes = false;
+    const frozen = versao ? descongelarConfig(versao.config) : null;
+    if (versao && frozen) {
+      const hashVersao = frozen.meta?.rascunhoHash ?? hashRascunho(frozen.config, frozen.vinculos);
+      alteracoesPendentes = hashVersao !== agente.rascunhoHash;
+    }
+    // Reaproveita a compilação que o detalhe já faz (nada compilado duas vezes). `false` com alterações de rascunho: aí o motivo já é o rascunho.
+    // Compara o COMPORTAMENTO (identidade e versão do formato), não o texto: reescrever sem mudar o sentido não gera aviso.
+    const promptDesatualizado =
+      versao !== null && frozen !== null && avaliacao !== null && !alteracoesPendentes && comportamentoDaVersaoMudou(frozen.meta, avaliacao.compilacao.identidade);
+
+    const vinculos: BaseVinculada[] =
+      avaliacao?.vinculos ??
+      vinculosBrutos.map((v) => ({ baseId: v.baseId, baseNome: '', revisaoId: v.revisaoId, numeroRevisao: null, revisaoAtualId: null, situacao: 'OK' as const }));
+    const verBases = campoVisivel(perfilProj, ehUpp, 'conhecimento.bases');
+    const conhecimento = verBases
+      ? { permissao: (ehUpp ? 'edicao' : perfilProj.permissoes['conhecimento.bases'] ?? 'leitura') as 'edicao' | 'leitura', vinculos }
+      : null;
+
+    const pendencias: PendenciaOpcaoDto[] = (avaliacao?.pendencias ?? []).map((p) => {
+      const visivel = campoVisivel(perfilProj, ehUpp, p.campo, p.referencia);
+      return {
+        campo: visivel ? p.campo : null,
+        motivo: p.motivo,
+        mensagem: visivel ? mensagemDaPendenciaOpcao(p.motivo) : 'Há uma configuração interna que precisa de ajuste. Fale com a Upp.',
+        ...(visivel && p.referencia ? { referencia: p.referencia } : {}),
+      };
+    });
+
+    const gestor = ehPapelGestor(ctx.papel);
+    const arquivado = agente.status === 'ARQUIVADO';
+    return {
+      id: agente.id,
+      nome: agente.nome,
+      perfil: perfilProj,
+      perfilIndisponivel: indisponivel,
+      status: agente.status,
+      estado: estadoExibicao(agente.status, alteracoesPendentes),
+      versaoPublicada: versao ? { id: versao.id, numero: versao.numero, publicadaEm: versao.criadoEm, autorNome: versao.autorNome, nota: versao.nota } : null,
+      alteracoesPendentes,
+      promptDesatualizado,
+      testeValido: avaliacao !== null && agente.testeHash !== null && agente.testeHash === avaliacao.compilacao.identidade,
+      testeEm: agente.testeEm,
+      revisaoRascunho,
+      rascunhoAtualizadoEm: agente.rascunhoAtualizadoEm,
+      restauradoDaVersao: origem?.numero ?? null,
+      config,
+      catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ id: r.id, texto: r.texto })),
+      constantes: constantesFormatacao(),
+      conhecimento,
+      pendencias,
+      alertasBase: verBases
+        ? vinculos
+            .filter((v) => v.situacao === 'REVISAO_NOVA' || v.situacao === 'BASE_ARQUIVADA')
+            .map((v) => ({ baseId: v.baseId, baseNome: v.baseNome, motivo: v.situacao as 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }))
+        : [],
+      canal: { tipo: agente.canalTipo, configurado: agente.webhookId !== null },
+      permissoes: { editar: gestor && !arquivado, publicar: gestor && !arquivado, arquivar: gestor && !arquivado, restaurar: gestor && arquivado },
+      arquivadoEm: agente.arquivadoEm,
+      criadoEm: agente.criadoEm,
+      atualizadoEm: agente.atualizadoEm,
+    };
+  }
+}

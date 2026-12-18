@@ -1,0 +1,134 @@
+export const TIPOS_BASE = ['DOCUMENTOS', 'LINKS', 'FAQ', 'MISTA'] as const;
+export type TipoBase = (typeof TIPOS_BASE)[number];
+
+export type TipoItem = 'DOCUMENTO' | 'LINK' | 'FAQ';
+export type StatusItem = 'PROCESSANDO' | 'PRONTO' | 'ERRO';
+export type Disponibilidade = 'disponivel' | 'processando' | 'vazia' | 'arquivada';
+
+/** Tipo do job de ingestão (docs/architecture.md, seção 8). Ingestão tem prioridade 5. */
+export const JOB_PROCESSAR_ITEM = 'conhecimento.processar_item';
+export const PRIORIDADE_INGESTAO = 5;
+/** Igual ao máximo de tentativas da fila (arquitetura, seção 8); a fila não o reexporta pela Api. */
+export const TENTATIVAS_MAXIMAS_JOB = 5;
+
+export const MODELO_OPENAI = 'text-embedding-3-small';
+export const MODELO_DEMONSTRACAO = 'demo-hash-v1';
+
+export const MENSAGEM_VISAO_SEM_CHAVE_PROPRIA = 'Para ler imagens e PDF escaneado, cadastre a chave OpenAI da sua empresa em Provedores.';
+export const MENSAGEM_PDF_ILEGIVEL = 'Não foi possível ler este PDF. Ele pode estar corrompido ou protegido por senha.';
+export const MENSAGEM_SEM_TEXTO = 'Não foi possível extrair texto deste arquivo.';
+export const MENSAGEM_SEM_CHAVE = 'A Upp ainda não configurou a chave do provedor para processar documentos.';
+
+export interface BaseConhecimento {
+  id: string;
+  tenantId: string;
+  nome: string;
+  descricao: string;
+  tipo: TipoBase;
+  revisaoAtualId: string | null;
+  arquivadaEm: Date | null;
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+export interface ItemConhecimento {
+  id: string;
+  baseId: string;
+  itemLogicoId: string;
+  tipo: TipoItem;
+  titulo: string;
+  origem: string;
+  pergunta: string;
+  resposta: string;
+  status: StatusItem;
+  erro: string | null;
+  tamanhoBytes: number;
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+/** Item com o texto já extraído (guardado depois da extração, para o reprocessamento não depender do arquivo). */
+export interface ItemParaProcessar extends ItemConhecimento {
+  tenantId: string;
+  conteudo: string;
+}
+
+export interface NovoItem {
+  baseId: string;
+  itemLogicoId: string;
+  tipo: TipoItem;
+  titulo: string;
+  origem?: string;
+  pergunta?: string;
+  resposta?: string;
+  tamanhoBytes: number;
+}
+
+export interface ResumoBase {
+  id: string;
+  nome: string;
+  descricao: string;
+  tipo: TipoBase;
+  revisaoAtualId: string | null;
+  numeroRevisao: number | null;
+  quantidadeItens: number;
+  itensProntos: number;
+  itensProcessando: number;
+  itensComErro: number;
+  tamanhoBytes: number;
+  disponibilidade: Disponibilidade;
+  arquivadaEm: Date | null;
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+export interface ContagemItens {
+  total: number;
+  prontos: number;
+  processando: number;
+  erros: number;
+}
+
+/**
+ * `disponivel`: não arquivada e com pelo menos um item PRONTO. `processando`: ainda sem item pronto,
+ * mas com item sendo processado. `vazia`: sem item ou só com itens em erro (nada utilizável).
+ */
+export function calcularDisponibilidade(arquivada: boolean, c: ContagemItens): Disponibilidade {
+  if (arquivada) return 'arquivada';
+  if (c.prontos > 0) return 'disponivel';
+  if (c.processando > 0) return 'processando';
+  return 'vazia';
+}
+
+export interface FiltroBases {
+  busca?: string;
+  tipo?: TipoBase;
+  arquivadas: boolean;
+}
+
+export interface RevisaoHistorico {
+  id: string;
+  numero: number;
+  resumo: string;
+  autorId: string;
+  /** Nome gravado na revisão (rótulo da conta ou "pessoa via UppChannel"). Null nas revisões antigas sem usuário. */
+  autorNome: string | null;
+  modeloEmbedding: string;
+  quantidadeItens: number;
+  atual: boolean;
+  criadoEm: Date;
+}
+
+export interface CartaoSelecao {
+  baseId: string;
+  nome: string;
+  descricao: string;
+  tipo: TipoBase;
+  revisaoAtualId: string;
+  numeroRevisao: number;
+  quantidadeItens: number;
+  itensProntos: number;
+  tamanhoBytes: number;
+  disponibilidade: Disponibilidade;
+  atualizadoEm: Date;
+}

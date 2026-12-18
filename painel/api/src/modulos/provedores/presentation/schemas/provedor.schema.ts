@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+const modeloSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  nome: z.string().trim().min(1).max(120),
+  esforcos: z.array(z.enum(['low', 'medium', 'high'])).max(3).default([]),
+  /** "Recomendado para formatar": só ordena o seletor do modelo de formatação (a Upp marca). */
+  formatacao: z.boolean().optional(),
+});
+
+const modelosSchema = z
+  .array(modeloSchema)
+  .min(1, 'Informe ao menos um modelo.')
+  .max(30)
+  .refine((ms) => new Set(ms.map((m) => m.id)).size === ms.length, { message: 'Há modelos com o mesmo id.' });
+
+const urlPrecosSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === '' || /^https?:\/\/\S+$/i.test(v), { message: 'Informe um endereço http ou https.' });
+
+const credencialSchema = z.string().trim().min(8, 'Use pelo menos 8 caracteres.').max(500);
+
+/** Fase 1: só OpenAI. O provedor `demonstracao` nasce no seed e não é criado por aqui. */
+export const criarProvedorSchema = z.object({
+  nome: z.string().trim().min(1).max(120),
+  tipo: z.enum(['openai']),
+  credencial: credencialSchema,
+  modelos: modelosSchema,
+  urlPrecos: urlPrecosSchema.default(''),
+});
+
+export const atualizarProvedorSchema = z
+  .object({
+    nome: z.string().trim().min(1).max(120).optional(),
+    credencial: credencialSchema.optional(),
+    ativo: z.boolean().optional(),
+    modelos: modelosSchema.optional(),
+    urlPrecos: urlPrecosSchema.optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Informe ao menos um campo para alterar.' });
+
+export const idProvedorSchema = z.string().uuid('Identificador inválido.');
+
+export type CriarProvedorCorpo = z.infer<typeof criarProvedorSchema>;
+export type AtualizarProvedorCorpo = z.infer<typeof atualizarProvedorSchema>;

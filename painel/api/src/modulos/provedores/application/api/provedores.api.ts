@@ -1,0 +1,42 @@
+import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import type { ConsultaUsoProvedor } from '../ports/consulta-uso-provedor.port';
+import type { ChaveEmbedding, Provedor, ProvedorDisponivel, ProvedorParaRespostaDeBase } from '../../domain/provedor';
+
+export type {
+  ChaveEmbedding,
+  ModeloEmbedding,
+  ModeloProvedor,
+  Provedor,
+  ProvedorDisponivel,
+  ProvedorParaRespostaDeBase,
+  TipoProvedor,
+} from '../../domain/provedor';
+export type { ConsultaUsoProvedor } from '../ports/consulta-uso-provedor.port';
+
+export interface ProvedoresApi {
+  /** Provedor ativo; `null` se não existe ou está inativo. Sem credencial: só `temChave` (e `possuiCredencial`, igual). */
+  obterAtivo(ctx: ContextoAcesso, provedorId: string, t?: TransacaoCtx): Promise<Provedor | null>;
+  /**
+   * Modelo e chave de embedding para ingerir uma base: OpenAI (`text-embedding-3-small`) com a chave
+   * cadastrada, ou `demo-hash-v1` sem chave quando MODO_DEMONSTRACAO=true. Sem nenhum dos dois, erro.
+   */
+  chaveParaEmbedding(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding>;
+  /**
+   * Provedor e modelo que respondem ao "Testar base" (mesmo provedor de `chaveParaEmbedding`; modelo `formatacao` ou o primeiro do catálogo;
+   * esforço `low` e sem temperatura se for de raciocínio, senão temperatura 0). Sem chave e com MODO_DEMONSTRACAO: demonstração. `null` se não há
+   * provedor utilizável. Nunca devolve nem decifra a chave: quem a lê é o motor.
+   */
+  provedorParaRespostaDeBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ProvedorParaRespostaDeBase | null>;
+  /** Chave OpenAI cadastrada pela PRÓPRIA empresa (nunca a da Upp), para a leitura de imagens por IA. Sem ela, erro. */
+  chaveProprioParaVisao(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding>;
+  /** Adição: provedores ativos para o editor do cliente (o de demonstração só com MODO_DEMONSTRACAO=true). */
+  listarDisponiveis(ctx: ContextoAcesso): Promise<ProvedorDisponivel[]>;
+  /**
+   * Adição: o módulo `agentes` registra (no `onModuleInit`) a consulta "provedor em uso", dona de `agents`.
+   * Sem registro, a remoção de provedor fica bloqueada.
+   */
+  registrarConsultaUso(consulta: ConsultaUsoProvedor): void;
+}
+
+export const ProvedoresApi = Symbol('ProvedoresApi');

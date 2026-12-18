@@ -1,0 +1,24 @@
+// Versão do formato das instruções (item 3.4). O texto que o compilador monta (frases fixas, regras padrão, ordem dos blocos, texto das
+// habilidades) é código nosso: mudá-lo muda o comportamento de todo agente, e uma versão já publicada guarda o texto de quando foi publicada.
+// A identidade de comportamento (`identidadeDeComportamento`) inclui este número: subir o formato faz o painel avisar "publique de novo"
+// em todo agente publicado e pedir novo teste, sem precisar comparar texto.
+//
+// REGRA: suba o formato quando uma mudança no texto fixo ALTERA O COMPORTAMENTO do agente (regra nova ou removida, habilidade com outro
+// efeito, instrução de ferramenta diferente). Reordenar blocos ou reescrever sem mudar o sentido NÃO sobe.
+// COMO SUBIR: acrescente uma linha ao fim do registro abaixo (número seguinte, data e motivo em uma frase). O teste de referência
+// (`tests/formato-referencia.spec.ts`) falha quando o texto compilado muda e obriga a decidir: subir o formato ou só atualizar o retrato.
+
+export interface VersaoFormato {
+  numero: number;
+  /** AAAA-MM-DD. */
+  data: string;
+  motivo: string;
+}
+
+export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
+  { numero: 1, data: '2026-12-15', motivo: 'Habilidades separadas: uma por ação, com liga e desliga próprio.' },
+  { numero: 2, data: '2026-12-16', motivo: 'Descrição das habilidades só na definição da ferramenta: o prompt traz uma linha de uso por habilidade e uma regra comum das ações.' },
+];
+
+/** Derivada do registro: nunca desalinha dele. */
+export const VERSAO_FORMATO = REGISTRO_VERSOES_FORMATO[REGISTRO_VERSOES_FORMATO.length - 1]!.numero;

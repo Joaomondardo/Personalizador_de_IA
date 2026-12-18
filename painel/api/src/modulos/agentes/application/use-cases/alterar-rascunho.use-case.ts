@@ -1,0 +1,131 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import { ErroAplicacao, ErroValidacao, type ProblemaCampo } from '../../../../compartilhado/domain/erros';
+import { Transacao } from '../../../../compartilhado/domain/transacao';
+import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
+import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
+import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
+import { normalizarRascunho, patchSemHabilidadesRetiradas } from '../../domain/config-padrao';
+import { hashRascunho, jsonCanonico } from '../../domain/hash';
+import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
+import { ServicoAgente } from '../services/servico-agente';
+
+export interface ResultadoRascunho {
+  /** Revisão atual do rascunho depois desta chamada: enviar como `revisaoBase` na próxima. */
+  revisao: number;
+  atualizadoEm: Date;
+  alterado: boolean;
+  /** Config já projetada para o papel. */
+  config: Record<string, unknown>;
+}
+
+const MENSAGEM_VIOLACAO: Record<string, string> = {
+  OCULTO: 'Este campo não está disponível para a sua empresa.',
+  SOMENTE_LEITURA: 'Este campo é definido pela Upp e não pode ser alterado.',
+  LIMITE_EXCEDIDO: 'O texto passa do limite de caracteres.',
+  CAMPO_DESCONHECIDO: 'Campo não reconhecido.',
+  TIPO_INVALIDO: 'Valor inválido para este campo.',
+};
+
+export function textoDaViolacao(v: ViolacaoPatch): string {
+  const base = MENSAGEM_VIOLACAO[v.motivo] ?? 'Valor inválido.';
+  return v.motivo === 'LIMITE_EXCEDIDO' && v.limite ? `Use no máximo ${v.limite} caracteres.` : base;
+}
+
+/**
+ * Campo bloqueado (só leitura) é 403 com a lista; valor inválido ou acima do limite é 400 por campo.
+ * Para o CLIENTE, campo OCULTO é indistinguível de campo desconhecido (mesmo código, mesma mensagem, sem dizer que
+ * existe): a recusa não pode servir para mapear o que o perfil esconde (SEC-08).
+ */
+export function recusarViolacoes(violacoes: ViolacaoPatch[], ehUpp = true): never {
+  const vistas = ehUpp ? violacoes : violacoes.map((v): ViolacaoPatch => (v.motivo === 'OCULTO' ? { campo: v.campo, motivo: 'CAMPO_DESCONHECIDO' } : v));
+  if (vistas.some((v) => v.motivo === 'OCULTO' || v.motivo === 'SOMENTE_LEITURA')) {
+    throw new ErroAplicacao('CAMPO_BLOQUEADO', 'Você não pode alterar um ou mais campos enviados.', 403, {
+      violacoes: vistas.map((v) => ({ campo: v.campo, motivo: v.motivo, ...(v.habilidade ? { habilidade: v.habilidade } : {}), mensagem: textoDaViolacao(v) })),
+    });
+  }
+  const campos: ProblemaCampo[] = vistas.map((v) => ({ campo: v.campo, mensagem: textoDaViolacao(v) }));
+  throw new ErroValidacao('Confira os campos destacados.', campos);
+}
+
+/** `PATCH /agents/:id/draft`: valida pela PoliticaCampos do perfil, grava o rascunho e cria uma revisão imutável. */
+@Injectable()
+export class AlterarRascunhoUseCase {
+  constructor(
+    private readonly servico: ServicoAgente,
+    private readonly transacao: Transacao,
+    @Inject(PerfisApi) private readonly perfis: PerfisApi,
+    @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
+    @Inject(ProvedoresApi) private readonly provedores: ProvedoresApi,
+  ) {}
+
+  async executar(ctx0: ContextoAcesso, agenteId: string, entrada: { patch: Record<string, unknown>; revisaoBase?: number }): Promise<ResultadoRascunho> {
+    exigirEscrita(ctx0);
+    const ctx = escopoDaEmpresa(ctx0);
+    const repo = this.servico.repositorio;
+    const patch = patchSemHabilidadesRetiradas(entrada.patch);
+    const campos = Object.keys(patch);
+    if (!campos.length) throw new ErroValidacao('Envie ao menos um campo para alterar.', [{ campo: 'patch', mensagem: 'Nenhum campo enviado.' }]);
+    if (campos.includes('conhecimento.bases')) {
+      throw new ErroValidacao('Os vínculos de base têm rota própria.', [{ campo: 'conhecimento.bases', mensagem: 'Use PUT /agents/:id/knowledge.' }]);
+    }
+
+    return this.transacao.executar(ctx, async (t) => {
+      const agente = await this.servico.exigirAgente(ctx, agenteId, { bloquear: true }, t);
+      this.servico.exigirNaoArquivado(agente);
+      const perfil = await this.servico.exigirPerfil(ctx, agente, t);
+      const atual = agente.rascunho as unknown as Record<string, unknown>;
+
+      const validacao = this.perfis.validarPatch(perfil, ctx.papel, patch, atual);
+      if (!validacao.ok) {
+        // Tentativa de campo bloqueado fica registrada (sem o valor enviado). Fora da transação: ela vai ser desfeita pelo erro.
+        if (validacao.violacoes.some((v) => v.motivo === 'OCULTO' || v.motivo === 'SOMENTE_LEITURA')) {
+          await this.auditoria.registrar(ctx, {
+            tipo: 'agente.alteracao_negada',
+            entidade: 'agent',
+            entidadeId: agente.id,
+            resumo: 'Tentativa de alterar campo bloqueado no rascunho do agente',
+            mudancas: { campos: validacao.violacoes.map((v) => v.campo) },
+          });
+        }
+        recusarViolacoes(validacao.violacoes, ctx.ehUpp);
+      }
+
+      const revisaoAtual = await repo.contarRevisoesRascunho(ctx, agente.id, t);
+      if (entrada.revisaoBase !== undefined && entrada.revisaoBase !== revisaoAtual) {
+        throw new ErroAplicacao('RASCUNHO_DESATUALIZADO', 'Este agente foi alterado por outra pessoa. Atualize a tela para ver a versão mais recente.', 409, { revisaoAtual });
+      }
+
+      const nova = normalizarRascunho(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
+      // Modelo que aceita esforço de raciocínio não recebe temperatura: a API grava nulo (também ao trocar de modelo).
+      const modelo = await this.modeloEscolhido(ctx, nova.ia.provedorId, nova.ia.modelo);
+      if (nova.ia.temperatura !== null && modelo?.raciocinio) nova.ia.temperatura = null;
+      // Modelo conhecido que NÃO aceita esforço: o esforço antigo some, mesmo que o perfil não deixe o cliente editá-lo
+      // (senão ele ficaria gravado, o manifesto anularia a temperatura em silêncio e a validação acusaria incompatibilidade).
+      if (nova.ia.esforco !== null && modelo && !modelo.raciocinio) nova.ia.esforco = null;
+      const projetar = (c: unknown) => this.perfis.projetarConfig(perfil, ctx.papel, c as Record<string, unknown>);
+      // Rascunho antigo sem folha nova (ex.: comportamento) equivale ao valor neutro: não conta como alteração.
+      if (jsonCanonico(nova) === jsonCanonico(normalizarRascunho(agente.rascunho))) {
+        return { revisao: revisaoAtual, atualizadoEm: agente.rascunhoAtualizadoEm, alterado: false, config: projetar(normalizarRascunho(agente.rascunho)) };
+      }
+
+      const vinculos = await repo.obterVinculos(ctx, agente.id, t);
+      const nome = nova.identidade.nome.trim();
+      await repo.atualizarRascunho(ctx, agente.id, { rascunho: nova, rascunhoHash: hashRascunho(nova, vinculos), ...(nome && nome !== agente.nome ? { nome } : {}) }, t);
+      const revisao = await this.servico.registrarRevisao(ctx, agente.id, nova, vinculos, 'EDICAO', t);
+      await this.auditoria.registrar(
+        ctx,
+        { tipo: 'agente.rascunho_alterado', entidade: 'agent', entidadeId: agente.id, resumo: `Rascunho do agente alterado: ${campos.length} campo(s)`, mudancas: { campos, revisao } },
+        t,
+      );
+      return { revisao, atualizadoEm: new Date(), alterado: true, config: projetar(nova) };
+    });
+  }
+
+  /** Modelo do catálogo disponível para a empresa, ou `undefined` se não houver escolha ou ela não existir mais. */
+  private async modeloEscolhido(ctx: ContextoAcesso, provedorId: string | null, modelo: string) {
+    if (!provedorId || !modelo) return undefined;
+    const provedores = await this.provedores.listarDisponiveis(ctx);
+    return provedores.find((p) => p.id === provedorId)?.modelos.find((m) => m.id === modelo);
+  }
+}

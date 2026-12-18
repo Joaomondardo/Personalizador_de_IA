@@ -1,0 +1,45 @@
+import { z } from 'zod';
+import { TETO_METODO_PERFIL } from '../../domain/campos';
+import type { DefinicaoPerfil } from '../../domain/perfil';
+import { normalizarPadroes, validarDefinicaoPerfil } from '../../domain/services/definicao-perfil';
+
+const regraSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  texto: z.string().trim().min(1).max(1000),
+  visivelCliente: z.boolean(),
+});
+
+const corpoBase = z.object({
+  nome: z.string().trim().min(1).max(120),
+  descricao: z.string().trim().max(500).default(''),
+  funcao: z.string().trim().min(1).max(4000),
+  metodo: z.string().trim().max(TETO_METODO_PERFIL).optional(),
+  idioma: z.string().trim().min(1).max(60).default('português do Brasil'),
+  regrasProtegidas: z.array(regraSchema).max(30),
+  padroes: z.record(z.unknown()),
+  permissoes: z.record(z.string()),
+  habilidades: z.record(z.string()),
+  limites: z.record(z.number()),
+  ativo: z.boolean().default(true),
+});
+
+/**
+ * Corpo de `POST /profiles` e `PUT /profiles/:id`. As regras do domínio (folhas, limites, regras
+ * protegidas padrão, padrões dentro dos limites) entram como `superRefine`; o resultado já sai normalizado.
+ */
+export const definicaoPerfilSchema = corpoBase
+  .superRefine((corpo, ctx) => {
+    for (const p of validarDefinicaoPerfil(corpo as DefinicaoPerfil)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
+    }
+  })
+  .transform((corpo): DefinicaoPerfil => ({ ...(corpo as DefinicaoPerfil), padroes: normalizarPadroes(corpo.padroes) }));
+
+export const empresasDoPerfilSchema = z.object({
+  todasEmpresas: z.boolean(),
+  tenantIds: z.array(z.string().uuid('Identificador inválido.')).max(500),
+});
+
+export const idPerfilSchema = z.string().uuid('Identificador inválido.');
+
+export type EmpresasDoPerfilCorpo = z.infer<typeof empresasDoPerfilSchema>;

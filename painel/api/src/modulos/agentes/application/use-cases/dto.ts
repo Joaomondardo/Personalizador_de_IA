@@ -1,0 +1,91 @@
+import type { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
+import type { PerfilProjetado } from '../../../perfis/application/api/perfis.api';
+import type { StatusAgente } from '../../domain/agente';
+import type { EstadoExibicao } from '../../domain/estado';
+import type { ResultadoValidacao } from '../../domain/services/validacao-publicacao';
+import type { BaseVinculada } from '../services/avaliador-agente';
+
+export interface ResumoVersaoPublicada {
+  id: string;
+  numero: number;
+  publicadaEm: Date;
+  autorNome: string;
+  nota: string;
+}
+
+export interface PendenciaOpcaoDto {
+  /** `null` quando o campo é interno e o cliente não o enxerga. */
+  campo: string | null;
+  motivo: string;
+  mensagem: string;
+  referencia?: string;
+}
+
+export interface DetalheAgente {
+  id: string;
+  nome: string;
+  perfil: PerfilProjetado;
+  perfilIndisponivel: boolean;
+  status: StatusAgente;
+  estado: EstadoExibicao;
+  versaoPublicada: ResumoVersaoPublicada | null;
+  alteracoesPendentes: boolean;
+  /**
+   * A versão publicada vigente foi compilada diferente do que o compilador gera hoje (formato do prompt, dados do perfil ou da empresa),
+   * mesmo SEM alterações de rascunho. Republicar (com novo teste) atualiza. Só um booleano: não revela conteúdo.
+   */
+  promptDesatualizado: boolean;
+  testeValido: boolean;
+  testeEm: Date | null;
+  /** Revisão atual do rascunho: enviar como `revisaoBase` no PATCH para detectar edição concorrente. */
+  revisaoRascunho: number;
+  rascunhoAtualizadoEm: Date;
+  /** Número da versão cuja restauração originou o rascunho, se houve. */
+  restauradoDaVersao: number | null;
+  config: Record<string, unknown>;
+  /** Regras de conduta que o cliente liga e desliga, na ordem de exibição. `config.regras.conduta` guarda os ids ligados. */
+  catalogoConduta: Array<{ id: string; texto: string }>;
+  /** Valores fixos do sistema que a tela precisa (texto padrão das instruções de formatação, faixa do limite de tokens). */
+  constantes: ReturnType<typeof constantesFormatacao>;
+  /** `null` quando o perfil oculta os vínculos de base. */
+  conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: BaseVinculada[] } | null;
+  pendencias: PendenciaOpcaoDto[];
+  alertasBase: Array<{ baseId: string; baseNome: string; motivo: 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }>;
+  canal: { tipo: string; configurado: boolean };
+  permissoes: { editar: boolean; publicar: boolean; arquivar: boolean; restaurar: boolean };
+  arquivadoEm: Date | null;
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+export interface ItemListaAgente {
+  id: string;
+  nome: string;
+  perfil: { id: string; nome: string };
+  status: StatusAgente;
+  estado: EstadoExibicao;
+  versaoPublicada: { numero: number; publicadaEm: Date } | null;
+  alteracoesPendentes: boolean;
+  tom: string | null;
+  resumo: string | null;
+  canal: { tipo: string; configurado: boolean };
+  arquivadoEm: Date | null;
+  criadoEm: Date;
+  atualizadoEm: Date;
+}
+
+export interface PaginaAgentes {
+  itens: ItemListaAgente[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+}
+
+export interface VagasAgentes {
+  limite: number;
+  usados: number;
+  disponiveis: number;
+  acessoHabilitado: boolean;
+}
+
+export type { ResultadoValidacao };
