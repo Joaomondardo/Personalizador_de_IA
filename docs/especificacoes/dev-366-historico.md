@@ -74,7 +74,7 @@ Empresa: lista de versões dentro da tela "Sobre a empresa", com o que mudou por
 
 ## 5. Motor e contrato
 
-Nenhuma mudança no motor. O histórico lê `AgentVersion.config` e `promptCompilado`, que já existem. v2 é do zero: não há versões antigas a ler, mesmo se `versao_contrato` subir (`dev-364-horarios.md`). **A confirmar quando a base terminar.**
+Nenhuma mudança no motor. O histórico lê `AgentVersion.config` e `promptCompilado`, que já existem. v2 é do zero: não há versões antigas a ler, mesmo se `versao_contrato` subir (`dev-364-horarios.md`). O motor não lê o histórico; nenhuma mudança.
 
 **De outras tasks:** E5 (aviso de "não testada" e pendências por parte, C3), E3 (parte "base"), E1 (partes por departamento). Contratos: C2, C3, C10.
 
