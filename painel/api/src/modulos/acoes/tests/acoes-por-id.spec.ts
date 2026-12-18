@@ -162,11 +162,11 @@ describe('transferir_atendimento por id', () => {
 });
 
 describe('concluir_atendimento sem configuração', () => {
-  it('usa o CSAT padrão INTERACTION_ONLY', async () => {
+  it('conclui sem pesquisa de satisfação: NEVER (SAU-1)', async () => {
     const m = montar();
     expect((await roda(m, 'concluir_atendimento', { despedida: 'Tchau' })).sucesso).toBe(true);
-    expect(m.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'INTERACTION_ONLY');
-    const m2 = montar({ config: { concluir_atendimento: { csat: 'NEVER' } } });
+    expect(m.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'NEVER');
+    const m2 = montar({ config: { concluir_atendimento: {} } });
     await roda(m2, 'concluir_atendimento');
     expect(m2.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'NEVER');
   });

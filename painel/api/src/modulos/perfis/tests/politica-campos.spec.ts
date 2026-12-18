@@ -581,8 +581,9 @@ describe('contagem do limite de texto em code points', () => {
 describe('habilidades.acoes (config das ações, sem folha própria)', () => {
   const dest = (id: string) => ({ destinos: [{ chave: 'comercial', id, nome: 'Comercial' }] });
   const entrada = { transferir_para_equipe: dest('eq-1') };
-  const csat = { csat: 'ALWAYS' };
-  const atual = { habilidades: { ativas: ['consultar_base'], acoes: { transferir_para_equipe: dest('eq-0'), concluir_atendimento: csat } } };
+  // SAU-1: a conclusão não tem mais configuração (a pesquisa de satisfação saiu da v2); o exemplo por entrada usa atualizar_contato.
+  const contato = { permitirNome: true };
+  const atual = { habilidades: { ativas: ['consultar_base'], acoes: { transferir_para_equipe: dest('eq-0'), atualizar_contato: contato } } };
 
   it('não é folha do catálogo (nada de permissão nem migração de perfis) mas o patch a aceita', () => {
     expect((CAMPOS_PERMISSAO as readonly string[]).includes('habilidades.acoes')).toBe(false);
@@ -598,15 +599,15 @@ describe('habilidades.acoes (config das ações, sem folha própria)', () => {
   });
 
   it('por entrada: o cliente só muda a habilidade que edita; a de leitura ou oculta fica como está', () => {
-    const p = perfilBase({}, { transferir_para_equipe: 'edicao', concluir_atendimento: 'leitura' });
-    const igual = { ...entrada, concluir_atendimento: csat };
+    const p = perfilBase({}, { transferir_para_equipe: 'edicao', atualizar_contato: 'leitura' });
+    const igual = { ...entrada, atualizar_contato: contato };
     expect(validarPatch(p, 'CLIENTE_GESTOR', { 'habilidades.acoes': igual }, atual).ok).toBe(true);
-    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'habilidades.acoes': { ...igual, concluir_atendimento: { csat: 'NEVER' } } }, atual))).toEqual([
-      { campo: 'habilidades.acoes', motivo: 'SOMENTE_LEITURA', habilidade: 'concluir_atendimento' },
+    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'habilidades.acoes': { ...igual, atualizar_contato: { permitirNome: false } } }, atual))).toEqual([
+      { campo: 'habilidades.acoes', motivo: 'SOMENTE_LEITURA', habilidade: 'atualizar_contato' },
     ]);
-    const oculta = perfilBase({}, { concluir_atendimento: 'oculto' });
-    expect(violacoes(validarPatch(oculta, 'CLIENTE_GESTOR', { 'habilidades.acoes': { concluir_atendimento: { csat: 'NEVER' } } }, atual))).toEqual([
-      { campo: 'habilidades.acoes', motivo: 'OCULTO', habilidade: 'concluir_atendimento' },
+    const oculta = perfilBase({}, { atualizar_contato: 'oculto' });
+    expect(violacoes(validarPatch(oculta, 'CLIENTE_GESTOR', { 'habilidades.acoes': { atualizar_contato: { permitirNome: false } } }, atual))).toEqual([
+      { campo: 'habilidades.acoes', motivo: 'OCULTO', habilidade: 'atualizar_contato' },
     ]);
   });
 
@@ -619,15 +620,17 @@ describe('habilidades.acoes (config das ações, sem folha própria)', () => {
     expect(ruim({ transferir_para_equipe: { texto: 'x'.repeat(40_001) } })).toEqual(['LIMITE_EXCEDIDO']);
     // Habilidade conhecida com formato fora do esquema (chave de destino repetida, campo desconhecido): recusada na gravação.
     expect(ruim({ transferir_para_equipe: { destinos: [dest('a').destinos[0], dest('b').destinos[0]] } })).toEqual(['TIPO_INVALIDO']);
+    // SAU-1: o campo csat deixou de existir: quem o enviar é recusado, com qualquer valor.
+    expect(ruim({ concluir_atendimento: { csat: 'NEVER' } })).toEqual(['TIPO_INVALIDO']);
     expect(ruim({ concluir_atendimento: { csat: 'TALVEZ' } })).toEqual(['TIPO_INVALIDO']);
     expect(ruim({ atualizar_contato: { permitirNome: 'sim' } })).toEqual(['TIPO_INVALIDO']);
     expect(ruim(Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`acao_${i}`, {}])))).toEqual(['TIPO_INVALIDO']);
   });
 
   it('aplicarPatch grava, o cliente mantém a entrada oculta e o resultado vazio remove a chave', () => {
-    const p = perfilBase({}, { concluir_atendimento: 'oculto' });
+    const p = perfilBase({}, { atualizar_contato: 'oculto' });
     const gravado = aplicarPatch(p, 'CLIENTE_GESTOR', atual, { 'habilidades.acoes': entrada });
-    expect((gravado.habilidades as { acoes: unknown }).acoes).toEqual({ ...entrada, concluir_atendimento: csat });
+    expect((gravado.habilidades as { acoes: unknown }).acoes).toEqual({ ...entrada, atualizar_contato: contato });
     const vazio = aplicarPatch(perfilBase(), 'UPP', atual, { 'habilidades.acoes': {} });
     expect(vazio.habilidades).toEqual({ ativas: ['consultar_base'] });
     expect(atual.habilidades.acoes.transferir_para_equipe).toEqual(dest('eq-0')); // não altera o original
@@ -635,7 +638,7 @@ describe('habilidades.acoes (config das ações, sem folha própria)', () => {
 
   it('projetarConfig: o cliente só vê as entradas das habilidades visíveis, e nada com habilidades.ativas oculto', () => {
     const config = { ...configBase(), habilidades: { ativas: ['consultar_base'], acoes: atual.habilidades.acoes } };
-    const parcial = projetarConfig(perfilBase({}, { concluir_atendimento: 'oculto' }), 'CLIENTE_GESTOR', config);
+    const parcial = projetarConfig(perfilBase({}, { atualizar_contato: 'oculto' }), 'CLIENTE_GESTOR', config);
     expect((parcial.habilidades as { acoes: unknown }).acoes).toEqual({ transferir_para_equipe: dest('eq-0') });
     expect((projetarConfig(perfilBase({ 'habilidades.ativas': 'oculto' }), 'CLIENTE_GESTOR', config) as { habilidades?: unknown }).habilidades).toBeUndefined();
     expect((projetarConfig(perfilBase(), 'UPP', config).habilidades as { acoes: unknown }).acoes).toEqual(atual.habilidades.acoes);

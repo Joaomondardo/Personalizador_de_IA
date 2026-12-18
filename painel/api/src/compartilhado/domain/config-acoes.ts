@@ -73,9 +73,12 @@ export const HABILIDADES_COM_CONFIG_DE_ACAO: readonly string[] = [
   HABILIDADE_RESULTADO_CARD,
 ];
 
-export const REGRAS_CSAT = ['INTERACTION_ONLY', 'ALWAYS', 'NEVER'] as const;
-export type RegraCsat = (typeof REGRAS_CSAT)[number];
-export const CSAT_PADRAO: RegraCsat = 'INTERACTION_ONLY';
+/**
+ * Pesquisa de satisfação ao concluir: fora da v2 (SAU-1, decisão do João de 18/12; docs/especificacoes/dev-364-saudacao-e-pesquisa.md).
+ * A conclusão manda sempre `csatSurveyRule: 'NEVER'` ao Uppchannel e a configuração do concluir não tem mais o campo `csat`.
+ */
+export const CSAT_PADRAO = 'NEVER' as const;
+export type RegraCsat = typeof CSAT_PADRAO;
 
 export const LIMITES_CONFIG_ACAO = {
   destinosMax: 20,
@@ -121,7 +124,8 @@ function semChaveRepetida(itens: ReadonlyArray<{ chave: string }>, ctx: z.Refine
   }
 }
 
-export const configConcluirSchema = z.object({ csat: z.enum(REGRAS_CSAT).optional() }).strict();
+/** Sem campos: `csat` saiu (SAU-1) e quem o enviar é recusado pelo `strict`. */
+export const configConcluirSchema = z.object({}).strict();
 
 export const configAtualizarContatoSchema = z
   .object({
@@ -268,7 +272,7 @@ export interface PendenciaConfigAcao {
 const MENSAGENS_INVALIDA: Readonly<Record<string, string>> = {
   [HABILIDADE_TRANSFERIR_EQUIPE]: 'A configuração da transferência para equipe está fora do formato. Revise as equipes permitidas.',
   [HABILIDADE_TRANSFERIR_ATENDENTE]: 'A configuração da transferência para atendente está fora do formato. Revise os atendentes permitidos.',
-  [HABILIDADE_CONCLUIR]: 'A configuração da conclusão de atendimento está fora do formato. Revise a pesquisa de satisfação.',
+  [HABILIDADE_CONCLUIR]: 'A configuração da conclusão de atendimento está fora do formato.',
   [HABILIDADE_ATUALIZAR_CONTATO]: 'A configuração da atualização de contato está fora do formato. Revise os dados liberados.',
   [HABILIDADE_CRIAR_CARD]: 'A configuração de criar card no CRM está fora do formato. Revise o painel e as etapas.',
   [HABILIDADE_ALTERAR_CARD]: 'A configuração de mover card no CRM está fora do formato. Revise as etapas permitidas.',

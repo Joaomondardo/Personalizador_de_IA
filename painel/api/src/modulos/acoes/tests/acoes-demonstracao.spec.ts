@@ -22,7 +22,7 @@ Logger.overrideLogger(false);
  */
 const CONFIG = {
   transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-777', nome: 'Comercial' }] },
-  concluir_atendimento: { csat: 'ALWAYS' },
+  concluir_atendimento: {},
   atualizar_contato: { permitirNome: true },
 };
 const HABILIDADES = ['consultar_contato', 'transferir_para_equipe', 'concluir_atendimento', 'atualizar_contato'];

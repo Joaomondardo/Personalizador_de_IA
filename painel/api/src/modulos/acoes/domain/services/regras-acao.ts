@@ -189,8 +189,8 @@ export const regraConcluirAtendimento: RegraAcao = {
     if (!config) return recusa(RECUSAS.configuracaoInvalida);
     const despedida = prepararDespedida(pedido.parametros.despedida, snapshot.assinatura);
     if (!despedida.ok) return corrigir(despedida.detalhe);
-    // Sem configuração a pesquisa de satisfação é a padrão (só se houve interação).
-    const plano: PlanoConcluir = { acao: 'concluir_atendimento', csat: config.csat ?? CSAT_PADRAO, mensagem: despedida.mensagem };
+    // Pesquisa de satisfação fora da v2 (SAU-1): sempre NEVER.
+    const plano: PlanoConcluir = { acao: 'concluir_atendimento', csat: CSAT_PADRAO, mensagem: despedida.mensagem };
     return { ok: true, plano };
   },
   simular: () => simulado('Conclusão simulada (teste). Nada foi alterado no Uppchannel.', 'Atendimento concluído.'),

@@ -20,7 +20,7 @@ Logger.overrideLogger(false);
 const CONFIG = {
   transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-777', nome: 'Comercial' }] },
   transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'u-42', nome: 'Maria Souza' }] },
-  concluir_atendimento: { csat: 'ALWAYS' },
+  concluir_atendimento: {},
   atualizar_contato: {
     permitirNome: true,
     permitirEmail: true,
@@ -221,26 +221,23 @@ describe('transferir_atendimento (gateway real; habilidades transferir_para_equi
 });
 
 describe('concluir_atendimento (gateway real)', () => {
-  it('sucesso: despedida assinada antes, depois a conclusão com a regra de CSAT da configuração', async () => {
+  it('sucesso: despedida assinada antes, depois a conclusão sem pesquisa de satisfação (NEVER)', async () => {
     const m = montarReal();
     expect((await roda(m, 'concluir_atendimento', { despedida: 'Foi um prazer!' })).sucesso).toBe(true);
     expect(m.ordem).toEqual(['mensagem', 'concluir']);
     expect(m.enviar.mock.calls[0]![1].texto).toBe('*Ana:*\nFoi um prazer!');
-    expect(m.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'ALWAYS');
+    expect(m.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'NEVER');
   });
 
-  it('cada regra de CSAT da configuração chega ao canal; sem a entrada (defesa extra, a publicação já exige) vale INTERACTION_ONLY; formato inválido é recusado', async () => {
-    for (const csat of ['INTERACTION_ONLY', 'ALWAYS', 'NEVER']) {
-      const m = montarReal({ snapshot: { configAcoes: { concluir_atendimento: { csat } } } });
-      await roda(m, 'concluir_atendimento', {});
-      expect(m.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', csat);
-    }
+  it('o canal recebe sempre NEVER (SAU-1: a pesquisa de satisfação saiu da v2); configuração com csat, qualquer valor, é recusada', async () => {
     const sem = montarReal({ snapshot: { configAcoes: {} } });
     expect((await roda(sem, 'concluir_atendimento', {})).sucesso).toBe(true);
-    expect(sem.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'INTERACTION_ONLY');
-    const ruim = montarReal({ snapshot: { configAcoes: { concluir_atendimento: { csat: 'TALVEZ' } } } });
-    expect((await roda(ruim, 'concluir_atendimento', {})).sucesso).toBe(false);
-    expect(ruim.concluir).not.toHaveBeenCalled();
+    expect(sem.concluir).toHaveBeenCalledWith(expect.anything(), 'conv-1', 'NEVER');
+    for (const csat of ['INTERACTION_ONLY', 'ALWAYS', 'NEVER', 'TALVEZ']) {
+      const ruim = montarReal({ snapshot: { configAcoes: { concluir_atendimento: { csat } } } });
+      expect((await roda(ruim, 'concluir_atendimento', {})).sucesso, csat).toBe(false);
+      expect(ruim.concluir, csat).not.toHaveBeenCalled();
+    }
   });
 
   it('despedida longa é recusada; sem despedida só conclui; simulado não chama o canal', async () => {

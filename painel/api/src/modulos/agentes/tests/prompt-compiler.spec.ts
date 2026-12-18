@@ -277,7 +277,7 @@ describe('PromptCompiler', () => {
     const acoes = {
       transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-9', nome: 'Comercial' }] },
       transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'at-3', nome: 'Maria' }] },
-      concluir_atendimento: { csat: 'INTERACTION_ONLY' },
+      concluir_atendimento: {},
       atualizar_contato: { permitirNome: true, etiquetas: [{ chave: 'vip', id: 't-1', nome: 'VIP' }], campos: [{ chave: 'cidade', nome: 'Cidade', tipo: 'opcao', opcoes: ['Floripa', 'Sampa'] }] },
     };
     const comAtivas = (ativas: string[], extra: Record<string, unknown> = acoes) => configDeTeste({ habilidades: { ativas, acoes: extra } as never });

@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
+import { CSAT_PADRAO } from '../../../compartilhado/domain/config-acoes';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import { ListarCatalogoCanalUseCase, VALIDADE_CATALOGO_MS } from '../application/use-cases/listar-catalogo-canal.use-case';
 import type { ObterCredenciaisCanalUseCase } from '../application/use-cases/obter-credenciais-canal.use-case';
@@ -293,12 +294,14 @@ describe('ListarCatalogoCanalUseCase: CRM', () => {
 
 describe('segmento de sessão no caminho (conversa_id)', () => {
   it('id comum vai codificado; id que mudaria o caminho nunca vira requisição', () => {
-    expect(requisicaoConcluir('sess-1', 'INTERACTION_ONLY').caminho).toBe('/chat/v1/session/sess-1/complete');
+    expect(requisicaoConcluir('sess-1', CSAT_PADRAO).caminho).toBe('/chat/v1/session/sess-1/complete');
+    // SAU-1: a pesquisa de satisfação saiu da v2; a conclusão monta sempre csatSurveyRule NEVER.
+    expect(requisicaoConcluir('sess-1', CSAT_PADRAO).corpo).toEqual({ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule: 'NEVER' });
     expect(requisicaoEnviarMensagem('a:b', 'oi').caminho).toBe('/chat/v1/session/a%3Ab/message');
     for (const ruim of ['.', '..', 'a/b', 'a\\b', '../x', 'a b', 'a\u0000b', '', 'x'.repeat(201)]) {
       expect(() => requisicaoEnviarMensagem(ruim, 'oi'), ruim).toThrow();
       expect(() => requisicaoTransferir(ruim, { tipo: 'equipe', id: 'e1' }), ruim).toThrow();
-      expect(() => requisicaoConcluir(ruim, 'INTERACTION_ONLY'), ruim).toThrow();
+      expect(() => requisicaoConcluir(ruim, CSAT_PADRAO), ruim).toThrow();
     }
   });
 });

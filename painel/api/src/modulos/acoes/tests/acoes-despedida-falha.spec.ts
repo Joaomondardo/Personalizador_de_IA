@@ -46,7 +46,7 @@ function montar(opcoes: { transferir: ResultadoAcaoCanal[]; despedidaFalha?: boo
     obter: () => canal as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),
   };
-  const snapshot = snapshotBase({ habilidades: ['transferir_para_equipe', 'concluir_atendimento'], configAcoes: { transferir_para_equipe: { destinos: DESTINOS }, concluir_atendimento: { csat: 'ALWAYS' } }, assinatura: 'Ana' });
+  const snapshot = snapshotBase({ habilidades: ['transferir_para_equipe', 'concluir_atendimento'], configAcoes: { transferir_para_equipe: { destinos: DESTINOS }, concluir_atendimento: {} }, assinatura: 'Ana' });
   const auditoria = { registrar: vi.fn(async (_ctx: unknown, _evento: Record<string, unknown>) => undefined) };
   const uc = new ExecutarAcaoUseCase(
     { obterSnapshotParaAcao: vi.fn(async () => snapshot) } as unknown as AgentesApi,
