@@ -1,6 +1,6 @@
 # Respostas do Luciano: 17/12/2026
 
-Registro das respostas (oito rodadas no mesmo dia; a última é decisão do time, não do Luciano), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
+Registro das respostas (nove rodadas no mesmo dia; a oitava é decisão do time, não do Luciano; a nona é a 4ª rodada de respostas do Luciano, seção 5.2), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
 
 O que está entre aspas ou marcado "Luciano" é resposta dele. O que está marcado **Mapeamento** vem da leitura do projeto antigo (`$HOME\uppia-antigo`, somente leitura, `main`, commit f25a563). O que nenhuma das duas fontes responde está como **PENDENTE**.
 
@@ -169,7 +169,7 @@ Esses textos do antigo **não são os aprovados pela Upp**. Servem só de ponto 
 - **E4.3:** fica na forma do documento do Ruda: o motor recebe os textos nas instruções. **O webhook não muda** e o sistema não envia mensagem própria. Isso fecha a P3.
 - O texto do cliente entra como dado delimitado (ver seção 1, item 3): a instrução fixa deve dizer ao agente para usá-lo como base.
 - A mesma observação sobre "limite do modelo obedecer" vale: não há como garantir que a saudação saia sempre igual. É o esperado, pois a resposta é orientação.
-- **Ainda em aberto, sem resposta do Luciano:** a saudação vale só na primeira mensagem? O encerramento vale só quando o agente conclui o atendimento? (partes da P3). **PENDENTE.**
+- **Resolvido na 4ª rodada (seção 5.2):** a saudação vale só na primeira mensagem da conversa; o encerramento vale só quando o atendimento termina, e é obrigatório para publicar.
 - P4, P5 e P6 já têm resposta registrada em `docs/perguntas-prioritarias.md`, dada pelo time; **não** foram respondidas pelo Luciano.
 
 ---
@@ -295,10 +295,33 @@ Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, `MO
 - **Histórico novo e separado.** O histórico atual é por agente: página `WEB/(app)/agentes/[id]/versoes/page.tsx` e `conteudo.tsx`, diferença em `API/modulos/agentes/domain/services/comparar-configs.ts` (por `CAMPOS_PERMISSAO`) e rotas em `agentes.controller.ts:163-191`. Nada disso conhece a empresa. A empresa precisa do **seu próprio** histórico, e o histórico dos agentes **não** mostra mudança da empresa.
 - **Task nova na E6** (proposta; a outra máquina decide a numeração): histórico da empresa, com lista de versões publicadas, o que mudou (campo, antes e depois) e "voltar a esta versão". O plano só tem E6.1 e E6.2, ambas por agente.
 - **Poucos campos:** são 5 a 6 campos (razão social, nome fantasia, CNPJ, setor, diferenciais, público-alvo), todos na mesma tela. O agrupamento "por parte do agente" (decisão 8) **não se aplica** a eles: o histórico da empresa pode ser campo a campo. **PENDENTE:** o Luciano ou o time confirmarem que a decisão 8 cobre só os agentes.
-- **Restaurar:** coerente com o que já existe nos agentes: voltar a uma versão da empresa **gera um rascunho**, que precisa ser publicado. Não altera o que está no ar. (O painel de referência faz isso para agentes; para a empresa é proposta nossa. **PENDENTE:** confirmar.)
+- **Restaurar:** voltar a uma versão da empresa **gera um rascunho**, que precisa ser publicado. Não altera o que está no ar. **Confirmado pelo Luciano na 4ª rodada (seção 5.2).**
 - **Reuso:** a função de resumo "o que mudou" planejada para o histórico do agente (plano, E6.1) pode servir aos campos da empresa, se for escrita genérica. O registro de partes do agente (`partes.ts`, contrato C2) **não** inclui a empresa.
 - **Aviso no editor do agente:** decidido (abaixo). O aviso "alterações não publicadas" do agente (E5) ganha um segundo aviso, o da empresa.
 - **Teste de publicação:** a P14 (publicar sem testar, com aviso) vale para agentes. Para a empresa não há conversa de teste própria; o aviso da publicação é o descrito abaixo.
+
+---
+
+## 5.2. Quarta rodada do Luciano (17/12)
+
+### O que o Luciano respondeu
+
+1. **Faixa que passa da meia-noite:** cadastrar em dois dias (ex.: 22:00–24:00 num dia e 00:00–02:00 no seguinte). Consequência: o fim pode ser "24:00"; o agente trata 24:00 de um dia e 00:00 do dia seguinte como contínuos.
+2. **Faixas sobrepostas no mesmo dia:** juntar (ao salvar, sem erro).
+3. **Saudação** vale só na primeira mensagem da conversa; o **encerramento** vale só quando o atendimento termina.
+4. **O encerramento é obrigatório para publicar**, como a saudação (pendência bloqueante; vem preenchido pela sugestão do tom).
+5. **Ao concluir o atendimento**, vale a despedida da ação "concluir atendimento". Quando a ação não tiver despedida própria, o encerramento do agente é a base (confirmado pelo João).
+6. **Restaurar versão da empresa** vira rascunho; o cliente publica depois.
+7. **CNPJ:** conferir os dígitos verificadores; pode repetir entre empresas (sem unicidade).
+
+### Efeito nas tasks
+
+- **E4.6 (tela de horários):** a faixa aceita fim "24:00"; a regra "início antes do fim" continua, com 24:00 como o maior fim possível. Faixa que passa da meia-noite é cadastrada em dois dias. Faixas sobrepostas ou encostadas no mesmo dia são juntadas ao salvar, sem erro. Saem as perguntas sobre meia-noite e sobreposição.
+- **E4.7 (horários no motor):** a conta dentro/fora trata 24:00 de um dia e 00:00 do dia seguinte como contínuos (quem fala às 23:59 e às 00:01 está no mesmo período de atendimento). Borda continua `[início, fim)`.
+- **E4.2 e E4.3 (saudação e encerramento):** a instrução fixa diz ao agente para usar a saudação só na primeira mensagem e o encerramento só quando o atendimento termina. **Encerramento passa a obrigatório** (pendência bloqueante, nome proposto `ENCERRAMENTO_OBRIGATORIO`), já preenchido pela sugestão do tom (E2.2). Fecha o resto da P3.
+- **E4.3 com a ação "concluir atendimento":** a despedida da ação prevalece; sem despedida própria, o encerramento do agente é a base. Fecha a pergunta sobre precedência.
+- **Histórico da empresa (E6):** restaurar gera rascunho; sai o PENDENTE da seção 5.1.
+- **E4.11 e E4.12 (CNPJ):** validação com dígitos verificadores; **sem** índice único de CNPJ entre empresas.
 
 ---
 
@@ -313,14 +336,14 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E2.1** Tela de tom | Livre. P1 respondida (6 estilos). Só P2 (Formato e Notas de tom) em aberto. |
 | **E2.2** Sugestões a partir do tom | Livre para o mecanismo, só por tom. Textos como rascunho "RASCUNHO PARA APROVAÇÃO DA UPP". Separar por departamento depende da E1.1. |
 | **E4.2** Identidade | Livre depois da E2.2. |
-| **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. |
-| **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Pendente: texto padrão da mensagem fora do expediente. |
-| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
+| **E4.3** Saudação e encerramento | Livre: orientação ao agente, sem mensagem fixa e sem mexer no webhook. Saudação só na primeira mensagem, encerramento só no fim do atendimento; os dois obrigatórios para publicar; a despedida da ação "concluir atendimento" prevalece (4ª rodada). |
+| **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Fim pode ser "24:00" (meia-noite em dois dias); sobrepostas são juntadas ao salvar (4ª rodada). Pendente: texto padrão da mensagem fora do expediente. |
+| **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim); 24:00 e 00:00 do dia seguinte contínuos (4ª rodada). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
 | **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
 | **E4.11** Dados cadastrais | Livre. Tela própria, fora do editor, com **Razão social, Nome fantasia**, CNPJ, setor, diferenciais e público-alvo; gestor e Upp editam e **publicam**; **rascunho e publicação próprios** (substituem o salvar automático), com aviso "vale para todos os agentes a partir de agora" (texto a aprovar pela Upp). O campo de horário sai sem migração. **Restam só:** a espera da E3 para retirar "Produtos e serviços" (T8) e a CNPJA (decisão 5). Pendente de texto, sem bloquear: aviso ao publicar a empresa (a Upp aprova). Texto da pendência "empresa nunca publicada" já aprovado. |
-| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linha Razão social no bloco "Dados da empresa" com a instrução "só se perguntarem" (o CNPJ fica só no cadastro). Modelo de dados novo, a desenhar com a fundação. Só a CNPJA continua bloqueada (decisão 5). |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Razão social e Nome fantasia substituem `nome`; CNPJ com dígitos verificadores, sem unicidade (4ª rodada); gestor e Upp editam e publicam; rotas gravam **rascunho**; ação de **publicar**; atendimento lê o **publicado** e o teste lê o **rascunho** (o motor não muda); leitura do estado "rascunho diferente do publicado" para o aviso do editor; pendência bloqueante "empresa nunca publicada" para publicar agente; linha Razão social no bloco "Dados da empresa" com a instrução "só se perguntarem" (o CNPJ fica só no cadastro). Modelo de dados novo, a desenhar com a fundação. Só a CNPJA continua bloqueada (decisão 5). |
 | **E4.13** Pesquisa desligada por padrão | Livre. |
-| **Histórico da empresa** (task nova na E6, proposta) | Livre na estrutura: lista de versões, o que mudou por campo e voltar a uma versão (gera rascunho). Depende do modelo de versões da empresa (E4.12). Separado do histórico dos agentes. |
+| **Histórico da empresa** (task nova na E6, proposta) | Livre na estrutura: lista de versões, o que mudou por campo e voltar a uma versão (gera rascunho; confirmado na 4ª rodada). Depende do modelo de versões da empresa (E4.12). Separado do histórico dos agentes. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
 | **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). |
 
@@ -332,7 +355,7 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.4** Respostas padrão | Decisão 9 (quais regras e ações o cliente pode adicionar). |
 | **E4.5** Validação de regras conflitantes | Decisão 9 (como detectar conflito). |
 | **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. Qual dos dois lugares fica (P10). |
-| **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no UppChannel, sem validação com token real). |
+| **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no Uppchannel, sem validação com token real). |
 | **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA (decisão 5). Os pendentes da P12 não bloqueiam mais. |
 | **E4.7** (fechamento) | Texto da recusa, aviso padrão (aprovação da Upp) e decisão de versão do contrato **PENDENTES**. Não travam a tela (E4.6). |
 | **E4.11 e E4.12** (consulta pela CNPJA) | Decisão 5. |
