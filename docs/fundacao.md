@@ -508,3 +508,47 @@ No banco: 3 jobs `atendimento.processar_mensagem`, 3 `atendimento.responder_mens
 Nada foi chamado de fora: motor com o modelo simulado, canal simulado, sem chave da OpenAI e sem token do Uppchannel. O banco de desenvolvimento foi recriado do zero no fim (1 conta Upp, 2 empresas de demonstração).
 
 **Nesta máquina (Windows):** o Controle Inteligente de Aplicativos bloqueia o `python.exe` da pasta `motor/.venv`, então `uv run` não funciona aqui. O motor e os testes rodam com o Python que o `uv` instalou e o `PYTHONPATH` apontando para as bibliotecas da `.venv` (os comandos estão em `motor/README.md`). O `motor-e2e` aceita o mesmo caminho pelas variáveis `E2E_MOTOR_PYTHON` e `E2E_MOTOR_PYTHONPATH`. No Linux e no CI vale o `uv run` normal.
+
+### Etapa 4: telas (feita em 18/12/2026)
+
+**O que veio.** `painel/web/` da `main` antiga (f25a563), com 13 commits da tag aplicados por cima (fafcab0, e90b5d8, 25b0a8d, 65e13f5, 737d30b, f8f6558, d05f560, 33eb068, 3b8eca5, 9e72ec5, ef86046, 1ea2a7c, 4b391f9): a tela de administradores da Upp, o estado "sem acesso administrativo" e os papéis da conta MASTER. Não veio `e2e/uso-de-ia.spec.ts`, que é da IA da Upp (rodada 4). Na chegada: "Uppchannel" com c minúsculo em todo texto (111 trocas), canal `uppchannel` (nada de `helena`) e nenhum uso de `equipeUppchannelId` no web.
+
+**O que saiu, e por quê.**
+
+| Saiu | Motivo |
+|---|---|
+| Telas `upp/precos`, `upp/auditoria`, `upp/ambiente` e os itens do menu da Upp | Seção 4.1. A API de ambiente ficou só para a aba de webhooks (`modoDoAmbiente`). |
+| "Provedores" no menu do cliente; `/provedores` só abre para a conta Upp | O provedor é global na v2; o provedor próprio da empresa saiu. |
+| `agentes/[id]/conversas`, `agentes/[id]/atividade` e os atalhos no editor | Seção 4.1. |
+| `upp/empresas/[id]/agentes` (Conversas da empresa) | Seção 4.1. A empresa fica com as abas Acesso e limite, Agentes e webhooks, Falhas. |
+| Bloco de consumo da base (`UsoLeituraIa`) e a rota `GET /knowledge-bases/vision-usage` | F6. O aviso de "sem provedor" ao testar a base virou texto sem link: "Fale com a Upp." |
+| Entrada sem assinatura (pergunta de troca de sessão e "sessão restrita") | F4: a entrada é sempre assinada; link sem assinatura mostra "Acesso indisponível" e não chama a API. |
+| No editor: `quandoUsar`, `tipo`, `permitirMover`, `permitirAnotar`, `resultado` do `criar_card_crm` e a habilidade antiga `transferir_atendimento` | Esquemas estritos da v2 (etapa 3). |
+
+**O que ficou como estava, e por quê.**
+
+- `ConsultarUsoVisaoUseCase` na API: sem rota, mas os testes dele continuam; sai junto quando o consumo for refeito.
+- O nome de ação `transferir_atendimento` no chat de teste (`PainelTeste`, `_api/teste.ts`): é o nome da ação no gateway, que continua (contrato, §3.6).
+- `mensagemAgente` "compatibilidade" em `_api/teste.ts`, memória padrão `sessao` em `vocabulario.ts` e o comentário de 3600 em `formatacao.ts`: espelham a API de hoje.
+- O ramo "sem assinatura" de `SemAcessoAdministrativo`: inofensivo (a API não cria mais essa sessão) e coberto por teste com sessão simulada.
+- `Dockerfile` e `.dockerignore` do web vieram com a cópia; a implantação é a etapa 5.
+- Nada das especificações de João (`docs/especificacoes/`): as telas vieram como estavam no antigo, só limpas.
+
+**Restrição "só ganho" ou "só perdido" (restrição restaurada em 18/12 (João)).** No meio da etapa, João corrigiu o registro de 15/12: a restrição não tinha sido decisão dele e voltou. No antigo ela ficava em `criar_card_crm.resultado.{permitirGanho, permitirPerdido}` e era conferida em `regras-acao.ts` (`planejarResultadoCardLegado`). Na v2 os mesmos nomes ficam na habilidade: `marcar_resultado_card: { permitirGanho?, permitirPerdido?, motivos? }`, ausente = liberado (padrão: os dois). Diferença do antigo: lá, com painel configurado, ausente queria dizer "não"; aqui o padrão são os dois, como João pediu. Commits b0803d4 (API), 37a00ac (motor), 5877f5e (aceite), 74b043c (contrato), 0283b06 (editor) e 4bdfbf4 (esta correção). No editor, a habilidade mostra as caixas Ganho e Perdido; o último resultado liberado não desmarca, e com só ganho os motivos de perda somem da tela.
+
+**Testes de navegador.** Rodam contra a web compilada (`next start`), a API e o motor em demonstração, com o Chrome instalado. `e2e/preparar.ts` lê o id da conta Upp do banco local (com a trava da porta). Novos: `roteiro.spec.ts` (o roteiro manual, com captura de cada passo) e `rotas-cortadas.spec.ts` (404 das rotas cortadas, nenhum link para elas e a grafia do Uppchannel em `src` e `e2e`). `npm run testar:web` na raiz. Os dois testes pulados são os de "Testar base" com a IA da Upp (decisões 4.23/4.25 da rodada 4, que não veio).
+
+**Capturas:** fora do repositório, em `Downloads/etapa4-capturas/roteiro` (27 imagens, de "01-cliente-entrada-lista-de-agentes" a "26-upp-guias", mais "27-cliente-editor-resultado-so-perdido"). Relatório do Playwright em `Downloads/etapa4-capturas/relatorio`.
+
+**Fechamento da etapa 4 (18/12/2026).**
+
+| Verificação | Resultado |
+|---|---|
+| Tipos (`tsc` do web e da API) e `web:build` | sem erro; nenhuma rota cortada no build |
+| Testes de navegador | 117 passaram, 2 pulados (os de "Testar base" acima), 1,7 min |
+| API, suíte inteira (`maxWorkers: 2`) | 2.275 passaram, 6 pulados, 1 a fazer, 70,8 s |
+| Motor, `pytest` em demonstração | 588 passaram, 23,4 s |
+| Testes de aceite | 113 de 113 (com o novo `crm-resultado.test.mjs`) |
+| Rotas cortadas e grafia | 404 nas 7 rotas; nenhum link; nenhuma grafia errada |
+
+Nada foi chamado de fora: motor com o modelo simulado, canal simulado, sem chave da OpenAI e sem token do Uppchannel. O banco de desenvolvimento foi recriado do zero no fim.
