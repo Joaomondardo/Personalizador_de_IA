@@ -7,7 +7,7 @@
 
 O agente atende 24 horas, 7 dias por semana. O horário cadastrado é o da **equipe humana**: serve para o agente informar o cliente e para a regra da transferência fora do horário.
 
-| Decisão | Fonte (respostas, seção 1) |
+| Decisão | Fonte (respostas, seção 1; 4ª rodada na seção 5.2) |
 |---|---|
 | O agente sempre atende, 24 h, 7 dias; não existe "agente fora do ar" | 1ª rodada |
 | O horário cadastrado é o da equipe humana e serve para informar o cliente | 1ª rodada |
@@ -23,6 +23,8 @@ O agente atende 24 horas, 7 dias por semana. O horário cadastrado é o da **equ
 | O campo antigo "Horário de atendimento da equipe" sai, sem migração e sem texto de referência (v2 do zero, só clientes novos) | 2ª e 3ª rodadas |
 | Fora do horário, a transferência sem despedida é recusada **uma vez**; na 2ª tentativa transfere com o aviso padrão. O cliente nunca fica sem transferência | 3ª rodada |
 | Borda: dentro = `[início, fim)` (às 18:00 em ponto já é fora) | 3ª rodada |
+| Faixa que passa da meia-noite é cadastrada em dois dias (ex.: 22:00–24:00 num dia e 00:00–02:00 no seguinte). O fim pode ser "24:00"; 24:00 de um dia e 00:00 do dia seguinte são contínuos | 4ª rodada, resposta 1 |
+| Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro | 4ª rodada, resposta 2 |
 | O motor não corta nem bloqueia o atendimento. A regra antiga "sem faixas = sempre fora" **não se repete** | Efeito nas tasks |
 
 **PENDENTE:** texto da recusa e do aviso padrão (rascunho, seções 4 e 5, aguardam a Upp).
@@ -33,7 +35,7 @@ Sem tabela nova. O horário é um campo da configuração do agente (`Agent.rasc
 
 ```
 horarios: {
-  faixas: [ { dia: 0..6, inicio: "HH:MM", fim: "HH:MM" } ],   // 0 = domingo
+  faixas: [ { dia: 0..6, inicio: "HH:MM", fim: "HH:MM" ou "24:00" } ],   // 0 = domingo
   mensagemFora: string    // orientação do cliente; padrão = rascunho, seção 2
 }
 ```
@@ -52,9 +54,11 @@ Sem rota nova. O horário viaja no rascunho do agente (base, `agentes.controller
 | `GET /agents/:id/validation` (l.139) | quem lê o agente | devolve a pendência de horário |
 | `POST /agents/:id/publish` (l.156) | CLIENTE_GESTOR | falha com `PUBLICACAO_BLOQUEADA` (`publicar-agente.use-case.ts:88`) se a pendência existir |
 
-Validações (regras de 5d5ef71, **a confirmar**):
-- `inicio` e `fim` em `HH:MM`, `inicio < fim`, dia de 0 a 6 (o `faixaValida` de 5d5ef71, `validacao-publicacao.ts:113-115`; erro `FAIXA_INVALIDA`, l.134).
-- No máximo 28 faixas (`MAXIMO_FAIXAS`, 5d5ef71 `perfis/domain/campos.ts:83`).
+Validações (ponto de partida: regras de 5d5ef71, ajustadas pela 4ª rodada):
+- `inicio` de 00:00 a 23:59; `fim` de 00:01 a **24:00**; `inicio < fim`; dia de 0 a 6. O `faixaValida` de 5d5ef71 (`validacao-publicacao.ts:113-115`; erro `FAIXA_INVALIDA`, l.134) usava `HORA = /^([01]\d|2[0-3]):[0-5]\d$/` (l.111), que **recusa 24:00**: o fim precisa aceitar "24:00" como caso à parte.
+- Faixa que passa da meia-noite não é uma faixa só: o cliente cadastra duas (até 24:00 num dia e a partir de 00:00 no seguinte).
+- **Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro** (ex.: 08:00–12:00 e 11:00–14:00 viram 08:00–14:00). Juntar ou não faixas que só encostam (08:00–12:00 e 12:00–14:00) é **PENDENTE** (pergunta 2); para o atendimento o efeito é o mesmo.
+- No máximo 28 faixas, contadas depois de juntar (`MAXIMO_FAIXAS`, 5d5ef71 `perfis/domain/campos.ts:83`; valor **a confirmar**).
 - Dia sem faixa = sem atendimento humano naquele dia.
 - Pendência bloqueante quando não há nenhuma faixa (nome proposto `HORARIO_NAO_DEFINIDO`), para todos os departamentos. Em 5d5ef71 isso era só aviso (`SEM_HORARIOS`, l.136-137), e com outro sentido ("sempre fora").
 - `mensagemFora`: limite de caracteres pelo perfil (em 5d5ef71 estava em `CAMPOS_COM_LIMITE`); valor **a conferir**.
@@ -66,7 +70,7 @@ Etapa de horários do editor, a partir de `EtapaHorarios.tsx` de 5d5ef71, sem o 
 | Estado | O que mostra |
 |---|---|
 | Vazio | dias da semana sem faixa; aviso de que o horário é obrigatório para publicar; orientação de fora do expediente com o texto padrão |
-| Rascunho | faixas por dia, "Sem atendimento" por dia, marca "alterado, não publicado" |
+| Rascunho | faixas por dia, "Sem atendimento" por dia, marca "alterado, não publicado"; "Fecha às" aceita 24:00; faixas sobrepostas aparecem já juntadas depois de salvar |
 | Publicado | igual, mais a versão em que entrou |
 | Bloqueado | Publicar desabilitado, com a pendência (sem horário) listada |
 
@@ -82,7 +86,7 @@ Mensagens: orientação de fora do expediente (rascunho, seção 2); recusa (se�
 - Acrescentar a orientação de fora do expediente (rascunho, seção 2), delimitada como dado do cliente.
 
 **Motor (antigo, até a etapa do motor):**
-- Função nova dentro/fora, borda `[início, fim)`, hora de Brasília. Referência: `dentroDoHorario` de 5d5ef71 (`compartilhado/domain/horario.ts:33-37`), **sem** a linha "sem faixas = fora" (l.34).
+- Função nova dentro/fora, borda `[início, fim)`, hora de Brasília. Fim "24:00" = fim do dia (1440 minutos); 24:00 de um dia e 00:00 do dia seguinte são contínuos, então 23:59 de segunda e 00:01 de terça caem no mesmo período se houver as duas faixas. Referência: `dentroDoHorario` de 5d5ef71 (`compartilhado/domain/horario.ts:33-37`), **sem** a linha "sem faixas = fora" (l.34).
 - Hora atual: `self._agora` (`ferramentas.py:343`); no teste, `entrada.agora` (`ferramentas.py:926-927`; `tipos.py:78`) com o horário simulado do painel (`enviar-mensagem-teste.use-case.ts:85` e l.141, base). Contrato C8.
 - Transferência: `_transferir_para` (`ferramentas.py:644-657`), usado por `transferir_para_equipe` e `transferir_para_atendente` (l.638-642). Fora do horário e sem despedida: 1ª tentativa recusa via `_recusa_local` (l.576-578) com o texto da seção 4; 2ª tentativa transfere com o aviso padrão da seção 5.
 - `_transferir_atendimento` (l.595) e `_transferir_atendimento_antigo` (l.610) são da habilidade antiga, que a etapa 2 tirou da API (b7526b2). Saem do motor na etapa dele: **a confirmar quando a base terminar**.
@@ -95,9 +99,9 @@ Mensagens: orientação de fora do expediente (rascunho, seção 2); recusa (se�
 
 ## 6. Testes a escrever
 
-Unidade (`painel/api`, vitest): validação de faixa; limite de faixas; pendência bloqueante sem faixa; compilador com horário (instrução nova, faixas, orientação delimitada) e manifesto com `horario`; sem `Tenant.horarioAtendimento` no bloco da empresa.
-Unidade (`motor/tests`, pytest): 17:59 dentro, 18:00 fora; dia sem faixa; 1ª recusa e 2ª transferência; contador independente das correções do gateway; aviso de 300 caracteres e versão sem horário; teste com `agora` simulado.
-Integração (`*.integracao.spec.ts`): salvar rascunho com horário; publicar sem horário falha; publicar com horário entra na versão e muda o hash.
+Unidade (`painel/api`, vitest): validação de faixa (fim 24:00 aceito, início 24:00 recusado, início ≥ fim recusado); juntar faixas sobrepostas (08:00–12:00 + 11:00–14:00 = 08:00–14:00; uma dentro da outra; dias diferentes não juntam); limite de faixas; pendência bloqueante sem faixa; compilador com horário (instrução nova, faixas, orientação delimitada) e manifesto com `horario`; sem `Tenant.horarioAtendimento` no bloco da empresa.
+Unidade (`motor/tests`, pytest): 17:59 dentro, 18:00 fora; 23:59 de um dia e 00:00 do seguinte dentro com as faixas 22:00–24:00 e 00:00–02:00; 24:00 sem faixa no dia seguinte = fora; dia sem faixa; 1ª recusa e 2ª transferência; contador independente das correções do gateway; aviso de 300 caracteres e versão sem horário; teste com `agora` simulado.
+Integração (`*.integracao.spec.ts`): salvar rascunho com faixas sobrepostas devolve as faixas juntadas, sem erro; salvar rascunho com horário; publicar sem horário falha; publicar com horário entra na versão e muda o hash.
 Tela: o web não tem framework de teste de tela (só `typecheck` e `build`). **PENDENTE** como cobrir; enquanto isso, roteiro manual por estado.
 
 ## 7. Arquivos que serão alterados
@@ -127,7 +131,6 @@ Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web e 
 ## 8. Perguntas abertas
 
 1. Texto da recusa e do aviso padrão: aguardam a Upp (rascunho, seções 4 e 5).
-2. Faixas sobrepostas no mesmo dia: bloquear ou juntar?
-3. **Faixa que passa da meia-noite** (ex.: 22:00 às 02:00). Com a regra "início antes do fim" ela não pode ser cadastrada. Bloquear (o cliente cadastra 22:00-24:00 num dia e 00:00-02:00 no outro) ou permitir?
-4. Subir `versao_contrato` ou manter 1 com campo opcional? (fundação)
-5. Como testar telas, já que o web não tem framework?
+2. Faixas que só encostam (08:00–12:00 e 12:00–14:00): juntar também ao salvar? A resposta 2 fala só em sobrepostas.
+3. Subir `versao_contrato` ou manter 1 com campo opcional? (fundação)
+4. Como testar telas, já que o web não tem framework?
