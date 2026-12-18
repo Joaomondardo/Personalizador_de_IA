@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIMITES_DADOS_EMPRESA } from '../../domain/dados-empresa';
 import { companyValido, normalizarCompany } from '../../domain/value-objects/company';
 
 const texto = (max: number) => z.string().trim().max(max);
@@ -49,4 +50,33 @@ export const integracaoSchema = z
   })
   .strict();
 
+// ---- dados da empresa com rascunho e versões (DEV-364, EMP-3) ----
 
+const revisaoBase = z.number().int().min(0);
+
+/** Grava só os campos enviados no rascunho. `revisaoBase` é a revisão que a tela leu (recusa 409 se outra pessoa gravou depois). */
+export const salvarRascunhoEmpresaSchema = z
+  .object({
+    revisaoBase,
+    razaoSocial: texto(LIMITES_DADOS_EMPRESA.razaoSocial).optional(),
+    nomeFantasia: texto(LIMITES_DADOS_EMPRESA.nomeFantasia).optional(),
+    /** Com ou sem máscara; o servidor confere e guarda normalizado. Vazio limpa. */
+    cnpj: texto(LIMITES_DADOS_EMPRESA.cnpj).optional(),
+    setor: texto(LIMITES_DADOS_EMPRESA.setor).optional(),
+    diferenciais: texto(LIMITES_DADOS_EMPRESA.diferenciais).optional(),
+    publicoAlvo: texto(LIMITES_DADOS_EMPRESA.publicoAlvo).optional(),
+  })
+  .strict();
+export type SalvarRascunhoEmpresaDto = z.infer<typeof salvarRascunhoEmpresaSchema>;
+
+/** A nota é conferida no caso de uso (obrigatória, até 280), com erro por campo. */
+export const publicarEmpresaSchema = z.object({ nota: z.string().max(2000), revisaoBase: revisaoBase.optional() }).strict();
+export type PublicarEmpresaDto = z.infer<typeof publicarEmpresaSchema>;
+
+export const restaurarEmpresaSchema = z.object({ confirmar: z.boolean().optional(), revisaoBase: revisaoBase.optional() }).strict();
+export type RestaurarEmpresaDto = z.infer<typeof restaurarEmpresaSchema>;
+
+export const descartarEmpresaSchema = z.object({ revisaoBase: revisaoBase.optional() }).strict();
+export type DescartarEmpresaDto = z.infer<typeof descartarEmpresaSchema>;
+
+export const numeroVersaoSchema = z.coerce.number().int().min(1).max(2_147_483_647);

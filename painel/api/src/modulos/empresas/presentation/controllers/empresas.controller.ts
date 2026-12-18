@@ -5,6 +5,7 @@ import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { AlterarAcessoUseCase } from '../../application/use-cases/alterar-acesso.use-case';
 import { AlterarDadosEmpresaUseCase } from '../../application/use-cases/alterar-dados-empresa.use-case';
 import { AlterarLimiteUseCase } from '../../application/use-cases/alterar-limite.use-case';
+import { DadosEmpresaUseCase } from '../../application/use-cases/dados-empresa.use-case';
 import { CriarEmpresaUseCase } from '../../application/use-cases/criar-empresa.use-case';
 import { ListarEmpresasUseCase } from '../../application/use-cases/listar-empresas.use-case';
 import { ObterEmpresaUseCase } from '../../application/use-cases/obter-empresa.use-case';
@@ -16,11 +17,21 @@ import {
   consultaEmpresasSchema,
   type CriarEmpresaDto,
   criarEmpresaSchema,
+  type DescartarEmpresaDto,
+  descartarEmpresaSchema,
   idSchema,
+  numeroVersaoSchema,
+  type PublicarEmpresaDto,
+  publicarEmpresaSchema,
+  type RestaurarEmpresaDto,
+  restaurarEmpresaSchema,
+  type SalvarRascunhoEmpresaDto,
+  salvarRascunhoEmpresaSchema,
 } from '../schemas/empresas.schema';
 import { empresaParaCliente, empresaParaUpp } from '../schemas/serializadores';
 
 const id = () => new PipeZod(idSchema);
+const numero = () => new PipeZod(numeroVersaoSchema);
 
 // Atenção à ordem: as rotas `tenants/atual/...` precisam vir antes de `tenants/:id/...`.
 @Controller('tenants')
@@ -32,6 +43,7 @@ export class EmpresasController {
     private readonly alterarAcesso: AlterarAcessoUseCase,
     private readonly alterarLimite: AlterarLimiteUseCase,
     private readonly alterarDados: AlterarDadosEmpresaUseCase,
+    private readonly dadosEmpresa: DadosEmpresaUseCase,
   ) {}
 
   @Get()
@@ -59,6 +71,49 @@ export class EmpresasController {
   @Papeis('CLIENTE_GESTOR')
   async alterarDadosAtuais(@Ctx() ctx: ContextoAcesso, @Body(new PipeZod(alterarDadosSchema)) corpo: AlterarDadosDto) {
     return empresaParaCliente(await this.alterarDados.executar(ctx, ctx.exigirTenant(), corpo));
+  }
+
+  // Dados da empresa com rascunho e versões (DEV-364). Gestor e leitor leem; só o gestor escreve (o leitor recebe 403).
+
+  @Get('atual/empresa')
+  @SomenteCliente()
+  async empresaAtual(@Ctx() ctx: ContextoAcesso) {
+    return this.dadosEmpresa.obter(ctx, ctx.exigirTenant());
+  }
+
+  @Patch('atual/empresa')
+  @SomenteCliente()
+  @Papeis('CLIENTE_GESTOR')
+  async salvarEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Body(new PipeZod(salvarRascunhoEmpresaSchema)) corpo: SalvarRascunhoEmpresaDto) {
+    const { revisaoBase, ...patch } = corpo;
+    return this.dadosEmpresa.salvar(ctx, ctx.exigirTenant(), { revisaoBase, patch });
+  }
+
+  @Post('atual/empresa/publish')
+  @SomenteCliente()
+  @Papeis('CLIENTE_GESTOR')
+  async publicarEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Body(new PipeZod(publicarEmpresaSchema)) corpo: PublicarEmpresaDto) {
+    return this.dadosEmpresa.publicar(ctx, ctx.exigirTenant(), corpo);
+  }
+
+  @Post('atual/empresa/discard')
+  @SomenteCliente()
+  @Papeis('CLIENTE_GESTOR')
+  async descartarEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Body(new PipeZod(descartarEmpresaSchema)) corpo: DescartarEmpresaDto) {
+    return this.dadosEmpresa.descartar(ctx, ctx.exigirTenant(), corpo);
+  }
+
+  @Get('atual/empresa/versions')
+  @SomenteCliente()
+  async versoesEmpresaAtual(@Ctx() ctx: ContextoAcesso) {
+    return { itens: await this.dadosEmpresa.listarVersoes(ctx, ctx.exigirTenant()) };
+  }
+
+  @Post('atual/empresa/versions/:numero/restore')
+  @SomenteCliente()
+  @Papeis('CLIENTE_GESTOR')
+  async restaurarEmpresaAtual(@Ctx() ctx: ContextoAcesso, @Param('numero', numero()) n: number, @Body(new PipeZod(restaurarEmpresaSchema)) corpo: RestaurarEmpresaDto) {
+    return this.dadosEmpresa.restaurar(ctx, ctx.exigirTenant(), n, corpo);
   }
 
   // ---- gestão pela Upp ----
@@ -93,5 +148,44 @@ export class EmpresasController {
   @Papeis('MASTER', 'UPP')
   async dados(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Body(new PipeZod(alterarDadosSchema)) corpo: AlterarDadosDto) {
     return empresaParaUpp(await this.alterarDados.executar(ctx, tenantId, corpo));
+  }
+
+  // Dados da empresa com rascunho e versões (DEV-364): a Upp faz em qualquer empresa o mesmo que o gestor faz na dele.
+
+  @Get(':id/empresa')
+  @Papeis('MASTER', 'UPP')
+  async empresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string) {
+    return this.dadosEmpresa.obter(ctx, tenantId);
+  }
+
+  @Patch(':id/empresa')
+  @Papeis('MASTER', 'UPP')
+  async salvarEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Body(new PipeZod(salvarRascunhoEmpresaSchema)) corpo: SalvarRascunhoEmpresaDto) {
+    const { revisaoBase, ...patch } = corpo;
+    return this.dadosEmpresa.salvar(ctx, tenantId, { revisaoBase, patch });
+  }
+
+  @Post(':id/empresa/publish')
+  @Papeis('MASTER', 'UPP')
+  async publicarEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Body(new PipeZod(publicarEmpresaSchema)) corpo: PublicarEmpresaDto) {
+    return this.dadosEmpresa.publicar(ctx, tenantId, corpo);
+  }
+
+  @Post(':id/empresa/discard')
+  @Papeis('MASTER', 'UPP')
+  async descartarEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Body(new PipeZod(descartarEmpresaSchema)) corpo: DescartarEmpresaDto) {
+    return this.dadosEmpresa.descartar(ctx, tenantId, corpo);
+  }
+
+  @Get(':id/empresa/versions')
+  @Papeis('MASTER', 'UPP')
+  async versoesEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string) {
+    return { itens: await this.dadosEmpresa.listarVersoes(ctx, tenantId) };
+  }
+
+  @Post(':id/empresa/versions/:numero/restore')
+  @Papeis('MASTER', 'UPP')
+  async restaurarEmpresaDe(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Param('numero', numero()) n: number, @Body(new PipeZod(restaurarEmpresaSchema)) corpo: RestaurarEmpresaDto) {
+    return this.dadosEmpresa.restaurar(ctx, tenantId, n, corpo);
   }
 }

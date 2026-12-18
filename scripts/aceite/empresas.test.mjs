@@ -175,6 +175,90 @@ describe('empresas: tenants, limite, dados da empresa e integração da conta', 
     assert.ok(auditoria, 'a edição do cliente precisa constar na auditoria com o ator da conta');
   });
 
+  it('dados da empresa com rascunho e versões (DEV-364): salvar, publicar, listar, restaurar e descartar; nome da conta no login', async () => {
+    const outra = await criarEmpresaDeTeste(upp, 'versoes');
+    await upp.patch(`/tenants/${outra.id}/acesso`, { acessoHabilitado: true });
+    const gestor = await entrarComo(outra.id);
+    const CNPJ = '11.222.333/0001-81';
+    try {
+      // Antes da 1ª publicação: nada publicado e o login mostra o nome interno dado pela Upp na criação.
+      const inicio = await gestor.get('/tenants/atual/empresa');
+      assert.equal(inicio.status, 200, JSON.stringify(inicio.corpo));
+      assert.equal(inicio.corpo.publicada, null);
+      assert.equal(inicio.corpo.rascunho.revisao, 0);
+      assert.equal(inicio.corpo.rascunho.dados.setor, 'Teste', 'o rascunho nasce com o que já existe no cadastro');
+      assert.equal((await gestor.get('/auth/sessao')).corpo.conta.nome, outra.nome);
+
+      // Salvar: CNPJ com máscara é guardado normalizado; inválido é recusado por campo; campo desconhecido, 400.
+      const salvo = await gestor.patch('/tenants/atual/empresa', { revisaoBase: 0, razaoSocial: 'Versões Comércio Ltda', nomeFantasia: `Fantasia ${outra.sufixo}`, cnpj: CNPJ });
+      assert.equal(salvo.status, 200, JSON.stringify(salvo.corpo));
+      assert.equal(salvo.corpo.rascunho.dados.cnpj, '11222333000181');
+      assert.equal(salvo.corpo.rascunho.revisao, 1);
+      assert.equal((await gestor.patch('/tenants/atual/empresa', { revisaoBase: 1, cnpj: '11.222.333/0001-82' })).status, 400);
+      assert.equal((await gestor.patch('/tenants/atual/empresa', { revisaoBase: 1, horarioAtendimento: 'x' })).status, 400);
+      assert.equal((await gestor.patch('/tenants/atual/empresa', { setor: 'sem revisão' })).status, 400);
+
+      // Quem salva com a revisão velha (outra pessoa gravou antes) é recusado com o aviso e a revisão atual.
+      const velho = await gestor.patch('/tenants/atual/empresa', { revisaoBase: 0, setor: 'Chegou depois' });
+      assert.equal(velho.status, 409, JSON.stringify(velho.corpo));
+      assert.equal(velho.corpo.codigo, 'RASCUNHO_DESATUALIZADO');
+      assert.equal((await gestor.get('/tenants/atual/empresa')).corpo.rascunho.dados.setor, 'Teste');
+
+      // Publicar: nota obrigatória; depois o login e a lista da Upp mostram o nome fantasia publicado.
+      assert.equal((await gestor.post('/tenants/atual/empresa/publish', { nota: ' ' })).status, 400);
+      const publicado = await gestor.post('/tenants/atual/empresa/publish', { nota: 'Primeira publicação' });
+      assert.ok([200, 201].includes(publicado.status), JSON.stringify(publicado.corpo));
+      assert.equal(publicado.corpo.publicada.numero, 1);
+      assert.equal(publicado.corpo.temAlteracoes, false);
+      assert.equal((await gestor.post('/tenants/atual/empresa/publish', { nota: 'De novo' })).corpo.codigo, 'SEM_ALTERACOES');
+      assert.equal((await gestor.get('/auth/sessao')).corpo.conta.nome, `Fantasia ${outra.sufixo}`);
+      const naLista = await upp.get(`/tenants?busca=${encodeURIComponent(`Fantasia ${outra.sufixo}`)}`);
+      assert.deepEqual(naLista.corpo.itens.map((e) => e.id), [outra.id]);
+
+      // A Upp edita e publica a versão 2 pela rota dela; a rota do cliente é fechada para a Upp.
+      assert.equal((await upp.get('/tenants/atual/empresa')).status, 403);
+      const daUpp = await upp.patch(`/tenants/${outra.id}/empresa`, { revisaoBase: 1, setor: 'Varejo' });
+      assert.equal(daUpp.status, 200, JSON.stringify(daUpp.corpo));
+      const v2 = await upp.post(`/tenants/${outra.id}/empresa/publish`, { nota: 'Setor ajustado' });
+      assert.equal(v2.corpo.publicada.numero, 2);
+      const versoes = await gestor.get('/tenants/atual/empresa/versions');
+      assert.deepEqual(versoes.corpo.itens.map((v) => [v.numero, v.nota, v.vigente]), [[2, 'Setor ajustado', true], [1, 'Primeira publicação', false]]);
+      assert.deepEqual((await upp.get(`/tenants/${outra.id}/empresa/versions`)).corpo.itens.map((v) => v.numero), [2, 1]);
+
+      // Restaurar muda só o rascunho; por cima de alterações não publicadas pede confirmação.
+      const restaurado = await gestor.post('/tenants/atual/empresa/versions/1/restore', {});
+      assert.ok([200, 201].includes(restaurado.status), JSON.stringify(restaurado.corpo));
+      assert.equal(restaurado.corpo.rascunho.dados.setor, 'Teste');
+      assert.equal(restaurado.corpo.publicada.numero, 2);
+      assert.equal(restaurado.corpo.publicada.dados.setor, 'Varejo');
+      const semConfirmar = await gestor.post('/tenants/atual/empresa/versions/2/restore', {});
+      assert.equal(semConfirmar.status, 409);
+      assert.equal(semConfirmar.corpo.codigo, 'CONFIRMACAO_NECESSARIA');
+      assert.equal((await gestor.post('/tenants/atual/empresa/versions/99/restore', { confirmar: true })).status, 404);
+      assert.equal((await gestor.post('/tenants/atual/empresa/versions/abc/restore', {})).status, 400);
+
+      // Descartar volta o rascunho ao publicado.
+      const descartado = await gestor.post('/tenants/atual/empresa/discard', {});
+      assert.ok([200, 201].includes(descartado.status), JSON.stringify(descartado.corpo));
+      assert.equal(descartado.corpo.rascunho.dados.setor, 'Varejo');
+      assert.equal(descartado.corpo.temAlteracoes, false);
+
+      // Outra empresa não alcança estes dados; o cadastro de onde as instruções leem (rota /dados) não mudou.
+      assert.equal((await alfa.get(`/tenants/${outra.id}/empresa`)).status, 403);
+      assert.equal((await alfa.post(`/tenants/${outra.id}/empresa/publish`, { nota: 'x' })).status, 403);
+      assert.equal((await gestor.get('/tenants/atual/dados')).corpo.setor, 'Teste');
+
+      // Auditoria: só os nomes dos campos, nunca o CNPJ.
+      const evento = await esperarAuditoria(upp, { tipo: 'empresa.publicada', tenantId: outra.id }, () => true);
+      assert.ok(evento, 'a publicação precisa constar na auditoria');
+      const alterados = await esperarAuditoria(upp, { tipo: 'tenant.dados_alterados', tenantId: outra.id }, (e) => JSON.stringify(e).includes('cnpj'));
+      assert.ok(alterados, 'a gravação do rascunho precisa constar na auditoria');
+      assert.ok(!JSON.stringify(alterados).includes('11222333000181'), 'o CNPJ não vai para a auditoria');
+    } finally {
+      await limpar(upp, { empresas: [outra] });
+    }
+  });
+
   it('a conta de uma empresa não enxerga nem altera outra; dados do seed ficam intactos', async () => {
     const alfaDados = await alfa.get('/tenants/atual/dados');
     assert.equal(alfaDados.corpo.id, COMPANY.alfa);

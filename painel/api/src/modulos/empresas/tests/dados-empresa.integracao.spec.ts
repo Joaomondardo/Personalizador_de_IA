@@ -52,9 +52,12 @@ beforeAll(async () => {
 afterAll(async () => {
   const ids = [idA, idB, idNova];
   // As versões são imutáveis (gatilho): o dono desliga o gatilho só para limpar as linhas deste teste.
+  // Numa transação: a trava da tabela segura qualquer outro teste até o gatilho voltar.
+  await dono?.query('BEGIN');
   await dono?.query('ALTER TABLE empresa_versoes DISABLE TRIGGER empresa_versoes_imutavel');
   await dono?.query('DELETE FROM empresa_versoes WHERE tenant_id = ANY($1)', [ids]);
   await dono?.query('ALTER TABLE empresa_versoes ENABLE TRIGGER empresa_versoes_imutavel');
+  await dono?.query('COMMIT');
   await dono?.query('DELETE FROM empresa_rascunhos WHERE tenant_id = ANY($1)', [ids]);
   await dono?.query('DELETE FROM tenants WHERE id = ANY($1)', [ids]);
   await painel?.end();

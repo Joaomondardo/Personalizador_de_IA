@@ -57,6 +57,11 @@ export class DadosEmpresaPrismaRepository implements DadosEmpresaRepositorio {
     });
   }
 
+  async criarRascunhoSeFaltar(ctx: ContextoAcesso, tenantId: string, dados: DadosEmpresa, t?: TransacaoCtx): Promise<void> {
+    const seis = soOsSeis(dados);
+    await this.prisma.executar(ctx, t, (tx) => tx.empresaRascunho.createMany({ data: [{ tenantId, ...seis, hash: hashDadosEmpresa(seis) }], skipDuplicates: true }));
+  }
+
   gravarRascunho(ctx: ContextoAcesso, tenantId: string, dados: DadosEmpresa, revisaoBase: number, autor: AutorRascunho, t?: TransacaoCtx): Promise<RascunhoEmpresa | null> {
     const seis = soOsSeis(dados);
     return this.prisma.executar(ctx, t, async (tx) => {
