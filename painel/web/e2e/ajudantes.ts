@@ -105,10 +105,14 @@ async function comRepeticao<T>(fn: () => Promise<T>, tentativas = 4): Promise<T>
 
 /** POST /auth/entrar direto na API. Cada chamada sai de um IP de documentacao proprio (o limite das rotas publicas e por IP). */
 export async function entrarNaApi(conta: Conta): Promise<{ cookie: { name: string; value: string }; status: number }> {
+  return entrarNaApiDaEmpresa(COMPANY[conta], conta === 'upp' ? PESSOA_UPP : {}, conta);
+}
+
+/** Como `entrarNaApi`, para qualquer conta cliente pelo `company` (ex.: empresa criada pelo proprio teste). */
+export async function entrarNaApiDaEmpresa(company: string, extras: Extras = {}, rotulo = company): Promise<{ cookie: { name: string; value: string }; status: number }> {
   await aguardarApi();
-  const extras = conta === 'upp' ? PESSOA_UPP : {};
-  const q = parametrosDeEntrada(COMPANY[conta], extras);
-  const corpo: Record<string, unknown> = { company: COMPANY[conta], exp: Number(q.get('exp')), nonce: q.get('nonce'), sig: q.get('sig') };
+  const q = parametrosDeEntrada(company, extras);
+  const corpo: Record<string, unknown> = { company, exp: Number(q.get('exp')), nonce: q.get('nonce'), sig: q.get('sig') };
   if (extras.pessoaId) corpo.pessoaId = extras.pessoaId;
   if (extras.pessoaNome) corpo.pessoaNome = extras.pessoaNome;
   const ip = `203.0.113.${1 + (randomBytes(1)[0] % 254)}`;
@@ -120,7 +124,7 @@ export async function entrarNaApi(conta: Conta): Promise<{ cookie: { name: strin
     }),
   );
   const par = r.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('upp_sessao='));
-  if (r.status !== 200 || !par) throw new Error(`Entrada na conta "${conta}" falhou (${r.status}). A API esta de pe, em demonstracao, com o seed aplicado?`);
+  if (r.status !== 200 || !par) throw new Error(`Entrada na conta "${rotulo}" falhou (${r.status}). A API esta de pe, em demonstracao, com o seed aplicado?`);
   const i = par.indexOf('=');
   return { cookie: { name: par.slice(0, i), value: par.slice(i + 1) }, status: r.status };
 }
@@ -131,6 +135,12 @@ export async function entrarComo(context: BrowserContext, conta: Conta): Promise
   await context.addCookies([{ ...cookie, url: URL_WEB, httpOnly: true, sameSite: 'Lax' }]);
 }
 
+/** Como `entrarComo`, para qualquer conta cliente pelo `company`. `pessoaId` distingue duas pessoas na mesma empresa. */
+export async function entrarComoEmpresa(context: BrowserContext, company: string, extras: Extras = {}): Promise<void> {
+  const { cookie } = await entrarNaApiDaEmpresa(company, extras);
+  await context.addCookies([{ ...cookie, url: URL_WEB, httpOnly: true, sameSite: 'Lax' }]);
+}
+
 export interface RespostaApi<T = any> {
   status: number;
   corpo: T;
@@ -138,7 +148,15 @@ export interface RespostaApi<T = any> {
 
 /** Cliente da API com a sessao da conta, para preparar e limpar dados. Nunca apaga: so cria e arquiva. */
 export async function clienteApi(conta: Conta) {
-  const { cookie } = await entrarNaApi(conta);
+  return clienteApiComSessao(await entrarNaApi(conta));
+}
+
+/** Como `clienteApi`, para qualquer conta cliente pelo `company`. */
+export async function clienteApiDaEmpresa(company: string) {
+  return clienteApiComSessao(await entrarNaApiDaEmpresa(company));
+}
+
+async function clienteApiComSessao({ cookie }: { cookie: { name: string; value: string } }) {
   const ip = `203.0.113.${1 + (randomBytes(1)[0] % 254)}`;
   async function chamar<T = any>(metodo: string, caminho: string, corpo?: unknown): Promise<RespostaApi<T>> {
     const headers: Record<string, string> = { Origin: ORIGEM, Cookie: `${cookie.name}=${cookie.value}`, 'X-Forwarded-For': ip };

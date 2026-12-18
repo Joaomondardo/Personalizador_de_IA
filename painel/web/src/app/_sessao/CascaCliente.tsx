@@ -3,12 +3,14 @@
 import type { ReactNode } from 'react';
 import { CascaLateral } from '@/componentes/CascaLateral';
 import type { ItemNavegacao } from '@/componentes/MenuConta';
+import { TEXTOS_DADOS_EMPRESA } from '../_componentes/dados-empresa/textos';
 import { ehContaUpp, nomeExibido } from '../_tipos/acesso';
 import { EstruturaUpp } from './EstruturaUpp';
 import { ProvedorSessao, useSessao } from './ProvedorSessao';
 
 const NAVEGACAO: ItemNavegacao[] = [
   { rotulo: 'Agentes', href: '/agentes', icone: 'agente' },
+  { rotulo: TEXTOS_DADOS_EMPRESA.titulo, href: '/empresa', icone: 'empresa' },
   { rotulo: 'Base de conhecimento', href: '/bases', icone: 'livro' },
   { rotulo: 'Integração', href: '/integracao', icone: 'enviar' },
   { rotulo: 'Habilidades', href: '/habilidades', icone: 'faisca' },

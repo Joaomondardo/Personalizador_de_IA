@@ -4,6 +4,7 @@ import { aguardarCasca, entrarComo } from './ajudantes';
 
 const CLIENTE: Array<[rota: string, menu: string, titulo: RegExp]> = [
   ['/agentes', 'Agentes', /^Agentes$/],
+  ['/empresa', 'Sobre a empresa', /^Sobre a empresa$/],
   ['/bases', 'Base de conhecimento', /^Bases de conhecimento$/],
   ['/integracao', 'Integração', /^Integração$/],
   ['/habilidades', 'Habilidades', /^Habilidades$/],

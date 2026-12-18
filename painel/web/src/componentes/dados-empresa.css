@@ -1,0 +1,14 @@
+/* Dados da empresa: tela "Sobre a empresa" (conta cliente) e aba "Dados da empresa" (area da Upp). EMP-6, DEV-364.
+   A lista de versoes segue o desenho do historico do agente (.u-versao em agentes.css), que so carrega dentro de /agentes. */
+.u-empresa { display: grid; gap: var(--up-space-5); }
+.u-empresa__situacao { display: grid; gap: var(--up-space-3); }
+.u-empresa__vigente { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); }
+.u-empresa__vigente-titulo { font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
+.u-empresa__acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--up-space-3); }
+
+.u-empresa__versoes { display: grid; gap: var(--up-space-3); list-style: none; padding: 0; margin: 0; }
+.u-empresa__versao { display: flex; flex-wrap: wrap; gap: var(--up-space-3); align-items: flex-start; justify-content: space-between; padding: var(--up-space-4); border: 1px solid var(--up-border-default); border-radius: var(--up-radius-xl); background: var(--up-bg-surface); }
+.u-empresa__versao-corpo { flex: 1 1 16rem; min-width: 0; display: grid; gap: var(--up-space-1); }
+.u-empresa__versao-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); }
+.u-empresa__versao-nota { overflow-wrap: anywhere; }
+.u-empresa__versao-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); }

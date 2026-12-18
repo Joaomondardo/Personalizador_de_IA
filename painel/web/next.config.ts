@@ -60,7 +60,6 @@ const config: NextConfig = {
       { source: '/upp/habilidades', destination: '/habilidades', permanent: false },
       { source: '/upp/provedores', destination: '/provedores', permanent: false },
       { source: '/upp/usuarios', destination: '/upp/empresas', permanent: false },
-      { source: '/empresa', destination: '/agentes', permanent: false },
       // Sem login proprio, convite e recuperacao de senha nao existem mais: endereco antigo cai em "Acesso indisponivel".
       { source: '/convite/:path*', destination: '/link-invalido', permanent: false },
       { source: '/recuperar/:path*', destination: '/link-invalido', permanent: false },

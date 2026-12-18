@@ -1,0 +1,135 @@
+// Textos da tela "Sobre a empresa" (conta cliente) e da aba "Dados da empresa" (area da Upp). EMP-6, DEV-364.
+//
+// AGUARDANDO APROVACAO DA UPP. Nenhum texto deste arquivo esta aprovado, salvo o marcado [APROVADO].
+// Todos os textos destas telas ficam aqui; a origem de cada um vem marcada:
+//   [APROVADO]       texto ja aprovado (docs/respostas-luciano-2026-12-17.md, secao 5.1).
+//   [RASCUNHO p1 §N] docs/rascunhos/textos-para-aprovacao-upp.md, secao N, copiado sem mudanca.
+//   [RASCUNHO p2 §N] docs/rascunhos/textos-para-aprovacao-upp-parte-2.md, secao N, copiado sem mudanca.
+//   [SISTEMA]        texto que ja existe no painel ou na API (a origem vem ao lado), reaproveitado sem mudanca.
+//   [PENDENTE]       nao existe nos rascunhos nem no sistema: provisorio, ate a Upp escrever o texto.
+
+export const TEXTOS_DADOS_EMPRESA = {
+  // ---- pagina e navegacao ----
+  /** [SISTEMA] nome da etapa atual "Sobre a empresa" (editor do agente) e da tela na especificacao (dev-364-dados-empresa.md, secao 4). */
+  titulo: 'Sobre a empresa',
+  /** [SISTEMA] como a especificacao e as decisoes chamam os dados (dev-364-dados-empresa.md); rotulo da aba na area da Upp. */
+  abaUpp: 'Dados da empresa',
+  /** [SISTEMA] SobreAEmpresa.tsx (editor do agente). */
+  carregando: 'Carregando os dados da empresa...',
+  /** [SISTEMA] SobreAEmpresa.tsx (editor do agente). */
+  erroCarregar: 'Não foi possível carregar os dados da empresa.',
+
+  // ---- campos ----
+  /** [SISTEMA] nomes dos campos na especificacao (dev-364-dados-empresa.md, secao 1). */
+  razaoSocial: 'Razão social',
+  /** [SISTEMA] nomes dos campos na especificacao (dev-364-dados-empresa.md, secao 1). */
+  nomeFantasia: 'Nome fantasia',
+  /** [SISTEMA] nomes dos campos na especificacao (dev-364-dados-empresa.md, secao 1). */
+  cnpj: 'CNPJ',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  setor: 'Setor de atuação',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  setorAjuda: 'Ex.: varejo de moda, clínica odontológica, escola de idiomas.',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  diferenciais: 'Diferenciais',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  diferenciaisAjuda: 'O que faz a empresa ser escolhida em vez de outra.',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  publicoAlvo: 'Público-alvo',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  publicoAlvoAjuda: 'Quem costuma falar com a empresa.',
+
+  // ---- situacao: vazio, rascunho, publicado e leitor ----
+  /** [APROVADO] pendencia "empresa nunca publicada"; aqui explica o estado vazio (especificacao, secao 4: "Vazio"). */
+  vazio: 'Publique os dados da empresa antes de publicar o agente.',
+  /** [RASCUNHO p1 §7] aviso do editor do agente (sem o link), reaproveitado na propria tela para o estado "Rascunho". */
+  rascunho: 'Os dados da empresa têm alterações não publicadas. Os agentes ainda usam os dados publicados antes.',
+  /** [SISTEMA] historico de versoes do agente (versoes/conteudo.tsx). */
+  versao: (numero: number) => `Versão ${numero}`,
+  /** [SISTEMA] historico de versoes do agente (versoes/conteudo.tsx). */
+  vigente: 'Vigente',
+  /** [SISTEMA] historico de versoes do agente (versoes/conteudo.tsx). */
+  porEm: (autor: string, quando: string) => `Por ${autor} em ${quando}`,
+  /** [SISTEMA] mensagem da API ao leitor que tenta escrever (dados-empresa.use-case.ts). */
+  leitor: 'Seu perfil não pode editar os dados da empresa.',
+  /** [SISTEMA] mensagem da API no 409 RASCUNHO_DESATUALIZADO (EMP-3, dados-empresa.use-case.ts). */
+  dadosMudaram: 'Os dados da empresa foram alterados por outra pessoa. Atualize a tela para ver a versão mais recente.',
+  /** [SISTEMA] aviso de conflito do editor do agente (conteudo.tsx). */
+  recarregar: 'Recarregar',
+
+  // ---- salvar e descartar ----
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  salvar: 'Salvar alterações',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  salvando: 'Salvando...',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  salvo: 'Alterações salvas.',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  descartar: 'Descartar alterações',
+  /** [PENDENTE] confirmacao de descartar o rascunho: nao existe nos rascunhos. */
+  descartarTitulo: 'Descartar as alterações não publicadas?',
+  /** [PENDENTE] confirmacao de descartar o rascunho; frase do registro do EMP-3 (docs/dados-empresa-emp2-emp3.md), nao revisada para o cliente. */
+  descartarTexto: 'O rascunho volta a ser igual à última versão publicada.',
+  /** [SISTEMA] botao padrao das confirmacoes (Modal.tsx). */
+  cancelar: 'Cancelar',
+
+  // ---- publicar ----
+  /** [RASCUNHO p1 §6] botao. */
+  publicar: 'Publicar',
+  /** [RASCUNHO p1 §6] titulo da confirmacao. */
+  publicarTitulo: 'Publicar os dados da empresa?',
+  /** [RASCUNHO p1 §6] texto da confirmacao. */
+  publicarTexto: 'Ao publicar, as mudanças valem para todos os agentes a partir de agora.',
+  /** [SISTEMA] ModalPublicar.tsx (agente). */
+  publicando: 'Publicando...',
+  /** [SISTEMA] ModalPublicar.tsx (agente). */
+  notaRotulo: 'Nota da publicação',
+  /** [SISTEMA] ModalPublicar.tsx (agente). */
+  notaAjuda: 'Conte em uma frase o que mudou. Ela aparece no histórico de versões.',
+  /** [SISTEMA] ModalPublicar.tsx (agente) e a API (dados-empresa.use-case.ts). */
+  notaVazia: 'Escreva uma nota curta sobre esta publicação.',
+  /** [SISTEMA] ModalPublicar.tsx (agente). */
+  notaLonga: (maximo: number, atual: number) => `Use no máximo ${maximo} caracteres na nota (agora são ${atual}).`,
+  /** [SISTEMA] ModalPublicar.tsx (agente). */
+  erroPublicarTitulo: 'Não foi possível publicar',
+  /** [SISTEMA] inicio do aviso de publicacao do agente (ModalPublicar.tsx), sem a parte que fala do agente. */
+  publicada: (numero: number) => `Versão ${numero} publicada.`,
+
+  // ---- historico e restaurar ----
+  /** [SISTEMA] titulo da pagina de versoes do agente. */
+  historicoTitulo: 'Histórico de versões',
+  /** [SISTEMA] versoes/conteudo.tsx (agente). */
+  erroHistorico: 'Não foi possível carregar o histórico de versões.',
+  /** [RASCUNHO p2 §7.2] estado vazio, titulo. */
+  historicoVazioTitulo: 'Nenhuma versão publicada ainda',
+  /** [RASCUNHO p2 §7.2] estado vazio, texto. */
+  historicoVazioTexto: 'Quando você publicar os dados da empresa, a primeira versão aparece aqui.',
+  /** [SISTEMA] versoes/conteudo.tsx (agente). */
+  ver: 'Ver',
+  /** [SISTEMA] versoes/conteudo.tsx (agente). */
+  verDescricao: (autor: string, quando: string) => `Publicada por ${autor} em ${quando}. Somente leitura.`,
+  /** [SISTEMA] versoes/conteudo.tsx (agente). */
+  carregandoVersao: 'Carregando a versão...',
+  /** [SISTEMA] versoes/conteudo.tsx (agente). */
+  erroVersao: 'Não foi possível carregar esta versão.',
+  /** [SISTEMA] versoes/conteudo.tsx (agente). */
+  nota: 'Nota:',
+  /** [RASCUNHO p2 §7.2] botao da confirmacao (e o mesmo do historico do agente). */
+  restaurar: 'Restaurar para o rascunho',
+  /** [RASCUNHO p2 §7.2] titulo da confirmacao. */
+  restaurarTitulo: (numero: number) => `Restaurar a versão ${numero} dos dados da empresa?`,
+  /** [RASCUNHO p2 §7.2] texto da confirmacao, antes da parte em negrito. */
+  restaurarTextoInicio: 'Os dados desta versão vão para o rascunho da empresa. ',
+  /** [RASCUNHO p2 §7.2] parte em negrito. */
+  restaurarTextoDestaque: 'Isso não publica nada',
+  /** [RASCUNHO p2 §7.2] texto da confirmacao, depois da parte em negrito. */
+  restaurarTextoFim: ': os agentes continuam usando os dados publicados até você publicar de novo.',
+  /** [RASCUNHO p2 §7.2] titulo quando o rascunho tem alteracoes nao publicadas. */
+  substituirTitulo: 'Substituir o rascunho atual?',
+  /** [RASCUNHO p2 §7.2] texto quando o rascunho tem alteracoes nao publicadas. */
+  substituirTexto: (numero: number) => `Os dados da empresa têm alterações que ainda não foram publicadas. Elas serão substituídas pela versão ${numero} e não poderão ser recuperadas por aqui.`,
+  /** [RASCUNHO p2 §7.2] botao. */
+  substituir: 'Substituir o rascunho',
+  /** [SISTEMA] aviso de restauracao do agente (versoes/conteudo.tsx). */
+  restaurada: (numero: number) => `Versão ${numero} copiada para o rascunho. Nada foi publicado: publique para valer.`,
+} as const;

@@ -8,12 +8,14 @@ import { ErroApi } from '@/lib/api';
 import { useCarregar } from '@/lib/usarCarregar';
 import { empresasApi } from '../../../../_api/empresas';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
-import { abasDaEmpresa, ehMaster, type AbaEmpresa } from '../../../../_sessao/permissoes';
+import { abasDaEmpresa, ehMaster, podeEditarDadosEmpresa, type AbaEmpresa } from '../../../../_sessao/permissoes';
+import { DadosEmpresa } from '../../../../_componentes/dados-empresa/DadosEmpresa';
+import { TEXTOS_DADOS_EMPRESA } from '../../../../_componentes/dados-empresa/textos';
 import { AbaAcesso } from '../_componentes/AbaAcesso';
 import { AbaFalhas } from '../_componentes/AbaFalhas';
 import { AbaWebhooks } from '../_componentes/AbaWebhooks';
 
-const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso e limite', webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso e limite', dados: TEXTOS_DADOS_EMPRESA.abaUpp, webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
 
 export function ConteudoEmpresa() {
   const { id } = useParams<{ id: string }>();
@@ -52,6 +54,7 @@ export function ConteudoEmpresa() {
       <Abas rotulo="Seções da empresa" ativa={aba} aoMudar={setAba} prefixoId="emp" itens={abasDaEmpresa(empresa.master, sessao).map((id) => ({ id, rotulo: ROTULOS[id] }))} />
       <div role="tabpanel" id={`emp-painel-${aba}`} aria-labelledby={`emp-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
         {aba === 'acesso' && <AbaAcesso empresa={empresa} aoAtualizar={setDados} somenteLeitura={!ehMaster(sessao)} />}
+        {aba === 'dados' && <DadosEmpresa tenantId={empresa.id} podeEditar={podeEditarDadosEmpresa(sessao)} />}
         {aba === 'webhooks' && ehMaster(sessao) && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
         {aba === 'falhas' && ehMaster(sessao) && <AbaFalhas tenantId={empresa.id} />}
       </div>

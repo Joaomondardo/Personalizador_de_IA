@@ -24,11 +24,25 @@ export function filtrarPorPapel<T extends { href: string }>(itens: readonly T[],
   return itens.filter((i) => !ROTAS_SO_MASTER.includes(i.href));
 }
 
-export type AbaEmpresa = 'acesso' | 'webhooks' | 'falhas';
+/**
+ * Quem edita, publica, restaura e descarta os dados da empresa (DEV-364): o gestor do cliente e a Upp (MASTER e UPP). Lista POSITIVA:
+ * o leitor e qualquer papel que o web nao conhece so leem.
+ */
+const PAPEIS_EDITAM_DADOS_EMPRESA: readonly string[] = ['CLIENTE_GESTOR', 'MASTER', 'UPP'];
 
-/** Abas do detalhe da empresa: webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages) so para MASTER. */
+export function podeEditarDadosEmpresa(sessao: { papel?: Papel | string | null }): boolean {
+  return typeof sessao.papel === 'string' && PAPEIS_EDITAM_DADOS_EMPRESA.includes(sessao.papel);
+}
+
+export type AbaEmpresa = 'acesso' | 'dados' | 'webhooks' | 'falhas';
+
+/**
+ * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa): MASTER e UPP, so em empresa cliente (a conta Upp nao tem
+ * agentes de cliente). Webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages): so MASTER.
+ */
 export function abasDaEmpresa(empresaMaster: boolean, sessao: { papel?: Papel | string | null }): AbaEmpresa[] {
-  const abas: AbaEmpresa[] = ['acesso'];
-  if (empresaMaster || !ehMaster(sessao)) return abas;
+  if (empresaMaster) return ['acesso'];
+  const abas: AbaEmpresa[] = temAcessoUpp(sessao) ? ['acesso', 'dados'] : ['acesso'];
+  if (!ehMaster(sessao)) return abas;
   return [...abas, 'webhooks', 'falhas'];
 }
