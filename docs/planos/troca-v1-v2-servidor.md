@@ -304,7 +304,7 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 ### E. Depois de uma semana
 
-> **Superado pelo item 99:** o banco da v1 já foi apagado, depois do backup. Ficam em `/opt/uppia-v1` o código, o `.env` e os backups, e as imagens `:v1`. Apagar esses restos continua dependendo do João.
+> **Superado pelo item 99:** o banco da v1 já foi apagado, depois do backup. Ficam em `/opt/uppia-v1` o código, o `.env` e os backups, e as imagens `:v1`. Ficam **até 25/12** (item 100) e só são apagados com autorização do João.
 
 - [ ] 28. A v2 rodou **uma semana sem problema**. Até aqui, a v1 fica parada, com volumes e imagens intactos (item 96).
 - [ ] 29. Apagar a v1 só com o João autorizando, e com os backups do drive conferidos. É irreversível.
@@ -318,10 +318,10 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 ## Perguntas abertas
 
 Depois do item 99:
-- a. O volume de uploads da v1 (`uppia_api-uploads`) também foi apagado? A cópia dele está no drive do João?
-- b. Já foram feitos: segundo MASTER (passo 19), UppChannel com link e webhooks da v2 (passo 20) e homologação (passo 22)?
-- c. O que fazer com `/opt/uppia-v1` e as imagens `:v1`, e quando?
-- d. `docs/operacao.md`, seção 8, ainda diz que os nomes precisam mudar antes de ir para o servidor da v1. Atualizar para o que foi feito (FRENTE A)?
+- a. ~~Uploads da v1?~~ Respondido (item 100): o volume foi apagado; antes, copiado para `uppia-uploads-antes-v2.tar.gz` (87 bytes: estava vazio), em `/opt/uppia-v1/backups`. Não foi para o drive, por não ter conteúdo.
+- b. Respondido (item 100): **ainda não**. Segundo MASTER (passo 19), link e webhooks no UppChannel (passo 20) e homologação (passo 22) ficam **PENDENTE**. O link do UppChannel espera o bloco da entrada sem assinatura (item 98, FRENTE A).
+- c. ~~`/opt/uppia-v1` e imagens `:v1`?~~ Respondido (item 100): ficam no servidor **até 25/12** e só são apagados com autorização do João.
+- d. ~~`docs/operacao.md`, seção 8?~~ Feito (item 100): os nomes não mudam.
 
 Lista anterior (as já respondidas pelo item 99 ficam como estão):
 
