@@ -306,7 +306,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - HOR-3, só para o lado do painel (o manifesto precisa do campo na configuração);
   - T11 respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir a `versao_contrato`; malformado ignorado com log;
   - contrato C8 (contratos, seção 3); a documentação em `contrato/` é do João, neste bloco (T11, última parte (João, 18/12; respostas, seção 5.3, item 21).
-- **Situação:** **pode começar já** o lado do motor (leitura opcional e malformado). A documentação em `contrato/` é do João, neste bloco. O lado do painel espera HOR-3 (E1.4 e E5).
+- **Situação:** lado do motor **feito** (na `main`, fd9008c): leitura opcional de `horario` e malformado ignorado com log (`horario_ignorado`); `contrato/README.md` documenta o campo e `contrato/manifesto-horario-casos.json` traz os casos. O lado do painel (o compilador grava `horario` e o `manifesto-exemplo.json` muda junto) espera HOR-3 (E1.4 e E5).
 
 ### HOR-6. Motor: recusa e aviso na transferência
 
@@ -321,7 +321,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - decidido: recusar uma vez e transferir com o aviso na 2ª tentativa; vale só para transferir (3ª rodada);
   - C8 com a E5: o horário simulado vale também para a transferência (contratos, seção 3). Hoje, na base, ele só vale para a ferramenta de datas (`ferramentas.py:777-779`);
   - textos: recusa e aviso padrão (rascunho parte 1, seções 4 e 5).
-- **Situação:** **espera resposta da E5** (horário simulado). HOR-2 está feito e o lado do motor de HOR-5 pode começar já; a T11 foi respondida.
+- **Situação:** **espera resposta da E5** (horário simulado). HOR-2 e o lado do motor de HOR-5 estão feitos; a T11 foi respondida.
 
 ### HOR-7. Web: etapa de horários
 
@@ -443,7 +443,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - EMP-3 (rotas);
   - textos: aviso ao publicar a empresa e aviso no editor (rascunho parte 1, seções 6 e 7);
   - E5: lugar do aviso no editor (contratos, seção 6.2).
-- **Situação:** **pode começar já** a tela da empresa (EMP-3 feito) e a saída do campo de horário da tela atual, que não espera a tela nova (João, 18/12; respostas, seção 5.3, item 30). O aviso no editor **espera resposta do dono da E5** (lugar do aviso).
+- **Situação:** tela da empresa **feita** (na `main`, eb2ed1d): tela "Sobre a empresa" do cliente e aba "Dados da empresa" da Upp, com os estados vazio, rascunho, publicado e leitor. A saída do campo de horário também está feita (cc07b86). Falta o aviso no editor, que **espera resposta do dono da E5** (lugar do aviso).
 
 ### EMP-7. Retirar "Produtos e serviços"; consulta pela CNPJA
 
@@ -504,7 +504,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
   - decidido: histórico separado; restaurar gera rascunho (respostas, seções 5.1 e 5.2);
   - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação;
   - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato.
-- **Situação:** **pode começar já** ver o conteúdo de uma versão (a lista não traz o conteúdo; João, 18/12; respostas, seção 5.3, item 27). O formato da comparação segue HIS-1 (C10, dono da E5).
+- **Situação:** ver o conteúdo de uma versão **feito** (na `main`, 2cd5604): `GET /tenants/atual/empresa/versions/:numero` e `GET /tenants/:id/empresa/versions/:numero`. Falta a comparação entre versões, que segue HIS-1 (C10, dono da E5).
 
 ### HIS-4. Parte "base de conhecimento" no histórico
 
@@ -548,7 +548,7 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
   - etapa 4: **feita**;
   - decidido: só o guia escrito, com busca (decisão 7);
   - ids das etapas: os de hoje estão em `ETAPAS` (`_editor/vocabulario.ts:193`); os das etapas novas (como `horarios`) dependem do C2 e da E1.4, e só entram nos dados do guia.
-- **Situação:** **pode começar já** (tipo e busca pura).
+- **Situação:** **feito** (na `main`, 383a934): tipo `Tarefa`, `buscarTarefas` e `conferirTarefas` em `_guias/`.
 
 ### GUI-2. Web: páginas e guia no topo do editor
 
@@ -564,7 +564,7 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
   - P15 respondida (João, 18/12; respostas, seção 5.3): abre filtrado pela etapa atual; o guia da Upp é separado;
   - GUI-1;
   - textos: "nada encontrado" e "ver todas as tarefas" (rascunho parte 2, seção 8).
-- **Situação:** **pode começar** depois de GUI-1.
+- **Situação:** **pode começar já** (GUI-1 feito).
 
 ### GUI-3. Conteúdo final dos guias
 
@@ -610,7 +610,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
 | HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | E1.4 (C3); E5 (formato) |
 | HOR-4 instruções de horário | DEV-364 | **pode começar depois de HOR-3** | E1.4 e E5 (via HOR-3); Upp |
-| HOR-5 `horario` no manifesto | DEV-364 | **pode começar já** o lado do motor (a documentação em `contrato/` é do João); o painel espera HOR-3 | E1.4 e E5 (via HOR-3) |
+| HOR-5 `horario` no manifesto | DEV-364 | lado do motor **feito** (`main`); o painel espera HOR-3 | E1.4 e E5 (via HOR-3) |
 | HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | E5 (horário simulado); Upp |
 | HOR-7 etapa de horários | DEV-364 | **pode começar depois de HOR-3** | E1.4 e E5 (via HOR-3); Upp |
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
@@ -618,20 +618,20 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-4 empresa nas instruções e no teste | DEV-364 | **feito**; falta o indicador "testada" | E5 (indicador "testada") |
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13); E5 (formato) |
-| EMP-6 tela "Sobre a empresa" | DEV-364 | **pode começar já** a tela e a saída do campo de horário; o aviso no editor espera resposta | E5 (lugar do aviso); Upp |
+| EMP-6 tela "Sobre a empresa" | DEV-364 | tela e saída do campo de horário **feitas** (`main`); o aviso no editor espera resposta | E5 (lugar do aviso); Upp |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
 | HIS-1 comparação por parte | DEV-366 | espera resposta | E5 (C10); decisão 8 respondida (João, 18/12) |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
-| HIS-3 histórico da empresa | DEV-366 | **pode começar já** (ver uma versão); a comparação segue HIS-1; decisão 8 respondida | E5 (C10, via HIS-1, só para o formato) |
+| HIS-3 histórico da empresa | DEV-366 | ver uma versão **feito** (`main`); a comparação segue HIS-1; decisão 8 respondida | E5 (C10, via HIS-1, só para o formato) |
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
 | HIS-5 telas de versões | DEV-366 | espera resposta | E5 (C10 e lugar do aviso); Upp |
-| GUI-1 tipo e busca | DEV-368 | **pode começar já** | ninguém (ids das etapas novas só nos dados) |
-| GUI-2 páginas e guia no editor | DEV-368 | **pode começar** depois de GUI-1 | Upp |
+| GUI-1 tipo e busca | DEV-368 | **feito** (`main`) | — |
+| GUI-2 páginas e guia no editor | DEV-368 | **pode começar já** (GUI-1 feito) | Upp |
 | GUI-3 conteúdo | DEV-368 | espera telas estáveis | telas estáveis; donos das tasks; E7 |
 | E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 
-SAU-1, TOM-1, HOR-1, HOR-2, EMP-1, EMP-2 e EMP-3 já estão na `main`.
+SAU-1, TOM-1, TOM-3, HOR-1, HOR-2, EMP-1, EMP-2, EMP-3, EMP-4 e GUI-1 já estão na `main`; de EMP-6 (tela), HIS-3 (ver uma versão) e HOR-5 (lado do motor), a parte que não espera resposta também.
 
 **Ordem sugerida entre os liberados (João, 18/12; respostas, seção 5.4):**
 1. TOM-3;
