@@ -38,6 +38,8 @@ Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto e
 
 **Rodada 5 (João, 18/12; respostas, seção 5.3):** T11, T12, nome da conta, descartar rascunho e edição concorrente da empresa, paginação e formato do histórico, testes de tela, limite de 119, "Duplicar", P2, P15, P8, P9, P10, P13, P17 e as decisões 1, 5, 9 e a décima foram respondidas. No complemento do mesmo dia (itens 18 a 23): `Tenant.nome` fica como nome interno da conta; `tom.formato` e `tom.notas` saem também da configuração; o limite de 119 é fixo e contado no texto como escrito; o João atualiza `contrato/` no HOR-5; o departamento não é fixo no catálogo; a decisão 9 diz o que o cliente adiciona e troca a justificativa "sem IA" da P9. Em seguida (itens 24 a 33): EMP-2 e EMP-3 feitos, com as decisões que fecharam junto; a lista de objetivos da P17 é do agente do catálogo; conflito achado pela IA bloqueia a publicação; só a Upp muda `Tenant.nome` depois da criação. Item 34: no conflito, a publicação para e mostra o conflito, e o gestor pode confirmar e "publicar mesmo assim", com registro na auditoria. A situação dos blocos abaixo já considera essas respostas.
 
+**Rodada 6 (João, 18/12; respostas, seção 5.4, itens 35 a 49):** o João é o dono do C2 (fecha a T2); o encerramento passa a ser opcional; a obrigatoriedade dos campos é por agente do catálogo, não por departamento; a decisão 8 (histórico) foi respondida. A situação dos blocos abaixo também considera essas respostas.
+
 ---
 
 ## 1. DEV-362: Tom (E2.1 e E2.2)
@@ -82,10 +84,10 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - a estimativa não conta `tom.exemplo` nem `tom.notas`.
 - **Depende de:**
   - decidido: sai o campo livre (plano E2.1); `tom.formato` e `tom.notas` saem da configuração (João, 18/12; respostas, seção 5.3, itens 11 e 19);
-  - contrato C2: tirar os três ids da lista comum (contratos, seção 1);
+  - contrato C2: tirar os três ids da lista comum (contratos, seção 1); o João é o dono do C2 (João, 18/12; respostas, seção 5.4, item 40);
   - pergunta 2 da especificação: rejeitar ou ignorar os campos enviados;
   - o teste de referência vai pedir a escolha entre subir `VERSAO_FORMATO` ou só atualizar os retratos (`versao-formato.ts:6-9`).
-- **Situação:** **espera resposta do dono do C2** (plano T2: João assume; aguardando confirmação do time). O bloco cresceu com a P2; a situação não mudou.
+- **Situação:** **pode começar já** (o João é o dono do C2; respostas, seção 5.4, item 40).
 
 ### TOM-3. API: sugestões por tom e regra da troca de tom
 
@@ -93,9 +95,10 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
 - **Testes primeiro:**
   - `sugerir` devolve os textos com `{{nome}}` e `{{empresa}}` intactos e ignora o departamento;
   - na troca de tom, um texto igual à sugestão do tom anterior troca sem perguntar;
-  - um texto editado só troca com a resposta do cliente.
+  - um texto editado só troca com a resposta do cliente;
+  - encerramento vazio (opcional desde a rodada 6) não quebra a regra de troca nem é tratado como "editado".
 - **Depende de:**
-  - decidido: textos prontos, um conjunto por tom (P16); marcadores trocados a cada conversa e regra da troca de tom (respostas, seção 5.2, decisões do João de 18/12);
+  - decidido: textos prontos, um conjunto por tom (P16); encerramento opcional (João, 18/12; respostas, seção 5.4, item 38); marcadores trocados a cada conversa e regra da troca de tom (respostas, seção 5.2, decisões do João de 18/12);
   - texto: sugestões de saudação e encerramento (rascunho parte 2, seção 1, incluindo o "da/do" que a Upp escolhe);
   - o departamento entra **sem efeito**: ele não é fixo no catálogo e depende do nome da equipe que o cliente dá na plataforma (João, 18/12; respostas, seção 5.3, item 22); por qual campo chega ao painel, a conferir com a E1.1 (contratos, seção 5);
   - pergunta 3 da especificação: função ou rota. **[PROPOSTA]** Começar como função de domínio, sem rota, e abrir a rota só se a tela precisar.
@@ -113,7 +116,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
 - **Depende de:**
   - etapa 4: **feita**;
   - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom (e da configuração, em TOM-2);
-  - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2 (dono do C2);
+  - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2;
   - textos: parte 1, seção 1, e parte 2, seção 3.
 - **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento espera SAU-2.
 
@@ -148,29 +151,31 @@ Especificação: `docs/especificacoes/dev-364-saudacao-e-pesquisa.md`. O motor n
   - (b) a forma de 5d5ef71 (`config-agente.ts:18`), sem `apresentacao`.
 - **Testes primeiro (integração):**
   - um agente novo já nasce com saudação e encerramento da sugestão do tom, com os marcadores;
+  - o encerramento é opcional: pode ficar vazio (João, 18/12; respostas, seção 5.4, item 38);
   - os dois entram na versão e no hash;
   - limite fixo de 119 caracteres, igual para todos os agentes e contado no texto como escrito (`{{nome}}` conta 8); o perfil não muda esse limite.
 - **Depende de:**
   - decidido: são orientação ao agente, não mensagem fixa (P3); "apresentação" faz parte da saudação (P5);
-  - contrato C2 (ids; contratos, seção 1);
+  - contrato C2 (ids; contratos, seção 1); o João é o dono (respostas, seção 5.4, item 40);
+  - encerramento opcional (João, 18/12; respostas, seção 5.4, item 38);
   - limite: **119 caracteres cada, fixo para todos os agentes** e contado no texto como escrito (João, 18/12; respostas, seção 5.3, itens 9 e 20);
   - TOM-3, para o valor inicial.
-- **Situação:** **espera resposta do dono do C2** (T2). O limite está todo decidido.
+- **Situação:** **pode começar já.** O limite está todo decidido.
 
-### SAU-3. API: pendências de saudação e de encerramento
+### SAU-3. API: pendência de saudação
 
 - **Arquivos:**
   - (a) `validacao-publicacao.ts`: `etapaDoCampo` 90, `validarPublicacao` 116;
-  - (b) `SAUDACAO_OBRIGATORIA` em 5d5ef71 (`validacao-publicacao.ts:130`);
-  - (c) `ENCERRAMENTO_OBRIGATORIO`.
+  - (b) `SAUDACAO_OBRIGATORIA` em 5d5ef71 (`validacao-publicacao.ts:130`).
+  - Sai `ENCERRAMENTO_OBRIGATORIO`: o encerramento é opcional (João, 18/12; respostas, seção 5.4, item 38).
 - **Testes primeiro:**
-  - pendência com texto vazio ou só com espaços;
-  - publicar sem saudação falha; publicar sem encerramento falha;
-  - as duas pendências **não** impedem o teste (posição do João, contratos, seção 2).
+  - pendência com saudação vazia ou só com espaços;
+  - publicar sem saudação falha; publicar sem encerramento funciona;
+  - a pendência **não** impede o teste (posição do João, contratos, seção 2).
 - **Depende de:**
-  - decidido: saudação obrigatória (P4, time); encerramento obrigatório (4ª rodada, resposta 4); bloqueiam só a publicação (João, 18/12);
+  - decidido: saudação obrigatória para todos os agentes (P4, time; João, 18/12, respostas, seção 5.4, item 38); encerramento opcional (mesmo item; muda a 4ª rodada, resposta 4); bloqueia só a publicação (João, 18/12);
   - contrato C3: a E1.4 aceita o formato de pendência da base (T6), e a E5 escolhe como dizer "bloqueia só a publicação" (contratos, seção 2);
-  - texto: pendências (rascunho parte 2, seção 4).
+  - texto: pendência de saudação (rascunho parte 2, seção 4).
 - **Situação:** **espera resposta do dono da E5** (formato de "bloqueia") **e da E1.4** (C3).
 
 ### SAU-4. API: instruções do agente
@@ -184,6 +189,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - (c) a instrução fixa.
 - **Testes primeiro:**
   - o compilador inclui saudação e encerramento delimitados e a instrução fixa;
+  - sem encerramento, a linha dele não entra nas instruções (João, 18/12; respostas, seção 5.4, item 38);
   - `{{nome}}` vira o nome do agente;
   - `{{empresa}}` vira o nome fantasia publicado no atendimento e o do rascunho no teste;
   - mudar o nome fantasia publicado muda o texto sem republicar o agente;
@@ -193,7 +199,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - decidido: nova conversa = novo atendimento no Uppchannel; o agente sempre escreve a despedida com base no encerramento (respostas, seção 5.2);
   - texto: instrução fixa (rascunho parte 2, seção 2);
   - o nome fantasia vem dos dados da empresa (EMP-2 e EMP-4, feitos). `{{empresa}}` usa o mesmo nome da linha "Empresa:": `nomeDaEmpresaNasInstrucoes` (nome fantasia; vazio = nome interno da conta).
-- **Situação:** **espera resposta do dono do C2**, por causa de SAU-2.
+- **Situação:** **pode começar depois de SAU-2**; espera também o texto da Upp (instrução fixa).
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
 
@@ -204,9 +210,9 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
 - **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3): sugestão já preenchida com os marcadores e a ajuda; "voltar à sugestão"; limite de 119 caracteres contado no texto como escrito; troca de tom com nenhum, um e os dois textos editados; o bloco da pesquisa não aparece.
 - **Depende de:**
   - etapa 4: **feita**;
-  - SAU-2 (dono do C2);
+  - SAU-2;
   - textos: parte 2, seções 1, 3 e 4.
-- **Situação:** **espera resposta do dono do C2**, por causa de SAU-2.
+- **Situação:** **pode começar depois de SAU-2.**
 
 ---
 
@@ -263,11 +269,11 @@ São funções puras: validar, juntar e contar faixas.
 - **Depende de:**
   - HOR-1;
   - decidido: o horário mora no agente e entra na versão; é obrigatório e igual para todos os departamentos (respostas, seção 1); bloqueia só a publicação (João, 18/12);
-  - contratos: C2 (ids `horarios.faixas` e `horarios.mensagemFora`), C3 (etapa nova `horarios` com a E1.4) e o formato "bloqueia" com a E5 (contratos, seção 2);
+  - contratos: C2 (ids `horarios.faixas` e `horarios.mensagemFora`; o João é o dono, respostas, seção 5.4, item 40), C3 (etapa nova `horarios` com a E1.4) e o formato "bloqueia" com a E5 (contratos, seção 2);
   - limite de `mensagemFora`: a conferir;
   - se a API devolve explicitamente os dias juntados: a conferir;
   - texto: pendência (rascunho parte 2, seção 4).
-- **Situação:** **espera resposta do dono do C2, da E1.4 e da E5.**
+- **Situação:** **espera resposta da E1.4 e da E5.**
 
 ### HOR-4. API: instruções de horário
 
@@ -283,7 +289,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
 - **Depende de:**
   - HOR-3;
   - textos: orientação de fora do expediente e instrução de horário (rascunho parte 1, seções 2 e 3).
-- **Situação:** **espera resposta do dono do C2**, por causa de HOR-3.
+- **Situação:** **pode começar depois de HOR-3** (que espera a E1.4 e a E5).
 
 ### HOR-5. Contrato e motor: `horario` no manifesto
 
@@ -300,7 +306,7 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
   - HOR-3, só para o lado do painel (o manifesto precisa do campo na configuração);
   - T11 respondida (João, 18/12; respostas, seção 5.3): campo opcional, sem subir a `versao_contrato`; malformado ignorado com log;
   - contrato C8 (contratos, seção 3); a documentação em `contrato/` é do João, neste bloco (T11, última parte (João, 18/12; respostas, seção 5.3, item 21).
-- **Situação:** **pode começar já** o lado do motor (leitura opcional e malformado). A documentação em `contrato/` é do João, neste bloco. O lado do painel espera HOR-3 (dono do C2, E1.4 e E5).
+- **Situação:** **pode começar já** o lado do motor (leitura opcional e malformado). A documentação em `contrato/` é do João, neste bloco. O lado do painel espera HOR-3 (E1.4 e E5).
 
 ### HOR-6. Motor: recusa e aviso na transferência
 
@@ -326,10 +332,10 @@ Inclui a instrução reescrita, as faixas nas instruções, a orientação delim
 - **Testes primeiro:** Playwright, com capturas no roteiro (João, 18/12; respostas, seção 5.3), por estado. O aviso de faixas juntadas aparece só nos dias em que houve junção e some ao editar de novo.
 - **Depende de:**
   - etapa 4: **feita**;
-  - HOR-3 (campo `horarios` na API: dono do C2, E1.4 e E5);
+  - HOR-3 (campo `horarios` na API: E1.4 e E5);
   - textos: parte 2, seções 4 e 5;
   - como testar telas: respondida (Playwright).
-- **Situação:** **espera resposta do dono do C2, da E1.4 e da E5**, por causa de HOR-3.
+- **Situação:** **pode começar depois de HOR-3** (que espera a E1.4 e a E5).
 
 ---
 
@@ -465,7 +471,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 - **Depende de:**
   - C10: a mesma função `resumo(parte, config)` para a revisão da E5.1 e o formato por parte (contratos, seção 4);
   - C2: ids;
-  - decisão 8: o agrupamento final. O agrupamento provisório pelas etapas da v2 está no plano, seção 5, item 10. P13 aprovada e lista de versões sem paginação (João, 18/12; respostas, seção 5.3).
+  - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando. P13 aprovada e lista de versões sem paginação (João, 18/12; respostas, seção 5.3).
 - **Situação:** **espera resposta do dono da E5** (C10).
 
 ### HIS-2. API: restaurar e publicar sem exigir teste
@@ -496,7 +502,8 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 - **Depende de:**
   - EMP-2 e EMP-3: **feitos**;
   - decidido: histórico separado; restaurar gera rascunho (respostas, seções 5.1 e 5.2);
-  - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação.
+  - respondido (João, 18/12; respostas, seção 5.3): o histórico da empresa segue o mesmo formato do histórico do agente (decisão 8) e não tem paginação;
+  - decisão 8 **respondida** (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato.
 - **Situação:** **pode começar já** ver o conteúdo de uma versão (a lista não traz o conteúdo; João, 18/12; respostas, seção 5.3, item 27). O formato da comparação segue HIS-1 (C10, dono da E5).
 
 ### HIS-4. Parte "base de conhecimento" no histórico
@@ -591,21 +598,21 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | Bloco | Task | Situação | De quem depende |
 |---|---|---|---|
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
-| TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | espera resposta | dono do C2 (T2) |
+| TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **pode começar já** | ninguém (o João é o dono do C2) |
 | TOM-3 sugestões e troca de tom | DEV-362 | **pode começar já** | ninguém (textos com a Upp; o departamento entra sem efeito) |
-| TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; dono do C2 (via SAU-2) |
+| TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; SAU-2 |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
-| SAU-2 campos de saudação e encerramento | DEV-364 | espera resposta | dono do C2 (T2) |
-| SAU-3 pendências de saudação e encerramento | DEV-364 | espera resposta | E5 (formato de "bloqueia"); E1.4 (C3) |
-| SAU-4 instruções e marcadores | DEV-364 | espera resposta | dono do C2 (via SAU-2); Upp (instrução fixa) |
-| SAU-5 tela de identidade | DEV-364 | espera resposta | dono do C2 (via SAU-2); Upp |
+| SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **pode começar já** | ninguém (o João é o dono do C2) |
+| SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E5 (formato de "bloqueia"); E1.4 (C3) |
+| SAU-4 instruções e marcadores | DEV-364 | **pode começar depois de SAU-2** | SAU-2; Upp (instrução fixa) |
+| SAU-5 tela de identidade | DEV-364 | **pode começar depois de SAU-2** | SAU-2; Upp |
 | HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
-| HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | dono do C2; E1.4 (C3); E5 (formato) |
-| HOR-4 instruções de horário | DEV-364 | espera resposta | dono do C2 (via HOR-3); Upp |
-| HOR-5 `horario` no manifesto | DEV-364 | **pode começar já** o lado do motor (a documentação em `contrato/` é do João); o painel espera HOR-3 | dono do C2, E1.4 e E5 (via HOR-3) |
+| HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | E1.4 (C3); E5 (formato) |
+| HOR-4 instruções de horário | DEV-364 | **pode começar depois de HOR-3** | E1.4 e E5 (via HOR-3); Upp |
+| HOR-5 `horario` no manifesto | DEV-364 | **pode começar já** o lado do motor (a documentação em `contrato/` é do João); o painel espera HOR-3 | E1.4 e E5 (via HOR-3) |
 | HOR-6 recusa e aviso na transferência | DEV-364 | espera resposta | E5 (horário simulado); Upp |
-| HOR-7 etapa de horários | DEV-364 | espera resposta | dono do C2, E1.4 e E5 (via HOR-3); Upp |
+| HOR-7 etapa de horários | DEV-364 | **pode começar depois de HOR-3** | E1.4 e E5 (via HOR-3); Upp |
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
 | EMP-2 tabelas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
@@ -613,9 +620,9 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13); E5 (formato) |
 | EMP-6 tela "Sobre a empresa" | DEV-364 | **pode começar já** a tela e a saída do campo de horário; o aviso no editor espera resposta | E5 (lugar do aviso); Upp |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
-| HIS-1 comparação por parte | DEV-366 | espera resposta | E5 (C10); dono do C2; Luciano (decisão 8) |
+| HIS-1 comparação por parte | DEV-366 | espera resposta | E5 (C10); decisão 8 respondida (João, 18/12) |
 | HIS-2 restaurar e publicar sem teste | DEV-366 | espera resposta | E5 (quem corrige o comentário) |
-| HIS-3 histórico da empresa | DEV-366 | **pode começar já** (ver uma versão); a comparação segue HIS-1 | E5 (C10, via HIS-1, só para o formato) |
+| HIS-3 histórico da empresa | DEV-366 | **pode começar já** (ver uma versão); a comparação segue HIS-1; decisão 8 respondida | E5 (C10, via HIS-1, só para o formato) |
 | HIS-4 parte "base" | DEV-366 | espera resposta | E3 (C5, C7) |
 | HIS-5 telas de versões | DEV-366 | espera resposta | E5 (C10 e lugar do aviso); Upp |
 | GUI-1 tipo e busca | DEV-368 | **pode começar já** | ninguém (ids das etapas novas só nos dados) |
@@ -626,12 +633,12 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 
 SAU-1, TOM-1, HOR-1, HOR-2, EMP-1, EMP-2 e EMP-3 já estão na `main`.
 
-**[PROPOSTA] Ordem entre os que podem começar já:**
-1. EMP-6, a tela da empresa e a saída do campo de horário da tela atual; HIS-3, ver uma versão da empresa;
-2. TOM-3 e a parte do tom de TOM-4;
-3. HOR-5, lado do motor;
-4. GUI-1 e depois GUI-2;
-5. as especificações da E4.4 e da E4.5.
+**Ordem sugerida entre os liberados (João, 18/12; respostas, seção 5.4):**
+1. TOM-3;
+2. TOM-2;
+3. SAU-2;
+4. TOM-4 com SAU-5;
+5. SAU-4.
 
 ---
 
@@ -639,9 +646,7 @@ SAU-1, TOM-1, HOR-1, HOR-2, EMP-1, EMP-2 e EMP-3 já estão na `main`.
 
 ### Luciano
 
-| Pergunta | Bloco | Fonte |
-|---|---|---|
-| Decisão 8: como agrupar e mostrar o histórico (o histórico da empresa segue o mesmo formato, João, 18/12; respostas, seção 5.3) | HIS-1, HIS-3 | plano, seção 5, item 20; `perguntas-prioritarias.md`, seção 2.4 |
+Nenhuma pergunta aberta. A decisão 8 (histórico) foi respondida na rodada 6 (João, 18/12; respostas, seção 5.4, item 45): agrupado pelas etapas do editor, só o que mudou, com antes e depois, quem mudou e quando; a empresa segue o mesmo formato.
 
 Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: P2, P15, decisão 1, decisão 5, decisão 9, décima decisão, "Duplicar", limite da saudação e do encerramento, P8, P9, P10, P13 e P17. O complemento do mesmo dia (itens 18 a 23) fechou as conferências que estavam aqui: departamentos (nenhum fixo no catálogo), primeira parte da decisão 9, P9 × decisão 9 (vale a checagem com IA ao publicar; a justificativa da P9 foi trocada) e `tom.formato` e `tom.notas` (saem da configuração).
 
@@ -657,12 +662,11 @@ O CRM "só ganho" ou "só perdido" não entra aqui: não é bloco do João. O Jo
 |---|---|---|
 | A E1.4 aceita que cada parte devolva as próprias pendências no formato `PendenciaPublicacao` da base? (T6) | SAU-3, HOR-3, EMP-5 | contratos, seção 2 |
 | A etapa nova `horarios` pode entrar em `EtapaId` e `ETAPAS`, e em que posição? `etapaDoCampo` mapeia `horarios`? | HOR-3 | contratos, seção 2 |
-| O mapa de obrigatórios trata horário, saudação e encerramento como sempre obrigatórios, sem variar por departamento? | SAU-3, HOR-3 | contratos, seções 2 e 5 |
 | Em qual etapa aparece `EMPRESA_NAO_PUBLICADA`? (T13) Quem levanta o fato `empresaPublicada`? | EMP-5 | contratos, seção 2 |
-| Os códigos `HORARIO_NAO_DEFINIDO`, `ENCERRAMENTO_OBRIGATORIO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes? | SAU-3, HOR-3, EMP-5 | contratos, seção 2 |
+| Os códigos `HORARIO_NAO_DEFINIDO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes? | HOR-3, EMP-5 | contratos, seção 2 |
 | O mapa de campos (C1) aceita campos sempre obrigatórios? A Upp pode deixar `horarios.*` só leitura ou oculto? | HOR-3, SAU-2 | contratos, seção 5 |
-| O departamento depende do nome da equipe que o cliente dá na plataforma (João, 18/12). Qual é a plataforma e por qual campo esse nome chega ao painel? Um agente pode atender mais de um departamento (e continua com um horário só)? | TOM-3, HOR-3 | contratos, seção 5 |
-| O C1 do plano traz `departamento` no agente do catálogo. Com o departamento fora do catálogo, esse campo sai do C1 ou passa a vir do nome da equipe? | TOM-3, E4.1 | contratos, seção 5 |
+
+Fechadas pela rodada 6 (João, 18/12; respostas, seção 5.4, itens 37 e 38) e tiradas desta lista: as perguntas de departamento (o departamento não é fixo e sai do agente do catálogo; a obrigatoriedade é por agente) e se horário, saudação e encerramento são sempre obrigatórios (saudação e horário sim, para todos os agentes; o encerramento é opcional).
 
 ### Dono da E3
 
@@ -703,7 +707,7 @@ Todos estão nos rascunhos, marcados RASCUNHO PARA APROVAÇÃO DA UPP.
 | Sugestões de saudação e encerramento por tom, ajuda dos marcadores e a escolha "da" ou "do" | TOM-3, SAU-5 | parte 2, seção 1 |
 | Instrução fixa sobre saudação e encerramento | SAU-4 | parte 2, seção 2 |
 | Pergunta ao trocar o tom (três versões) | TOM-4, SAU-5 | parte 2, seção 3 |
-| Pendências: horário, saudação, encerramento | SAU-3, HOR-3 | parte 2, seção 4 |
+| Pendências: horário e saudação (a de encerramento sai: encerramento opcional, João, 18/12) | SAU-3, HOR-3 | parte 2, seção 4 |
 | Erro de faixa e aviso de faixas juntadas | HOR-7 | parte 2, seção 5 |
 | Histórico: estado vazio e confirmações (agente e empresa) | HIS-5 | parte 2, seção 7 |
 | Busca do guia: "nada encontrado" e "ver todas as tarefas" | GUI-2 | parte 2, seção 8 |
@@ -714,6 +718,9 @@ Não estava na lista de pessoas pedida. Ficou separado porque não tem um dono d
 
 | Pergunta | Bloco | Fonte |
 |---|---|---|
-| T2: quem é o dono da lista de ids (C2) e do registro de partes? **João assume; aguardando confirmação do time** (fonte: João, 18/12). Ver `docs/contratos/c2-lista-de-ids.md` (branch `docs/joao-c2-ids`) | TOM-2, SAU-2, HOR-3, HIS-1 | plano, seção 6; contratos, seção 1 |
+| Escopo do Gestor de Atendimento: quais dados da operação ele coleta; a API devolve indicadores já calculados ou só os atendimentos um a um; quais são os campos de data da lista de atendimentos; a nota do CSAT sai pela API? (próximo passo: sondagem só de leitura com token de homologação) | Gestor de Atendimento (catálogo) | respostas, seção 5.4, item 46 |
+| Aprovação da base enxuta: 3 a 5 cards por agente, 1 a 3 obrigatórios, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link) | E3 (base) | respostas, seção 5.4, item 47 |
+
+Fechada pela rodada 6 (João, 18/12; respostas, seção 5.4, item 40) e tirada desta lista: T2, o dono da lista de ids (C2) é o João.
 
 Respondidas na rodada 5 (João, 18/12; respostas, seção 5.3) e tiradas desta lista: T11 (campo opcional, sem subir a `versao_contrato`; malformado ignorado com log; o João atualiza `contrato/` no HOR-5, item 21), T12, `nome` da conta, dois gestores editando ao mesmo tempo, "descartar rascunho", paginação da lista de versões e como testar telas (Playwright, com capturas no roteiro).

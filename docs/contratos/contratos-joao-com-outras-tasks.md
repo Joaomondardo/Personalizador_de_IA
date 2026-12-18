@@ -17,7 +17,7 @@
 ## 1. C2: ids dos campos
 
 **Quem precisa:** todas as tasks do João. DEV-362 (`tom.preset`), DEV-364 (`horarios.*`, `identidade.saudacao`, `identidade.encerramento`, dados da empresa), DEV-366 (o histórico compara campo a campo pelo id) e DEV-368 (o guia aponta para as etapas).
-**Depende de:** o dono da lista de ids: **João assume; aguardando confirmação do time** (plano, T2; fonte: João, 18/12). A lista completa, a regra de mudança e as perguntas estão em `docs/contratos/c2-lista-de-ids.md`. A lista é usada pela E1.4 (pendências), pela E5.1 (revisão) e pela E1.1 (mapa de campos por agente, C1).
+**Depende de:** o dono da lista de ids: **o João** (fonte: João, 18/12; respostas, seção 5.4, item 40; fecha a T2 do plano). Vale o padrão da lista C2, não os ids em inglês da E1.4 do Ruda (mesmo item). A lista completa, a regra de mudança e as perguntas estão em `docs/contratos/c2-lista-de-ids.md`. A lista é usada pela E1.4 (pendências), pela E5.1 (revisão) e pela E1.1 (mapa de campos por agente, C1).
 
 ### Como é hoje na base
 
@@ -75,7 +75,7 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 
 ### Perguntas ao dono
 
-- ~~Quem é o dono da lista de ids (e do registro `partes.ts`, se ele existir)? (T2)~~ João assume; aguardando confirmação do time. O `partes.ts` ainda não existe. Ver `docs/contratos/c2-lista-de-ids.md`.
+- ~~Quem é o dono da lista de ids (e do registro `partes.ts`, se ele existir)? (T2)~~ O João é o dono (João, 18/12; respostas, seção 5.4, item 40). O `partes.ts` ainda não existe. Ver `docs/contratos/c2-lista-de-ids.md`.
 - Os ids novos (`identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora`) podem entrar em `CAMPOS_PERMISSAO` e em `DEFINICAO_CAMPOS`?
 - O tipo novo `faixas` pode entrar em `DEFINICAO_CAMPOS`?
 - `tom.exemplo` pode sair de `CAMPOS_PERMISSAO`, de `DEFINICAO_CAMPOS` e de `CAMPOS_COM_LIMITE`?
@@ -86,7 +86,7 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 
 ## 2. C3: pendências por parte
 
-**Quem precisa:** DEV-364 (`HORARIO_NAO_DEFINIDO`, `SAUDACAO_OBRIGATORIA`, `ENCERRAMENTO_OBRIGATORIO`, `EMPRESA_NAO_PUBLICADA`) e DEV-366 (o histórico mostra pendências por parte).
+**Quem precisa:** DEV-364 (`HORARIO_NAO_DEFINIDO`, `SAUDACAO_OBRIGATORIA`, `EMPRESA_NAO_PUBLICADA`; `ENCERRAMENTO_OBRIGATORIO` saiu na rodada 6) e DEV-366 (o histórico mostra pendências por parte).
 **Depende de:** E1.4, que diz o que é obrigatório em cada agente e junta as pendências (plano C3, T6). Também da E5.1, que mostra a lista na revisão e no Publicar.
 
 ### Como é hoje na base
@@ -107,10 +107,10 @@ Exemplo do trecho do rascunho do agente (os textos são as sugestões do tom "Pr
 |---|---|---|---|---|---|
 | `HORARIO_NAO_DEFINIDO` (nome **[PROPOSTA]**) | `horarios` (etapa nova, **[PROPOSTA]**) | `horarios.faixas` || só a publicação | rascunho parte 2, seção 4 | obrigatório para publicar, em todos os departamentos (respostas, seção 1) |
 | `SAUDACAO_OBRIGATORIA` (código de 5d5ef71) | `identidade` | `identidade.saudacao` || só a publicação | rascunho parte 2, seção 4 | time, P4 |
-| `ENCERRAMENTO_OBRIGATORIO` (nome **[PROPOSTA]**) | `identidade` | `identidade.encerramento` || só a publicação | rascunho parte 2, seção 4 | Luciano, 4ª rodada, resposta 4 (respostas, seção 5.2) |
+| ~~`ENCERRAMENTO_OBRIGATORIO`~~ **sai** | `identidade` | `identidade.encerramento` || — | — | o encerramento é opcional (João, 18/12; respostas, seção 5.4, item 38; muda a 4ª rodada, resposta 4) |
 | `EMPRESA_NAO_PUBLICADA` (nome **[PROPOSTA]**) | `revisao` (**[PROPOSTA]**, ver T13) | `null` || só a publicação | **aprovado**: "Publique os dados da empresa antes de publicar o agente." | time, 2ª parte (respostas, seção 5.1) |
 
-**Posição do João (18/12):** as quatro pendências acima bloqueiam **só a publicação, não o teste**. O cliente testa à vontade e só é barrado ao publicar. Hoje a base faz o contrário: toda pendência bloqueante impede também o teste (`validacao-publicacao.ts:32-33` e l.184).
+**Posição do João (18/12):** as pendências acima (três, desde que o encerramento ficou opcional) bloqueiam **só a publicação, não o teste**. O cliente testa à vontade e só é barrado ao publicar. Hoje a base faz o contrário: toda pendência bloqueante impede também o teste (`validacao-publicacao.ts:32-33` e l.184).
 
 - **[PROPOSTA]** Para representar isso, trocar o booleano `bloqueante` por um campo `bloqueia`, com os valores `"publicacao"` (impede só publicar) e `"teste_e_publicacao"` (impede os dois, como as bloqueantes de hoje). Um aviso, que não impede nada, fica sem o campo ou com `"nada"` (a combinar). `podeTestar` passa a olhar só as pendências `"teste_e_publicacao"`, e `podePublicar` olha as duas. O nome e os valores são exemplo: o formato é da E5.
 - **[PROPOSTA]** Um fato novo em `FatosValidacao`: `empresaPublicada: boolean` (nome proposto). Ele indica se a empresa tem pelo menos uma versão publicada (`dev-364-dados-empresa.md`, seção 3).
@@ -127,8 +127,8 @@ Exemplo do que `GET /agents/:id/validation` (`agentes.controller.ts:139`) devolv
     {
       "id": "identidade", "titulo": "Identidade", "ok": false,
       "pendencias": [
-        { "etapa": "identidade", "campo": "identidade.encerramento", "codigo": "ENCERRAMENTO_OBRIGATORIO",
-          "mensagem": "Escreva o encerramento que o agente usa quando o atendimento termina.", "bloqueia": "publicacao" }
+        { "etapa": "identidade", "campo": "identidade.saudacao", "codigo": "SAUDACAO_OBRIGATORIA",
+          "mensagem": "Escreva a saudação que o agente usa no início da conversa.", "bloqueia": "publicacao" }
       ]
     },
     {
@@ -149,12 +149,12 @@ Exemplo do que `GET /agents/:id/validation` (`agentes.controller.ts:139`) devolv
 }
 ```
 
-No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o teste (posição do João). O campo `bloqueia` é **[PROPOSTA]**. As mensagens de encerramento e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
+No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o teste (posição do João). O campo `bloqueia` é **[PROPOSTA]**. As mensagens de saudação e horário são **[PROPOSTA]** (rascunho parte 2, seção 4). Só a da empresa está aprovada. O título "Horários" da etapa nova também é **[PROPOSTA]**.
 
 ### Já decidido
 
 - O horário é obrigatório para publicar, em todos os departamentos (respostas, seção 1).
-- A saudação é obrigatória (P4). O encerramento também (4ª rodada, resposta 4).
+- A saudação é obrigatória (P4) para todos os agentes. O encerramento é **opcional** (João, 18/12; respostas, seção 5.4, item 38; muda a 4ª rodada, resposta 4).
 - Publicar um agente exige a empresa publicada ao menos uma vez, como pendência bloqueante, com o texto aprovado (respostas, seção 5.1, decisões do time, 2ª parte).
 - Essas pendências bloqueiam só a publicação, não o teste (posição do João, 18/12).
 - Ainda **não** está decidido em qual etapa da revisão aparece a pendência da empresa (respostas, seção 5.1; plano T13).
@@ -164,10 +164,9 @@ No exemplo, `podeTestar` é `true` porque nenhuma das pendências bloqueia o tes
 - A E1.4 aceita que cada parte devolva as próprias pendências no formato `PendenciaPublicacao` da base? (T6)
 - A etapa nova `horarios` pode entrar em `EtapaId` e em `ETAPAS`, e em que posição?
 - `etapaDoCampo` pode mapear a seção `horarios` para a etapa `horarios`?
-- O mapa de obrigatórios da E1.4 trata horário, saudação e encerramento como sempre obrigatórios, sem variar por departamento?
 - Em qual etapa aparece `EMPRESA_NAO_PUBLICADA`: `revisao` com `campo: null`, como o `AGENTE_ARQUIVADO`, ou outra? (T13)
 - Quem levanta o fato `empresaPublicada` para `FatosValidacao`: o avaliador do agente, lendo a API do módulo `empresas/`?
-- Os códigos `HORARIO_NAO_DEFINIDO`, `ENCERRAMENTO_OBRIGATORIO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes?
+- Os códigos `HORARIO_NAO_DEFINIDO` e `EMPRESA_NAO_PUBLICADA` podem ficar com esses nomes?
 
 ### Pergunta à E5
 
@@ -314,7 +313,9 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 ## 5. E1.1: horário igual para todos os departamentos (e o mapa de campos, C1)
 
 **Quem precisa:** DEV-364 (E4.6 e E4.7) e DEV-362 (sugestões por tom, que no futuro podem variar por departamento).
-**Depende de:** E1.1 (agente do catálogo, mapa de campos por agente; plano C1). A decisão 1 saiu (João, 18/12; respostas, seção 5.3, itens 17 e 22): cinco agentes no catálogo, nenhum com departamento fixo.
+**Depende de:** E1.1 (agente do catálogo, mapa de campos por agente; plano C1). A decisão 1 saiu (João, 18/12; respostas, seção 5.3, itens 17 e 22) e foi substituída na rodada 6 (respostas, seção 5.4, item 35): os 8 agentes das fichas do Ruda, nenhum com departamento fixo.
+
+**C1, rodada 6 (João, 18/12; respostas, seção 5.4, itens 37 e 38):** o **departamento sai do agente do catálogo**; a **obrigatoriedade dos campos é por agente** do catálogo, não por departamento. Saudação e horário são obrigatórios para todos os agentes; o encerramento é opcional.
 
 ### Como é hoje na base
 
@@ -323,7 +324,7 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 ### Proposta
 
 - O horário fica fora de qualquer mapa por departamento: um campo `horarios` por agente, igual para todos (decidido; abaixo).
-- **[PROPOSTA]** No mapa de campos do C1 (`campos: Record<IdCampo, { nivel, obrigatorio, limite? }>`), `horarios.faixas`, `identidade.saudacao` e `identidade.encerramento` entram sempre com `obrigatorio: true`, e a E1.1 não pode desligar isso por agente.
+- **[PROPOSTA]** No mapa de campos do C1 (`campos: Record<IdCampo, { nivel, obrigatorio, limite? }>`), `horarios.faixas` e `identidade.saudacao` entram sempre com `obrigatorio: true`, e a E1.1 não pode desligar isso por agente. `identidade.encerramento` é opcional (João, 18/12; respostas, seção 5.4, item 38).
 
 ```json
 {
@@ -331,7 +332,7 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
     "horarios.faixas": { "nivel": "edicao", "obrigatorio": true },
     "horarios.mensagemFora": { "nivel": "edicao", "obrigatorio": false },
     "identidade.saudacao": { "nivel": "edicao", "obrigatorio": true, "limite": null },
-    "identidade.encerramento": { "nivel": "edicao", "obrigatorio": true, "limite": null },
+    "identidade.encerramento": { "nivel": "edicao", "obrigatorio": false, "limite": null },
     "tom.preset": { "nivel": "edicao", "obrigatorio": true }
   }
 }
@@ -346,16 +347,16 @@ Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são
 - O horário é igual para todos os departamentos; não há mapa por departamento para o horário (respostas, seção 1, 2ª rodada).
 - O horário é obrigatório para publicar em todos os departamentos (respostas, seção 1, efeito nas tasks).
 - O horário mora no agente e entra na versão (2ª rodada).
-- O departamento **não é fixo no catálogo**: depende do nome da equipe que o cliente dá na plataforma. Os 5 agentes do catálogo (SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem) ficam sem departamento fixo (decisão 1; João, 18/12; respostas, seção 5.3, item 22).
+- O departamento **não é fixo no catálogo**: depende do nome da equipe que o cliente dá na plataforma (decisão 1; João, 18/12; respostas, seção 5.3, item 22). Na rodada 6 (seção 5.4, itens 35 e 37): o catálogo passa a ter os 8 agentes das fichas do Ruda, o departamento **sai do agente do catálogo** e a **obrigatoriedade dos campos é por agente**.
 - Separar as sugestões de tom por departamento depende de o nome da equipe chegar ao painel (pergunta abaixo).
 
 ### Perguntas ao dono (E1.1)
 
-- O mapa de campos por agente (C1) aceita campos sempre obrigatórios, que o catálogo não desliga (horário, saudação e encerramento)?
+- O mapa de campos por agente (C1) aceita campos sempre obrigatórios, que o catálogo não desliga (horário e saudação)?
 - A Upp pode deixar `horarios.*` como só leitura ou oculto para um agente, ou o horário é sempre editável pelo gestor?
 - Um agente pode atender mais de um departamento? Se puder, confirmar que ele continua com um horário só.
 - O departamento depende do nome da equipe que o cliente dá na plataforma (João, 18/12). Qual é a plataforma e por qual campo esse nome chega ao painel, para a `sugerir(tom, departamento)` usar? Hoje a base só conhece as equipes do Uppchannel (`painel/api/src/modulos/canais/`).
-- O C1 do plano (seção 3) traz `departamento` no agente do catálogo. Com o departamento fora do catálogo, esse campo sai do C1 ou passa a vir do nome da equipe?
+- ~~O C1 do plano (seção 3) traz `departamento` no agente do catálogo. Com o departamento fora do catálogo, esse campo sai do C1 ou passa a vir do nome da equipe?~~ Sai do C1 (João, 18/12; respostas, seção 5.4, item 37).
 - ~~Quando sai a decisão 1, de que depende a separação das sugestões de tom por departamento?~~ A decisão 1 saiu (João, 18/12): o departamento não vem do catálogo; resta a primeira pergunta acima.
 
 ---
@@ -470,7 +471,7 @@ Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são
 
 | Contrato | Dono | O que o João precisa dele | Status |
 |---|---|---|---|
-| C2: ids dos campos | João assume; aguardando confirmação do time (T2) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`, `tom.formato` e `tom.notas`; prefixo dos ids da empresa | proposta em `docs/contratos/c2-lista-de-ids.md`; dono aguardando confirmação do time |
+| C2: ids dos campos | João (João, 18/12; T2 fechada) | aceitar `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e o tipo `faixas`; tirar `tom.exemplo`, `tom.formato` e `tom.notas`; prefixo dos ids da empresa | lista em `docs/contratos/c2-lista-de-ids.md`; dono: João |
 | C3: pendências por parte | E1.4 | formato `PendenciaPublicacao` da base; etapa `horarios`; fato `empresaPublicada`; etapa de `EMPRESA_NAO_PUBLICADA` | proposta; T6 e T13 em aberto |
 | C3: pendências que bloqueiam só a publicação | E5 | formato para "bloqueia só a publicação" (proposta: `bloqueia: "publicacao" \| "teste_e_publicacao"`) | regra decidida (João, 18/12); formato com a E5 |
 | C8: horário no manifesto | contrato painel e motor (fundação) | campo opcional `horario` com faixas juntadas e fim "24:00"; documentar em `contrato/` | T11 decidida (João, 18/12): opcional, sem subir a `versao_contrato`; malformado ignorado com log; o João atualiza `contrato/` no HOR-5 |
@@ -479,7 +480,7 @@ Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são
 | C9: empresa publicada para publicar o agente | E5 e E1.4 | pendência que bloqueia só a publicação, com texto aprovado | decidido (time; não bloqueia o teste: João, 18/12); etapa em aberto (T13) |
 | C9: publicar sem testar | E5 | aviso recomendando testar ao publicar e ao restaurar; corrigir o comentário de `restaurar-versao` | decidido (P14); texto e lugar com a E5 |
 | C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | proposta; T7 em aberto |
-| C1 e E1.1: horário igual para todos | E1.1 | horário, saudação e encerramento sempre obrigatórios no mapa de campos; departamento para as sugestões de tom | horário igual decidido (2ª rodada); decisão 1 respondida, sem departamento fixo no catálogo (João, 18/12); por qual campo o nome da equipe chega ao painel, em aberto |
+| C1 e E1.1: horário igual para todos | E1.1 | horário e saudação sempre obrigatórios no mapa de campos (encerramento opcional); obrigatoriedade por agente; departamento fora do agente do catálogo (rodada 6) | horário igual decidido (2ª rodada); decisão 1 respondida, sem departamento fixo no catálogo (João, 18/12); por qual campo o nome da equipe chega ao painel, em aberto |
 | C5: diferença da base | E3 | `descreverMudancas` para o histórico | proposta; aguarda a E3 |
 | C6: produtos e serviços | E3 | lugar novo antes de tirar o campo da empresa | aguarda a E3 (T8) |
 | C7: resumo da parte "base" | E3 | resumo no formato do C10 | proposta; aguarda a E3 |

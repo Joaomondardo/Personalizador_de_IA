@@ -438,6 +438,49 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 
 ---
 
+## 5.4. Decisões do João, 18/12 (rodada 6)
+
+**Fonte de todos os itens desta seção:** João, 18/12. Não são do Luciano. A numeração continua a da seção 5.3.
+
+### Decisões
+
+35. **Catálogo de agentes** (fonte: João, 18/12). Valem os **8 agentes das fichas do Ruda**, que são **modelos genéricos**. **Financeiro, SDR, SDR consultivo e Recepcionista / Triagem** entram. **Vendedor, Customer Success, Suporte e Gestor de Atendimento** ficam como **rascunho até a Upp validar**. O "Pós-venda" da lista anterior é o **Customer Success**. Substitui a lista de 5 agentes da rodada 5 (seção 5.3, item 17, decisão 1).
+36. **E1.2** (fonte: João, 18/12). O cliente **vê o catálogo inteiro**, escolhe um agente e personaliza. **Sem "Novo agente"** e **sem limite de vagas**.
+37. **Departamento** (fonte: João, 18/12). **Não é fixo** para os clientes (confirma o item 22). Os **campos obrigatórios são definidos por agente do catálogo**, não por departamento.
+38. **Obrigatórios** (fonte: João, 18/12). **Saudação e horário** são obrigatórios para **todos os agentes**. O **encerramento passa a ser OPCIONAL** (muda a 4ª rodada, resposta 4, seção 5.2): sem encerramento, a linha dele **não entra** nas instruções do agente.
+39. **Dados da empresa** (fonte: João, 18/12). **Nome, razão social e descrição** são pedidos **uma vez só**, em "Sobre a empresa". Agentes e base **reaproveitam** de lá.
+40. **Ids dos campos** (fonte: João, 18/12). Vale o padrão da **lista C2** (`docs/contratos/c2-lista-de-ids.md`), **não** os ids em inglês da E1.4 do Ruda. **O João é o dono do C2** (fecha a T2 do plano).
+41. **Decisão 3, faixas de IA** (fonte: João, 18/12). **Três faixas:** melhor = **GPT-6.2 Sol**; intermediária = **GPT-6.1 Terra**; mais barata = **GPT-6 Luna** (o padrão de hoje). O catálogo em `painel/web/src/app/_api/modelos-openai.ts` ainda lista a família GPT-5.6; ele muda na **E5.3**, com os ids conferidos no console da OpenAI. O código **não** muda agora.
+42. **Decisão 4, base** (fonte: João, 18/12). Base em **cards com campos**; arquivo é **só complemento, nunca obrigatório**. A **API de conhecimento do cliente fica fora da v2**, registrada como item futuro.
+43. **Base: publicar e ativar** (fonte: João, 18/12). **Não são ações separadas.** Na v2, a base publicada vale para os agentes vinculados.
+44. **Decisão 6, ElevenLabs** (fonte: João, 18/12). **Fora da v2**, registrado como item futuro.
+45. **Decisão 8, histórico** (fonte: João, 18/12). Histórico **agrupado pelas etapas do editor**, mostrando **só o que mudou**, com **antes e depois**, **quem mudou e quando**. A empresa segue o mesmo formato.
+46. **Gestor de Atendimento** (fonte: João, 18/12). Vai **coletar os dados da operação**. Fontes no Uppchannel (HelenaCRM, `api.wts.chat`):
+    - **Confirmado:** 18 eventos de webhook (atendimento novo, atualizado e concluído; mensagens recebidas, enviadas e atualizadas; contatos e etiquetas; cards do CRM, etapas e notas; pagamentos; modelos de mensagem); rota de listagem de atendimentos com filtros e paginação; no nosso webhook já chegam situação do atendimento, atendente, equipe e UTM.
+    - **A conferir:** se a API devolve indicadores já calculados ou só os atendimentos um a um; os campos de data da lista de atendimentos; se a nota do CSAT sai pela API.
+    - **Próximo passo:** sondagem **só de leitura** (`painel/api/scripts/sondar-uppchannel.mjs` do projeto antigo) com **token de homologação**.
+47. **Escopo da base** (fonte: João, 18/12). Proposta enxuta: **3 a 5 cards por agente**, **1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **PENDENTE de aprovação.**
+48. **Repositório** (fonte: João, 18/12). **Público** por decisão do time, por enquanto; **voltará a ser privado**. **Nenhum dado real de cliente** entra nele.
+49. **EMP-4, confirmado** (fonte: João, 18/12). A estimativa de consumo do editor usa o **rascunho** da empresa; nome fantasia em branco no rascunho faz a linha "Empresa:" usar o **nome interno** (`docs/dados-empresa-emp4.md`, "Decisões tomadas neste bloco").
+
+### O que fica em aberto
+
+- **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
+- **Base enxuta (item 47):** aprovação da proposta.
+
+### Efeito nas tasks
+
+- **TOM-2, SAU-2, SAU-4 e SAU-5:** deixam de esperar o dono do C2 (item 40). TOM-2 e SAU-2 **podem começar já**; SAU-4 espera só o SAU-2 e o texto da Upp; SAU-5 espera só o SAU-2.
+- **SAU-2 e SAU-4 (item 38):** o encerramento pode ficar vazio; sem encerramento, a linha dele não entra nas instruções.
+- **SAU-3 (item 38):** só a pendência de saudação; sai `ENCERRAMENTO_OBRIGATORIO`. Continua esperando a E5 e a E1.4.
+- **TOM-3 (item 38):** encerramento vazio não quebra a regra da troca de tom nem conta como "editado".
+- **HOR-3, HOR-4 e HOR-7 (item 40):** saem do C2; HOR-3 continua esperando a E1.4 e a E5, e HOR-4 e HOR-7 seguem atrás do HOR-3.
+- **HIS-1 e HIS-3 (item 45):** decisão 8 respondida.
+- **C1 (itens 35 a 37):** o departamento sai do agente do catálogo; a obrigatoriedade é por agente.
+- **E1.2 (item 36), E3 (itens 42, 43 e 47), E5.3 (item 41) e E1 (itens 35 e 46):** de outros donos; registrado aqui como aviso.
+
+---
+
 ## 6. Minhas tasks: livres e bloqueadas depois destas respostas
 
 Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.

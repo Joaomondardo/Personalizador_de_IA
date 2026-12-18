@@ -1,6 +1,6 @@
 # C2: lista de ids dos campos da configuração do agente
 
-> **Dono:** João assume; aguardando confirmação do time (fonte: João, 18/12; plano, T2).
+> **Dono:** o João (fonte: João, 18/12; respostas, seção 5.4, item 40; fecha a T2 do plano). Vale o padrão desta lista, não os ids em inglês da E1.4 do Ruda.
 > Só documentação, nada implementado. Base conferida na `main` (a5d62f2). Web: na `main` depois da etapa 4 (linhas conferidas em 870dd44).
 > Atualizado com as decisões do João de 18/12, rodada 5 (`docs/respostas-luciano-2026-12-17.md`, seção 5.3, itens 1 a 23).
 > Fontes:
@@ -83,7 +83,7 @@ Colunas:
 | `identidade.nome` | identidade | texto | sim (`NOME_OBRIGATORIO`, `validacao-publicacao.ts:128`) | E4.2 (João) | sim | sim | sim | existe | base |
 | `identidade.assinar` | identidade | booleano | não | E4.2 (João) | sim | sim (`NOME_INVALIDO_PARA_ASSINAR`, l.129-131) | sim | existe | base |
 | `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12) | sim (`SAUDACAO_OBRIGATORIA`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (`dev-364-saudacao-e-pesquisa.md`) |
-| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | sim (`ENCERRAMENTO_OBRIGATORIO`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (idem) |
+| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | **não**: opcional (João, 18/12, rodada 6; `ENCERRAMENTO_OBRIGATORIO` saiu) | E4.3 (João) | sim | sim | sim | **novo** | especificação (idem) |
 | `tom.preset` | tom | enum de 6 tons | não (sempre tem valor; padrão `proximo`, `config-padrao.ts:10`) | E2.1 (João) | sim | não | sim | existe | base |
 | `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **sai** | especificação (`dev-362-tom.md`) |
 | `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **sai** (P2, João, 18/12: sai da tela e da configuração) | base |
@@ -145,7 +145,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 ## 3. Regra para incluir, renomear ou tirar um id [PROPOSTA]
 
 1. **Quem pede:** o dono da task que precisa do campo. Pede por escrito, com id, parte, tipo, obrigatoriedade, task dona e quem usa (as colunas da seção 2).
-2. **Quem aprova:** o João, como dono do C2. Enquanto o time não confirmar, a aprovação vale como proposta.
+2. **Quem aprova:** o João, como dono do C2 (João, 18/12).
    - Um id que é de outra task precisa do "de acordo" do dono dela.
    - Um id que muda a pendência de publicação precisa também da E1.4 (C3).
 3. **Onde fica registrado:** neste arquivo, numa linha da tabela da seção 2, com a data e a fonte, e no mesmo pull request que muda o código. Um id não entra no código antes de estar aqui.

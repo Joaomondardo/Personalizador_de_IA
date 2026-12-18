@@ -31,7 +31,7 @@ O que já está decidido e vale para estes textos:
 - A saudação vale só na **primeira mensagem** da conversa. A apresentação do agente faz parte da saudação.
 - Nova conversa = novo atendimento no Uppchannel (ver seção 2).
 - O encerramento vale só quando o **atendimento termina**.
-- Os dois são obrigatórios para publicar.
+- A saudação é obrigatória para publicar. O encerramento é opcional (João, 18/12).
 
 | Tom | Saudação [PROPOSTA] | Encerramento [PROPOSTA] |
 |---|---|---|
@@ -113,7 +113,7 @@ Os textos são curtos de propósito: o maior tem **106 caracteres** antes de tro
 |---|---|---|
 | Horário da equipe não definido | **[CÓPIA DO ANTIGO]** "Sem faixas de horário, o agente sempre responderá com a mensagem de fora do expediente." (era só um aviso, e com outro sentido; não serve mais) | **[PROPOSTA]** "Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível." |
 | Saudação vazia | **[CÓPIA DO ANTIGO]** "Escreva a saudação que o agente usa ao iniciar a conversa." | **[PROPOSTA]** "Escreva a saudação que o agente usa no início da conversa." |
-| Encerramento vazio | (não existia) | **[PROPOSTA]** "Escreva o encerramento que o agente usa quando o atendimento termina." |
+| Encerramento vazio | (não existia) | **Sai (encerramento opcional, João, 18/12).** O texto proposto antes era "Escreva o encerramento que o agente usa quando o atendimento termina." |
 
 ---
 
