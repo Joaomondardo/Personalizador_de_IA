@@ -156,6 +156,10 @@ const FORMATACAO_PADRAO = () => ({ modelo: null, instrucoes: { ativas: false, te
 const SUGESTAO_TOM = {
   proximo: { saudacao: 'Oi! Aqui é {{nome}}, da {{empresa}}. Me conta, como posso te ajudar?', encerramento: 'Valeu por falar com a gente! Qualquer coisa, é só chamar.' },
   formal: { saudacao: 'Olá. Sou {{nome}}, da {{empresa}}. Em que posso ajudar?', encerramento: 'A {{empresa}} agradece o contato. Até logo.' },
+  // Tons usados pelos modelos do catálogo (E1.1).
+  profissional: { saudacao: 'Olá! Eu sou {{nome}}, da {{empresa}}. Será um prazer atender você. Como posso ajudar?', encerramento: 'Foi um prazer ajudar você. A {{empresa}} agradece o contato. Até logo!' },
+  consultivo: { saudacao: 'Olá! Eu sou {{nome}}, da {{empresa}}. Me conta o que você precisa, que eu te ajudo a achar a melhor opção.', encerramento: 'Agradeço a conversa! Se surgir outra dúvida ou se quiser comparar opções, é só chamar.' },
+  tecnico: { saudacao: 'Olá. Sou {{nome}}, da {{empresa}}. Descreva sua dúvida com detalhes e eu explico passo a passo.', encerramento: 'Espero ter explicado tudo com clareza. Se algum passo ficar com dúvida, é só chamar.' },
 };
 
 export const CAMPOS_PERMISSAO = [
@@ -377,8 +381,8 @@ function modelosCatalogo(ia) {
     objetivos: m.objetivos,
     obrigatorios: [...OBRIGATORIOS_FIXOS, ...m.obrigatorios],
     padroes: {
-      identidade: { nome: 'Assistente', assinar: false },
-      tom: { preset: m.tom, formato: 'automatico', exemplo: '', notas: '' },
+      identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
+      tom: { preset: m.tom },
       objetivo: { descricao: '' },
       comportamento: { descricao: '' },
       formatacao: FORMATACAO_PADRAO(),
@@ -392,7 +396,7 @@ function modelosCatalogo(ia) {
     habilidades: Object.fromEntries(m.habilidades.map((h) => [h, 'edicao'])),
     limites: {
       'identidade.nome': 60,
-      'tom.exemplo': 400, 'tom.notas': 300, 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
+      'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
       'problemas.mensagem': 300,
       'resposta.tamanhoMaximo': 600,
     },

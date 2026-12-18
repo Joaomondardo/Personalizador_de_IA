@@ -214,7 +214,6 @@ describe('acesso: entrada por link assinado, sessão e isolamento', () => {
 
     it('perder o acesso derruba a sessão na hora; liberar de novo permite uma nova entrada', async () => {
       assert.equal((await upp.patch(`/tenants/${empresa.id}/acesso`, { acessoHabilitado: true })).status, 200);
-      assert.equal((await upp.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: 1 })).status, 200);
       const c = await entrarComo(empresa.id);
       assert.equal((await c.get('/auth/sessao')).status, 200);
       assert.equal((await upp.patch(`/tenants/${empresa.id}/acesso`, { acessoHabilitado: false })).status, 200);
@@ -225,7 +224,7 @@ describe('acesso: entrada por link assinado, sessão e isolamento', () => {
 
   describe('isolamento: conta Upp x conta cliente', () => {
     it('a conta Upp recebe 403 em toda rota de dado de cliente e o evento acesso.negado é auditado', async () => {
-      for (const rota of ['/agents', '/agents/vagas', '/knowledge-bases', '/tenant/skills', '/tenant/integration', '/tenants/atual/dados']) {
+      for (const rota of ['/agents', '/agents/acesso', '/knowledge-bases', '/tenant/skills', '/tenant/integration', '/tenants/atual/dados']) {
         const r = await upp.get(rota);
         assert.equal(r.status, 403, rota);
         assert.ok(r.corpo?.codigo, rota);
@@ -234,7 +233,7 @@ describe('acesso: entrada por link assinado, sessão e isolamento', () => {
       assert.ok(evento);
     });
 
-    it('o cliente recebe 403 nas rotas da Upp e não altera limite nem liberação por chamada direta', async () => {
+    it('o cliente recebe 403 nas rotas da Upp e não altera a liberação por chamada direta', async () => {
       for (const rota of ['/tenants', '/skills', '/providers', `/tenants/${COMPANY.alfa}/agent-webhooks`]) {
         const r = await alfa.get(rota);
         assert.ok([403, 404].includes(r.status), `${rota}: ${r.status}`);
@@ -242,10 +241,11 @@ describe('acesso: entrada por link assinado, sessão e isolamento', () => {
       assert.equal((await alfa.get('/tenants')).status, 403);
       assert.equal((await alfa.get('/skills')).status, 403);
       assert.equal((await alfa.get('/providers')).status, 403);
-      assert.equal((await alfa.patch(`/tenants/${COMPANY.alfa}/limite`, { limiteAgentes: 50 })).status, 403);
+      // Sem limite de agentes desde 18/12: a rota de limite não existe mais.
+      assert.equal((await upp.patch(`/tenants/${COMPANY.alfa}/limite`, { limiteAgentes: 50 })).status, 404);
       assert.equal((await alfa.patch(`/tenants/${COMPANY.alfa}/acesso`, { acessoHabilitado: false })).status, 403);
       const depois = await upp.get(`/tenants/${COMPANY.alfa}`);
-      assert.equal(depois.corpo.limiteAgentes, 3);
+      assert.equal(depois.corpo.limiteAgentes, undefined);
       assert.equal(depois.corpo.acessoHabilitado, true);
     });
 

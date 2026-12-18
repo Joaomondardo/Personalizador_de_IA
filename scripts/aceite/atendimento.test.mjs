@@ -197,7 +197,6 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
   });
 
   it('agente não publicado: 202, nenhuma resposta e auditoria atendimento.sem_agente (uma vez na janela)', async (t) => {
-    if ((await alfa.get('/agents/vagas')).corpo.disponiveis < 1) return t.skip('Demo Alfa sem vaga livre (agentes manuais ocupam o limite): arquive-os para rodar este caso.');
     const rascunho = await prepararAgente(alfa, { nome: `Aceite atend rascunho ${sufixo}`, pergunta: 'x', fato: 'y', publicar: false });
     const wh = await gerarWebhook(COMPANY.alfa, rascunho);
     const conv = `conv-sem-${sufixo}`;
@@ -252,7 +251,6 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
   });
 
   it('resposta de vários parágrafos: chega como várias mensagens, em ordem, encadeadas, com a assinatura só na primeira', async (t) => {
-    if ((await alfa.get('/agents/vagas')).corpo.disponiveis < 1) return t.skip('Demo Alfa sem vaga livre: arquive agentes manuais para rodar este caso.');
     const P1 = 'Primeiro a apresentação da assinatura Centauro.';
     const P2 = 'O valor é 59 reais por mês.';
     const P3 = 'Mais detalhes em https://exemplo.com/centauro para consulta.';

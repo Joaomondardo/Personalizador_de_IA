@@ -1,5 +1,5 @@
 // Aceite do chat de teste e da publicação (Lote 3A) contra a API em execução, com entrada real por link assinado, o motor Python
-// em modo demonstração e o banco do seed. Usa demo-alfa. Tudo que cria é ARQUIVADO no fim (libera as vagas).
+// em modo demonstração e o banco do seed. Usa demo-alfa. Tudo que cria é ARQUIVADO no fim.
 // Suba antes: API (WORKER_ATIVO=true), motor com GATEWAY_URL apontando para essa API, e exporte ACEITE_API_URL.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
