@@ -1,6 +1,6 @@
 # Respostas do Luciano: 17/12/2026
 
-Registro das respostas (três rodadas no mesmo dia), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
+Registro das respostas (quatro rodadas no mesmo dia), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
 
 O que está entre aspas ou marcado "Luciano" é resposta dele. O que está marcado **Mapeamento** vem da leitura do projeto antigo (`$HOME\uppia-antigo`, somente leitura, `main`, commit f25a563). O que nenhuma das duas fontes responde está como **PENDENTE**.
 
@@ -206,6 +206,21 @@ Esses textos do antigo **não são os aprovados pela Upp**. Servem só de ponto 
 
 ---
 
+## 5.1. Dados da empresa (P12) → E4.11 e E4.12
+
+### O que o Luciano respondeu
+
+- Os dados da empresa podem ser editados **pelo cliente e pela equipe Upp**.
+
+### Efeito nas tasks
+
+- **E4.11 (tela) e E4.12 (API):** a pergunta "quem edita" está respondida; **sai o bloqueio da P12**. Os dois podem editar razão social, nome fantasia e CNPJ.
+- **Mapeamento (antigo):** hoje já é assim para os dados atuais: `CAMPOS_DADOS_CLIENTE` (cliente) e `CAMPOS_DADOS_EMPRESA` (Upp), em `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts:7,9`. Nesse arquivo o **nome** é só da Upp (`docs/features/acesso-e-empresas.md:60`, `CAMPO_BLOQUEADO`). **PENDENTE:** a resposta não diz se razão social, nome fantasia e CNPJ seguem essa regra do nome (só a Upp) ou se o cliente edita os três. Tratei como "cliente e Upp editam", como o Luciano disse; confirmar o CNPJ, por ser dado de identificação.
+- **O que a resposta não cobre** (partes da P12 que seguem **PENDENTES**): se setor, diferenciais e público continuam ao lado dos três dados; se a empresa sai do editor do agente (no antigo era a primeira etapa). O horário já foi tratado (sai, seção 1).
+- **Bloqueios que restam em E4.11:** a retirada de "Produtos e serviços" espera a E3 ter o lugar novo (T8, C6); a consulta pela CNPJA espera a decisão 5.
+
+---
+
 ## 6. Minhas tasks: livres e bloqueadas depois destas respostas
 
 Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
@@ -221,8 +236,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Pendente: texto padrão da mensagem fora do expediente. |
 | **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
 | **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
-| **E4.11** Dados cadastrais (3 campos) | Livre. O campo "Horário de atendimento da equipe" sai **sem migração** (não bloqueia mais). **Resta** outro bloqueio parcial: retirar "Produtos e serviços" espera a E3 (T8). P12 (quem edita os dados; se setor, diferenciais e público continuam) segue sem resposta do Luciano. |
-| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. A retirada de `horarioAtendimento` do módulo `empresas/` **não bloqueia**. Só a CNPJA continua bloqueada (decisão 5). |
+| **E4.11** Dados cadastrais (3 campos) | Livre. **P12 respondida** (cliente e Upp editam). O campo "Horário de atendimento da equipe" sai sem migração. **Resta** só a espera da E3 para retirar "Produtos e serviços" (T8). Pendências menores, que não bloqueiam os 3 campos: se setor, diferenciais e público continuam, e se a empresa sai do editor do agente. |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. A retirada de `horarioAtendimento` do módulo `empresas/` **não bloqueia**. Só a CNPJA continua bloqueada (decisão 5). P12 respondida: cliente e Upp editam. |
 | **E4.13** Pesquisa desligada por padrão | Livre. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
 | **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). |
@@ -236,7 +251,7 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.5** Validação de regras conflitantes | Decisão 9 (como detectar conflito). |
 | **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. Qual dos dois lugares fica (P10). |
 | **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no UppChannel, sem validação com token real). |
-| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA. |
+| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA (decisão 5). |
 | **E4.7** (fechamento) | Texto da recusa, aviso padrão (aprovação da Upp) e decisão de versão do contrato **PENDENTES**. Não travam a tela (E4.6). |
 | **E4.11 e E4.12** (consulta pela CNPJA) | Decisão 5. |
 | **E6.1 e E6.2** (agrupamento e exibição finais) | Decisão 8. A parte "base" depende da E3 (C5). |
@@ -256,4 +271,4 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 2. **Dono da E1 e quem mexe no atendimento:** o atendimento **não** corta fora do horário e a E4.7 **não** mexe no webhook (T5 substituída). O motor ganha uma conferência na ferramenta de transferência e o manifesto ganha o horário do agente (mudança de contrato painel e motor).
 3. **Quem faz a fundação e o banco:** a v2 começa do zero e só com clientes novos; o campo `tenants.horario_atendimento` (migração 0038) **não é migrado nem mantido**. Conferir se a coluna entra no banco limpo (seção 1).
 4. **Painel de referência:** ele diverge do Luciano em dois pontos, a mensagem fixa fora do expediente e a exigência de teste ao restaurar. Vale a resposta do Luciano.
-5. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.2, E8.2. Também vale a premissa nova: v2 do zero, sem dados de produção.
+5. **Plano e perguntas:** a incorporação em `docs/plano-v2-joao.md` e `docs/perguntas-prioritarias.md` é da outra máquina. Linhas afetadas: T5, P1, P3, P7, P14, P12, decisão 7, E2.1, E2.2, E4.3, E4.6, E4.7, E4.11, E4.12, E6.2, E8.2. Também vale a premissa nova: v2 do zero, sem dados de produção.
