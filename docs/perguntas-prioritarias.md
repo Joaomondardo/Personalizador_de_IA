@@ -19,8 +19,11 @@ Hoje existem dois comportamentos no histórico do projeto:
 - **(a)** O agente **não responde** fora do horário. O sistema envia uma mensagem fixa de "fora do expediente" e não chama a IA. Era assim até 11/12.
 - **(b)** O agente **continua atendendo** e só não transfere para uma pessoa. É assim desde 16/12.
 
+> **Divergência com o painel de referência:** no painel do William (`docs/referencia/painel_configuracao_ia_uppchannel.html`), fora do horário o agente responde **só com a mensagem fixa**, que é a opção **(a)**. A resposta provisória do time é a **(b)**. Precisamos que o Luciano diga qual vale.
+
 Precisamos também de:
 
+0. **Formato do horário:** um único horário para todos os dias marcados, como no painel de referência, ou um horário por dia, com mais de uma faixa no mesmo dia, como no sistema antigo?
 1. **Horário vazio:** se o agente não tem nenhum horário cadastrado, ele atende **24 horas** ou **não atende nunca**? O código antigo tratava como "não atende nunca", e isso derrubaria um agente esquecido sem horário.
 2. **Repetição:** a mensagem fora do expediente vai **uma vez por conversa** ou **a cada mensagem** do contato?
 3. **Feriados:** entram na v2?

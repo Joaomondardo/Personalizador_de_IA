@@ -8,6 +8,8 @@ Fontes:
 - `docs/referencia/feedback-consolidado-personalizador-upp.pdf` (Luciano, 17/12), chamado aqui de "feedback".
 - Projeto antigo, somente leitura: `C:\Users\Admin\Projetos\uppia-antigo`. Foram lidos a `main` (migrações até a 0044), a tag `rodada-4-fechamento` e o histórico do git.
 
+- `docs/referencia/painel_configuracao_ia_uppchannel.html`: o "painel do William" citado no documento do Ruda. É só referência visual e de fluxo. É um protótipo (dados no navegador, respostas simuladas, troca de visão de demonstração, dados de exemplo): **nenhum código dele é copiado** e ele não entra na fundação. O que ele mostra para as minhas tasks está na seção "Referência: painel do William".
+
 Abreviações de caminho no projeto antigo:
 
 | Abreviação | Caminho |
@@ -155,6 +157,22 @@ Legenda da coluna "Situação":
 |---|---|---|---|---|
 | **E8.1** Guia por tarefa com busca | Frontend | Páginas `WEB/(app)/guias/page.tsx` e `WEB/(upp)/upp/guias/page.tsx`. Tipos em `WEB/_guias/tipos.ts`. Conteúdo em `WEB/_guias/cliente.ts` (9 guias, cerca de 19 KB) e `WEB/_guias/upp.ts` (7 guias). Componente `WEB/_componentes/Guias.tsx`: a busca junta o guia inteiro e usa `includes`, então mostra o guia todo e não leva ao trecho. Quase todo o conteúdo antigo descreve o que "não entra" (criar agente, limite de vagas, provedores). | Uma entrada por tarefa: título em forma de pergunta, sinônimos, 3 a 6 passos e um link "ir para a etapa". A busca procura por tarefa, ordena por relevância (título, depois sinônimos, depois passos) e leva ao passo encontrado. O guia abre no topo do editor já filtrado pela etapa atual. Uma versão para o cliente e outra para a equipe Upp. | Mecanismo e formato **livres**. Escopo, fontes e conteúdo **bloqueados** pela decisão 7. O conteúdo se escreve no fim, quando as telas estiverem prontas. Pergunta P15. |
 | **E8.2** Mapear o assistente de IA | Backend (mapeamento) | Não há nada pronto. Pode servir de base: a busca da base de conhecimento (`motor/motor/application/busca_base.py`, `consultar_base.py`) e o modo demonstração do motor. | Só um documento, `docs/mapeamentos/assistente-ia.md`, com escopo, fonte (o guia), como evitar que ele invente funções (ponto 12 do feedback), custo e riscos. Não se constrói na v2 sem decisão. | O mapeamento é **livre** e serve de insumo para a decisão 7. Construir está **bloqueado**. |
+
+### Referência: painel do William
+
+O que o protótipo `docs/referencia/painel_configuracao_ia_uppchannel.html` mostra para as minhas tasks. Serve de modelo de tela e de fluxo; os textos e os dados dele não são oficiais.
+
+| Entregável | O que o painel mostra | Como uso |
+|---|---|---|
+| **E2** Tom | **Três tons:** Próximo, Formal e Técnico. | Referência para a P1 (o antigo tem 6 estilos). Os textos de exemplo do painel não são oficiais: os da E2.2 continuam **PENDENTES** até a Upp escrever. |
+| **E4** Identidade e horários | Identidade com saudação e encerramento. Horários com dias, "Abre às", "Fecha às" e "Mensagem fora do expediente". | Referência de campos e de tela para E4.2 e E4.6. Ver as duas divergências abaixo. |
+| **E6** Histórico | Lista de versões, com a versão "No ar" marcada. "O que mudou", com antes e depois. Botão "Usar como rascunho": a versão vira rascunho, precisa ser testada e publicada, e as áreas bloqueadas pela Upp não voltam. | Modelo para E6.1 e E6.2. Bate com o antigo em dois pontos: restaurar gera um rascunho e não devolve o que o cliente não pode editar. "Precisa testar" reforça a P14. |
+| **E8** Guia | Guia do cliente em **quatro passos**: mudar, testar, publicar e voltar atrás. Há também um guia da equipe Upp, separado. | Modelo de tamanho e de ordem para a E8.1. O conteúdo final continua dependendo da decisão 7. |
+
+**Divergências entre o painel e o que está combinado:**
+
+1. **Fora do horário.** No painel, o agente responde **só com a mensagem fixa** de fora do expediente. É a opção (a) da P7, contrária à resposta provisória do time (T5), em que o agente segue atendendo e não transfere. Fica a resposta provisória até o Luciano decidir; a divergência está registrada na P7 de `docs/perguntas-prioritarias.md`.
+2. **Formato do horário.** O painel tem **um único horário para todos os dias** marcados (abre às, fecha às). O antigo, até 11/12, tinha **faixas por dia**, com mais de uma faixa no mesmo dia. A escolha muda o formato guardado na E4.7 e a tela da E4.6; entra na P7.
 
 ---
 
