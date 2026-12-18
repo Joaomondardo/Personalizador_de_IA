@@ -2,6 +2,7 @@
 
 > Especificação. Só documentação. Base: a **sondagem só de leitura de 18/12**, na conta de **homologação** do Uppchannel. Ela registrou **só nomes e tipos** dos campos, nenhum valor. Nenhum dado de conversa ou de contato foi guardado.
 > Decisões: `docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 46 (Gestor de Atendimento coleta os dados da operação) e item 35 (o modelo fica em rascunho até a Upp validar). Ficha do modelo: `docs/especificacoes/dev-361-perfis-de-agente/ficha-008-gestor-de-atendimento-upp.md`.
+> **Decisões do João de 18/12 (itens 86 a 88; vale sobre o texto abaixo):** o agente recebe os números por uma **habilidade nova, só de leitura** (item 86, seção 5); metas e prazos são **configurados pela Upp** e **bloqueados para o cliente** (item 87); indicadores **por atendente aparecem** (item 88), com o nome do atendente **a conferir**.
 > O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**. O que a sondagem não conseguiu confirmar está marcado **A CONFERIR**.
 
 ## 1. O que a sondagem fechou
@@ -67,7 +68,7 @@ Formato **A CONFERIR**: com um só atendimento na amostra, não dá para saber s
 
 ## 3. Indicadores que o painel pode calcular [PROPOSTA]
 
-As fórmulas, as metas e as janelas de tempo precisam ser definidas pela Upp e pelo cliente (ficha 008, seção 7). Esta tabela só diz **se os dados existem**.
+As fórmulas, as metas e as janelas de tempo são **configuradas pela Upp** e bloqueadas para o cliente (item 87; ficha 008, seção 14). Quais valores a Upp usa fica **PENDENTE com a Upp** (item 94). Esta tabela só diz **se os dados existem**.
 
 | Indicador | Como calcular | Campos | Situação |
 |---|---|---|---|
@@ -75,9 +76,9 @@ As fórmulas, as metas e as janelas de tempo precisam ser definidas pela Upp e p
 | Atendimentos concluídos no período | contar com `endAt` no período | `endAt`, `status` | dá para calcular; **A CONFERIR** se `endAt` só existe quando o atendimento foi concluído |
 | Em andamento e pendentes agora | contar por `status` | `status`, `statusDescription` | dá para calcular quando os valores de `status` forem conhecidos (**A CONFERIR**) |
 | Mensagens não lidas | somar `unreadCount` | `unreadCount` | dá para calcular |
-| Por equipe, atendente, robô e canal | agrupar | `departmentId`, `userId`, `botId`, `channelId` | dá para calcular os ids. Os **nomes**: equipes pela rota de equipes que o painel já conhece (`GET /core/v2/department`, `EQUIPES_FONTE`); atendentes e canais **A CONFERIR** (os `*Details` vieram nulos) |
+| Por equipe, atendente, robô e canal | agrupar | `departmentId`, `userId`, `botId`, `channelId` | dá para calcular os ids. Os **nomes**: equipes pela rota de equipes que o painel já conhece (`GET /core/v2/department`, `EQUIPES_FONTE`); atendentes e canais **A CONFERIR** (os `*Details` vieram nulos). Por atendente: **mostrar** (item 88); o nome do atendente é **PENDENTE técnico** |
 | Tempo de atendimento | `endAt` − `startAt`, ou `timeService` | `startAt`, `endAt`, `timeService` | dá para calcular pelas datas; `timeService` depende da unidade (**A CONFERIR**) |
-| Atendimentos parados | agora − `lastInteractionDate` (ou `updatedAt`), acima de um limite | `lastInteractionDate`, `updatedAt` | dá para calcular; o limite é **PENDENTE** (Upp e cliente) |
+| Atendimentos parados | agora − `lastInteractionDate` (ou `updatedAt`), acima de um limite | `lastInteractionDate`, `updatedAt` | dá para calcular; o limite é da Upp (item 87), valor **PENDENTE** |
 | Janela de conversa perto de fechar | agrupar por `windowStatus` | `windowStatus` | **A CONFERIR** os valores |
 | Atendidos só pelo robô ou com pessoa | `botId` e `userId` preenchidos | `botId`, `userId` | dá para calcular os dados; a definição de "atendido pelo robô" é **PENDENTE** |
 | Por origem | agrupar por `origin` | `origin` | dá para calcular |
@@ -95,15 +96,16 @@ As fórmulas, as metas e as janelas de tempo precisam ser definidas pela Upp e p
 - **Só números agregados** vão para o Gestor de Atendimento: contagens, tempos e agrupamentos. O texto das mensagens (`lastMessageText`, `lastMessageIn`, `lastMessageOut`) não é guardado nem mostrado, mesmo quando vier preenchido.
 - `contactId` e `contactDetails` identificam pessoas. **[PROPOSTA]** O painel não guarda esses campos; usa só para contar.
 - `previewUrl` é um endereço de dentro do Uppchannel. **[PROPOSTA]** Não é guardado nem mostrado.
-- Indicador por atendente (`userId`) é dado sobre pessoa da equipe. A ficha 008 (seção 5) proíbe tirar conclusão sobre desempenho individual sem contexto. Mostrar ou não por atendente é **PENDENTE** (Upp).
+- Indicador por atendente (`userId`) é dado sobre pessoa da equipe. A ficha 008 (seção 5) proíbe tirar conclusão sobre desempenho individual sem contexto. **Decidido: mostrar** (item 88). Continua valendo a ficha 008 (seção 5): o agente não tira conclusão sobre desempenho individual sem contexto. **PENDENTE técnico:** a sondagem só traz o `userId`; como obter o nome do atendente fica **a conferir** (pergunta 7).
 
 ## 5. Como o agente recebe os números
 
-**PENDENTE.** Hoje o modelo "Gestor de Atendimento" do catálogo só tem a habilidade `consultar_base` (PR #9, `seed-dados.mjs`), e a base não recebe dados vivos. Caminhos possíveis, para o João decidir:
-- **(a) [PROPOSTA]** Uma habilidade nova de leitura, ex. "Consultar indicadores do atendimento". O painel busca as rotas da seção 2, calcula a seção 3 e devolve só os números ao agente.
-- (b) Um resumo periódico calculado pelo painel e guardado como item da base (fica velho entre uma atualização e outra).
+**Decidido: opção (a)** (item 86). Hoje o modelo "Gestor de Atendimento" do catálogo só tem a habilidade `consultar_base` (PR #9, `seed-dados.mjs`), e a base não recebe dados vivos.
+- **(a) escolhida:** uma **habilidade nova, só de leitura** (nome **PENDENTE**; ex. "Consultar indicadores do atendimento"). O painel busca as rotas da seção 2 no Uppchannel, calcula a seção 3 e entrega ao agente **só os números**.
+- (b) descartada: um resumo periódico guardado como item da base.
 
 Também **PENDENTE**:
+- nome da habilidade nova. Dona: **FRENTE A**, que escreve a especificação antes de programar (item 94);
 - se a coleta é feita na hora da pergunta ou de tempos em tempos;
 - quanto tempo de histórico guardar (a retenção já existente vale para conversas, não para estes números).
 
@@ -117,6 +119,6 @@ Também **PENDENTE**:
 6. `classification` tem relação com avaliação? Onde fica a nota do CSAT, se existir?
 7. Como pegar o nome de atendentes e canais (rota própria ou os campos `*Details`)?
 8. Usar a rota v1 ou a v2? A v2 tem `type`; a diferença entre elas é só essa?
-9. Como o agente recebe os números: habilidade nova ou resumo na base (seção 5)?
-10. Mostrar indicadores por atendente?
-11. Quem define fórmulas, metas e limites de alerta, e onde ficam (ficha 008, seções 7 e 14)?
+9. ~~Como o agente recebe os números?~~ Decidido: habilidade nova só de leitura (item 86). Dona: FRENTE A, especificação antes de programar (item 94). Aberto: nome.
+10. ~~Mostrar indicadores por atendente?~~ Decidido: mostrar (item 88). Aberto: como obter o nome do atendente (pergunta 7).
+11. ~~Quem define fórmulas, metas e limites?~~ Decidido: a Upp, bloqueado para o cliente (item 87). Valores: **PENDENTE com a Upp** (item 94).

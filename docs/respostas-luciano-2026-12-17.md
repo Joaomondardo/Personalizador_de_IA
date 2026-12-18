@@ -534,13 +534,27 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 
 85. **Correção do item 78** (fonte: João, 18/12). O repositório `UppIA-lab/uppia` é **a própria v1** e **não tem Vercel nem Supabase**. A implantação que existe nele é **servidor com Docker** (`implantacao/`). A frase "o projeto do Wesley roda na Vercel com Supabase" **não foi confirmada**. A v1 também **proíbe ser exibida dentro de outro site** (`frame-ancestors 'none'`), então não serve de referência para o painel dentro do UppChannel (VER-10). Os itens 75 e 76 (Vercel) ficam **EM ESPERA** pelo item 80.
 
+### Decisões de 18/12: Gestor de Atendimento e cards dos 4 modelos em rascunho
+
+(Registrado pela FRENTE C a pedido do João, exceção à regra da frente. Documentos: `docs/especificacoes/gestor-de-atendimento-dados.md` e `docs/especificacoes/cards-base-modelos-em-rascunho.md`.)
+
+86. **Gestor de Atendimento, como recebe os números** (fonte: João, 18/12). **Opção (a):** uma **habilidade nova, só de leitura**. O painel busca os dados no Uppchannel, calcula os indicadores e entrega ao agente **só os números**.
+87. **Gestor de Atendimento, metas e prazos** (fonte: João, 18/12). **Configurados pela Upp**, **bloqueados para o cliente**. O card `metas-prazos` **sai**.
+88. **Gestor de Atendimento, indicadores por atendente** (fonte: João, 18/12). **Mostrar.** **PENDENTE técnico:** a sondagem só traz o `userId`; como obter o nome do atendente fica **a conferir**.
+89. **Cards aprovados como estão** (fonte: João, 18/12): **Vendedor, Customer Success e Suporte**, 4 cards cada, 3 obrigatórios.
+90. **Vendedor** (fonte: João, 18/12). **Mantém "Perguntas frequentes"**; concorrência e materiais de venda **não entram**.
+91. **Customer Success** (fonte: João, 18/12). Cobrança, planos e SLA **não entram na base** (cobrança é do Financeiro; SLA é da Upp).
+92. **Gestor de Atendimento, 2 cards** (fonte: João, 18/12). Aceito **só neste modelo**: `equipes-responsaveis` **obrigatório** e `criterios-qualidade` **recomendado** (não obrigatório), porque o modelo não atende cliente final e recebe os dados do Uppchannel. **Exceção à regra do item 53** (3 a 4 cards).
+93. **Exemplos dos cards** (fonte: João, 18/12). Os que estavam PENDENTE viram **exemplos inventados, sem dado real**, como nos 4 aprovados. Escritos pela FRENTE C no documento dos cards.
+94. **Gestor e cards, detalhes** (fonte: João, 18/12). `criterios-qualidade` entra com **`obrigatorio: false`**, como as "Perguntas frequentes" dos 4 aprovados; **sem formato novo**. Os cards entram no `CARDS_BASE` pela **FRENTE A**, depois da cadeia de PRs (#4, #7, #9, #10). A habilidade nova do Gestor (item 86) é da **FRENTE A**, que escreve a especificação antes de programar. Nome do atendente (item 88): continua **a conferir**. Valores de metas e limites (item 87): **PENDENTE com a Upp**.
+
 ### Decisões de 18/12: donos das tasks do Deivity
 
 84. **Donos** (fonte: João, 18/12). O **Deivity saiu do projeto**. O **João** passa a ser o dono de **E1 (catálogo), E1.4, E3, E7.1 e E7.5**. As branches dele (`feat/e1-catalogo`, `feat/e1-4-pendencias`, `feat/e3-base-cards`, `feat/e3-1-tela-conhecimento`; PRs #4, #7, #9 e #10) ficam com a FRENTE A, que pode corrigir o código delas. O que estava como pergunta "ao dono" da E1, E1.4 ou E3 vira decisão do João.
 
 ### O que fica em aberto
 
-- **Gestor de Atendimento (item 46):** a sondagem de 18/12 fechou os três pontos "a conferir"; seguem abertos os campos nulos, o `classification` (CSAT?) e como o agente recebe os números (`docs/especificacoes/gestor-de-atendimento-dados.md`, seções 5 e 6).
+- **Gestor de Atendimento (item 46):** a sondagem de 18/12 fechou os três pontos "a conferir"; seguem abertos os campos nulos, o `classification` (CSAT?) e o nome do atendente (item 88). Como o agente recebe os números foi decidido no item 86 (`docs/especificacoes/gestor-de-atendimento-dados.md`, seções 5 e 6).
 - **Termos do Hobby (item 60):** EM ESPERA (item 80). os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial. O João aceitou o risco; fica registrado.
 - **Supabase grátis (item 67):** EM ESPERA (item 80). o projeto pausa sem uso. Quem reativa, e como a homologação descobre que pausou, fica para a VER-1.
 - **Proteção da API (item 68):** EM ESPERA (item 80). o item protege o motor. Se o projeto da API também ganhar proteção, o *rewrite* do painel e o webhook do Uppchannel também precisam do cabeçalho de passagem. Fica para a VER-8.
@@ -575,6 +589,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **SAU-4 (item 72):** troca de `{{empresa}}` pelo motor, com campo novo e opcional em `empresa`; atualiza o `contrato/README.md`.
 - **E5.3 (itens 73 e 74):** três modelos GPT-6 no catálogo, como a 5.6; perfis padrão com `gpt-6-luna`; banco recriado.
 - **VER-1 a VER-9 (itens 75 a 77):** saem da fila da FRENTE A (itens 80 e 82: a v2 vai para o servidor com Docker da v1). Nada é publicado sem o João liberar.
+- **E3 e E1 (itens 86 a 93):** cards dos 4 modelos em rascunho fechados (Gestor com 2 cards, exceção ao item 53); a FRENTE A passa os cards para o `CARDS_BASE` do seed depois da cadeia de PRs (item 94). Gestor de Atendimento ganha uma habilidade nova só de leitura (item 86): dona FRENTE A, com especificação antes de programar (item 94).
 - **E1, E1.4, E3, E7.1 e E7.5 (item 84):** o João é o dono. Os PRs #4, #7, #9 e #10 são conferidos e corrigidos pela FRENTE A; o João junta na ordem #4, #7, #9, #10. As tasks do João que esperavam "o dono da E1.4" ou "o dono da E3" passam a esperar a decisão do João ou o PR correspondente.
 
 ---
