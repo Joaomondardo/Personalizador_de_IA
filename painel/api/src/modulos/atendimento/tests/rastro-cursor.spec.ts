@@ -38,7 +38,7 @@ function snapshotComXips(minimo: number): string {
 
 describe('cursor da lista de conversas', () => {
   it('ida e volta com snapshot', () => {
-    const c = { ate: ATE, snapshot: SNAP, instante: '2026-12-15T09:00:00.000001Z', conversaId: 'conv/ç "x"', canalTipo: 'helena' };
+    const c = { ate: ATE, snapshot: SNAP, instante: '2026-12-15T09:00:00.000001Z', conversaId: 'conv/ç "x"', canalTipo: 'uppchannel' };
     expect(ler(escrever(c))).toEqual(c);
   });
 
@@ -154,7 +154,7 @@ describe('nomes de chave de telefone', () => {
 });
 
 describe('cursor assinado (HMAC-SHA256, SEC-R4)', () => {
-  const c = { ate: ATE, snapshot: SNAP, instante: '2026-12-15T09:00:00.000001Z', conversaId: 'conv-1', canalTipo: 'helena' };
+  const c = { ate: ATE, snapshot: SNAP, instante: '2026-12-15T09:00:00.000001Z', conversaId: 'conv-1', canalTipo: 'uppchannel' };
   const valido = () => escrever(c);
 
   it('tem o formato <corpo>.<assinatura> e a assinatura não carrega dado legível', () => {
@@ -206,12 +206,12 @@ describe('cursor assinado (HMAC-SHA256, SEC-R4)', () => {
 
   it('corpo assinado mas com NUL ou substituto isolado em conversaId/canalTipo, ou fora de 1 a 200 caracteres, é recusado', () => {
     const base = [ATE, SNAP, c.instante];
-    expect(ler(assinado([...base, 'conv', 'helena']))).not.toBeNull();
-    for (const [conversa, canal] of [['a\u0000b', 'helena'], ['conv', 'he\u0000lena'], ['\ud800', 'helena'], ['conv', 'x\udc00y'], ['', 'helena'], ['conv', ''], ['c'.repeat(201), 'helena'], ['conv', 'c'.repeat(201)]] as const) {
+    expect(ler(assinado([...base, 'conv', 'uppchannel']))).not.toBeNull();
+    for (const [conversa, canal] of [['a\u0000b', 'uppchannel'], ['conv', 'upp\u0000channel'], ['\ud800', 'uppchannel'], ['conv', 'x\udc00y'], ['', 'uppchannel'], ['conv', ''], ['c'.repeat(201), 'uppchannel'], ['conv', 'c'.repeat(201)]] as const) {
       expect(ler(assinado([...base, conversa, canal])), JSON.stringify([conversa, canal])).toBeNull();
     }
-    expect(ler(assinado([...base, 'c'.repeat(200), 'helena']))).not.toBeNull();
-    expect(ler(assinado([...base, 'emoji 😀', 'helena']))).not.toBeNull();
+    expect(ler(assinado([...base, 'c'.repeat(200), 'uppchannel']))).not.toBeNull();
+    expect(ler(assinado([...base, 'emoji 😀', 'uppchannel']))).not.toBeNull();
   });
 });
 

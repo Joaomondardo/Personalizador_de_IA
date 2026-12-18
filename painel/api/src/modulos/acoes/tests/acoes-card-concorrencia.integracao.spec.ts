@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente';
@@ -58,7 +58,7 @@ function montar(opcoes: Opcoes = {}) {
       simultaneas--;
     }
   });
-  const canal = { tipo: CANAL_UPPCHANNEL_GRAVADO, acoes: { criarCard } };
+  const canal = { tipo: CANAL_UPPCHANNEL, acoes: { criarCard } };
   const canais = {
     obter: () => canal as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),

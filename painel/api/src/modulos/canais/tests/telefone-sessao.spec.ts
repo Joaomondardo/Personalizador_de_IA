@@ -137,8 +137,8 @@ describe('ConsultarTelefoneSessaoUseCase', () => {
 
   it('usa as credenciais da empresa do contexto e o canal da fábrica; repassa o tempo limite', async () => {
     const m = montar(async () => '+5548999990000');
-    expect(await m.uc.executar(ctx(), 'helena', 'sessao-1')).toBe('+5548999990000');
-    expect(m.fabrica.obter).toHaveBeenCalledWith('helena');
+    expect(await m.uc.executar(ctx(), 'uppchannel', 'sessao-1')).toBe('+5548999990000');
+    expect(m.fabrica.obter).toHaveBeenCalledWith('uppchannel');
     expect(m.obterCred.executar).toHaveBeenCalledWith(expect.anything(), tenantId);
     expect(m.canal.acoes.telefoneDaSessao).toHaveBeenCalledWith(expect.objectContaining({ tenantId }), 'sessao-1', { tempoLimiteMs: 4_000 });
   });
@@ -154,17 +154,17 @@ describe('ConsultarTelefoneSessaoUseCase', () => {
     const semEmpresa = montar(async () => '+5548999990000', async () => {
       throw new Error('Empresa não encontrada.');
     });
-    expect(await semEmpresa.uc.executar(ctx(), 'helena', 'sessao-1')).toBeNull();
+    expect(await semEmpresa.uc.executar(ctx(), 'uppchannel', 'sessao-1')).toBeNull();
     const lanca = montar(async () => {
       throw new Error('x');
     });
-    expect(await lanca.uc.executar(ctx(), 'helena', 'sessao-1')).toBeNull();
+    expect(await lanca.uc.executar(ctx(), 'uppchannel', 'sessao-1')).toBeNull();
   });
 
   it('passou do teto: null, sem esperar o canal', async () => {
     const m = montar(() => new Promise<string | null>(() => undefined));
     const inicio = Date.now();
-    expect(await m.uc.executar(ctx(), 'helena', 'sessao-1', 30)).toBeNull();
+    expect(await m.uc.executar(ctx(), 'uppchannel', 'sessao-1', 30)).toBeNull();
     expect(Date.now() - inicio).toBeLessThan(2_000);
   });
 });

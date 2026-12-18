@@ -1,13 +1,13 @@
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import type { RegraCsat } from '../../../compartilhado/domain/config-acoes';
 
 /**
- * `simulado` é o canal de desenvolvimento, testes e demonstração. O Uppchannel (entrada, saída e ações) tem dois nomes de
- * tipo que apontam para o mesmo adaptador: `uppchannel` e o valor gravado em `agents.canal_tipo` (ver `canal-gravado.ts`).
+ * `simulado` é o canal de desenvolvimento, testes e demonstração. O Uppchannel (entrada, saída e ações) tem o valor interno
+ * `uppchannel`, o mesmo gravado em `agents.canal_tipo` (ver `compartilhado/domain/canal-uppchannel.ts`).
  */
-export type TipoCanal = 'uppchannel' | typeof CANAL_UPPCHANNEL_GRAVADO | 'simulado';
+export type TipoCanal = typeof CANAL_UPPCHANNEL | 'simulado';
 
-export const TIPOS_CANAL: readonly TipoCanal[] = ['uppchannel', CANAL_UPPCHANNEL_GRAVADO, 'simulado'];
+export const TIPOS_CANAL: readonly TipoCanal[] = [CANAL_UPPCHANNEL, 'simulado'];
 
 /** Formato do webhook Uppchannel e da API Uppchannel: A CONFIRMAR (docs/architecture.md, seção 9). */
 export interface RequisicaoBruta {

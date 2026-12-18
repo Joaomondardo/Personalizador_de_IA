@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import { TravaMemoria } from '../../../compartilhado/infrastructure/trava-memoria';
 import type { AgentesApi } from '../../agentes/application/api/agentes.api';
@@ -41,7 +41,7 @@ function montar(opcoes: { transferir: ResultadoAcaoCanal[]; despedidaFalha?: boo
   const enviar = vi.fn(async () => (opcoes.despedidaFalha ? { sucesso: false, detalhe: 'x' } : { sucesso: true, detalhe: 'ok' }));
   const transferir = vi.fn(async (): Promise<ResultadoAcaoCanal> => fila.shift() ?? ultimo);
   const concluir = vi.fn(async (): Promise<ResultadoAcaoCanal> => fila.shift() ?? ultimo);
-  const canal = { tipo: CANAL_UPPCHANNEL_GRAVADO, saida: { enviarMensagem: enviar }, acoes: { transferir, concluir } };
+  const canal = { tipo: CANAL_UPPCHANNEL, saida: { enviarMensagem: enviar }, acoes: { transferir, concluir } };
   const canais = {
     obter: () => canal as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),

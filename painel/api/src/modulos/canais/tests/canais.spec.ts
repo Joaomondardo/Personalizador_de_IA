@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import type { FilaApi } from '../../fila/application/api/fila.api';
@@ -492,15 +492,14 @@ describe('CanalFactory', () => {
     });
   });
 
-  it('em demonstração devolve SEMPRE o canal simulado, mesmo para uppchannel e o valor gravado', () => {
+  it('em demonstração devolve SEMPRE o canal simulado, mesmo para o uppchannel', () => {
     const f = new CanalFactoryImpl(ambiente(true), new RegistroCanalSimulado(), cliente);
-    for (const t of ['uppchannel', CANAL_UPPCHANNEL_GRAVADO, 'simulado'] as const) expect(f.obter(t).tipo).toBe('simulado');
+    for (const t of [CANAL_UPPCHANNEL, 'simulado'] as const) expect(f.obter(t).tipo).toBe('simulado');
   });
 
-  it('fora da demonstração resolve por tipo (o valor gravado e uppchannel usam o mesmo adaptador)', () => {
+  it('fora da demonstração resolve por tipo', () => {
     const f = new CanalFactoryImpl(ambiente(false), new RegistroCanalSimulado(), cliente);
-    expect(f.obter('uppchannel').tipo).toBe('uppchannel');
-    expect(f.obter(CANAL_UPPCHANNEL_GRAVADO)).toBe(f.obter('uppchannel'));
+    expect(f.obter(CANAL_UPPCHANNEL).tipo).toBe('uppchannel');
     expect(f.obter('simulado').tipo).toBe('simulado');
     expect(() => f.obter('whatsapp' as never)).toThrow();
   });
@@ -512,18 +511,18 @@ describe('envio: enfileirar e executar o job', () => {
   it('enfileira com chave de idempotência prefixada, prioridade 0 e sem atraso por padrão', async () => {
     const enfileirar = vi.fn(async () => ({ id: 'job-1', duplicado: false }));
     const uc = new EnfileirarEnvioUseCase({ enfileirar } as unknown as FilaApi);
-    const r = await uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'resposta:m-1' });
+    const r = await uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'resposta:m-1' });
     expect(r).toEqual({ jobId: 'job-1', duplicado: false });
     const entrada = (enfileirar.mock.calls[0] as unknown as [unknown, Record<string, unknown>])[1];
-    expect(entrada).toMatchObject({ tipo: JOB_ENVIAR_MENSAGEM, prioridade: 0, chaveIdempotencia: 'envio:resposta:m-1', payload: { canalTipo: CANAL_UPPCHANNEL_GRAVADO, conversaId: 'c1', texto: 'Olá' }, camposSensiveis: ['texto'] });
+    expect(entrada).toMatchObject({ tipo: JOB_ENVIAR_MENSAGEM, prioridade: 0, chaveIdempotencia: 'envio:resposta:m-1', payload: { canalTipo: CANAL_UPPCHANNEL, conversaId: 'c1', texto: 'Olá' }, camposSensiveis: ['texto'] });
     expect(entrada).not.toHaveProperty('executarApos');
   });
 
   it('passa o agenteId explicitamente à fila (e não o inventa quando ele não vem)', async () => {
     const enfileirar = vi.fn(async () => ({ id: 'job-1', duplicado: false }));
     const uc = new EnfileirarEnvioUseCase({ enfileirar } as unknown as FilaApi);
-    await uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'k1', agenteId: 'ag-1' });
-    await uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'k2' });
+    await uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'k1', agenteId: 'ag-1' });
+    await uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'k2' });
     const [com, sem] = enfileirar.mock.calls.map((c) => (c as unknown as [unknown, Record<string, unknown>])[1]);
     expect(com).toMatchObject({ agenteId: 'ag-1' });
     expect(sem).not.toHaveProperty('agenteId');
@@ -533,13 +532,13 @@ describe('envio: enfileirar e executar o job', () => {
     const enfileirar = vi.fn(async () => ({ id: 'job-1', duplicado: false }));
     const uc = new EnfileirarEnvioUseCase({ enfileirar } as unknown as FilaApi);
     const antes = Date.now();
-    await uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'k', atrasoSegundos: 30 });
+    await uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: 'k', atrasoSegundos: 30 });
     const quando = ((enfileirar.mock.calls[0] as unknown as [unknown, { executarApos: Date }])[1]).executarApos.getTime();
     expect(quando).toBeGreaterThanOrEqual(antes + 30_000);
     expect(quando).toBeLessThan(antes + 31_000);
-    await expect(uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'x' }, { chaveIdempotencia: 'k', atrasoSegundos: -1 })).rejects.toThrow();
-    await expect(uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'x' }, { chaveIdempotencia: ' ' })).rejects.toThrow();
-    await expect(uc.executar(ctx, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: '  ' }, { chaveIdempotencia: 'k' })).rejects.toThrow();
+    await expect(uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'x' }, { chaveIdempotencia: 'k', atrasoSegundos: -1 })).rejects.toThrow();
+    await expect(uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'x' }, { chaveIdempotencia: ' ' })).rejects.toThrow();
+    await expect(uc.executar(ctx, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: '  ' }, { chaveIdempotencia: 'k' })).rejects.toThrow();
   });
 
   const credenciais = { executar: async () => cred() } as unknown as ObterCredenciaisCanalUseCase;
@@ -549,7 +548,7 @@ describe('envio: enfileirar e executar o job', () => {
   const fabricaCom = (enviar: Canal['saida']['enviarMensagem']) => ({ obter: () => ({ saida: { enviarMensagem: enviar } }) as unknown as Canal });
 
   it('4xx vira ErroJobPermanente; transitório lança erro comum (a fila repete); sucesso não lança', async () => {
-    const payload = { canalTipo: CANAL_UPPCHANNEL_GRAVADO, conversaId: 'c1', texto: 'SEGREDO-DA-MENSAGEM' };
+    const payload = { canalTipo: CANAL_UPPCHANNEL, conversaId: 'c1', texto: 'SEGREDO-DA-MENSAGEM' };
     const permanente = new EnviarMensagemUseCase(fabricaCom(async () => ({ sucesso: false, detalhe: 'O Uppchannel recusou (HTTP 400).' })), credenciais, SEM_FILA, SEM_EVENTOS, FILA_VAZIA);
     await expect(permanente.executar(ctx, payload)).rejects.toBeInstanceOf(ErroJobPermanente);
     const transitorio = new EnviarMensagemUseCase(fabricaCom(async () => ({ sucesso: false, detalhe: 'Uppchannel fora (HTTP 503).', transitorio: true })), credenciais, SEM_FILA, SEM_EVENTOS, FILA_VAZIA);
@@ -570,7 +569,7 @@ describe('envio: enfileirar e executar o job', () => {
     const credSeq = { executar: async () => cred() } as unknown as ObterCredenciaisCanalUseCase;
     const INICIO = new Date(Date.now() - 60_000).toISOString();
     const seq = (restantes: string[], indice = 0, extra: Record<string, unknown> = {}) => ({
-      canalTipo: CANAL_UPPCHANNEL_GRAVADO, conversaId: 'c1', texto: 'SEGREDO-1', restantes,
+      canalTipo: CANAL_UPPCHANNEL, conversaId: 'c1', texto: 'SEGREDO-1', restantes,
       sequencia: { chave: 'resp:m1', indice, total: indice + 1 + restantes.length, atrasoSegundos: 5, inicio: INICIO, ...extra },
     });
     const montarSeq = (enviar: Canal['saida']['enviarMensagem'], atividadeNova = false) => {
@@ -635,7 +634,7 @@ describe('envio: enfileirar e executar o job', () => {
     it('última parte não enfileira nada; sem `sequencia` o job é o de sempre', async () => {
       const { uc, enfileirar } = montarSeq(ok);
       await uc.executar(ctx, seq([], 2));
-      await uc.executar(ctx, { canalTipo: CANAL_UPPCHANNEL_GRAVADO, conversaId: 'c1', texto: 'x' });
+      await uc.executar(ctx, { canalTipo: CANAL_UPPCHANNEL, conversaId: 'c1', texto: 'x' });
       expect(enfileirar).not.toHaveBeenCalled();
     });
 
@@ -675,7 +674,7 @@ describe('envio: enfileirar e executar o job', () => {
     it('lease expirado (a fila desiste do job): o listener emite a interrupção só se há partes seguintes', () => {
       const emitidos: unknown[] = [];
       const l = new SequenciaJobFalhouListener({ emitir: (e: unknown) => emitidos.push(e) } as unknown as EmissorEventos);
-      const evento = (sequencia: unknown, tipo = 'canais.enviar_mensagem') => ({ nome: 'fila.job_falhou', tenantId: 't1', dados: { tipo, payloadResidual: { canalTipo: CANAL_UPPCHANNEL_GRAVADO, sequencia } } });
+      const evento = (sequencia: unknown, tipo = 'canais.enviar_mensagem') => ({ nome: 'fila.job_falhou', tenantId: 't1', dados: { tipo, payloadResidual: { canalTipo: CANAL_UPPCHANNEL, sequencia } } });
       const base = { chave: 'resp:m1', total: 3, atrasoSegundos: 0, inicio: INICIO };
       l.aoFalharJob(evento({ ...base, indice: 1 }) as never);
       expect(emitidos).toHaveLength(1);

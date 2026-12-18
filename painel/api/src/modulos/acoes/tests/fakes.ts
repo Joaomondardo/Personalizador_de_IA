@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import type { TravaExclusiva } from '../../../compartilhado/domain/trava-exclusiva';
@@ -142,7 +142,7 @@ export interface Montagem {
   atendimento: { telefoneDoContatoEmAtendimento: ReturnType<typeof vi.fn>; contatoIdEmAtendimento: ReturnType<typeof vi.fn> };
   vinculos: ReturnType<typeof vinculosEmMemoria>;
   consultaTeste: RegistroConsultaSnapshotTeste;
-  tipoCanal: { valor: typeof CANAL_UPPCHANNEL_GRAVADO | 'simulado' };
+  tipoCanal: { valor: typeof CANAL_UPPCHANNEL | 'simulado' };
 }
 
 /** Use case com dublês de tudo que é de outro módulo e repositório em memória. */
@@ -165,7 +165,7 @@ export function montar(opcoes: { falsas?: number; demo?: boolean; snapshot?: Sna
     concluir: vi.fn(async (): Promise<ResultadoAcaoCanal> => ({ sucesso: true, detalhe: 'Atendimento concluído.' })),
     consultarContato: vi.fn(async (): Promise<ResultadoConsultaContato> => ({ sucesso: true, detalhe: 'Contato consultado.', dados: { nome: 'Ana', telefone: '+5511' } })),
   };
-  const tipoCanal: { valor: typeof CANAL_UPPCHANNEL_GRAVADO | 'simulado' } = { valor: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL_GRAVADO };
+  const tipoCanal: { valor: typeof CANAL_UPPCHANNEL | 'simulado' } = { valor: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL };
   const canais = {
     obter: () => ({ tipo: tipoCanal.valor, acoes: canal }) as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),

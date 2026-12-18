@@ -4,7 +4,7 @@ import { AMBIENTE, type Ambiente } from '../../../compartilhado/infrastructure/a
 import type { Canal, CanalFactory, TipoCanal } from '../domain/canal';
 import { CanalSimulado } from './adapters/simulado/canal-simulado';
 import { RegistroCanalSimulado } from './adapters/simulado/registro-simulado';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { CanalUppchannel } from './adapters/uppchannel/canal-uppchannel';
 import { ClienteUppchannel } from './adapters/uppchannel/cliente-uppchannel';
 
@@ -23,11 +23,9 @@ export class CanalFactoryImpl implements CanalFactory {
   ) {
     this.simulado = new CanalSimulado(registro);
     const uppchannel = new CanalUppchannel(cliente);
-    // O valor gravado em `agents.canal_tipo` e o tipo `uppchannel` usam o mesmo adaptador.
     this.canais = new Map<TipoCanal, Canal>([
       ['simulado', this.simulado],
-      ['uppchannel', uppchannel],
-      [CANAL_UPPCHANNEL_GRAVADO, uppchannel],
+      [CANAL_UPPCHANNEL, uppchannel],
     ]);
   }
 

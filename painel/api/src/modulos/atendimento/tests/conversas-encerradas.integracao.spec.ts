@@ -30,7 +30,7 @@ const tenantA = randomUUID();
 const tenantB = randomUUID();
 const agente = randomUUID();
 const ctxDe = (t: string) => ContextoAcesso.doJob(t, randomUUID());
-const chave = (conversaId = 'conv-1') => ({ agenteId: agente, canalTipo: 'helena', conversaId });
+const chave = (conversaId = 'conv-1') => ({ agenteId: agente, canalTipo: 'uppchannel', conversaId });
 
 let prisma: PrismaService;
 let dono: pg.Client;

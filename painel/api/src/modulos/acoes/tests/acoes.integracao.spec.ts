@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { EventoDominio } from '../../../compartilhado/domain/evento';
 import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente';
@@ -318,11 +318,11 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
   it('a mesma chave nunca enfileira (nem envia) duas vezes', async () => {
     const m = montarEnvio([]);
     const chave = `resposta:${randomUUID()}`;
-    const a = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: chave });
-    const b = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: chave });
+    const a = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: chave });
+    const b = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: chave });
     expect(b).toEqual({ jobId: a.jobId, duplicado: true });
     // Mesma chave em outra empresa é outro job (a chave é por empresa).
-    const outra = await m.enfileirar.executar(ctxB, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: chave });
+    const outra = await m.enfileirar.executar(ctxB, CANAL_UPPCHANNEL, { conversaId: 'c1', texto: 'Olá' }, { chaveIdempotencia: chave });
     expect(outra.duplicado).toBe(false);
     await rodarJob(m.processar, a.jobId);
     await rodarJob(m.processar, outra.jobId);
@@ -334,7 +334,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
   it('depois do envio concluído o texto da resposta não fica mais em jobs.payload', async () => {
     const m = montarEnvio([]);
     const texto = `Resposta confidencial ${randomUUID()}`;
-    const j = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c-sens', texto }, { chaveIdempotencia: `resposta:${randomUUID()}` });
+    const j = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL, { conversaId: 'c-sens', texto }, { chaveIdempotencia: `resposta:${randomUUID()}` });
     const antes = (await dono.query('SELECT payload FROM jobs WHERE id = $1', [j.jobId])).rows[0];
     expect(antes.payload.texto).toBe(texto);
     await rodarJob(m.processar, j.jobId);
@@ -348,7 +348,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
 
   it('erro transitório repete com backoff e depois conclui, sem enviar o texto em jobs.erro', async () => {
     const m = montarEnvio([{ sucesso: false, detalhe: 'O Uppchannel está fora (HTTP 503).', transitorio: true }, { sucesso: false, detalhe: 'O Uppchannel está fora (HTTP 503).', transitorio: true }, { sucesso: true, detalhe: 'ok' }]);
-    const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c2', texto: 'TEXTO-SECRETO' }, { chaveIdempotencia: `resposta:${randomUUID()}` });
+    const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL, { conversaId: 'c2', texto: 'TEXTO-SECRETO' }, { chaveIdempotencia: `resposta:${randomUUID()}` });
     await rodarJob(m.processar, jobId);
     let e = await estado(jobId);
     expect(e).toMatchObject({ status: 'PENDENTE', tentativas: 1 });
@@ -364,7 +364,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
 
   it('4xx (falha definitiva) vai direto a FALHOU, sem nova tentativa, com evento', async () => {
     const m = montarEnvio([{ sucesso: false, detalhe: 'O Uppchannel recusou o pedido (HTTP 400).' }]);
-    const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c3', texto: 'Olá' }, { chaveIdempotencia: `resposta:${randomUUID()}` });
+    const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL, { conversaId: 'c3', texto: 'Olá' }, { chaveIdempotencia: `resposta:${randomUUID()}` });
     await rodarJob(m.processar, jobId);
     expect(await estado(jobId)).toMatchObject({ status: 'FALHOU', tentativas: 1 });
     await rodarJob(m.processar, jobId);
@@ -374,7 +374,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
 
   it('envio com atraso fica agendado: não roda antes da hora', async () => {
     const m = montarEnvio([]);
-    const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL_GRAVADO, { conversaId: 'c4', texto: 'Olá' }, { chaveIdempotencia: `resposta:${randomUUID()}`, atrasoSegundos: 120 });
+    const { jobId } = await m.enfileirar.executar(ctxA, CANAL_UPPCHANNEL, { conversaId: 'c4', texto: 'Olá' }, { chaveIdempotencia: `resposta:${randomUUID()}`, atrasoSegundos: 120 });
     const antes = (await processarAgoraOuNada(m.processar, jobId));
     expect(antes).toBe(false);
     expect(m.enviar).not.toHaveBeenCalled();

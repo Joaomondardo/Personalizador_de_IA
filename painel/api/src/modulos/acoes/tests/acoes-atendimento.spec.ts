@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import { TravaMemoria } from '../../../compartilhado/infrastructure/trava-memoria';
 import type { AgentesApi, SnapshotAcao } from '../../agentes/application/api/agentes.api';
@@ -47,7 +47,7 @@ function montarReal(opcoes: { snapshot?: Partial<SnapshotAcao>; demo?: boolean; 
   const transferir = vi.fn(async (): Promise<ResultadoAcaoCanal> => (ordem.push('transferir'), { sucesso: true, detalhe: 'Transferido.' }));
   const concluir = vi.fn(async (): Promise<ResultadoAcaoCanal> => (ordem.push('concluir'), { sucesso: true, detalhe: 'Concluído.' }));
   const atualizarContato = vi.fn(async (): Promise<ResultadoAcaoCanal> => (ordem.push('atualizarContato'), { sucesso: true, detalhe: 'Contato atualizado.' }));
-  const canal = { tipo: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL_GRAVADO, saida: { enviarMensagem: enviar }, acoes: { transferir, concluir, atualizarContato, consultarContato: vi.fn() } };
+  const canal = { tipo: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL, saida: { enviarMensagem: enviar }, acoes: { transferir, concluir, atualizarContato, consultarContato: vi.fn() } };
   const canais = {
     obter: () => canal as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),

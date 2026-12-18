@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ErroIndisponivel } from '../../../compartilhado/domain/erros';
 import type { TravaExclusiva } from '../../../compartilhado/domain/trava-exclusiva';
 import { marcarNaoConfirmada, planejarAcao, RECUSAS } from '../domain/services/planejar-acao';
@@ -128,7 +128,7 @@ describe('ExecutarAcaoUseCase (gateway)', () => {
     expect(obter).toHaveBeenLastCalledWith('simulado');
     m.agentes.obterSnapshotParaAcao.mockResolvedValueOnce(snapshotBase({ canalTipo: 'xyz' }));
     await m.uc.executar(ctxSistema, pedido({ requestId: 'outro-request-1' }));
-    expect(obter).toHaveBeenLastCalledWith(CANAL_UPPCHANNEL_GRAVADO);
+    expect(obter).toHaveBeenLastCalledWith(CANAL_UPPCHANNEL);
   });
 
   it('consultar_contato em teste devolve sucesso simulado sem dados (o motor usa o contato do chat)', async () => {

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../../compartilhado/domain/canal-uppchannel';
 import { ErroIndisponivel } from '../../../../compartilhado/domain/erros';
 import { TravaExclusiva } from '../../../../compartilhado/domain/trava-exclusiva';
 import { AMBIENTE, type Ambiente } from '../../../../compartilhado/infrastructure/ambiente';
@@ -21,7 +21,7 @@ import { RegistroConsultaSnapshotTeste } from '../ports/consulta-snapshot-teste.
  * Canal das ações em produção quando o snapshot não informa `canalTipo` (campo opcional em `SnapshotAcao`).
  * Em MODO_DEMONSTRACAO a Factory devolve o canal simulado do mesmo jeito.
  */
-const CANAL_PADRAO_ACOES: TipoCanal = CANAL_UPPCHANNEL_GRAVADO;
+const CANAL_PADRAO_ACOES: TipoCanal = CANAL_UPPCHANNEL;
 
 const DETALHE_INDISPONIVEL = 'Não foi possível validar a versão do agente agora. A ação não foi feita; siga a conversa sem afirmar que foi feita e sem citar erro nem detalhe técnico. Se o contato perguntar sobre isso, diga apenas que ainda não foi possível fazer isso agora e ofereça continuar ajudando.';
 const DETALHE_OUTRA_EMPRESA = 'Esta ação não pode ser executada para outra empresa.';

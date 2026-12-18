@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import { TravaMemoria } from '../../../compartilhado/infrastructure/trava-memoria';
 import type { AgentesApi, SnapshotAcao } from '../../agentes/application/api/agentes.api';
@@ -34,7 +34,7 @@ function montar(opcoes: { config?: unknown; demo?: boolean; criar?: ResultadoCri
   const moverCard = vi.fn(async (): Promise<ResultadoAcaoCanal> => ({ sucesso: true, detalhe: 'Card movido.' }));
   const anotarCard = vi.fn(async (): Promise<ResultadoAcaoCanal> => ({ sucesso: true, detalhe: 'Anotação registrada no card.' }));
   const marcarResultadoCard = vi.fn(async (): Promise<ResultadoAcaoCanal> => ({ sucesso: true, detalhe: 'ok' }));
-  const canal = { tipo: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL_GRAVADO, acoes: { criarCard, moverCard, anotarCard, marcarResultadoCard } };
+  const canal = { tipo: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL, acoes: { criarCard, moverCard, anotarCard, marcarResultadoCard } };
   const canais = {
     obter: () => canal as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),

@@ -200,9 +200,9 @@ model Agent {
   // Sinaliza mudanças vindas de bases compartilhadas (spec 4.4).
   avisoBase              String?      @map("aviso_base")
   arquivadoEm            DateTime?    @map("arquivado_em") @db.Timestamptz
-  // P6: vínculo explícito do agente ao canal (único por tenant entre não arquivados; índice parcial na migração 0003).
-  // Valor gravado do canal Uppchannel: identificador interno e histórico (ver src/compartilhado/domain/canal-gravado.ts); nunca exibido.
-  canalTipo              String       @default("helena") @map("canal_tipo")
+  // Vínculo explícito do agente ao canal (único por empresa entre não arquivados; índice parcial `agents_canal_unico`).
+  // Valor interno do canal Uppchannel: ver src/compartilhado/domain/canal-uppchannel.ts.
+  canalTipo              String       @default("uppchannel") @map("canal_tipo")
   canalRef               String?      @map("canal_ref")
   /// Webhook por agente: endereço (uuid aleatório, único dado a proteger: não há segredo) e quando foi gerado.
   webhookId              String?      @unique @map("webhook_id") @db.Uuid

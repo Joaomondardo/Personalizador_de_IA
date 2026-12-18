@@ -1,4 +1,4 @@
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import type { StatusAgente } from './agente';
 import type { ConfigAgente, ManifestoExecucao } from './config-agente';
 
@@ -60,5 +60,5 @@ export interface RevisaoRascunhoRegistro {
 }
 
 /** Tipos de canal do agente, definidos pela Upp ao gerar o webhook (`simulado` só em demonstração). */
-export const TIPOS_CANAL = [CANAL_UPPCHANNEL_GRAVADO, 'simulado'] as const;
+export const TIPOS_CANAL = [CANAL_UPPCHANNEL, 'simulado'] as const;
 export type TipoCanalAgente = (typeof TIPOS_CANAL)[number];

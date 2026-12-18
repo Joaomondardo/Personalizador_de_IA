@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { TAMANHO_MAXIMO_NOME_ASSINATURA, tamanhoEmCodePoints } from '../../../compartilhado/domain/assinatura';
 
 export type MotivoIgnorado =
@@ -54,7 +54,7 @@ export const JANELA_AVISO_ENCERRADA_MS = 10 * 60_000;
 export const JANELA_AVISO_TETO_MS = 60_000;
 
 export const payloadProcessarSchema = z.object({
-  canalTipo: z.enum(['uppchannel', CANAL_UPPCHANNEL_GRAVADO, 'simulado']),
+  canalTipo: z.enum([CANAL_UPPCHANNEL, 'simulado']),
   agenteId: z.string().uuid(),
   conversaId: z.string().min(1).max(200),
   contato: z.object({ id: z.string(), nome: z.string(), telefone: z.string().optional() }),
@@ -69,7 +69,7 @@ export const CATEGORIAS = ['respondido', 'encerrado', 'falha', 'acao_nao_confirm
 export type CategoriaAtendimento = (typeof CATEGORIAS)[number];
 
 export const payloadResponderSchema = z.object({
-  canalTipo: z.enum(['uppchannel', CANAL_UPPCHANNEL_GRAVADO, 'simulado']),
+  canalTipo: z.enum([CANAL_UPPCHANNEL, 'simulado']),
   conversaId: z.string().min(1),
   idExterno: z.string().min(1),
   agenteId: z.string().uuid(),

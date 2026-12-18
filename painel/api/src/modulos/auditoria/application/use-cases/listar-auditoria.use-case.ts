@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroProibido } from '../../../../compartilhado/domain/erros';
-import { comNomeAtualDoCanal, mudancasParaExibicao } from '../../../../compartilhado/domain/nome-do-canal';
 import {
   type FiltroAuditoria,
   LIMITE_PAGINA_MAXIMO,
@@ -16,9 +15,7 @@ export class ListarAuditoriaUseCase {
 
   async executar(ctx: ContextoAcesso, filtro: FiltroAuditoria, limite = LIMITE_PAGINA_PADRAO, cursor?: string): Promise<PaginaAuditoria> {
     if (!ctx.ehUpp) throw new ErroProibido('Só a Upp consulta a auditoria.');
-    const pagina = await this.repositorio.listar(ctx, filtro, Math.min(Math.max(limite, 1), LIMITE_PAGINA_MAXIMO), cursor);
-    // Linhas antigas (imutáveis) citam o nome anterior do canal: só a exibição e a exportação mudam, nada é reescrito.
-    return { ...pagina, itens: pagina.itens.map((i) => ({ ...i, resumo: comNomeAtualDoCanal(i.resumo), mudancas: mudancasParaExibicao(i.mudancas) as typeof i.mudancas })) };
+    return this.repositorio.listar(ctx, filtro, Math.min(Math.max(limite, 1), LIMITE_PAGINA_MAXIMO), cursor);
   }
 
   /** Percorre todas as páginas do filtro (exportação CSV) sem carregar tudo na memória. */

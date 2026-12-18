@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao } from '../../../compartilhado/domain/erros';
 import type { EventoDominio } from '../../../compartilhado/domain/evento';
@@ -918,7 +918,7 @@ describe('agentes (Postgres real)', () => {
     // Snapshot de ação: produção pela versão; teste devolve null (quem responde é o TesteApi).
     const v2 = await api.obterVersaoPublicada(gestorA, a.id);
     expect(Object.prototype.hasOwnProperty.call((await api.obterSnapshotParaAcao(gestorA, v2!.versaoId, 'producao'))!, 'assinatura')).toBe(true);
-    expect(await api.obterSnapshotParaAcao(gestorA, v2!.versaoId, 'producao')).toMatchObject({ snapshotId: v2!.versaoId, agenteId: a.id, modo: 'producao', canalTipo: CANAL_UPPCHANNEL_GRAVADO });
+    expect(await api.obterSnapshotParaAcao(gestorA, v2!.versaoId, 'producao')).toMatchObject({ snapshotId: v2!.versaoId, agenteId: a.id, modo: 'producao', canalTipo: CANAL_UPPCHANNEL });
     // O atendimento lê envio e problemas da versão publicada sem tocar nas tabelas do módulo.
     expect(v2!.config.ia.envio).toEqual({ modo: expect.any(String), atrasoSegundos: expect.any(Number) });
     expect(v2!.config.problemas).toHaveProperty('mensagem');
@@ -989,7 +989,7 @@ describe('agentes (Postgres real)', () => {
     // Nem o caminho nem o webhookId vão para a auditoria.
     expect(JSON.stringify(eventosAuditados)).not.toContain(linha.webhook_id);
     const resolvido = await api.obterAgentePorWebhook(ContextoAcesso.sistema('t'), linha.webhook_id);
-    expect(resolvido).toMatchObject({ agenteId: a1.id, tenantId: tenantA, status: 'RASCUNHO', versaoPublicadaId: null, canalTipo: CANAL_UPPCHANNEL_GRAVADO });
+    expect(resolvido).toMatchObject({ agenteId: a1.id, tenantId: tenantA, status: 'RASCUNHO', versaoPublicadaId: null, canalTipo: CANAL_UPPCHANNEL });
     expect(resolvido).not.toHaveProperty('webhookSegredoHash');
 
     // Gerar de novo troca o caminho; o antigo deixa de valer.
@@ -1000,7 +1000,7 @@ describe('agentes (Postgres real)', () => {
     expect(JSON.stringify(eventosAuditados)).not.toContain(r1.caminho.split('/').pop() as string);
 
     const lista = await webhooks.listar(uppEmA, tenantA);
-    expect(lista.find((x) => x.agenteId === a1.id)).toMatchObject({ webhookConfigurado: true, canalTipo: CANAL_UPPCHANNEL_GRAVADO, caminho: r1.caminho });
+    expect(lista.find((x) => x.agenteId === a1.id)).toMatchObject({ webhookConfigurado: true, canalTipo: CANAL_UPPCHANNEL, caminho: r1.caminho });
     // Agente de A pedido na empresa B: 404 (nunca vaza), e a Upp não gera para agente arquivado nem inexistente.
     expect((await falha(webhooks.gerar(uppEmA, tenantB, a1.id, {}))).status).toBe(404);
 
@@ -1041,11 +1041,11 @@ describe('agentes (Postgres real)', () => {
   it('webhook visível ao gestor: vê o caminho; leitor 403; outra empresa 404; sem webhook não traz caminho; auditoria amostrada e sem o caminho; detalhe só traz o booleano', async () => {
     const a = await criarAgente();
     const vazio = await consultaWebhook.executar(gestorA, a.id);
-    expect(vazio).toMatchObject({ configurado: false, caminho: null, geradoEm: null, canalTipo: CANAL_UPPCHANNEL_GRAVADO });
+    expect(vazio).toMatchObject({ configurado: false, caminho: null, geradoEm: null, canalTipo: CANAL_UPPCHANNEL });
 
     const g = await webhooks.gerar(uppEmA, tenantA, a.id, {});
     const visto = await consultaWebhook.executar(gestorA, a.id);
-    expect(visto).toMatchObject({ configurado: true, caminho: g.caminho, canalTipo: CANAL_UPPCHANNEL_GRAVADO });
+    expect(visto).toMatchObject({ configurado: true, caminho: g.caminho, canalTipo: CANAL_UPPCHANNEL });
     expect(visto.geradoEm).toBeInstanceOf(Date);
 
     expect((await falha(consultaWebhook.executar(leitorA, a.id))).status).toBe(403);

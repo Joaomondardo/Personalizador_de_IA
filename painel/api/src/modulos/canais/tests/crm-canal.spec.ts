@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import { ListarCatalogoCanalUseCase, VALIDADE_CATALOGO_MS } from '../application/use-cases/listar-catalogo-canal.use-case';
 import type { ObterCredenciaisCanalUseCase } from '../application/use-cases/obter-credenciais-canal.use-case';
@@ -226,7 +226,7 @@ describe('CRM no canal simulado (demonstração)', () => {
 describe('ListarCatalogoCanalUseCase: CRM', () => {
   const ctx = (id = tenantId) => ContextoAcesso.sistema('t').paraTenant(id);
   const painel = { id: 'p1', nome: 'Vendas', etapas: [{ id: 's1', nome: 'Novo' }], motivosPerda: [{ id: 'm1', nome: 'Preço' }] };
-  function montar(obter: () => Promise<ResultadoPainel>, credenciais: () => Promise<CredenciaisCanal> = async () => cred(), tipo = CANAL_UPPCHANNEL_GRAVADO as string) {
+  function montar(obter: () => Promise<ResultadoPainel>, credenciais: () => Promise<CredenciaisCanal> = async () => cred(), tipo = CANAL_UPPCHANNEL as string) {
     const canal = { tipo, catalogo: { listar: vi.fn(async () => ({ sucesso: true, itens: [{ id: 'p1', nome: 'Vendas' }] })), obterPainel: vi.fn(obter) } } as unknown as Canal;
     const uc = new ListarCatalogoCanalUseCase({ obter: () => canal } as never, { executar: vi.fn(credenciais) } as unknown as ObterCredenciaisCanalUseCase);
     return { uc, canal };

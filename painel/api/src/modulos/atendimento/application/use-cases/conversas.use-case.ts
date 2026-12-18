@@ -1,9 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado, ErroProibido } from '../../../../compartilhado/domain/erros';
-import { comNomeAtualDoCanal, mudancasParaExibicao } from '../../../../compartilhado/domain/nome-do-canal';
 import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../../compartilhado/domain/canal-uppchannel';
 import { CifraCredenciais } from '../../../../compartilhado/infrastructure/cifra';
 import { AgentesApi } from '../../../agentes/application/api/agentes.api';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
@@ -83,17 +82,11 @@ export interface ConversaDetalhe {
 
 export type OrigemTelefone = 'rastro' | 'uppchannel';
 
-/** Valores gravados em `execution_traces.canal_tipo` que são o Uppchannel: só eles têm sessão a consultar. */
-const CANAIS_UPPCHANNEL: readonly string[] = ['uppchannel', CANAL_UPPCHANNEL_GRAVADO];
-
-/** O canal gravado com o nome antigo aparece com o nome atual, como no resto do produto. */
 /**
  * Quem olha: `cliente` (gestor da própria empresa, sem ferramentas nem trechos) ou `upp` (conta
  * Upp numa empresa cliente, com tudo).
  */
 export type AlvoConversas = { visao: 'cliente' } | { visao: 'upp'; tenantId: string };
-
-const canalParaExibicao = (canal: string): string => mudancasParaExibicao(canal, 'canalTipo') as string;
 
 function paraItem(l: LinhaRastro, c: ConteudoRastro | null, visao: AlvoConversas['visao']): ItemLinhaDoTempo {
   const upp = visao === 'upp';
@@ -110,8 +103,8 @@ function paraItem(l: LinhaRastro, c: ConteudoRastro | null, visao: AlvoConversas
     fontes: c ? c.fontes : null,
     // Ferramentas e trechos são só da Upp (spec 4.3, SEC-08): para o cliente as chaves não existem.
     ...(upp ? { trechos: c ? c.trechos : null, ferramentas: c ? c.ferramentas : null } : {}),
-    // Linhas antigas mostram o nome atual do canal. O nome da equipe de destino aparece para o gestor (decisão de 16/12/2026).
-    acoes: c ? c.acoes.map((a) => ({ ...a, detalhe: comNomeAtualDoCanal(a.detalhe) })) : null,
+    // O nome da equipe de destino aparece para o gestor (decisão de 16/12/2026).
+    acoes: c ? c.acoes : null,
     formatacao: c ? c.formatacao : null,
     consumo: { tokensEntrada: l.tokensEntrada, tokensSaida: l.tokensSaida, duracaoMs: l.duracaoMs },
     requestId: l.requestId,
@@ -172,7 +165,7 @@ export class ConversasUseCase {
         const contato = this.decifrar(c.ultimoConteudoCifrado)?.contato;
         return {
         conversaId: c.conversaId,
-        canalTipo: canalParaExibicao(c.canalTipo),
+        canalTipo: c.canalTipo,
         contatoNome: contato?.nome ?? null,
         ...(alvo.visao === 'upp' ? { contatoTelefone: contato?.telefone ?? null } : {}),
         primeiraEm: c.primeiraEm,
@@ -200,7 +193,7 @@ export class ConversasUseCase {
     const doRastro = [...lidas].reverse().find((x) => x.conteudo?.contato.telefone)?.conteudo?.contato.telefone ?? null;
     // Conversa antiga do Uppchannel sem telefone guardado: consulta a sessão no canal (só aqui, no detalhe: a lista faria N chamadas). Só
     // leitura, nunca gravada de volta (o rastro é imutável); falha, tempo esgotado ou formato desconhecido dão nulo sem derrubar a resposta.
-    const consultarCanal = alvo.visao === 'upp' && !doRastro && CANAIS_UPPCHANNEL.includes(ultima.canalTipo);
+    const consultarCanal = alvo.visao === 'upp' && !doRastro && ultima.canalTipo === CANAL_UPPCHANNEL;
     const doCanal = consultarCanal ? await this.telefoneNoCanal(ctx, ultima.canalTipo, conversaId) : null;
     const contatoTelefone = doRastro ?? doCanal;
     const contatoTelefoneOrigem: OrigemTelefone | null = doRastro ? 'rastro' : doCanal ? 'uppchannel' : null;
@@ -230,7 +223,7 @@ export class ConversasUseCase {
     });
     return {
       conversaId,
-      canalTipo: canalParaExibicao(ultima.canalTipo),
+      canalTipo: ultima.canalTipo,
       contatoNome,
       ...(alvo.visao === 'upp' ? { contatoTelefone, contatoTelefoneOrigem } : {}),
       itens,

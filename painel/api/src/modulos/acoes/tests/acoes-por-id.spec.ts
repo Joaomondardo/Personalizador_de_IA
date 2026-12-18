@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { ErroAplicacao } from '../../../compartilhado/domain/erros';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import { TravaMemoria } from '../../../compartilhado/infrastructure/trava-memoria';
@@ -53,7 +53,7 @@ function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habi
   const anotarCard = vi.fn(ok);
   const marcarResultadoCard = vi.fn(ok);
   const canal = {
-    tipo: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL_GRAVADO,
+    tipo: opcoes.demo ? 'simulado' : CANAL_UPPCHANNEL,
     saida: { enviarMensagem: vi.fn(async () => ({ sucesso: true, detalhe: 'ok' })) },
     acoes: { transferir, concluir, atualizarContato, criarCard, moverCard, anotarCard, marcarResultadoCard, consultarContato: vi.fn() },
   };

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../../compartilhado/domain/canal-uppchannel';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao } from '../../../../compartilhado/domain/erros';
 import type { ItemCatalogo, PainelCanal, RecursoCatalogo, TipoCanal } from '../../domain/canal';
@@ -48,7 +48,7 @@ export class ListarCatalogoCanalUseCase {
     const guardado = this.cache.get(chave);
     if (guardado && guardado.ate > agora) return { itens: guardado.itens };
 
-    const canal = this.fabrica.obter(CANAL_UPPCHANNEL_GRAVADO as TipoCanal);
+    const canal = this.fabrica.obter(CANAL_UPPCHANNEL);
     let itens: ItemCatalogo[];
     try {
       const cred = await this.credenciais.executar(ctx, tenantId);
@@ -77,7 +77,7 @@ export class ListarCatalogoCanalUseCase {
     const guardado = this.cachePaineis.get(chave);
     if (guardado && guardado.ate > agora) return guardado.painel;
 
-    const canal = this.fabrica.obter(CANAL_UPPCHANNEL_GRAVADO as TipoCanal);
+    const canal = this.fabrica.obter(CANAL_UPPCHANNEL);
     let painel: PainelCanal;
     try {
       const cred = await this.credenciais.executar(ctx, tenantId);

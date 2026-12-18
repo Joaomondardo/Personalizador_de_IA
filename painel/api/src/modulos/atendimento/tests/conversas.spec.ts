@@ -18,7 +18,7 @@ const conteudo = (nome = 'Maria'): ConteudoRastro => ({
   fontes: [{ tipo: 'documento', nome: 'Doc.pdf', revisao: 1 }],
   trechos: [{ fonte: 'Doc.pdf', texto: 'trecho' }],
   ferramentas: [{ nome: 'consultar_base', argumentos: {}, resultado: 'r' }],
-  acoes: [{ acao: 'transferir_atendimento', sucesso: true, simulada: false, detalhe: 'Transferido para a equipe "Vendas" na Helena' }],
+  acoes: [{ acao: 'transferir_atendimento', sucesso: true, simulada: false, detalhe: 'Transferido para a equipe "Vendas" no Uppchannel' }],
   formatacao: null,
 });
 
@@ -125,11 +125,11 @@ describe('ConversasUseCase (visão do cliente)', () => {
     expect(ev1.mudancas.canalTipo).toBe('simulado');
     expect('canais' in ev1.mudancas).toBe(false);
 
-    const dois = montar({ linhas: [linha({ canalTipo: 'simulado' }), linha({ canalTipo: 'helena' }), linha({ canalTipo: 'simulado' })] });
+    const dois = montar({ linhas: [linha({ canalTipo: 'simulado' }), linha({ canalTipo: 'uppchannel' }), linha({ canalTipo: 'simulado' })] });
     const r = await dois.uc.obter(ctxDe('CLIENTE_GESTOR'), CLIENTE, agenteId, 'conv-1');
     expect(r.itens).toHaveLength(3);
     const ev2 = (dois.auditoria.registrar.mock.calls[0] as unknown as [unknown, { mudancas: Record<string, unknown> }])[1];
-    expect(ev2.mudancas).toMatchObject({ canalTipo: null, canais: ['helena', 'simulado'], mensagens: 3 });
+    expect(ev2.mudancas).toMatchObject({ canalTipo: null, canais: ['simulado', 'uppchannel'], mensagens: 3 });
   });
 
   it('abrir a conversa audita conversa.visualizada só com ids', async () => {
@@ -142,7 +142,7 @@ describe('ConversasUseCase (visão do cliente)', () => {
   });
 
   it('lista: nome do contato da última linha; nulo se não decifra; limite com teto', async () => {
-    const base = { canalTipo: 'helena', primeiraEm: new Date(), ultimaEm: new Date(), mensagens: 2, falhas: 1, ultimaId: randomUUID(), ultimaCategoria: 'falha', ultimaVersao: 4 };
+    const base = { canalTipo: 'uppchannel', primeiraEm: new Date(), ultimaEm: new Date(), mensagens: 2, falhas: 1, ultimaId: randomUUID(), ultimaCategoria: 'falha', ultimaVersao: 4 };
     const { uc, repositorio } = montar({
       resumos: [
         { ...base, conversaId: 'a', ultimoConteudoCifrado: cifrar(conteudo('Maria')) },
@@ -158,7 +158,7 @@ describe('ConversasUseCase (visão do cliente)', () => {
 });
 
 describe('ConversasUseCase (auditoria da lista)', () => {
-  const base = { canalTipo: 'helena', primeiraEm: new Date(), ultimaEm: new Date(), mensagens: 2, falhas: 1, ultimaId: randomUUID(), ultimaCategoria: 'falha', ultimaVersao: 4 };
+  const base = { canalTipo: 'uppchannel', primeiraEm: new Date(), ultimaEm: new Date(), mensagens: 2, falhas: 1, ultimaId: randomUUID(), ultimaCategoria: 'falha', ultimaVersao: 4 };
   const resumos = [
     { ...base, conversaId: 'conv-sigilosa-1', ultimoConteudoCifrado: cifrar(conteudo('Maria')) },
     { ...base, conversaId: 'conv-sigilosa-2', ultimoConteudoCifrado: cifrar(conteudo('Joana')) },
@@ -273,7 +273,7 @@ describe('telefone do contato: só a Upp vê', () => {
 
 describe('telefone de conversa antiga: consulta à sessão no Uppchannel (só Upp, só detalhe)', () => {
   const TEL = '+5548999990000';
-  const antiga = (mudar: Partial<LinhaRastro> = {}) => linha({ canalTipo: 'helena', conversaId: 'sessao-1', ...mudar });
+  const antiga = (mudar: Partial<LinhaRastro> = {}) => linha({ canalTipo: 'uppchannel', conversaId: 'sessao-1', ...mudar });
   const comTelefone = (): ConteudoRastro => ({ ...conteudo(), contato: { nome: 'Maria', telefone: '+55 48 98888-0000' } });
 
   it('conversa do Uppchannel sem telefone guardado: consulta a sessão pelo conversaId e marca a origem uppchannel', async () => {
@@ -285,12 +285,7 @@ describe('telefone de conversa antiga: consulta à sessão no Uppchannel (só Up
     const [ctxUsado, canal, sessao] = m.canais.consultarTelefoneDaSessao.mock.calls[0] as unknown as [ContextoAcesso, string, string];
     // Na empresa da conversa (escopo da Upp), com o canal gravado e o id da sessão.
     expect(ctxUsado.tenantId).toBe(tenantId);
-    expect([canal, sessao]).toEqual(['helena', 'sessao-1']);
-  });
-
-  it('também com o tipo "uppchannel" gravado', async () => {
-    const m = montar({ linhas: [antiga({ canalTipo: 'uppchannel' })], telefoneNoCanal: async () => TEL });
-    expect((await m.uc.obter(ctxDe('MASTER'), UPP, agenteId, 'sessao-1')).contatoTelefone).toBe(TEL);
+    expect([canal, sessao]).toEqual(['uppchannel', 'sessao-1']);
   });
 
   it('com telefone guardado em alguma linha: não consulta o canal e a origem é rastro', async () => {
@@ -312,7 +307,7 @@ describe('telefone de conversa antiga: consulta à sessão no Uppchannel (só Up
 
   it('a lista nunca consulta o canal (seriam N chamadas)', async () => {
     const resumo: ResumoConversaRastro = {
-      conversaId: 'sessao-1', canalTipo: 'helena', primeiraEm: new Date(), ultimaEm: new Date(), mensagens: 1, falhas: 0,
+      conversaId: 'sessao-1', canalTipo: 'uppchannel', primeiraEm: new Date(), ultimaEm: new Date(), mensagens: 1, falhas: 0,
       ultimaId: randomUUID(), ultimaCategoria: 'respondido', ultimaVersao: 3, ultimoConteudoCifrado: cifrar(conteudo()),
     };
     const m = montar({ resumos: [resumo], telefoneNoCanal: async () => TEL });

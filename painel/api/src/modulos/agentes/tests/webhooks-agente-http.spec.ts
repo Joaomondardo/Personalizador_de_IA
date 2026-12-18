@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import { CHAVE_PAPEIS, CHAVE_SOMENTE_CLIENTE } from '../../../compartilhado/http/decorators';
 import { AgentesController } from '../presentation/controllers/agentes.controller';
 import { gerarWebhookSchema, revogarWebhookQuerySchema, WebhooksAgenteController } from '../presentation/controllers/webhooks-agente.controller';
@@ -29,9 +29,9 @@ describe('webhooks de agente: HTTP', () => {
 
   it('o corpo de gerar só aceita canalTipo; `rotacionar` (descontinuado) dá erro de validação', () => {
     expect(gerarWebhookSchema.safeParse({}).success).toBe(true);
-    expect(gerarWebhookSchema.safeParse({ canalTipo: CANAL_UPPCHANNEL_GRAVADO }).success).toBe(true);
+    expect(gerarWebhookSchema.safeParse({ canalTipo: CANAL_UPPCHANNEL }).success).toBe(true);
     expect(gerarWebhookSchema.safeParse({ rotacionar: 'segredo' }).success).toBe(false);
-    expect(gerarWebhookSchema.safeParse({ rotacionar: 'ambos', canalTipo: CANAL_UPPCHANNEL_GRAVADO }).success).toBe(false);
+    expect(gerarWebhookSchema.safeParse({ rotacionar: 'ambos', canalTipo: CANAL_UPPCHANNEL }).success).toBe(false);
   });
 
   it('GET /agents/:id/webhook (cliente): só CLIENTE_GESTOR, rota de cliente (a Upp usa a rota dela) e no-store', () => {

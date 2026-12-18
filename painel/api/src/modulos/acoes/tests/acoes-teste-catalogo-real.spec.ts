@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { CANAL_UPPCHANNEL_GRAVADO } from '../../../compartilhado/domain/canal-gravado';
+import { CANAL_UPPCHANNEL } from '../../../compartilhado/domain/canal-uppchannel';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import { TravaMemoria } from '../../../compartilhado/infrastructure/trava-memoria';
 import type { AgentesApi, SnapshotAcao } from '../../agentes/application/api/agentes.api';

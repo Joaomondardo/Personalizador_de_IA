@@ -411,7 +411,7 @@ CREATE TABLE public.agents (
     criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     atualizado_em timestamp with time zone NOT NULL,
     canal_ref text,
-    canal_tipo text DEFAULT 'helena'::text NOT NULL,
+    canal_tipo text DEFAULT 'uppchannel'::text NOT NULL,
     webhook_id uuid,
     webhook_gerado_em timestamp with time zone
 );
