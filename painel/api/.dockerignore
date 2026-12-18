@@ -1,0 +1,9 @@
+node_modules
+dist
+**/.env*
+backups
+*.dump
+var
+*.log
+coverage
+**/*.spec.ts
