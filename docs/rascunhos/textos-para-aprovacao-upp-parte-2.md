@@ -7,7 +7,7 @@
 > **Revisão de 18/12.** Mudanças nas propostas desta parte, para a Upp validar junto:
 > - Seção 1: saudações e encerramentos com folga no limite de 119 caracteres, inclusive se a Upp escolher "assistente da {{empresa}}"; encerramentos sem "Obrigado" (o agente pode ter nome feminino); Formal sem "Atendimento concluído"; Profissional sem repetir "ajudar".
 > - Seção 2: nota sobre a posição da instrução ("abaixo").
-> - Seção 7.1: proposta para a frase de "Duplicar".
+> - Seção 7.1: frase de "Duplicar" de volta na confirmação (a v2 tem "Duplicar", decisão de 18/12).
 > - Seção 9 (nova): ajustes em dois textos que já estão na tela "Sobre a empresa" e no histórico do agente.
 > - O texto anterior de cada item mudado está no histórico do git (commit `eb2ed1d`).
 
@@ -171,12 +171,10 @@ Por isso esta parte **não propõe** texto de explicação nem rótulos de opç�
 **Confirmação quando o rascunho atual tem alterações não publicadas** [PROPOSTA], a partir do antigo:
 
 > **Substituir o rascunho atual?**
-> O rascunho atual tem alterações que ainda não foram publicadas. Elas serão substituídas pela versão {número} e não poderão ser recuperadas por aqui.
+> O rascunho atual tem alterações que ainda não foram publicadas. Elas serão substituídas pela versão {número} e não poderão ser recuperadas por aqui. Para guardar o rascunho atual, duplique o agente antes.
 > Botões: **Substituir o rascunho** e **Cancelar**
 
-O texto antigo sugeria usar "Duplicar" no menu do agente para guardar o rascunho antes. **Dúvida:** a v2 vai ter "Duplicar"? Se tiver, a frase volta, no fim do texto da confirmação [PROPOSTA]:
-
-> Para guardar o rascunho atual, duplique o agente antes.
+**Decisão (18/12):** a v2 tem "Duplicar" no menu do agente (respostas, seção 5.3, item 10). Por isso a frase sobre guardar o rascunho volta, no fim do texto da confirmação acima [PROPOSTA]: "Para guardar o rascunho atual, duplique o agente antes."
 
 Depois de restaurar, vale o aviso já proposto na parte 1, seção 8: "Esta versão voltou como rascunho. Recomendamos testar o agente antes de publicar."
 
