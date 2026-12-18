@@ -1,6 +1,23 @@
 > Documento do Ruda (DEV-365), convertido do .docx original em `docs/referencia/dev-365-teste-antes-de-publicar/`.
 > **Dados:** o original não traz dado de cliente real, então nada foi trocado.
 
+> **Alinhamento com as decisões de 18/12 (vale sobre o texto abaixo).** O corpo deste arquivo é a conversão fiel do `.docx` do Ruda e não foi alterado. Onde ele diverge, vale este quadro. Fonte: João, "Personalizador de agentes v2: onde estamos em 18/12", seção "Decisões de 18/12 (rodada 6)"; registro em `docs/respostas-luciano-2026-12-17.md`, itens 37, 38, 40 e 41.
+>
+> **1. Faixas de IA (E5.2 e E5.3; seções 3.2, 3.3, 4 e 5): decididas, não estão mais em aberto.** São **três faixas**:
+>
+> | Faixa | Modelo |
+> |---|---|
+> | Melhor | GPT-6.2 Sol |
+> | Intermediária | GPT-6.1 Terra |
+> | Mais barata | GPT-6 Luna (o padrão de hoje) |
+>
+> "Luna" é o modelo da faixa mais barata. O catálogo de modelos do painel (`painel/web/src/app/_api/modelos-openai.ts`) muda na E5.3, com os ids conferidos no console da OpenAI.
+>
+> **2. Campos obrigatórios (E1.4; seções 3.5, 4, 5 e 7): por agente do catálogo, não por departamento.** O departamento não é fixo: depende do nome da equipe que o cliente dá. Onde o texto diz "por departamento", leia "por agente do catálogo".
+> - Cada agente do catálogo guarda a lista dos seus obrigatórios, com os ids da lista C2 (`docs/contratos/c2-lista-de-ids.md`).
+> - Valem para todos os agentes: `identidade.nome`, `identidade.saudacao` e `horarios.faixas`. O `identidade.encerramento` é opcional.
+> - As pendências saem no formato `PendenciaPublicacao` do contrato C3, com o campo `bloqueia` (`publicacao` ou `teste_e_publicacao`). Saudação e horário vazios bloqueiam só a publicação, e o teste continua possível.
+
 **ESPECIFICAÇÃO FUNCIONAL**
 
 # DEV-365 — Teste antes de publicar
