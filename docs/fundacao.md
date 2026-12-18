@@ -341,7 +341,11 @@ Para repetir a conferência depois de uma migração nova: `docker exec -i perso
 - Chaves antigas mantidas no cálculo do hash do rascunho (`agentes/domain/hash.ts`) e seções ausentes em versões antigas (`config-padrao.ts`, `comparar-configs.ts`).
 - O texto do `contrato/README.md` ainda descreve os formatos antigos; é atualizado quando o lado do motor sair.
 
+**Resolvido em 17/12/2026 (commit c567a5a):** a v2 começa do zero, então essa compatibilidade saiu dos dois lados ao mesmo tempo, e o `contrato/README.md` descreve só o formato atual. Ficaram, por serem só do painel e não mudarem nada para o motor: a chave `apelido` no cálculo do hash do rascunho (`agentes/domain/hash.ts`) e o padrão de memória "sessao" em `comparar-configs.ts`.
+
 **Pergunta em aberto (não decidi sozinho):** o canal Uppchannel é gravado no banco com o valor interno `helena` (`compartilhado/domain/canal-gravado.ts`), e existe um conversor que troca "Helena" por "Uppchannel" ao exibir linhas antigas (`compartilhado/domain/nome-do-canal.ts`). Nada disso aparece em tela, documentação ou dados iniciais. Com o banco começando vazio daria para gravar `uppchannel` desde o início e apagar o conversor, mas isso muda o contrato com o motor e os dados gravados. Fica como está até você decidir.
+
+**Decidido em 17/12/2026:** o canal é gravado como `uppchannel` desde o início (`0001_inicial`, padrão de `agents.canal_tipo`), e o conversor saiu (commit 73570a3).
 
 **Achados no caminho:**
 
@@ -421,7 +425,7 @@ Passei o repositório inteiro: **325 trocas em 78 arquivos.**
 - Depois da troca: tipos sem erro, arquitetura sem violação e a suíte inteira passando (136 arquivos, 2.291 testes).
 - A etapa 3 (motor) e a etapa 4 (telas) trazem mais arquivos do antigo; a mesma troca é aplicada neles na chegada.
 
-### Etapa 3: motor (em andamento, 18/12/2026)
+### Etapa 3: motor (feita em 18/12/2026)
 
 **Testes da API com menos paralelismo.** Mesmo depois da correção dos bancos descartáveis e do worker desligado nos testes, 2 de 11 rodadas com o paralelismo padrão falharam por estouro de tempo em vários arquivos ao mesmo tempo (40 s e 60 s de duração, uma transação de 17,8 s com o banco respondendo normalmente: lentidão da máquina, Windows + Docker, não do código). Com no máximo 2 arquivos de teste ao mesmo tempo (`--maxWorkers=2`):
 
@@ -489,3 +493,18 @@ O que mudou ao trazer, e por quê:
 | Vocês vendem passagens aéreas? | [Demonstração] Não tenho essa informação no momento. |
 
 No banco: 3 jobs `atendimento.processar_mensagem`, 3 `atendimento.responder_mensagem` e 3 `canais.enviar_mensagem`, todos concluídos; 3 execuções do motor no rastro da conversa; nenhuma mensagem em falha. Nada saiu da máquina: em demonstração a fábrica de canais só devolve o canal simulado e o motor usa o modelo simulado, sem chave nem rede.
+
+**Fechamento da etapa 3 (18/12/2026).**
+
+| Verificação | Resultado |
+|---|---|
+| Motor, `pytest` em demonstração | 577 passaram (18 arquivos: os 17 do antigo e `test_trava_banco.py`), 23,6 s |
+| API, suíte inteira (`maxWorkers: 2`) | 2.271 passaram, 6 pulados, 1 a fazer (136 arquivos, 1 pulado), 70,5 s |
+| `motor-e2e` (painel e motor de verdade, em demonstração) | 6 de 6 |
+| Testes de aceite | 111 de 111, duas rodadas |
+| Conversa de ponta a ponta pelo canal simulado | OK (3 mensagens, 3 envios simulados, nenhuma falha) |
+| Tipos, arquitetura, `banco:conferir` | sem erro; nenhuma violação (465 módulos); 13 índices conferidos |
+
+Nada foi chamado de fora: motor com o modelo simulado, canal simulado, sem chave da OpenAI e sem token do Uppchannel. O banco de desenvolvimento foi recriado do zero no fim (1 conta Upp, 2 empresas de demonstração).
+
+**Nesta máquina (Windows):** o Controle Inteligente de Aplicativos bloqueia o `python.exe` da pasta `motor/.venv`, então `uv run` não funciona aqui. O motor e os testes rodam com o Python que o `uv` instalou e o `PYTHONPATH` apontando para as bibliotecas da `.venv` (os comandos estão em `motor/README.md`). O `motor-e2e` aceita o mesmo caminho pelas variáveis `E2E_MOTOR_PYTHON` e `E2E_MOTOR_PYTHONPATH`. No Linux e no CI vale o `uv run` normal.
