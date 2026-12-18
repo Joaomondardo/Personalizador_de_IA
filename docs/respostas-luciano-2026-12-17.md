@@ -1,6 +1,6 @@
 # Respostas do Luciano: 17/12/2026
 
-Registro das respostas (quatro rodadas no mesmo dia), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
+Registro das respostas (cinco rodadas no mesmo dia), por task, para a outra máquina incorporar ao `docs/plano-v2-joao.md` e ao `docs/perguntas-prioritarias.md`. Este arquivo **não** altera nenhum dos dois.
 
 O que está entre aspas ou marcado "Luciano" é resposta dele. O que está marcado **Mapeamento** vem da leitura do projeto antigo (`$HOME\uppia-antigo`, somente leitura, `main`, commit f25a563). O que nenhuma das duas fontes responde está como **PENDENTE**.
 
@@ -211,13 +211,36 @@ Esses textos do antigo **não são os aprovados pela Upp**. Servem só de ponto 
 ### O que o Luciano respondeu
 
 - Os dados da empresa podem ser editados **pelo cliente e pela equipe Upp**.
+- **CNPJ, razão social e nome fantasia:** o cliente **também edita** (cliente e equipe Upp). **Isso muda em relação ao antigo**, onde o nome da empresa era só da Upp.
+- **Setor, diferenciais e público-alvo continuam** nos dados da empresa.
+- Os dados da empresa ficam numa **tela própria, "sobre a empresa"**, e **saem do editor do agente**.
 
 ### Efeito nas tasks
 
-- **E4.11 (tela) e E4.12 (API):** a pergunta "quem edita" está respondida; **sai o bloqueio da P12**. Os dois podem editar razão social, nome fantasia e CNPJ.
-- **Mapeamento (antigo):** hoje já é assim para os dados atuais: `CAMPOS_DADOS_CLIENTE` (cliente) e `CAMPOS_DADOS_EMPRESA` (Upp), em `painel/api/src/modulos/empresas/domain/services/regras-empresa.ts:7,9`. Nesse arquivo o **nome** é só da Upp (`docs/features/acesso-e-empresas.md:60`, `CAMPO_BLOQUEADO`). **PENDENTE:** a resposta não diz se razão social, nome fantasia e CNPJ seguem essa regra do nome (só a Upp) ou se o cliente edita os três. Tratei como "cliente e Upp editam", como o Luciano disse; confirmar o CNPJ, por ser dado de identificação.
-- **O que a resposta não cobre** (partes da P12 que seguem **PENDENTES**): se setor, diferenciais e público continuam ao lado dos três dados; se a empresa sai do editor do agente (no antigo era a primeira etapa). O horário já foi tratado (sai, seção 1).
-- **Bloqueios que restam em E4.11:** a retirada de "Produtos e serviços" espera a E3 ter o lugar novo (T8, C6); a consulta pela CNPJA espera a decisão 5.
+- **E4.11 (tela):** a tela da empresa passa a ser **própria**, fora do editor, com razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo. Sem horário (seção 1) e sem "Produtos e serviços" (a E3 recebe).
+- **E4.12 (API):** o cliente passa a poder gravar os três dados cadastrais. Hoje a API recusa (403, `CAMPO_BLOQUEADO`) o que não está na lista do cliente.
+- Saem da lista de PENDENTES: quem edita, se o cliente edita os três dados, se setor, diferenciais e público continuam, e se a empresa sai do editor.
+- **Bloqueios que restam em E4.11:** retirar "Produtos e serviços" espera a E3 ter o lugar novo (T8, C6); a consulta pela CNPJA espera a decisão 5.
+
+### O que muda no antigo (mapeamento, com arquivo e linha)
+
+Caminhos abreviados: `API` = `painel/api/src`, `WEB` = `painel/web/src/app`, no projeto antigo.
+
+**1. A regra "o nome só pela Upp"** está em três lugares:
+- `API/modulos/empresas/domain/services/regras-empresa.ts:6-9`. `CAMPOS_DADOS_EMPRESA` tem todos os campos (`:7`) e `CAMPOS_DADOS_CLIENTE` tem **tudo menos o nome** (`:9`); o comentário de `:6` diz isso.
+- `regras-empresa.ts:26-32`, `validarCamposEditaveis`: se o campo não está na lista do cliente, a API devolve 403 `CAMPO_BLOQUEADO` ("Este campo só pode ser alterado pela Upp."). É chamada em `API/modulos/empresas/application/use-cases/alterar-dados-empresa.use-case.ts` (importada em `:8`, usada depois do teste de papel e de empresa).
+- `WEB/_componentes/FormularioDadosEmpresa.tsx`: a propriedade `editarNome` (`:21`, comentário em `:20`: "a conta cliente não") esconde o campo "Nome da empresa" (`:165-167`) e o ignora no salvar (`:98`) e no "sujo" (`:66`). O formulário do cliente não passa `editarNome`.
+- Documentação: `docs/features/acesso-e-empresas.md:60` ("o nome é da Upp, `CAMPO_BLOQUEADO`, 403").
+- **Muda na v2:** `razaoSocial`, `nomeFantasia` e `cnpj` entram nos dois conjuntos (cliente e Upp). **PENDENTE:** o que acontece com o campo `nome` atual (`Empresa: ...` no prompt, `prompt-compiler.ts:507`, e o nome mostrado na Área da Upp): vira o nome fantasia, ou continua separado e só da Upp? O plano (E4.12) fala em colunas novas `razao_social`, `nome_fantasia` e `cnpj`; a decisão sobre o `nome` é do time.
+- **Quem é "o cliente":** hoje só o papel `CLIENTE_GESTOR` edita (`alterar-dados-empresa.use-case.ts`, teste de papel logo após `:24`). **PENDENTE:** confirmar que "o cliente" continua sendo só o gestor.
+
+**2. Onde os dados da empresa aparecem dentro do editor do agente** (o que sai):
+- `WEB/(app)/agentes/[id]/_editor/vocabulario.ts:194`: a etapa `{ id: 'empresa', titulo: 'Sobre a empresa', … }` é a primeira da lista de etapas, e `:242` a torna **sempre visível** (`etapaVisivel`).
+- `WEB/(app)/agentes/[id]/conteudo.tsx:28` (importa `SobreAEmpresa`), `:206` (etapa inicial cai em `'empresa'`), `:469` (`<SobreAEmpresa somenteLeitura={arquivado} />`), `:518` e `:558` (a etapa não gera pendências nem conteúdo próprio).
+- `WEB/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx:10`: o comentário diz que é o **único lugar do painel onde os dados são editados**. Usa `FormularioDadosEmpresa` com `autoSalvar` e `semCartao` (`:32-38`), lendo e gravando `GET` e `PATCH /tenants/atual/dados` (`WEB/_api/empresas.ts:52-53`).
+- A Upp edita por outra rota, `PATCH /tenants/:id/dados` (`WEB/_api/empresas.ts:58`; `API/modulos/empresas/presentation/controllers/empresas.controller.ts:92-94`), na Área da Upp (`WEB/(upp)/upp/empresas/[id]/conteudo.tsx`).
+- **Muda na v2:** a etapa "Sobre a empresa" sai da lista do editor e a tela vira uma página própria. O componente `FormularioDadosEmpresa` é reaproveitável; o que muda é onde ele aparece e que os três dados novos aparecem para o cliente.
+- **Efeito a manter ou decidir:** no antigo, o texto da etapa diz que a mudança vale para todos os agentes da empresa **sem publicar de novo**, porque os dados atuais são lidos a cada execução e não entram na versão (`alterar-dados-empresa.use-case.ts`, comentário acima de `executar`; `vocabulario.ts:194`). Fora do editor isso continua valendo (a rota é por empresa, não por agente), mas a tela não pode mais dar a impressão de "parte do agente". **PENDENTE:** o texto da tela nova (do time, sem inventar).
 
 ---
 
@@ -236,8 +259,8 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.6** Horários (tela) | **Passa a livre**, inclusive a obrigatoriedade para publicar, igual para todos os departamentos. Por dia, várias faixas, sem feriados, fuso de Brasília, horário no agente (mudar exige publicar). Pendente: texto padrão da mensagem fora do expediente. |
 | **E4.7** Horários no motor | **Livre**, sem webhook. Reescrever `INSTRUCAO_HORARIO_ATENDIMENTO`, usar o horário do agente (na versão) e, fora do horário, recusar uma vez a transferência sem despedida e na segunda enviar o aviso padrão. Borda [início, fim). Depende do contrato C8 da E5 (horário simulado) e de acrescentar o horário ao manifesto. Pendentes só de texto (recusa e aviso padrão) e da versão do contrato. |
 | **E4.10** Pesquisa de satisfação (mecanismo) | Livre. O texto da explicação vem da Upp (P11). |
-| **E4.11** Dados cadastrais (3 campos) | Livre. **P12 respondida** (cliente e Upp editam). O campo "Horário de atendimento da equipe" sai sem migração. **Resta** só a espera da E3 para retirar "Produtos e serviços" (T8). Pendências menores, que não bloqueiam os 3 campos: se setor, diferenciais e público continuam, e se a empresa sai do editor do agente. |
-| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. A retirada de `horarioAtendimento` do módulo `empresas/` **não bloqueia**. Só a CNPJA continua bloqueada (decisão 5). P12 respondida: cliente e Upp editam. |
+| **E4.11** Dados cadastrais | Livre. **P12 respondida por inteiro:** cliente e Upp editam razão social, nome fantasia e CNPJ; setor, diferenciais e público-alvo ficam; a tela é própria e **sai do editor do agente**. O campo de horário sai sem migração. **Restam só:** a espera da E3 para retirar "Produtos e serviços" (T8) e a CNPJA (decisão 5). |
+| **E4.12** Dados cadastrais (sem CNPJA) | Livre sem CNPJA. Os três dados entram nas listas do cliente e da Upp (muda a regra do nome). Sai `horarioAtendimento` do módulo `empresas/`. Só a CNPJA continua bloqueada (decisão 5). Pendente de decisão do time: destino do campo `nome` atual. |
 | **E4.13** Pesquisa desligada por padrão | Livre. |
 | **E6.1** e **E6.2** (estrutura) | Livres: estrutura e diferença por parte. **Passa a valer sem exigir teste** ao restaurar (só aviso). |
 | **E8.1** Guia (formato e busca) | Livre. Escopo decidido (só guia escrito, com busca). |
@@ -251,7 +274,7 @@ Entregáveis E2, E4, E6 e E8, conforme `docs/plano-v2-joao.md`.
 | **E4.5** Validação de regras conflitantes | Decisão 9 (como detectar conflito). |
 | **E4.8** Habilidades com sim ou não | Depende do contrato da E1.1. Qual dos dois lugares fica (P10). |
 | **E4.9** Habilidade preenche o comportamento | Depende da E1.1 e da décima decisão (habilidades de escrita no UppChannel, sem validação com token real). |
-| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA (decisão 5). |
+| **E4.11** (retirar produtos e serviços da empresa) | Espera a E3 ter o lugar novo (T8, C6). É o único bloqueio que resta em E4.11 além da CNPJA (decisão 5). Os pendentes da P12 não bloqueiam mais. |
 | **E4.7** (fechamento) | Texto da recusa, aviso padrão (aprovação da Upp) e decisão de versão do contrato **PENDENTES**. Não travam a tela (E4.6). |
 | **E4.11 e E4.12** (consulta pela CNPJA) | Decisão 5. |
 | **E6.1 e E6.2** (agrupamento e exibição finais) | Decisão 8. A parte "base" depende da E3 (C5). |
