@@ -271,6 +271,8 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.ok(modelo.corpo.campos.some((c) => c.campo === 'memoria.modo'));
       assert.ok(modelo.corpo.constantes.instrucoesFormatacaoPadrao.includes("WhatsApp"));
       assert.equal(modelo.corpo.regrasProtegidasPadrao.length, 4);
+      assert.equal(modelo.corpo.catalogoTons.length, 6); // TOM-4: rótulos dos tons para a aba de padrões (sem cópia no web)
+      assert.ok(modelo.corpo.catalogoTons.every((t) => t.chave && t.rotulo && t.exemplo));
       assert.deepEqual(modelo.corpo.catalogoConduta.map((r) => r.id), ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes']);
       assert.equal((await alfa.get('/profiles/modelo')).status, 403);
     });

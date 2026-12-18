@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHAVES_TOM, TOM_PADRAO, TONS, tomOuPadrao } from '../domain/tons';
 import { DEFINICAO_CAMPOS } from '../../modulos/perfis/domain/campos';
@@ -36,9 +38,17 @@ describe('lista única de tons', () => {
       expect(tom.rotulo.trim(), tom.chave).not.toBe('');
       expect(tom.descricao.trim(), tom.chave).not.toBe('');
       expect(tom.instrucao.trim(), tom.chave).not.toBe('');
-      // Não há exemplo por tom no código hoje: o texto está no rascunho e espera a aprovação da Upp. O campo existe e fica null.
-      expect(tom, tom.chave).toHaveProperty('exemplo', null);
+      expect((tom.exemplo ?? '').trim(), tom.chave).not.toBe('');
     }
+  });
+
+  // TOM-4: o exemplo de cada tom é o "Exemplo de resposta" do rascunho parte 1, seção 1, PENDENTE de aprovação da Upp, copiado sem mudança.
+  it('o exemplo de cada tom é o do rascunho parte 1, seção 1', () => {
+    const texto = readFileSync(join(__dirname, '../../../../../docs/rascunhos/textos-para-aprovacao-upp.md'), 'utf8').replace(/\r\n/g, '\n');
+    const secao = texto.slice(texto.indexOf('## 1. Os 6 tons'), texto.indexOf('## 2. '));
+    const exemplos = [...secao.matchAll(/^\| \*\*Exemplo de resposta\*\* \[PROPOSTA\] \| "(.+)" \|$/gm)].map((m) => m[1]);
+    expect(exemplos).toHaveLength(6);
+    expect(TONS.map((t) => t.exemplo)).toEqual(exemplos);
   });
 
   it('a instrução de cada tom continua exatamente a de antes', () => {

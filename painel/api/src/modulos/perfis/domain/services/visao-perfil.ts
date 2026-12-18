@@ -1,5 +1,6 @@
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { PapelContexto } from '../../../../compartilhado/domain/papeis';
 import {
   CAMPOS_COM_LIMITE,
@@ -72,6 +73,7 @@ export function modeloDePerfil() {
     camposLista: [...CAMPOS_LISTA],
     chaveLimiteResposta: CHAVE_LIMITE_RESPOSTA,
     catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ ...r })),
+    catalogoTons: catalogoTons(),
     constantes: constantesFormatacao(),
     regrasProtegidasPadrao: REGRAS_PROTEGIDAS_PADRAO.map((r) => ({ ...r })),
   };

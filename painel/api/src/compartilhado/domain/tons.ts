@@ -3,15 +3,15 @@
 // Os textos são os que já estavam no código; os novos (rascunho parte 1, seção 1) esperam a aprovação da Upp:
 // - `instrucao`: o texto do `TOM` do compilador, sem mudança;
 // - `rotulo` e `descricao`: os do editor do web (`ROTULO_TOM` e `DESCRICAO_TOM` em painel/web/.../_editor/vocabulario.ts);
-// - `exemplo`: ainda não existe no código; fica `null` até a Upp aprovar os textos.
-// O web ainda tem a própria cópia dos tons: a troca para esta lista é de um bloco seguinte.
+// - `exemplo`: o "Exemplo de resposta" do rascunho parte 1, seção 1 (TOM-4), copiado sem mudança. PENDENTE: AGUARDANDO APROVAÇÃO DA UPP.
+// O web não tem cópia: recebe a lista da API (`catalogoTons`, em sugestoes-tom.ts).
 
 export interface Tom {
   readonly chave: string;
   readonly rotulo: string;
   readonly descricao: string;
-  /** Exemplo de resposta só de leitura. PENDENTE: texto da Upp; até lá, `null`. */
-  readonly exemplo: string | null;
+  /** Exemplo de resposta só de leitura (pergunta: "Oi, vocês podem me ajudar com uma dúvida?"). PENDENTE: aprovação da Upp. */
+  readonly exemplo: string;
   /** Texto que entra nas instruções do agente ("Tom de voz: ..."). */
   readonly instrucao: string;
 }
@@ -21,28 +21,28 @@ export const TONS = [
     chave: 'profissional',
     rotulo: 'Profissional e Acolhedor',
     descricao: 'Educado e seguro, com atenção e cuidado com quem está falando.',
-    exemplo: null,
+    exemplo: 'Olá! Claro, será um prazer ajudar. Qual é a sua dúvida?',
     instrucao: 'Profissional e acolhedor: linguagem educada e segura, que demonstra atenção e cuidado com quem está falando.',
   },
   {
     chave: 'proximo',
     rotulo: 'Natural e Próximo',
     descricao: 'Simpático e natural, como uma conversa do dia a dia.',
-    exemplo: null,
+    exemplo: 'Oi! Claro que sim. Me conta qual é a sua dúvida que eu te ajudo.',
     instrucao: 'Natural e próximo: linguagem simpática e natural, como uma conversa do dia a dia, sem perder o respeito.',
   },
   {
     chave: 'formal',
     rotulo: 'Formal e Objetivo',
     descricao: 'Educado, sem gírias e direto ao ponto.',
-    exemplo: null,
+    exemplo: 'Olá. Pois não, em que posso ajudar?',
     instrucao: 'Formal e objetivo: linguagem educada e profissional, sem gírias, indo direto ao ponto.',
   },
   {
     chave: 'consultivo',
     rotulo: 'Consultivo e Persuasivo',
     descricao: 'Pergunta para entender a necessidade, orienta e mostra os benefícios, sem pressionar.',
-    exemplo: null,
+    exemplo: 'Olá! Posso sim. Para eu te orientar melhor, me conta o que você precisa resolver?',
     instrucao:
       'Consultivo e persuasivo: faça perguntas para entender a necessidade, oriente como um especialista e mostre os benefícios do que recomenda, sem pressionar e sem exagerar.',
   },
@@ -50,14 +50,14 @@ export const TONS = [
     chave: 'tecnico',
     rotulo: 'Técnico e Didático',
     descricao: 'Preciso, com os termos do assunto, explicando passo a passo.',
-    exemplo: null,
+    exemplo: 'Olá. Posso ajudar. Descreva a dúvida com o máximo de detalhes e eu explico passo a passo.',
     instrucao: 'Técnico e didático: linguagem precisa, com os termos corretos do assunto, explicando passo a passo de um jeito fácil de entender.',
   },
   {
     chave: 'descontraido',
     rotulo: 'Descontraído e Humanizado',
     descricao: 'Leve, informal e caloroso, como uma pessoa conversando.',
-    exemplo: null,
+    exemplo: 'Oi! Pode mandar a sua dúvida, vamos resolver juntos.',
     instrucao: 'Descontraído e humanizado: linguagem leve e informal, calorosa, como uma pessoa conversando, sem perder o respeito.',
   },
 ] as const satisfies readonly Tom[];

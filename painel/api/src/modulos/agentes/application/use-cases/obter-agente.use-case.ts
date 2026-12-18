@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi } from '../../../perfis/application/api/perfis.api';
@@ -93,6 +94,7 @@ export class ObterAgenteUseCase {
       restauradoDaVersao: origem?.numero ?? null,
       config,
       catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ id: r.id, texto: r.texto })),
+      catalogoTons: catalogoTons(),
       constantes: constantesFormatacao(),
       conhecimento,
       pendencias,

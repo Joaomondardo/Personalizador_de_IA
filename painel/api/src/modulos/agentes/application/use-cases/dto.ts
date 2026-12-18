@@ -1,3 +1,4 @@
+import type { TomCatalogo } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import type { PerfilProjetado } from '../../../perfis/application/api/perfis.api';
 import type { StatusAgente } from '../../domain/agente';
@@ -45,6 +46,8 @@ export interface DetalheAgente {
   config: Record<string, unknown>;
   /** Regras de conduta que o cliente liga e desliga, na ordem de exibição. `config.regras.conduta` guarda os ids ligados. */
   catalogoConduta: Array<{ id: string; texto: string }>;
+  /** Os 6 tons com exemplo e sugestões de saudação e encerramento (TOM-4): a tela não guarda cópia. */
+  catalogoTons: TomCatalogo[];
   /** Valores fixos do sistema que a tela precisa (texto padrão das instruções de formatação, faixa do limite de tokens). */
   constantes: ReturnType<typeof constantesFormatacao>;
   /** `null` quando o perfil oculta os vínculos de base. */
@@ -67,6 +70,8 @@ export interface ItemListaAgente {
   versaoPublicada: { numero: number; publicadaEm: Date } | null;
   alteracoesPendentes: boolean;
   tom: string | null;
+  /** Rótulo do tom (lista única); `null` quando o tom não é visível. */
+  tomRotulo: string | null;
   resumo: string | null;
   canal: { tipo: string; configurado: boolean };
   arquivadoEm: Date | null;
