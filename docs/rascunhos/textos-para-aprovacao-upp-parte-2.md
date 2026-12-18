@@ -2,7 +2,14 @@
 
 > **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
 
-17/12/2026, decisões do João em 18/12/2026 · Continua o rascunho anterior (`docs/rascunhos/textos-para-aprovacao-upp.md`, chamado aqui de "parte 1"). Traz os textos que ainda estavam pendentes nas especificações.
+17/12/2026, decisões do João em 18/12/2026, revisado em 18/12/2026 · Continua o rascunho anterior (`docs/rascunhos/textos-para-aprovacao-upp.md`, chamado aqui de "parte 1"). Traz os textos que ainda estavam pendentes nas especificações.
+
+> **Revisão de 18/12.** Mudanças nas propostas desta parte, para a Upp validar junto:
+> - Seção 1: saudações e encerramentos com folga no limite de 119 caracteres, inclusive se a Upp escolher "assistente da {{empresa}}"; encerramentos sem "Obrigado" (o agente pode ter nome feminino); Formal sem "Atendimento concluído"; Profissional sem repetir "ajudar".
+> - Seção 2: nota sobre a posição da instrução ("abaixo").
+> - Seção 7.1: proposta para a frase de "Duplicar".
+> - Seção 9 (nova): ajustes em dois textos que já estão na tela "Sobre a empresa" e no histórico do agente.
+> - O texto anterior de cada item mudado está no histórico do git (commit `eb2ed1d`).
 
 Como ler:
 - Cada seção diz **onde o texto aparece**, **quem lê** e o **texto proposto**.
@@ -28,14 +35,14 @@ O que já está decidido e vale para estes textos:
 
 | Tom | Saudação [PROPOSTA] | Encerramento [PROPOSTA] |
 |---|---|---|
-| **Profissional e Acolhedor** | "Olá! Eu sou {{nome}}, da {{empresa}}. Será um prazer ajudar você. Como posso ajudar?" | "Foi um prazer ajudar você. A {{empresa}} agradece o contato. Até logo!" |
-| **Natural e Próximo** | "Oi! Aqui é {{nome}}, da {{empresa}}. Me conta, como posso te ajudar?" | "Prontinho! Obrigado por falar com a gente. Qualquer coisa, é só chamar." |
-| **Formal e Objetivo** | "Olá. Sou {{nome}}, da {{empresa}}. Em que posso ajudar?" | "Atendimento concluído. A {{empresa}} agradece o contato." |
-| **Consultivo e Persuasivo** | "Olá! Eu sou {{nome}}, da {{empresa}}. Me conta o que você precisa resolver, que eu te ajudo a encontrar a melhor opção." | "Obrigado pela conversa! Se surgir outra dúvida ou se quiser comparar opções, é só chamar." |
-| **Técnico e Didático** | "Olá. Sou {{nome}}, da {{empresa}}. Descreva a sua dúvida com o máximo de detalhes e eu explico passo a passo." | "Espero ter explicado tudo com clareza. Se algum passo ficar com dúvida, é só chamar." |
+| **Profissional e Acolhedor** | "Olá! Eu sou {{nome}}, da {{empresa}}. Será um prazer atender você. Como posso ajudar?" | "Foi um prazer ajudar você. A {{empresa}} agradece o contato. Até logo!" |
+| **Natural e Próximo** | "Oi! Aqui é {{nome}}, da {{empresa}}. Me conta, como posso te ajudar?" | "Valeu por falar com a gente! Qualquer coisa, é só chamar." |
+| **Formal e Objetivo** | "Olá. Sou {{nome}}, da {{empresa}}. Em que posso ajudar?" | "A {{empresa}} agradece o contato. Até logo." |
+| **Consultivo e Persuasivo** | "Olá! Eu sou {{nome}}, da {{empresa}}. Me conta o que você precisa, que eu te ajudo a achar a melhor opção." | "Agradeço a conversa! Se surgir outra dúvida ou se quiser comparar opções, é só chamar." |
+| **Técnico e Didático** | "Olá. Sou {{nome}}, da {{empresa}}. Descreva sua dúvida com detalhes e eu explico passo a passo." | "Espero ter explicado tudo com clareza. Se algum passo ficar com dúvida, é só chamar." |
 | **Descontraído e Humanizado** | "Oi, tudo bem? Aqui é {{nome}}, da {{empresa}}! Pode mandar, como posso te ajudar?" | "Foi ótimo falar com você! Precisando, é só chamar. Até mais!" |
 
-Os textos são curtos de propósito: o maior tem 119 caracteres antes de trocar `{{nome}}` e `{{empresa}}`.
+Os textos são curtos de propósito: o maior tem **106 caracteres** antes de trocar `{{nome}}` e `{{empresa}}` (limite: 119). A folga deixa o cliente acrescentar algumas palavras sem bater no limite.
 
 **Decisão (João):** `{{nome}}` e `{{empresa}}` ficam como marcadores no campo e são trocados **a cada conversa**, quando as instruções do agente são montadas. Mudar o nome do agente ou o nome fantasia atualiza a saudação e o encerramento sozinhos. Como a troca só acontece na conversa, e publicar o agente já exige a empresa publicada, sempre existe um nome fantasia para usar.
 
@@ -43,7 +50,7 @@ Os textos são curtos de propósito: o maior tem 119 caracteres antes de trocar 
 
 > {{nome}} vira o nome do agente e {{empresa}} vira o nome da empresa em cada conversa. Se você mudar um dos dois, o texto acompanha.
 
-**Para a Upp escolher:** "da {{empresa}}" pode soar estranho com alguns nomes (ex.: nomes que pedem "do"). Alternativa: "Eu sou {{nome}}, assistente da {{empresa}}".
+**Para a Upp escolher:** "da {{empresa}}" pode soar estranho com alguns nomes (ex.: nomes que pedem "do"). Alternativa: "Eu sou {{nome}}, assistente da {{empresa}}". Com "assistente", cada saudação ganha 11 caracteres e a maior (Consultivo) fica com **117**: todas continuam dentro dos 119.
 
 ---
 
@@ -61,6 +68,8 @@ Os textos são curtos de propósito: o maior tem 119 caracteres antes de trocar 
 > Use o encerramento só quando o atendimento terminar.
 >
 > Quando for concluir o atendimento pela ação "concluir atendimento", escreva sempre a despedida da ação usando o encerramento como base.
+
+**Para implementar:** a instrução diz "a saudação e o encerramento **abaixo**", então ela precisa entrar nas instruções **antes** dos dois textos do cliente. Se a ordem mudar, troque "abaixo" por "desta seção".
 
 **Observação:** esta instrução só vale como pedido ao agente. O sistema não garante que ele obedeça e **nunca** envia o encerramento como texto fixo. A conversa de teste serve para conferir.
 
@@ -165,7 +174,9 @@ Por isso esta parte **não propõe** texto de explicação nem rótulos de opç�
 > O rascunho atual tem alterações que ainda não foram publicadas. Elas serão substituídas pela versão {número} e não poderão ser recuperadas por aqui.
 > Botões: **Substituir o rascunho** e **Cancelar**
 
-O texto antigo sugeria usar "Duplicar" no menu do agente para guardar o rascunho antes. **Dúvida:** a v2 vai ter "Duplicar"? Se tiver, a frase volta.
+O texto antigo sugeria usar "Duplicar" no menu do agente para guardar o rascunho antes. **Dúvida:** a v2 vai ter "Duplicar"? Se tiver, a frase volta, no fim do texto da confirmação [PROPOSTA]:
+
+> Para guardar o rascunho atual, duplique o agente antes.
 
 Depois de restaurar, vale o aviso já proposto na parte 1, seção 8: "Esta versão voltou como rascunho. Recomendamos testar o agente antes de publicar."
 
@@ -217,6 +228,24 @@ Este controle só existe se a P15 for aprovada (o guia abre já filtrado pela et
 
 ---
 
+## 9. Ajustes em textos que já estão na tela (revisão de 18/12)
+
+Estes textos já estão no produto como provisórios. A proposta muda só a redação; o código ainda usa o texto atual até a Upp aprovar.
+
+**Confirmação de descartar o rascunho da empresa.** Hoje o texto não diz que as alterações se perdem.
+
+| Atual | Proposto [PROPOSTA] |
+|---|---|
+| **Descartar as alterações não publicadas?** O rascunho volta a ser igual à última versão publicada. | **Descartar as alterações não publicadas?** O rascunho volta a ser igual à última versão publicada. As alterações não publicadas serão perdidas. |
+
+**Aviso depois de restaurar uma versão** (agente e dados da empresa). "Publique para valer" soa informal.
+
+| Atual | Proposto [PROPOSTA] |
+|---|---|
+| Versão {número} copiada para o rascunho. Nada foi publicado: publique para valer. | Versão {número} copiada para o rascunho. Nada foi publicado: publique para que ela passe a valer. |
+
+---
+
 ## Notas para quem revisa
 
 - **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano). Neste arquivo, o produto aparece só em notas e decisões, não em texto que o cliente lê.
@@ -237,7 +266,7 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 **Seção 1: sugestões por tom**
 - Serviço proposto `sugerir(tom, departamento, nomeDoAgente, nomeFantasia)` (plano E2.2; `dev-362-tom.md`). Marcadores `{{nome}}` e `{{empresa}}`.
 - Campos `identidade.saudacao` e `identidade.encerramento` (existiam em 5d5ef71, `config-agente.ts:18`; removidos em 8da2381).
-- Contagem: a maior sugestão (saudação do tom consultivo) tem 119 caracteres com os marcadores.
+- Contagem (revisão de 18/12): a maior sugestão (saudação do tom consultivo) tem 106 caracteres com os marcadores; com "assistente da {{empresa}}", 117. Limite: 119.
 - Os campos guardam os marcadores; a troca por nome do agente e nome fantasia **publicado** acontece ao montar as instruções a cada execução (decisão do João), no mesmo ponto em que os dados da empresa entram hoje (`DadosEmpresaPromptUseCase`, base, `API/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts:15`). O teste usa o rascunho da empresa, como já decidido.
 - O limite de caracteres desses campos continua em aberto na especificação (`dev-364-saudacao-e-pesquisa.md`, perguntas abertas).
 
@@ -281,3 +310,7 @@ As decisões do João de 18/12 entram só neste rascunho por enquanto. As branch
 5. **Pesquisa de satisfação sai da v2** (bloco some, `CSAT_PADRAO = 'NEVER'` fixo): `docs/especificacoes/dev-364-saudacao-e-pesquisa.md` (E4.10 e E4.13).
 
 Também registrar as cinco decisões em `docs/respostas-luciano-2026-12-17.md`, como decisões do João.
+
+**Revisão de 18/12 (seção 9)**
+- Descartar: `painel/web/src/app/_componentes/dados-empresa/textos.ts:70` (`descartarTitulo`) e o texto da linha seguinte.
+- Restaurar: `painel/web/src/app/_componentes/dados-empresa/textos.ts:134` (`restaurada`) e `painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx:146`.
