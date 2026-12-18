@@ -277,6 +277,89 @@ O título e a descrição de cada objetivo vêm do catálogo (a Upp escreve ao c
 
 ---
 
+## 3. Habilidades
+
+Especificação: `docs/especificacoes/dev-364-habilidades.md`.
+
+O que já está decidido e vale para estes textos:
+- As habilidades ficam só no editor do agente, com sim ou não. A tela "Habilidades" do menu sai para o cliente.
+- Quais habilidades cada empresa tem passa a ser escolha da Upp, na Área da Upp.
+- Habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação.
+
+### 3.1 Nome e descrição da etapa
+
+**Onde aparece:** na lista de etapas do editor e no topo da etapa.
+**Quem lê:** o cliente.
+
+| | Atual [CÓPIA DO ATUAL] | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Nome | Habilidades | O que o agente faz (18) | 24 |
+| Nome curto | Habilidades | O que faz (9) | 14 |
+| Descrição da etapa | O que o agente sabe fazer durante a conversa. | Ligue o que o agente pode fazer na conversa. Ele já sabe quando usar cada uma. (78) | 160 |
+| Texto do bloco | O que o agente consegue fazer durante a conversa. No teste, as ações do agente são apenas simuladas. | Escolha sim ou não para cada ação. Na conversa de teste, as ações são só simuladas: nada muda no Uppchannel. (108) | 160 |
+
+### 3.2 Quando o agente usa a habilidade
+
+**Onde aparece:** abaixo de cada habilidade ligada, no lugar da orientação com o botão "Ir para Comportamento".
+**Quem lê:** o cliente.
+
+| | Atual [CÓPIA DO ATUAL] | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Título da linha | (não existia) | Quando o agente usa: (20) | 30 |
+| Texto | ex. da transferência: "O agente faz isso quando as instruções mandarem. Ex.: 'Quando terminar a triagem, transfira para a equipe Comercial.' O agente procura a equipe pelo nome no Uppchannel." | o texto de "quando usar" que a Upp escreve para este agente no catálogo | 200 |
+| Botão | Ir para Comportamento | (sai) | |
+
+**Dúvida:** onde a Upp escreve o texto de "quando usar" (pergunta 6 da especificação).
+
+### 3.3 Habilidades da empresa, na Área da Upp
+
+**Onde aparece:** na Área da Upp → Empresas → aba nova "Habilidades".
+**Quem lê:** a equipe Upp.
+
+| | Atual [CÓPIA DO ATUAL] (tela do cliente) | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Nome da aba | (não existia) | Habilidades (11) | 20 |
+| Descrição | O que os agentes da sua empresa podem fazer. Ligue só o que a sua empresa usa. | O que os agentes desta empresa podem fazer. O cliente escolhe, em cada agente, entre as habilidades ligadas aqui. (113) | 160 |
+| Aviso | Desligar uma habilidade não muda agentes já publicados: eles continuam como estão. Só impede testar e publicar um agente que ainda a use. | Desligar uma habilidade não muda agentes já publicados. Só impede testar e publicar um agente desta empresa que ainda a use. (124) | 160 |
+
+### 3.4 Habilidade aguardando liberação
+
+**Onde aparece:** na etapa "O que o agente faz", ao lado de uma habilidade de escrita ainda não testada em homologação.
+**Quem lê:** o cliente.
+
+| | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|
+| Selo | Em breve (8) | 16 |
+| Explicação ao lado | Esta ação ainda está em teste pela Upp e será liberada em breve. (64) | 120 |
+
+**Dúvida:** se a habilidade aparece travada ou não aparece (pergunta 4 da especificação).
+
+### 3.5 Pendência: falta configuração da Upp
+
+**Onde aparece:** na lista do que falta para publicar.
+**Quem lê:** o cliente.
+**Limite [PROPOSTA]:** 160.
+
+[PROPOSTA]
+
+> A habilidade "{habilidade}" precisa de um ajuste que só a Upp faz. Fale com a Upp ou desligue esta habilidade para publicar.
+
+(112 + o nome da habilidade)
+
+### 3.6 Marca de homologação no catálogo global
+
+**Onde aparece:** na Área da Upp, no catálogo global de habilidades.
+**Quem lê:** o administrador da Upp.
+
+| | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|
+| Rótulo da marca | Testada em homologação (22) | 30 |
+| Ajuda | Marque só depois de testar esta habilidade com token real numa conta de homologação do Uppchannel. Sem a marca, os clientes não conseguem usar a habilidade. (156) | 200 |
+| Confirmação: título | Liberar esta habilidade para os clientes? (41) | 60 |
+| Confirmação: texto | Confirme que a habilidade foi testada com token real numa conta de homologação. A liberação fica registrada com o seu nome e a data. (132) | 200 |
+
+---
+
 ## Notas para quem revisa
 
 - **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano).
@@ -298,3 +381,8 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 - Hoje: objetivo na etapa Identidade (`painel/web/src/app/(app)/agentes/[id]/_editor/EtapasTexto.tsx:52-62`); descrição da etapa Identidade em `_editor/vocabulario.ts:196`; aviso `SEM_OBJETIVO` em `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts:133`; instrução fixa do objetivo em `prompt-compiler.ts:566`.
 - Objetivos do catálogo: `ObjetivoCatalogo` (`painel/api/src/modulos/perfis/domain/catalogo.ts`, PR #4, ainda não juntado).
 - Pendências propostas: `OBJETIVO_OBRIGATORIO` e `OBJETIVO_INDISPONIVEL`.
+
+**Seção 3: habilidades**
+- Etapa: `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHabilidades.tsx:44` (texto do bloco) e `_editor/vocabulario.ts:202` (nome e descrição). Orientação atual e botão "Ir para Comportamento": `_editor/AcoesHabilidades.tsx:179-212`.
+- Tela do cliente que sai: `painel/web/src/app/(app)/habilidades/_componentes/HabilidadesEmpresa.tsx` (descrição e aviso).
+- Pendência proposta: `HABILIDADE_SEM_CONFIGURACAO_DA_UPP`. Marca proposta no catálogo: `homologadaEm` e `homologadaPor`.
