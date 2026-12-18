@@ -362,7 +362,7 @@ Configuração congelada na versão (`config.habilidades.acoes[<habilidade>]`; o
 
 ```json
 {
-  "concluir_atendimento": { "csat": "INTERACTION_ONLY | ALWAYS | NEVER" },
+  "concluir_atendimento": {},
   "atualizar_contato": {
     "permitirNome": true, "permitirEmail": true, "permitirAnotacao": false,
     "etiquetas": [ { "chave": "interessado", "id": "id da etiqueta no canal", "nome": "até 120" } ],
@@ -371,7 +371,7 @@ Configuração congelada na versão (`config.habilidades.acoes[<habilidade>]`; o
 }
 ```
 
-- `csat` (padrão `INTERACTION_ONLY`; sem configuração usa o padrão) vira `csatSurveyRule` no canal. A configuração de `concluir_atendimento` é opcional e não bloqueia testar nem publicar.
+- `concluir_atendimento` não tem campos: a pesquisa de satisfação saiu da v2 (decisão do João, 18/12) e uma configuração com `csat` é recusada. O canal recebe sempre `csatSurveyRule: "NEVER"`. A configuração de `concluir_atendimento` é opcional e não bloqueia testar nem publicar.
 - `destinos` (limite opcional, um por habilidade de transferência, §3.6): 0 a 20; `chave` em snake_case (`^[a-z][a-z0-9_]{0,39}$`) única; `id` string de 1 a 100. Ausente ou vazio = qualquer equipe ou atendente. Com limite, o `id` enviado
   precisa ser de um destino da lista da habilidade do `tipo`; fora dele a recusa é `repetivel` e o `detalhe` manda consultar `listar_equipes`/`listar_atendentes`. Resposta e auditoria nunca repetem o id do modelo;
   `destinoChave` é a chave da configuração quando há limite, senão só o tipo.
@@ -382,7 +382,7 @@ Configuração congelada na versão (`config.habilidades.acoes[<habilidade>]`; o
   caracteres de controle saem, espaços se colapsam e texto que começa com `=`, `+`, `-` ou `@` ganha um `'` na frente (exportação para planilha).
 - `despedida`: texto escrito pelo AGENTE (parâmetro da ferramenta). O GATEWAY a envia ao contato ANTES da chamada de encerramento, assinada como as demais mensagens
   (`snapshot.assinatura`), sem passar pela fila e uma vez só. Se o envio da despedida falhar, o encerramento segue. O adaptador do canal NÃO envia mensagem na transferência nem na conclusão.
-- Canal (Uppchannel): `PUT /chat/v1/session/{id}/complete` com `{ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule }`;
+- Canal (Uppchannel): `PUT /chat/v1/session/{id}/complete` com `{ reactivateOnNewMessage: false, stopBotInExecution: false, csatSurveyRule: "NEVER" }`;
   `PUT /chat/v1/session/{id}/transfer` com `{ type: "DEPARTMENT", newDepartmentId }` (equipe) ou `{ type: "USER", newUserId }` (atendente);
   `PUT /core/v1/contact/phonenumber/{phone}` (telefone do atendimento em curso, normalizado como em `consultar_contato`) com `fields` só com o que muda
   (`Name`, `Email`, `Annotation`, `Tags`, `CustomFields`; nunca `PhoneNumber`), `name`, `email`, `annotation`, `tagIds`, `customFields` e `options.tagsOperation`. Formatos de resposta: A CONFIRMAR.
