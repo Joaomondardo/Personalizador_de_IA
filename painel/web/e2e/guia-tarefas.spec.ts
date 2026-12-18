@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'gui2-guia');
 let passo = 0;
@@ -149,7 +149,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     test.beforeAll(async () => {
       api = await clienteApi('alfa');
       await limparSobrasE2E(api);
-      if ((await vagasLivres(api)) < 1) return;
+      if (!(await acessoLiberado(api))) return;
       agenteId = (await criarAgenteRascunho(api, `E2E Guia ${sufixo()}`)).id;
     });
 
@@ -158,7 +158,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     });
 
     test.beforeEach(() => {
-      test.skip(!agenteId, 'Sem vaga de agente na conta alfa.');
+      test.skip(!agenteId, 'A Demo Alfa nao tem o acesso liberado.');
     });
 
     test('abre filtrado pela etapa atual; "Ver todas as tarefas" tira o filtro', async ({ page }) => {
