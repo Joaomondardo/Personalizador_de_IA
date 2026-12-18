@@ -2,7 +2,7 @@
 
 > **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
 
-18/12/2026 · Continua as partes 1 e 2 (`docs/rascunhos/textos-para-aprovacao-upp.md` e `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md`). Traz os textos pedidos pelas especificações novas da DEV-364 e da DEV-365.
+18/12/2026 · Continua as partes 1 e 2 (`docs/rascunhos/textos-para-aprovacao-upp.md` e `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md`). Traz os textos pedidos pelas especificações novas da DEV-364 e da DEV-365 e as explicações da tela Integração (E7.3).
 
 Como ler:
 - Cada texto diz **onde aparece**, **quem lê** e o **limite de caracteres**.
@@ -421,6 +421,142 @@ O que já está decidido e vale para estes textos:
 
 ---
 
+## 5. Integração explicada para quem nunca viu uma integração
+
+Pedido: item 11 do feedback ("Explicar com clareza o que cada integração faz, que informação ou acesso exige e como se relaciona com o agente").
+
+O que já existe e vale para estes textos:
+- Hoje há uma integração só: com o Uppchannel. Ela tem duas partes. O **token** é guardado na tela Integração e vale para a empresa toda. O **webhook** é um por agente.
+- O webhook é o endereço por onde as conversas **chegam** ao agente. O token é o que deixa o agente **enviar** as respostas de volta pelo Uppchannel.
+- O painel só descobre se o token é válido quando o agente tenta enviar uma resposta.
+- Hoje o webhook pode ser gerado pelo gestor da empresa (menu "..." do cartão do agente → "Webhook") e pela Upp (Área da Upp → Empresas → aba Webhooks).
+
+**Dúvida:** na v2, quem gera o webhook: o gestor da empresa, só a Upp, ou os dois? A tela e o guia do cliente dizem que é o gestor (ou a Upp). Um comentário na tela da Upp diz que só a conta Upp gera. Os textos abaixo seguem a tela de hoje: gestor ou Upp.
+
+**Dúvida:** onde, dentro do Uppchannel, o cliente gera o token? A tela de hoje diz só "Cole o token que você gerou no Uppchannel". Sem o caminho, o texto 5.3 não ensina a achar o token.
+
+### 5.1 Topo da tela Integração
+
+**Onde aparece:** no topo da tela Integração, abaixo do título.
+**Quem lê:** o cliente.
+
+| | Atual [CÓPIA DO ATUAL] | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Título | Integração | Integração com o Uppchannel (27) | 40 |
+| Texto | A ligação da sua empresa com o Uppchannel, para os agentes responderem as conversas. | Aqui você liga sua empresa ao Uppchannel. É por ele que os agentes recebem as mensagens dos seus clientes e enviam as respostas. (128) | 160 |
+
+### 5.2 O que é uma integração
+
+**Onde aparece:** num quadro de explicação no topo da tela Integração, antes do cartão do token. Pode ser fechado e reaberto por um link "O que é isto?".
+**Quem lê:** o cliente, principalmente na primeira vez.
+**Limite [PROPOSTA]:** título até 40; texto até 400.
+
+[PROPOSTA]
+
+**Título:**
+
+> O que é uma integração?
+
+(23)
+
+**Texto:**
+
+> Uma integração é a ligação entre dois sistemas, para que eles troquem informações sozinhos. Aqui, a ligação é entre o Uppchannel, onde seus clientes mandam mensagens, e o agente, que lê e responde. Para essa ligação funcionar, ela precisa de duas coisas: o token, que você guarda nesta tela, e o webhook de cada agente.
+
+(319)
+
+### 5.3 Token do Uppchannel
+
+**Onde aparece:** no cartão "Token do Uppchannel" da tela Integração.
+**Quem lê:** o cliente (gestor da empresa).
+
+| | Atual [CÓPIA DO ATUAL] | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Título | Token do Uppchannel | Token do Uppchannel (19) | 40 |
+| Texto | Permite que os agentes enviem as respostas pelo Uppchannel. Fica guardado cifrado e nunca aparece de novo na tela. | O token é como uma senha que o Uppchannel dá para sua empresa. Com ele, os agentes podem enviar as respostas pelo Uppchannel. Vale para todos os agentes da empresa. (164) | 200 |
+| Ajuda do campo (sem token) | Cole o token que você gerou no Uppchannel. | Cole aqui o token que você gerou no Uppchannel. (47) | 120 |
+| Ajuda do campo (com token) | Preencha só se quiser trocar o token atual. | Preencha só se quiser trocar o token atual. (43) [CÓPIA DO ATUAL] | 120 |
+
+**O que a integração exige** [PROPOSTA], abaixo do texto do cartão, limite 300:
+
+> Você precisa de uma conta no Uppchannel com permissão para gerar o token. Quem guarda o token aqui é o gestor da empresa. Por segurança, depois de guardado, o token não aparece de novo: só os 4 últimos caracteres.
+
+(213)
+
+**Dúvida:** a conta no Uppchannel precisa de alguma permissão específica para gerar o token? O texto acima supõe que sim; se não precisar, a primeira frase fica só "Você precisa de uma conta no Uppchannel."
+
+### 5.4 Webhook do agente
+
+**Onde aparece:** no aviso azul da tela Integração (hoje em [CÓPIA DO ATUAL] abaixo) e na janela "Webhook" do menu "..." do cartão do agente.
+**Quem lê:** o cliente (gestor da empresa).
+
+[CÓPIA DO ATUAL]
+
+> O endereço pelo qual cada agente recebe as conversas (o webhook) é gerado pelo gestor da empresa (ou pela Upp). Em Agentes, abra o menu "..." do cartão e escolha "Webhook".
+
+[PROPOSTA], limite 300:
+
+> Cada agente tem o seu webhook: um endereço por onde o Uppchannel entrega as mensagens dos clientes para aquele agente. O gestor da empresa (ou a Upp) gera esse endereço em Agentes, no menu "..." do cartão, opção "Webhook", e cadastra no Uppchannel.
+
+(248)
+
+**Dúvida:** quem cadastra o endereço do webhook no Uppchannel: o próprio cliente ou a Upp? O texto acima supõe que é quem gerou.
+
+### 5.5 Como a integração se liga ao agente
+
+**Onde aparece:** na tela Integração, abaixo do cartão do token, como três passos numerados.
+**Quem lê:** o cliente.
+**Limite [PROPOSTA]:** título até 40; cada passo até 120.
+
+[PROPOSTA]
+
+**Título:**
+
+> Como funciona
+
+(13)
+
+| Passo | Texto [PROPOSTA] |
+|---|---|
+| 1 | Um cliente manda uma mensagem no Uppchannel. (44) |
+| 2 | O Uppchannel entrega a mensagem ao agente pelo webhook daquele agente. (70) |
+| 3 | O agente escreve a resposta e envia de volta pelo Uppchannel, usando o token da sua empresa. (92) |
+
+**Nota abaixo dos passos** [PROPOSTA], limite 200:
+
+> O agente só atende depois de publicado. Sem token, ele recebe as mensagens mas não consegue responder.
+
+(102)
+
+### 5.6 Quando o agente não responde
+
+**Onde aparece:** na tela Integração, como texto de ajuda abaixo da situação do token.
+**Quem lê:** o cliente.
+
+[CÓPIA DO ATUAL]
+
+> O painel guarda o token, mas só descobre se ele é válido quando o agente tenta enviar uma resposta ao Uppchannel. Se as respostas não chegarem, troque o token.
+
+[PROPOSTA], limite 300:
+
+> Se o agente não responde, confira três coisas: o agente está publicado; o webhook dele aparece como "Webhook ativo"; e o token está guardado. O painel só descobre se o token vale quando o agente tenta responder. Se as respostas não chegam, gere um token novo no Uppchannel e troque aqui.
+
+(287)
+
+### 5.7 Remover o token
+
+**Onde aparece:** na janela de confirmação do botão "Remover token".
+**Quem lê:** o cliente.
+
+| | Atual [CÓPIA DO ATUAL] | Proposto [PROPOSTA] | Limite [PROPOSTA] |
+|---|---|---|---|
+| Título | Remover o token do Uppchannel? | Remover o token do Uppchannel? (30) [CÓPIA DO ATUAL] | 60 |
+| Texto | Os agentes deixam de conseguir enviar respostas pelo Uppchannel até você guardar um token novo. | Todos os agentes da empresa param de responder no Uppchannel até você guardar um token novo. As mensagens continuam chegando, mas ficam sem resposta. (149) | 200 |
+
+**Dúvida:** confirmar o que acontece com as mensagens que chegam sem token: ficam sem resposta, ou o atendimento vai para uma pessoa? O texto acima supõe que ficam sem resposta.
+
+---
+
 ## Notas para quem revisa
 
 - **Nome do produto:** a grafia é **"Uppchannel"**, com c minúsculo (confirmada pelo Luciano).
@@ -452,3 +588,8 @@ Para quem for implementar. A Upp não precisa ler esta parte.
 - Hoje: bloco "Modelo de IA" em `painel/web/src/app/(app)/agentes/[id]/_editor/EtapaIA.tsx:124`; etapa em `_editor/vocabulario.ts:201`. Catálogo de modelos: `painel/web/src/app/_api/modelos-openai.ts` (ainda GPT-5.6; muda na E5.3).
 - Id proposto para a faixa: `ia.faixa` (`melhor`, `intermediaria`, `economica`), a aprovar pelo dono do C2.
 - Mensagem de consumo ao publicar: `painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts:113`.
+
+**Seção 5: integração**
+- Tela: `painel/web/src/app/(app)/integracao/conteudo.tsx` (topo na l.73, aviso do webhook na l.76, cartão do token na l.80, remoção na l.116). Item do menu: `painel/web/src/app/_sessao/CascaCliente.tsx:15`.
+- Webhook pelo gestor: opção "Webhook" no menu do cartão (`painel/web/src/app/(app)/agentes/conteudo.tsx:53`), liberada para `CLIENTE_GESTOR` e `MASTER` (l.130). Pela Upp: `painel/web/src/app/(upp)/upp/empresas/_componentes/AbaWebhooks.tsx`; o comentário da l.46 ("So a conta Upp gera") não bate com a tela do cliente.
+- Guia do cliente com os mesmos assuntos: `painel/web/src/app/_guias/cliente.ts` (l.45 e l.186-200). Se os textos mudarem, o guia muda junto.
