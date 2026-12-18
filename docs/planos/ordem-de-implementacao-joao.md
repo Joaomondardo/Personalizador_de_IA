@@ -42,6 +42,8 @@ Um texto ainda não aprovado **não** impede de construir o mecanismo. O texto e
 
 **Decisões do João como dono da E5 (18/12; respostas, seção 5.4, itens 54 a 59):** formato `bloqueia` (`"publicacao"` ou `"teste_e_publicacao"`, C3); horário simulado vale para a transferência e o teste mostra dentro ou fora (C8); mudar o rascunho da empresa deixa o agente "não testado"; aviso da empresa no topo do editor do agente; comparação de versões por etapa do editor, com antes e depois, também na revisão final (C10). Nova regra de trabalho: duas frentes em paralelo (FRENTE A: API e motor; FRENTE B: telas e documentação) e push automático quando todos os testes passam. Nada mais espera "o dono da E5" nesses pontos.
 
+**Donos (João, 18/12; respostas, seção 5.4, item 84):** o Deivity saiu do projeto; o **João** é o dono de **E1 (catálogo), E1.4, E3, E7.1 e E7.5**. As branches dele (PRs #4, #7, #9 e #10) ficam com a FRENTE A. Onde este plano diz "espera a E1.4" ou "espera o dono da E3", a espera agora é pelo PR correspondente ou por uma decisão do João.
+
 ---
 
 ## 1. DEV-362: Tom (E2.1 e E2.2)
@@ -450,7 +452,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
 ### EMP-7. Retirar "Produtos e serviços"; consulta pela CNPJA
 
 - **Depende de:** a E3 ter o lugar novo (C6, T8). A decisão 5 foi respondida (João, 18/12; respostas, seção 5.3): **sem CNPJA**, dados preenchidos à mão; a parte da CNPJA sai do bloco.
-- **Situação:** **espera resposta do dono da E3** (C6).
+- **Situação:** **espera decisão do João**, agora dono da E3 (C6; item 84).
 
 ---
 
@@ -511,7 +513,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 ### HIS-4. Parte "base de conhecimento" no histórico
 
 - **Depende de:** C5 e C7 da E3; a restauração traz as bases? (especificação, pergunta 2).
-- **Situação:** **espera resposta do dono da E3.**
+- **Situação:** **espera decisão do João**, agora dono da E3 (item 84).
 
 ### HIS-5. Web: versões do agente e da empresa
 

@@ -526,6 +526,10 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 82. **A v1** (fonte: João, 18/12). O repositório `UppIA-lab/uppia` **não tem clientes usando**; a v1 **pode ser substituída**, com **backup antes**.
 83. **Roteiro de homologação** (fonte: João, 18/12). `docs/planos/roteiro-homologacao-ver9.md` **continua valendo**, trocando "ambiente da Vercel" por **"servidor com Docker"**. **Saem os riscos do Hobby e do Supabase.**
 
+### Decisões de 18/12: donos das tasks do Deivity
+
+84. **Donos** (fonte: João, 18/12). O **Deivity saiu do projeto**. O **João** passa a ser o dono de **E1 (catálogo), E1.4, E3, E7.1 e E7.5**. As branches dele (`feat/e1-catalogo`, `feat/e1-4-pendencias`, `feat/e3-base-cards`, `feat/e3-1-tela-conhecimento`; PRs #4, #7, #9 e #10) ficam com a FRENTE A, que pode corrigir o código delas. O que estava como pergunta "ao dono" da E1, E1.4 ou E3 vira decisão do João.
+
 ### O que fica em aberto
 
 - **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
@@ -561,7 +565,8 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **HIS-1 e HIS-3 (item 58):** deixam de esperar a E5; comparação por etapa do editor, com antes e depois, também na revisão final.
 - **SAU-4 (item 72):** troca de `{{empresa}}` pelo motor, com campo novo e opcional em `empresa`; atualiza o `contrato/README.md`.
 - **E5.3 (itens 73 e 74):** três modelos GPT-6 no catálogo, como a 5.6; perfis padrão com `gpt-6-luna`; banco recriado.
-- **VER-1 a VER-9 (itens 75 a 77):** ficam com a FRENTE A, no fim da fila. Nada é publicado na Vercel sem o João liberar.
+- **VER-1 a VER-9 (itens 75 a 77):** saem da fila da FRENTE A (itens 80 e 82: a v2 vai para o servidor com Docker da v1). Nada é publicado sem o João liberar.
+- **E1, E1.4, E3, E7.1 e E7.5 (item 84):** o João é o dono. Os PRs #4, #7, #9 e #10 são conferidos e corrigidos pela FRENTE A; o João junta na ordem #4, #7, #9, #10. As tasks do João que esperavam "o dono da E1.4" ou "o dono da E3" passam a esperar a decisão do João ou o PR correspondente.
 
 ---
 

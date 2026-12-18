@@ -1,6 +1,8 @@
 # Contratos das tasks do João com E1, E3 e E5
 
 > **Proposta para combinar** com os donos de E1, E3 e E5. Só documentação, nada implementado.
+>
+> **Donos (João, 18/12; respostas, seção 5.4, item 84):** o Deivity saiu do projeto. O **João** é o dono de E1 (catálogo), E1.4, E3, E7.1 e E7.5, além da E5 e do C2. As "perguntas ao dono" da E1.1, da E1.4 e da E3 abaixo passam a ser decisões do João.
 > Tasks do João: DEV-362 (tom, E2), DEV-364 (horários, saudação e encerramento, dados da empresa, E4), DEV-366 (histórico, E6) e DEV-368 (guia, E8).
 > Fontes, todas na `main`: `docs/especificacoes/*.md`, `docs/plano-v2-joao.md` (seção 3, contratos C1 a C14; perguntas T1 a T13) e `docs/respostas-luciano-2026-12-17.md`. Textos citados: `docs/rascunhos/textos-para-aprovacao-upp.md` (parte 1) e `docs/rascunhos/textos-para-aprovacao-upp-parte-2.md` (parte 2), ainda **RASCUNHO PARA APROVAÇÃO DA UPP**, salvo onde está escrito "aprovado".
 > Código: API e motor conferidos na `main` (c567a5a). O web ainda não está na base: as referências de tela são do antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura), marcadas **(antigo)**.
