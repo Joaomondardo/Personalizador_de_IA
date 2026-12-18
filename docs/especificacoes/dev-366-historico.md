@@ -1,18 +1,19 @@
 # DEV-366: Histórico de versões (agentes e empresa)
 
-> Especificação. Só documentação. Base: sistema antigo limpo (`$HOME\uppia-antigo`, somente leitura) como ponto de partida; **a confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. Ponto de partida: a API da base (`origin/main`, etapa 2) e, para o web, o antigo limpo (`$HOME\uppia-antigo`, f25a563, somente leitura). **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seções 4 e 5.1, "impacto E6"). Textos: `docs/rascunhos/textos-para-aprovacao-upp.md` (seção 8), **RASCUNHO PARA APROVAÇÃO DA UPP**.
 
 ## 1. Objetivo e decisões que valem
 
-O cliente vê o que mudou entre versões, por parte (tom, horários, ...), e volta a uma versão anterior como **rascunho**. A empresa tem histórico próprio, separado do agente.
+O cliente vê o que mudou entre versões, por parte (tom, horários, ...), e volta a uma versão anterior como **rascunho**. A empresa tem histórico próprio, separado do do agente.
 
 | Decisão | Fonte |
 |---|---|
-| Publicar agente **sem** exigir teste, com aviso recomendando testar | Luciano, seção 4 (P14) |
-| Restaurar versão gera rascunho; nada vai ao ar sem publicar | Antigo (`restaurar-versao.use-case.ts`), mantido |
-| Histórico da empresa é separado do histórico do agente | Time, seção 5.1 |
-| Voltar a uma versão da empresa gera rascunho da empresa | Proposta, coerente com o agente (confirmar, pergunta 3) |
+| Publicar o agente **sem** exigir teste, com aviso recomendando testar | Luciano, seção 4 (P14) |
+| Restaurar versão gera rascunho; nada vai ao ar sem publicar | Base, `restaurar-versao.use-case.ts:25-28` (mantido) |
+| Histórico da empresa separado do histórico do agente | Time, seção 5.1 |
+| Restaurar versão da empresa: CLIENTE_GESTOR e Upp (MASTER, UPP), igual à edição | Time (quem edita, publica); revisão das especificações |
+| Voltar a uma versão da empresa gera rascunho da empresa | Proposta, no molde do agente (pergunta 3) |
 | O horário entra na versão do agente (muda o hash) | Time, seção 1 |
 | Diferenças mostradas por parte do agente | Plano E6.2, contratos C2 e C10 |
 
@@ -20,23 +21,23 @@ O cliente vê o que mudou entre versões, por parte (tom, horários, ...), e vol
 
 ## 2. Modelo de dados
 
-Agente: **nenhuma tabela nova**. `AgentVersion` (numero, config, prompt_compilado, execucao, hash, nota, origem, autor) e `DraftRevision` já servem. O que muda é o conteúdo de `config` (campos novos: `horarios`, tom, saudação, etc., ver as outras specs).
+Agente: **nenhuma tabela nova**. Na base já existem `AgentVersion` (`schema.prisma:225-248`: numero, config, promptCompilado, execucao, hash, nota, origem, origemVersaoId, autor) e `DraftRevision` (l.251). Muda só o conteúdo de `config` (campos novos das outras specs).
 
-Empresa: tabelas `EmpresaRascunho` e `EmpresaVersao`, definidas em `dev-364-dados-empresa.md` (próxima migração, `docs/migracoes.md`). Não repetir aqui.
+A restauração já é rastreável: `Agent.rascunhoOrigemVersaoId` (`schema.prisma:194`) e `AgentVersion.origemVersaoId`. `origem` hoje só recebe `'PUBLICACAO'` (`publicar-agente.use-case.ts:161`). Mostrar "restaurada da versão N" usa esses campos, sem coluna nova.
 
-Proposta de campo novo, **opcional**: `AgentVersion.origem` já existe; usar valores `publicacao` e `restauracao` para mostrar "restaurada da versão N" (**a confirmar**, ver o antigo `config-versao.ts`).
+Empresa: `EmpresaRascunho` e `EmpresaVersao`, definidas em `dev-364-dados-empresa.md` (próxima migração). Não repetir aqui.
 
 ## 3. API
 
-Agente (rotas do antigo, sem mudar nome; **a confirmar quando a base terminar**):
+Agente (rotas da base, `agentes.controller.ts`; nomes **a confirmar quando a base terminar**):
 
 | Rota | Papéis | Mudança |
 |---|---|---|
-| `GET /agents/:id/versions` | quem lê o agente | lista, sem mudar |
-| `GET /agents/:id/versions/:n` | idem | sem mudar |
-| `GET /agents/:id/versions/compare?a=&b=` | idem | resposta passa a vir agrupada por parte |
-| `POST /agents/:id/versions/:n/restore` | CLIENTE_GESTOR | exige `confirmar` (`CONFIRMACAO_NECESSARIA`); deixa de zerar a exigência de teste |
-| `POST /agents/:id/publish` | CLIENTE_GESTOR | não exige teste; devolve `testada` só como indicador |
+| `GET /agents/:id/versions` (l.163) | quem lê o agente | sem mudança |
+| `GET /agents/:id/versions/compare` (l.169) | idem | resposta agrupada por parte |
+| `GET /agents/:id/versions/:n` (l.174) | idem | sem mudança |
+| `POST /agents/:id/versions/:n/restore` (l.179-181) | CLIENTE_GESTOR (`ESCRITA`) | mantém a confirmação; não volta a exigir teste |
+| `POST /agents/:id/publish` (l.156-158) | CLIENTE_GESTOR | não exige teste (já é assim: `testada` só indicador, `publicar-agente.use-case.ts:92`) |
 
 Formato proposto da comparação (contrato C10, `resumo(parte, config)`):
 
@@ -44,58 +45,68 @@ Formato proposto da comparação (contrato C10, `resumo(parte, config)`):
 [ { parte, rotulo, mudancas: [ { campo, rotulo, de, para, resumo } ] } ]
 ```
 
-`campo` usa o id do contrato C2 (`partes.ts`). `resumo` é uma frase curta por mudança. A função `compararConfigs` (`domain/services/comparar-configs.ts:23-48`) continua campo a campo sobre `CAMPOS_PERMISSAO` e ganha o agrupamento por parte. Campos ocultos ao papel não aparecem (como hoje).
+`campo` usa o id do contrato C2. `compararConfigs` (`comparar-configs.ts:23-49`) continua campo a campo sobre `CAMPOS_PERMISSAO` e ganha o agrupamento. Campo oculto ao papel não aparece (como hoje). Chamada em `consultar-versoes.use-case.ts:72-74`.
 
-Empresa (mesmo molde, ver `dev-364-dados-empresa.md`): `GET /tenants/atual/empresa/versions`, `/versions/compare`, `/versions/:n`, `POST /versions/:n/restore`. Leitura: CLIENTE_GESTOR e CLIENTE_LEITOR (e MASTER/UPP via `/tenants/:id/...`). Restaurar: CLIENTE_GESTOR e Upp. Erros: `VERSAO_NAO_ENCONTRADA` (404), `CONFIRMACAO_NECESSARIA` (409/422, como no antigo). Auditoria `agente.versao_restaurada` e `empresa.versao_restaurada` (nomes propostos).
+Empresa (mesmo molde; rotas em `dev-364-dados-empresa.md`):
 
-Validações: `a` e `b` inteiros positivos e distintos; versão precisa ser do mesmo agente/empresa (isolamento por RLS).
+| Rota | Papéis |
+|---|---|
+| listar, comparar, ver versão | CLIENTE_GESTOR, CLIENTE_LEITOR; MASTER e UPP por `/tenants/:id/...` |
+| restaurar | CLIENTE_GESTOR; MASTER e UPP por `/tenants/:id/...` |
+
+Erros (da base): `VERSAO_NAO_ENCONTRADA` (404, `consultar-versoes.use-case.ts:56`); `CONFIRMACAO_NECESSARIA` (409, `ErroConflito`, `restaurar-versao.use-case.ts:63`). Auditoria `empresa.versao_restaurada` (nome proposto).
+Validações: `a` e `b` inteiros positivos e diferentes; a versão tem de ser do mesmo agente ou empresa (RLS).
 
 ## 4. Telas
 
-Agente: `agentes/[id]/versoes` (`conteudo.tsx`: `VerVersao` :36, `ModalComparar` :67, `ConteudoVersoes` :92) e `ModalPublicar.tsx:78`.
+Agente, no antigo: `agentes/[id]/versoes/conteudo.tsx` (`VerVersao` l.36, `ModalComparar` l.67, `ConteudoVersoes` l.92, restaurar com confirmação l.103 e l.132-142) e `_componentes/ModalPublicar.tsx:78`.
 
 | Estado | O que mostra |
 |---|---|
-| Vazio | "ainda não há versões publicadas" (**PENDENTE** texto) |
-| Rascunho | linha "rascunho atual" com "alterações não publicadas" e `diferencasLocais` (`vocabulario.ts:367`) |
+| Vazio | "ainda não há versões publicadas" (texto **PENDENTE**) |
+| Rascunho | "rascunho atual" com "alterações não publicadas" (`diferencasLocais`, `_editor/vocabulario.ts:367`) |
 | Publicado | lista de versões, a vigente marcada; nota, autor, data |
-| Bloqueado | CLIENTE_LEITOR vê a lista e o comparar, sem botão Restaurar |
+| Bloqueado | CLIENTE_LEITOR: lista e compara, sem Restaurar |
 
-Comparação: por parte, cada mudança com rótulo (`ROTULO_CAMPO`, `vocabulario.ts:6`) e valor legível (`descreverValor`, `vocabulario.ts:327`). Ao publicar, o modal mostra o aviso recomendando testar (rascunho, seção 8), sem bloquear. Restaurar mantém a confirmação.
+Comparação por parte, cada mudança com rótulo (`ROTULO_CAMPO`, `vocabulario.ts:6`) e valor legível (`descreverValor`, l.327). Ao publicar, o modal mostra o aviso recomendando testar (rascunho, seção 8), sem bloquear.
 
-Empresa: lista de versões dentro da tela "Sobre a empresa", mostrando o que mudou por campo; mesmos estados. Razão social, nome fantasia e CNPJ aparecem para quem edita; CNPJ **não** aparece em log.
+Empresa: lista de versões dentro da tela "Sobre a empresa", com o que mudou por campo; mesmos estados. Restaurar aparece para CLIENTE_GESTOR e para a Upp. CNPJ nunca em log.
 
 ## 5. Motor e contrato
 
-Nenhuma mudança no motor. O histórico lê `AgentVersion.config` e `prompt_compilado`, que já existem. Se `versao_contrato` subir (ver `dev-364-horarios.md`), versões antigas continuam legíveis, mas v2 é do zero, então **sem versões antigas a ler**. **A confirmar quando a base terminar.**
+Nenhuma mudança no motor. O histórico lê `AgentVersion.config` e `promptCompilado`, que já existem. v2 é do zero: não há versões antigas a ler, mesmo se `versao_contrato` subir (`dev-364-horarios.md`). **A confirmar quando a base terminar.**
 
-**De outras tasks:** E5 (revisão e teste: o aviso de "não testada" e a pendência por parte, C3), E3 (parte "base"), E1 (partes por departamento). Contratos: C2 (`partes.ts`), C3, C10.
+**De outras tasks:** E5 (aviso de "não testada" e pendências por parte, C3), E3 (parte "base"), E1 (partes por departamento). Contratos: C2, C3, C10.
 
 ## 6. Testes a escrever
 
-Unidade: `compararConfigs` agrupa por parte; campo oculto ao papel não aparece; `conhecimento.bases` só compara base e revisão; `memoria.modo` ausente = `sessao`; `resumo` por parte.
-Integração: publicar sem testar funciona; restaurar gera rascunho, não publica, e não zera a publicação vigente; restaurar sem `confirmar` falha; leitor lista e compara, não restaura; histórico da empresa não mistura com o do agente; isolamento por empresa.
-Tela (sem framework no web, roteiro manual): estados vazio/rascunho/publicado/leitor; aviso de teste ao publicar; confirmar ao restaurar.
+Unidade: `compararConfigs` agrupa por parte; campo oculto ao papel não aparece; `conhecimento.bases` compara só base e revisão; `memoria.modo` ausente = `sessao` (regras de hoje, l.30-44); `resumo` por parte.
+Integração: publicar sem testar funciona; restaurar gera rascunho, não publica e não mexe na versão vigente; restaurar sem confirmar com rascunho alterado devolve 409; leitor lista e compara, não restaura; gestor e Upp restauram a empresa, leitor não; histórico da empresa não se mistura com o do agente; RLS.
+Tela (sem framework no web; roteiro manual): vazio, rascunho, publicado, leitor; aviso de teste ao publicar; confirmar ao restaurar.
 
-## 7. Arquivos do antigo que serão alterados
+## 7. Arquivos que serão alterados
 
-| Arquivo | Linhas | Mudança |
-|---|---|---|
-| `painel/api/src/modulos/agentes/domain/services/comparar-configs.ts` | 23-48 | agrupar por parte |
-| `painel/api/src/modulos/agentes/application/use-cases/consultar-versoes.use-case.ts` | 7, 72-74 | resposta por parte |
-| `painel/api/src/modulos/agentes/application/use-cases/restaurar-versao.use-case.ts` | 27 (comentário "o teste volta a ser exigido"), 108 (`testeHash`) | corrigir comentário; não exigir teste |
-| `painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts` | 87-92 | teste só indicador (já é) |
-| `painel/api/src/modulos/agentes/domain/services/config-versao.ts` | arquivo | campos novos na versão |
-| `painel/api/src/modulos/agentes/domain/hash.ts` | arquivo | nada, se os campos entram no JSON canônico |
-| `painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx` | 36, 67, 92 | tela por parte |
-| `painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx` | 78 | aviso de teste |
-| `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 6, 327, 367 | rótulos e `descreverValor` |
-| módulo `empresas/` (rotas e use-cases de versão) | novo | histórico da empresa |
+Legenda: **(a)** existe hoje, linha conferida (API na base `origin/main`; web no antigo f25a563); **(b)** só no histórico do antigo; **(c)** novo.
+
+| Tipo | Arquivo | Linhas | Mudança |
+|---|---|---|---|
+| (a) | `painel/api/src/modulos/agentes/domain/services/comparar-configs.ts` | 23-49 | agrupar por parte |
+| (a) | `painel/api/src/modulos/agentes/application/use-cases/consultar-versoes.use-case.ts` | 7, 56, 72-74 | resposta por parte |
+| (a) | `painel/api/src/modulos/agentes/application/use-cases/restaurar-versao.use-case.ts` | 27 (comentário "O teste volta a ser exigido"), 63, 107 (`testeHash: null`) | corrigir o comentário; zerar `testeHash` só tira o indicador de "testada" |
+| (a) | `painel/api/src/modulos/agentes/application/use-cases/publicar-agente.use-case.ts` | 88, 92, 161 | sem mudança de regra; conferir |
+| (a) | `painel/api/src/modulos/agentes/domain/services/config-versao.ts` | `congelarConfig` 55, `descongelarConfig` 70 | campos novos na versão |
+| (a) | `painel/api/src/modulos/agentes/domain/hash.ts` | `jsonCanonico` 5, `configParaHash` 33 | nada, se os campos novos entram no JSON canônico (a conferir) |
+| (a) | `painel/api/src/modulos/agentes/presentation/controllers/agentes.controller.ts` | 163-181 | só se a resposta mudar de forma |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx` | 36, 67, 92, 103, 132-142 | tela por parte |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx` | 78 | aviso de teste |
+| (a) | `painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts` | 6, 327, 367 | rótulos e `descreverValor` |
+| (c) | rotas e use-cases de versões da empresa (módulo `empresas/`) | | histórico da empresa |
+| (c) | lista de versões na tela "Sobre a empresa" | | |
 
 ## 8. Perguntas abertas
 
 1. Agrupamento final das partes (decisão 8).
-2. A restauração do agente traz também a base de conhecimento? Antes dependia de `camposInternosNaoRestaurados`; revisar com a E3.
-3. Restaurar versão da empresa: gera rascunho (proposta) ou publica direto?
-4. Texto do estado vazio e do aviso de restauração: sem texto aprovado.
-5. Quantas versões mostrar (paginação)? O antigo lista todas.
+2. A restauração do agente traz também a base de conhecimento? Hoje há `camposInternosNaoRestaurados` (`restaurar-versao.use-case.ts:21`); revisar com a E3.
+3. Restaurar versão da empresa gera rascunho (proposta) ou publica direto?
+4. Textos do estado vazio e do aviso de restauração: sem texto aprovado.
+5. Paginação da lista de versões? Hoje lista todas.
