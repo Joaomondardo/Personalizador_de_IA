@@ -2,21 +2,11 @@
 // É o mesmo JSON do rascunho, de agent_versions.config e dos `padroes` do perfil.
 // Os vínculos de base NÃO ficam aqui: vivem em agent_knowledge_links e a versão os congela.
 
-import { HABILIDADES_RETIRADAS } from '../../../compartilhado/domain/config-acoes';
-
 /** As chaves 'formal', 'proximo' e 'tecnico' são as originais (dados já gravados); as outras três vieram depois. */
 export type PresetTom = 'profissional' | 'proximo' | 'formal' | 'consultivo' | 'tecnico' | 'descontraido';
 export type FormatoResposta = 'curta' | 'longa' | 'automatico';
-/**
- * Habilidades retiradas (hoje `transferir_atendimento`, substituída por `transferir_para_equipe` e `transferir_para_atendente`): ignoradas ao
- * compilar, ao validar (sem pendência) e no manifesto novo, e descartadas em silêncio ao gravar perfil ou rascunho. A lista mora em
- * `compartilhado/domain/config-acoes.ts`, porque perfis e habilidades também a usam. Versões já publicadas não mudam (o gateway e o motor leem
- * `execucao.habilidades`, congelado na publicação).
- */
-export { HABILIDADES_RETIRADAS };
-
 export function habilidadesAtivas(ativas: readonly string[]): string[] {
-  return [...new Set(ativas)].filter((h) => !HABILIDADES_RETIRADAS.includes(h)).sort();
+  return [...new Set(ativas)].sort();
 }
 
 export type EsforcoRaciocinio = 'low' | 'medium' | 'high';

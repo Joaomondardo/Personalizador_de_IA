@@ -87,19 +87,15 @@ describe('ambiente (fail-fast)', () => {
     expect(carregarAmbiente({ ...valido(), UPPCHANNEL_API_URL: 'http://127.0.0.1:9999' }).UPPCHANNEL_API_URL).toBe('http://127.0.0.1:9999');
   });
 
-  it('UPPCHANNEL_API_URL e UPPCHANNEL_RPS: o nome antigo (HELENA_*) vale só quando o novo está ausente ou vazio', () => {
+  it('UPPCHANNEL_API_URL e UPPCHANNEL_RPS: vazio vale como ausente (padrão); os nomes antigos HELENA_* não são mais lidos', () => {
     const base = valido();
-    expect(carregarAmbiente({ ...base, HELENA_API_URL: 'https://antigo.exemplo.test' }).UPPCHANNEL_API_URL).toBe('https://antigo.exemplo.test');
-    expect(carregarAmbiente({ ...base, UPPCHANNEL_API_URL: '', HELENA_API_URL: 'https://antigo.exemplo.test' }).UPPCHANNEL_API_URL).toBe('https://antigo.exemplo.test');
-    expect(carregarAmbiente({ ...base, UPPCHANNEL_API_URL: 'https://novo.exemplo.test', HELENA_API_URL: 'https://antigo.exemplo.test' }).UPPCHANNEL_API_URL).toBe('https://novo.exemplo.test');
-    // docker-compose repassa as duas, vazias, quando nenhuma está no .env: vale o padrão
-    expect(carregarAmbiente({ ...base, UPPCHANNEL_API_URL: '', HELENA_API_URL: '' }).UPPCHANNEL_API_URL).toBe('https://api.wts.chat');
+    // docker-compose repassa a variável vazia quando ela não está no .env: vale o padrão
+    expect(carregarAmbiente({ ...base, UPPCHANNEL_API_URL: '' }).UPPCHANNEL_API_URL).toBe('https://api.wts.chat');
     expect(carregarAmbiente(base).UPPCHANNEL_API_URL).toBe('https://api.wts.chat');
-    expect(carregarAmbiente({ ...base, HELENA_RPS: '7' }).UPPCHANNEL_RPS).toBe(7);
-    expect(carregarAmbiente({ ...base, UPPCHANNEL_RPS: '3', HELENA_RPS: '7' }).UPPCHANNEL_RPS).toBe(3);
-    expect(carregarAmbiente({ ...base, UPPCHANNEL_RPS: '', HELENA_RPS: '' }).UPPCHANNEL_RPS).toBe(5);
-    // a regra de https em produção vale também para o valor vindo do nome antigo
-    expect(() => carregarAmbiente({ ...base, NODE_ENV: 'production', HELENA_API_URL: 'http://antigo.exemplo.test' })).toThrow(/UPPCHANNEL_API_URL/);
+    expect(carregarAmbiente({ ...base, UPPCHANNEL_API_URL: 'https://novo.exemplo.test' }).UPPCHANNEL_API_URL).toBe('https://novo.exemplo.test');
+    expect(carregarAmbiente({ ...base, UPPCHANNEL_RPS: '' }).UPPCHANNEL_RPS).toBe(5);
+    expect(carregarAmbiente({ ...base, UPPCHANNEL_RPS: '3' }).UPPCHANNEL_RPS).toBe(3);
+    expect(carregarAmbiente({ ...base, HELENA_API_URL: 'https://antigo.exemplo.test', HELENA_RPS: '7' })).toMatchObject({ UPPCHANNEL_API_URL: 'https://api.wts.chat', UPPCHANNEL_RPS: 5 });
   });
 
   it('não vaza o valor do segredo na mensagem de erro', () => {

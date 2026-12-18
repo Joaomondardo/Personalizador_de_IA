@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Skill } from '@prisma/client';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ehHabilidadeRetirada } from '../../../../compartilhado/domain/config-acoes';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { AlteracaoHabilidade, HabilidadesRepositorio } from '../../application/ports/habilidades-repositorio.port';
@@ -20,9 +19,6 @@ function paraDominio(s: Skill): Habilidade {
   };
 }
 
-/** Habilidade retirada continua na tabela (versões publicadas e `tenant_skills` apontam para ela), mas nunca sai nas listagens. */
-const visivel = (s: Skill): boolean => !ehHabilidadeRetirada(s.chave);
-
 // `skills` é global (sem tenant_id): o catálogo é da Upp e não passa por filtro de empresa.
 @Injectable()
 export class HabilidadesPrismaRepository implements HabilidadesRepositorio {
@@ -30,7 +26,7 @@ export class HabilidadesPrismaRepository implements HabilidadesRepositorio {
 
   async listar(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<Habilidade[]> {
     const linhas = await this.prisma.executar(ctx, t, (tx) => tx.skill.findMany({ orderBy: [{ ordem: 'asc' }, { chave: 'asc' }] }));
-    const catalogo = linhas.filter(visivel).map(paraDominio);
+    const catalogo = linhas.map(paraDominio);
     if (ctx.escopo !== 'tenant' || !ctx.tenantId) return catalogo;
     const desligadas = await this.desligadasDaEmpresa(ctx, ctx.tenantId, t);
     return catalogo.map((h) => ({ ...h, habilitada: h.habilitada && !desligadas.has(h.chave) }));
@@ -40,7 +36,7 @@ export class HabilidadesPrismaRepository implements HabilidadesRepositorio {
     const tenantId = ctx.exigirTenant();
     const linhas = await this.prisma.executar(ctx, t, (tx) => tx.skill.findMany({ orderBy: [{ ordem: 'asc' }, { chave: 'asc' }] }));
     const desligadas = await this.desligadasDaEmpresa(ctx, tenantId, t);
-    return linhas.filter(visivel).map((s) => {
+    return linhas.map((s) => {
       const h = paraDominio(s);
       const habilitadaNaEmpresa = !desligadas.has(s.chave);
       return {

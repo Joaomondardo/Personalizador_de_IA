@@ -4,8 +4,8 @@ import { ErroConflito, ErroNaoEncontrado } from '../../../../compartilhado/domai
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
-import { converterCrmLegado, converterHabilidadesRetiradas, HABILIDADE_CRIAR_CARD } from '../../../../compartilhado/domain/config-acoes';
-import { normalizarRascunho } from '../../domain/config-padrao';
+import { converterCrmLegado, HABILIDADE_CRIAR_CARD } from '../../../../compartilhado/domain/config-acoes';
+import { normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho, ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
 import { compararConfigs } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
@@ -64,8 +64,7 @@ export class RestaurarVersaoUseCase {
       }
 
       const daVersao = descongelarConfig(versao.config);
-      // Versão antiga com `transferir_atendimento`: vira as duas habilidades novas (o rascunho nunca guarda a retirada; a versão fica como foi publicada).
-      let habilidades = converterHabilidadesRetiradas(daVersao.config.habilidades);
+      let habilidades = daVersao.config.habilidades;
       // Versão antiga do CRM (manifesto sem `acoes_por_habilidade`: "Registrar no CRM" liberava as quatro ações): liga mover, anotar e marcar resultado
       // além de criar, só as que a versão permitia e que o perfil libera hoje. Versão do formato novo fica como foi publicada.
       let perfilDoAgente: PerfilAgente | null = null;
@@ -81,7 +80,7 @@ export class RestaurarVersaoUseCase {
         const perfil = perfilDoAgente ?? (await this.servico.exigirPerfil(ctx, agente, t));
         const atuais = await repo.obterVinculos(ctx, agente.id, t);
         const plano = (c: unknown, v: VinculoBaseAgente[]) => ({ ...(c as Record<string, unknown>), conhecimento: { bases: v } });
-        const atual = plano(normalizarRascunho(agente.rascunho), atuais);
+        const atual = plano(normalizarConfig(agente.rascunho), atuais);
         const dif = compararConfigs(atual, plano(config, ordenados));
         const permitido: Record<string, unknown> = {};
         let restauraBases = false;
@@ -96,7 +95,7 @@ export class RestaurarVersaoUseCase {
             naoRestaurados.push({ campo: d.campo, motivo: r.violacoes[0]?.motivo === 'LIMITE_EXCEDIDO' ? 'LIMITE_EXCEDIDO' : 'SOMENTE_LEITURA' });
           }
         }
-        config = normalizarRascunho(this.perfis.aplicarPatch(perfil, ctx.papel, agente.rascunho as unknown as Record<string, unknown>, permitido));
+        config = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, agente.rascunho as unknown as Record<string, unknown>, permitido));
         ordenados = restauraBases ? ordenados : ordenarVinculos(atuais);
       }
       const nome = config.identidade.nome.trim() || agente.nome;

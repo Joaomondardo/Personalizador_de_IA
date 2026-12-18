@@ -152,22 +152,14 @@ export function carregarArquivoEnv(): void {
 let memoizado: Ambiente | undefined;
 
 /**
- * COMPATIBILIDADE TEMPORÁRIA (13/12/2026): o canal deixou de usar o nome antigo nas variáveis de ambiente. Servidores que ainda têm
- * `HELENA_API_URL` e `HELENA_RPS` no `.env` continuam subindo: o nome antigo vale só quando o novo está ausente ou vazio (o
- * docker-compose repassa `${VAR:-}`, que chega como texto vazio). O nome antigo será removido: troque no `.env` do servidor.
+ * O docker-compose repassa `${VAR:-}`: variável que não está no `.env` chega como texto vazio. Para estas, vazio vale como ausente
+ * (o esquema aplica o padrão).
  */
-const NOMES_ANTIGOS: ReadonlyArray<readonly [novo: string, antigo: string]> = [
-  ['UPPCHANNEL_API_URL', 'HELENA_API_URL'],
-  ['UPPCHANNEL_RPS', 'HELENA_RPS'],
-];
+const VAZIO_VALE_AUSENTE = ['UPPCHANNEL_API_URL', 'UPPCHANNEL_RPS'] as const;
 
-export function aplicarNomesAntigos(fonte: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function semVazios(fonte: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const resultado: NodeJS.ProcessEnv = { ...fonte };
-  for (const [novo, antigo] of NOMES_ANTIGOS) {
-    if (resultado[novo]?.trim() === '') delete resultado[novo]; // vazio vale como ausente (padrão ou nome antigo)
-    const legado = resultado[antigo]?.trim();
-    if (resultado[novo] === undefined && legado) resultado[novo] = legado;
-  }
+  for (const nome of VAZIO_VALE_AUSENTE) if (resultado[nome]?.trim() === '') delete resultado[nome];
   return resultado;
 }
 
@@ -175,7 +167,7 @@ export function aplicarNomesAntigos(fonte: NodeJS.ProcessEnv): NodeJS.ProcessEnv
 export function carregarAmbiente(fonte?: NodeJS.ProcessEnv): Ambiente {
   if (!fonte && memoizado) return memoizado;
   if (!fonte) carregarArquivoEnv();
-  const resultado = esquema.safeParse(aplicarNomesAntigos(fonte ?? process.env));
+  const resultado = esquema.safeParse(semVazios(fonte ?? process.env));
   if (!resultado.success) {
     const linhas = resultado.error.issues.map((i) => `  - ${i.path.join('.') || '(geral)'}: ${i.message}`);
     throw new Error(`Ambiente inválido. Corrija o .env (veja .env.example):\n${linhas.join('\n')}`);

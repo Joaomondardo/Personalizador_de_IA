@@ -40,13 +40,14 @@ describe('planejarAcao (regras puras do gateway)', () => {
     expect(planejarAcao(pedido({ acao: 'consultar_contato', modo: 'teste' }), snapshotBase()).ok).toBe(false);
   });
 
-  it('transferir, concluir e atualizar contato são ações do gateway (a transferência exige o destino)', () => {
+  it('transferir, concluir e atualizar contato são ações do gateway (a transferência leva tipo e id)', () => {
     const base = { tenant_id: tenantId, agente_id: agenteId, snapshot_id: snapshotId, modo: 'producao', conversa_id: 'c' };
-    expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { destino: 'comercial', despedida: 'Até logo.' } }).success).toBe(true);
+    expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { tipo: 'equipe', id: 'eq-1', despedida: 'Até logo.' } }).success).toBe(true);
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'concluir_atendimento', parametros: { despedida: 'Até logo.' } }).success).toBe(true);
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'atualizar_contato', parametros: { nome: 'Ana' } }).success).toBe(true);
-    // O modelo nunca manda o id real: parâmetro desconhecido é recusado.
+    // Parâmetro desconhecido é recusado, inclusive a chave do formato antigo (`destino`).
     expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { equipe_id: randomUUID() } }).success).toBe(false);
+    expect(pedidoGatewaySchema.safeParse({ ...base, acao: 'transferir_atendimento', parametros: { destino: 'comercial' } }).success).toBe(false);
   });
 
   it.each(['.', '..', 'a/b', 'a\\b', '../x', 'a b', 'a\u0000b', 'a\nb', 'x'.repeat(201), ''])('o gateway recusa conversa_id inseguro (%j)', (conversaId) => {

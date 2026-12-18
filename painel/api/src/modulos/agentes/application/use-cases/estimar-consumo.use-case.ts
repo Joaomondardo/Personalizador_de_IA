@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { PerfisApi } from '../../../perfis/application/api/perfis.api';
-import { normalizarRascunho, patchSemHabilidadesRetiradas } from '../../domain/config-padrao';
+import { normalizarConfig } from '../../domain/config-padrao';
 import type { Codificacao, MetodoContagem } from '../../domain/services/contagem-tokens';
 import type { Detalhamento } from '../../domain/services/estimativa-consumo';
 import { type SituacaoConsumo, situacaoDoConsumo } from '../../domain/services/teto-tokens';
@@ -56,7 +56,7 @@ export class EstimarConsumoUseCase {
     const vinculos = await this.servico.repositorio.obterVinculos(ctx, agente.id);
 
     let rascunho = agente.rascunho;
-    const patch = patchSemHabilidadesRetiradas(entrada.rascunho ?? {});
+    const patch = entrada.rascunho ?? {};
     if (Object.keys(patch).length) {
       if (Object.keys(patch).includes('conhecimento.bases')) {
         throw new ErroValidacao('Os vínculos de base têm rota própria.', [{ campo: 'conhecimento.bases', mensagem: 'Use PUT /agents/:id/knowledge.' }]);
@@ -64,7 +64,7 @@ export class EstimarConsumoUseCase {
       const atual = agente.rascunho as unknown as Record<string, unknown>;
       const validacao = this.perfis.validarPatch(perfil, ctx.papel, patch, atual);
       if (!validacao.ok) recusarViolacoes(validacao.violacoes, ctx.ehUpp);
-      rascunho = normalizarRascunho(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
+      rascunho = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
     }
 
     const avaliacao = await this.avaliador.avaliar(ctx, { ...agente, rascunho }, vinculos, catalogos, undefined, perfil);

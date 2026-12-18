@@ -17,12 +17,9 @@ import { agenteId, ctxSistema, pedido as pedidoBase, snapshotBase, snapshotId, t
 
 Logger.overrideLogger(false);
 
-const DESTINOS = [
-  { chave: 'comercial', tipo: 'equipe', id: 'eq-777', nome: 'Comercial', quandoUsar: 'Propostas' },
-  { chave: 'maria', tipo: 'atendente', id: 'u-42', nome: 'Maria Souza' },
-];
 const CONFIG = {
-  transferir_atendimento: { destinos: DESTINOS },
+  transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-777', nome: 'Comercial' }] },
+  transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'u-42', nome: 'Maria Souza' }] },
   concluir_atendimento: { csat: 'ALWAYS' },
   atualizar_contato: {
     permitirNome: true,
@@ -36,7 +33,7 @@ const CONFIG = {
     ],
   },
 };
-const HABILIDADES = ['consultar_base', 'consultar_contato', 'transferir_atendimento', 'concluir_atendimento', 'atualizar_contato'];
+const HABILIDADES = ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato'];
 
 /** Gateway com as estratégias REAIS e um canal-dublê que registra a ordem das chamadas (despedida antes do encerramento). */
 function montarReal(opcoes: { snapshot?: Partial<SnapshotAcao>; demo?: boolean; envio?: ResultadoAcaoCanal & { lanca?: boolean } } = {}) {
@@ -87,10 +84,10 @@ function montarReal(opcoes: { snapshot?: Partial<SnapshotAcao>; demo?: boolean; 
 const ped = (acao: AcaoGateway, parametros: Record<string, string> = {}, extra: Partial<PedidoAcao> = {}) => pedidoBase({ acao, parametros, ...extra });
 const roda = (m: ReturnType<typeof montarReal>, acao: AcaoGateway, parametros: Record<string, string> = {}, extra: Partial<PedidoAcao> = {}) => m.uc.executar(ctxSistema, ped(acao, parametros, extra));
 
-describe('transferir_atendimento (gateway real)', () => {
-  it('sucesso: despedida assinada ANTES da transferência, uma vez só, e o id real vem da configuração (equipe e atendente)', async () => {
+describe('transferir_atendimento (gateway real; habilidades transferir_para_equipe e transferir_para_atendente)', () => {
+  it('sucesso: despedida assinada ANTES da transferência, uma vez só, com o id conferido contra a configuração (equipe e atendente)', async () => {
     const m = montarReal();
-    const r = await roda(m, 'transferir_atendimento', { destino: 'comercial', despedida: '  Vou te passar para o time!  ' });
+    const r = await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: '  Vou te passar para o time!  ' });
     expect(r).toMatchObject({ sucesso: true, simulada: false });
     expect(m.ordem).toEqual(['mensagem', 'transferir']);
     expect(m.enviar).toHaveBeenCalledTimes(1);
@@ -101,13 +98,13 @@ describe('transferir_atendimento (gateway real)', () => {
     expect(r.detalhe).not.toMatch(/eq-777|Comercial|time/);
 
     const m2 = montarReal();
-    await roda(m2, 'transferir_atendimento', { destino: 'MARIA', despedida: 'Até já' });
+    await roda(m2, 'transferir_atendimento', { tipo: 'atendente', id: 'u-42', despedida: 'Até já' });
     expect(m2.transferir).toHaveBeenCalledWith(expect.anything(), 'conv-1', { tipo: 'atendente', id: 'u-42' });
   });
 
   it('sem despedida: transfere sem enviar mensagem; despedida só com espaços também', async () => {
     const m = montarReal();
-    expect((await roda(m, 'transferir_atendimento', { destino: 'comercial', despedida: '   ' })).sucesso).toBe(true);
+    expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: '   ' })).sucesso).toBe(true);
     expect(m.enviar).not.toHaveBeenCalled();
     expect(m.transferir).toHaveBeenCalledTimes(1);
   });
@@ -115,29 +112,30 @@ describe('transferir_atendimento (gateway real)', () => {
   it('falha ao enviar a despedida não impede a transferência (nem o texto vai ao log)', async () => {
     for (const envio of [{ sucesso: false, detalhe: 'x' }, { sucesso: false, detalhe: 'x', lanca: true }]) {
       const m = montarReal({ envio });
-      expect((await roda(m, 'transferir_atendimento', { destino: 'comercial', despedida: 'Tchau' })).sucesso).toBe(true);
+      expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'Tchau' })).sucesso).toBe(true);
       expect(m.transferir).toHaveBeenCalledTimes(1);
     }
   });
 
-  it('chave fora da lista é recusada listando as chaves válidas, sem repetir o que o modelo mandou; nada chega ao canal', async () => {
+  it('id fora da lista é recusado sem repetir o que o modelo mandou; id de um tipo não vale no outro; nada chega ao canal', async () => {
     const m = montarReal();
-    const r = await roda(m, 'transferir_atendimento', { destino: 'eq-777-inventado', despedida: 'oi' });
+    const r = await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777-inventado', despedida: 'oi' });
     expect(r.sucesso).toBe(false);
-    expect(r.detalhe).toContain('comercial, maria');
+    expect(r.detalhe).toMatch(/destinos permitidos/);
     expect(r.detalhe).not.toContain('inventado');
+    expect((await roda(m, 'transferir_atendimento', { tipo: 'atendente', id: 'eq-777' })).sucesso).toBe(false);
     expect(m.transferir).not.toHaveBeenCalled();
     expect(m.enviar).not.toHaveBeenCalled();
     const vazio = await roda(montarReal(), 'transferir_atendimento', {});
     expect(vazio.sucesso).toBe(false);
   });
 
-  it('sem configuração (ou vazia) não há limite: a chave antiga não resolve nada e o gateway pede tipo e id; com tipo e id transfere', async () => {
-    for (const configAcoes of [{}, { transferir_atendimento: { destinos: [] } }] as Array<Record<string, Record<string, unknown>>>) {
+  it('sem configuração (ou vazia) não há limite: sem tipo o gateway pede o tipo; com tipo e id transfere', async () => {
+    for (const configAcoes of [{}, { transferir_para_equipe: { destinos: [] } }] as Array<Record<string, Record<string, unknown>>>) {
       const m = montarReal({ snapshot: { configAcoes } });
-      const r = await roda(m, 'transferir_atendimento', { destino: 'comercial' });
+      const r = await roda(m, 'transferir_atendimento', { id: 'qualquer-1' });
       expect(r).toMatchObject({ sucesso: false, repetivel: true });
-      expect(r.detalhe).toMatch(/tipo e o id/i);
+      expect(r.detalhe).toMatch(/tipo do destino/i);
       expect(m.transferir).not.toHaveBeenCalled();
       expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'qualquer-1' })).sucesso).toBe(true);
       expect(m.transferir).toHaveBeenCalledWith(expect.anything(), 'conv-1', { tipo: 'equipe', id: 'qualquer-1' });
@@ -146,32 +144,32 @@ describe('transferir_atendimento (gateway real)', () => {
 
   it('despedida acima de 300 caracteres é recusada (o motor confere antes, o gateway é a garantia); 300 passa', async () => {
     const m = montarReal();
-    expect((await roda(m, 'transferir_atendimento', { destino: 'comercial', despedida: 'a'.repeat(301) })).sucesso).toBe(false);
+    expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'a'.repeat(301) })).sucesso).toBe(false);
     expect(m.transferir).not.toHaveBeenCalled();
-    expect((await roda(montarReal(), 'transferir_atendimento', { destino: 'comercial', despedida: 'a'.repeat(300) })).sucesso).toBe(true);
+    expect((await roda(montarReal(), 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'a'.repeat(300) })).sucesso).toBe(true);
   });
 
   it('habilidade fora do snapshot é recusada', async () => {
     const m = montarReal({ snapshot: { habilidades: ['consultar_base'] } });
-    expect((await roda(m, 'transferir_atendimento', { destino: 'comercial' })).sucesso).toBe(false);
+    expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777' })).sucesso).toBe(false);
     expect(m.transferir).not.toHaveBeenCalled();
   });
 
-  it('modo teste: valida tudo, não chama o canal e o detalhe cita só a chave', async () => {
+  it('modo teste: valida tudo, não chama o canal e o detalhe cita só a chave da configuração', async () => {
     const m = montarReal();
-    const r = await roda(m, 'transferir_atendimento', { destino: 'comercial', despedida: 'Tchau' }, { modo: 'teste' });
+    const r = await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'Tchau' }, { modo: 'teste' });
     expect(r).toMatchObject({ sucesso: true, simulada: true });
     expect(r.detalhe).toContain('comercial');
     expect(r.detalhe).not.toMatch(/eq-777|Comercial|Tchau/);
     expect(m.enviar).not.toHaveBeenCalled();
     expect(m.transferir).not.toHaveBeenCalled();
-    // A validação vale no teste também: chave inválida é recusada.
-    expect((await roda(montarReal(), 'transferir_atendimento', { destino: 'nenhum' }, { modo: 'teste' })).sucesso).toBe(false);
+    // A validação vale no teste também: id fora da lista é recusado.
+    expect((await roda(montarReal(), 'transferir_atendimento', { tipo: 'equipe', id: 'eq-nenhum' }, { modo: 'teste' })).sucesso).toBe(false);
   });
 
   it('modo teste: o modelo recebe o mesmo texto de sucesso da produção (transferir, concluir, atualizar contato); o aviso fica em `detalhe`', async () => {
     const casos: Array<[Parameters<typeof roda>[1], Record<string, string>]> = [
-      ['transferir_atendimento', { destino: 'comercial', despedida: 'Tchau' }],
+      ['transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'Tchau' }],
       ['concluir_atendimento', { despedida: 'oi' }],
       ['atualizar_contato', { nome: 'Ana' }],
     ];
@@ -185,7 +183,7 @@ describe('transferir_atendimento (gateway real)', () => {
       expect(teste.detalheModelo, acao).not.toMatch(/simulad|teste|Nada foi alterado/i);
     }
     // Recusa de validação no teste continua erro, sem texto de modelo.
-    const ruim = await roda(montarReal(), 'transferir_atendimento', { destino: 'nenhum' }, { modo: 'teste' });
+    const ruim = await roda(montarReal(), 'transferir_atendimento', { tipo: 'equipe', id: 'eq-nenhum' }, { modo: 'teste' });
     expect(ruim.sucesso).toBe(false);
     expect(ruim.detalheModelo).toBeUndefined();
   });
@@ -193,7 +191,7 @@ describe('transferir_atendimento (gateway real)', () => {
   it('depois de encerrar com sucesso nenhuma outra ação é aceita na mesma execução', async () => {
     const m = montarReal();
     const requestId = 'req-fixo';
-    expect((await roda(m, 'transferir_atendimento', { destino: 'comercial' }, { requestId })).sucesso).toBe(true);
+    expect((await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777' }, { requestId })).sucesso).toBe(true);
     expect((await roda(m, 'concluir_atendimento', {}, { requestId })).sucesso).toBe(false);
     expect(m.concluir).not.toHaveBeenCalled();
   });
@@ -201,21 +199,21 @@ describe('transferir_atendimento (gateway real)', () => {
   it('retentar na MESMA execução depois de uma recusa de validação: a recusa não gasta a tentativa (nada em action_logs); depois de agir, não repete', async () => {
     const m = montarReal();
     const requestId = 'req-retry';
-    const ruim = await roda(m, 'transferir_atendimento', { destino: 'inventado' }, { requestId });
+    const ruim = await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-inventado' }, { requestId });
     expect(ruim).toMatchObject({ sucesso: false, repetivel: true });
     expect(m.registros).toHaveLength(0);
-    const bom = await roda(m, 'transferir_atendimento', { destino: 'comercial' }, { requestId });
+    const bom = await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777' }, { requestId });
     expect(bom.sucesso).toBe(true);
     expect(m.transferir).toHaveBeenCalledTimes(1);
     expect(m.registros).toHaveLength(1);
     // Já executada: o pedido repetido devolve o registro gravado e o canal não é chamado de novo.
-    expect((await roda(m, 'transferir_atendimento', { destino: 'maria' }, { requestId })).sucesso).toBe(true);
+    expect((await roda(m, 'transferir_atendimento', { tipo: 'atendente', id: 'u-42' }, { requestId })).sucesso).toBe(true);
     expect(m.transferir).toHaveBeenCalledTimes(1);
   });
 
   it('a auditoria leva só ação, agente, versão, sucesso e a CHAVE do destino', async () => {
     const m = montarReal();
-    await roda(m, 'transferir_atendimento', { destino: 'comercial', despedida: 'Segredo do contato' });
+    await roda(m, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'Segredo do contato' });
     const evento = (m.auditoria.registrar.mock.calls as unknown as Array<[unknown, { tipo: string; mudancas: Record<string, unknown> }]>).map((c) => c[1]).find((e) => e.tipo === 'acao.executada');
     expect(evento?.mudancas).toMatchObject({ acao: 'transferir_atendimento', agenteId, snapshotId, sucesso: true, destinoChave: 'comercial' });
     expect(JSON.stringify(m.auditoria.registrar.mock.calls)).not.toMatch(/Segredo|eq-777|Maria|Comercial|5548999990000/);

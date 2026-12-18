@@ -6,7 +6,6 @@ import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import type { DefinicaoPerfil, PerfilCompleto } from '../../domain/perfil';
 import { jsonEstavel } from '../../domain/services/json-estavel';
-import { definicaoSemHabilidadesRetiradas } from '../../domain/services/habilidades-retiradas';
 import { PERFIS_REPOSITORIO, type PerfisRepositorio } from '../ports/perfis-repositorio.port';
 import { validarHabilidadesDoPerfil } from './validar-habilidades-do-perfil';
 
@@ -33,8 +32,7 @@ export class AtualizarPerfilUseCase {
   ) {}
 
   /** Substituição completa. Desativar um perfil é `ativo: false` (não há exclusão). */
-  async executar(ctx: ContextoAcesso, id: string, definicao: DefinicaoPerfil): Promise<ResultadoAtualizarPerfil> {
-    const def = definicaoSemHabilidadesRetiradas(definicao);
+  async executar(ctx: ContextoAcesso, id: string, def: DefinicaoPerfil): Promise<ResultadoAtualizarPerfil> {
     await validarHabilidadesDoPerfil(ctx, this.habilidades, def);
     return this.transacao.executar(ctx, async (t) => {
       const antes = await this.repositorio.obterPorId(ctx, id, t);

@@ -34,12 +34,12 @@ const parametrosConsultarContato = z.object({ motivo: z.string().max(2000).optio
  *
  * Desde 14/12/2026 o modelo manda IDS do canal (equipe, atendente, etiqueta, painel, etapa, motivo) obtidos pelas ferramentas de consulta
  * (`listar_*`); a configuração da habilidade virou LIMITE opcional e as regras conferem o id contra ela. Os parâmetros antigos por CHAVE
- * (`destino`, `etiqueta`, `etapa`, `motivo`) continuam aceitos só para as versões já publicadas com o formato antigo.
+ * (`etiqueta`, `etapa`, `motivo`) continuam aceitos só para as versões já publicadas com o formato antigo.
  */
 const TETO_TEXTO_BRUTO = 5000;
 const textoBruto = z.string().max(TETO_TEXTO_BRUTO).optional();
 const parametrosConcluir = z.object({ despedida: textoBruto }).strict();
-const parametrosTransferir = z.object({ tipo: textoBruto, id: textoBruto, despedida: textoBruto, destino: textoBruto }).strict();
+const parametrosTransferir = z.object({ tipo: textoBruto, id: textoBruto, despedida: textoBruto }).strict();
 const parametrosAtualizarContato = z
   .object({ nome: textoBruto, email: textoBruto, anotacao: textoBruto, etiqueta_id: textoBruto, campo: textoBruto, valor: textoBruto, etiqueta: textoBruto })
   .strict();

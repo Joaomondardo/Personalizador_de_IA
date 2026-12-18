@@ -3,7 +3,6 @@ import { INSTRUCOES_FORMATACAO_PADRAO, MAX_LIMITE_TOKENS_RESPOSTA, MIN_LIMITE_TO
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
 import { higienizarNomeDoContato, removerInvisiveis, telefoneParaPrompt } from './contato-no-prompt';
 import {
-  semHabilidadesRetiradas,
   alterarCardTemLimite,
   CHAVE_CAMPO_CANAL,
   contatoTemLimite,
@@ -627,7 +626,7 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
 
 /** A ordem das habilidades não muda o comportamento: não invalida o teste. Compartilhada pelo hash completo e pela identidade. */
 function configNormalizadaParaHash(config: ConfigAgente): ConfigAgente {
-  return configParaHash({ ...config, habilidades: semHabilidadesRetiradas({ ...config.habilidades, ativas: habilidadesAtivas(config.habilidades.ativas) }) });
+  return configParaHash({ ...config, habilidades: { ...config.habilidades, ativas: habilidadesAtivas(config.habilidades.ativas) } });
 }
 
 /**

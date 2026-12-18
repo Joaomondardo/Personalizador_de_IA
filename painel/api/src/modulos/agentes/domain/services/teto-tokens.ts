@@ -5,7 +5,6 @@ import {
   HABILIDADE_CONCLUIR,
   HABILIDADE_CRIAR_CARD,
   HABILIDADE_RESULTADO_CARD,
-  HABILIDADE_TRANSFERIR,
   HABILIDADE_TRANSFERIR_ATENDENTE,
   HABILIDADE_TRANSFERIR_EQUIPE,
 } from '../../../../compartilhado/domain/config-acoes';
@@ -28,7 +27,6 @@ export const CHAMADAS_POR_RESPOSTA = 2;
 export const MAX_CHAMADAS_MOTOR = 10;
 /** Chamadas a mais que cada habilidade de ação ligada costuma exigir (consultar ids, agir). Consultas (base, contato) já cabem nas 2 de base. */
 export const CHAMADAS_EXTRAS_POR_HABILIDADE: Readonly<Record<string, number>> = {
-  [HABILIDADE_TRANSFERIR]: 2,
   [HABILIDADE_TRANSFERIR_EQUIPE]: 2,
   [HABILIDADE_TRANSFERIR_ATENDENTE]: 2,
   [HABILIDADE_CRIAR_CARD]: 3,

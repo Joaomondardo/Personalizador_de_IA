@@ -17,7 +17,7 @@ import {
 } from '../../application/ports/agentes-repositorio.port';
 import type { StatusAgente } from '../../domain/agente';
 import type { ManifestoExecucao } from '../../domain/config-agente';
-import { normalizarRascunho } from '../../domain/config-padrao';
+import { normalizarConfig } from '../../domain/config-padrao';
 import type { VinculoBaseAgente } from '../../domain/hash';
 import type { AgenteRegistro, RevisaoRascunhoRegistro, VersaoRegistro } from '../../domain/registros';
 
@@ -29,7 +29,7 @@ const paraAgente = (a: Prisma.AgentGetPayload<object>): AgenteRegistro => ({
   profileId: a.profileId,
   nome: a.nome,
   status: a.status as StatusAgente,
-  rascunho: normalizarRascunho(a.rascunho),
+  rascunho: normalizarConfig(a.rascunho),
   rascunhoHash: a.rascunhoHash,
   rascunhoAtualizadoEm: a.rascunhoAtualizadoEm,
   rascunhoOrigemVersaoId: a.rascunhoOrigemVersaoId,

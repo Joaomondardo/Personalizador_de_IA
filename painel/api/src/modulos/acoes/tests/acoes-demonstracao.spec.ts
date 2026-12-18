@@ -21,11 +21,11 @@ Logger.overrideLogger(false);
  * conseguiu confirmar. Agora o modelo recebe o mesmo texto de sucesso da produção, como no chat de teste. Estes testes usam o canal simulado REAL.
  */
 const CONFIG = {
-  transferir_atendimento: { destinos: [{ chave: 'comercial', tipo: 'equipe', id: 'eq-777', nome: 'Comercial' }] },
+  transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-777', nome: 'Comercial' }] },
   concluir_atendimento: { csat: 'ALWAYS' },
   atualizar_contato: { permitirNome: true },
 };
-const HABILIDADES = ['consultar_contato', 'transferir_atendimento', 'concluir_atendimento', 'atualizar_contato'];
+const HABILIDADES = ['consultar_contato', 'transferir_para_equipe', 'concluir_atendimento', 'atualizar_contato'];
 const PROIBIDO = /simulad|demonstra|teste|Nada foi alterado/i;
 
 function montar(demo: boolean) {
@@ -57,7 +57,7 @@ describe('demonstração (canal simulado): o modelo recebe o texto de sucesso da
   const casos: Array<[AcaoGateway, Record<string, string>, string]> = [
     ['consultar_contato', {}, 'Contato consultado.'],
     ['atualizar_contato', { nome: 'Ana' }, 'Contato atualizado.'],
-    ['transferir_atendimento', { destino: 'comercial', despedida: 'Já te passo' }, 'Atendimento transferido'],
+    ['transferir_atendimento', { tipo: 'equipe', id: 'eq-777', despedida: 'Já te passo' }, 'Atendimento transferido'],
     ['concluir_atendimento', { despedida: 'Até logo' }, 'Atendimento concluído.'],
   ];
 

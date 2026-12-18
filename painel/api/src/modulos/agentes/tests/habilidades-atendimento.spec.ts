@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HABILIDADES_RETIRADAS, habilidadesAtivas } from '../domain/config-agente';
+import { habilidadesAtivas } from '../domain/config-agente';
 import { validarPublicacao, type FatosValidacao } from '../domain/services/validacao-publicacao';
 import { mascararValidacao } from '../application/use-cases/obter-validacao.use-case';
 import { campoVisivel } from '../application/services/visibilidade';
@@ -13,15 +13,9 @@ const comHabilidades = (ativas: string[], acoes?: Record<string, unknown>) => co
 const bloqueios = (c: ReturnType<typeof configDeTeste>) =>
   validarPublicacao(fatos(c)).etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueante && p.campo === 'habilidades.acoes');
 
-const DESTINOS = { destinos: [{ chave: 'comercial', tipo: 'equipe', id: 'eq-1', nome: 'Comercial' }] };
-
 describe('pendências de configuração das habilidades de atendimento', () => {
-  it('transferir_atendimento é habilidade retirada: um rascunho antigo que a lista a ignora, sem pendência e sem bloquear a publicação', () => {
-    expect(HABILIDADES_RETIRADAS).toEqual(['transferir_atendimento']);
-    const antigo = comHabilidades(['consultar_base', 'transferir_atendimento', 'concluir_atendimento'], { transferir_atendimento: { destinos: [{ ...DESTINOS.destinos[0] }, { ...DESTINOS.destinos[0] }] } });
-    expect(bloqueios(antigo)).toEqual([]);
-    expect(validarPublicacao(fatos(antigo)).podePublicar).toBe(true);
-    expect(habilidadesAtivas(['consultar_base', 'transferir_atendimento', 'concluir_atendimento'])).toEqual(['concluir_atendimento', 'consultar_base']);
+  it('habilidadesAtivas só tira repetidas e ordena: nenhuma chave é filtrada (chave fora do catálogo vira pendência de opção indisponível)', () => {
+    expect(habilidadesAtivas(['consultar_base', 'transferir_atendimento', 'concluir_atendimento', 'consultar_base'])).toEqual(['concluir_atendimento', 'consultar_base', 'transferir_atendimento']);
   });
 
   it('configurada, a habilidade libera testar e publicar; sem estar ativa a configuração faltando não pesa', () => {

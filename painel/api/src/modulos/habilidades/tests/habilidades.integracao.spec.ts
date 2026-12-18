@@ -51,7 +51,7 @@ describe('habilidades (Postgres real)', () => {
     expect(fase2).toMatchObject({ fase: 2, implementada: false, tipo: 'escrita' });
   });
 
-  it('habilidade retirada (transferir_atendimento) fica na tabela, mas não sai em nenhuma listagem nem é aceita como chave', async () => {
+  it('a habilidade antiga transferir_atendimento não existe no catálogo: não sai em nenhuma listagem nem é aceita como chave', async () => {
     expect((await repo.listar(upp)).map((h) => h.chave)).not.toContain('transferir_atendimento');
     expect((await repo.listar(cliente)).map((h) => h.chave)).not.toContain('transferir_atendimento');
     expect((await repo.listarDaEmpresa(cliente)).map((h) => h.chave)).not.toContain('transferir_atendimento');

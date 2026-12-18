@@ -6,8 +6,6 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application/ports/perfis-repositorio.port';
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
-import { semChavesRetiradas } from '../../../../compartilhado/domain/config-acoes';
-import { padroesSemHabilidadesRetiradas } from '../../domain/services/habilidades-retiradas';
 import { normalizarNivel } from '../../domain/services/politica-campos';
 
 type LinhaPerfil = AgentProfile & { empresas: Array<{ tenantId: string }> };
@@ -44,9 +42,9 @@ function paraDominio(p: LinhaPerfil): PerfilCompleto {
     metodo: p.metodo,
     idioma: p.idioma,
     regrasProtegidas: lerRegras(p.regrasProtegidas),
-    padroes: ehRegistro(p.padroes) ? padroesSemHabilidadesRetiradas(p.padroes) : {},
+    padroes: ehRegistro(p.padroes) ? p.padroes : {},
     permissoes: lerNiveis(p.permissoes),
-    habilidades: semChavesRetiradas(lerNiveis(p.habilidades)),
+    habilidades: lerNiveis(p.habilidades),
     limites: lerLimites(p.limites),
     ativo: p.ativo,
     todasEmpresas: p.todasEmpresas,

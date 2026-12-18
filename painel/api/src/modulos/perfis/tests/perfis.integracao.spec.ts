@@ -6,7 +6,6 @@ import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente
 import { PrismaService } from '../../../compartilhado/infrastructure/prisma.service';
 import { ObterPerfilDisponivelUseCase } from '../application/use-cases/obter-perfil-disponivel.use-case';
 import type { DefinicaoPerfil } from '../domain/perfil';
-import { definicaoSemHabilidadesRetiradas } from '../domain/services/habilidades-retiradas';
 import { PerfisPrismaRepository } from '../infrastructure/repositories/perfis.prisma-repository';
 import { perfilBase } from './fixtures';
 
@@ -26,8 +25,7 @@ let repo: PerfisPrismaRepository;
 
 function definicao(nome: string, extra: Partial<DefinicaoPerfil> = {}): DefinicaoPerfil {
   const { id: _i, todasEmpresas: _t, ...resto } = perfilBase();
-  // `transferir_atendimento` é habilidade retirada: nunca volta na leitura, então a definição de teste já nasce sem ela.
-  return { ...definicaoSemHabilidadesRetiradas(resto), nome: `ZZ ${nome} ${randomUUID().slice(0, 6)}`, ...extra };
+  return { ...resto, nome: `ZZ ${nome} ${randomUUID().slice(0, 6)}`, ...extra };
 }
 
 async function desfeita(fn: (t: TransacaoCtx, comoCliente: (c: ContextoAcesso) => Promise<void>) => Promise<void>): Promise<void> {
@@ -68,18 +66,6 @@ describe('perfis (Postgres real)', () => {
       expect(lido.regrasProtegidas).toEqual(def.regrasProtegidas);
       expect(lido.padroes).toEqual(def.padroes);
       expect((await repo.listarTodos(upp, t)).map((p) => p.id)).toContain(criado.id);
-    });
-  });
-
-  it('perfil gravado antes com a habilidade retirada (transferir_atendimento) é lido sem ela, no nível por habilidade e nos padrões', async () => {
-    await desfeita(async (t) => {
-      const antigo = { ...perfilBase(), nome: `ZZ retirada ${randomUUID().slice(0, 6)}` } as unknown as DefinicaoPerfil;
-      expect(Object.keys(antigo.habilidades)).toContain('transferir_atendimento');
-      const criado = await repo.criar(upp, antigo, t);
-      const lido = (await repo.obterPorId(upp, criado.id, t))!;
-      expect(lido.habilidades).not.toHaveProperty('transferir_atendimento');
-      expect(lido.habilidades).toHaveProperty('consultar_base');
-      expect((lido.padroes.habilidades as { ativas: string[] }).ativas).not.toContain('transferir_atendimento');
     });
   });
 

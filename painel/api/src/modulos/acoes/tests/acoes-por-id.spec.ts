@@ -40,7 +40,7 @@ const PAINEL: PainelCanal = {
   ],
   motivosPerda: [{ id: 'mot-1', nome: 'Preço' }],
 };
-const HABILIDADES = ['transferir_atendimento', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm'];
+const HABILIDADES = ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm'];
 
 function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habilidades?: string[]; catalogo?: Partial<Record<RecursoCatalogo, ItemCatalogo[]>>; canalFalha?: boolean; demo?: boolean } = {}) {
   const registros: NovoRegistroAcao[] = [];
@@ -98,7 +98,10 @@ function montar(opcoes: { config?: Record<string, Record<string, unknown>>; habi
 type M = ReturnType<typeof montar>;
 const roda = (m: M, acao: AcaoGateway, parametros: Record<string, string> = {}, extra: Partial<PedidoAcao> = {}) => m.uc.executar(ctxSistema, pedidoBase({ acao, parametros, ...extra }));
 
-const LIMITE_TRANSFERIR = { transferir_atendimento: { destinos: [{ chave: 'comercial', tipo: 'equipe', id: 'eq-1', nome: 'Comercial' }, { chave: 'maria', tipo: 'atendente', id: 'u-1', nome: 'Maria' }] } };
+const LIMITE_TRANSFERIR = {
+  transferir_para_equipe: { destinos: [{ chave: 'comercial', id: 'eq-1', nome: 'Comercial' }] },
+  transferir_para_atendente: { destinos: [{ chave: 'maria', id: 'u-1', nome: 'Maria' }] },
+};
 const LIMITE_CRM = {
   criar_card_crm: {
     painel: { id: 'p-1', nome: 'Vendas' },
@@ -148,14 +151,6 @@ describe('transferir_atendimento por id', () => {
     expect(m.transferir).toHaveBeenCalledWith(expect.anything(), 'conv-1', { tipo: 'equipe', id: 'eq-1' });
     const evento = (m.auditoria.registrar.mock.calls as unknown as Array<[unknown, { mudancas: Record<string, unknown> }]>)[0]![1];
     expect(evento.mudancas.destinoChave).toBe('comercial');
-  });
-
-  it('formato antigo (chave) continua valendo como limite; sem limite a chave é recusada com instrução', async () => {
-    const m = montar({ config: LIMITE_TRANSFERIR });
-    expect((await roda(m, 'transferir_atendimento', { destino: 'maria' })).sucesso).toBe(true);
-    expect(m.transferir).toHaveBeenCalledWith(expect.anything(), 'conv-1', { tipo: 'atendente', id: 'u-1' });
-    const livre = await roda(montar(), 'transferir_atendimento', { destino: 'maria' });
-    expect(livre).toMatchObject({ sucesso: false, repetivel: true });
   });
 
   it('modo teste: valida igual e simula sem chamar o canal', async () => {

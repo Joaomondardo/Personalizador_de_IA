@@ -4,7 +4,6 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import type { DefinicaoPerfil, PerfilCompleto } from '../../domain/perfil';
-import { definicaoSemHabilidadesRetiradas } from '../../domain/services/habilidades-retiradas';
 import { PERFIS_REPOSITORIO, type PerfisRepositorio } from '../ports/perfis-repositorio.port';
 import { validarHabilidadesDoPerfil } from './validar-habilidades-do-perfil';
 
@@ -18,8 +17,7 @@ export class CriarPerfilUseCase {
   ) {}
 
   /** O perfil nasce indisponível às empresas: a Upp libera depois, em `PUT /profiles/:id/tenants`. */
-  async executar(ctx: ContextoAcesso, definicao: DefinicaoPerfil): Promise<PerfilCompleto> {
-    const def = definicaoSemHabilidadesRetiradas(definicao);
+  async executar(ctx: ContextoAcesso, def: DefinicaoPerfil): Promise<PerfilCompleto> {
     await validarHabilidadesDoPerfil(ctx, this.habilidades, def);
     return this.transacao.executar(ctx, async (t) => {
       const criado = await this.repositorio.criar(ctx, def, t);

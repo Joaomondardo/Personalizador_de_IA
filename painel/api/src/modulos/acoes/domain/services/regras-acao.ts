@@ -14,7 +14,6 @@ import {
   HABILIDADE_CRIAR_CARD,
   HABILIDADE_CRM,
   HABILIDADE_RESULTADO_CARD,
-  HABILIDADE_TRANSFERIR,
   HABILIDADE_TRANSFERIR_ATENDENTE,
   HABILIDADE_TRANSFERIR_EQUIPE,
   LIMITES_CONFIG_ACAO,
@@ -24,12 +23,10 @@ import {
   lerConfigRegistrarCrm,
   lerConfigConcluir,
   lerConfigResultadoCard,
-  lerConfigTransferir,
   lerConfigTransferirPara,
   type RegraCsat,
   resultadoCardTemLimite,
   transferirParaTemLimite,
-  transferirTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { idDoCanalSeguro } from '../../../../compartilhado/domain/id-canal-seguro';
 import { type AcaoGateway, DEFINICOES_ACAO, type DefinicaoAcao, type PedidoAcao, type ResultadoAcao } from '../acao';
@@ -52,7 +49,7 @@ export interface SnapshotDaAcao {
   /**
    * `true` quando a versão foi compilada no formato por habilidade (15/12/2026: manifesto com `acoes_por_habilidade`): cada ação do CRM tem a
    * habilidade e a configuração PRÓPRIAS. Ausente ou `false` = versão publicada antes disso, em que `criar_card_crm` ("Registrar no CRM")
-   * liberava as quatro ações e `transferir_atendimento` cobria equipe e atendente: essas versões seguem valendo exatamente como foram publicadas.
+   * liberava as quatro ações: essas versões seguem valendo exatamente como foram publicadas.
    */
   acoesPorHabilidade?: boolean;
 }
@@ -209,57 +206,21 @@ export const regraConcluirAtendimento: RegraAcao = {
   textoSucesso: () => 'Atendimento concluído.',
 };
 
-const CONSULTA_EQUIPES_OU_ATENDENTES = 'listar_equipes ou listar_atendentes';
-
 function rotuloDestino(p: PlanoTransferir): string {
   return p.destino.chave ? `para o destino "${p.destino.chave}"` : p.destino.tipo === 'equipe' ? 'para a equipe' : 'para o atendente';
 }
 
-/** Tipo do destino → a habilidade que o libera (formato por habilidade) e o texto das consultas. */
+/** Tipo do destino → a habilidade que o libera e o texto das consultas. */
 const TRANSFERIR_POR_TIPO = {
   equipe: { habilidade: HABILIDADE_TRANSFERIR_EQUIPE, de: 'da equipe', consulta: 'listar_equipes' },
   atendente: { habilidade: HABILIDADE_TRANSFERIR_ATENDENTE, de: 'do atendente', consulta: 'listar_atendentes' },
 } as const;
 
-/** VERSÕES PUBLICADAS ANTES DE 15/12/2026: a habilidade `transferir_atendimento` cobre equipe e atendente. Mantido como foi publicado. */
-function planejarTransferirLegado(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
-  const config = lerConfigTransferir(snapshot.configAcoes[HABILIDADE_TRANSFERIR]);
-  if (!config) return recusa(RECUSAS.configuracaoInvalida);
-  const destinos = config.destinos ?? [];
-  const limite = transferirTemLimite(config);
-  const despedida = prepararDespedida(pedido.parametros.despedida, snapshot.assinatura);
-  if (!despedida.ok) return corrigir(despedida.detalhe);
-  const p = pedido.parametros;
-
-  // Formato antigo (versão publicada antes de 14/12/2026): o modelo manda a CHAVE do destino da configuração, sem id.
-  if (!naoVazio(p.id) && naoVazio(p.destino)) {
-    if (!limite) return corrigir(`Informe o tipo e o id do destino. Use ${CONSULTA_EQUIPES_OU_ATENDENTES} para obter o id pelo nome.`);
-    // A chave vem do modelo e é só comparada: o `detalhe` nunca a repete, só lista as chaves da configuração.
-    const antigo = destinos.find((d) => d.chave === minuscula(p.destino!));
-    if (!antigo) return corrigir(`Destino fora da lista. Destinos válidos: ${lista(destinos.map((d) => d.chave))}.`);
-    const plano: PlanoTransferir = { acao: 'transferir_atendimento', destinoChave: antigo.chave, destino: { chave: antigo.chave, tipo: antigo.tipo, id: antigo.id }, mensagem: despedida.mensagem };
-    return { ok: true, plano };
-  }
-
-  const tipo = minuscula(p.tipo ?? '');
-  if (tipo !== 'equipe' && tipo !== 'atendente') return corrigir('Informe o tipo do destino: "equipe" ou "atendente".');
-  const id = lerId(p.id, tipo === 'equipe' ? 'da equipe' : 'do atendente', tipo === 'equipe' ? 'listar_equipes' : 'listar_atendentes');
-  if (!id.ok) return corrigir(id.detalhe);
-  // Com limite, só vale o que a configuração lista (mesmo id e mesmo tipo).
-  const doLimite = limite ? destinos.find((d) => d.id === id.id && d.tipo === tipo) : undefined;
-  if (limite && !doLimite) {
-    return corrigir(`Este agente só pode transferir para os destinos permitidos. Consulte ${tipo === 'equipe' ? 'listar_equipes' : 'listar_atendentes'} e use um item da lista.`);
-  }
-  const chave = doLimite?.chave ?? null;
-  const plano: PlanoTransferir = { acao: 'transferir_atendimento', destinoChave: chave ?? tipo, destino: { chave, tipo, id: id.id }, mensagem: despedida.mensagem };
-  return { ok: true, plano };
-}
-
 /**
- * Formato por habilidade (15/12/2026): `transferir_para_equipe` libera `tipo = "equipe"` e `transferir_para_atendente` libera `tipo = "atendente"`;
+ * `transferir_para_equipe` libera `tipo = "equipe"` e `transferir_para_atendente` libera `tipo = "atendente"`;
  * cada uma com o seu limite opcional (`destinos`). O motor monta uma ferramenta por habilidade e fixa o `tipo`; o gateway confere de novo.
  */
-function planejarTransferirPorHabilidade(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
+function planejarTransferir(pedido: PedidoAcao, snapshot: SnapshotDaAcao): DecisaoPlano {
   if (!snapshot.habilidades.includes(HABILIDADE_TRANSFERIR_EQUIPE) && !snapshot.habilidades.includes(HABILIDADE_TRANSFERIR_ATENDENTE)) return recusa(RECUSAS.habilidadeAusente);
   const p = pedido.parametros;
   const tipo = minuscula(p.tipo ?? '');
@@ -283,8 +244,7 @@ function planejarTransferirPorHabilidade(pedido: PedidoAcao, snapshot: SnapshotD
 export const regraTransferirAtendimento: RegraAcao = {
   acao: 'transferir_atendimento',
   ...DEFINICOES_ACAO.transferir_atendimento,
-  planejar: (pedido, snapshot) =>
-    snapshot.habilidades.includes(HABILIDADE_TRANSFERIR) ? planejarTransferirLegado(pedido, snapshot) : planejarTransferirPorHabilidade(pedido, snapshot),
+  planejar: planejarTransferir,
   // O `detalhe` cita só a chave configurada ou o tipo (nunca nome, id nem o que o modelo escreveu).
   simular: (plano) =>
     simulado(`Transferência simulada ${rotuloDestino(plano as PlanoTransferir)} (teste). Nada foi alterado no UppChannel.`, regraTransferirAtendimento.textoSucesso(plano)),
@@ -744,23 +704,14 @@ function regraListar(
   };
 }
 
-/**
- * Equipes e atendentes: a consulta existe com a habilidade da própria transferência (formato por habilidade) ou com a legada
- * `transferir_atendimento`. Com limite, a lista devolve só os destinos configurados do tipo.
- */
+/** Equipes e atendentes: a consulta existe com a habilidade da própria transferência. Com limite, a lista devolve só os destinos configurados. */
 function limiteDeDestinos(snapshot: SnapshotDaAcao, tipo: 'equipe' | 'atendente'): readonly ItemBruto[] | null | 'invalida' {
-  if (snapshot.habilidades.includes(HABILIDADE_TRANSFERIR)) {
-    const config = lerConfigTransferir(snapshot.configAcoes[HABILIDADE_TRANSFERIR]);
-    if (!config) return 'invalida';
-    return transferirTemLimite(config) ? doLimiteConfig((config.destinos ?? []).filter((d) => d.tipo === tipo)) : null;
-  }
   const config = lerConfigTransferirPara(snapshot.configAcoes[TRANSFERIR_POR_TIPO[tipo].habilidade]);
   if (!config) return 'invalida';
   return transferirParaTemLimite(config) ? doLimiteConfig(config.destinos ?? []) : null;
 }
 
-const liberaTransferir = (snapshot: SnapshotDaAcao, tipo: 'equipe' | 'atendente'): boolean =>
-  snapshot.habilidades.includes(HABILIDADE_TRANSFERIR) || snapshot.habilidades.includes(TRANSFERIR_POR_TIPO[tipo].habilidade);
+const liberaTransferir = (snapshot: SnapshotDaAcao, tipo: 'equipe' | 'atendente'): boolean => snapshot.habilidades.includes(TRANSFERIR_POR_TIPO[tipo].habilidade);
 
 export const regraListarEquipes = regraListar('listar_equipes', 'equipes', 'equipes', (s) => liberaTransferir(s, 'equipe'), (s) => limiteDeDestinos(s, 'equipe'));
 

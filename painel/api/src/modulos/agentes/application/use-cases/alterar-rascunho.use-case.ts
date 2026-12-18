@@ -5,7 +5,7 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
 import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
-import { normalizarRascunho, patchSemHabilidadesRetiradas } from '../../domain/config-padrao';
+import { normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho, jsonCanonico } from '../../domain/hash';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
@@ -63,7 +63,7 @@ export class AlterarRascunhoUseCase {
     exigirEscrita(ctx0);
     const ctx = escopoDaEmpresa(ctx0);
     const repo = this.servico.repositorio;
-    const patch = patchSemHabilidadesRetiradas(entrada.patch);
+    const patch = entrada.patch;
     const campos = Object.keys(patch);
     if (!campos.length) throw new ErroValidacao('Envie ao menos um campo para alterar.', [{ campo: 'patch', mensagem: 'Nenhum campo enviado.' }]);
     if (campos.includes('conhecimento.bases')) {
@@ -96,7 +96,7 @@ export class AlterarRascunhoUseCase {
         throw new ErroAplicacao('RASCUNHO_DESATUALIZADO', 'Este agente foi alterado por outra pessoa. Atualize a tela para ver a versão mais recente.', 409, { revisaoAtual });
       }
 
-      const nova = normalizarRascunho(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
+      const nova = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
       // Modelo que aceita esforço de raciocínio não recebe temperatura: a API grava nulo (também ao trocar de modelo).
       const modelo = await this.modeloEscolhido(ctx, nova.ia.provedorId, nova.ia.modelo);
       if (nova.ia.temperatura !== null && modelo?.raciocinio) nova.ia.temperatura = null;
@@ -105,8 +105,8 @@ export class AlterarRascunhoUseCase {
       if (nova.ia.esforco !== null && modelo && !modelo.raciocinio) nova.ia.esforco = null;
       const projetar = (c: unknown) => this.perfis.projetarConfig(perfil, ctx.papel, c as Record<string, unknown>);
       // Rascunho antigo sem folha nova (ex.: comportamento) equivale ao valor neutro: não conta como alteração.
-      if (jsonCanonico(nova) === jsonCanonico(normalizarRascunho(agente.rascunho))) {
-        return { revisao: revisaoAtual, atualizadoEm: agente.rascunhoAtualizadoEm, alterado: false, config: projetar(normalizarRascunho(agente.rascunho)) };
+      if (jsonCanonico(nova) === jsonCanonico(normalizarConfig(agente.rascunho))) {
+        return { revisao: revisaoAtual, atualizadoEm: agente.rascunhoAtualizadoEm, alterado: false, config: projetar(normalizarConfig(agente.rascunho)) };
       }
 
       const vinculos = await repo.obterVinculos(ctx, agente.id, t);

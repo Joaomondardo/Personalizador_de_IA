@@ -20,7 +20,7 @@ export function configBase(): Record<string, unknown> {
     objetivo: { descricao: '' },
     comportamento: { descricao: '' },
     formatacao: { modelo: 'gpt-5-mini', instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } },
-    habilidades: { ativas: ['consultar_base', 'consultar_contato', 'transferir_atendimento'] },
+    habilidades: { ativas: ['consultar_base', 'consultar_contato', 'transferir_para_equipe'] },
     regras: { cliente: ['Seja gentil'], conduta: ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes'] },
     ia: {
       provedorId: 'prov-1', modelo: 'gpt-5-mini', esforco: 'medium', temperatura: null,
@@ -52,7 +52,7 @@ export function perfilBase(
     habilidades: {
       consultar_base: 'edicao',
       consultar_contato: 'edicao',
-      transferir_atendimento: 'edicao',
+      transferir_para_equipe: 'edicao',
       concluir_atendimento: 'edicao',
       ...habilidades,
     },

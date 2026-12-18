@@ -1,6 +1,5 @@
 import { condutaPadrao } from '../../../compartilhado/domain/regras-conduta';
 import { LIMITE_TOKENS_RESPOSTA_PADRAO } from '../../../compartilhado/domain/formatacao-mensagem';
-import { semHabilidadesRetiradas } from '../../../compartilhado/domain/config-acoes';
 import type { ConfigAgente } from './config-agente';
 
 const ehRegistro = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -46,26 +45,6 @@ function mesclar<T extends object>(padrao: T, bruto: unknown): T {
  */
 export function normalizarConfig(bruto: unknown): ConfigAgente {
   return mesclar(configVazia(), bruto);
-}
-
-/**
- * `normalizarConfig` do RASCUNHO: além de completar o que falta, tira as habilidades retiradas de `habilidades.ativas` e `habilidades.acoes`.
- * Vale para ler (compilar, avaliar, mostrar) e para gravar (criar, alterar, restaurar, duplicar). NÃO usar em versão publicada: ela segue como
- * foi publicada (o gateway e o motor ainda executam a ação `transferir_atendimento` das versões antigas).
- */
-export function normalizarRascunho(bruto: unknown): ConfigAgente {
-  const config = normalizarConfig(bruto);
-  const habilidades = semHabilidadesRetiradas(config.habilidades);
-  return habilidades === config.habilidades ? config : { ...config, habilidades };
-}
-
-/** Patch do rascunho (chaves `"secao.campo"`) sem as habilidades retiradas em `habilidades.ativas` e `habilidades.acoes`: descartadas em silêncio. */
-export function patchSemHabilidadesRetiradas(patch: Record<string, unknown>): Record<string, unknown> {
-  const limpo = semHabilidadesRetiradas({ ativas: patch['habilidades.ativas'], acoes: patch['habilidades.acoes'] });
-  const saida = { ...patch };
-  if ('habilidades.ativas' in patch) saida['habilidades.ativas'] = limpo.ativas;
-  if ('habilidades.acoes' in patch) saida['habilidades.acoes'] = limpo.acoes;
-  return saida;
 }
 
 export function clonarJson<T>(valor: T): T {

@@ -51,7 +51,7 @@ function montar(opcoes: { token?: string | null; fetchFalha?: boolean } = {}) {
   };
   const registros: NovoRegistroAcao[] = [];
   const snapshot: SnapshotAcao = snapshotBase({
-    habilidades: ['transferir_atendimento', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm'],
+    habilidades: ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm'],
     configAcoes: {},
     assinatura: null,
   });

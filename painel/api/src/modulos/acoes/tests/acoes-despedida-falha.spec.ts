@@ -21,7 +21,7 @@ Logger.overrideLogger(false);
  * (só quando é seguro), nunca reenvia a despedida, e o resultado diz ao motor que a despedida saiu para ele calar a resposta final.
  */
 
-const DESTINOS = [{ chave: 'comercial', tipo: 'equipe', id: 'eq-777', nome: 'Comercial' }];
+const DESTINOS = [{ chave: 'comercial', id: 'eq-777', nome: 'Comercial' }];
 const TEXTO_DESPEDIDA = 'Vou te passar para o time, Maria!';
 
 const OK: ResultadoAcaoCanal = { sucesso: true, detalhe: 'Atendimento transferido.' };
@@ -46,7 +46,7 @@ function montar(opcoes: { transferir: ResultadoAcaoCanal[]; despedidaFalha?: boo
     obter: () => canal as unknown as Canal,
     obterCredenciais: vi.fn(async () => ({ tenantId, uppchannelToken: 'tok', uppchannelApiUrl: 'https://uppchannel.exemplo.test' })),
   };
-  const snapshot = snapshotBase({ habilidades: ['transferir_atendimento', 'concluir_atendimento'], configAcoes: { transferir_atendimento: { destinos: DESTINOS }, concluir_atendimento: { csat: 'ALWAYS' } }, assinatura: 'Ana' });
+  const snapshot = snapshotBase({ habilidades: ['transferir_para_equipe', 'concluir_atendimento'], configAcoes: { transferir_para_equipe: { destinos: DESTINOS }, concluir_atendimento: { csat: 'ALWAYS' } }, assinatura: 'Ana' });
   const auditoria = { registrar: vi.fn(async (_ctx: unknown, _evento: Record<string, unknown>) => undefined) };
   const uc = new ExecutarAcaoUseCase(
     { obterSnapshotParaAcao: vi.fn(async () => snapshot) } as unknown as AgentesApi,
@@ -69,7 +69,7 @@ function montar(opcoes: { transferir: ResultadoAcaoCanal[]; despedidaFalha?: boo
 }
 
 const roda = (m: ReturnType<typeof montar>, acao: AcaoGateway, parametros: Record<string, string>, extra: Partial<PedidoAcao> = {}) => m.uc.executar(ctxSistema, pedidoBase({ acao, parametros, ...extra }));
-const TRANSFERIR = { destino: 'comercial', despedida: TEXTO_DESPEDIDA };
+const TRANSFERIR = { tipo: 'equipe', id: 'eq-777', despedida: TEXTO_DESPEDIDA };
 
 const esperaOriginal = REPETICAO_ENCERRAMENTO.esperar;
 const prazoOriginal = REPETICAO_ENCERRAMENTO.prazoMs;
@@ -151,7 +151,7 @@ describe('encerramento que falha depois da despedida (gateway real)', () => {
 
   it('sem despedida (ou com a despedida que não saiu) não há nova tentativa nem marca de silêncio: vale o comportamento de sempre', async () => {
     const semTexto = montar({ transferir: [ERRO_5XX] });
-    const r1 = await roda(semTexto, 'transferir_atendimento', { destino: 'comercial' });
+    const r1 = await roda(semTexto, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-777' });
     expect(r1.sucesso).toBe(false);
     expect(r1.despedidaEnviada).toBeUndefined();
     expect(semTexto.transferir).toHaveBeenCalledTimes(1);

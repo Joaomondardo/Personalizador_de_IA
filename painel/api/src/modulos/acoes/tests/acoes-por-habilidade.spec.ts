@@ -332,17 +332,18 @@ describe('compatibilidade: versão publicada antes do formato por habilidade (sn
     expect((await roda(novo, 'anotar_card', { texto: 'x' })).detalhe).toMatch(/não está liberada/);
   });
 
-  it('com limite antigo, permitirMover e permitirAnotar continuam decidindo; transferir_atendimento cobre equipe e atendente e a lista antiga vale por chave', async () => {
+  it('com limite antigo, permitirMover e permitirAnotar continuam decidindo; a habilidade antiga transferir_atendimento não existe mais e não libera nada', async () => {
     const config = { criar_card_crm: { painel: { id: 'p-1', nome: 'Vendas' }, etapas: ETAPAS, permitirMover: true } };
     const m = montar({ legado: true, habilidades: ['criar_card_crm'], config });
     await roda(m, 'criar_card_crm', { titulo: 'a' });
     expect((await roda(m, 'alterar_card_crm', { etapa: 'novo' })).sucesso).toBe(true);
     expect((await roda(m, 'anotar_card', { texto: 'x' })).detalhe).toMatch(/não pode anotar/);
-    const t = montar({ legado: true, habilidades: ['transferir_atendimento'], config: { transferir_atendimento: { destinos: [{ chave: 'maria', tipo: 'atendente', id: 'u-1', nome: 'Maria' }] } } });
-    expect(itens(await roda(t, 'listar_atendentes'))).toEqual([{ id: 'u-1', nome: 'Maria' }]);
-    expect((await roda(t, 'transferir_atendimento', { destino: 'maria' })).sucesso).toBe(true);
-    expect(t.transferir).toHaveBeenCalledWith(expect.anything(), 'conv-1', { tipo: 'atendente', id: 'u-1' });
-    const livre = montar({ legado: true, habilidades: ['transferir_atendimento'] });
-    expect((await roda(livre, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-2' })).sucesso).toBe(true);
+    for (const legado of [true, false]) {
+      const t = montar({ legado, habilidades: ['transferir_atendimento'] });
+      expect((await roda(t, 'transferir_atendimento', { tipo: 'equipe', id: 'eq-2' })).detalhe).toMatch(/não está liberada/);
+      expect((await roda(t, 'listar_equipes')).sucesso).toBe(false);
+      expect((await roda(t, 'listar_atendentes')).sucesso).toBe(false);
+      expect(t.transferir).not.toHaveBeenCalled();
+    }
   });
 });

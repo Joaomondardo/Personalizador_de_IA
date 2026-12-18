@@ -74,7 +74,6 @@ export const HABILIDADES = [
   { chave: 'consultar_mcp', nome: 'Consultar servidor MCP', descricao: 'Consulta informações em um servidor MCP autorizado.', tipo: 'leitura', fase: 2, implementada: false },
   { chave: 'acionar_api', nome: 'Acionar API', descricao: 'Chama uma API externa previamente autorizada.', tipo: 'escrita', fase: 2, implementada: false },
   // Legada (versões e rascunhos antigos): substituída por `transferir_para_equipe` e `transferir_para_atendente`. Fora da escolha do cliente e da Upp.
-  { chave: 'transferir_atendimento', nome: 'Transferir atendimento', descricao: 'Substituída por Transferir para equipe e Transferir para atendente.', tipo: 'acao_atendimento', fase: 1, implementada: false },
   { chave: 'gerir_sequencia', nome: 'Adicionar ou remover contato de sequência autorizada', descricao: 'Inclui ou retira o contato de uma sequência de mensagens autorizada.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'programar_followup', nome: 'Programar follow-up por ausência de resposta', descricao: 'Agenda um acompanhamento quando o contato para de responder.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'acionar_fluxo_chatbot', nome: 'Acionar fluxo de chatbot', descricao: 'Dispara um fluxo de chatbot existente.', tipo: 'escrita', fase: 2, implementada: false },

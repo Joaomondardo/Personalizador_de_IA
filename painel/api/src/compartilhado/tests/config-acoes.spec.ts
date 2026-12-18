@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { formatoConfigAcaoValido, pendenciaDeConfigAcao } from '../domain/config-acoes';
 
-const destino = (chave: string, mais: Record<string, unknown> = {}) => ({ chave, tipo: 'equipe', id: `id-${chave}`, nome: chave.toUpperCase(), ...mais });
+const destino = (chave: string, mais: Record<string, unknown> = {}) => ({ chave, id: `id-${chave}`, nome: chave.toUpperCase(), ...mais });
 
 describe('configuração das ações de atendimento', () => {
-  it('transferir: de 1 a 20 destinos com chave snake_case única; tipo equipe ou atendente', () => {
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: [destino('comercial'), destino('maria', { tipo: 'atendente' })] })).toBe(true);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: Array.from({ length: 21 }, (_, i) => destino(`d${i}`)) })).toBe(false);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: Array.from({ length: 20 }, (_, i) => destino(`d${i}`)) })).toBe(true);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: [destino('a'), destino('a')] })).toBe(false);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: [destino('Comercial Geral')] })).toBe(false);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: [destino('a', { tipo: 'robo' })] })).toBe(false);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: [destino('a', { quandoUsar: 'x'.repeat(201) })] })).toBe(false);
-    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: [destino('a', { extra: 1 })] })).toBe(false);
+  it('transferir para equipe e para atendente: até 20 destinos com chave snake_case única; a habilidade antiga não tem mais esquema', () => {
+    for (const chave of ['transferir_para_equipe', 'transferir_para_atendente']) {
+      expect(formatoConfigAcaoValido(chave, { destinos: [destino('comercial'), destino('maria')] }), chave).toBe(true);
+      expect(formatoConfigAcaoValido(chave, { destinos: Array.from({ length: 21 }, (_, i) => destino(`d${i}`)) }), chave).toBe(false);
+      expect(formatoConfigAcaoValido(chave, { destinos: Array.from({ length: 20 }, (_, i) => destino(`d${i}`)) }), chave).toBe(true);
+      expect(formatoConfigAcaoValido(chave, { destinos: [destino('a'), destino('a')] }), chave).toBe(false);
+      expect(formatoConfigAcaoValido(chave, { destinos: [destino('Comercial Geral')] }), chave).toBe(false);
+      expect(formatoConfigAcaoValido(chave, { destinos: [{ chave: 'a', nome: 'A' }] }), chave).toBe(false);
+    }
+    // Sem esquema próprio vale só o formato genérico, como qualquer chave desconhecida; e não gera pendência.
+    expect(formatoConfigAcaoValido('transferir_atendimento', { destinos: 'qualquer coisa' })).toBe(true);
+    expect(pendenciaDeConfigAcao('transferir_atendimento', { destinos: 'qualquer coisa' })).toBeNull();
   });
 
   it('concluir: CSAT é um de três valores', () => {
@@ -35,13 +38,13 @@ describe('configuração das ações de atendimento', () => {
   });
 
   it('pendências: a configuração é limite opcional; só a presente e fora do formato bloqueia', () => {
-    for (const chave of ['transferir_atendimento', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm']) {
+    for (const chave of ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm']) {
       expect(pendenciaDeConfigAcao(chave, undefined), chave).toBeNull();
       expect(pendenciaDeConfigAcao(chave, {}), chave).toBeNull();
     }
-    expect(pendenciaDeConfigAcao('transferir_atendimento', { destinos: [] })).toBeNull();
-    expect(pendenciaDeConfigAcao('transferir_atendimento', { destinos: [destino('a'), destino('a')] })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
-    expect(pendenciaDeConfigAcao('transferir_atendimento', { destinos: [destino('a')] })).toBeNull();
+    expect(pendenciaDeConfigAcao('transferir_para_equipe', { destinos: [] })).toBeNull();
+    expect(pendenciaDeConfigAcao('transferir_para_equipe', { destinos: [destino('a'), destino('a')] })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
+    expect(pendenciaDeConfigAcao('transferir_para_equipe', { destinos: [destino('a')] })).toBeNull();
     expect(pendenciaDeConfigAcao('concluir_atendimento', { csat: 'NEVER' })).toBeNull();
     expect(pendenciaDeConfigAcao('concluir_atendimento', { csat: 'SEMPRE' })?.codigo).toBe('ACAO_CONFIGURACAO_INVALIDA');
     expect(pendenciaDeConfigAcao('atualizar_contato', { permitirNome: false })).toBeNull();

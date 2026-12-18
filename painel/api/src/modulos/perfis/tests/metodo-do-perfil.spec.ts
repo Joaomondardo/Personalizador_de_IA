@@ -8,7 +8,6 @@ import { AtualizarPerfilUseCase } from '../application/use-cases/atualizar-perfi
 import type { PerfisRepositorio } from '../application/ports/perfis-repositorio.port';
 import { TETO_METODO_PERFIL } from '../domain/campos';
 import type { DefinicaoPerfil, PerfilCompleto } from '../domain/perfil';
-import { definicaoSemHabilidadesRetiradas } from '../domain/services/habilidades-retiradas';
 import { montarPerfilParaCliente, paraPerfilAgente } from '../domain/services/visao-perfil';
 import { projetarConfig, projetarParaPapel } from '../domain/services/politica-campos';
 import { definicaoPerfilSchema } from '../presentation/schemas/perfil.schema';
@@ -88,8 +87,7 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
 
 describe('AtualizarPerfilUseCase: auditoria só com o nome do campo', () => {
   const ctx = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'Upp', tenantId: randomUUID(), papel: 'UPP', requestId: 'teste-metodo' });
-  // Parte de uma definição já normalizada (sem habilidades retiradas): o use case normaliza a entrada antes de comparar.
-  const inicial = (metodo: string): PerfilCompleto => ({ ...perfilBase({}, {}, { metodo }), ...definicaoSemHabilidadesRetiradas(perfilBase({}, {}, { metodo })), tenantIds: [], criadoEm: new Date(), atualizadoEm: new Date() });
+  const inicial = (metodo: string): PerfilCompleto => ({ ...perfilBase({}, {}, { metodo }), tenantIds: [], criadoEm: new Date(), atualizadoEm: new Date() });
 
   function montar(metodoGravado: string) {
     let atual = inicial(metodoGravado);

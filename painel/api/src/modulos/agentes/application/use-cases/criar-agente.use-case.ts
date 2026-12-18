@@ -4,7 +4,7 @@ import { ErroNaoEncontrado, ErroValidacao } from '../../../../compartilhado/doma
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { PerfisApi } from '../../../perfis/application/api/perfis.api';
-import { clonarJson, normalizarRascunho } from '../../domain/config-padrao';
+import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho } from '../../domain/hash';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { ControleVagas } from '../services/controle-vagas';
@@ -45,7 +45,7 @@ export class CriarAgenteUseCase {
       if (!perfil) throw new ErroNaoEncontrado('Este perfil não está disponível para a sua empresa.', 'PERFIL_NAO_ENCONTRADO');
       const nome = validarNomeAgente(entrada.nome, perfil.limites['identidade.nome'] ?? LIMITE_NOME_PADRAO);
 
-      const config = normalizarRascunho(clonarJson(perfil.padroes));
+      const config = normalizarConfig(clonarJson(perfil.padroes));
       config.identidade.nome = nome;
       const agente = await repo.criar(
         ctx,

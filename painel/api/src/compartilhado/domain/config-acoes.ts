@@ -26,12 +26,10 @@ export function configAcoesDe(config: unknown): ConfigAcoes {
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Chaves de habilidade. Desde 15/12/2026 cada ação do agente é uma habilidade própria (liga/desliga e liberação por perfil separados):
+ * Chaves de habilidade. Cada ação do agente é uma habilidade própria (liga/desliga e liberação por perfil separados):
  * `transferir_para_equipe`, `transferir_para_atendente`, `criar_card_crm`, `alterar_card_crm`, `anotar_card` e `marcar_resultado_card`.
- * `HABILIDADE_TRANSFERIR` (`transferir_atendimento`) e o sentido antigo de `HABILIDADE_CRM` ("Registrar no CRM": uma habilidade que libera as
- * quatro ações) existem só nas versões JÁ PUBLICADAS, que continuam valendo como foram publicadas (ver `acoesPorHabilidade` no snapshot).
+ * As duas de transferência usam a mesma ação interna do gateway, `transferir_atendimento` (ver `acoes/domain/acao.ts`).
  */
-export const HABILIDADE_TRANSFERIR = 'transferir_atendimento';
 export const HABILIDADE_TRANSFERIR_EQUIPE = 'transferir_para_equipe';
 export const HABILIDADE_TRANSFERIR_ATENDENTE = 'transferir_para_atendente';
 export const HABILIDADE_CONCLUIR = 'concluir_atendimento';
@@ -42,59 +40,6 @@ export const HABILIDADE_CRIAR_CARD = 'criar_card_crm';
 export const HABILIDADE_ALTERAR_CARD = 'alterar_card_crm';
 export const HABILIDADE_ANOTAR_CARD = 'anotar_card';
 export const HABILIDADE_RESULTADO_CARD = 'marcar_resultado_card';
-
-/**
- * Habilidades RETIRADAS (16/12/2026): existem só nas versões já publicadas, que seguem executando como foram publicadas. Não aparecem em
- * nenhuma listagem (catálogo, perfis, empresa, editor), não se gravam em perfil nem em rascunho e, num rascunho que ainda as traga, são
- * ignoradas (sem pendência, fora do manifesto novo). A ação interna `transferir_atendimento` do gateway NÃO é retirada: as habilidades novas a usam.
- * FONTE ÚNICA da lista: `HABILIDADES_RETIRADAS` (agentes) a reexporta.
- */
-export const HABILIDADES_RETIRADAS: readonly string[] = [HABILIDADE_TRANSFERIR];
-
-export const ehHabilidadeRetirada = (chave: string): boolean => HABILIDADES_RETIRADAS.includes(chave);
-
-/** Mapa por chave (nível do perfil, configuração de ação) sem as chaves retiradas. Devolve o mesmo objeto se não havia o que tirar. */
-export function semChavesRetiradas<T>(mapa: Record<string, T>): Record<string, T> {
-  if (!HABILIDADES_RETIRADAS.some((c) => Object.hasOwn(mapa, c))) return mapa;
-  return Object.fromEntries(Object.entries(mapa).filter(([c]) => !ehHabilidadeRetirada(c)));
-}
-
-/**
- * `habilidades` de uma config ({ ativas, acoes? }) sem as chaves retiradas em `ativas` e em `acoes`. Valor que não tem o formato esperado volta
- * como veio. Devolve o MESMO objeto quando não havia o que tirar (o chamador compara por referência para saber se mudou).
- */
-export function semHabilidadesRetiradas<T>(habilidades: T): T {
-  if (!ehRegistro(habilidades)) return habilidades;
-  const ativas = habilidades.ativas;
-  const acoes = habilidades.acoes;
-  const temAtiva = Array.isArray(ativas) && ativas.some((c) => typeof c === 'string' && ehHabilidadeRetirada(c));
-  const acoesLimpas = ehRegistro(acoes) ? semChavesRetiradas(acoes) : acoes;
-  if (!temAtiva && acoesLimpas === acoes) return habilidades;
-  const ativasLimpas = temAtiva ? (ativas as unknown[]).filter((c) => !(typeof c === 'string' && ehHabilidadeRetirada(c))) : ativas;
-  return { ...habilidades, ...(ativas !== undefined ? { ativas: ativasLimpas } : {}), ...(acoes !== undefined ? { acoes: acoesLimpas } : {}) } as T;
-}
-
-/**
- * Restauração de versão antiga: troca `transferir_atendimento` (equipe e atendente juntos) pelas duas habilidades novas, como a migração 0032.
- * Sem destinos liga as duas, sem limite; com destinos liga só o tipo que tem destino e reparte a lista por `tipo` (o campo `tipo` e `quandoUsar`
- * saem). Habilidade nova que já estava ligada fica como está. Depois disso a chave antiga sai de `ativas` e de `acoes`.
- */
-export function converterHabilidadesRetiradas<T>(habilidades: T): T {
-  if (!ehRegistro(habilidades) || !Array.isArray(habilidades.ativas) || !habilidades.ativas.includes(HABILIDADE_TRANSFERIR)) return semHabilidadesRetiradas(habilidades);
-  const acoes: Record<string, Record<string, unknown>> = ehRegistro(habilidades.acoes) ? { ...(habilidades.acoes as Record<string, Record<string, unknown>>) } : {};
-  const ativas = [...(habilidades.ativas as unknown[])];
-  const antigos = ehRegistro(acoes[HABILIDADE_TRANSFERIR]) ? acoes[HABILIDADE_TRANSFERIR].destinos : undefined;
-  const destinos = Array.isArray(antigos) ? antigos.filter(ehRegistro) : [];
-  const porTipo = (tipo: string) => destinos.filter((d) => d.tipo === tipo).map(({ tipo: _t, quandoUsar: _q, ...resto }) => resto);
-  for (const [chave, tipo] of [[HABILIDADE_TRANSFERIR_EQUIPE, 'equipe'], [HABILIDADE_TRANSFERIR_ATENDENTE, 'atendente']] as const) {
-    const lista = porTipo(tipo);
-    const liga = destinos.length === 0 || lista.length > 0;
-    if (!liga || ativas.includes(chave)) continue;
-    ativas.push(chave);
-    if (lista.length > 0) acoes[chave] = { destinos: lista };
-  }
-  return semHabilidadesRetiradas({ ...habilidades, ativas, ...(Object.keys(acoes).length ? { acoes } : {}) } as T);
-}
 
 /**
  * Restauração de versão antiga (publicada antes de 15/12/2026, quando "Registrar no CRM" liberava as quatro ações): `criar_card_crm` ligada vira as
@@ -155,7 +100,6 @@ export type AcaoCrm = (typeof ACOES_CRM)[keyof typeof ACOES_CRM];
  * é conferido na publicação. `anotar_card` não tem configuração.
  */
 export const HABILIDADES_COM_CONFIG_DE_ACAO: readonly string[] = [
-  HABILIDADE_TRANSFERIR,
   HABILIDADE_TRANSFERIR_EQUIPE,
   HABILIDADE_TRANSFERIR_ATENDENTE,
   HABILIDADE_CONCLUIR,
@@ -190,16 +134,6 @@ export const CHAVE_CAMPO_CANAL = /^[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}$/;
 
 const textoCurto = (max: number) => z.string().trim().min(1).max(max);
 
-const destinoSchema = z
-  .object({
-    chave: z.string().regex(CHAVE_CONFIG_ACAO),
-    tipo: z.enum(['equipe', 'atendente']),
-    id: textoCurto(LIMITES_CONFIG_ACAO.idMax),
-    nome: textoCurto(LIMITES_CONFIG_ACAO.nomeMax),
-    quandoUsar: z.string().max(LIMITES_CONFIG_ACAO.quandoUsarMax).optional(),
-  })
-  .strict();
-
 const etiquetaSchema = z
   .object({ chave: z.string().regex(CHAVE_CONFIG_ACAO), id: textoCurto(LIMITES_CONFIG_ACAO.idMax), nome: textoCurto(LIMITES_CONFIG_ACAO.nomeMax) })
   .strict();
@@ -223,12 +157,6 @@ function semChaveRepetida(itens: ReadonlyArray<{ chave: string }>, ctx: z.Refine
     vistas.add(item.chave);
   }
 }
-
-/** LEGADO (`transferir_atendimento`, versões publicadas): lista de destinos de 0 a 20, opcional. Vazia ou ausente = sem limite (qualquer equipe ou atendente). */
-export const configTransferirSchema = z
-  .object({ destinos: z.array(destinoSchema).max(LIMITES_CONFIG_ACAO.destinosMax).optional() })
-  .strict()
-  .superRefine((c, ctx) => semChaveRepetida(c.destinos ?? [], ctx, 'destinos'));
 
 export const configConcluirSchema = z.object({ csat: z.enum(REGRAS_CSAT).optional() }).strict();
 
@@ -325,10 +253,8 @@ export const configResultadoCardSchema = z
   .object({ motivos: z.array(etapaPorHabilidadeSchema).max(LIMITES_CONFIG_ACAO.motivosPerdaMax).optional() })
   .superRefine((c, ctx) => semChaveRepetida(c.motivos ?? [], ctx, 'motivos'));
 
-export type DestinoTransferencia = z.infer<typeof destinoSchema>;
 export type EtiquetaConfig = z.infer<typeof etiquetaSchema>;
 export type CampoConfig = z.infer<typeof campoSchema>;
-export type ConfigTransferir = z.infer<typeof configTransferirSchema>;
 export type ConfigConcluir = z.infer<typeof configConcluirSchema>;
 export type ConfigAtualizarContato = z.infer<typeof configAtualizarContatoSchema>;
 export type EtapaCrm = z.infer<typeof etapaCrmSchema>;
@@ -340,7 +266,6 @@ export type ConfigAlterarCard = z.infer<typeof configAlterarCardSchema>;
 export type ConfigResultadoCard = z.infer<typeof configResultadoCardSchema>;
 
 const SCHEMAS_POR_HABILIDADE: Readonly<Record<string, z.ZodTypeAny>> = {
-  [HABILIDADE_TRANSFERIR]: configTransferirSchema,
   [HABILIDADE_TRANSFERIR_EQUIPE]: configTransferirParaSchema,
   [HABILIDADE_TRANSFERIR_ATENDENTE]: configTransferirParaSchema,
   [HABILIDADE_CONCLUIR]: configConcluirSchema,
@@ -356,10 +281,6 @@ export function formatoConfigAcaoValido(chave: string, valor: unknown): boolean 
   return esquema ? esquema.safeParse(valor).success : true;
 }
 
-export const lerConfigTransferir = (valor: unknown): ConfigTransferir | null => {
-  const r = configTransferirSchema.safeParse(valor ?? {});
-  return r.success ? r.data : null;
-};
 export const lerConfigConcluir = (valor: unknown): ConfigConcluir | null => {
   const r = configConcluirSchema.safeParse(valor ?? {});
   return r.success ? r.data : null;
@@ -391,8 +312,6 @@ export const lerConfigResultadoCard = (valor: unknown): ConfigResultadoCard | nu
   return r.success ? r.data : null;
 };
 
-/** Transferir (legado) tem limite quando a lista de destinos não está vazia. */
-export const transferirTemLimite = (c: ConfigTransferir): boolean => (c.destinos?.length ?? 0) > 0;
 /** `transferir_para_equipe` e `transferir_para_atendente` têm limite quando a lista de destinos não está vazia. */
 export const transferirParaTemLimite = (c: ConfigTransferirPara): boolean => (c.destinos?.length ?? 0) > 0;
 
@@ -416,7 +335,6 @@ export interface PendenciaConfigAcao {
 }
 
 const MENSAGENS_INVALIDA: Readonly<Record<string, string>> = {
-  [HABILIDADE_TRANSFERIR]: 'A configuração da transferência de atendimento está fora do formato. Revise os destinos.',
   [HABILIDADE_TRANSFERIR_EQUIPE]: 'A configuração da transferência para equipe está fora do formato. Revise as equipes permitidas.',
   [HABILIDADE_TRANSFERIR_ATENDENTE]: 'A configuração da transferência para atendente está fora do formato. Revise os atendentes permitidos.',
   [HABILIDADE_CONCLUIR]: 'A configuração da conclusão de atendimento está fora do formato. Revise a pesquisa de satisfação.',
