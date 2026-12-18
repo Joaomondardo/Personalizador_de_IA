@@ -82,7 +82,7 @@ Auditoria (nunca com o conteúdo dos campos nem o CNPJ, só os nomes dos campos 
 
 ## Pendente
 
-- EMP-4: ligar os dados publicados às instruções do agente e ao teste, e tirar setor, diferenciais e público-alvo de `tenants`. Espera o texto da Upp e a E5.
+- EMP-4: feito em 18/12 (registro em `docs/dados-empresa-emp4.md`). Ficou pendente só o indicador de "testada" (E5).
 - EMP-5 a EMP-7 e as telas (EMP-6): as telas novas não foram feitas. Da tela atual ("Sobre a empresa", no editor do agente) saiu só o campo "Horário de atendimento da equipe", por decisão do João em 18/12, para ninguém receber erro antes do EMP-6; o guia do cliente deixou de citar o campo.
 - `produtos` continua em `tenants` e fora do rascunho, esperando a E3.
 - DEV-366: ver o conteúdo de uma versão foi feito depois, no HIS-3 (`GET /tenants/atual/empresa/versions/:numero` e `GET /tenants/:id/empresa/versions/:numero`; gestor, leitor e Upp leem; devolve número, nota, autor, data, se é a vigente e os seis campos). Comparar versões (`/versions/compare`) não foi feito: espera o formato do C10 (E5).

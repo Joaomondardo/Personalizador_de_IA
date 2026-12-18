@@ -192,7 +192,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - SAU-2;
   - decidido: nova conversa = novo atendimento no Uppchannel; o agente sempre escreve a despedida com base no encerramento (respostas, seção 5.2);
   - texto: instrução fixa (rascunho parte 2, seção 2);
-  - o nome fantasia vem dos dados da empresa (EMP-2, feito, e EMP-4). Até o EMP-4, a linha "Empresa:" das instruções usa o nome interno da conta (João, 18/12); o valor de `{{empresa}}` até lá fica **a conferir**.
+  - o nome fantasia vem dos dados da empresa (EMP-2 e EMP-4, feitos). `{{empresa}}` usa o mesmo nome da linha "Empresa:": `nomeDaEmpresaNasInstrucoes` (nome fantasia; vazio = nome interno da conta).
 - **Situação:** **espera resposta do dono do C2**, por causa de SAU-2.
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
@@ -408,7 +408,7 @@ Especificação: `docs/especificacoes/dev-364-dados-empresa.md`.
   - decidido: teste com o rascunho e atendimento com o publicado; CNPJ fora das instruções (respostas, seção 5.1); mudar o rascunho da empresa desatualiza o teste do agente (João, 18/12);
   - E5: como isso entra no indicador de "testada" (contratos, seção 6.1);
   - texto: instrução sobre a razão social (rascunho parte 1, seção 9).
-- **Situação:** **espera resposta do dono da E5** (indicador). EMP-2 está feito. Até este bloco, a linha "Empresa:" usa o nome interno, e setor, diferenciais e público-alvo ficam nos dois lugares (`tenants` e rascunho/versões); tirá-los de `tenants` é deste bloco (`docs/dados-empresa-emp2-emp3.md`).
+- **Situação:** **feito** (registro em `docs/dados-empresa-emp4.md`). Ficou de fora o indicador de "testada" reagir ao rascunho da empresa: **espera resposta do dono da E5**.
 
 ### EMP-5. API: pendência `EMPRESA_NAO_PUBLICADA`
 
@@ -609,7 +609,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | EMP-1 CNPJ | DEV-364 | **feito** (`main`) | — |
 | EMP-2 tabelas da empresa | DEV-364 | **feito** (`main`) | — |
 | EMP-3 rotas da empresa | DEV-364 | **feito** (`main`) | — |
-| EMP-4 empresa nas instruções e no teste | DEV-364 | espera resposta | E5 (indicador "testada") |
+| EMP-4 empresa nas instruções e no teste | DEV-364 | **feito**; falta o indicador "testada" | E5 (indicador "testada") |
 | EMP-5 `EMPRESA_NAO_PUBLICADA` | DEV-364 | espera resposta | E1.4 (C3, T13); E5 (formato) |
 | EMP-6 tela "Sobre a empresa" | DEV-364 | **pode começar já** a tela e a saída do campo de horário; o aviso no editor espera resposta | E5 (lugar do aviso); Upp |
 | EMP-7 produtos (CNPJA saiu) | DEV-364 | espera resposta | E3 (C6, T8) |
