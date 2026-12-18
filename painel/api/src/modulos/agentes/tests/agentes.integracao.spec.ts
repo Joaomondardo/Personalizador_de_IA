@@ -839,7 +839,7 @@ describe('agentes (Postgres real)', () => {
       Object.assign(cadastro, { nome: 'Outro Nome', setor: 'Serviços', produtos: 'Consultoria', diferenciais: 'Atendimento 24h', publicoAlvo: 'Empresas' });
       expect((await api.compilarRascunho(gestorA, a.id)).hash).toBe(snap.hash);
       expect((await api.compilarRascunho(gestorA, a.id)).identidade).toBe(snap.identidade);
-      // O teste usa o rascunho da empresa: mudá-lo deixa o agente "não testado" (EMP-4; João, 18/12, item 57). Neste fake, as duas fontes são iguais.
+      // O teste usa o rascunho da empresa: mudá-lo deixa o agente "não testado" (EMP-4; João, 18/12, item 56). Neste fake, as duas fontes são iguais.
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: false });
       const atual = await api.dadosEmpresaParaExecucao(gestorA, 'publicado');
       expect(atual.dados).toContain('Empresa: Outro Nome');
@@ -852,7 +852,7 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  describe('EMP-4: o indicador de "testada" considera o rascunho da empresa (João, 18/12, como dono da E5; item 57)', () => {
+  describe('EMP-4: o indicador de "testada" considera o rascunho da empresa (João, 18/12, como dono da E5; item 56)', () => {
     const mudarEmpresa = (mudanca: Partial<typeof cadastro>) => Object.assign(cadastro, mudanca);
 
     it('mudar o rascunho da empresa deixa o agente "não testado" no editor, na validação e no chat; voltar ao mesmo texto volta a valer', async () => {

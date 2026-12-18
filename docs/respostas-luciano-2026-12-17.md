@@ -475,7 +475,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 
 ### Decisões de 18/12 (rodada 7)
 
-**Fonte de todos os itens desta subseção:** João, 18/12. Os números 54 a 59 ficam reservados para as decisões da E5.
+**Fonte de todos os itens desta subseção:** João, 18/12. Os números 54 a 59 são as decisões da E5 (acima).
 
 **Vercel** (`docs/planos/implantacao-vercel.md`):
 
@@ -500,6 +500,15 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 **Habilidades** (`docs/especificacoes/dev-364-habilidades.md`):
 
 71. **Etapa "O que o agente faz"** (fonte: João, 18/12). Transferir e concluir contam como **escrita no Uppchannel** e só valem **depois da homologação**. Antes dela, a habilidade aparece **travada, com "Em breve"**. No modo demonstração, a marca de homologação é dispensada. **Só a Upp** marca e desmarca, com auditoria; mudança de código não tira a marca sozinha. Roteiro e evidência do teste real entram no roteiro da **VER-9** (evidência num documento no repositório, sem token nem dado de cliente). "Quando usar": **opção A**, um texto por habilidade no agente do catálogo. Configuração padrão por habilidade no catálogo: sim, **o Deivity faz na E1.1** depois do PR #4. Ajustes do cliente: os que o perfil deixar editar. A trava por empresa continua, na Área da Upp. Nomes de rotas e caminhos ficam com quem implementar.
+
+### Decisões de 18/12 (rodada 8; registradas pela FRENTE A)
+
+72. **SAU-4, `{{empresa}}` nas instruções** (fonte: João, 18/12). O compilador troca o `{{empresa}}` da saudação e do encerramento por um **marcador novo do sistema**, e o **motor** troca esse marcador a cada execução pelo nome que o painel manda num **campo novo e opcional de `empresa`** (nome fantasia publicado no atendimento, do rascunho no teste; sem subir `versao_contrato`). `{{nome}}` é trocado na compilação. `neutralizar` passa a proteger também o marcador novo.
+73. **E5.3, esforço dos modelos GPT-6** (fonte: João, 18/12). GPT-6.2 Sol, GPT-6.1 Terra e GPT-6 Luna funcionam **como a família 5.6**: raciocínio com esforços `low`, `medium` e `high`, sem marca de formatação. Os ids e os esforços ficam marcados **"conferir no console da OpenAI"**.
+74. **E5.3, modelo dos perfis padrão** (fonte: João, 18/12). Os perfis padrão do seed passam de `gpt-5-mini` para **`gpt-6-luna`** (a faixa "mais barata", padrão). Os modelos antigos **continuam** no catálogo. O banco de desenvolvimento é recriado.
+75. **Implantação na Vercel** (fonte: João, 18/12). O projeto inteiro (painel, API e motor) vai para a **Vercel**, para mostrar aos superiores e **homologar com a Upp com testes reais**. O caminho atual (Docker, servidor próprio) **continua** para desenvolvimento e testes no PC. Plano em `docs/planos/implantacao-vercel.md` (Frente C). Os blocos VER entram na fila da Frente A **depois dos atuais**.
+76. **Contas da implantação** (fonte: João, 18/12). Conta da Vercel: **do João**. OpenAI: **conta da Upp**, com chave e limite **só da homologação**. Uppchannel: a **conta de homologação que já existe**. Acesso: **só equipe e Upp**. Endereço: **o padrão da Vercel**.
+77. **Regras que continuam valendo** (fonte: João, 18/12). "Sem chamada paga" e "nada em produção" **continuam valendo no PC** e **até o João liberar a publicação**.
 
 ### O que fica em aberto
 
@@ -530,6 +539,9 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **EMP-4 (item 56):** o indicador de "testada" passa a considerar o rascunho da empresa; deixa de esperar a E5.
 - **EMP-6 (item 57):** o aviso fica no topo do editor do agente; deixa de esperar a E5 para o lugar.
 - **HIS-1 e HIS-3 (item 58):** deixam de esperar a E5; comparação por etapa do editor, com antes e depois, também na revisão final.
+- **SAU-4 (item 72):** troca de `{{empresa}}` pelo motor, com campo novo e opcional em `empresa`; atualiza o `contrato/README.md`.
+- **E5.3 (itens 73 e 74):** três modelos GPT-6 no catálogo, como a 5.6; perfis padrão com `gpt-6-luna`; banco recriado.
+- **VER-1 a VER-9 (itens 75 a 77):** ficam com a FRENTE A, no fim da fila. Nada é publicado na Vercel sem o João liberar.
 
 ---
 
