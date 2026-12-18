@@ -459,3 +459,23 @@ As 5 passaram limpas (2.271 testes). O limite ficou fixo em `painel/api/vitest.c
 **O que deixou de existir sem equivalente:** só a restrição "só ganho" ou "só perdido". Hoje, com `marcar_resultado_card` ligada, valem os dois. A mudança é de 15/12/2026 (decisão do dono do produto registrada no contrato, §3.6): a tela do antigo já não oferecia a opção e só versões publicadas antes disso a tinham. Como a v2 começa do zero, nenhum cliente perde configuração.
 
 **Para a etapa 4:** o editor do antigo ainda repassa `quandoUsar` em etapas e destinos quando o dado já o traz. Com os esquemas estritos de agora, esse campo invalida a configuração; ao trazer a tela, o editor deixa de ler e de enviar `quandoUsar`, `tipo`, `permitirMover`, `permitirAnotar` e `resultado`.
+
+**Testes de aceite (`npm run testar:aceite`).** Vieram de `scripts/aceite/` da `main` antiga (f25a563), com três commits da tag `rodada-4-fechamento` aplicados por cima: 096b174 (trava que só deixa os aceites usarem o banco local), 9e72ec5 (a conta Upp entra com `SEGREDO_ENTRADA_ADMIN`) e b1631ed (aceite dos administradores da Upp). Não vieram 79ff687 nem ae9af09, que dependem da IA da Upp e de outras mudanças da rodada 4 que ficaram fora.
+
+Resultado, com banco, API (`node dist/main.js`, modo demonstração, worker ligado) e motor (`MOTOR_MODO=demonstracao`) no ar em 127.0.0.1: **111 testes em 14 arquivos, 111 passaram**, em duas rodadas seguidas (44 s e 46 s). Nenhuma chamada paga e nenhum envio real: o motor respondeu em demonstração e os envios ficaram no canal simulado.
+
+O que mudou ao trazer, e por quê:
+
+| Mudança | Motivo |
+|---|---|
+| Trava do banco: porta padrão 5452 e um caso novo que recusa a 5442 | 5452 é o banco da v2; 5442 é o do projeto antigo e nunca pode ser alvo. |
+| Id da conta Upp lido do banco (`idDaContaUpp`, como dono) | Na v2 a conta Upp não tem id fixo: o banco gera na criação. |
+| Auditoria conferida direto na tabela `audit_logs` (`consultarAuditoria`), não por `GET /audit-logs` | A rota saiu com a tela de Auditoria (seção 4.1); a gravação ficou, e é ela que os aceites conferem. Os mesmos eventos de antes continuam conferidos. |
+| Saem das listas de rotas `/audit-logs`, `/tenant/providers`, `/token-usage`, `/action-logs` e `/upp-ai/authorizations` | As quatro primeiras são das telas cortadas e respondem 404. `/upp-ai` nunca existiu na `main` (era da rodada 4, que não veio). |
+| "Provedor da empresa" e "/token-usage" viram conferências de 404 | Telas cortadas. No lugar do `/token-usage`, o aceite confere que o consumo das mensagens de teste continua gravado em `token_audits`. |
+| A3/A7 (entrada sem assinatura dá sessão restrita) vira "entrada sem assinatura é recusada (401)", na conta Upp e na conta cliente | F4: na v2 a entrada é sempre assinada, também em demonstração. |
+| `gateway`: sem token dá 401 `TOKEN_SERVICO_INVALIDO`, sem a tolerância a 404 | A tolerância era de quando o módulo de ações era esqueleto. |
+| Teste de limite de entradas usa IPs de 198.51.100.x | Ele esgota o limite do IP por 1 minuto. Na mesma faixa dos outros clientes (203.0.113.x), um sorteio igual derrubou outro teste com 429 numa rodada. |
+| Grafia "Uppchannel" e canal `uppchannel` no lugar de `helena` | Regras da v2. |
+
+**Cenário que saiu:** `conversas-recarregar.test.mjs` (lista de conversas no navegador, aviso de lista expirada). A tela de Conversas foi cortada (seção 4.1). No antigo ele já era pulado sem `playwright-core`.
