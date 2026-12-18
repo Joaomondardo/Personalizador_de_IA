@@ -26,6 +26,7 @@ import {
   transferirParaTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { tomOuPadrao } from '../../../../compartilhado/domain/tons';
 import { configParaHash, jsonCanonico, sha256 } from '../hash';
 import { VERSAO_FORMATO } from './versao-formato';
 
@@ -119,14 +120,7 @@ export const REGRAS_FIXAS_SISTEMA: ReadonlyArray<{ id: string; texto: string }> 
 /** Fuso do manifesto (`interpretar_datas`): fixo desde que as folhas de horário saíram do editor. */
 const FUSO_FIXO = 'America/Sao_Paulo';
 
-const TOM: Record<string, string> = {
-  profissional: 'Profissional e acolhedor: linguagem educada e segura, que demonstra atenção e cuidado com quem está falando.',
-  proximo: 'Natural e próximo: linguagem simpática e natural, como uma conversa do dia a dia, sem perder o respeito.',
-  formal: 'Formal e objetivo: linguagem educada e profissional, sem gírias, indo direto ao ponto.',
-  consultivo: 'Consultivo e persuasivo: faça perguntas para entender a necessidade, oriente como um especialista e mostre os benefícios do que recomenda, sem pressionar e sem exagerar.',
-  tecnico: 'Técnico e didático: linguagem precisa, com os termos corretos do assunto, explicando passo a passo de um jeito fácil de entender.',
-  descontraido: 'Descontraído e humanizado: linguagem leve e informal, calorosa, como uma pessoa conversando, sem perder o respeito.',
-};
+// Os 6 tons (instrução de cada um) vêm da lista única `compartilhado/domain/tons.ts`, a mesma da validação (`PRESETS_TOM`).
 
 /** `automatico` não gera texto: o prompt fica como era antes da folha existir. */
 const FORMATO: Record<string, string> = {
@@ -519,7 +513,7 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const { config, perfil } = e;
   const assina = nomeQueAssina(config.identidade) !== null;
   const metodo = metodoDoPerfil(perfil);
-  const preset = TOM[config.tom.preset] ?? TOM.proximo!;
+  const preset = tomOuPadrao(config.tom.preset).instrucao;
   const formato = FORMATO[config.tom.formato] ?? '';
   const comFormatador = manifestoFormatacao(e) !== null;
 

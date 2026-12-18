@@ -1,5 +1,6 @@
 import { TETO_INSTRUCOES_FORMATACAO } from '../../../compartilhado/domain/formatacao-mensagem';
 import type { RegraProtegida } from './perfil';
+import { CHAVES_TOM } from '../../../compartilhado/domain/tons';
 
 // Tabela das 24 folhas de permissão (`"secao.campo"`). Fica aqui, e não importada de `agentes`,
 // porque módulo só fala com módulo pela Api e `agentes` depende de `perfis`. O teste
@@ -26,7 +27,8 @@ export type DefCampo =
 
 const FORMATOS_RESPOSTA = ['curta', 'longa', 'automatico'] as const;
 const ESFORCOS = ['low', 'medium', 'high'] as const;
-const PRESETS_TOM = ['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido'] as const;
+/** Os 6 tons vêm da lista única (`compartilhado/domain/tons.ts`), a mesma do compilador. */
+const PRESETS_TOM = CHAVES_TOM;
 const MODOS_MEMORIA = ['sessao', 'contato'] as const;
 const ID_CURTO: DefCampo = { tipo: 'identificador', max: 100, anulavel: true };
 
