@@ -219,7 +219,7 @@ Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na 
 | `painel/api/scripts/testar-visao-real.mjs` | Chamada paga à OpenAI. Não vem. |
 | `painel/api/scripts/sondar-uppchannel.mjs` | Consulta o Uppchannel real. Não vem. |
 | Leitura de PDF e imagem com modelo real, e a busca na base com o modelo real | Em demonstração o motor e a leitura de documentos usam respostas simuladas. |
-| Transferência, conclusão e pesquisa de satisfação no Uppchannel real | Precisa de token real. Em demonstração vale o canal simulado. |
+| Transferência e conclusão no Uppchannel real | Precisa de token real. Em demonstração vale o canal simulado. |
 | Implantação em servidor | Sem servidor e nada em produção. |
 
 ---
