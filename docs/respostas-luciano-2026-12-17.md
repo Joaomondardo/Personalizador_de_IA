@@ -466,6 +466,12 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 51. **TOM-2, formato do prompt** (fonte: João, 18/12). **Atualizar os retratos**, sem subir `VERSAO_FORMATO`: a v2 não tem agente publicado em produção.
 52. **SAU-2, espaços das pontas** (fonte: João, 18/12). Saudação e encerramento têm os **espaços das pontas removidos ao salvar**, como o objetivo. O limite de 119 caracteres é contado **depois** disso, com o texto como escrito (`{{nome}}` conta 8).
 53. **Base de conhecimento, E3** (fonte: João, 18/12). **Aprovada a versão enxuta:** **3 a 4 cards por agente**, **de 1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). **Quem programa a E3: Deivity.** Fecha o item 47, que estava PENDENTE (a proposta dizia 3 a 5 cards; vale 3 a 4).
+54. **C3, formato de "bloqueia só a publicação"** (fonte: João, 18/12, como dono da E5). A pendência ganha o campo **`bloqueia`**, com os valores **`"publicacao"`** (impede só publicar) e **`"teste_e_publicacao"`** (impede testar e publicar, como as bloqueantes de hoje). `podeTestar` olha só as `"teste_e_publicacao"`; `podePublicar` olha as duas. Fecha a pergunta à E5 do contrato C3.
+55. **C8, horário simulado do teste** (fonte: João, 18/12, como dono da E5). O horário simulado do teste vale **também para a transferência fora do expediente**, e o teste **mostra se o horário simulado está dentro ou fora** do horário da equipe. Fecha as duas perguntas à E5 do contrato C8.
+56. **Indicador de "testada" e rascunho da empresa** (fonte: João, 18/12, como dono da E5). Mudar o rascunho da empresa marca o agente como **"não testado"**, porque o teste usa o rascunho da empresa. Fecha a pergunta à E5 da seção 6.1 dos contratos.
+57. **Aviso de empresa com alterações não publicadas** (fonte: João, 18/12, como dono da E5). O aviso "a empresa tem alterações não publicadas" fica **no topo do editor do agente**. Fecha a primeira parte da pergunta à E5 da seção 6.2 dos contratos.
+58. **C10, comparação de versões** (fonte: João, 18/12, como dono da E5). Lista **por etapa do editor**, cada etapa com **os campos que mudaram** e o **antes e depois**. O mesmo formato é usado **também na revisão final antes de publicar**. Fecha as perguntas do C10 sobre a revisão usar a mesma função e sobre o formato por parte.
+59. **Regra de trabalho** (fonte: João, 18/12). **Duas frentes em paralelo**: a FRENTE A (API e motor) e a FRENTE B (telas e documentação), em pastas separadas, dividindo o mesmo banco e as mesmas portas, com uma trava para os testes pesados. **Push automático** para a `main` quando o bloco está pronto e **todos os testes pedidos passam**; nunca force push.
 
 ### Decisões de 18/12 (rodada 7)
 
@@ -519,6 +525,11 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 - **VER-1 a VER-9 (itens 60 a 68):** o plano `docs/planos/implantacao-vercel.md` recebe um quadro de alinhamento com estas decisões. Supabase no lugar do Neon (VER-1); Hobby (VER-4 e VER-6, com Cron diário e a fila apoiada nas novas tentativas da Queues); 4 MB (VER-3); consulta periódica só no adaptador da Vercel (VER-5); meta de 10 s (VER-6); motor protegido (VER-7).
 - **E4.4 e E4.5 (item 69), E4.1 (item 70), E4.8 e E4.9 (item 71):** as três especificações recebem um quadro de alinhamento no topo. C2 com `regras.temasEvitar`, `regras.informacoesMencionar` e `objetivo.id`.
 - **E1.1 (item 71):** a configuração padrão por habilidade e o texto "quando usar" no catálogo são do Deivity, depois do PR #4.
+- **SAU-3, HOR-3 e EMP-5 (item 54):** deixam de esperar a E5 (formato decidido); continuam esperando a E1.4 (C3).
+- **HOR-6 (item 55):** deixa de esperar a E5; o horário simulado vale para a transferência, e o teste mostra se está dentro ou fora.
+- **EMP-4 (item 56):** o indicador de "testada" passa a considerar o rascunho da empresa; deixa de esperar a E5.
+- **EMP-6 (item 57):** o aviso fica no topo do editor do agente; deixa de esperar a E5 para o lugar.
+- **HIS-1 e HIS-3 (item 58):** deixam de esperar a E5; comparação por etapa do editor, com antes e depois, também na revisão final.
 
 ---
 
