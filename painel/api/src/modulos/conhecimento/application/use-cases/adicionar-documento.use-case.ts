@@ -18,6 +18,8 @@ export interface ArquivoEnviado {
   /** Nome como veio do navegador (multer entrega em latin1). */
   nomeOriginal: string;
   conteudo: Buffer;
+  /** Card da base (E3), já conferido pelo controller. */
+  cardId?: string | null;
 }
 
 @Injectable()
@@ -55,7 +57,7 @@ export class AdicionarDocumentoUseCase {
         const base = await carregarBaseParaEscrita(this.repositorio, ctx, baseId, t);
         const item = await this.repositorio.inserirItem(
           ctx,
-          { baseId, itemLogicoId: randomUUID(), tipo: 'DOCUMENTO', titulo: nome, origem: nome, tamanhoBytes: arquivo.conteudo.length },
+          { baseId, itemLogicoId: randomUUID(), tipo: 'DOCUMENTO', titulo: nome, origem: nome, tamanhoBytes: arquivo.conteudo.length, cardId: arquivo.cardId ?? null },
           t,
         );
         const revisao = await this.revisoes.criar(ctx, t, base, { tipo: 'ADICIONAR', item: { itemId: item.id, itemLogicoId: item.itemLogicoId } }, item.titulo);

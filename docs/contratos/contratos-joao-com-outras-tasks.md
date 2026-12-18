@@ -499,6 +499,19 @@ Respostas:
 - A E3 entrega o resumo da parte "base" no formato do C10? (C7)
 - Restaurar uma versão do agente traz de volta também as bases de conhecimento daquela versão?
 
+### Como ficou na E3, cards da base (Deivity, 18/12)
+
+Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em 18/12.
+
+- **Card é dado do catálogo.** O perfil ganhou `cardsBase: [{ id, titulo, paraQueServe, exemplo, orientacoes[], obrigatorio }]` (`perfis/domain/catalogo.ts`, coluna `agent_profiles.cards_base`). No máximo 4 cards e 3 obrigatórios. Modelo publicado com cards precisa de 3 a 4, com ao menos 1 obrigatório. **Decidido (João, 18/12):** modelo publicado sem nenhum card continua aceito, para os perfis de demonstração ("Atendimento geral" e "Pré-vendas").
+- **O item da base diz de que card é.** `knowledge_items.card_id` (texto, opcional). FAQ, link e documento aceitam `cardId`; no documento, ele vai como campo do formulário multipart. Editar uma FAQ sem mandar `cardId` mantém o card. **Decidido (João, 18/12):** a base é da empresa e pode servir a vários agentes, por isso o módulo só confere o formato do id. O card que vale é o do agente que usa a base.
+- **Card obrigatório vazio = pendência.** `CARD_BASE_OBRIGATORIO` na etapa "Conhecimento", com `bloqueia: "publicacao"` (o teste continua liberado) e o id do card em `referencia`. O card conta como preenchido quando há ao menos um item PRONTO dele numa base vinculada e válida. A API do módulo ganhou `cardsPreenchidos(ctx, vinculos)`. Sem "ativar" separado.
+- **Arquivo nunca é obrigatório.** Todo card aceita texto (FAQ ou documento de texto), e PDF, imagem e link são opcionais.
+- **"Regiões atendidas" (SDR)** fica na base só como informação: cidades e o link de cada unidade. Passar o contato para a unidade certa continua da Upp e do catálogo.
+- **C6:** o card "Produtos e serviços" do SDR é o lugar novo do conteúdo. `Tenant.produtos` pode sair da empresa (E4.11) depois que a tela da E3 estiver no ar.
+- **C5 e C7 continuam em aberto.** O card não muda a revisão: a versão do agente segue guardando só base e revisão.
+- **Fica para depois:** a tela da etapa "Conhecimento" com os cards (E3.1), os cards dos 4 modelos em rascunho e a API de conhecimento do cliente (E3.4, depois da v2).
+
 ---
 
 ## 8. Resumo

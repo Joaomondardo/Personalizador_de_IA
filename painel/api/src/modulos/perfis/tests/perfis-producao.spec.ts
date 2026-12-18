@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { validarCards } from '../domain/catalogo';
 import { definicaoPerfilSchema } from '../presentation/schemas/perfil.schema';
 
 interface PerfilSeed {
@@ -15,6 +16,7 @@ interface PerfilSeed {
   situacaoCatalogo?: string;
   objetivos?: unknown[];
   obrigatorios?: string[];
+  cardsBase?: Array<{ id: string; titulo: string; obrigatorio: boolean; orientacoes: string[] }>;
 }
 interface Seed {
   perfisDeProducao(): PerfilSeed[];
@@ -36,7 +38,7 @@ describe('perfis padrão do bootstrap de produção', () => {
       const corpo = {
         nome: p.nome, descricao: p.descricao, funcao: p.funcao, idioma: 'português do Brasil',
         regrasProtegidas: seed.REGRAS_PROTEGIDAS, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: true,
-        situacaoCatalogo: p.situacaoCatalogo, objetivos: p.objetivos, obrigatorios: p.obrigatorios,
+        situacaoCatalogo: p.situacaoCatalogo, objetivos: p.objetivos, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase,
       };
       const r = definicaoPerfilSchema.safeParse(corpo);
       expect(r.success, JSON.stringify(r.success ? [] : r.error.issues)).toBe(true);
@@ -59,5 +61,24 @@ describe('perfis padrão do bootstrap de produção', () => {
       expect(p.obrigatorios).not.toContain('identidade.encerramento');
       expect(p.objetivos?.length).toBeGreaterThan(0);
     }
+  });
+
+  it('cards da base (E3, aprovados em 18/12): os 4 publicados têm 4 cards, de 1 a 3 obrigatórios, e passam na regra de publicar', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    const publicados = seed.perfis({ provedorId: null, modelo: 'm', esforco: null }).filter((p) => p.chave.startsWith('catalogo-') && p.situacaoCatalogo === 'PUBLICADO');
+    const titulos = Object.fromEntries(publicados.map((p) => [p.nome, (p.cardsBase ?? []).map((c) => `${c.titulo}${c.obrigatorio ? ' *' : ''}`)]));
+    expect(titulos).toEqual({
+      Financeiro: ['Como atender cada pedido *', 'Cobrança e negociação *', 'Identificação e sigilo *', 'Perguntas frequentes'],
+      SDR: ['Produtos e serviços *', 'Regiões atendidas *', 'O que perguntar ao interessado *', 'Perguntas frequentes'],
+      'SDR consultivo': ['Catálogo de produtos e aplicações *', 'Diagnóstico da necessidade *', 'Outros assuntos e limites *', 'Perguntas frequentes'],
+      'Recepcionista / Triagem': ['O que a empresa faz e seus setores *', 'Assuntos que chegam *', 'O que perguntar em cada assunto', 'Perguntas frequentes'],
+    });
+    for (const p of publicados) {
+      expect(validarCards(p.cardsBase as never, 'PUBLICADO'), p.nome).toEqual([]);
+      expect(p.cardsBase?.every((c) => c.orientacoes.length > 0)).toBe(true);
+    }
+    // Fora da base (respostas, item 53): dados da empresa, horários, transferência e follow-up.
+    const todos = publicados.flatMap((p) => p.cardsBase ?? []).map((c) => c.titulo.toLowerCase());
+    expect(todos.some((t) => /horário|transfer|follow/.test(t))).toBe(false);
   });
 });

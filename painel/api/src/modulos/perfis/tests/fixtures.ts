@@ -61,6 +61,7 @@ export function perfilBase(
     situacaoCatalogo: 'PUBLICADO',
     objetivos: [],
     obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'],
+    cardsBase: [],
     ...extra,
   };
 }

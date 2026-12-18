@@ -20,7 +20,7 @@ export class AdicionarFaqUseCase {
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
   ) {}
 
-  async executar(ctx: ContextoAcesso, baseId: string, dados: { pergunta: string; resposta: string }): Promise<ResultadoItem> {
+  async executar(ctx: ContextoAcesso, baseId: string, dados: { pergunta: string; resposta: string; cardId?: string | null }): Promise<ResultadoItem> {
     ctx.exigirTenant();
     exigirEscrita(ctx);
     return this.transacao.executar(ctx, async (t) => {
@@ -35,6 +35,7 @@ export class AdicionarFaqUseCase {
           pergunta: dados.pergunta,
           resposta: dados.resposta,
           tamanhoBytes: Buffer.byteLength(dados.pergunta + dados.resposta, 'utf8'),
+          cardId: dados.cardId ?? null,
         },
         t,
       );

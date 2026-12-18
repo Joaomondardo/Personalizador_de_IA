@@ -1,4 +1,4 @@
-import type { ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
+import type { CardBase, ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
 
 export type { ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
 
@@ -35,6 +35,8 @@ export interface PerfilAgente {
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2, já com os obrigatórios fixos (nome, saudação, horário). */
   obrigatorios: string[];
+  /** Cards da base de conhecimento (E3). */
+  cardsBase: CardBase[];
 }
 
 /** Visão do perfil para o cliente: sem o que está oculto e sem regras internas. */
@@ -92,6 +94,7 @@ export interface DefinicaoPerfil {
   situacaoCatalogo?: SituacaoCatalogo;
   objetivos?: ObjetivoCatalogo[];
   obrigatorios?: string[];
+  cardsBase?: CardBase[];
 }
 
 /** Dados mínimos de uma habilidade do catálogo (estruturalmente igual a `Habilidade` do módulo habilidades). */
@@ -120,4 +123,6 @@ export interface PerfilParaCliente {
   objetivos: ObjetivoCatalogo[];
   /** Campos que precisam estar preenchidos para publicar (ids da C2). */
   obrigatorios: string[];
+  /** Cards da base de conhecimento que o cliente preenche (E3). */
+  cardsBase: CardBase[];
 }

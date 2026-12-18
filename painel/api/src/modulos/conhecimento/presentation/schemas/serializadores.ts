@@ -34,6 +34,7 @@ export function serializarItem(i: ItemConhecimento) {
     status: i.status,
     erro: i.erro,
     tamanhoBytes: i.tamanhoBytes,
+    cardId: i.cardId,
     criadoEm: i.criadoEm,
     atualizadoEm: i.atualizadoEm,
   };

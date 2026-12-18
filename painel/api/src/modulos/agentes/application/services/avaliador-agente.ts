@@ -39,11 +39,13 @@ export interface Avaliacao {
   /** Opções que deixaram de existir (spec 3.1): bloqueiam teste e publicação. */
   pendencias: PendenciaOpcao[];
   basesSemItemPronto: Array<{ baseId: string; nome: string }>;
+  /** Cards da base (E3) com item pronto nas bases vinculadas válidas. Só é consultado quando o perfil tem card obrigatório. */
+  cardsPreenchidos?: string[];
   compilacao: ResultadoCompilacao;
 }
 
 export function perfilIndisponivel(id: string): PerfilAgente {
-  return { id, nome: 'Perfil indisponível', descricao: '', funcao: '', metodo: '', idioma: 'português do Brasil', regrasProtegidas: [], padroes: {}, permissoes: {}, habilidades: {}, limites: {}, ativo: false, todasEmpresas: false, situacaoCatalogo: 'RASCUNHO', objetivos: [], obrigatorios: [] };
+  return { id, nome: 'Perfil indisponível', descricao: '', funcao: '', metodo: '', idioma: 'português do Brasil', regrasProtegidas: [], padroes: {}, permissoes: {}, habilidades: {}, limites: {}, ativo: false, todasEmpresas: false, situacaoCatalogo: 'RASCUNHO', objetivos: [], obrigatorios: [], cardsBase: [] };
 }
 
 /**
@@ -180,6 +182,10 @@ export class AvaliadorAgente {
       tempoLimiteS: catalogos.tempoLimiteS,
     });
 
-    return { perfil, config, vinculos, pendencias, basesSemItemPronto, compilacao };
+    // Cards obrigatórios da base (E3): só as bases vinculadas e válidas contam.
+    const validos = validados.filter((v) => v.valido).map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
+    const cardsPreenchidos = perfil.cardsBase.some((c) => c.obrigatorio) && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
+
+    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, compilacao };
   }
 }

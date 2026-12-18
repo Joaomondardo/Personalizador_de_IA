@@ -25,6 +25,11 @@ export interface ConhecimentoApi {
    * Base de outra empresa ou inexistente: `ErroNaoEncontrado` (404 `BASE_NAO_ENCONTRADA`). Base arquivada é devolvida, marcada.
    */
   estadoParaTeste(ctx: ContextoAcesso, baseId: string): Promise<EstadoBaseParaTeste>;
+  /**
+   * Cards da base (E3) que têm ao menos um item PRONTO nas revisões vinculadas (o par base + revisão do rascunho do agente).
+   * O módulo `agentes` compara com os cards obrigatórios do agente do catálogo para a pendência de publicação.
+   */
+  cardsPreenchidos(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<string[]>;
 }
 
 export const ConhecimentoApi = Symbol('ConhecimentoApi');

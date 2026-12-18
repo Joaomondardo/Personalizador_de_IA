@@ -11,6 +11,13 @@ const unicos = (ids: string[]) => [...new Set(ids)];
 export class ConsultarVinculosUseCase {
   constructor(@Inject(CONHECIMENTO_REPOSITORIO) private readonly repositorio: ConhecimentoRepositorio) {}
 
+  /** Cards (E3) com item pronto nas revisões vinculadas. Revisão de outra empresa não conta (o repositório filtra pelo tenant). */
+  async cardsProntos(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<string[]> {
+    ctx.exigirTenant();
+    if (!vinculos.length) return [];
+    return this.repositorio.cardsProntosDasRevisoes(ctx, unicos(vinculos.map((v) => v.revisaoId)), t);
+  }
+
   /**
    * Base ou revisão de outra empresa aparece como inexistente (não vaza que o id existe em outro tenant).
    */

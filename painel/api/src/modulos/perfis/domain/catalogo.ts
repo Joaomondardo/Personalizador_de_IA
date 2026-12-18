@@ -42,6 +42,34 @@ export const IDS_OBRIGAVEIS: readonly string[] = [
 /** Obrigatórios em todo agente (18/12): nome, saudação e horário. O encerramento é opcional e não entra aqui. */
 export const OBRIGATORIOS_FIXOS: readonly string[] = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 
+/**
+ * Card da base de conhecimento (E3, DEV-363; versão enxuta aprovada pelo João em 18/12, respostas item 53): o que o agente precisa
+ * saber, guiado. O card é dado do agente do catálogo, não código por agente. O conteúdo entra como itens da base (texto, pergunta e
+ * resposta, PDF, imagem e link), cada um marcado com o `id` do card. Arquivo nunca é obrigatório.
+ */
+export interface CardBase {
+  /** Mesmo formato do id de objetivo. Estável: o item da base guarda o id do card. */
+  id: string;
+  titulo: string;
+  /** "Para que serve": o que o agente faz com esse conhecimento. */
+  paraQueServe: string;
+  /** Exemplo de conteúdo (inventado, nunca dado real de cliente). */
+  exemplo: string;
+  /** O que preencher no card: os "campos principais", um por linha. */
+  orientacoes: string[];
+  /** Obrigatório bloqueia a publicação do agente enquanto não houver item pronto no card; recomendado não bloqueia. */
+  obrigatorio: boolean;
+}
+
+/**
+ * 3 a 4 cards por agente, de 1 a 3 obrigatórios (respostas, item 53). O mínimo só vale para o modelo publicado que TEM cards: perfil sem
+ * cards (os de demonstração "Atendimento geral" e "Pré-vendas") continua publicável, sem base guiada. Decidido pelo João em 18/12.
+ */
+export const MAXIMO_CARDS = 4;
+export const MINIMO_CARDS_PUBLICADO = 3;
+export const MAXIMO_CARDS_OBRIGATORIOS = 3;
+export const MAXIMO_ORIENTACOES_CARD = 10;
+
 export const MAXIMO_OBJETIVOS = 20;
 export const MAXIMO_ITENS_OBJETIVO = 10;
 const ID_OBJETIVO = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -57,7 +85,7 @@ export function normalizarObrigatorios(obrigatorios: readonly string[]): string[
   return IDS_OBRIGAVEIS.filter((id) => marcados.has(id));
 }
 
-export function validarCatalogo(dados: { objetivos?: ObjetivoCatalogo[]; obrigatorios?: string[] }): ProblemaCatalogo[] {
+export function validarCatalogo(dados: { objetivos?: ObjetivoCatalogo[]; obrigatorios?: string[]; cardsBase?: CardBase[]; situacaoCatalogo?: SituacaoCatalogo }): ProblemaCatalogo[] {
   const problemas: ProblemaCatalogo[] = [];
   for (const id of dados.obrigatorios ?? []) {
     if (!IDS_OBRIGAVEIS.includes(id)) problemas.push({ campo: 'obrigatorios', mensagem: `Campo "${id}" não está na lista C2 de campos obrigáveis.` });
@@ -70,5 +98,41 @@ export function validarCatalogo(dados: { objetivos?: ObjetivoCatalogo[]; obrigat
     else if (vistos.has(o.id)) problemas.push({ campo: `objetivos.${i}.id`, mensagem: 'Já existe um objetivo com este id.' });
     vistos.add(o.id);
   });
+  problemas.push(...validarCards(dados.cardsBase, dados.situacaoCatalogo));
   return problemas;
+}
+
+/** Cards ausentes no corpo não são conferidos (o PUT preserva os gravados). O mínimo de 3 e o de 1 obrigatório só valem para publicar com cards. */
+export function validarCards(cards: CardBase[] | undefined, situacao: SituacaoCatalogo | undefined): ProblemaCatalogo[] {
+  if (cards === undefined) return [];
+  const problemas: ProblemaCatalogo[] = [];
+  if (cards.length > MAXIMO_CARDS) problemas.push({ campo: 'cardsBase', mensagem: `Use no máximo ${MAXIMO_CARDS} cards da base por agente.` });
+  const obrigatorios = cards.filter((c) => c.obrigatorio).length;
+  if (obrigatorios > MAXIMO_CARDS_OBRIGATORIOS) problemas.push({ campo: 'cardsBase', mensagem: `Marque no máximo ${MAXIMO_CARDS_OBRIGATORIOS} cards como obrigatórios.` });
+  if (situacao === 'PUBLICADO' && cards.length > 0 && (cards.length < MINIMO_CARDS_PUBLICADO || obrigatorios < 1)) {
+    problemas.push({ campo: 'cardsBase', mensagem: `Para publicar no catálogo, o agente precisa de ${MINIMO_CARDS_PUBLICADO} a ${MAXIMO_CARDS} cards da base, com pelo menos 1 obrigatório.` });
+  }
+  const vistos = new Set<string>();
+  cards.forEach((c, i) => {
+    if (!ID_OBJETIVO.test(c.id)) problemas.push({ campo: `cardsBase.${i}.id`, mensagem: 'Use letras minúsculas, números e hífen (até 40).' });
+    else if (vistos.has(c.id)) problemas.push({ campo: `cardsBase.${i}.id`, mensagem: 'Já existe um card com este id.' });
+    vistos.add(c.id);
+  });
+  return problemas;
+}
+
+/** Lê os cards gravados (JSON), descartando o que não tem o formato esperado. */
+export function lerCards(valor: unknown): CardBase[] {
+  if (!Array.isArray(valor)) return [];
+  const texto = (v: unknown) => (typeof v === 'string' ? v : '');
+  return valor
+    .filter((c): c is Record<string, unknown> => c !== null && typeof c === 'object' && typeof (c as Record<string, unknown>).id === 'string')
+    .map((c) => ({
+      id: texto(c.id),
+      titulo: texto(c.titulo),
+      paraQueServe: texto(c.paraQueServe),
+      exemplo: texto(c.exemplo),
+      orientacoes: Array.isArray(c.orientacoes) ? c.orientacoes.filter((o): o is string => typeof o === 'string') : [],
+      obrigatorio: c.obrigatorio === true,
+    }));
 }

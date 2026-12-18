@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { IDS_OBRIGAVEIS, normalizarObrigatorios, OBRIGATORIOS_FIXOS, validarCatalogo } from '../domain/catalogo';
+import { type CardBase, IDS_OBRIGAVEIS, lerCards, normalizarObrigatorios, OBRIGATORIOS_FIXOS, validarCards, validarCatalogo } from '../domain/catalogo';
 import { definicaoPerfilSchema } from '../presentation/schemas/perfil.schema';
 import { perfilBase } from './fixtures';
 
 function corpo(extra: Record<string, unknown> = {}) {
-  const { id: _i, todasEmpresas: _t, situacaoCatalogo: _s, objetivos: _o, obrigatorios: _b, ...resto } = perfilBase();
+  const { id: _i, todasEmpresas: _t, situacaoCatalogo: _s, objetivos: _o, obrigatorios: _b, cardsBase: _c, ...resto } = perfilBase();
   return { ...resto, ...extra };
 }
 
@@ -58,5 +58,52 @@ describe('catálogo de agentes (E1.1)', () => {
     expect(definicaoPerfilSchema.safeParse(corpo({ situacaoCatalogo: 'ARQUIVADO' })).success).toBe(false);
     const r = definicaoPerfilSchema.safeParse(corpo({ obrigatorios: ['tom.notas'] }));
     expect(r.success).toBe(false);
+  });
+});
+
+describe('cards da base no catálogo (E3)', () => {
+  const card = (id: string, obrigatorio = false): CardBase => ({ id, titulo: `Card ${id}`, paraQueServe: '', exemplo: '', orientacoes: [], obrigatorio });
+  const quatro = [card('a', true), card('b', true), card('c'), card('d')];
+
+  it('sem cards no corpo, nada é conferido (o PUT preserva os gravados)', () => {
+    expect(validarCards(undefined, 'PUBLICADO')).toEqual([]);
+  });
+
+  it('rascunho aceita de 0 a 4 cards; publicado com cards exige 3 a 4, com ao menos 1 obrigatório; sem cards (demonstração) passa', () => {
+    expect(validarCards([], 'RASCUNHO')).toEqual([]);
+    expect(validarCards([], 'PUBLICADO')).toEqual([]);
+    expect(validarCards([card('a')], 'RASCUNHO')).toEqual([]);
+    expect(validarCards(quatro, 'PUBLICADO')).toEqual([]);
+    expect(validarCards(quatro.slice(0, 2), 'PUBLICADO').map((p) => p.campo)).toEqual(['cardsBase']);
+    expect(validarCards([card('a'), card('b'), card('c')], 'PUBLICADO').map((p) => p.campo)).toEqual(['cardsBase']);
+  });
+
+  it('no máximo 4 cards e 3 obrigatórios, em qualquer situação', () => {
+    expect(validarCards([...quatro, card('e')], 'RASCUNHO')[0]?.mensagem).toContain('no máximo 4');
+    expect(validarCards([card('a', true), card('b', true), card('c', true), card('d', true)], 'RASCUNHO')[0]?.mensagem).toContain('no máximo 3');
+  });
+
+  it('id do card no formato e sem repetição', () => {
+    expect(validarCards([card('Com Espaço')], 'RASCUNHO')[0]?.campo).toBe('cardsBase.0.id');
+    expect(validarCards([card('a'), card('a')], 'RASCUNHO')[0]?.campo).toBe('cardsBase.1.id');
+  });
+
+  it('validarCatalogo confere os cards junto com a situação', () => {
+    expect(validarCatalogo({ situacaoCatalogo: 'PUBLICADO', cardsBase: [card('a')] }).map((p) => p.campo)).toEqual(['cardsBase']);
+    expect(validarCatalogo({ situacaoCatalogo: 'RASCUNHO', cardsBase: [card('a')] })).toEqual([]);
+  });
+
+  it('lerCards descarta o que não tem formato e completa os textos', () => {
+    expect(lerCards(null)).toEqual([]);
+    expect(lerCards([{ id: 'x', titulo: 'X', obrigatorio: true, orientacoes: ['um', 2] }, { titulo: 'sem id' }, 'lixo'])).toEqual([
+      { id: 'x', titulo: 'X', paraQueServe: '', exemplo: '', orientacoes: ['um'], obrigatorio: true },
+    ]);
+  });
+
+  it('schema do PUT: cards opcionais, com padrões; publicado com menos de 3 é recusado', () => {
+    expect(definicaoPerfilSchema.parse(corpo()).cardsBase).toBeUndefined();
+    const ok = definicaoPerfilSchema.parse(corpo({ cardsBase: [{ id: 'faq', titulo: 'Perguntas frequentes' }] }));
+    expect(ok.cardsBase).toEqual([{ id: 'faq', titulo: 'Perguntas frequentes', paraQueServe: '', exemplo: '', orientacoes: [], obrigatorio: false }]);
+    expect(definicaoPerfilSchema.safeParse(corpo({ situacaoCatalogo: 'PUBLICADO', cardsBase: [{ id: 'faq', titulo: 'Perguntas frequentes', obrigatorio: true }] })).success).toBe(false);
   });
 });

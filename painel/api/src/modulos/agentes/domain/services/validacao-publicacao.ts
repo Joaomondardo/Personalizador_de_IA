@@ -5,6 +5,7 @@ import { type ConfigAgente, habilidadesAtivas } from '../config-agente';
 import type { PendenciaDestino } from './conferir-destinos';
 import type { LimitesConsumo } from '../../../../compartilhado/domain/limites-consumo';
 import { avisoConsumoAcimaDoLimite, avisoConsumoAcimaDoMaximo, avisoTetoTokensBaixo } from './teto-tokens';
+import { pendenciasDosCards } from './cards-base-publicacao';
 import { type Bloqueio, pendenciasDosObrigatorios } from './obrigatorios-publicacao';
 
 export type { Bloqueio } from './obrigatorios-publicacao';
@@ -69,6 +70,10 @@ export interface FatosValidacao {
   testeValido: boolean;
   /** Obrigatórios do agente do catálogo (perfil, E1.1; ids da C2). Ausente: nenhuma pendência de obrigatório (E1.4). */
   obrigatorios?: readonly string[];
+  /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
+  cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean }>;
+  /** Ids dos cards com item pronto nas bases vinculadas (E3). */
+  cardsPreenchidos?: readonly string[];
   /** Tamanho do prompt compilado (já calculado pelo avaliador). Ausente: o aviso de teto baixo não é avaliado. */
   promptCaracteres?: number;
   /** Resultado da conferência dos ids no Uppchannel (pendência 4.3). Ausente: nada foi conferido. */
@@ -151,6 +156,11 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   // Obrigatórios do agente do catálogo (E1.4). Os campos com regra própria não se repetem aqui (ver `REGRA_DO_OBRIGATORIO`).
   for (const p of pendenciasDosObrigatorios([...obrigatorios], c, { totalVinculos: f.totalVinculos })) {
     bloqueio(p.campo, p.codigo, p.mensagem, undefined, p.bloqueia);
+  }
+
+  // Card obrigatório da base sem item pronto (E3): bloqueia só a publicação; o teste continua liberado, como nos outros obrigatórios.
+  for (const p of pendenciasDosCards(f.cardsBase ?? [], f.cardsPreenchidos ?? [])) {
+    bloqueio(p.campo, p.codigo, p.mensagem, p.referencia, p.bloqueia);
   }
 
   for (const b of f.basesSemItemPronto) {
