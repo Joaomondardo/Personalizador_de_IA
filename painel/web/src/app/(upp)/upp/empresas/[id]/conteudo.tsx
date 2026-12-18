@@ -15,7 +15,7 @@ import { AbaAcesso } from '../_componentes/AbaAcesso';
 import { AbaFalhas } from '../_componentes/AbaFalhas';
 import { AbaWebhooks } from '../_componentes/AbaWebhooks';
 
-const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso e limite', dados: TEXTOS_DADOS_EMPRESA.abaUpp, webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
 
 export function ConteudoEmpresa() {
   const { id } = useParams<{ id: string }>();
@@ -43,7 +43,6 @@ export function ConteudoEmpresa() {
       <div className="u-row" style={{ marginBottom: 'var(--up-space-4)' }}>
         {empresa.master && <Selo status="info">Empresa master</Selo>}
         {empresa.acessoHabilitado ? <Selo status="ativo">Acesso liberado</Selo> : <Selo status="inativo">Acesso desligado</Selo>}
-        <Selo>{`Limite: ${empresa.limiteAgentes.toLocaleString('pt-BR')} ${empresa.limiteAgentes === 1 ? 'agente' : 'agentes'}`}</Selo>
         {empresa.integracao.uppchannelConfigurada ? <Selo status="concluido">Token Uppchannel configurado</Selo> : <Selo status="pendente">Sem token Uppchannel</Selo>}
       </div>
       <div style={{ marginBottom: 'var(--up-space-6)', maxWidth: '48rem' }}>

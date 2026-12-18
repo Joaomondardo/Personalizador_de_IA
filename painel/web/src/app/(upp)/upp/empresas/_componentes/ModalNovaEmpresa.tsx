@@ -42,7 +42,7 @@ export function ModalNovaEmpresa({ aberto, aoFechar, aoCriada }: { aberto: boole
     setErro(null);
     try {
       const r = await empresasApi.criar({ company: uuid, nome: nome.trim() });
-      toast.sucesso('Empresa criada. Confira o limite de agentes e, quando estiver pronta, libere o acesso.');
+      toast.sucesso('Empresa criada. Quando ela estiver pronta, libere o acesso.');
       aoCriada(r);
     } catch (err) {
       if (!tratarErro(err)) setErro(err);

@@ -6,13 +6,12 @@ import {
   CAMPOS_DADOS_EMPRESA,
   validarAlteracaoAcesso,
   validarCamposEditaveis,
-  validarLimiteAgentes,
 } from '../domain/services/regras-empresa';
 import { companyCanonico, companyValido, gerarSlug, normalizarCompany } from '../domain/value-objects/company';
 
 const empresa = (extra: Partial<Empresa> = {}): Empresa => ({
   id: 'e1', slug: 'demo', nome: 'Demo', nomeInterno: 'Demo', master: false, ativo: true, acessoHabilitado: true,
-  limiteAgentes: 3, produtos: '', sessoesValidasDesde: new Date(0), ...extra,
+  produtos: '', sessoesValidasDesde: new Date(0), ...extra,
 });
 
 describe('company (uuid)', () => {
@@ -43,16 +42,6 @@ describe('slug interno', () => {
     expect(gerarSlug('x'.repeat(100), 'ab12')).toBe(`${'x'.repeat(32)}-ab12`);
     expect(gerarSlug('!!!', 'ab12')).toBe('empresa-ab12');
     expect(gerarSlug('Nome   com    espaços', 'ff00')).toBe('nome-com-espacos-ff00');
-  });
-});
-
-describe('limite de agentes', () => {
-  it('aceita inteiro de 0 ao teto', () => {
-    expect(() => validarLimiteAgentes(0)).not.toThrow();
-    expect(() => validarLimiteAgentes(10_000)).not.toThrow();
-  });
-  it('recusa negativo, fracionário, NaN e acima do teto', () => {
-    for (const ruim of [-1, 1.5, Number.NaN, 10_001, Infinity]) expect(() => validarLimiteAgentes(ruim), String(ruim)).toThrow(ErroValidacao);
   });
 });
 

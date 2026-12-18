@@ -197,17 +197,17 @@ export interface AgenteCriado {
   revisaoRascunho: number;
 }
 
-/** Vagas livres de agentes da conta (limite por empresa). Sem vaga, o teste que cria agente e pulado com o motivo. */
-export async function vagasLivres(api: ClienteApi): Promise<number> {
-  const r = await api.get('/agents/vagas');
-  return r.status === 200 ? Number(r.corpo.disponiveis ?? 0) : 0;
+/** Acesso da conta liberado pela Upp. Sem limite de agentes desde 18/12: sem acesso, o teste que cria agente e pulado com o motivo. */
+export async function acessoLiberado(api: ClienteApi): Promise<boolean> {
+  const r = await api.get('/agents/acesso');
+  return r.status === 200 && r.corpo.acessoHabilitado === true;
 }
 
-/** Cria um agente rascunho (perfil "Atendimento geral" do seed) com nome unico. Quem chama e responsavel por arquivar. */
+/** Cria um agente rascunho (agente "Atendimento geral" do catalogo do seed) com nome unico. Quem chama e responsavel por arquivar. */
 export async function criarAgenteRascunho(api: ClienteApi, nome: string): Promise<AgenteCriado> {
   const perfis = await api.get('/profiles');
   const perfil = perfis.corpo?.itens?.find((p: { nome: string }) => p.nome === 'Atendimento geral');
-  if (!perfil) throw new Error('Perfil "Atendimento geral" do seed nao esta disponivel para a conta.');
+  if (!perfil) throw new Error('Agente "Atendimento geral" do seed nao esta publicado no catalogo da conta.');
   const r = await api.post('/agents', { perfilId: perfil.id, nome });
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
   return { id: r.corpo.id, nome, revisaoRascunho: r.corpo.revisaoRascunho };

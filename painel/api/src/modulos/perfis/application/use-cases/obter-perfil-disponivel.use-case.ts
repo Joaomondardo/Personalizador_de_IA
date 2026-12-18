@@ -9,9 +9,9 @@ import { PERFIS_REPOSITORIO, type PerfisRepositorio } from '../ports/perfis-repo
 export class ObterPerfilDisponivelUseCase {
   constructor(@Inject(PERFIS_REPOSITORIO) private readonly repositorio: PerfisRepositorio) {}
 
-  /** `null` se inexistente, inativo ou não disponibilizado à empresa do contexto. */
-  async executar(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx): Promise<PerfilAgente | null> {
-    const perfil = await this.repositorio.obterDisponivel(ctx, perfilId, t);
+  /** `null` se inexistente, inativo ou não disponibilizado à empresa do contexto; com `noCatalogo`, também se estiver em rascunho no catálogo. */
+  async executar(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx, opcoes: { noCatalogo?: boolean } = {}): Promise<PerfilAgente | null> {
+    const perfil = await this.repositorio.obterDisponivel(ctx, perfilId, t, opcoes);
     return perfil ? paraPerfilAgente(perfil) : null;
   }
 }

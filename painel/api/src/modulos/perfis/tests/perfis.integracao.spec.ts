@@ -129,6 +129,32 @@ describe('perfis (Postgres real)', () => {
     });
   });
 
+  it('catálogo (E1.1): situação, objetivos e obrigatórios gravam e relêem; PUT sem os campos preserva', async () => {
+    await desfeita(async (t) => {
+      const { situacaoCatalogo: _s, objetivos: _o, obrigatorios: _b, ...semCatalogo } = definicao('catalogo');
+      const criado = await repo.criar(upp, semCatalogo, t);
+      // Nasce em rascunho, sem objetivos e só com os obrigatórios fixos.
+      expect(criado).toMatchObject({ situacaoCatalogo: 'RASCUNHO', objetivos: [], obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'] });
+      const objetivos = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Fictício', perguntasGuia: ['Quem é o cliente ideal?'], exemplos: [] }];
+      const gravado = (await repo.atualizar(upp, criado.id, { ...semCatalogo, situacaoCatalogo: 'PUBLICADO', objetivos, obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas', 'conhecimento.bases'] }, t))!;
+      expect(gravado).toMatchObject({ situacaoCatalogo: 'PUBLICADO', objetivos });
+      expect(gravado.obrigatorios).toContain('conhecimento.bases');
+      const depois = (await repo.atualizar(upp, criado.id, { ...semCatalogo, funcao: 'Outra' }, t))!;
+      expect(depois).toMatchObject({ funcao: 'Outra', situacaoCatalogo: 'PUBLICADO', objetivos });
+    });
+  });
+
+  it('catálogo do cliente: modelo em rascunho some da lista e da criação, mas segue servindo agentes existentes', async () => {
+    await desfeita(async (t, comoCliente) => {
+      const rascunho = await repo.criar(upp, definicao('rascunho', { situacaoCatalogo: 'RASCUNHO' }), t);
+      await repo.definirDisponibilidade(upp, rascunho.id, { todasEmpresas: true, tenantIds: [] }, t);
+      await comoCliente(clienteA);
+      expect((await repo.listarDisponiveis(clienteA, t)).map((p) => p.id)).not.toContain(rascunho.id);
+      expect(await repo.obterDisponivel(clienteA, rascunho.id, t, { noCatalogo: true })).toBeNull();
+      expect((await repo.obterDisponivel(clienteA, rascunho.id, t))?.id).toBe(rascunho.id);
+    });
+  });
+
   it('PerfisApi.obterPerfil devolve só o contrato de PerfilAgente e null quando indisponível', async () => {
     await desfeita(async (t, comoCliente) => {
       const soA = await repo.criar(upp, definicao('api'), t);
@@ -138,7 +164,7 @@ describe('perfis (Postgres real)', () => {
       const perfil = (await obter.executar(clienteA, soA.id, t))!;
       expect(perfil.id).toBe(soA.id);
       expect(Object.keys(perfil).sort()).toEqual(
-        ['ativo', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'padroes', 'permissoes', 'regrasProtegidas', 'todasEmpresas'],
+        ['ativo', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'situacaoCatalogo', 'todasEmpresas'],
       );
       await comoCliente(clienteB);
       expect(await obter.executar(clienteB, soA.id, t)).toBeNull();

@@ -70,17 +70,6 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
 
   // ---------- Agentes ----------
 
-  async bloquearLimite(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void> {
-    const tenantId = ctx.exigirTenant();
-    // `$executeRaw`: `pg_advisory_xact_lock` devolve `void`, que o `$queryRaw` não sabe ler.
-    await this.prisma.executar(ctx, t, (tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tenantId}))`);
-  }
-
-  contarNaoArquivados(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number> {
-    const tenantId = ctx.exigirTenant();
-    return this.prisma.executar(ctx, t, (tx) => tx.agent.count({ where: { tenantId, arquivadoEm: null } }));
-  }
-
   criar(ctx: ContextoAcesso, dados: NovoAgente, t: TransacaoCtx): Promise<AgenteRegistro> {
     const tenantId = ctx.exigirTenant();
     return this.prisma.executar(ctx, t, async (tx) =>

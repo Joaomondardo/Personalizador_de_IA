@@ -22,6 +22,11 @@ export interface PerfisApi {
    * nome de uma empresa (UPP) deve chamar com `ctx.paraTenant(empresaDoAgente)`.
    */
   obterPerfil(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx): Promise<PerfilAgente | null>;
+  /**
+   * Catálogo (E1.1): como `obterPerfil`, mas `null` também se o agente do catálogo está em rascunho.
+   * Use ao criar um agente a partir do catálogo; para agente que já existe, use `obterPerfil`.
+   */
+  obterModeloDoCatalogo(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx): Promise<PerfilAgente | null>;
   /** Visão do perfil para o papel: MASTER e UPP veem tudo; clientes não veem o oculto. Função pura. */
   projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): PerfilProjetado;
   /** Além da interface mínima de docs/architecture.md (seção 4): remove do JSON de config os campos que o papel não pode ver. Função pura. */

@@ -44,9 +44,9 @@ try {
       continue;
     }
     await inserir('tenants', `
-      INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, produtos, atualizado_em)
-      VALUES ($1, $2, $3, $4, true, true, $5, $6, now()) ON CONFLICT DO NOTHING`,
-      [idDoTenant(t.chave), t.slug, t.nome, t.master, t.limite, t.produtos]);
+      INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, produtos, atualizado_em)
+      VALUES ($1, $2, $3, $4, true, true, $5, now()) ON CONFLICT DO NOTHING`,
+      [idDoTenant(t.chave), t.slug, t.nome, t.master, t.produtos]);
     // Rascunho dos dados da empresa (DEV-364): setor, diferenciais e público-alvo vivem só aqui desde o EMP-4 (produtos fica em tenants até a E3).
     inseridos.empresa_rascunhos = (inseridos.empresa_rascunhos ?? 0) + await criarRascunhoEmpresa(cliente, idDoTenant(t.chave), { setor: t.setor, diferenciais: t.diferenciais, publicoAlvo: t.publicoAlvo });
   }

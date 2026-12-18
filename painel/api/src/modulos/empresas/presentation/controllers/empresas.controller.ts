@@ -4,7 +4,6 @@ import { Ctx, Papeis, SomenteCliente } from '../../../../compartilhado/http/deco
 import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { AlterarAcessoUseCase } from '../../application/use-cases/alterar-acesso.use-case';
 import { AlterarDadosEmpresaUseCase } from '../../application/use-cases/alterar-dados-empresa.use-case';
-import { AlterarLimiteUseCase } from '../../application/use-cases/alterar-limite.use-case';
 import { DadosEmpresaUseCase } from '../../application/use-cases/dados-empresa.use-case';
 import { CriarEmpresaUseCase } from '../../application/use-cases/criar-empresa.use-case';
 import { ListarEmpresasUseCase } from '../../application/use-cases/listar-empresas.use-case';
@@ -13,7 +12,6 @@ import {
   type AlterarDadosDto,
   alterarAcessoSchema,
   alterarDadosSchema,
-  alterarLimiteSchema,
   consultaEmpresasSchema,
   type CriarEmpresaDto,
   criarEmpresaSchema,
@@ -41,7 +39,6 @@ export class EmpresasController {
     private readonly obter: ObterEmpresaUseCase,
     private readonly criar: CriarEmpresaUseCase,
     private readonly alterarAcesso: AlterarAcessoUseCase,
-    private readonly alterarLimite: AlterarLimiteUseCase,
     private readonly alterarDados: AlterarDadosEmpresaUseCase,
     private readonly dadosEmpresa: DadosEmpresaUseCase,
   ) {}
@@ -140,15 +137,6 @@ export class EmpresasController {
     return empresaParaUpp(await this.alterarAcesso.executar(ctx, tenantId, corpo.acessoHabilitado));
   }
 
-  @Patch(':id/limite')
-  @Papeis('MASTER')
-  async limite(
-    @Ctx() ctx: ContextoAcesso,
-    @Param('id', id()) tenantId: string,
-    @Body(new PipeZod(alterarLimiteSchema)) corpo: { limiteAgentes: number },
-  ) {
-    return empresaParaUpp(await this.alterarLimite.executar(ctx, tenantId, corpo.limiteAgentes));
-  }
 
   @Patch(':id/dados')
   @Papeis('MASTER', 'UPP')

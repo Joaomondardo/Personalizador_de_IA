@@ -3,15 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AbasPilula, Alerta, Botao, Busca, CabecalhoPagina, Esqueleto, EstadoErro, EstadoSemPermissao, EstadoVazio, Icone, ModalConfirmacao, Pagina, Paginacao, Selo, textoContador, useToast } from '@/componentes';
-import { codigoDeErro, mensagemDeErro } from '@/lib/erros';
+import { AbasPilula, Botao, Busca, CabecalhoPagina, Esqueleto, EstadoErro, EstadoSemPermissao, EstadoVazio, Icone, ModalConfirmacao, Pagina, Paginacao, Selo, textoContador, useToast } from '@/componentes';
+import { mensagemDeErro } from '@/lib/erros';
 import { formatarData } from '@/lib/formatar';
 import { useAtrasado, useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../_sessao/ProvedorSessao';
-import { ROTULO_CANAL, ROTULO_FILTRO, agentesApi, type FiltroEstado, type ItemAgente, type VagasAgentes } from '../../_api/agentes';
+import { ROTULO_CANAL, ROTULO_FILTRO, agentesApi, type FiltroEstado, type ItemAgente } from '../../_api/agentes';
 import { MenuAcoes } from './_componentes/MenuAcoes';
 import { ModalDuplicar } from './_componentes/ModalDuplicar';
-import { ModalNovoAgente } from './_componentes/ModalNovoAgente';
+import { ModalCatalogo } from './_componentes/ModalCatalogo';
 import { ModalWebhookAgente } from './_componentes/ModalWebhookAgente';
 import { SeloEstado } from './_componentes/SeloEstado';
 
@@ -26,24 +26,6 @@ const ROTULO_TOM: Record<string, string> = {
   tecnico: 'Tom técnico e didático',
   descontraido: 'Tom descontraído e humanizado',
 };
-
-function IndicadorVagas({ vagas }: { vagas: VagasAgentes }) {
-  const pct = vagas.limite > 0 ? Math.min(100, Math.round((vagas.usados / vagas.limite) * 100)) : 100;
-  return (
-    <div className="u-agente-vagas">
-      <p className="u-agente-vagas__texto">
-        <strong>
-          {vagas.usados} de {vagas.limite}
-        </strong>{' '}
-        {vagas.limite === 1 ? 'agente em uso' : 'agentes em uso'}
-      </p>
-      <div className="u-progress" role="progressbar" aria-label="Agentes em uso" aria-valuemin={0} aria-valuemax={vagas.limite} aria-valuenow={vagas.usados} aria-valuetext={`${vagas.usados} de ${vagas.limite} agentes em uso`}>
-        <div className="u-progress__barra" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="u-agente-vagas__apoio">Agentes arquivados não ocupam vaga.</p>
-    </div>
-  );
-}
 
 function CartaoAgente({ agente, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
   const arquivado = agente.estado === 'ARQUIVADO';
@@ -130,7 +112,7 @@ export function ConteudoAgentes() {
   const podeVerWebhook = sessao.papel === 'CLIENTE_GESTOR' || sessao.papel === 'MASTER';
 
   const lista = useCarregar((s) => agentesApi.listar({ busca: buscaAtrasada, estado, pagina, porPagina: POR_PAGINA }, s), [buscaAtrasada, estado, pagina, empresaId]);
-  const vagasCarga = useCarregar((s) => agentesApi.vagas(s), [empresaId]);
+  const acessoCarga = useCarregar((s) => agentesApi.acesso(s), [empresaId]);
 
   // Voltar do editor para a lista mantem a busca e o filtro de antes (so durante a sessao do navegador).
   const [restaurado, setRestaurado] = useState(false);
@@ -155,17 +137,17 @@ export function ConteudoAgentes() {
 
   useEffect(() => setPagina(1), [buscaAtrasada, estado]);
 
-  const vagas = vagasCarga.dados;
+  const acesso = acessoCarga.dados;
   const itens = lista.dados?.itens ?? [];
   const total = lista.dados?.total ?? 0;
   const filtrando = Boolean(buscaAtrasada) || estado !== 'ATIVOS';
-  const semAcesso = vagas ? !vagas.acessoHabilitado : false;
-  const noLimite = vagas ? vagas.acessoHabilitado && vagas.disponiveis <= 0 : false;
-  const podeCriar = !semAcesso && !noLimite;
+  const semAcesso = acesso ? !acesso.acessoHabilitado : false;
+  // Sem limite de agentes (18/12): so o acesso liberado pela Upp decide.
+  const podeCriar = !semAcesso;
 
   function atualizarTudo() {
     lista.recarregarSilencioso();
-    vagasCarga.recarregarSilencioso();
+    acessoCarga.recarregarSilencioso();
   }
 
   async function alternarArquivamento(alvo: ItemAgente, restaurar: boolean) {
@@ -174,20 +156,20 @@ export function ConteudoAgentes() {
     try {
       if (restaurar) await agentesApi.restaurar(alvo.id);
       else await agentesApi.arquivar(alvo.id);
-      toast.sucesso(restaurar ? 'Agente restaurado. Ele voltou a ocupar uma vaga.' : 'Agente arquivado. O histórico foi preservado e a vaga foi liberada.');
+      toast.sucesso(restaurar ? 'Agente restaurado.' : 'Agente arquivado. O histórico foi preservado.');
       setArquivando(null);
       setRestaurando(null);
       atualizarTudo();
     } catch (e) {
-      if (!tratarErro(e)) setErroAcao(codigoDeErro(e) === 'LIMITE_ATINGIDO' ? `${mensagemDeErro(e)} Arquive outro agente ou fale com a Upp para ampliar o limite.` : mensagemDeErro(e));
+      if (!tratarErro(e)) setErroAcao(mensagemDeErro(e));
     } finally {
       setAcaoCarregando(false);
     }
   }
 
   const botaoNovo = (
-    <Botao icone="mais" onClick={() => setNovo(true)} disabled={!podeCriar} aria-describedby={!podeCriar && vagas ? 'aviso-vagas' : undefined}>
-      Novo agente
+    <Botao icone="mais" onClick={() => setNovo(true)} disabled={!podeCriar}>
+      Escolher no catálogo
     </Botao>
   );
 
@@ -199,21 +181,8 @@ export function ConteudoAgentes() {
         descricao="Crie, teste e publique os agentes que atendem os clientes da sua empresa."
         acaoPrimaria={botaoNovo}
         aoRecarregar={atualizarTudo}
-        recarregando={lista.recarregando || vagasCarga.recarregando}
+        recarregando={lista.recarregando || acessoCarga.recarregando}
       />
-
-      {vagasCarga.carregando ? null : vagas && !semAcesso ? (
-        <div className="u-agente-vagas-bloco">
-          <IndicadorVagas vagas={vagas} />
-          {noLimite && (
-            <div id="aviso-vagas">
-              <Alerta tom="warning" titulo="Você chegou ao limite de agentes">
-                Para criar outro agente, arquive um que não use mais ou fale com a Upp para ampliar o limite da sua empresa.
-              </Alerta>
-            </div>
-          )}
-        </div>
-      ) : null}
 
       {semAcesso ? (
         <EstadoSemPermissao
@@ -245,7 +214,7 @@ export function ConteudoAgentes() {
               <EstadoVazio
                 icone="agente"
                 titulo="Você ainda não criou nenhum agente"
-                descricao="Escolha um perfil, dê um nome e personalize o agente. Ele só atende clientes depois de publicado."
+                descricao="Escolha um agente no catálogo, dê um nome e personalize. Ele só atende clientes depois de publicado."
                 acao={podeCriar ? botaoNovo : undefined}
               />
             )
@@ -262,7 +231,7 @@ export function ConteudoAgentes() {
         </>
       )}
 
-      <ModalNovoAgente aberto={novo} aoFechar={() => setNovo(false)} aoCriado={(a) => { setNovo(false); lista.recarregarSilencioso(); vagasCarga.recarregarSilencioso(); router.push(`/agentes/${a.id}`); }} />
+      <ModalCatalogo aberto={novo} aoFechar={() => setNovo(false)} aoCriado={(a) => { setNovo(false); lista.recarregarSilencioso(); router.push(`/agentes/${a.id}`); }} />
       <ModalWebhookAgente agente={verWebhook} aoFechar={() => setVerWebhook(null)} aoAlterado={atualizarTudo} />
       <ModalDuplicar agente={duplicando} aoFechar={() => setDuplicando(null)} aoDuplicado={(id) => { setDuplicando(null); router.push(`/agentes/${id}`); }} />
       <ModalConfirmacao

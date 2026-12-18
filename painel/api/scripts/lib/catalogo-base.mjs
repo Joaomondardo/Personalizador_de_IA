@@ -1,17 +1,20 @@
 // Dados sem os quais o produto não funciona (habilidades e configurações globais). Usado pelo seed e pelo
 // bootstrap de produção. Idempotente: ON CONFLICT DO NOTHING nunca sobrescreve o que a Upp já ajustou.
-import { REGRAS_PROTEGIDAS, SETTINGS_PADRAO, catalogoHabilidades, idFixo, perfisDeProducao } from './seed-dados.mjs';
+import { OBRIGATORIOS_FIXOS, REGRAS_PROTEGIDAS, SETTINGS_PADRAO, catalogoHabilidades, idFixo, perfisDeProducao } from './seed-dados.mjs';
 
 /** Perfis com id fixo; `ON CONFLICT DO NOTHING` preserva o que a Upp editou. `todasEmpresas` false = sem vínculo com empresa. */
 export async function inserirPerfis(cliente, lista, { todasEmpresas }) {
   let novas = 0;
   for (const p of lista) {
     const r = await cliente.query(
-      `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, atualizado_em)
-       VALUES ($1, $2, $3, $4, 'português do Brasil', $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, true, $10, now())
+      `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas,
+         situacao_catalogo, objetivos, obrigatorios, atualizado_em)
+       VALUES ($1, $2, $3, $4, 'português do Brasil', $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, true, $10,
+         $11::"SituacaoCatalogo", $12::jsonb, $13::jsonb, now())
        ON CONFLICT DO NOTHING`,
       [idFixo(`perfil:${p.chave}`), p.nome, p.descricao, p.funcao, JSON.stringify(REGRAS_PROTEGIDAS), JSON.stringify(p.padroes),
-        JSON.stringify(p.permissoes), JSON.stringify(p.habilidades), JSON.stringify(p.limites), todasEmpresas],
+        JSON.stringify(p.permissoes), JSON.stringify(p.habilidades), JSON.stringify(p.limites), todasEmpresas,
+        p.situacaoCatalogo ?? 'RASCUNHO', JSON.stringify(p.objetivos ?? []), JSON.stringify(p.obrigatorios ?? OBRIGATORIOS_FIXOS)],
     );
     novas += r.rowCount ?? 0;
   }

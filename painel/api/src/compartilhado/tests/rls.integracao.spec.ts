@@ -123,15 +123,15 @@ describe('isolamento entre tenants (RLS) como painel_app', () => {
     });
   });
 
-  it('tenants: o cliente vê só a própria empresa e não altera limite nem acesso', async () => {
+  it('tenants: o cliente vê só a própria empresa e não altera o acesso', async () => {
     await comoApp(A, 'tenant', async () => {
       const r = await app.query('SELECT id FROM tenants WHERE id = ANY($1)', [[A, B]]);
       expect(r.rows.map((x) => x.id)).toEqual([A]);
-      const upd = await app.query('UPDATE tenants SET limite_agentes = 999, acesso_habilitado = true WHERE id = $1', [A]);
+      const upd = await app.query('UPDATE tenants SET acesso_habilitado = true WHERE id = $1', [A]);
       expect(upd.rowCount).toBe(0);
     });
     await comoApp(null, 'global', async () => {
-      const upd = await app.query('UPDATE tenants SET limite_agentes = 5 WHERE id = $1', [A]);
+      const upd = await app.query('UPDATE tenants SET acesso_habilitado = false WHERE id = $1', [A]);
       expect(upd.rowCount).toBe(1); // escopo global (master) pode; a transação é desfeita
     });
   });

@@ -5,14 +5,14 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { transicionar } from '../../domain/estado';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
-import { ControleVagas } from '../services/controle-vagas';
+import { ControleAcesso } from '../services/controle-acesso';
 import { ServicoAgente } from '../services/servico-agente';
 import type { DetalheAgente } from './dto';
 import { ObterAgenteUseCase } from './obter-agente.use-case';
 
 /**
- * Arquivar libera a vaga, tira o agente do atendimento e solta o canal (o índice único de canal só vale
- * entre não arquivados). Restaurar exige vaga, devolve o status de antes e preserva histórico e última versão.
+ * Arquivar tira o agente do atendimento e solta o canal (o índice único de canal só vale entre não arquivados).
+ * Restaurar exige o acesso liberado, devolve o status de antes e preserva histórico e última versão. Não há limite de agentes (18/12).
  * Nunca há exclusão.
  */
 @Injectable()
@@ -20,7 +20,7 @@ export class AlterarArquivamentoUseCase {
   constructor(
     private readonly servico: ServicoAgente,
     private readonly transacao: Transacao,
-    private readonly vagas: ControleVagas,
+    private readonly acesso: ControleAcesso,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
     private readonly obter: ObterAgenteUseCase,
   ) {}
@@ -51,8 +51,7 @@ export class AlterarArquivamentoUseCase {
     exigirEscrita(ctx0);
     const ctx = escopoDaEmpresa(ctx0);
     await this.transacao.executar(ctx, async (t) => {
-      // Mesma ordem de lock de criar e duplicar: primeiro o tenant, depois o agente.
-      await this.vagas.reservar(ctx, t);
+      await this.acesso.exigir(ctx, t);
       const agente = await this.servico.exigirAgente(ctx, agenteId, { bloquear: true }, t);
       const r = transicionar(agente.status, 'RESTAURAR', agente.versaoPublicadaId !== null);
       if (!r.ok) throw new ErroConflito('Este agente não está arquivado.', 'AGENTE_NAO_ARQUIVADO');

@@ -15,6 +15,10 @@ export class PerfisApiService implements PerfisApi {
     return this.obter.executar(ctx, perfilId, t);
   }
 
+  obterModeloDoCatalogo(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx): Promise<PerfilAgente | null> {
+    return this.obter.executar(ctx, perfilId, t, { noCatalogo: true });
+  }
+
   projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): PerfilProjetado {
     return projetarParaPapel(perfil, papel);
   }

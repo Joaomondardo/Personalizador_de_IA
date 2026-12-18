@@ -81,10 +81,8 @@ export interface PaginaAgentes {
   porPagina: number;
 }
 
-export interface VagasAgentes {
-  limite: number;
-  usados: number;
-  disponiveis: number;
+/** `GET /agents/acesso`. Sem limite de agentes desde 18/12 (rodada 6). */
+export interface AcessoAgentes {
   acessoHabilitado: boolean;
 }
 

@@ -52,8 +52,8 @@ export async function criarRascunhoEmpresa(cliente, tenantId, { setor = '', dife
 /** Cria a conta Upp (e o rascunho dos dados dela) se ainda não existir (id gerado pelo banco). Devolve quantas contas criou (0 ou 1). */
 export async function criarContaUpp(cliente, { nome = 'Upp', company = 'upp', setor = '', produtos = '' } = {}) {
   const r = await cliente.query(
-    `INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, limite_agentes, produtos, atualizado_em)
-     VALUES (gen_random_uuid(), $1, $2, true, true, true, 0, $3, now()) ON CONFLICT DO NOTHING RETURNING id`,
+    `INSERT INTO tenants (id, company, nome, master, ativo, acesso_habilitado, produtos, atualizado_em)
+     VALUES (gen_random_uuid(), $1, $2, true, true, true, $3, now()) ON CONFLICT DO NOTHING RETURNING id`,
     [company, nome, produtos],
   );
   const id = r.rows[0]?.id;
@@ -62,14 +62,14 @@ export async function criarContaUpp(cliente, { nome = 'Upp', company = 'upp', se
 }
 
 export const TENANTS = [
-  { chave: 'upp', slug: 'upp', nome: 'Upp', master: true, limite: 0, setor: 'Tecnologia', produtos: 'Uppchannel+ e Personalizador de agentes', diferenciais: '', publicoAlvo: '' },
+  { chave: 'upp', slug: 'upp', nome: 'Upp', master: true, setor: 'Tecnologia', produtos: 'Uppchannel+ e Personalizador de agentes', diferenciais: '', publicoAlvo: '' },
   {
-    chave: 'alfa', slug: 'demo-alfa', nome: 'Demo Alfa Comércio', master: false, limite: 3,
+    chave: 'alfa', slug: 'demo-alfa', nome: 'Demo Alfa Comércio', master: false,
     setor: 'Varejo de eletrônicos', produtos: 'Smartphones, acessórios e assistência técnica',
     diferenciais: 'Entrega no mesmo dia na capital e garantia estendida', publicoAlvo: 'Consumidores finais',
   },
   {
-    chave: 'beta', slug: 'demo-beta', nome: 'Demo Beta Serviços', master: false, limite: 2,
+    chave: 'beta', slug: 'demo-beta', nome: 'Demo Beta Serviços', master: false,
     setor: 'Serviços de contabilidade', produtos: 'Abertura de empresa, folha de pagamento e consultoria fiscal',
     diferenciais: 'Atendimento dedicado e relatórios mensais simplificados', publicoAlvo: 'Pequenas e médias empresas',
   },
@@ -190,6 +190,8 @@ export function perfis({ provedorId, modelo, esforco }) {
     {
       chave: 'atendimento-geral',
       nome: 'Atendimento geral',
+      // Perfil de demonstração (e2e e desenvolvimento): publicado no catálogo.
+      situacaoCatalogo: 'PUBLICADO',
       descricao: 'Responde dúvidas frequentes, consulta a base de conhecimento e orienta a procurar a equipe quando necessário.',
       funcao: 'Você é um assistente de atendimento ao cliente. Ajuda o contato com dúvidas gerais usando apenas a base de conhecimento e as ferramentas liberadas, e orienta a pessoa a procurar a equipe da empresa quando não tiver a resposta.',
       padroes: {
@@ -219,6 +221,7 @@ export function perfis({ provedorId, modelo, esforco }) {
     {
       chave: 'pre-vendas',
       nome: 'Pré-vendas',
+      situacaoCatalogo: 'PUBLICADO',
       descricao: 'Qualifica interessados, apresenta produtos e serviços e orienta o contato a procurar a equipe comercial.',
       funcao: 'Você é um assistente de pré-vendas. Entende o interesse do contato, apresenta produtos e serviços usando apenas a base de conhecimento e orienta o contato a procurar a equipe comercial pelos canais da empresa quando houver interesse real.',
       padroes: {
@@ -246,7 +249,154 @@ export function perfis({ provedorId, modelo, esforco }) {
         'resposta.tamanhoMaximo': 400,
       },
     },
+    ...modelosCatalogo(ia),
   ];
+}
+
+// ---------- Catálogo de agentes (E1.1, decisões de 18/12, rodada 6) ----------
+// Os 8 modelos genéricos da matriz do Ruda (docs/especificacoes/dev-361-perfis-de-agente/e1-4-matriz-campos-permissoes-agentes-upp.md),
+// sem nenhum dado de cliente real. PENDENTE: função, descrição e objetivos são RASCUNHO para a Upp aprovar
+// (docs/rascunhos/textos-catalogo-agentes.md). Entram publicados: Financeiro, SDR, SDR consultivo e Recepcionista/Triagem.
+// Ficam em rascunho: Vendedor, Customer Success (= Pós-venda), Suporte e Gestor de Atendimento.
+
+/** Obrigatórios em todo agente (18/12): nome, saudação e horário. Mesma lista de `perfis/domain/catalogo.ts`. */
+export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
+
+const objetivo = (id, titulo, descricao, perguntasGuia = [], exemplos = []) => ({ id, titulo, descricao, perguntasGuia, exemplos });
+
+const DEFINICOES_CATALOGO = [
+  {
+    chave: 'catalogo-financeiro',
+    nome: 'Financeiro',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Atende dúvidas financeiras: segunda via, títulos, comprovantes e notas. Encaminha à equipe o que precisa de decisão humana.',
+    funcao: 'Você é o agente do Financeiro da empresa. Identifica o contato e a solicitação, responde dúvidas financeiras usando só a base de conhecimento e as ferramentas liberadas, e registra o que o contato enviar. Não negocia valores, não concede desconto nem prazo e não confirma pagamento sem o retorno da ferramenta. O que depende de decisão humana vai para a equipe do Financeiro.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
+    obrigatorios: ['conhecimento.bases'],
+    objetivos: [
+      objetivo('segunda-via', 'Enviar segunda via e tirar dúvidas de cobrança', 'Ajuda o contato a encontrar boletos, notas e títulos em aberto.', ['Quais documentos o contato costuma pedir?', 'Onde ficam as orientações oficiais de pagamento?']),
+      objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', ['Quem confere os comprovantes?']),
+    ],
+    tom: 'profissional',
+  },
+  {
+    chave: 'catalogo-sdr',
+    nome: 'SDR',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Recebe interessados, entende o interesse e a região, faz uma qualificação mínima e encaminha à equipe comercial certa.',
+    funcao: 'Você é o SDR da empresa. Recebe o interessado, entende o que ele procura e de onde fala, faz uma qualificação mínima e encaminha para a equipe comercial responsável. Usa só a base de conhecimento para falar de produtos e regiões atendidas. Não inventa preço, estoque nem prazo e não repete perguntas que o contato já respondeu.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
+    objetivos: [
+      objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', ['Que informações separam um interessado pronto para o comercial?', 'Quais regiões ou unidades a empresa atende?']),
+      objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', ['Em qual etapa do CRM o card deve nascer?']),
+    ],
+    tom: 'proximo',
+  },
+  {
+    chave: 'catalogo-sdr-consultivo',
+    nome: 'SDR consultivo',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Entende a necessidade, pesquisa produtos na base e qualifica antes de encaminhar ao vendedor. Também faz a triagem de outros assuntos.',
+    funcao: 'Você é o SDR consultivo da empresa. Entende a necessidade do contato, pesquisa produtos e aplicações na base de conhecimento e apresenta no máximo três opções por mensagem. Qualifica antes de encaminhar ao vendedor. Demandas de outros setores vão para a equipe responsável. Não inventa preço, estoque, frete, prazo nem compatibilidade: sem fonte, diz que não sabe e encaminha.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm', 'anotar_card'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
+    objetivos: [
+      objetivo('consultoria', 'Entender a necessidade e indicar produtos', 'Pesquisa na base e apresenta opções antes de encaminhar ao vendedor.', ['Quais categorias de produto a empresa vende?', 'Que perguntas ajudam a entender a aplicação?']),
+      objetivo('triagem-setores', 'Fazer a triagem de outros assuntos', 'Encaminha financeiro, assistência e lojas para a equipe responsável.', ['Quais setores recebem atendimento?']),
+    ],
+    tom: 'consultivo',
+  },
+  {
+    chave: 'catalogo-recepcionista',
+    nome: 'Recepcionista / Triagem',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Faz o primeiro contato, entende a demanda e encaminha para o setor certo, com uma pergunta por vez.',
+    funcao: 'Você é o agente de recepção da empresa. Faz o primeiro contato, entende a demanda com uma pergunta por vez e encaminha para o setor responsável. Consulta a base de conhecimento antes de responder sobre a empresa. Não cota, não aprova e não promete nada em nome dos setores. Casos urgentes ou pedidos de falar com uma pessoa vão direto para a equipe.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm'],
+    obrigatorios: ['conhecimento.bases'],
+    objetivos: [
+      objetivo('triagem', 'Entender a demanda e encaminhar ao setor certo', 'Identifica o assunto e transfere para a equipe responsável.', ['Quais setores recebem atendimento e o que cada um resolve?', 'O que conta como urgente?']),
+    ],
+    tom: 'profissional',
+  },
+  {
+    chave: 'catalogo-vendedor',
+    nome: 'Vendedor',
+    situacaoCatalogo: 'RASCUNHO',
+    descricao: 'Conduz o interessado da descoberta até a oferta, com produtos e condições oficiais. Modelo em validação.',
+    funcao: 'Você é o vendedor da empresa. Entende a necessidade, apresenta produtos e condições usando só dados oficiais da base e envia o link de compra só depois de um aceite claro. Não cria desconto nem condição que não esteja na base. Pós-venda, rastreio e problemas de pedido vão para a equipe responsável.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
+    objetivos: [objetivo('vender', 'Conduzir até a compra', 'Descoberta, apresentação e oferta com condições oficiais.')],
+    tom: 'consultivo',
+  },
+  {
+    chave: 'catalogo-customer-success',
+    nome: 'Customer Success',
+    situacaoCatalogo: 'RASCUNHO',
+    descricao: 'Acompanha o cliente depois da contratação: implantação, uso, dúvidas e riscos. Também cobre o pós-venda. Modelo em validação.',
+    funcao: 'Você é o agente de Customer Success da empresa. Acompanha o cliente depois da contratação, orienta sobre o que foi contratado usando a base de conhecimento e registra feedback. Risco de cancelamento, insatisfação ou conflito vão para a equipe responsável. Não inventa métricas nem promete resultados.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card'],
+    obrigatorios: ['conhecimento.bases'],
+    objetivos: [objetivo('acompanhar', 'Acompanhar a implantação e o uso', 'Orienta e registra feedback depois da contratação.')],
+    tom: 'proximo',
+  },
+  {
+    chave: 'catalogo-suporte',
+    nome: 'Suporte',
+    situacaoCatalogo: 'RASCUNHO',
+    descricao: 'Recebe dúvidas e problemas, orienta procedimentos da base e encaminha o que precisa de um técnico. Modelo em validação.',
+    funcao: 'Você é o agente de Suporte da empresa. Entende o problema, coleta o contexto necessário e orienta só procedimentos da base de conhecimento. Nunca pede senha nem código de acesso. O que não estiver na base, ou depender de um técnico, vai para a equipe de suporte. Não promete prazo de solução.',
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
+    obrigatorios: ['conhecimento.bases'],
+    objetivos: [objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.')],
+    tom: 'tecnico',
+  },
+  {
+    chave: 'catalogo-gestor',
+    nome: 'Gestor de Atendimento',
+    situacaoCatalogo: 'RASCUNHO',
+    descricao: 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor. Modelo em validação.',
+    funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
+    habilidades: ['consultar_base'],
+    obrigatorios: ['conhecimento.bases'],
+    objetivos: [objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.')],
+    tom: 'formal',
+  },
+];
+
+/** Os 8 modelos do catálogo no mesmo formato dos perfis do seed. Permissões e limites seguem o "Atendimento geral". */
+function modelosCatalogo(ia) {
+  return DEFINICOES_CATALOGO.map((m) => ({
+    chave: m.chave,
+    nome: m.nome,
+    descricao: m.descricao,
+    funcao: m.funcao,
+    situacaoCatalogo: m.situacaoCatalogo,
+    objetivos: m.objetivos,
+    obrigatorios: [...OBRIGATORIOS_FIXOS, ...m.obrigatorios],
+    padroes: {
+      identidade: { nome: 'Assistente', assinar: false },
+      tom: { preset: m.tom, formato: 'automatico', exemplo: '', notas: '' },
+      objetivo: { descricao: '' },
+      comportamento: { descricao: '' },
+      formatacao: FORMATACAO_PADRAO(),
+      habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe') },
+      regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+      ia: ia({}),
+      memoria: { modo: 'sessao' },
+      problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
+    },
+    permissoes: permissoes('edicao', { 'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto', 'memoria.modo': 'leitura' }),
+    habilidades: Object.fromEntries(m.habilidades.map((h) => [h, 'edicao'])),
+    limites: {
+      'identidade.nome': 60,
+      'tom.exemplo': 400, 'tom.notas': 300, 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
+      'problemas.mensagem': 300,
+      'resposta.tamanhoMaximo': 600,
+    },
+  }));
 }
 
 const TETO_TOKENS_PRODUCAO = 20000;
@@ -261,6 +411,8 @@ export function perfisDeProducao() {
   const implementadas = new Set(catalogoHabilidades({ apenasImplementadas: true }).map((h) => h.chave));
   return perfis({ provedorId: null, modelo: 'gpt-5-mini', esforco: null }).map((p) => ({
     ...p,
+    // Em produção os modelos do catálogo nascem em rascunho: os textos ainda esperam a aprovação da Upp (PENDENTE). A Upp publica pela tela.
+    situacaoCatalogo: p.chave.startsWith('catalogo-') ? 'RASCUNHO' : p.situacaoCatalogo,
     habilidades: Object.fromEntries(Object.entries(p.habilidades).filter(([chave]) => implementadas.has(chave))),
     // Teto de consumo sempre ligado em produção (o campo é oculto ao cliente; sem ele a execução ficaria sem limite).
     padroes: {

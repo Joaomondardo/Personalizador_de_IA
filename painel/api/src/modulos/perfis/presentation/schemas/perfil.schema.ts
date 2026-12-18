@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TETO_METODO_PERFIL } from '../../domain/campos';
+import { MAXIMO_ITENS_OBJETIVO, normalizarObrigatorios, SITUACOES_CATALOGO, validarCatalogo } from '../../domain/catalogo';
 import type { DefinicaoPerfil } from '../../domain/perfil';
 import { normalizarPadroes, validarDefinicaoPerfil } from '../../domain/services/definicao-perfil';
 
@@ -7,6 +8,16 @@ const regraSchema = z.object({
   id: z.string().trim().min(1).max(40),
   texto: z.string().trim().min(1).max(1000),
   visivelCliente: z.boolean(),
+});
+
+const textoCurto = z.string().trim().min(1).max(300);
+
+const objetivoSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  titulo: z.string().trim().min(1).max(80),
+  descricao: z.string().trim().max(500).default(''),
+  perguntasGuia: z.array(textoCurto).max(MAXIMO_ITENS_OBJETIVO).default([]),
+  exemplos: z.array(textoCurto).max(MAXIMO_ITENS_OBJETIVO).default([]),
 });
 
 const corpoBase = z.object({
@@ -21,6 +32,9 @@ const corpoBase = z.object({
   habilidades: z.record(z.string()),
   limites: z.record(z.number()),
   ativo: z.boolean().default(true),
+  situacaoCatalogo: z.enum(SITUACOES_CATALOGO).optional(),
+  objetivos: z.array(objetivoSchema).optional(),
+  obrigatorios: z.array(z.string().trim().min(1).max(60)).max(40).optional(),
 });
 
 /**
@@ -32,8 +46,17 @@ export const definicaoPerfilSchema = corpoBase
     for (const p of validarDefinicaoPerfil(corpo as DefinicaoPerfil)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
     }
+    for (const p of validarCatalogo(corpo)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
+    }
   })
-  .transform((corpo): DefinicaoPerfil => ({ ...(corpo as DefinicaoPerfil), padroes: normalizarPadroes(corpo.padroes) }));
+  .transform(
+    (corpo): DefinicaoPerfil => ({
+      ...(corpo as DefinicaoPerfil),
+      padroes: normalizarPadroes(corpo.padroes),
+      ...(corpo.obrigatorios !== undefined ? { obrigatorios: normalizarObrigatorios(corpo.obrigatorios) } : {}),
+    }),
+  );
 
 export const empresasDoPerfilSchema = z.object({
   todasEmpresas: z.boolean(),

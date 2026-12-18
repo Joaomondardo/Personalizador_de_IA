@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { transicionar, estadoExibicao, ocupaVaga, atendeConversasReais } from '../domain/estado';
+import { transicionar, estadoExibicao, atendeConversasReais } from '../domain/estado';
 import type { ConfigAgente } from '../domain/config-agente';
 import { hashRascunho, jsonCanonico, sha256 } from '../domain/hash';
 import { compilarPrompt } from '../domain/services/prompt-compiler';
-import { avaliarVaga } from '../domain/limite-agentes';
 import { normalizarConfig } from '../domain/config-padrao';
 import { compararConfigs } from '../domain/services/comparar-configs';
 import { comportamentoDaVersaoMudou, congelarConfig, descongelarConfig, type MetaVersao } from '../domain/services/config-versao';
@@ -28,29 +27,14 @@ describe('máquina de estados do agente', () => {
     expect(transicionar('RASCUNHO', 'RESTAURAR', false)).toEqual({ ok: false, motivo: 'NAO_ARQUIVADO' });
   });
 
-  it('estado de exibição e vaga seguem a spec 3.2', () => {
+  it('estado de exibição segue a spec 3.2', () => {
     expect(estadoExibicao('RASCUNHO', false)).toBe('RASCUNHO');
     expect(estadoExibicao('PUBLICADO', false)).toBe('PUBLICADO');
     expect(estadoExibicao('PUBLICADO', true)).toBe('PUBLICADO_COM_ALTERACOES');
     expect(estadoExibicao('ARQUIVADO', true)).toBe('ARQUIVADO');
-    expect(ocupaVaga('RASCUNHO')).toBe(true);
-    expect(ocupaVaga('ARQUIVADO')).toBe(false);
     expect(atendeConversasReais('RASCUNHO', false)).toBe(false);
     expect(atendeConversasReais('PUBLICADO', true)).toBe(true);
     expect(atendeConversasReais('ARQUIVADO', true)).toBe(false);
-  });
-});
-
-describe('LimiteAgentes', () => {
-  it('sem acesso nada cria; no limite bloqueia; abaixo do limite libera', () => {
-    expect(avaliarVaga({ acessoHabilitado: false, limite: 3, usados: 0 })).toMatchObject({ ok: false, motivo: 'ACESSO_NAO_HABILITADO' });
-    expect(avaliarVaga({ acessoHabilitado: true, limite: 3, usados: 3 })).toMatchObject({ ok: false, motivo: 'LIMITE_ATINGIDO', disponiveis: 0 });
-    expect(avaliarVaga({ acessoHabilitado: true, limite: 3, usados: 2 })).toEqual({ ok: true, disponiveis: 1 });
-  });
-
-  it('limite reduzido abaixo do existente nunca fica negativo e só bloqueia', () => {
-    expect(avaliarVaga({ acessoHabilitado: true, limite: 1, usados: 3 })).toEqual({ ok: false, motivo: 'LIMITE_ATINGIDO', disponiveis: 0 });
-    expect(avaliarVaga({ acessoHabilitado: true, limite: 0, usados: 0 })).toMatchObject({ ok: false, motivo: 'LIMITE_ATINGIDO' });
   });
 });
 

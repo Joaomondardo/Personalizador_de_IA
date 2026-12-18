@@ -35,7 +35,6 @@ function paraEmpresa(t: TenantComNome): EmpresaDetalhada {
     master: t.master,
     ativo: t.ativo,
     acessoHabilitado: t.acessoHabilitado,
-    limiteAgentes: t.limiteAgentes,
     produtos: t.produtos,
     integracao: {
       uppchannelConfigurada: t.uppchannelTokenCifrado !== null,

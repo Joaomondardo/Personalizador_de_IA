@@ -6,6 +6,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application/ports/perfis-repositorio.port';
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
+import { type ObjetivoCatalogo, normalizarObrigatorios } from '../../domain/catalogo';
 import { normalizarNivel } from '../../domain/services/politica-campos';
 
 type LinhaPerfil = AgentProfile & { empresas: Array<{ tenantId: string }> };
@@ -33,6 +34,17 @@ function lerLimites(json: Prisma.JsonValue): Record<string, number> {
     : {};
 }
 
+const textos = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+function lerObjetivos(json: Prisma.JsonValue): ObjetivoCatalogo[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((o) =>
+    ehRegistro(o) && typeof o.id === 'string' && typeof o.titulo === 'string'
+      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntasGuia: textos(o.perguntasGuia), exemplos: textos(o.exemplos) }]
+      : [],
+  );
+}
+
 function paraDominio(p: LinhaPerfil): PerfilCompleto {
   return {
     id: p.id,
@@ -48,6 +60,10 @@ function paraDominio(p: LinhaPerfil): PerfilCompleto {
     limites: lerLimites(p.limites),
     ativo: p.ativo,
     todasEmpresas: p.todasEmpresas,
+    situacaoCatalogo: p.situacaoCatalogo,
+    objetivos: lerObjetivos(p.objetivos),
+    // Linha antiga ou gravada fora da API: os fixos valem do mesmo jeito.
+    obrigatorios: normalizarObrigatorios(textos(p.obrigatorios)),
     tenantIds: p.empresas.map((e) => e.tenantId).sort(),
     criadoEm: p.criadoEm,
     atualizadoEm: p.atualizadoEm,
@@ -68,6 +84,9 @@ function dadosJson(def: DefinicaoPerfil) {
     habilidades: def.habilidades as Prisma.InputJsonValue,
     limites: def.limites as Prisma.InputJsonValue,
     ativo: def.ativo,
+    ...(def.situacaoCatalogo !== undefined ? { situacaoCatalogo: def.situacaoCatalogo } : {}),
+    ...(def.objetivos !== undefined ? { objetivos: def.objetivos as unknown as Prisma.InputJsonValue } : {}),
+    ...(def.obrigatorios !== undefined ? { obrigatorios: def.obrigatorios as Prisma.InputJsonValue } : {}),
   };
 }
 
@@ -77,9 +96,11 @@ function dadosJson(def: DefinicaoPerfil) {
 export class PerfisPrismaRepository implements PerfisRepositorio {
   constructor(private readonly prisma: PrismaService) {}
 
-  private disponivelPara(ctx: ContextoAcesso): Prisma.AgentProfileWhereInput {
+  /** `noCatalogo`: só os publicados no catálogo (lista do cliente e criação). Sem ele, também os em rascunho (agentes que já nasceram do modelo). */
+  private disponivelPara(ctx: ContextoAcesso, noCatalogo = false): Prisma.AgentProfileWhereInput {
     return {
       ativo: true,
+      ...(noCatalogo ? { situacaoCatalogo: 'PUBLICADO' as const } : {}),
       OR: ctx.tenantId
         ? [{ todasEmpresas: true }, { empresas: { some: { tenantId: ctx.tenantId } } }]
         : [{ todasEmpresas: true }],
@@ -96,7 +117,7 @@ export class PerfisPrismaRepository implements PerfisRepositorio {
   async listarDisponiveis(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<PerfilCompleto[]> {
     const linhas = await this.prisma.executar(ctx, t, (tx) =>
       tx.agentProfile.findMany({
-        where: this.disponivelPara(ctx),
+        where: this.disponivelPara(ctx, true),
         include: INCLUIR_EMPRESAS,
         orderBy: [{ nome: 'asc' }, { id: 'asc' }],
       }),
@@ -109,9 +130,9 @@ export class PerfisPrismaRepository implements PerfisRepositorio {
     return p ? paraDominio(p) : null;
   }
 
-  async obterDisponivel(ctx: ContextoAcesso, id: string, t?: TransacaoCtx): Promise<PerfilCompleto | null> {
+  async obterDisponivel(ctx: ContextoAcesso, id: string, t?: TransacaoCtx, opcoes: { noCatalogo?: boolean } = {}): Promise<PerfilCompleto | null> {
     const p = await this.prisma.executar(ctx, t, (tx) =>
-      tx.agentProfile.findFirst({ where: { id, ...this.disponivelPara(ctx) }, include: INCLUIR_EMPRESAS }),
+      tx.agentProfile.findFirst({ where: { id, ...this.disponivelPara(ctx, opcoes.noCatalogo) }, include: INCLUIR_EMPRESAS }),
     );
     return p ? paraDominio(p) : null;
   }

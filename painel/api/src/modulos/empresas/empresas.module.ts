@@ -3,7 +3,6 @@ import { EmpresasApiService } from './application/api/empresas-api.service';
 import { EmpresasApi } from './application/api/empresas.api';
 import { AlterarAcessoUseCase } from './application/use-cases/alterar-acesso.use-case';
 import { AlterarDadosEmpresaUseCase } from './application/use-cases/alterar-dados-empresa.use-case';
-import { AlterarLimiteUseCase } from './application/use-cases/alterar-limite.use-case';
 import { DadosEmpresaUseCase } from './application/use-cases/dados-empresa.use-case';
 import { CriarEmpresaUseCase } from './application/use-cases/criar-empresa.use-case';
 import { IntegracaoContaUseCase } from './application/use-cases/integracao-conta.use-case';
@@ -25,7 +24,6 @@ import { TenantIntegracaoController } from './presentation/controllers/tenant-in
     ObterEmpresaUseCase,
     CriarEmpresaUseCase,
     AlterarAcessoUseCase,
-    AlterarLimiteUseCase,
     AlterarDadosEmpresaUseCase,
     DadosEmpresaUseCase,
     IntegracaoContaUseCase,

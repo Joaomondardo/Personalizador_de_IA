@@ -359,6 +359,22 @@ Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são
 - ~~O C1 do plano (seção 3) traz `departamento` no agente do catálogo. Com o departamento fora do catálogo, esse campo sai do C1 ou passa a vir do nome da equipe?~~ Sai do C1 (João, 18/12; respostas, seção 5.4, item 37).
 - ~~Quando sai a decisão 1, de que depende a separação das sugestões de tom por departamento?~~ A decisão 1 saiu (João, 18/12): o departamento não vem do catálogo; resta a primeira pergunta acima.
 
+### Respostas do dono da E1 (Deivity, 18/12)
+
+Implementado na branch `feat/e1-catalogo` (E1.1, E1.2 e E7.1). O agente do catálogo é o próprio perfil (`AgentProfile`), com três dados a mais (João, 18/12):
+
+- `situacaoCatalogo`: `RASCUNHO` ou `PUBLICADO`, separada de `ativo`. Só os publicados aparecem ao cliente e servem para criar agente. Um agente que já nasceu de um modelo em rascunho continua funcionando.
+- `objetivos`: `[{ id, titulo, descricao, perguntasGuia, exemplos }]`, a lista do C1 (`objetivosPermitidos`).
+- `obrigatorios`: lista de ids da C2. **O mapa do C1 ficou como lista**, e não como `campos: Record<IdCampo, { nivel, obrigatorio, limite? }>`: `nivel` e `limite` já existem no perfil (`permissoes` e `limites`), então a E1.1 só acrescenta o que faltava.
+
+Respostas:
+
+- **Obrigatórios que o catálogo não desliga:** sim. `identidade.nome`, `identidade.saudacao` e `horarios.faixas` entram sempre (`perfis/domain/catalogo.ts`, `OBRIGATORIOS_FIXOS`). **O encerramento não entra:** ele é opcional desde 18/12 (rodada 6), então o exemplo de JSON acima (`identidade.encerramento` com `obrigatorio: true`) não vale mais. A Upp pode marcá-lo como obrigatório num modelo, se quiser.
+- **`horarios.*` só leitura ou oculto:** `horarios.*` ainda não é folha de permissão (a E4.6 cria). Quando for, proponho **sempre editável pelo gestor**: é obrigatório para publicar, e com o campo oculto o gestor não teria como resolver a pendência. **[PROPOSTA]**
+- **Mais de um departamento:** não há departamento no agente. O horário é um só por agente.
+- **`departamento` no C1:** sai do C1. Não entrou no catálogo.
+- **Pendência de publicação dos obrigatórios (E1.4):** vai usar o `PendenciaPublicacao` com o campo `bloqueia` (`"publicacao"` ou `"teste_e_publicacao"`), como o João decidiu para o C3. Saudação e horário vazios bloqueiam só a publicação. Fica para o PR da E1.4.
+
 ---
 
 ## 6. E5: teste e publicação (C8 e C9)

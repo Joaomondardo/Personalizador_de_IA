@@ -24,6 +24,13 @@ enum StatusUsuario {
   DESATIVADO
 }
 
+// Situação do agente no catálogo da Upp (E1.1). Só os PUBLICADO aparecem ao cliente para escolher.
+// Separada de `ativo`: um modelo em rascunho continua servindo os agentes que já nasceram dele.
+enum SituacaoCatalogo {
+  RASCUNHO
+  PUBLICADO
+}
+
 enum StatusAgente {
   RASCUNHO
   PUBLICADO
@@ -70,7 +77,6 @@ model Tenant {
   master             Boolean  @default(false)
   ativo              Boolean  @default(true)
   acessoHabilitado   Boolean  @default(false) @map("acesso_habilitado")
-  limiteAgentes      Int      @default(0) @map("limite_agentes")
   // Setor, diferenciais e público-alvo vivem só no rascunho e nas versões da empresa (DEV-364, EMP-4). produtos fica aqui até a E3.
   produtos           String   @default("")
   // Segredo protegido: token da API Uppchannel, cifrado com CHAVE_CREDENCIAIS.
@@ -201,6 +207,12 @@ model AgentProfile {
   limites          Json
   ativo            Boolean  @default(true)
   todasEmpresas    Boolean  @default(true) @map("todas_empresas")
+  // Catálogo (E1.1): situação própria, objetivos permitidos e campos obrigatórios (ids da lista C2).
+  situacaoCatalogo SituacaoCatalogo @default(RASCUNHO) @map("situacao_catalogo")
+  // [{ id, titulo, descricao, perguntasGuia: string[], exemplos: string[] }]
+  objetivos        Json     @default("[]")
+  // ["identidade.nome", "identidade.saudacao", "horarios.faixas", ...]: sempre inclui os obrigatórios fixos.
+  obrigatorios     Json     @default("[]")
   criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm     DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
 

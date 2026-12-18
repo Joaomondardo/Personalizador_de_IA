@@ -74,8 +74,8 @@ export class PublicarAgenteUseCase {
       }
       const r = transicionar(agente.status, 'PUBLICAR', agente.versaoPublicadaId !== null);
       if (!r.ok) throw new ErroConflito('Este agente está arquivado. Restaure-o para publicar.', 'AGENTE_ARQUIVADO');
-      const vagas = await this.empresas.vagas(ctx, tenantId, t);
-      if (!vagas.acessoHabilitado) throw new ErroProibido('O acesso da sua empresa ao Personalizador ainda não foi liberado. Fale com a Upp.', 'ACESSO_NAO_HABILITADO');
+      const acesso = await this.empresas.acesso(ctx, tenantId, t);
+      if (!acesso.acessoHabilitado) throw new ErroProibido('O acesso da sua empresa ao Personalizador ainda não foi liberado. Fale com a Upp.', 'ACESSO_NAO_HABILITADO');
 
       const perfil = await this.servico.exigirPerfil(ctx, agente, t);
       const vinculos = await repo.obterVinculos(ctx, agente.id, t);

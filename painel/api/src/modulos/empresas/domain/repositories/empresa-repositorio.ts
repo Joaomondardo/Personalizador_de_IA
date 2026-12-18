@@ -21,7 +21,6 @@ export interface PatchEmpresa {
   nome?: string;
   produtos?: string;
   acessoHabilitado?: boolean;
-  limiteAgentes?: number;
 }
 
 export interface NovaIntegracao {

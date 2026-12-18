@@ -1,10 +1,10 @@
 // Agentes (cliente): cadastro e edicao do rascunho, chat de teste (motor em demonstracao), publicacao local, historico de
 // versoes e canal. Cada teste cria o proprio agente com nome unico ("E2E ...") e o arquiva no fim (nunca apaga).
-// Limite da empresa de demonstracao: 3 agentes. Sem vaga livre o teste e pulado com o motivo.
+// Sem limite de agentes (18/12). Sem acesso liberado o teste e pulado com o motivo.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { join } from 'node:path';
-import { aguardarCasca, arquivarAgente, PASTA_EVIDENCIAS, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, observarHosts, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, PASTA_EVIDENCIAS, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, observarHosts, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 
@@ -16,7 +16,7 @@ test.beforeAll(async () => {
   await limparSobrasE2E(api);
 });
 
-// Limpeza apos CADA teste (tambem em falha/timeout): arquiva tudo o que e "E2E ..." e devolve as vagas da empresa.
+// Limpeza apos CADA teste (tambem em falha/timeout): arquiva tudo o que e "E2E ...".
 test.afterEach(async () => {
   for (const id of criados.splice(0)) await arquivarAgente(api, id);
   await limparSobrasE2E(api);
@@ -28,7 +28,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ context }) => {
   await entrarComo(context, 'alfa');
-  test.skip((await vagasLivres(api)) < 1, 'A Demo Alfa nao tem vaga livre de agente (limite 3): arquive sobras e rode de novo.');
+  test.skip(!(await acessoLiberado(api)), 'A Demo Alfa nao tem o acesso liberado.');
 });
 
 async function novoAgente(): Promise<{ id: string; nome: string }> {
@@ -46,17 +46,17 @@ async function abrirEditor(page: Page, id: string) {
 }
 
 test.describe('cadastro e edicao (rascunho)', () => {
-  test('cria um agente pelo modal "Novo agente": nasce como rascunho e abre o editor', async ({ page }) => {
+  test('cria um agente pelo catalogo ("Escolher no catálogo"): nasce como rascunho e abre o editor', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/agentes');
     await aguardarCasca(page);
     const nome = `E2E criar ${sufixo()}`;
-    // Com a lista vazia o estado vazio tem um segundo "Novo agente": o do cabecalho e o primeiro.
-    await page.getByRole('button', { name: 'Novo agente' }).first().click();
-    const modal = page.getByRole('dialog', { name: 'Novo agente' });
-    // Sem perfil nem nome: erro de validacao local, sem chamar a API.
+    // Com a lista vazia o estado vazio tem um segundo botao: o do cabecalho e o primeiro.
+    await page.getByRole('button', { name: 'Escolher no catálogo' }).first().click();
+    const modal = page.getByRole('dialog', { name: 'Escolher no catálogo' });
+    // Sem agente do catalogo nem nome: erro de validacao local, sem chamar a API.
     await modal.getByRole('button', { name: 'Criar agente' }).click();
-    await expect(modal.getByText('Escolha um perfil para o agente.')).toBeVisible();
+    await expect(modal.getByText('Escolha um agente do catálogo.')).toBeVisible();
     await modal.getByRole('radio', { name: /Atendimento geral/ }).check({ force: true });
     await modal.getByRole('textbox', { name: /Nome do agente/ }).fill(nome);
     await modal.getByRole('button', { name: 'Criar agente' }).click();

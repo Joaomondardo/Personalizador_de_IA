@@ -6,7 +6,6 @@ export interface DadosEmpresaCliente {
   id: string;
   nome: string;
   produtos: string;
-  limiteAgentes: number;
 }
 
 /** Visao da Upp: so se a empresa tem token do Uppchannel. O webhook e por agente (ver `webhooks.ts`). */
@@ -23,7 +22,6 @@ export interface EmpresaUpp {
   master: boolean;
   ativo: boolean;
   acessoHabilitado: boolean;
-  limiteAgentes: number;
   produtos: string;
   integracao: IntegracaoEmpresa;
   criadoEm: string;
@@ -98,6 +96,5 @@ export const empresasApi = {
   criar: (corpo: { company: string; nome: string; setor?: string; produtos?: string; diferenciais?: string; publicoAlvo?: string }) => api.post<EmpresaUpp>('/tenants', corpo),
   salvarDados: (id: string, corpo: CamposDadosEmpresa) => api.patch<EmpresaUpp>(`/tenants/${id}/dados`, corpo),
   alterarAcesso: (id: string, acessoHabilitado: boolean) => api.patch<EmpresaUpp>(`/tenants/${id}/acesso`, { acessoHabilitado }),
-  alterarLimite: (id: string, limiteAgentes: number) => api.patch<EmpresaUpp>(`/tenants/${id}/limite`, { limiteAgentes }),
   /** Encerra as sessoes abertas da empresa (quem estiver dentro precisa entrar de novo pelo Uppchannel). */
 };

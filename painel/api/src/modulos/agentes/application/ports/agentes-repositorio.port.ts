@@ -73,9 +73,6 @@ export interface ResumoVersao {
  * `t` obrigatório rodam sob lock e só fazem sentido dentro de uma transação aberta pelo use case.
  */
 export interface AgentesRepositorio {
-  /** `pg_advisory_xact_lock(hashtext(tenant_id))`: serializa criação, duplicação e restauração do tenant. */
-  bloquearLimite(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void>;
-  contarNaoArquivados(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number>;
   criar(ctx: ContextoAcesso, dados: NovoAgente, t: TransacaoCtx): Promise<AgenteRegistro>;
   /** Com `bloquear`, `SELECT ... FOR UPDATE` na linha do agente (serializa edição e publicação). */
   obter(ctx: ContextoAcesso, agenteId: string, opcoes: { bloquear?: boolean }, t?: TransacaoCtx): Promise<AgenteRegistro | null>;

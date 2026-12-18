@@ -64,7 +64,6 @@ export function ConteudoEmpresas() {
               ),
             },
             { id: 'acesso', cabecalho: 'Acesso', celula: (e) => (e.acessoHabilitado ? <Selo status="ativo">Liberado</Selo> : <Selo status="inativo">Desligado</Selo>) },
-            { id: 'limite', cabecalho: 'Limite de agentes', alinhamento: 'direita', celula: (e) => e.limiteAgentes },
             { id: 'integ', cabecalho: 'Integração', celula: (e) => (e.integracao.uppchannelConfigurada ? <Selo status="concluido">Uppchannel configurado</Selo> : <Selo status="pendente">Sem token Uppchannel</Selo>) },
             { id: 'conta', cabecalho: 'Conta no Uppchannel', celula: (e) => <BotaoCopiar valor={e.id} rotulo="Copiar identificador" mensagem={`Identificador de ${e.nome} copiado.`} /> },
             { id: 'atualizada', cabecalho: 'Atualizada em', celula: (e) => formatarData(e.atualizadoEm) },

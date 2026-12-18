@@ -1,3 +1,7 @@
+import type { ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
+
+export type { ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
+
 export type NivelPermissao = 'oculto' | 'leitura' | 'edicao';
 
 export interface RegraProtegida {
@@ -26,6 +30,11 @@ export interface PerfilAgente {
   limites: Record<string, number>;
   ativo: boolean;
   todasEmpresas: boolean;
+  /** Catálogo (E1.1): só `PUBLICADO` aparece ao cliente para escolher. */
+  situacaoCatalogo: SituacaoCatalogo;
+  objetivos: ObjetivoCatalogo[];
+  /** Ids da lista C2, já com os obrigatórios fixos (nome, saudação, horário). */
+  obrigatorios: string[];
 }
 
 /** Visão do perfil para o cliente: sem o que está oculto e sem regras internas. */
@@ -79,6 +88,10 @@ export interface DefinicaoPerfil {
   habilidades: Record<string, NivelPermissao>;
   limites: Record<string, number>;
   ativo: boolean;
+  /** Ausentes = não mexem no valor gravado (PUT de tela antiga não tira o modelo do catálogo). Na criação valem rascunho e listas vazias. */
+  situacaoCatalogo?: SituacaoCatalogo;
+  objetivos?: ObjetivoCatalogo[];
+  obrigatorios?: string[];
 }
 
 /** Dados mínimos de uma habilidade do catálogo (estruturalmente igual a `Habilidade` do módulo habilidades). */
@@ -103,4 +116,8 @@ export interface PerfilParaCliente {
   permissoes: Record<string, Exclude<NivelPermissao, 'oculto'>>;
   habilidades: HabilidadeDoPerfil[];
   limites: Record<string, number>;
+  /** Objetivos que o cliente pode escolher (C1). */
+  objetivos: ObjetivoCatalogo[];
+  /** Campos que precisam estar preenchidos para publicar (ids da C2). */
+  obrigatorios: string[];
 }

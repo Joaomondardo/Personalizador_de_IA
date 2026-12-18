@@ -15,8 +15,11 @@ interface Props {
 
 const LIMITE_NOME_PADRAO = 120;
 
-/** Criacao: escolher o perfil (CartaoRadio com nome e descricao) e dar um nome. Cria e abre o editor. */
-export function ModalNovoAgente({ aberto, aoFechar, aoCriado }: Props) {
+/**
+ * Catalogo (E1.2/E7.1, decisao de 18/12): o cliente escolhe um agente do catalogo da Upp (CartaoRadio com nome e descricao) e da um
+ * nome. Cria o rascunho e abre o editor. Sem limite de agentes: dois do mesmo modelo, pelo "Duplicar".
+ */
+export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [perfilId, setPerfilId] = useState<string | null>(null);
@@ -38,7 +41,7 @@ export function ModalNovoAgente({ aberto, aoFechar, aoCriado }: Props) {
     setPerfilId(null);
   }, [aberto]);
 
-  // Um unico perfil disponivel ja vem escolhido.
+  // Um unico agente no catalogo ja vem escolhido.
   useEffect(() => {
     if (aberto && perfis.length === 1 && !perfilId) setPerfilId(perfis[0].id);
   }, [aberto, perfis, perfilId]);
@@ -51,7 +54,7 @@ export function ModalNovoAgente({ aberto, aoFechar, aoCriado }: Props) {
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!perfilId) {
-      setErroLocal('Escolha um perfil para o agente.');
+      setErroLocal('Escolha um agente do catálogo.');
       if (!nome.trim()) setErroNome('Dê um nome ao agente.');
       return;
     }
@@ -83,8 +86,8 @@ export function ModalNovoAgente({ aberto, aoFechar, aoCriado }: Props) {
       aoFechar={aoFechar}
       bloqueado={salvando}
       tamanho="md"
-      titulo="Novo agente"
-      descricao="Escolha o perfil que serve de ponto de partida e dê um nome. Você ajusta o resto no editor."
+      titulo="Escolher no catálogo"
+      descricao="Escolha um agente do catálogo da Upp e dê um nome. Você ajusta o resto no editor."
       rodape={
         <>
           <Botao variante="secondary" onClick={aoFechar} disabled={salvando}>Cancelar</Botao>
@@ -100,17 +103,17 @@ export function ModalNovoAgente({ aberto, aoFechar, aoCriado }: Props) {
         )}
         {carregando ? (
           <div className="u-stack" role="status" aria-live="polite">
-            <span className="u-sr-only">Carregando perfis</span>
+            <span className="u-sr-only">Carregando o catálogo</span>
             <Esqueleto altura="4rem" />
             <Esqueleto altura="4rem" />
           </div>
         ) : erroPerfis ? (
-          <EstadoErro mensagem="Não foi possível carregar os perfis disponíveis." aoTentarDeNovo={recarregar} />
+          <EstadoErro mensagem="Não foi possível carregar o catálogo de agentes." aoTentarDeNovo={recarregar} />
         ) : perfis.length === 0 ? (
-          <EstadoVazio nivel="cartao" titulo="Nenhum perfil liberado" descricao="A Upp ainda não liberou um perfil de agente para a sua empresa. Fale com a Upp para começar." />
+          <EstadoVazio nivel="cartao" titulo="O catálogo está vazio" descricao="A Upp ainda não publicou agentes no catálogo da sua empresa. Fale com a Upp para começar." />
         ) : (
           <>
-            <GrupoRadio rotulo="Perfil do agente" valor={perfilId} aoMudar={(v) => { setPerfilId(v); setErroLocal(null); }}>
+            <GrupoRadio rotulo="Agente do catálogo" valor={perfilId} aoMudar={(v) => { setPerfilId(v); setErroLocal(null); }}>
               {perfis.map((p) => (
                 <CartaoRadio key={p.id} valor={p.id} rotulo={p.nome} descricao={p.descricao || undefined} />
               ))}

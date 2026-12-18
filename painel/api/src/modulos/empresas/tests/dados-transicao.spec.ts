@@ -26,7 +26,7 @@ const upp = ContextoAcesso.deUsuario({ usuarioId: 'u3', usuarioNome: 'Upp Fictí
 
 const detalhada = (): EmpresaDetalhada =>
   ({
-    id: idA, slug: 'demo', nome: 'Fantasia Fictícia', master: false, ativo: true, acessoHabilitado: true, limiteAgentes: 3,
+    id: idA, slug: 'demo', nome: 'Fantasia Fictícia', master: false, ativo: true, acessoHabilitado: true,
     produtos: 'Celulares', sessoesValidasDesde: new Date(0),
     integracao: { uppchannelConfigurada: false }, criadoEm: new Date(0), atualizadoEm: new Date(0),
   }) as unknown as EmpresaDetalhada;
