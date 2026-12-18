@@ -1,0 +1,268 @@
+'use client';
+
+import { useRef, type ReactNode, type RefObject } from 'react';
+import { Alternador, AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, Entrada, GrupoRadio, Select, useCampo } from '@/componentes';
+import type { ProvedorDisponivel } from '../../../../_api/agentes';
+import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
+import { DESCRICAO_ESFORCO, DESCRICAO_MEMORIA, MODOS_MEMORIA, ROTULO_CAMPO, ROTULO_ESFORCO, ROTULO_MEMORIA, TEMPERATURA_PADRAO_CONTROLE, descreverValor, faixaTemperatura } from './vocabulario';
+import { useEditor } from './contexto';
+
+/** Linha somente leitura ou bloqueada de um valor ja formatado. Devolve null se editavel/oculto. */
+function Fixo({ campo, texto, rotulo }: { campo: string; texto: string; rotulo?: string }) {
+  const modo = useApresentacao(campo);
+  const r = rotulo ?? ROTULO_CAMPO[campo];
+  if (modo === 'bloqueado') return <BloqueadoPelaUpp rotulo={r} valor={texto} />;
+  if (modo === 'leitura') return <ValorLeitura rotulo={r} valor={texto} />;
+  return null;
+}
+
+function Deslizante({ valor, definido, aoMudar, entradaRef }: { valor: number; definido: boolean; aoMudar: (v: number) => void; entradaRef: RefObject<HTMLInputElement | null> }) {
+  const campo = useCampo();
+  const faixa = faixaTemperatura(valor);
+  const texto = valor.toLocaleString('pt-BR');
+  return (
+    <div className="u-deslizante">
+      <input
+        ref={entradaRef}
+        type="range"
+        className={definido ? 'u-range' : 'u-range u-range--padrao'}
+        id={campo?.id}
+        min={0}
+        max={1}
+        step={0.1}
+        value={valor}
+        aria-describedby={campo?.descricaoIds}
+        aria-valuetext={definido ? `${texto}, ${faixa.curto}` : 'Padrão do modelo (ainda não escolhido)'}
+        onChange={(e) => aoMudar(Math.round(Number(e.target.value) * 10) / 10)}
+      />
+      <div className="u-deslizante__extremos" aria-hidden="true">
+        <span>Restrito</span>
+        <span className="u-deslizante__valor">{definido ? texto : 'Padrão do modelo'}</span>
+        <span>Criativo</span>
+      </div>
+    </div>
+  );
+}
+
+function Temperatura() {
+  const { config, alterar, errosCampo, pendenciaDoCampo } = useEditor();
+  const modo = useApresentacao('ia.temperatura');
+  if (modo === 'oculto') return null;
+  const entrada = useRef<HTMLInputElement>(null);
+  const t = typeof config.ia?.temperatura === 'number' ? config.ia.temperatura : null;
+  if (modo !== 'edicao') return <Fixo campo="ia.temperatura" texto={descreverValor('ia.temperatura', t)} />;
+  const frase = t === null ? 'O agente usa o padrão do modelo. Mexa no controle para escolher o seu nível.' : faixaTemperatura(t).frase;
+  return (
+    <Campo
+      rotulo={ROTULO_CAMPO['ia.temperatura']}
+      erro={errosCampo['ia.temperatura'] ?? pendenciaDoCampo('ia.temperatura')}
+      ajuda={
+        <>
+          <span>{frase}</span>
+          {t !== null && (
+            <>
+              {' '}
+              <Botao variante="ghost" tamanho="sm" onClick={() => {
+                  alterar('ia.temperatura', null, { imediato: true });
+                  setTimeout(() => entrada.current?.focus(), 0);
+                }}>
+                Voltar ao padrão do modelo
+              </Botao>
+            </>
+          )}
+        </>
+      }
+    >
+      <Deslizante valor={t ?? TEMPERATURA_PADRAO_CONTROLE} definido={t !== null} aoMudar={(v) => alterar('ia.temperatura', v)} entradaRef={entrada} />
+    </Campo>
+  );
+}
+
+/** Bloco "Modelo de IA": provedor, modelo e nivel de raciocinio (ou temperatura). Aparece na etapa "IA e formatacao". */
+export function BlocoModeloIA() {
+  const { config, alterar, alterarVarios, provedores, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
+  const verProv = nivel('ia.provedorId') !== 'oculto';
+  const verMod = nivel('ia.modelo') !== 'oculto';
+  const verEsf = nivel('ia.esforco') !== 'oculto';
+  const verTemp = nivel('ia.temperatura') !== 'oculto';
+  if (!verProv && !verMod && !verEsf && !verTemp) return null;
+  const lista = provedores.dados ?? [];
+  const provId = config.ia?.provedorId ?? '';
+  const prov: ProvedorDisponivel | undefined = lista.find((p) => p.id === provId);
+  const modeloId = config.ia?.modelo ?? '';
+  const modelo = prov?.modelos.find((m) => m.id === modeloId);
+  const editaProv = podeEditar && nivel('ia.provedorId') === 'edicao';
+  const editaMod = podeEditar && nivel('ia.modelo') === 'edicao';
+  const editaEsf = podeEditar && nivel('ia.esforco') === 'edicao';
+
+  function trocarProvedor(id: string) {
+    const novo = lista.find((p) => p.id === id);
+    if (!novo) return;
+    const m = novo.modelos.find((x) => x.id === modeloId) ?? novo.modelos[0];
+    const campos: Record<string, unknown> = { 'ia.provedorId': novo.id };
+    if (editaMod) campos['ia.modelo'] = m?.id ?? '';
+    if (editaEsf && m) campos['ia.esforco'] = m.esforcos.includes(config.ia?.esforco as 'low') ? config.ia?.esforco : (m.esforcos[1] ?? m.esforcos[0] ?? null);
+    // Modelo de formatacao: so existe no provedor do agente. Limpa o que nao existe no novo e pre-preenche com o recomendado.
+    if (nivel('formatacao.modelo') === 'edicao') {
+      const atual = config.formatacao?.modelo ?? '';
+      // A troca e acao da pessoa: ajusta o modelo de formatacao ao novo provedor (so com lista de modelos em maos).
+      if (novo.modelos.length > 0 && (!atual || !novo.modelos.some((x) => x.id === atual))) campos['formatacao.modelo'] = novo.modelos.find((x) => x.formatacao)?.id ?? null;
+    }
+    alterarVarios(campos, { imediato: true });
+  }
+  function trocarModelo(id: string) {
+    const m = prov?.modelos.find((x) => x.id === id);
+    const campos: Record<string, unknown> = { 'ia.modelo': id };
+    if (editaEsf && m) campos['ia.esforco'] = m.esforcos.length === 0 ? null : m.esforcos.includes(config.ia?.esforco as 'low') ? config.ia?.esforco : (m.esforcos[1] ?? m.esforcos[0]);
+    alterarVarios(campos, { imediato: true });
+  }
+
+  const linkPrecos = prov?.urlPrecos && /^https:\/\//i.test(prov.urlPrecos) ? prov.urlPrecos : null;
+  const aceitaEsforco = modelo ? modelo.esforcos.length > 0 : Boolean(config.ia?.esforco);
+  const erroApoio = provedores.erro ? 'Não foi possível carregar os provedores.' : null;
+  return (
+    <Grupo titulo="Modelo de IA" descricao="Quem gera as respostas do agente.">
+      <div className="u-agente-modelo-linha">
+      {verProv &&
+        (editaProv ? (
+          <Campo rotulo={ROTULO_CAMPO['ia.provedorId']} erro={errosCampo['ia.provedorId'] ?? pendenciaDoCampo('ia.provedorId')}>
+            <Select
+              valor={provId}
+              placeholder="Escolha o provedor"
+              carregando={provedores.carregando}
+              erroCarregar={erroApoio}
+              aoTentarDeNovo={provedores.recarregar}
+              opcoes={lista.map((p) => ({ valor: p.id, rotulo: p.nome, descricao: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId ? 'Sem chave cadastrada. Fale com a Upp.' : p.tipo === 'demonstracao' ? 'Respostas simuladas, sem custo' : undefined, desabilitada: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId }))}
+              aoMudar={(v) => v && trocarProvedor(v)}
+            />
+          </Campo>
+        ) : (
+          <Fixo campo="ia.provedorId" texto={prov?.nome ?? (provId ? 'Provedor selecionado' : 'Não informado')} />
+        ))}
+      {verMod &&
+        (editaMod ? (
+          <Campo rotulo={ROTULO_CAMPO['ia.modelo']} erro={errosCampo['ia.modelo'] ?? pendenciaDoCampo('ia.modelo')}>
+            <Select
+              valor={modeloId}
+              placeholder="Escolha o modelo"
+              carregando={provedores.carregando}
+              erroCarregar={erroApoio}
+              aoTentarDeNovo={provedores.recarregar}
+              textoVazio={prov ? 'Este provedor não tem modelos disponíveis.' : 'Escolha o provedor primeiro.'}
+              opcoes={(prov?.modelos ?? []).map((m) => ({ valor: m.id, rotulo: m.nome }))}
+              aoMudar={(v) => v && trocarModelo(v)}
+            />
+          </Campo>
+        ) : (
+          <Fixo campo="ia.modelo" texto={modelo?.nome ?? (modeloId || 'Não informado')} />
+        ))}
+      </div>
+      {linkPrecos && (
+        <p className="u-help">
+          <a className="u-link" href={linkPrecos} target="_blank" rel="noopener noreferrer">
+            Comparar custos dos modelos<span className="u-sr-only"> (abre em uma nova aba)</span>
+          </a>
+        </p>
+      )}
+      {verEsf &&
+        ((modelo ? modelo.esforcos.length > 0 : Boolean(config.ia?.esforco)) &&
+          (editaEsf ? (
+            <Campo rotulo={ROTULO_CAMPO['ia.esforco']} erro={errosCampo['ia.esforco'] ?? pendenciaDoCampo('ia.esforco')}>
+              <Select
+                valor={config.ia?.esforco ?? ''}
+                placeholder="Escolha o nível"
+                opcoes={(modelo?.esforcos ?? []).map((e) => ({ valor: e, rotulo: ROTULO_ESFORCO[e], descricao: DESCRICAO_ESFORCO[e] }))}
+                aoMudar={(v) => alterar('ia.esforco', v || null, { imediato: true })}
+              />
+            </Campo>
+          ) : (
+            <Fixo campo="ia.esforco" texto={config.ia?.esforco ? ROTULO_ESFORCO[config.ia.esforco] : 'Não informado'} />
+          )))}
+      {verTemp && modelo && !aceitaEsforco && (config.ia?.esforco ?? null) === null && <Temperatura />}
+    </Grupo>
+  );
+}
+
+function Instrucoes() {
+  const { config, alterar, limite, errosCampo } = useEditor();
+  const modo = useApresentacao('ia.instrucoes');
+  if (modo === 'oculto') return null;
+  const v = config.ia?.instrucoes ?? { ativas: false, texto: '' };
+  if (modo !== 'edicao') return <Fixo campo="ia.instrucoes" texto={descreverValor('ia.instrucoes', v)} />;
+  const max = limite('ia.instrucoes');
+  return (
+    <div className="u-stack">
+      <Alternador marcado={v.ativas} aoMudar={(a) => alterar('ia.instrucoes', { ...v, ativas: a }, { imediato: true })} rotulo="Usar instruções adicionais" descricao="Orientações extras para o agente. Elas não substituem as regras fixas da Upp." />
+      {v.ativas && (
+        <Campo rotulo="Texto das instruções" erro={errosCampo['ia.instrucoes']} contador={max ? { atual: v.texto.length, max } : undefined}>
+          <AreaTexto rows={4} value={v.texto} onChange={(e) => alterar('ia.instrucoes', { ...v, texto: e.target.value })} />
+        </Campo>
+      )}
+    </div>
+  );
+}
+
+function Teto() {
+  const { config, alterar, errosCampo } = useEditor();
+  const modo = useApresentacao('ia.tetoTokens');
+  if (modo === 'oculto') return null;
+  const v = config.ia?.tetoTokens ?? { ativo: false, valor: 0 };
+  if (modo !== 'edicao') return <Fixo campo="ia.tetoTokens" texto={descreverValor('ia.tetoTokens', v)} />;
+  return (
+    <div className="u-stack">
+      <Alternador marcado={v.ativo} aoMudar={(a) => alterar('ia.tetoTokens', { ...v, ativo: a, valor: a && !v.valor ? 1000 : v.valor }, { imediato: true })} rotulo="Limitar o consumo de cada atendimento" descricao="Se o agente usar mais tokens do que o limite em um mesmo atendimento, a execução é interrompida. O limite soma entrada e saída." />
+      {v.ativo && (
+        <Campo rotulo="Limite por atendimento, em tokens" erro={errosCampo['ia.tetoTokens']}>
+          <Entrada type="number" min={1} inputMode="numeric" value={String(v.valor)} onChange={(e) => alterar('ia.tetoTokens', { ...v, valor: e.target.value === '' ? 0 : Math.max(0, Math.trunc(Number(e.target.value))) })} />
+        </Campo>
+      )}
+    </div>
+  );
+}
+
+/** Memória da conversa (por sessão ou por contato). Somente leitura quando o perfil não libera a edição para o cliente. */
+function Memoria() {
+  const { config, alterar } = useEditor();
+  const modo = useApresentacao('memoria.modo');
+  if (modo === 'oculto') return null;
+  const atual = config.memoria?.modo ?? 'sessao';
+  const ajuda = 'Vale para os atendimentos reais. No chat de teste o agente lembra só da sessão de teste.';
+  if (modo !== 'edicao') return <Fixo campo="memoria.modo" texto={ROTULO_MEMORIA[atual] ?? atual} />;
+  return (
+    <div className="u-stack">
+      <GrupoRadio rotulo={ROTULO_CAMPO['memoria.modo']} valor={atual} aoMudar={(v) => alterar('memoria.modo', v, { imediato: true })}>
+        {MODOS_MEMORIA.map((m) => (
+          <CartaoRadio key={m} valor={m} rotulo={ROTULO_MEMORIA[m]} descricao={DESCRICAO_MEMORIA[m]} />
+        ))}
+      </GrupoRadio>
+      <p className="u-help">{ajuda}</p>
+    </div>
+  );
+}
+
+function Bloco({ visivel, children, titulo, descricao }: { visivel: boolean; children: ReactNode; titulo: string; descricao?: string }) {
+  if (!visivel) return null;
+  return (
+    <Grupo titulo={titulo} descricao={descricao}>
+      {children}
+    </Grupo>
+  );
+}
+
+/** Itens restantes de IA (instrucoes adicionais, limite de consumo e mensagem de problema), no fim da etapa "IA e formatacao". */
+export function BlocosAjustesIA() {
+  const { nivel } = useEditor();
+  const vis = (...c: string[]) => c.some((x) => nivel(x) !== 'oculto');
+  return (
+    <>
+      <Bloco visivel={vis('ia.instrucoes', 'ia.tetoTokens', 'memoria.modo')} titulo="Funcionamento" descricao="Ajustes finos de como o agente trabalha.">
+        <Instrucoes />
+        <Teto />
+        <Memoria />
+      </Bloco>
+      <Bloco visivel={vis('problemas.mensagem')} titulo="Quando há um problema" descricao="O que o cliente recebe se o agente não conseguir responder, por exemplo se demorar demais.">
+        <CampoTexto campo="problemas.mensagem" multilinha linhas={2} />
+      </Bloco>
+    </>
+  );
+}

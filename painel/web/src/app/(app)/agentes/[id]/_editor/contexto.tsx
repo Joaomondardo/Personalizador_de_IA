@@ -1,0 +1,53 @@
+'use client';
+
+import { createContext, useContext, type ReactNode } from 'react';
+import type { ConfigAgente, DetalheAgente, EstimativaConsumo, ProvedorDisponivel, Validacao, VinculoBase } from '../../../../_api/agentes';
+
+export type Nivel = 'oculto' | 'leitura' | 'edicao';
+
+export interface ApoioCarregado<T> {
+  dados: T | null;
+  carregando: boolean;
+  erro: boolean;
+  recarregar: () => void;
+}
+
+export interface ContextoEditor {
+  agente: DetalheAgente;
+  config: ConfigAgente;
+  alterar: (campo: string, valor: unknown, opcoes?: { imediato?: boolean; enviar?: unknown }) => void;
+  alterarVarios: (campos: Record<string, unknown>, opcoes?: { imediato?: boolean }) => void;
+  errosCampo: Record<string, string>;
+  /** Quem nao pode editar o agente (arquivado) ve tudo em leitura. */
+  podeEditar: boolean;
+  /** Motivo da leitura: 'papel' (arquivado) ou 'upp' (perfil). */
+  nivel: (campo: string) => Nivel;
+  limite: (campo: string) => number | undefined;
+  /** Pendencia de opcao indisponivel marcada no campo (spec 3.1). */
+  pendenciaDoCampo: (campo: string) => string | undefined;
+  provedores: ApoioCarregado<ProvedorDisponivel[]>;
+  validacao: Validacao | null;
+  /** Estimativa de consumo por mensagem (só leitura, a API conta). `dados` nulo = indisponível. */
+  consumo: { dados: EstimativaConsumo | null; carregando: boolean; recarregando: boolean; recarregar: () => void };
+  /** Regras de conduta do catalogo da API, na ordem de exibicao. */
+  catalogoConduta: Array<{ id: string; texto: string }>;
+  /** Nome, descricao e tipo das habilidades do perfil (vem de GET /profiles). */
+  catalogoHabilidades: Record<string, { nome: string; descricao: string; tipo: string }>;
+  conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: VinculoBase[] } | null;
+  /** Grava a lista completa de vinculos de base (mesma fila do autosalvamento). */
+  salvarVinculos: (vinculos: Array<{ baseId: string; revisaoId?: string }>) => Promise<void>;
+  /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
+  irParaEtapa: (id: string) => void;
+}
+
+const Contexto = createContext<ContextoEditor | null>(null);
+
+export function ProvedorEditor({ valor, children }: { valor: ContextoEditor; children: ReactNode }) {
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
+export function useEditor(): ContextoEditor {
+  const c = useContext(Contexto);
+  if (!c) throw new Error('useEditor precisa de <ProvedorEditor> acima na arvore.');
+  return c;
+}

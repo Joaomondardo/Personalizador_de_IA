@@ -1,0 +1,23 @@
+/*
+ * Tailwind v4 sem o preflight: so tema e utilitarios. O reset dos elementos mora em primitivos.css,
+ * sobre os tokens, para o preflight nao sobrescrever o design system.
+ */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+  /* Breakpoints do design system (600, 960, 1280, 1440): sm, md, lg, xl. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 960px;
+  --breakpoint-lg: 1280px;
+  --breakpoint-xl: 1440px;
+
+  --font-sans: 'Neurial Grotesk', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}

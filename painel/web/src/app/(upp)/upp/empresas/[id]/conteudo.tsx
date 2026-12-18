@@ -1,0 +1,60 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { Abas, BotaoLink, CabecalhoPagina, Cartao, EsqueletoPagina, EstadoErro, EstadoVazio, Icone, Pagina, Selo, ValorCopiavel } from '@/componentes';
+import { ErroApi } from '@/lib/api';
+import { useCarregar } from '@/lib/usarCarregar';
+import { empresasApi } from '../../../../_api/empresas';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { abasDaEmpresa, ehMaster, type AbaEmpresa } from '../../../../_sessao/permissoes';
+import { AbaAcesso } from '../_componentes/AbaAcesso';
+import { AbaFalhas } from '../_componentes/AbaFalhas';
+import { AbaWebhooks } from '../_componentes/AbaWebhooks';
+
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso e limite', webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
+
+export function ConteudoEmpresa() {
+  const { id } = useParams<{ id: string }>();
+  const { dados: empresa, setDados, carregando, erro, recarregar } = useCarregar((s) => empresasApi.obter(id, s), [id]);
+  const { sessao } = useSessao();
+  const [aba, setAba] = useState<AbaEmpresa>('acesso');
+
+  if (carregando) return <EsqueletoPagina rotulo="Carregando a empresa" />;
+  if (erro || !empresa) {
+    const nao = erro instanceof ErroApi && (erro.status === 404 || erro.status === 400);
+    return (
+      <Pagina>
+        {nao ? <EstadoVazio icone="empresa" titulo="Empresa não encontrada" acao={<BotaoLink href="/upp/empresas" variante="outline-primary">Voltar para as empresas</BotaoLink>} /> : <EstadoErro aoTentarDeNovo={recarregar} mensagem="Não foi possível carregar a empresa." />}
+      </Pagina>
+    );
+  }
+
+  return (
+    <Pagina larga>
+      <Link href="/upp/empresas" className="u-link u-voltar"><Icone nome="chevron-esquerda" />Empresas</Link>
+      <CabecalhoPagina
+        titulo={empresa.nome}
+        descricao={`Identificador interno: ${empresa.slug}`}
+      />
+      <div className="u-row" style={{ marginBottom: 'var(--up-space-4)' }}>
+        {empresa.master && <Selo status="info">Empresa master</Selo>}
+        {empresa.acessoHabilitado ? <Selo status="ativo">Acesso liberado</Selo> : <Selo status="inativo">Acesso desligado</Selo>}
+        <Selo>{`Limite: ${empresa.limiteAgentes.toLocaleString('pt-BR')} ${empresa.limiteAgentes === 1 ? 'agente' : 'agentes'}`}</Selo>
+        {empresa.integracao.uppchannelConfigurada ? <Selo status="concluido">Token Uppchannel configurado</Selo> : <Selo status="pendente">Sem token Uppchannel</Selo>}
+      </div>
+      <div style={{ marginBottom: 'var(--up-space-6)', maxWidth: '48rem' }}>
+        <Cartao titulo="Conta no Uppchannel" descricao="Identificador da conta da empresa. As pessoas entram pelo Uppchannel, que abre o painel desta conta com um acesso assinado e de uso único. Não existe link para copiar e enviar.">
+          <ValorCopiavel valor={empresa.id} rotuloAcessivel="Identificador da conta no Uppchannel" mensagem="Identificador copiado." />
+        </Cartao>
+      </div>
+      <Abas rotulo="Seções da empresa" ativa={aba} aoMudar={setAba} prefixoId="emp" itens={abasDaEmpresa(empresa.master, sessao).map((id) => ({ id, rotulo: ROTULOS[id] }))} />
+      <div role="tabpanel" id={`emp-painel-${aba}`} aria-labelledby={`emp-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
+        {aba === 'acesso' && <AbaAcesso empresa={empresa} aoAtualizar={setDados} somenteLeitura={!ehMaster(sessao)} />}
+        {aba === 'webhooks' && ehMaster(sessao) && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
+        {aba === 'falhas' && ehMaster(sessao) && <AbaFalhas tenantId={empresa.id} />}
+      </div>
+    </Pagina>
+  );
+}

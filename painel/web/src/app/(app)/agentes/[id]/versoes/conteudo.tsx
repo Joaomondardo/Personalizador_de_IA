@@ -1,0 +1,237 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Alerta, Botao, BotaoLink, CabecalhoPagina, CaixaSelecao, EsqueletoPagina, EstadoErro, EstadoVazio, Gaveta, Icone, Modal, ModalConfirmacao, Pagina, Selo, useToast } from '@/componentes';
+import { ErroApi } from '@/lib/api';
+import { mensagemDeErro } from '@/lib/erros';
+import { formatarDataHora } from '@/lib/formatar';
+import { useCarregar } from '@/lib/usarCarregar';
+import { agentesApi, type CampoNaoRestaurado, type Comparacao, type DetalheVersao, type VersaoAgente } from '../../../../_api/agentes';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { ETAPAS, ROTULO_CAMPO, descreverValor, lerCampo } from '../_editor/vocabulario';
+
+function juntar(itens: string[]): string {
+  if (itens.length <= 1) return itens[0] ?? '';
+  return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
+}
+
+/** Frases do aviso de restauracao parcial, em linguagem simples. Campos internos entram so como contagem. */
+export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number): string[] {
+  const nome = (c: CampoNaoRestaurado) => ROTULO_CAMPO[c.campo] ?? 'um campo do agente';
+  const definidos = nao.filter((c) => c.motivo === 'SOMENTE_LEITURA').map(nome);
+  const grandes = nao.filter((c) => c.motivo === 'LIMITE_EXCEDIDO').map(nome);
+  const frases: string[] = [];
+  if (internos > 0) definidos.push(internos === 1 ? '1 configuração interna da Upp' : `${internos} configurações internas da Upp`);
+  if (definidos.length > 0) {
+    frases.push(`${definidos.length === 1 ? 'Um campo não foi restaurado porque é definido' : 'Alguns campos não foram restaurados porque são definidos'} pela Upp: ${juntar(definidos)}.`);
+  }
+  if (grandes.length > 0) {
+    frases.push(`${grandes.length === 1 ? 'O texto de' : 'Os textos de'} ${juntar(grandes)} ${grandes.length === 1 ? 'passa' : 'passam'} do limite atual do perfil e ${grandes.length === 1 ? 'ficou' : 'ficaram'} como estava${grandes.length === 1 ? '' : 'm'} no rascunho.`);
+  }
+  return frases;
+}
+
+function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null; aoFechar: () => void }) {
+  const carga = useCarregar((s) => (numero ? agentesApi.versao(id, numero, s) : Promise.resolve(null as DetalheVersao | null)), [id, numero]);
+  const v = carga.dados;
+  return (
+    <Gaveta aberto={numero !== null} aoFechar={aoFechar} titulo={numero ? `Versão ${numero}` : 'Versão'} descricao={v ? `Publicada por ${v.autorNome} em ${formatarDataHora(v.criadoEm)}. Somente leitura.` : undefined}>
+      {carga.carregando ? (
+        <p role="status">Carregando a versão...</p>
+      ) : carga.erro ? (
+        <EstadoErro mensagem="Não foi possível carregar esta versão." aoTentarDeNovo={carga.recarregar} />
+      ) : v ? (
+        <div className="u-stack">
+          <p className="u-versao__nota"><strong>Nota:</strong> {v.nota || 'Sem nota.'}</p>
+          {ETAPAS.filter((e) => e.campos.some((c) => lerCampo(v.config, c) !== undefined)).map((e) => (
+            <section key={e.id} className="u-agente-grupo">
+              <h3 className="u-agente-grupo__titulo">{e.titulo}</h3>
+              <dl>
+                {e.campos.filter((c) => lerCampo(v.config, c) !== undefined).map((c) => (
+                  <div key={c} className="u-meta">
+                    <dt>{ROTULO_CAMPO[c] ?? c}</dt>
+                    <dd style={{ whiteSpace: 'pre-wrap' }}>{descreverValor(c, lerCampo(v.config, c))}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+      ) : null}
+    </Gaveta>
+  );
+}
+
+function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number] | null; aoFechar: () => void }) {
+  const carga = useCarregar((s) => (par ? agentesApi.comparar(id, par[0], par[1], s) : Promise.resolve(null as Comparacao | null)), [id, par?.[0], par?.[1]]);
+  return (
+    <Modal aberto={par !== null} aoFechar={aoFechar} tamanho="lg" titulo={par ? `Versão ${par[0]} comparada com a versão ${par[1]}` : 'Comparar versões'} descricao="Só aparecem os campos que mudaram." rodape={<Botao onClick={aoFechar}>Fechar</Botao>}>
+      {carga.carregando ? (
+        <p role="status">Comparando...</p>
+      ) : carga.erro ? (
+        <EstadoErro mensagem="Não foi possível comparar as versões." aoTentarDeNovo={carga.recarregar} />
+      ) : carga.dados && carga.dados.diferencas.length === 0 ? (
+        <p>As duas versões são iguais nos campos que você pode ver.</p>
+      ) : (
+        <ul className="u-agente-diferencas">
+          {carga.dados?.diferencas.map((d) => (
+            <li key={d.campo}>
+              <span className="u-agente-diferencas__campo">{ROTULO_CAMPO[d.campo] ?? d.campo}</span>
+              <span className="u-agente-diferencas__de"><span className="u-sr-only">Na versão {par?.[0]}: </span>{descreverValor(d.campo, d.de)}</span>
+              <span className="u-agente-diferencas__para"><span className="u-sr-only">Na versão {par?.[1]}: </span>{descreverValor(d.campo, d.para)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
+export function ConteudoVersoes() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const toast = useToast();
+  const { sessao, tratarErro } = useSessao();
+  const empresaId = sessao.conta.id;
+  const agente = useCarregar((s) => agentesApi.obter(id, s), [id, empresaId]);
+  const versoes = useCarregar((s) => agentesApi.versoes(id, s), [id, empresaId]);
+  const [marcadas, setMarcadas] = useState<number[]>([]);
+  const [vendo, setVendo] = useState<number | null>(null);
+  const [comparando, setComparando] = useState<[number, number] | null>(null);
+  const [restaurar, setRestaurar] = useState<{ numero: number; precisaConfirmar: boolean } | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [parcial, setParcial] = useState<{ numero: number; frases: string[] } | null>(null);
+
+  useEffect(() => setMarcadas([]), [id]);
+
+  if (versoes.carregando || agente.carregando) return <EsqueletoPagina rotulo="Carregando o histórico" />;
+  const naoExiste = agente.erro instanceof ErroApi && agente.erro.status === 404;
+  if (naoExiste || agente.erro || versoes.erro || !agente.dados) {
+    return (
+      <Pagina>
+        {naoExiste ? (
+          <EstadoVazio icone="agente" titulo="Agente não encontrado" acao={<BotaoLink href="/agentes" variante="outline-primary">Voltar para os agentes</BotaoLink>} />
+        ) : (
+          <EstadoErro mensagem="Não foi possível carregar o histórico de versões." aoTentarDeNovo={() => { agente.recarregar(); versoes.recarregar(); }} />
+        )}
+      </Pagina>
+    );
+  }
+
+  const a = agente.dados;
+  const lista: VersaoAgente[] = versoes.dados ?? [];
+  const podeRestaurar = a.permissoes.editar && a.estado !== 'ARQUIVADO';
+
+  function alternar(n: number, on: boolean) {
+    setMarcadas((m) => (on ? (m.length >= 2 ? [m[1], n] : [...m, n]) : m.filter((x) => x !== n)));
+  }
+
+  async function confirmarRestauracao(confirmar: boolean) {
+    if (!restaurar) return;
+    setCarregando(true);
+    setErro(null);
+    try {
+      const r = await agentesApi.restaurarVersao(id, restaurar.numero, confirmar);
+      const frases = frasesRestauracao(r.camposNaoRestaurados ?? [], r.camposInternosNaoRestaurados ?? 0);
+      setRestaurar(null);
+      if (frases.length > 0) {
+        // Fica na pagina: o aviso precisa ser lido antes de abrir o rascunho.
+        setParcial({ numero: restaurar.numero, frases });
+        toast.sucesso(`Versão ${restaurar.numero} copiada para o rascunho, com ressalvas. Nada foi publicado.`);
+        return;
+      }
+      toast.sucesso(`Versão ${restaurar.numero} copiada para o rascunho. Nada foi publicado: publique para valer.`);
+      router.push(`/agentes/${id}`);
+    } catch (e) {
+      if (tratarErro(e)) return;
+      if (e instanceof ErroApi && e.codigo === 'CONFIRMACAO_NECESSARIA') setRestaurar({ numero: restaurar.numero, precisaConfirmar: true });
+      else setErro(mensagemDeErro(e));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <Pagina>
+      <Link href={`/agentes/${id}`} className="u-link u-voltar"><Icone nome="chevron-esquerda" />{a.nome}</Link>
+      <CabecalhoPagina
+        titulo="Histórico de versões"
+        descricao="Cada publicação cria uma versão que não muda mais. Restaurar copia uma versão para o rascunho e não publica nada."
+        acoesSecundarias={marcadas.length === 2 ? <Button2 onClick={() => setComparando([marcadas[0], marcadas[1]].sort((x, y) => x - y) as [number, number])} /> : undefined}
+        aoRecarregar={versoes.recarregar}
+        recarregando={versoes.recarregando}
+      />
+      {parcial && (
+        <div className="u-agente-espaco">
+          <Alerta
+            tom="warning"
+            titulo={`A versão ${parcial.numero} foi restaurada só em parte`}
+            aoFechar={() => setParcial(null)}
+            acao={<BotaoLink href={`/agentes/${id}`} variante="outline-primary" tamanho="sm">Abrir o rascunho</BotaoLink>}
+          >
+            <ul className="u-agente-resumo__lista">
+              {parcial.frases.map((f, i) => (
+                <li key={i}>{f}</li>
+              ))}
+            </ul>
+            <span className="u-teste__legenda">O resto foi copiado para o rascunho. Nada foi publicado: revise e publique.</span>
+          </Alerta>
+        </div>
+      )}
+      {lista.length > 1 && marcadas.length < 2 && <p className="u-apoio u-agente-espaco">Marque duas versões para compará-las.</p>}
+      {lista.length === 0 ? (
+        <EstadoVazio icone="relogio" titulo="Nenhuma versão publicada ainda" descricao="Quando você publicar o agente, a primeira versão aparece aqui." acao={<BotaoLink href={`/agentes/${id}`} variante="outline-primary">Voltar ao editor</BotaoLink>} />
+      ) : (
+        <ul className="u-versoes-lista">
+          {lista.map((v) => (
+            <li key={v.id} className="u-versao">
+              <div className="u-versao__corpo">
+                <div className="u-versao__topo">
+                  <span className="u-versao__titulo">Versão {v.numero}</span>
+                  {v.vigente && <Selo status="ativo">Vigente</Selo>}
+                  {v.origem === 'RESTAURACAO' && <Selo>Restaurada</Selo>}
+                </div>
+                <p className="u-apoio">Por {v.autorNome} em {formatarDataHora(v.criadoEm)}</p>
+                <p className="u-versao__nota">{v.nota || 'Sem nota.'}</p>
+              </div>
+              <div className="u-versao__acoes">
+                {lista.length > 1 && <CaixaSelecao rotulo="Comparar" aria-label={`Marcar a versão ${v.numero} para comparar`} checked={marcadas.includes(v.numero)} onChange={(e) => alternar(v.numero, e.target.checked)} />}
+                <Botao variante="outline-primary" tamanho="sm" icone="olho" onClick={() => setVendo(v.numero)}>Ver</Botao>
+                {podeRestaurar && (!v.vigente || a.alteracoesPendentes) && (
+                  <Botao variante="secondary" tamanho="sm" icone="recarregar" onClick={() => { setErro(null); setRestaurar({ numero: v.numero, precisaConfirmar: false }); }}>Restaurar para o rascunho</Botao>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <VerVersao id={id} numero={vendo} aoFechar={() => setVendo(null)} />
+      <ModalComparar id={id} par={comparando} aoFechar={() => setComparando(null)} />
+      <ModalConfirmacao
+        aberto={restaurar !== null}
+        aoFechar={() => setRestaurar(null)}
+        aoConfirmar={() => confirmarRestauracao(Boolean(restaurar?.precisaConfirmar))}
+        carregando={carregando}
+        erro={erro}
+        destrutivo={restaurar?.precisaConfirmar ?? false}
+        titulo={restaurar?.precisaConfirmar ? 'Substituir o rascunho atual?' : `Restaurar a versão ${restaurar?.numero ?? ''} para o rascunho?`}
+        rotuloConfirmar={restaurar?.precisaConfirmar ? 'Substituir o rascunho' : 'Restaurar para o rascunho'}
+        descricao={
+          restaurar?.precisaConfirmar ? (
+            <p>O rascunho atual tem alterações que ainda não foram publicadas e será substituído e esta tela não o recupera depois. Se quiser guardá-lo, cancele e use "Duplicar" no menu do agente antes de restaurar.</p>
+          ) : (
+            <p>A configuração desta versão vai para o rascunho. <strong>Isso não publica nada</strong>: a versão vigente continua atendendo até você publicar de novo.</p>
+          )
+        }
+      />
+    </Pagina>
+  );
+}
+
+function Button2({ onClick }: { onClick: () => void }) {
+  return <Botao icone="busca" onClick={onClick}>Comparar as 2 versões marcadas</Botao>;
+}

@@ -1,0 +1,85 @@
+'use client';
+
+import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
+import { Alternador, Selo, Icone } from '@/componentes';
+import { Grupo } from './Campos';
+import { useEditor } from './contexto';
+import { BlocoAcao } from './AcoesHabilidades';
+import { HABILIDADES_COM_CONFIG, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
+import { TEXTO_HABILIDADE_ACAO } from './vocabulario';
+
+const ROTULO_TIPO = ROTULO_TIPO_HABILIDADE;
+
+/** Subtitulo de cada habilidade de atendimento. A ordem dentro do grupo e a do catalogo; habilidade fora desta tabela (ex.: de leitura) fica num grupo final, sem subtitulo. */
+const GRUPO_DA_HABILIDADE: Record<string, string> = {
+  [HAB_TRANSFERIR_EQUIPE]: 'Atendimento',
+  [HAB_TRANSFERIR_ATENDENTE]: 'Atendimento',
+  [HAB_CONCLUIR]: 'Atendimento',
+  [HAB_CONTATO]: 'Contato',
+  [HAB_CRM]: 'CRM',
+  [HAB_MOVER_CARD]: 'CRM',
+  [HAB_ANOTAR_CARD]: 'CRM',
+  [HAB_RESULTADO_CARD]: 'CRM',
+};
+const ORDEM_GRUPOS = ['Atendimento', 'Contato', 'CRM', ''];
+
+function Habilidades() {
+  const { agente, config, alterar, podeEditar, catalogoHabilidades } = useEditor();
+  const chaves = Object.keys(agente.perfil.habilidades);
+  if (chaves.length === 0) return null;
+  const ativas = config.habilidades?.ativas ?? [];
+  const porGrupo = new Map<string, string[]>();
+  for (const chave of chaves) {
+    const g = GRUPO_DA_HABILIDADE[chave] ?? '';
+    porGrupo.set(g, [...(porGrupo.get(g) ?? []), chave]);
+  }
+  const grupos = ORDEM_GRUPOS.filter((g) => porGrupo.has(g)).map((g) => [g, porGrupo.get(g)!] as const);
+
+  function mudar(chave: string, ligar: boolean) {
+    // Ligar e desligar so mexem em `habilidades.ativas`: a configuracao (limite) e opcional e nunca e apagada ao desligar.
+    alterar('habilidades.ativas', ligar ? [...ativas, chave] : ativas.filter((k) => k !== chave), { imediato: true });
+  }
+
+  return (
+    <Grupo titulo="Habilidades" descricao="O que o agente consegue fazer durante a conversa. No teste, as ações do agente são apenas simuladas.">
+      {grupos.map(([titulo, itens]) => (
+        <section key={titulo || 'outras'} className="u-stack" aria-label={titulo || undefined}>
+          {titulo && <h3 className="u-agente-acao__titulo">{titulo}</h3>}
+          <ul className="u-agente-habilidades">
+            {itens.map((chave) => {
+              const info = catalogoHabilidades[chave];
+              const texto = TEXTO_HABILIDADE_ACAO[chave];
+              const ligada = ativas.includes(chave);
+              const fixa = agente.perfil.habilidades[chave] === 'leitura';
+              const desabilitada = fixa || !podeEditar;
+              const nome = texto?.nome ?? info?.nome ?? chave;
+              return (
+                <li key={chave} className="u-agente-habilidade">
+                  <Alternador marcado={ligada} desabilitado={desabilitada} aoMudar={(v) => mudar(chave, v)} rotulo={nome} descricao={texto?.descricao ?? info?.descricao} />
+                  <div className="u-agente-habilidade__lado">
+                    {info?.tipo && <Selo>{ROTULO_TIPO[info.tipo] ?? info.tipo}</Selo>}
+                    {fixa && (
+                      <Selo>
+                        <Icone nome="cadeado" tamanho={16} />
+                        {ligada ? 'Ativa, definida pela Upp' : 'Desativada, definida pela Upp'}
+                      </Selo>
+                    )}
+                  </div>
+                  {ligada && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave) && <BlocoAcao chave={chave} nome={nome} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </Grupo>
+  );
+}
+
+export function EtapaHabilidades() {
+  return (
+    <div className="u-agente-etapa">
+      <Habilidades />
+    </div>
+  );
+}

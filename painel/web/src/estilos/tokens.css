@@ -1,0 +1,357 @@
+/*
+ * Tokens do Personalizador de agentes, na identidade visual da UppAI (Identidade Visual Upp Tecnologia 2027).
+ * Estrutura e escalas: README.md da raiz (secoes 1 a 6) e reference.html. Cores e fonte: manual da marca, pagina uppAI.
+ *
+ * Regras:
+ * - Componentes consomem a camada SEMANTICA (--up-bg-*, --up-text-*, ...). Nunca hex, nunca primitiva.
+ * - O tema escuro e a mesma camada semantica declarada de novo em [data-theme='dark'].
+ * - `:where(:root)` tem especificidade 0, entao [data-theme='dark'] vence independente da ordem
+ *   (sem o :where, :root e [data-theme] empatam em 0,1,0 e a ordem passaria a decidir).
+ * - Ilhas claras (CascaAutenticacao) usam data-theme="light" no proprio elemento: custom properties
+ *   resolvem por heranca no DOM, entao a subarvore recupera o tema claro.
+ * - Breakpoints (media query nao aceita var()): sm 600, md 960, lg 1280, xl 1440 (escala Fuse).
+ *
+ * A marca UppAI tem quatro tons (carvao, grafite, salvia, creme) e nenhuma cor de destaque: a acao primaria e
+ * carvao no claro e creme no escuro. Degraus intermediarios derivados com contraste AA medido em cada uso.
+ */
+
+/* ===== 1. PRIMITIVAS (nunca em componente) ===== */
+:root {
+  --up-color-white: #ffffff;
+
+  /* Marca UppAI (Identidade Visual Upp Tecnologia 2027, pagina uppAI): quatro tons, sem cor de destaque. */
+  --up-color-carvao: #101010; /* Preto-carvao */
+  --up-color-grafite: #444444; /* Grafite escuro */
+  --up-color-salvia: #9aa39d; /* Cinza-salvia */
+  --up-color-creme: #f8f7f1; /* Off-white creme */
+
+  /* Degraus derivados dos quatro tons (a marca nao da intermediarios; contraste medido em cada uso). */
+  --up-color-creme-100: #efeee7;
+  --up-color-creme-200: #e4e3db;
+  --up-color-creme-300: #cfcfc6;
+  --up-color-salvia-50: #eceee9;
+  --up-color-salvia-100: #d3d8d4;
+  --up-color-salvia-200: #cfd3cd;
+  --up-color-salvia-400: #b5bab6;
+  --up-color-salvia-600: #6f7872;
+  --up-color-salvia-700: #5f6862;
+  --up-color-salvia-800: #3f4741;
+  --up-color-neutro-500: #6a6a6a;
+  --up-color-neutro-750: #333333;
+  --up-color-neutro-800: #2b2b2b;
+  --up-color-neutro-850: #242424;
+  --up-color-neutro-900: #1a1a1a;
+
+  /* Cores de estado (funcionais, fora da paleta da marca: so para sucesso, aviso e erro) */
+  --up-color-red-100: #fee2e2;
+  --up-color-red-200: #fecaca;
+  --up-color-red-300: #fca5a5;
+  --up-color-red-400: #f87171;
+  --up-color-red-500: #ef4444;
+  --up-color-red-600: #dc2626;
+  --up-color-red-700: #b91c1c;
+  --up-color-red-800: #991b1b;
+
+  --up-color-green-100: #dcfce7;
+  --up-color-green-200: #bbf7d0;
+  --up-color-green-300: #86efac;
+  --up-color-green-500: #22c55e;
+  --up-color-green-700: #15803d;
+
+  --up-color-amber-100: #fef3c7;
+  --up-color-amber-200: #fde68a;
+  --up-color-amber-300: #fcd34d;
+  --up-color-amber-500: #f59e0b;
+  --up-color-amber-700: #b45309;
+  --up-color-amber-800: #92400e;
+}
+
+/* ===== 2. SEMANTICA, TEMA CLARO (padrao) ===== */
+:where(:root),
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Marca */
+  --up-brand-simbolo: var(--up-color-grafite);
+
+  /* Superficies: fundo creme, cartoes e modais brancos */
+  --up-bg-app: var(--up-color-creme);
+  --up-bg-surface: var(--up-color-white);
+  --up-bg-dialog: var(--up-color-white);
+  --up-bg-surface-sunken: var(--up-color-creme-100);
+  --up-bg-hover: rgba(16, 16, 16, 0.04);
+  --up-bg-row-hover: rgba(16, 16, 16, 0.04);
+  --up-bg-row-selected: rgba(154, 163, 157, 0.18);
+  --up-bg-overlay: rgba(16, 16, 16, 0.4);
+  --up-bg-track: var(--up-color-creme-200);
+  --up-bg-accent: rgba(154, 163, 157, 0.24); /* salvia translucida; texto carvao 15,9:1 */
+  --up-bg-input: var(--up-color-white);
+  --up-bg-disabled: var(--up-color-creme-100);
+  --up-segmented-track: var(--up-color-creme-100);
+  --up-segmented-active-bg: var(--up-color-white);
+  --up-control-track: var(--up-color-salvia-400);
+  --up-control-knob: var(--up-color-white);
+
+  /* Texto (contraste app creme / surface branca / sunken) */
+  --up-text-heading: var(--up-color-carvao); /* 17,73 / 19,03 / 16,36 */
+  --up-text-body: var(--up-color-neutro-800); /* 13,19 / 14,16 / 12,17 */
+  --up-text-secondary: var(--up-color-salvia-700); /* 5,37 / 5,76 / 4,96 */
+  --up-text-secondary-strong: var(--up-color-grafite); /* 9,07 / 9,74 / 8,37 */
+  --up-text-placeholder: var(--up-color-salvia); /* 2,59, so placeholder */
+  --up-text-link: var(--up-color-carvao); /* link de texto e sublinhado (.u-link) */
+  --up-text-disabled: var(--up-color-salvia);
+  --up-text-danger: var(--up-color-red-600);
+  --up-text-aviso: var(--up-color-amber-800); /* rotulo "Aviso": 6,07 sobre o fundo de info, 6,37 sobre o de warning */
+  --up-text-accent: var(--up-color-carvao);
+  --up-text-on-primary: var(--up-color-creme);
+
+  /* Bordas */
+  --up-border-default: var(--up-color-creme-200);
+  --up-border-subtle: var(--up-color-creme-200);
+  --up-border-strong: var(--up-color-creme-300);
+  --up-border-strong-hover: var(--up-color-salvia-400);
+  --up-border-danger: var(--up-color-red-500);
+  --up-border-accent: var(--up-color-salvia);
+  --up-border-accent-strong: var(--up-color-salvia-600);
+
+  /* Icones */
+  --up-icon-default: var(--up-color-salvia-600); /* 4,56:1 sobre branco */
+  --up-icon-subtle: var(--up-color-creme-300);
+
+  /* Acoes: primaria carvao com texto creme (17,73:1) */
+  --up-action-primary-bg: var(--up-color-carvao);
+  --up-action-primary-bg-hover: var(--up-color-neutro-800);
+  --up-action-primary-bg-active: var(--up-color-grafite);
+  --up-action-primary-fg: var(--up-color-creme);
+  --up-action-primary-bg-disabled: var(--up-color-creme-200);
+  --up-action-primary-fg-disabled: var(--up-color-salvia-700);
+  --up-action-warn-bg: var(--up-color-red-600);
+  --up-action-warn-bg-hover: var(--up-color-red-700);
+  --up-action-warn-bg-active: var(--up-color-red-800);
+  --up-action-warn-fg: var(--up-color-white);
+  --up-action-ghost-fg: var(--up-color-carvao);
+  --up-action-ghost-bg-hover: rgba(16, 16, 16, 0.05);
+  --up-action-ghost-bg-active: rgba(16, 16, 16, 0.09);
+
+  /* Feedback: info e neutro (salvia, a marca nao tem azul); sucesso, aviso e erro seguem funcionais */
+  --up-feedback-info-bg: var(--up-color-salvia-50);
+  --up-feedback-info-fg: var(--up-color-salvia-800); /* 8,21:1 */
+  --up-feedback-info-border: var(--up-color-salvia-100);
+  --up-feedback-info-bg-hover: var(--up-color-salvia-100);
+  --up-feedback-success-bg: var(--up-color-green-100);
+  --up-feedback-success-fg: var(--up-color-green-700); /* 4,57:1 */
+  --up-feedback-success-border: var(--up-color-green-200);
+  --up-feedback-warning-bg: var(--up-color-amber-100);
+  --up-feedback-warning-fg: var(--up-color-amber-700); /* 4,51:1 */
+  --up-feedback-warning-border: var(--up-color-amber-200);
+  --up-feedback-danger-bg: var(--up-color-red-100);
+  --up-feedback-danger-fg: var(--up-color-red-700); /* 5,30:1 */
+  --up-feedback-danger-border: var(--up-color-red-200);
+
+  /* Contadores */
+  --up-counter-neutral-bg: var(--up-color-carvao);
+  --up-counter-neutral-fg: var(--up-color-creme);
+  --up-counter-danger-bg: var(--up-color-red-500);
+  --up-counter-danger-fg: var(--up-color-white);
+
+  /* Painel promocional do auth-shell (ilha clara que e escura por desenho) */
+  --up-bg-auth-promo: var(--up-color-carvao);
+  --up-border-auth-promo: var(--up-color-neutro-750);
+  --up-text-on-auth-promo: var(--up-color-creme); /* 17,73:1 */
+  --up-text-on-auth-promo-muted: var(--up-color-salvia); /* 7,34:1 */
+  --up-bg-auth-promo-decor: var(--up-color-neutro-800);
+
+  /* Sombras e foco */
+  --up-shadow-sm: 0 1px 2px 0 rgba(16, 16, 16, 0.05);
+  --up-shadow-base: 0 1px 3px 0 rgba(16, 16, 16, 0.08), 0 1px 2px 0 rgba(16, 16, 16, 0.05);
+  --up-shadow-md: 0 4px 6px -1px rgba(16, 16, 16, 0.08), 0 2px 4px -1px rgba(16, 16, 16, 0.05);
+  --up-shadow-lg: 0 10px 15px -3px rgba(16, 16, 16, 0.09), 0 4px 6px -2px rgba(16, 16, 16, 0.05);
+  --up-shadow-xl: 0 20px 25px -5px rgba(16, 16, 16, 0.1), 0 10px 10px -5px rgba(16, 16, 16, 0.04);
+  --up-shadow-focus: 0 0 0 3px rgba(16, 16, 16, 0.28);
+  --up-shadow-focus-error: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+/* ===== 3. SEMANTICA, TEMA ESCURO (so o que muda) ===== */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --up-brand-simbolo: var(--up-color-creme);
+
+  /* Elevacao: app carvao, surface 1a1a1a, dialog 242424 */
+  --up-bg-app: var(--up-color-carvao);
+  --up-bg-surface: var(--up-color-neutro-900);
+  --up-bg-dialog: var(--up-color-neutro-850);
+  --up-bg-surface-sunken: var(--up-color-carvao);
+  --up-bg-hover: rgba(248, 247, 241, 0.06);
+  --up-bg-row-hover: rgba(248, 247, 241, 0.06);
+  --up-bg-row-selected: rgba(154, 163, 157, 0.16);
+  --up-bg-overlay: rgba(0, 0, 0, 0.72);
+  --up-bg-track: var(--up-color-neutro-750);
+  --up-bg-accent: rgba(154, 163, 157, 0.2);
+  --up-bg-input: var(--up-color-carvao);
+  --up-bg-disabled: rgba(154, 163, 157, 0.12);
+  --up-segmented-track: var(--up-color-carvao);
+  --up-segmented-active-bg: var(--up-color-neutro-750);
+  --up-control-track: var(--up-color-neutro-500); /* 3,22:1 sobre surface */
+  --up-control-knob: var(--up-color-white);
+
+  /* Texto (contraste app / surface / dialog) */
+  --up-text-heading: var(--up-color-creme); /* 17,73 / 16,22 / 14,46 */
+  --up-text-body: var(--up-color-creme-200);
+  --up-text-secondary: var(--up-color-salvia); /* 7,34 / 6,71 / 5,99 */
+  --up-text-secondary-strong: var(--up-color-salvia-200); /* 12,55 / 11,48 / 10,24 */
+  --up-text-placeholder: var(--up-color-salvia-600);
+  --up-text-link: var(--up-color-creme);
+  --up-text-disabled: var(--up-color-neutro-500);
+  --up-text-danger: var(--up-color-red-400);
+  --up-text-aviso: var(--up-color-amber-300); /* 9,22 sobre info, 9,0 sobre warning */
+  --up-text-accent: var(--up-color-creme);
+  --up-text-on-primary: var(--up-color-carvao);
+
+  /* Bordas */
+  --up-border-default: var(--up-color-neutro-750);
+  --up-border-subtle: var(--up-color-neutro-800);
+  --up-border-strong: var(--up-color-neutro-500);
+  --up-border-strong-hover: var(--up-color-salvia);
+  --up-border-danger: var(--up-color-red-400);
+  --up-border-accent: var(--up-color-salvia);
+  --up-border-accent-strong: var(--up-color-salvia-200);
+
+  --up-icon-default: var(--up-color-salvia); /* 6,71:1 sobre surface */
+  --up-icon-subtle: var(--up-color-grafite);
+
+  /* Acoes: primaria inverte (creme com texto carvao, 17,73:1) */
+  --up-action-primary-bg: var(--up-color-creme);
+  --up-action-primary-bg-hover: var(--up-color-creme-200);
+  --up-action-primary-bg-active: var(--up-color-creme-300);
+  --up-action-primary-fg: var(--up-color-carvao);
+  --up-action-primary-bg-disabled: var(--up-color-neutro-750);
+  --up-action-primary-fg-disabled: var(--up-color-salvia-600);
+  --up-action-ghost-fg: var(--up-color-creme);
+  --up-action-ghost-bg-hover: rgba(248, 247, 241, 0.08);
+  --up-action-ghost-bg-active: rgba(248, 247, 241, 0.14);
+
+  /* Feedback: fundo translucido a 16% + texto claro */
+  --up-feedback-info-bg: rgba(154, 163, 157, 0.16);
+  --up-feedback-info-fg: var(--up-color-salvia-200);
+  --up-feedback-info-border: rgba(154, 163, 157, 0.35);
+  --up-feedback-info-bg-hover: rgba(154, 163, 157, 0.28);
+  --up-feedback-success-bg: rgba(34, 197, 94, 0.16);
+  --up-feedback-success-fg: var(--up-color-green-300);
+  --up-feedback-success-border: rgba(34, 197, 94, 0.35);
+  --up-feedback-warning-bg: rgba(245, 158, 11, 0.16);
+  --up-feedback-warning-fg: var(--up-color-amber-300);
+  --up-feedback-warning-border: rgba(245, 158, 11, 0.35);
+  --up-feedback-danger-bg: rgba(239, 68, 68, 0.16);
+  --up-feedback-danger-fg: var(--up-color-red-300);
+  --up-feedback-danger-border: rgba(239, 68, 68, 0.35);
+
+  /* Contador: o par inverte */
+  --up-counter-neutral-bg: var(--up-color-creme);
+  --up-counter-neutral-fg: var(--up-color-carvao);
+
+  /* Sombras: preto sobre quase-preto nao aparece. sm e base ganham alfa; md, lg e xl ganham anel claro de 1px */
+  --up-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --up-shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --up-shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.4);
+  --up-shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 15px -3px rgba(0, 0, 0, 0.55), 0 4px 6px -2px rgba(0, 0, 0, 0.4);
+  --up-shadow-xl: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 10px 10px -5px rgba(0, 0, 0, 0.45);
+  --up-shadow-focus: 0 0 0 3px rgba(248, 247, 241, 0.4);
+  --up-shadow-focus-error: 0 0 0 3px rgba(252, 165, 165, 0.45);
+}
+
+/* ===== 4. ESCALAS (nao mudam com o tema) ===== */
+:root {
+  /* Tipografia da marca: Neurial Grotesk (Leve, Regular, Medio, Negrito). Enquanto os arquivos .woff2
+     licenciados nao entram no projeto, cai em "Inter Variable" (fontsource v5, grafia exata). */
+  --up-font-display: 'Neurial Grotesk', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --up-font-body: 'Neurial Grotesk', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --up-font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --up-font-size-xs: 0.75rem;
+  --up-font-size-sm: 0.875rem;
+  --up-font-size-base: 1rem;
+  --up-font-size-lg: 1.125rem;
+  --up-font-size-xl: 1.25rem;
+  --up-font-size-2xl: 1.5rem;
+  --up-font-size-3xl: 1.875rem;
+  --up-line-height-xs: 1rem;
+  --up-line-height-sm: 1.25rem;
+  --up-line-height-base: 1.5rem;
+  --up-line-height-lg: 1.75rem;
+  --up-line-height-xl: 1.75rem;
+  --up-line-height-2xl: 2rem;
+  --up-line-height-3xl: 2.25rem;
+  --up-font-weight-regular: 400;
+  --up-font-weight-medium: 500;
+  --up-font-weight-semibold: 600;
+  --up-font-weight-bold: 700;
+
+  /* Espacamento (base 4px) */
+  --up-space-1: 0.25rem;
+  --up-space-2: 0.5rem;
+  --up-space-3: 0.75rem;
+  --up-space-4: 1rem;
+  --up-space-5: 1.25rem;
+  --up-space-6: 1.5rem;
+  --up-space-8: 2rem;
+  --up-space-10: 2.5rem;
+  --up-space-12: 3rem;
+  --up-space-16: 4rem;
+
+  /* Raio: input 8px (lg), card e modal 16px (2xl), clicavel e textual e pilula (full) */
+  --up-radius-sm: 2px;
+  --up-radius-base: 4px;
+  --up-radius-md: 6px;
+  --up-radius-lg: 8px;
+  --up-radius-xl: 12px;
+  --up-radius-2xl: 16px;
+  --up-radius-full: 9999px;
+
+  /* Z-index (escala do produto) */
+  --up-z-base: 0;
+  --up-z-sticky: 100;
+  --up-z-rail: 200;
+  --up-z-dropdown: 800;
+  --up-z-drawer: 900;
+  --up-z-overlay: 1000;
+  --up-z-modal: 1010;
+  --up-z-popover: 1020; /* popover ancorado em portal (painel do Select): precisa ficar acima de modal e gaveta */
+  --up-z-toast: 1100;
+
+  /* Motion */
+  --up-duration-fast: 75ms;
+  --up-duration-normal: 150ms;
+  --up-duration-slow: 225ms;
+  --up-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --up-easing-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --up-easing-accelerate: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Altura de controle */
+  --up-control-height-sm: 2rem;
+  --up-control-height-md: 2.5rem;
+  --up-control-height-lg: 3rem;
+  --up-touch-target: 2.75rem; /* 44px, contexto touch */
+
+  /* Layout */
+  --up-layout-toolbar-height: 4rem;
+  --up-layout-toolbar-height-mobile: 3.5rem;
+  --up-layout-sidebar-width: 16rem; /* 256px, barra lateral aberta */
+  --up-layout-sidebar-rail: 4.5rem; /* 72px, barra lateral recolhida (so icones) */
+  --up-layout-drawer-width: 29.375rem; /* 470px */
+  --up-layout-page-padding-x: 2rem;
+  --up-layout-page-padding-y: 1.5rem;
+  --up-layout-page-max-width: 100rem; /* 1600px: a pagina ocupa a area ao lado da barra lateral; so centraliza em telas muito largas */
+  --up-layout-modal-sm: 30rem; /* 480 */
+  --up-layout-modal-md: 38.75rem; /* 620 */
+  --up-layout-modal-lg: 60rem; /* 960 */
+  --up-layout-modal-xl: 75rem; /* 1200 */
+  --up-layout-auth-form-min: 26.25rem; /* 420px */
+  --up-layout-auth-form-max: 30rem; /* 480px */
+
+  /* Breakpoints Fuse (referencia; media query nao le var()) */
+  --up-breakpoint-sm: 600px;
+  --up-breakpoint-md: 960px;
+  --up-breakpoint-lg: 1280px;
+  --up-breakpoint-xl: 1440px;
+}

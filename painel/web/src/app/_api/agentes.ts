@@ -1,0 +1,310 @@
+// Cliente dos agentes (GET/POST/PATCH /agents...). Tipos espelham as respostas da API.
+import { http } from './agentes-http';
+import { ROTULO_CANAL } from './canal';
+
+export { ROTULO_CANAL };
+
+export type EstadoAgente = 'RASCUNHO' | 'PUBLICADO' | 'PUBLICADO_COM_ALTERACOES' | 'ARQUIVADO';
+export type FiltroEstado = 'ATIVOS' | 'RASCUNHO' | 'PUBLICADO' | 'ARQUIVADO' | 'TODOS';
+export type NivelCampo = 'leitura' | 'edicao';
+
+export interface ItemAgente {
+  id: string;
+  nome: string;
+  perfil: { id: string; nome: string };
+  status: string;
+  estado: EstadoAgente;
+  versaoPublicada: { numero: number; publicadaEm: string } | null;
+  alteracoesPendentes: boolean;
+  tom: string | null;
+  resumo: string | null;
+  /** Webhook do agente: so o estado. Quem gera e troca e a Upp. */
+  canal: { tipo: string; configurado: boolean };
+  arquivadoEm: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface PaginaAgentes {
+  itens: ItemAgente[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+}
+
+export interface VagasAgentes {
+  limite: number;
+  usados: number;
+  disponiveis: number;
+  acessoHabilitado: boolean;
+}
+
+export interface PerfilDisponivel {
+  id: string;
+  nome: string;
+  descricao: string;
+  regras: Array<{ id: string; texto: string }>;
+  permissoes: Record<string, NivelCampo>;
+  habilidades: Array<{ chave: string; nome: string; descricao: string; tipo: string; nivel: NivelCampo }> | Record<string, NivelCampo>;
+  limites: Record<string, number>;
+}
+
+export interface PerfilDoAgente {
+  id: string;
+  nome: string;
+  descricao: string;
+  regrasVisiveis: Array<{ id: string; texto: string; visivelCliente?: boolean }>;
+  /** Campo ausente = oculto: a tela nao o desenha. */
+  permissoes: Record<string, NivelCampo>;
+  habilidades: Record<string, NivelCampo>;
+  limites: Record<string, number>;
+}
+
+/** Config projetada para o papel: secoes e campos ocultos nao existem. */
+export interface ConfigAgente {
+  identidade?: { nome?: string; assinar?: boolean };
+  tom?: { preset?: 'profissional' | 'proximo' | 'formal' | 'consultivo' | 'tecnico' | 'descontraido'; formato?: 'curta' | 'longa' | 'automatico'; exemplo?: string; notas?: string };
+  objetivo?: { descricao?: string };
+  comportamento?: { descricao?: string };
+  formatacao?: { modelo?: string | null; instrucoes?: { ativas: boolean; texto: string }; limiteTokens?: { ativo: boolean; valor: number } };
+  habilidades?: {
+    ativas?: string[];
+    /** Configuracao de cada habilidade de atendimento (transferir, concluir, atualizar contato), por chave de habilidade. */
+    acoes?: Record<string, Record<string, unknown>>;
+  };
+  regras?: { cliente?: string[]; conduta?: string[] };
+  ia?: {
+    provedorId?: string | null;
+    modelo?: string;
+    esforco?: 'low' | 'medium' | 'high' | null;
+    /** 0 a 1, uma casa decimal. null = padrao do modelo. So vale para modelo sem esforco de raciocinio. */
+    temperatura?: number | null;
+    instrucoes?: { ativas: boolean; texto: string };
+    tetoTokens?: { ativo: boolean; valor: number };
+    envio?: { modo: 'imediato' | 'atraso'; atrasoSegundos: number };
+  };
+  problemas?: { mensagem?: string };
+  /** Memória da conversa: só durante o atendimento (padrão) ou por contato, por 30 dias. Ausente = sessão. */
+  memoria?: { modo?: 'sessao' | 'contato' };
+}
+
+export type SituacaoBase = 'OK' | 'REVISAO_NOVA' | 'BASE_ARQUIVADA' | 'INDISPONIVEL';
+
+export interface VinculoBase {
+  baseId: string;
+  baseNome: string;
+  revisaoId: string;
+  numeroRevisao: number | null;
+  revisaoAtualId: string | null;
+  situacao: SituacaoBase;
+}
+
+export interface PendenciaAgente {
+  campo: string | null;
+  motivo: string;
+  mensagem: string;
+  referencia?: string;
+}
+
+export interface DetalheAgente {
+  id: string;
+  nome: string;
+  perfil: PerfilDoAgente;
+  perfilIndisponivel: boolean;
+  status: string;
+  estado: EstadoAgente;
+  versaoPublicada: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } | null;
+  alteracoesPendentes: boolean;
+  /** Publicado, rascunho igual, mas as instrucoes compiladas mudaram (ex.: formato do prompt). Ausente = false. */
+  promptDesatualizado?: boolean;
+  testeValido: boolean;
+  testeEm: string | null;
+  revisaoRascunho: number;
+  rascunhoAtualizadoEm: string;
+  restauradoDaVersao: number | null;
+  config: ConfigAgente;
+  /** Constantes do servidor (texto padrao das instrucoes de formatacao: uma unica copia, na API). */
+  constantes?: { instrucoesFormatacaoPadrao?: string };
+  /** Regras de conduta que o cliente pode ligar ou desligar, na ordem de exibicao. */
+  catalogoConduta?: Array<{ id: string; texto: string }>;
+  conhecimento: { permissao: NivelCampo; vinculos: VinculoBase[] } | null;
+  pendencias: PendenciaAgente[];
+  alertasBase: Array<{ baseId: string; baseNome: string; motivo: 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }>;
+  /** Webhook do agente: so o estado. Quem gera e troca e a Upp. */
+  canal: { tipo: string; configurado: boolean };
+  permissoes: { editar: boolean; publicar: boolean; arquivar: boolean; restaurar: boolean };
+  arquivadoEm: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export type IdEtapa = 'empresa' | 'identidade' | 'tom' | 'comportamento' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+
+export interface PendenciaValidacao {
+  etapa: IdEtapa;
+  campo: string | null;
+  codigo: string;
+  mensagem: string;
+  bloqueante: boolean;
+  referencia?: string;
+}
+
+export interface Validacao {
+  podePublicar: boolean;
+  podeTestar: boolean;
+  testeValido: boolean;
+  etapas: Array<{ id: IdEtapa; titulo: string; ok: boolean; pendencias: PendenciaValidacao[] }>;
+}
+
+/** Detalhamento do consumo estimado por mensagem: só números (tokens), nunca texto de regra, ferramenta ou trecho. */
+export interface DetalhamentoConsumo {
+  instrucoesDoAgente: number;
+  regrasEInstrucoesDoSistema: number;
+  ferramentas: number;
+  baseDeConhecimento: number;
+  historico: number;
+  mensagemDoContato: number;
+  resposta: number;
+  raciocinio: number;
+  voltas: number;
+  /** Segunda chamada do formatador: aparece à parte e não entra na soma. */
+  formatacao: number;
+}
+
+export type SituacaoConsumo = 'dentro' | 'perto' | 'acima' | 'acima_do_maximo';
+
+/** Resposta de `POST /agents/:id/token-estimate`. `null` = estimativa indisponível. */
+export interface EstimativaConsumo {
+  limitePorMensagem: number;
+  maximoAbsoluto: number;
+  /** `sombra`: a publicação não pede confirmação (fase 1). `ativo`: pede acima do limite. */
+  modo: 'sombra' | 'ativo';
+  bloqueiaMaximo: boolean;
+  simples: { estimativa: number; voltas: number };
+  comAcoes: { estimativa: number; voltas: number };
+  formatacao: number;
+  detalhamento: DetalhamentoConsumo;
+  porCampo: Record<string, number>;
+  formaDeContagem: 'tokenizador' | 'aproximacao';
+  codificacao: string | null;
+  versaoEstimador: number;
+  situacao: SituacaoConsumo;
+}
+
+export interface ResultadoRascunho {
+  revisao: number;
+  atualizadoEm: string;
+  alterado: boolean;
+  config: ConfigAgente;
+}
+
+export interface VersaoAgente {
+  id: string;
+  numero: number;
+  autorNome: string;
+  criadoEm: string;
+  nota: string;
+  origem: string;
+  vigente: boolean;
+}
+
+export interface DetalheVersao extends VersaoAgente {
+  config: ConfigAgente;
+}
+
+export interface DiferencaCampo {
+  campo: string;
+  de: unknown;
+  para: unknown;
+}
+
+export interface Comparacao {
+  a: number;
+  b: number;
+  diferencas: DiferencaCampo[];
+}
+
+export interface ProvedorDisponivel {
+  id: string;
+  nome: string;
+  tipo: string;
+  /** `formatacao`: o catalogo recomenda o modelo para formatar mensagens. */
+  modelos: Array<{ id: string; nome: string; raciocinio?: boolean; formatacao?: boolean; esforcos: Array<'low' | 'medium' | 'high'> }>;
+  temChave: boolean;
+  urlPrecos: string | null;
+}
+
+export interface ViolacaoCampo {
+  campo: string;
+  motivo: string;
+  mensagem: string;
+}
+
+export interface CampoNaoRestaurado {
+  campo: string;
+  /** SOMENTE_LEITURA: o perfil passou a ser definido pela Upp. LIMITE_EXCEDIDO: o texto passa do limite atual. */
+  motivo: 'SOMENTE_LEITURA' | 'LIMITE_EXCEDIDO';
+}
+
+/** Resposta de `POST /agents/:id/versions/:n/restore`. Os campos internos (ocultos ao cliente) so entram como contagem. */
+export interface ResultadoRestauracao extends DetalheAgente {
+  camposNaoRestaurados: CampoNaoRestaurado[];
+  camposInternosNaoRestaurados: number;
+}
+
+export const ROTULO_ESTADO: Record<EstadoAgente, string> = {
+  RASCUNHO: 'Rascunho',
+  PUBLICADO: 'Publicado',
+  PUBLICADO_COM_ALTERACOES: 'Publicado com alterações pendentes',
+  ARQUIVADO: 'Arquivado',
+};
+
+export const ROTULO_FILTRO: Record<FiltroEstado, string> = {
+  ATIVOS: 'Ativos',
+  RASCUNHO: 'Rascunhos',
+  PUBLICADO: 'Publicados',
+  ARQUIVADO: 'Arquivados',
+  TODOS: 'Todos',
+};
+
+/**
+ * Gravacoes do rascunho ainda em andamento ao sair do editor, por agente. Quem volta ao editor logo em seguida espera
+ * por elas antes de buscar o agente: senao a tela abre com o texto antigo e a proxima edicao sobrescreve o novo.
+ */
+const gravacoesDeSaida = new Map<string, Promise<unknown>>();
+export function registrarGravacaoDeSaida(agenteId: string, p: Promise<unknown>): void {
+  const seguro = p.catch(() => undefined);
+  gravacoesDeSaida.set(agenteId, seguro);
+  void seguro.then(() => {
+    if (gravacoesDeSaida.get(agenteId) === seguro) gravacoesDeSaida.delete(agenteId);
+  });
+}
+
+export const agentesApi = {
+  listar: (c: { busca?: string; estado?: FiltroEstado; pagina?: number; porPagina?: number }, sinal?: AbortSignal) =>
+    http.get<PaginaAgentes>('/agents', sinal, { busca: c.busca, estado: c.estado, pagina: c.pagina, porPagina: c.porPagina }),
+  vagas: (sinal?: AbortSignal) => http.get<VagasAgentes>('/agents/vagas', sinal),
+  criar: (corpo: { perfilId: string; nome: string }) => http.post<DetalheAgente>('/agents', corpo),
+  obter: async (id: string, sinal?: AbortSignal) => {
+    await gravacoesDeSaida.get(id);
+    return http.get<DetalheAgente>(`/agents/${id}`, sinal);
+  },
+  alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }),
+  alterarConhecimento: (id: string, vinculos: Array<{ baseId: string; revisaoId?: string }>, revisaoBase: number) =>
+    http.put<{ revisao: number; agente: DetalheAgente }>(`/agents/${id}/knowledge`, { vinculos, revisaoBase }),
+  validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`/agents/${id}/validation`, sinal),
+  /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
+  estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`/agents/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
+  /** `revisaoBase`: revisão do rascunho que a tela mostra. `consumo`: confirmação de excesso do teto por mensagem (`estimativaConfirmada` é conferida no servidor). */
+  publicar: (id: string, nota: string, revisaoBase?: number, consumo?: { confirmarExcesso: boolean; estimativaConfirmada: number }) =>
+    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, ...(revisaoBase === undefined ? {} : { revisaoBase }), ...(consumo ? { consumo } : {}) }),
+  duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`/agents/${id}/duplicate`, nome ? { nome } : {}),
+  arquivar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/archive`),
+  restaurar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/restore`),
+  versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`/agents/${id}/versions`, sinal),
+  versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`/agents/${id}/versions/${n}`, sinal),
+  comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`/agents/${id}/versions/compare`, sinal, { a, b }),
+  restaurarVersao: (id: string, n: number, confirmar?: boolean) => http.post<ResultadoRestauracao>(`/agents/${id}/versions/${n}/restore`, confirmar ? { confirmar: true } : {}),
+  perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>('/profiles', sinal),
+  provedores: (sinal?: AbortSignal) => http.get<{ itens: ProvedorDisponivel[] }>('/providers/disponiveis', sinal),
+};

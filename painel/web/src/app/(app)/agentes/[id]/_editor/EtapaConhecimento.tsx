@@ -1,0 +1,153 @@
+'use client';
+
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { Alerta, Botao, BotaoLink, EstadoErro, EstadoVazio, Esqueleto, Icone, Selo } from '@/componentes';
+import { mensagemDeErro } from '@/lib/erros';
+import { formatarBytes } from '@/lib/formatar';
+import { useCarregar } from '@/lib/usarCarregar';
+import { ROTULO_TIPO_BASE, basesApi, type ResumoBase } from '../../../../_api/bases';
+import type { SituacaoBase, VinculoBase } from '../../../../_api/agentes';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useEditor } from './contexto';
+
+const SITUACAO: Record<SituacaoBase, { status: 'ativo' | 'info' | 'erro'; rotulo: string }> = {
+  OK: { status: 'ativo', rotulo: 'Em dia' },
+  REVISAO_NOVA: { status: 'info', rotulo: 'Revisão nova disponível' },
+  BASE_ARQUIVADA: { status: 'erro', rotulo: 'Base arquivada' },
+  INDISPONIVEL: { status: 'erro', rotulo: 'Indisponível' },
+};
+
+export function EtapaConhecimento() {
+  const { conhecimento, podeEditar, salvarVinculos } = useEditor();
+  const { tratarErro, sessao } = useSessao();
+  const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id]);
+  const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
+  const [erro, setErro] = useState<string | null>(null);
+  // Lista mais recente (inclusive o que ainda esta sendo gravado): dois cliques seguidos nao podem partir da mesma lista velha.
+  const listaRef = useRef<Array<{ baseId: string; revisaoId?: string }>>([]);
+  const emVoo = useRef(0);
+  if (!conhecimento) return null;
+  const vinculos = conhecimento.vinculos;
+  if (emVoo.current === 0) listaRef.current = vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
+  const editavel = podeEditar && conhecimento.permissao === 'edicao';
+  const vinculadas = new Set(vinculos.map((v) => v.baseId));
+  const disponiveis = (catalogo.dados ?? []).filter((b) => !b.arquivada && !vinculadas.has(b.id));
+
+  async function gravar(chave: string, mudar: (lista: Array<{ baseId: string; revisaoId?: string }>) => Array<{ baseId: string; revisaoId?: string }>) {
+    const lista = mudar(listaRef.current);
+    listaRef.current = lista;
+    emVoo.current += 1;
+    setTrabalhando((t) => new Set(t).add(chave));
+    setErro(null);
+    try {
+      await salvarVinculos(lista);
+    } catch (e) {
+      // A gravacao falhou: volta a lista do servidor, para a proxima tentativa nao carregar a alteracao recusada.
+      listaRef.current = vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
+      if (!tratarErro(e)) setErro(mensagemDeErro(e));
+    } finally {
+      emVoo.current -= 1;
+      setTrabalhando((t) => {
+        const n = new Set(t);
+        n.delete(chave);
+        return n;
+      });
+    }
+  }
+
+  return (
+    <div className="u-agente-etapa">
+      {podeEditar && !editavel && conhecimento.permissao === 'leitura' && <Alerta tom="info">As bases deste agente são definidas pela Upp. Você pode ver quais são, mas não alterá-las.</Alerta>}
+      {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
+
+      <section aria-labelledby="bases-vinculadas">
+        <h3 id="bases-vinculadas" className="u-agente-grupo__titulo">Bases do agente</h3>
+        {vinculos.length === 0 ? (
+          <EstadoVazio nivel="cartao" titulo="Nenhuma base vinculada" descricao={`Sem bases, o agente não tem informações da sua empresa para consultar. ${podeEditar ? 'Você pode testá-lo assim, mas ele vai responder só com o que está na configuração.' : 'Ele responde só com o que está na configuração.'}`} />
+        ) : (
+          <ul className="u-agente-bases">
+            {vinculos.map((v) => (
+              <LinhaVinculo key={v.baseId} v={v} editavel={editavel} trabalhando={trabalhando.has(v.baseId)} aoRemover={() => gravar(v.baseId, (l) => l.filter((x) => x.baseId !== v.baseId))} aoAtualizar={() => gravar(v.baseId, (l) => l.map((x) => (x.baseId === v.baseId && v.revisaoAtualId ? { baseId: x.baseId, revisaoId: v.revisaoAtualId } : x)))} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {editavel && (
+        <section aria-labelledby="bases-catalogo">
+          <div className="u-agente-grupo__linha">
+            <h3 id="bases-catalogo" className="u-agente-grupo__titulo">Adicionar uma base</h3>
+            <BotaoLink href="/bases" variante="ghost" tamanho="sm" iconeFinal="chevron-direita">Gerenciar bases</BotaoLink>
+          </div>
+          {catalogo.carregando ? (
+            <div className="u-stack" role="status" aria-live="polite">
+              <span className="u-sr-only">Carregando bases</span>
+              <Esqueleto altura="4.5rem" />
+              <Esqueleto altura="4.5rem" />
+            </div>
+          ) : catalogo.erro ? (
+            <EstadoErro mensagem="Não foi possível carregar as bases da empresa." aoTentarDeNovo={catalogo.recarregar} tentando={catalogo.recarregando} />
+          ) : disponiveis.length === 0 ? (
+            <EstadoVazio nivel="cartao" titulo={(catalogo.dados ?? []).length === 0 ? 'Sua empresa ainda não tem bases' : 'Todas as bases já estão neste agente'} descricao="Crie uma base com documentos, links ou perguntas e respostas e volte aqui para vinculá-la." acao={<BotaoLink href="/bases" variante="outline-primary">Ir para as bases</BotaoLink>} />
+          ) : (
+            <ul className="u-agente-bases">
+              {disponiveis.map((b) => (
+                <CartaoBaseDisponivel key={b.id} base={b} trabalhando={trabalhando.has(b.id)} aoAdicionar={() => gravar(b.id, (l) => (l.some((x) => x.baseId === b.id) ? l : [...l, { baseId: b.id }]))} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v: VinculoBase; editavel: boolean; trabalhando: boolean; aoRemover: () => void; aoAtualizar: () => void }) {
+  const s = SITUACAO[v.situacao];
+  return (
+    <li className="u-agente-base">
+      <div className="u-agente-base__corpo">
+        <div className="u-agente-base__topo">
+          <Link href={`/bases/${v.baseId}`} className="u-link u-agente-base__nome">{v.baseNome}</Link>
+          <Selo status={s.status}>{s.rotulo}</Selo>
+        </div>
+        <p className="u-agente-base__meta">{v.numeroRevisao !== null ? `Usando a revisão ${v.numeroRevisao}.` : 'Revisão não encontrada.'}</p>
+        {v.situacao === 'REVISAO_NOVA' && <p className="u-agente-base__aviso"><Icone nome="info" />A base mudou depois que você a vinculou. Atualize para o agente usar o conteúdo novo e publique de novo.</p>}
+        {v.situacao === 'BASE_ARQUIVADA' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base foi arquivada. O agente não pode ser publicado com ela: remova-a ou peça para restaurar a base.</p>}
+        {v.situacao === 'INDISPONIVEL' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base não está mais disponível para a sua empresa. Remova-a do agente.</p>}
+      </div>
+      {editavel && (
+        <div className="u-agente-base__acoes">
+          {v.situacao === 'REVISAO_NOVA' && v.revisaoAtualId && (
+            <Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={aoAtualizar} carregando={trabalhando} textoCarregando="Atualizando...">Usar a revisão mais recente</Botao>
+          )}
+          <Botao variante="ghost" tamanho="sm" icone="lixeira" aria-label={`Remover a base ${v.baseNome}`} onClick={aoRemover} disabled={trabalhando}>Remover</Botao>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base: ResumoBase; trabalhando: boolean; aoAdicionar: () => void }) {
+  const util = base.disponibilidade === 'disponivel';
+  const motivo = base.disponibilidade === 'processando' ? 'Ainda processando o conteúdo.' : base.disponibilidade === 'vazia' ? 'Sem itens prontos.' : '';
+  return (
+    <li className="u-agente-base">
+      <div className="u-agente-base__corpo">
+        <div className="u-agente-base__topo">
+          <span className="u-agente-base__nome">{base.nome}</span>
+          <Selo>{ROTULO_TIPO_BASE[base.tipo]}</Selo>
+        </div>
+        {base.descricao && <p className="u-agente-base__meta">{base.descricao}</p>}
+        <p className="u-agente-base__meta">
+          {base.quantidadeItens === 1 ? '1 item' : `${base.quantidadeItens} itens`}, {formatarBytes(base.tamanhoBytes)}
+          {motivo ? `. ${motivo}` : ''}
+        </p>
+      </div>
+      <div className="u-agente-base__acoes">
+        <Botao variante="outline-primary" tamanho="sm" icone="mais" aria-label={`Adicionar a base ${base.nome}`} onClick={aoAdicionar} disabled={!util} carregando={trabalhando} textoCarregando="Adicionando...">Adicionar</Botao>
+      </div>
+    </li>
+  );
+}

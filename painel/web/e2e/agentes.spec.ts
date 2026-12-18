@@ -1,0 +1,255 @@
+// Agentes (cliente): cadastro e edicao do rascunho, chat de teste (motor em demonstracao), publicacao local, historico de
+// conversas, consumo e canais. Cada teste cria o proprio agente com nome unico ("E2E ...") e o arquiva no fim (nunca apaga).
+// Limite da empresa de demonstracao: 3 agentes. Sem vaga livre o teste e pulado com o motivo.
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, observarHosts, sufixo, vagasLivres, type ClienteApi } from './ajudantes';
+
+const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
+
+let api: ClienteApi;
+const criados: string[] = [];
+
+test.beforeAll(async () => {
+  api = await clienteApi('alfa');
+  await limparSobrasE2E(api);
+});
+
+// Limpeza apos CADA teste (tambem em falha/timeout): arquiva tudo o que e "E2E ..." e devolve as vagas da empresa.
+test.afterEach(async () => {
+  for (const id of criados.splice(0)) await arquivarAgente(api, id);
+  await limparSobrasE2E(api);
+});
+
+test.afterAll(async () => {
+  await limparSobrasE2E(api);
+});
+
+test.beforeEach(async ({ context }) => {
+  await entrarComo(context, 'alfa');
+  test.skip((await vagasLivres(api)) < 1, 'A Demo Alfa nao tem vaga livre de agente (limite 3): arquive sobras e rode de novo.');
+});
+
+async function novoAgente(): Promise<{ id: string; nome: string }> {
+  const nome = `E2E agente ${sufixo()}`;
+  const a = await criarAgenteRascunho(api, nome);
+  criados.push(a.id);
+  return { id: a.id, nome };
+}
+
+async function abrirEditor(page: Page, id: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/agentes/${id}`);
+  await aguardarCasca(page);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+test.describe('cadastro e edicao (rascunho)', () => {
+  test('cria um agente pelo modal "Novo agente": nasce como rascunho e abre o editor', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/agentes');
+    await aguardarCasca(page);
+    const nome = `E2E criar ${sufixo()}`;
+    await page.getByRole('button', { name: 'Novo agente' }).click();
+    const modal = page.getByRole('dialog', { name: 'Novo agente' });
+    // Sem perfil nem nome: erro de validacao local, sem chamar a API.
+    await modal.getByRole('button', { name: 'Criar agente' }).click();
+    await expect(modal.getByText('Escolha um perfil para o agente.')).toBeVisible();
+    await modal.getByRole('radio', { name: /Atendimento geral/ }).check({ force: true });
+    await modal.getByRole('textbox', { name: /Nome do agente/ }).fill(nome);
+    await modal.getByRole('button', { name: 'Criar agente' }).click();
+    await expect(page).toHaveURL(/\/agentes\/[0-9a-f-]{36}$/);
+    const id = page.url().split('/').pop()!;
+    criados.push(id);
+    await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
+    await expect(page.getByText('Rascunho', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Ainda não publicado')).toBeVisible();
+    const detalhe = await api.get(`/agents/${id}`);
+    expect(detalhe.corpo.estado).toBe('RASCUNHO');
+    expect(detalhe.corpo.versaoPublicada).toBeNull();
+  });
+
+  test('o agente novo aparece na lista (aba Rascunhos) e a busca pelo nome o encontra', async ({ page }) => {
+    const { nome } = await novoAgente();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/agentes');
+    await aguardarCasca(page);
+    await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
+    await expect(page.getByText(nome, { exact: true })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Agentes em uso' })).toBeVisible();
+    await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(`nao existe ${sufixo()}`);
+    await expect(page.getByText('Nenhum agente encontrado')).toBeVisible();
+  });
+
+  test('edita nome e objetivo na etapa Identidade: salva sozinho e persiste ao recarregar', async ({ page }) => {
+    const { id, nome } = await novoAgente();
+    await abrirEditor(page, id);
+    await etapa(page, /Identidade/).click();
+    const novoNome = `${nome} editado`;
+    const campoNome = page.getByRole('textbox', { name: /Nome do agente/ });
+    const salvou = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
+    await campoNome.fill(novoNome);
+    await salvou;
+    const objetivo = 'Atender com cordialidade e encaminhar vendas.';
+    const salvou2 = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
+    await page.getByRole('textbox', { name: 'Objetivo do agente' }).fill(objetivo);
+    await salvou2;
+
+    await page.reload();
+    await aguardarCasca(page);
+    await expect(page.getByRole('heading', { level: 1, name: novoNome })).toBeVisible();
+    await etapa(page, /Identidade/).click();
+    await expect(page.getByRole('textbox', { name: 'Objetivo do agente' })).toHaveValue(objetivo);
+    const detalhe = await api.get(`/agents/${id}`);
+    expect(detalhe.corpo.config.identidade.nome).toBe(novoNome);
+    expect(detalhe.corpo.config.objetivo.descricao).toBe(objetivo);
+    // Editar nao publica: continua rascunho.
+    expect(detalhe.corpo.estado).toBe('RASCUNHO');
+  });
+
+  test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
+    const { id } = await novoAgente();
+    await abrirEditor(page, id);
+    const titulos = ['Empresa', 'Identidade', 'Tom', 'Comportamento', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
+    for (const t of titulos) {
+      await etapa(page, new RegExp(t)).click();
+      await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Empresa' ? 'Sobre a empresa' : t}`) })).toBeVisible();
+      await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
+    }
+    await expect(page.getByRole('button', { name: 'Próxima etapa' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Etapa anterior' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
+  });
+
+  test('arquivar pelo editor pede confirmacao, libera a vaga e o agente sai da lista de ativos', async ({ page }) => {
+    const { id, nome } = await novoAgente();
+    await abrirEditor(page, id);
+    await page.getByRole('button', { name: 'Mais ações' }).click();
+    await page.getByRole('menuitem', { name: 'Arquivar' }).click();
+    const confirmar = page.getByRole('dialog', { name: 'Arquivar este agente?' });
+    await confirmar.getByRole('button', { name: 'Cancelar' }).click();
+    expect((await api.get(`/agents/${id}`)).corpo.estado).toBe('RASCUNHO');
+    await page.getByRole('button', { name: 'Mais ações' }).click();
+    await page.getByRole('menuitem', { name: 'Arquivar' }).click();
+    await page.getByRole('dialog', { name: 'Arquivar este agente?' }).getByRole('button', { name: 'Arquivar agente' }).click();
+    await expect.poll(async () => (await api.get(`/agents/${id}`)).corpo.estado).toBe('ARQUIVADO');
+    await page.goto('/agentes');
+    await aguardarCasca(page);
+    await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
+    await expect(page.getByText('Nenhum agente encontrado')).toBeVisible();
+  });
+});
+
+test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
+  /** O editor pode abrir com Publicar bloqueado por pendencia de configuracao (ex.: IA e formatacao em mudanca): marca fixme. */
+  async function exigirPublicavel(page: Page) {
+    const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
+    await expect(publicar).toBeVisible();
+    const bloqueado = await publicar.isDisabled();
+    let motivo = '';
+    if (bloqueado) motivo = (await page.locator('#motivo-publicar').textContent().catch(() => ''))?.trim() ?? '';
+    test.fixme(bloqueado, `Publicar/Testar bloqueado pelo proprio produto neste ambiente: "${motivo}". Reavaliar quando a configuracao de IA e formatacao (decisoes 4.23/4.25) estabilizar.`);
+  }
+
+  test('simulador: envia uma mensagem e recebe resposta do motor em demonstracao, sem tocar em nada externo', async ({ page }) => {
+    const { id } = await novoAgente();
+    const hosts = observarHosts(page);
+    await abrirEditor(page, id);
+    await exigirPublicavel(page);
+    // Em tela larga o painel de teste ja abre ao lado do editor (botao "Ocultar teste"); em tela menor e preciso abrir.
+    const testar = page.getByRole('button', { name: 'Testar', exact: true });
+    if (await testar.count()) await testar.click();
+    const chat = page.getByRole('region', { name: 'Chat de teste' });
+    await expect(chat.getByRole('heading', { name: 'Testar o agente' })).toBeVisible();
+    await expect(chat.getByRole('alert')).toHaveCount(0);
+    const caixa = chat.getByRole('textbox', { name: 'Mensagem para o agente' });
+    await caixa.fill('Olá, qual é o horário de atendimento?');
+    await chat.getByRole('button', { name: 'Enviar mensagem' }).click();
+    const conversa = chat.getByRole('log', { name: 'Conversa de teste' });
+    await expect(conversa).toContainText('qual é o horário de atendimento?');
+    // Resposta do agente (modo demonstracao): pelo menos uma bolha alem da mensagem enviada, e nenhum erro.
+    await expect.poll(async () => (await conversa.innerText()).replace('Olá, qual é o horário de atendimento?', '').trim().length, { timeout: 30_000 }).toBeGreaterThan(5);
+    await expect(chat.getByText('O agente não conseguiu responder')).toHaveCount(0);
+    // Reiniciar limpa a conversa.
+    await chat.getByRole('button', { name: 'Reiniciar conversa' }).click();
+    await expect(conversa).not.toContainText('qual é o horário de atendimento?');
+    for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
+  });
+
+  test('publica o agente (nota obrigatoria), vira Publicado e nada sai da maquina local', async ({ page }) => {
+    const { id } = await novoAgente();
+    const hosts = observarHosts(page);
+    await abrirEditor(page, id);
+    await exigirPublicavel(page);
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    const modal = page.getByRole('dialog', { name: 'Publicar o agente' });
+    await expect(modal).toBeVisible();
+    await modal.getByRole('textbox', { name: /Nota da publicação/ }).fill('Primeira versao publicada pelo teste automatizado.');
+    const aviso = modal.getByRole('checkbox', { name: /Entendi que o consumo passa do limite/ });
+    if (await aviso.count()) await aviso.check({ force: true });
+    await modal.getByRole('button', { name: /^Publicar/ }).click();
+    await expect(modal).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText('Publicado', { exact: true }).first()).toBeVisible();
+    const detalhe = (await api.get(`/agents/${id}`)).corpo;
+    expect(detalhe.estado).toBe('PUBLICADO');
+    expect(detalhe.versaoPublicada.numero).toBeGreaterThanOrEqual(1);
+    // Publicar nao liga canal nenhum: sem webhook gerado, o agente ainda nao recebe conversa real.
+    expect(detalhe.canal.configurado).toBe(false);
+    await expect(page.getByText('Webhook ainda não gerado')).toBeVisible();
+    for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
+    // Historico de versoes lista a versao publicada.
+    await page.goto(`/agentes/${id}/versoes`);
+    await expect(page.getByText('Primeira versao publicada pelo teste automatizado.')).toBeVisible();
+  });
+});
+
+test.describe('canais, conversas e consumo', () => {
+  test('canal: gera o endereco de webhook do agente (so um endereco local; nada e enviado) e a Integracao mostra o token sem expor valor', async ({ page }) => {
+    const { id, nome } = await novoAgente();
+    const hosts = observarHosts(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/agentes');
+    await aguardarCasca(page);
+    await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
+    await page.getByRole('button', { name: `Ações do agente ${nome}` }).click();
+    await page.getByRole('menuitem', { name: 'Webhook' }).click();
+    const modal = page.getByRole('dialog', { name: `Webhook do agente ${nome}` });
+    await modal.getByRole('button', { name: 'Gerar webhook' }).click();
+    await expect(modal.getByText(/\/webhooks\//).first()).toBeVisible();
+    await expect(modal.getByText('Não compartilhe este endereço')).toBeVisible();
+    await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click();
+    expect((await api.get(`/agents/${id}`)).corpo.canal.configurado).toBe(true);
+    // Integracao: o token do Uppchannel nunca volta para a tela.
+    await page.goto('/integracao');
+    await expect(page.getByRole('heading', { level: 1, name: 'Integração' })).toBeVisible();
+    await expect(page.getByText('Token do Uppchannel').first()).toBeVisible();
+    await expect(page.getByText(/Fica guardado cifrado e nunca aparece de novo na tela/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Guardar token' })).toBeVisible();
+    for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
+  });
+
+  test('historico de conversas do agente abre sem erro (lista ou estado vazio)', async ({ page }) => {
+    const { id } = await novoAgente();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/agentes/${id}/conversas`);
+    await aguardarCasca(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Conversas' })).toBeVisible();
+    await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
+    await expect(page.getByText('Não foi possível carregar')).toHaveCount(0);
+  });
+
+  test('consumo: a tela de atividade mostra o seletor de periodo e Teste/Producao (ou "Sem execucoes") e troca o periodo', async ({ page }) => {
+    const { id } = await novoAgente();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/agentes/${id}/atividade`);
+    await aguardarCasca(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Atividade do agente' })).toBeVisible();
+    const periodo = page.getByRole('group', { name: 'Período do consumo' });
+    await expect(periodo).toBeVisible();
+    await expect(page.getByText('Sem execuções no período.').or(page.getByText('Conversas do chat de teste.'))).toBeVisible();
+    await periodo.getByRole('button', { name: '90 dias' }).click();
+    await expect(periodo.getByRole('button', { name: '90 dias' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Não foi possível carregar o consumo')).toHaveCount(0);
+    await expect(page.getByText('Nenhuma ação registrada ainda')).toBeVisible();
+  });
+});

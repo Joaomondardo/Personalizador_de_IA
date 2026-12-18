@@ -1,0 +1,109 @@
+import { api } from '@/lib/api';
+
+export type NivelPermissao = 'oculto' | 'leitura' | 'edicao';
+
+export interface RegraProtegida {
+  id: string;
+  texto: string;
+  visivelCliente: boolean;
+}
+
+/** GET /profiles e /profiles/:id para a Upp. */
+export interface PerfilCompleto {
+  id: string;
+  nome: string;
+  descricao: string;
+  funcao: string;
+  /** Metodo de trabalho do perfil. So a Upp ve e edita; "" quando vazio. */
+  metodo: string;
+  idioma: string;
+  regrasProtegidas: RegraProtegida[];
+  padroes: Record<string, unknown>;
+  permissoes: Record<string, NivelPermissao>;
+  habilidades: Record<string, NivelPermissao>;
+  limites: Record<string, number>;
+  ativo: boolean;
+  todasEmpresas: boolean;
+  tenantIds: string[];
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export type DefinicaoPerfil = Pick<PerfilCompleto, 'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo'>;
+
+export interface ModeloPerfil {
+  campos: Array<{ campo: string; tipo: string }>;
+  camposComLimite: string[];
+  camposLista: string[];
+  chaveLimiteResposta: string;
+  regrasProtegidasPadrao: RegraProtegida[];
+  /** Catalogo de regras de conduta (id e texto), quando a API o informa. */
+  catalogoConduta?: Array<{ id: string; texto: string }>;
+}
+
+export function definicaoDe(p: PerfilCompleto): DefinicaoPerfil {
+  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo };
+}
+
+/** Teto do metodo do perfil, em caracteres apos o trim (igual ao da API). */
+export const TETO_METODO = 8000;
+/** Mesma conta da API para estimar tokens do prompt: 4 caracteres por token. */
+export const CARACTERES_POR_TOKEN = 4;
+
+export const perfisApi = {
+  listar: (sinal?: AbortSignal) => api.get<{ itens: PerfilCompleto[] }>('/profiles', { sinal }),
+  obter: (id: string, sinal?: AbortSignal) => api.get<PerfilCompleto>(`/profiles/${id}`, { sinal }),
+  modelo: (sinal?: AbortSignal) => api.get<ModeloPerfil>('/profiles/modelo', { sinal }),
+  criar: (corpo: DefinicaoPerfil) => api.post<PerfilCompleto>('/profiles', corpo),
+  atualizar: (id: string, corpo: DefinicaoPerfil) => api.put<{ perfil: PerfilCompleto; aviso: string }>(`/profiles/${id}`, corpo),
+  definirEmpresas: (id: string, corpo: { todasEmpresas: boolean; tenantIds: string[] }) => api.put<PerfilCompleto>(`/profiles/${id}/tenants`, corpo),
+};
+
+/** Rotulos em pt-BR das folhas, agrupados por secao (a lista de campos vem do /profiles/modelo). */
+export const SECOES_PERFIL: Array<{ chave: string; titulo: string }> = [
+  { chave: 'identidade', titulo: 'Identidade' },
+  { chave: 'tom', titulo: 'Tom de voz' },
+  { chave: 'objetivo', titulo: 'Objetivo' },
+  { chave: 'comportamento', titulo: 'Comportamento' },
+  { chave: 'regras', titulo: 'Regras' },
+  { chave: 'formatacao', titulo: 'Formatação da mensagem' },
+  { chave: 'habilidades', titulo: 'Habilidades' },
+  { chave: 'ia', titulo: 'Funcionamento da IA' },
+  { chave: 'memoria', titulo: 'Memória da conversa' },
+  { chave: 'problemas', titulo: 'Quando há problemas' },
+  { chave: 'conhecimento', titulo: 'Conhecimento' },
+];
+
+/** Teto do limite de caracteres por folha; as demais aceitam ate 20.000. */
+export const TETO_LIMITE_PADRAO = 20000;
+export const TETO_LIMITE: Record<string, number> = { 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': 4000 };
+export const tetoDoLimite = (chave: string): number => TETO_LIMITE[chave] ?? TETO_LIMITE_PADRAO;
+
+export const ROTULO_CAMPO: Record<string, string> = {
+  'identidade.nome': 'Nome do agente',
+  'identidade.assinar': 'Assinar a conversa',
+  'tom.preset': 'Estilo de tom',
+  'tom.formato': 'Formato das respostas',
+  'tom.exemplo': 'Exemplo de tom',
+  'tom.notas': 'Notas sobre o tom',
+  'objetivo.descricao': 'Objetivo do agente',
+  'comportamento.descricao': 'Comportamento do agente',
+  'formatacao.modelo': 'Modelo de formatação',
+  'formatacao.instrucoes': 'Instruções de formatação',
+  'formatacao.limiteTokens': 'Limite de tokens por mensagem',
+  'habilidades.ativas': 'Habilidades ativas',
+  'regras.conduta': 'Regras de conduta',
+  'regras.cliente': 'Outras regras ou restrições',
+  'ia.provedorId': 'Provedor de IA',
+  'ia.modelo': 'Modelo de linguagem',
+  'ia.esforco': 'Esforço de raciocínio',
+  'ia.temperatura': 'Temperatura / nível de criatividade',
+  'ia.instrucoes': 'Instruções adicionais',
+  'ia.tetoTokens': 'Teto de consumo por atendimento',
+  'ia.envio': 'Simular tempo de digitação',
+  'problemas.mensagem': 'Mensagem em caso de problema',
+  'memoria.modo': 'Memória da conversa',
+  'conhecimento.bases': 'Bases de conhecimento',
+};
+
+export const ROTULO_NIVEL: Record<NivelPermissao, string> = { oculto: 'Oculto', leitura: 'Somente leitura', edicao: 'Edição' };

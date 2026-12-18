@@ -1,0 +1,34 @@
+// Visibilidade por papel na area da Upp. So conveniencia: a API e quem autoriza (403 nas rotas @Papeis('MASTER')).
+import type { Papel } from '../_tipos/acesso';
+
+/** Papel da sessao como o web recebe. Papel ausente ou desconhecido nunca vira MASTER. */
+export function ehMaster(sessao: { papel?: Papel | string | null }): boolean {
+  return sessao.papel === 'MASTER';
+}
+
+/** Papeis da conta Upp que abrem a area administrativa (lista POSITIVA: papel ausente, UPP_SEM_ACESSO ou desconhecido nao entra). */
+const PAPEIS_UPP_COM_ACESSO: readonly string[] = ['MASTER', 'UPP'];
+
+/** A conta Upp tem acesso administrativo? Qualquer papel fora da lista positiva (inclusive um valor novo que o web nao conhece) e "sem acesso". */
+export function temAcessoUpp(sessao: { papel?: Papel | string | null }): boolean {
+  return typeof sessao.papel === 'string' && PAPEIS_UPP_COM_ACESSO.includes(sessao.papel);
+}
+
+/** Destinos da navegacao Upp cuja tela depende de rota exclusiva do MASTER. Rota que nao esta aqui vale para MASTER e UPP. */
+const ROTAS_SO_MASTER: readonly string[] = ['/upp/administradores', '/habilidades', '/provedores'];
+
+/** Filtra itens de menu (por `href`) conforme o papel. Sem acesso administrativo nao sobra nenhum item. */
+export function filtrarPorPapel<T extends { href: string }>(itens: readonly T[], sessao: { papel?: Papel | string | null }): T[] {
+  if (ehMaster(sessao)) return [...itens];
+  if (!temAcessoUpp(sessao)) return [];
+  return itens.filter((i) => !ROTAS_SO_MASTER.includes(i.href));
+}
+
+export type AbaEmpresa = 'acesso' | 'webhooks' | 'falhas';
+
+/** Abas do detalhe da empresa: webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages) so para MASTER. */
+export function abasDaEmpresa(empresaMaster: boolean, sessao: { papel?: Papel | string | null }): AbaEmpresa[] {
+  const abas: AbaEmpresa[] = ['acesso'];
+  if (empresaMaster || !ehMaster(sessao)) return abas;
+  return [...abas, 'webhooks', 'falhas'];
+}

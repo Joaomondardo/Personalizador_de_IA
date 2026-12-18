@@ -1,0 +1,38 @@
+/* "Testar base": conversa efêmera com a base. Usa só tokens do design system (--up-*). */
+.u-tb { display: flex; flex-direction: column; gap: var(--up-space-4); }
+.u-tb__cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--up-space-3); }
+.u-tb__restam { font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); color: var(--up-text-secondary-strong); }
+.u-tb__fio { display: flex; flex-direction: column; gap: var(--up-space-4); min-height: 6rem; }
+.u-tb__vazio { color: var(--up-text-secondary-strong); font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); margin: 0; }
+.u-tb__linha { display: flex; flex-direction: column; gap: var(--up-space-2); max-width: 100%; }
+.u-tb__linha--usuario { align-self: flex-end; align-items: flex-end; max-width: 85%; }
+.u-tb__linha--base { align-self: stretch; align-items: flex-start; }
+.u-tb__bolha { padding: var(--up-space-3) var(--up-space-4); border-radius: var(--up-radius-xl); font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); color: var(--up-text-body); overflow-wrap: anywhere; white-space: pre-wrap; max-width: 100%; margin: 0; }
+.u-tb__bolha--usuario { background: var(--up-bg-accent); border: 1px solid var(--up-border-accent); border-top-right-radius: var(--up-radius-sm); }
+.u-tb__bolha--base { background: var(--up-bg-surface); border: 1px solid var(--up-border-default); border-top-left-radius: var(--up-radius-sm); }
+.u-tb__rodape { font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); color: var(--up-text-secondary-strong); margin: 0; overflow-wrap: anywhere; }
+.u-tb__sub { font-size: var(--up-font-size-sm); font-weight: 600; color: var(--up-text-body); margin: 0; }
+.u-tb__trechos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--up-space-2); width: 100%; }
+.u-tb__trecho { border: 1px solid var(--up-border-default); border-radius: var(--up-radius-lg); background: var(--up-bg-surface); padding: var(--up-space-3); display: flex; flex-direction: column; gap: var(--up-space-2); min-width: 0; }
+.u-tb__trecho--descartado { border-style: dashed; }
+.u-tb__trecho-cab { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); font-size: var(--up-font-size-sm); }
+.u-tb__trecho-nome { font-weight: 600; color: var(--up-text-body); overflow-wrap: anywhere; }
+.u-tb__trecho-meta { color: var(--up-text-secondary-strong); font-size: var(--up-font-size-xs); }
+.u-tb__trecho-texto { margin: 0; font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); color: var(--up-text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.u-tb__acao { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--up-space-2); background: none; border: 0; cursor: pointer; font: inherit; font-size: var(--up-font-size-sm); color: var(--up-text-link, var(--up-text-body)); text-decoration: underline; border-radius: var(--up-radius-sm); }
+.u-tb__acao:focus-visible { outline: 2px solid var(--up-border-focus, currentColor); outline-offset: 2px; }
+.u-tb__descartados > summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-size: var(--up-font-size-sm); color: var(--up-text-body); border-radius: var(--up-radius-sm); }
+.u-tb__descartados > summary:focus-visible { outline: 2px solid var(--up-border-focus, currentColor); outline-offset: 2px; }
+.u-tb__descartados[open] > summary { margin-bottom: var(--up-space-2); }
+.u-tb__form { display: flex; flex-direction: column; gap: var(--up-space-2); }
+.u-tb__rotulo { font-size: var(--up-font-size-sm); font-weight: 600; color: var(--up-text-body); }
+.u-tb__campo { min-height: 5rem; resize: vertical; width: 100%; }
+.u-tb__barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--up-space-3); }
+.u-tb__contagem { font-size: var(--up-font-size-xs); color: var(--up-text-secondary-strong); }
+.u-tb__botoes { display: flex; flex-wrap: wrap; gap: var(--up-space-2); }
+.u-tb .u-btn { min-height: 2.75rem; }
+@media (max-width: 39.99rem) {
+  .u-tb__linha--usuario { max-width: 95%; }
+  .u-tb__botoes { width: 100%; }
+  .u-tb__botoes .u-btn { flex: 1 1 auto; }
+}

@@ -1,0 +1,46 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { CascaLateral } from '@/componentes/CascaLateral';
+import type { ItemNavegacao } from '@/componentes/MenuConta';
+import { ehContaUpp, nomeExibido } from '../_tipos/acesso';
+import { EstruturaUpp } from './EstruturaUpp';
+import { ProvedorSessao, useSessao } from './ProvedorSessao';
+
+const NAVEGACAO: ItemNavegacao[] = [
+  { rotulo: 'Agentes', href: '/agentes', icone: 'agente' },
+  { rotulo: 'Base de conhecimento', href: '/bases', icone: 'livro' },
+  { rotulo: 'Integração', href: '/integracao', icone: 'enviar' },
+  { rotulo: 'Habilidades', href: '/habilidades', icone: 'faisca' },
+  { rotulo: 'Provedores', href: '/provedores', icone: 'caixa' },
+  { rotulo: 'Guias', href: '/guias', icone: 'ajuda' },
+];
+
+function Estrutura({ children }: { children: ReactNode }) {
+  const { sessao, sair, saindo } = useSessao();
+  // Habilidades e Provedores sao telas comuns: a conta Upp as abre pela casca dela, nao pela do cliente.
+  if (ehContaUpp(sessao)) return <EstruturaUpp>{children}</EstruturaUpp>;
+  const { conta } = sessao;
+  return (
+    <CascaLateral
+      itens={NAVEGACAO}
+      inicio="/agentes"
+      conta={{
+        nome: nomeExibido(sessao),
+        detalhe: 'Conta da empresa',
+        empresa: sessao.pessoa?.nome ? conta.nome : undefined,
+        aoSair: sair,
+        saindo,
+      }}
+    >
+      {children}
+    </CascaLateral>
+  );
+}
+
+/** Shell do cliente: barra lateral (CascaLateral) + corpo com rolagem propria. A navegacao nunca e responsabilidade da tela. */
+export function CascaCliente({ children }: { children: ReactNode }) {
+  return (
+    <ProvedorSessao area="cliente">{() => <Estrutura>{children}</Estrutura>}</ProvedorSessao>
+  );
+}

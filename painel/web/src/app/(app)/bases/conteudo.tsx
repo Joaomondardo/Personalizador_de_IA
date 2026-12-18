@@ -1,0 +1,131 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { AbasPilula, Alternador, Botao, Busca, CabecalhoPagina, Esqueleto, EstadoErro, EstadoVazio, Icone, Pagina, Selo, textoContador } from '@/componentes';
+import { formatarBytes, formatarData } from '@/lib/formatar';
+import { useAtrasado, useCarregar } from '@/lib/usarCarregar';
+import { useSessao } from '../../_sessao/ProvedorSessao';
+import { ROTULO_TIPO_BASE, basesApi, type ResumoBase, type TipoBase } from '../../_api/bases';
+import { ModalDadosBase } from './_componentes/ModalDadosBase';
+import { SeloDisponibilidade } from './_componentes/rotulos';
+import { UsoLeituraIa } from './_componentes/UsoLeituraIa';
+
+type FiltroTipo = 'TODOS' | TipoBase;
+
+const ABAS: Array<{ id: FiltroTipo; rotulo: string }> = [
+  { id: 'TODOS', rotulo: 'Todos' },
+  { id: 'DOCUMENTOS', rotulo: ROTULO_TIPO_BASE.DOCUMENTOS },
+  { id: 'LINKS', rotulo: ROTULO_TIPO_BASE.LINKS },
+  { id: 'FAQ', rotulo: ROTULO_TIPO_BASE.FAQ },
+  { id: 'MISTA', rotulo: ROTULO_TIPO_BASE.MISTA },
+];
+
+function CartaoBase({ base }: { base: ResumoBase }) {
+  return (
+    <article className={base.arquivada ? 'u-item-card u-item-card--arquivado' : 'u-item-card'}>
+      <div className="u-item-card__topo">
+        <h2 className="u-item-card__titulo">
+          <Link href={`/bases/${base.id}`}>{base.nome}</Link>
+        </h2>
+        <SeloDisponibilidade valor={base.disponibilidade} />
+      </div>
+      <div className="u-row">
+        <Selo>{ROTULO_TIPO_BASE[base.tipo]}</Selo>
+        {base.itensComErro > 0 && <Selo status="erro">{base.itensComErro === 1 ? '1 item com erro' : `${base.itensComErro} itens com erro`}</Selo>}
+      </div>
+      {base.descricao ? <p className="u-item-card__desc">{base.descricao}</p> : <p className="u-item-card__desc">Sem descrição.</p>}
+      <div className="u-item-card__meta">
+        <span><Icone nome="arquivo" />{base.quantidadeItens === 1 ? '1 item' : `${base.quantidadeItens} itens`}</span>
+        <span>{formatarBytes(base.tamanhoBytes)}</span>
+        <span>Atualizada em {formatarData(base.atualizadoEm)}</span>
+      </div>
+    </article>
+  );
+}
+
+function EsqueletoCartoes() {
+  return (
+    <div className="u-cards-grid" role="status" aria-live="polite">
+      <span className="u-sr-only">Carregando bases de conhecimento</span>
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="u-item-card" aria-hidden="true">
+          <Esqueleto largura="70%" altura="1.25rem" />
+          <Esqueleto largura="5rem" altura="1.5rem" forma="pilula" />
+          <Esqueleto />
+          <Esqueleto largura="60%" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ConteudoBases() {
+  const router = useRouter();
+  const { sessao } = useSessao();
+  const [busca, setBusca] = useState('');
+  const [tipo, setTipo] = useState<FiltroTipo>('TODOS');
+  const [arquivadas, setArquivadas] = useState(false);
+  const [modal, setModal] = useState(false);
+  const buscaAtrasada = useAtrasado(busca.trim());
+  const { dados, carregando, recarregando, erro, recarregar } = useCarregar((sinal) => basesApi.listar({ busca: buscaAtrasada, tipo, arquivadas }, sinal), [buscaAtrasada, tipo, arquivadas, sessao.conta.id]);
+
+  const filtrando = Boolean(buscaAtrasada) || tipo !== 'TODOS' || arquivadas;
+  const bases = dados ?? [];
+  const novaBase = <Botao icone="mais" onClick={() => setModal(true)}>Nova base</Botao>;
+
+  return (
+    <Pagina>
+      <CabecalhoPagina
+        titulo="Bases de conhecimento"
+        contador={dados ? textoContador(bases.length, 'base', 'bases', true) : undefined}
+        descricao="O conteúdo que seus agentes usam para responder."
+        acaoPrimaria={novaBase}
+        aoRecarregar={recarregar}
+        recarregando={recarregando}
+      />
+      <div className="u-toolbar">
+        <div className="u-toolbar__busca">
+          <Busca valor={busca} aoMudar={setBusca} rotulo="Buscar bases pelo nome" placeholder="Buscar bases pelo nome" />
+        </div>
+        <AbasPilula rotulo="Filtrar por tipo de base" ativa={tipo} aoMudar={setTipo} itens={ABAS} />
+        <div className="u-toolbar__fim">
+          <Alternador marcado={arquivadas} aoMudar={setArquivadas} rotulo="Mostrar arquivadas" />
+        </div>
+      </div>
+
+      {carregando ? (
+        <EsqueletoCartoes />
+      ) : erro ? (
+        <EstadoErro mensagem="Não foi possível carregar as bases de conhecimento. Verifique sua conexão e tente de novo." aoTentarDeNovo={recarregar} tentando={recarregando} />
+      ) : bases.length === 0 ? (
+        filtrando ? (
+          <EstadoVazio
+            icone="busca"
+            titulo="Nenhuma base encontrada"
+            descricao="Nenhuma base combina com a busca ou com os filtros escolhidos."
+            acao={<Botao variante="outline-primary" onClick={() => { setBusca(''); setTipo('TODOS'); setArquivadas(false); }}>Limpar filtros</Botao>}
+          />
+        ) : (
+          <EstadoVazio
+            icone="livro"
+            titulo="Você ainda não criou nenhuma base"
+            descricao="Uma base reúne documentos, links e perguntas e respostas que o agente consulta para responder com informações corretas."
+            acao={novaBase}
+          />
+        )
+      ) : (
+        <div className="u-cards-grid">
+          {bases.map((b) => (
+            <CartaoBase key={b.id} base={b} />
+          ))}
+        </div>
+      )}
+
+      <UsoLeituraIa />
+
+      <ModalDadosBase aberto={modal} aoFechar={() => setModal(false)} aoSalvo={(b) => { setModal(false); router.push(`/bases/${b.id}`); }} />
+    </Pagina>
+  );
+}
