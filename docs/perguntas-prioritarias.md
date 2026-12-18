@@ -12,6 +12,8 @@ São 5 perguntas, cada uma muda o código.
 
 ### 1.1 Fora do horário de atendimento, o que o agente faz? (P7)
 
+> **Resposta provisória do time (17/12):** vale a opção **(b)**. Fora do horário o agente continua atendendo e não transfere, como já funciona hoje. Com horário vazio, não há restrição. Seguimos assim até o Luciano confirmar; se ele escolher a opção (a), a task de horários volta a mexer no atendimento.
+
 Hoje existem dois comportamentos no histórico do projeto:
 
 - **(a)** O agente **não responde** fora do horário. O sistema envia uma mensagem fixa de "fora do expediente" e não chama a IA. Era assim até 11/12.
@@ -84,6 +86,6 @@ Cada item traz a recomendação; basta responder sim ou não.
 
 | # | Pergunta |
 |---|---|
-| **T1** | Quem monta a fundação: esquema limpo, casca do painel, motor, segurança da rodada 4 (a partir da tag `rodada-4-fechamento`) e scripts de implantação? Sem isso, minha parte fica só em documento. |
-| **T4** | Como numeramos as migrações depois da `0001_inicial` (para não haver duas `0002`) e como fica o fluxo de branch e PR? |
-| **T5** | Quem é dono do atendimento (webhook, fila e processamento das mensagens)? O documento diz "sem mudança", mas a mensagem fora do expediente (E4.7) muda o processamento. |
+| **T1** | **Respondida em 17/12:** o João monta a fundação. O plano está em `docs/fundacao.md`. |
+| **T4** | **Respondida em 17/12:** migrações em sequência (0001, 0002, 0003…). Antes de criar uma, atualizar a `main`; se duas colidirem, quem entrar por último renumera. |
+| **T5** | **Respondida em 17/12:** o atendimento segue como na `main` antiga. Fora do horário o agente continua atendendo e não transfere; a E4.7 não mexe no webhook. Vale como resposta provisória à P7. |
