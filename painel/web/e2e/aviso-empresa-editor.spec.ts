@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, clienteApiDaEmpresa, criarAgenteRascunho, entrarComoEmpresa, PASTA_EVIDENCIAS, sufixo, vagasLivres, type AgenteCriado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, clienteApiDaEmpresa, criarAgenteRascunho, entrarComoEmpresa, PASTA_EVIDENCIAS, sufixo, type AgenteCriado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'emp6-aviso-editor');
 let passo = 0;
@@ -73,10 +73,6 @@ test.describe('EMP-6: aviso no editor do agente (empresa com alterações não p
     const liberada = await upp.patch(`/tenants/${empresa.id}/acesso`, { acessoHabilitado: true });
     expect(liberada.status, JSON.stringify(liberada.corpo)).toBe(200);
     gestor = await clienteApiDaEmpresa(empresa.id);
-    if ((await vagasLivres(gestor)) < 1) {
-      const limite = await upp.patch(`/tenants/${empresa.id}/limite`, { limiteAgentes: 1 });
-      expect(limite.status, JSON.stringify(limite.corpo)).toBe(200);
-    }
     agente = await criarAgenteRascunho(gestor, `E2E Aviso empresa ${sufixo()}`);
   });
 
