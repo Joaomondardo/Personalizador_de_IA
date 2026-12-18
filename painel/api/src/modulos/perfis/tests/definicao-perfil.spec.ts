@@ -57,10 +57,10 @@ describe('validarDefinicaoPerfil', () => {
 
   it('permissoes precisa cobrir exatamente as folhas conhecidas', () => {
     const d = definicao();
-    delete d.permissoes['tom.notas'];
+    delete d.permissoes['objetivo.descricao'];
     (d.permissoes as Record<string, string>)['identidade.inexistente'] = 'edicao';
     (d.permissoes as Record<string, string>)['tom.preset'] = 'admin';
-    expect(campos(d).sort()).toEqual(['permissoes.identidade.inexistente', 'permissoes.tom.notas', 'permissoes.tom.preset']);
+    expect(campos(d).sort()).toEqual(['permissoes.identidade.inexistente', 'permissoes.objetivo.descricao', 'permissoes.tom.preset']);
   });
 
   it('habilidades: nível e chave válidos', () => {
@@ -86,8 +86,8 @@ describe('validarDefinicaoPerfil', () => {
     const d = definicao();
     delete d.limites['resposta.tamanhoMaximo'];
     d.limites['campo.invalido'] = 10;
-    d.limites['tom.notas'] = 0;
-    expect(campos(d).sort()).toEqual(['limites.campo.invalido', 'limites.resposta.tamanhoMaximo', 'limites.tom.notas']);
+    d.limites['objetivo.descricao'] = 0;
+    expect(campos(d).sort()).toEqual(['limites.campo.invalido', 'limites.objetivo.descricao', 'limites.resposta.tamanhoMaximo']);
   });
 
   it('comportamento.descricao: limite obrigatório e no máximo 4000 (teto do campo, menor que o geral)', () => {
@@ -103,10 +103,10 @@ describe('validarDefinicaoPerfil', () => {
   it('padroes: faltando folha, valor inválido e texto acima do limite do próprio perfil', () => {
     const d = definicao();
     const padroes = d.padroes as Record<string, Record<string, unknown>>;
-    delete padroes.tom!.notas;
+    delete padroes.objetivo!.descricao;
     padroes.identidade!.nome = 'x'.repeat(21);
     padroes.tom!.preset = 'informal';
-    expect(validarDefinicaoPerfil(d).map((p) => p.campo).sort()).toEqual(['padroes.identidade.nome', 'padroes.tom.notas', 'padroes.tom.preset']);
+    expect(validarDefinicaoPerfil(d).map((p) => p.campo).sort()).toEqual(['padroes.identidade.nome', 'padroes.objetivo.descricao', 'padroes.tom.preset']);
   });
 
   it('padroes não precisa de conhecimento.bases (vínculos ficam fora da config)', () => {
@@ -153,7 +153,7 @@ describe('definicaoPerfilSchema (zod)', () => {
   });
 
   it('recusa tipos errados antes das regras do domínio', () => {
-    expect(definicaoPerfilSchema.safeParse({ ...corpo(), limites: { 'tom.notas': 'x' } }).success).toBe(false);
+    expect(definicaoPerfilSchema.safeParse({ ...corpo(), limites: { 'objetivo.descricao': 'x' } }).success).toBe(false);
     expect(definicaoPerfilSchema.safeParse({ ...corpo(), nome: '' }).success).toBe(false);
   });
 });

@@ -27,27 +27,27 @@ function violacoes(r: ReturnType<typeof validarPatch>): ViolacaoPatch[] {
 describe('níveis', () => {
   it('campo ausente, nível desconhecido ou herdado do protótipo vale oculto', () => {
     const p = perfilBase();
-    delete p.permissoes['tom.notas'];
-    (p.permissoes as Record<string, unknown>)['tom.exemplo'] = 'admin';
-    expect(nivelDoCampo(p, 'tom.notas')).toBe('oculto');
-    expect(nivelDoCampo(p, 'tom.exemplo')).toBe('oculto');
+    delete p.permissoes['objetivo.descricao'];
+    (p.permissoes as Record<string, unknown>)['comportamento.descricao'] = 'admin';
+    expect(nivelDoCampo(p, 'objetivo.descricao')).toBe('oculto');
+    expect(nivelDoCampo(p, 'comportamento.descricao')).toBe('oculto');
     expect(nivelDoCampo(p, 'constructor')).toBe('oculto');
     expect(nivelDoCampo(p, 'nao.existe')).toBe('oculto');
   });
 
   it.each(UPP)('%s edita tudo, mesmo o oculto', (papel) => {
-    const p = perfilBase({ 'tom.notas': 'oculto' });
-    expect(nivelEfetivoCampo(p, papel, 'tom.notas')).toBe('edicao');
+    const p = perfilBase({ 'objetivo.descricao': 'oculto' });
+    expect(nivelEfetivoCampo(p, papel, 'objetivo.descricao')).toBe('edicao');
   });
 
   it('cada nível × papel de cliente', () => {
-    const p = perfilBase({ 'tom.notas': 'oculto', 'tom.exemplo': 'leitura' });
-    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'tom.notas')).toBe('oculto');
-    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'tom.exemplo')).toBe('leitura');
+    const p = perfilBase({ 'objetivo.descricao': 'oculto', 'comportamento.descricao': 'leitura' });
+    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'objetivo.descricao')).toBe('oculto');
+    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'comportamento.descricao')).toBe('leitura');
     expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'tom.preset')).toBe('edicao');
     for (const papel of ['CLIENTE_LEITOR', 'SISTEMA'] as const) {
-      expect(nivelEfetivoCampo(p, papel, 'tom.notas')).toBe('oculto');
-      expect(nivelEfetivoCampo(p, papel, 'tom.exemplo')).toBe('leitura');
+      expect(nivelEfetivoCampo(p, papel, 'objetivo.descricao')).toBe('oculto');
+      expect(nivelEfetivoCampo(p, papel, 'comportamento.descricao')).toBe('leitura');
       expect(nivelEfetivoCampo(p, papel, 'tom.preset')).toBe('leitura');
     }
   });
@@ -64,7 +64,7 @@ describe('níveis', () => {
 
 describe('projetarParaPapel', () => {
   const perfil = perfilBase(
-    { 'tom.notas': 'oculto', 'tom.exemplo': 'leitura', 'ia.modelo': 'oculto' },
+    { 'objetivo.descricao': 'oculto', 'comportamento.descricao': 'leitura', 'ia.modelo': 'oculto' },
     { consultar_contato: 'oculto', transferir_para_equipe: 'leitura' },
   );
 
@@ -79,9 +79,9 @@ describe('projetarParaPapel', () => {
 
   it('o cliente não recebe campos ocultos e recebe a leitura marcada', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
-    expect(p.permissoes).not.toHaveProperty(['tom.notas']);
+    expect(p.permissoes).not.toHaveProperty(['objetivo.descricao']);
     expect(p.permissoes).not.toHaveProperty(['ia.modelo']);
-    expect(p.permissoes['tom.exemplo']).toBe('leitura');
+    expect(p.permissoes['comportamento.descricao']).toBe('leitura');
     expect(p.permissoes['tom.preset']).toBe('edicao');
     expect(p.habilidades).toEqual({ consultar_base: 'edicao', transferir_para_equipe: 'leitura', concluir_atendimento: 'edicao' });
     expect(JSON.stringify(p)).not.toContain('oculto');
@@ -94,8 +94,8 @@ describe('projetarParaPapel', () => {
 
   it('não vaza limite de campo oculto, mas mantém o tamanho da resposta com a regra de objetividade visível', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
-    expect(p.limites).not.toHaveProperty(['tom.notas']);
-    expect(p.limites['tom.exemplo']).toBe(60);
+    expect(p.limites).not.toHaveProperty(['objetivo.descricao']);
+    expect(p.limites['comportamento.descricao']).toBe(4000);
     expect(p.limites['resposta.tamanhoMaximo']).toBe(500);
   });
 
@@ -110,7 +110,7 @@ describe('projetarParaPapel', () => {
     const p = projetarParaPapel(perfil, papel);
     expect(new Set(Object.values(p.permissoes))).toEqual(new Set(['leitura']));
     expect(new Set(Object.values(p.habilidades))).toEqual(new Set(['leitura']));
-    expect(p.permissoes).not.toHaveProperty(['tom.notas']);
+    expect(p.permissoes).not.toHaveProperty(['objetivo.descricao']);
   });
 
   it('habilidades.ativas oculta esconde todas as habilidades', () => {
@@ -127,18 +127,18 @@ describe('projetarParaPapel', () => {
 describe('projetarConfig', () => {
   it.each(UPP)('%s recebe a config inteira (cópia)', (papel) => {
     const config = configBase();
-    const saida = projetarConfig(perfilBase({ 'tom.notas': 'oculto' }), papel, config);
+    const saida = projetarConfig(perfilBase({ 'objetivo.descricao': 'oculto' }), papel, config);
     expect(saida).toEqual(config);
     expect(saida).not.toBe(config);
   });
 
   it('remove campos ocultos e seções que ficaram vazias', () => {
     const p = perfilBase({
-      'tom.notas': 'oculto', 'ia.modelo': 'oculto', 'ia.instrucoes': 'oculto',
+      'objetivo.descricao': 'oculto', 'ia.modelo': 'oculto', 'ia.instrucoes': 'oculto',
       'problemas.mensagem': 'oculto',
     });
     const saida = projetarConfig(p, 'CLIENTE_GESTOR', configBase()) as Record<string, Record<string, unknown>>;
-    expect(saida.tom).not.toHaveProperty('notas');
+    expect(saida).not.toHaveProperty('objetivo');
     expect(saida.tom).toHaveProperty('preset');
     expect(saida.ia).not.toHaveProperty('modelo');
     expect(saida.ia).not.toHaveProperty('instrucoes');
@@ -147,8 +147,8 @@ describe('projetarConfig', () => {
   });
 
   it('mantém o conteúdo de campos em leitura', () => {
-    const saida = projetarConfig(perfilBase({ 'tom.exemplo': 'leitura' }), 'CLIENTE_LEITOR', configBase()) as Record<string, Record<string, unknown>>;
-    expect(saida.tom?.exemplo).toBe('Claro!');
+    const saida = projetarConfig(perfilBase({ 'comportamento.descricao': 'leitura' }), 'CLIENTE_LEITOR', { ...configBase(), comportamento: { descricao: 'Roteiro' } }) as Record<string, Record<string, unknown>>;
+    expect(saida.comportamento?.descricao).toBe('Roteiro');
   });
 
   it('tira as habilidades ocultas de habilidades.ativas e mantém as demais', () => {
@@ -190,37 +190,37 @@ describe('projetarConfig', () => {
   it('não altera a config recebida', () => {
     const config = configBase();
     const copia = JSON.stringify(config);
-    projetarConfig(perfilBase({ 'tom.notas': 'oculto' }, { consultar_contato: 'oculto' }), 'CLIENTE_GESTOR', config);
+    projetarConfig(perfilBase({ 'objetivo.descricao': 'oculto' }, { consultar_contato: 'oculto' }), 'CLIENTE_GESTOR', config);
     expect(JSON.stringify(config)).toBe(copia);
   });
 });
 
 describe('validarPatch: permissão', () => {
-  const perfil = perfilBase({ 'tom.notas': 'oculto', 'tom.exemplo': 'leitura' });
+  const perfil = perfilBase({ 'objetivo.descricao': 'oculto', 'comportamento.descricao': 'leitura' });
 
   it('cliente gestor edita o campo liberado', () => {
     expect(validarPatch(perfil, 'CLIENTE_GESTOR', { 'identidade.nome': 'Bia' })).toEqual({ ok: true });
   });
 
   it('recusa campo oculto e campo só leitura, com o motivo de cada um', () => {
-    const r = validarPatch(perfil, 'CLIENTE_GESTOR', { 'tom.notas': 'x', 'tom.exemplo': 'y', 'identidade.nome': 'ok' });
+    const r = validarPatch(perfil, 'CLIENTE_GESTOR', { 'objetivo.descricao': 'x', 'comportamento.descricao': 'y', 'identidade.nome': 'ok' });
     expect(violacoes(r)).toEqual([
-      { campo: 'tom.notas', motivo: 'OCULTO' },
-      { campo: 'tom.exemplo', motivo: 'SOMENTE_LEITURA' },
+      { campo: 'objetivo.descricao', motivo: 'OCULTO' },
+      { campo: 'comportamento.descricao', motivo: 'SOMENTE_LEITURA' },
     ]);
   });
 
   it.each(['CLIENTE_LEITOR', 'SISTEMA'] as const)('%s não edita nada, nem o que o perfil libera', (papel) => {
-    const r = validarPatch(perfil, papel, { 'identidade.nome': 'Bia', 'tom.exemplo': 'y', 'tom.notas': 'z' });
+    const r = validarPatch(perfil, papel, { 'identidade.nome': 'Bia', 'comportamento.descricao': 'y', 'objetivo.descricao': 'z' });
     expect(violacoes(r)).toEqual([
       { campo: 'identidade.nome', motivo: 'SOMENTE_LEITURA' },
-      { campo: 'tom.exemplo', motivo: 'SOMENTE_LEITURA' },
-      { campo: 'tom.notas', motivo: 'OCULTO' },
+      { campo: 'comportamento.descricao', motivo: 'SOMENTE_LEITURA' },
+      { campo: 'objetivo.descricao', motivo: 'OCULTO' },
     ]);
   });
 
   it.each(UPP)('%s é isento de permissão', (papel) => {
-    expect(validarPatch(perfil, papel, { 'tom.notas': 'x', 'tom.exemplo': 'y' })).toEqual({ ok: true });
+    expect(validarPatch(perfil, papel, { 'objetivo.descricao': 'x', 'comportamento.descricao': 'y' })).toEqual({ ok: true });
   });
 
   it.each([...CLIENTES, ...UPP])('%s: campo desconhecido é sempre recusado', (papel) => {
@@ -276,9 +276,9 @@ describe('validarPatch: limites e tipos', () => {
 
   it('texto sem limite configurado usa o padrão do domínio', () => {
     const p = perfilBase();
-    delete p.limites['tom.notas'];
-    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'tom.notas': 'a'.repeat(2001) }))).toEqual([
-      { campo: 'tom.notas', motivo: 'LIMITE_EXCEDIDO', limite: 2000 },
+    delete p.limites['problemas.mensagem'];
+    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'problemas.mensagem': 'a'.repeat(2001) }))).toEqual([
+      { campo: 'problemas.mensagem', motivo: 'LIMITE_EXCEDIDO', limite: 2000 },
     ]);
   });
 
@@ -355,8 +355,8 @@ describe('validarPatch: limites e tipos', () => {
   });
 
   it('coleta todas as violações de uma vez', () => {
-    const r = validarPatch(perfilBase({ 'tom.notas': 'oculto' }), 'CLIENTE_GESTOR', {
-      'tom.notas': 'x', 'identidade.nome': 'x'.repeat(30), 'tom.preset': 'x', nada: 1,
+    const r = validarPatch(perfilBase({ 'objetivo.descricao': 'oculto' }), 'CLIENTE_GESTOR', {
+      'objetivo.descricao': 'x', 'identidade.nome': 'x'.repeat(30), 'tom.preset': 'x', nada: 1,
     });
     expect(violacoes(r).map((v) => v.motivo)).toEqual(['OCULTO', 'LIMITE_EXCEDIDO', 'TIPO_INVALIDO', 'CAMPO_DESCONHECIDO']);
   });
@@ -486,7 +486,7 @@ describe('comportamento.descricao (texto livre do cliente)', () => {
   });
 });
 
-describe('assinar e formato das respostas', () => {
+describe('assinar e campos removidos', () => {
   const gestor = (p: ReturnType<typeof perfilBase>, patch: Record<string, unknown>) => validarPatch(p, 'CLIENTE_GESTOR', patch);
 
   it('identidade.apelido foi removida: patch com ela é tratado como campo desconhecido e nada é gravado', () => {
@@ -495,16 +495,23 @@ describe('assinar e formato das respostas', () => {
     expect(JSON.stringify(aplicarPatch(perfilBase(), 'CLIENTE_GESTOR', configBase(), { 'identidade.apelido': 'Bea' }))).not.toContain('apelido');
   });
 
-  it('assinar só aceita booleano e formato só curta, longa ou automatico', () => {
-    expect(gestor(perfilBase(), { 'identidade.assinar': true, 'tom.formato': 'curta' })).toEqual({ ok: true });
+  it('assinar só aceita booleano', () => {
+    expect(gestor(perfilBase(), { 'identidade.assinar': true })).toEqual({ ok: true });
     expect(violacoes(gestor(perfilBase(), { 'identidade.assinar': 'sim' }))).toEqual([{ campo: 'identidade.assinar', motivo: 'TIPO_INVALIDO' }]);
-    expect(violacoes(gestor(perfilBase(), { 'tom.formato': 'enorme' }))).toEqual([{ campo: 'tom.formato', motivo: 'TIPO_INVALIDO' }]);
-    for (const f of ['curta', 'longa', 'automatico']) expect(gestor(perfilBase(), { 'tom.formato': f })).toEqual({ ok: true });
+  });
+
+  it('tom.exemplo, tom.formato e tom.notas saíram (TOM-2): campo desconhecido para o cliente e para a Upp, e nada é gravado', () => {
+    for (const [campo, valor] of [['tom.exemplo', 'Claro!'], ['tom.formato', 'curta'], ['tom.notas', 'Sem gírias.']] as const) {
+      expect(violacoes(gestor(perfilBase(), { [campo]: valor }))).toEqual([{ campo, motivo: 'CAMPO_DESCONHECIDO' }]);
+      expect(violacoes(validarPatch(perfilBase(), 'UPP', { [campo]: valor }))).toEqual([{ campo, motivo: 'CAMPO_DESCONHECIDO' }]);
+      const tom = (aplicarPatch(perfilBase(), 'CLIENTE_GESTOR', configBase(), { [campo]: valor }) as { tom: Record<string, unknown> }).tom;
+      expect(tom).toEqual({ preset: 'proximo' });
+    }
   });
 
   it('seguem a permissão por perfil: oculto some para o cliente, leitura não grava, a Upp edita', () => {
-    for (const campo of ['identidade.assinar', 'tom.formato']) {
-      const valor = campo === 'identidade.assinar' ? true : campo === 'tom.formato' ? 'curta' : 'Bea';
+    for (const campo of ['identidade.assinar']) {
+      const valor = true;
       expect(violacoes(gestor(perfilBase({ [campo]: 'oculto' }), { [campo]: valor }))).toEqual([{ campo, motivo: 'OCULTO' }]);
       expect(violacoes(gestor(perfilBase({ [campo]: 'leitura' }), { [campo]: valor }))).toEqual([{ campo, motivo: 'SOMENTE_LEITURA' }]);
       expect(validarPatch(perfilBase({ [campo]: 'oculto' }), 'UPP', { [campo]: valor })).toEqual({ ok: true });

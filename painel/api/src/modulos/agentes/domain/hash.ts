@@ -21,8 +21,8 @@ function ordenar(v: unknown): unknown {
 
 /**
  * Único ponto de normalização da config antes de qualquer hash (rascunho, teste, compilação): valor de folha nova
- * que é igual ao padrão neutro conta como AUSENTE (objetivo e comportamento vazios, `assinar` falso, formato
- * automático, temperatura nula, conduta com todas as regras ligadas).
+ * que é igual ao padrão neutro conta como AUSENTE (objetivo e comportamento vazios, `assinar` falso, temperatura nula,
+ * conduta com todas as regras ligadas).
  * Assim o que foi gravado antes dessas folhas existirem continua batendo, e voltar ao padrão equivale
  * a nunca ter preenchido. Não altera o objeto recebido.
  * ATENÇÃO: só o hash do RASCUNHO fica estável com isso. O hash de compilação (prompt + manifesto + config) muda sempre que o
@@ -85,7 +85,6 @@ export function configParaHash<T>(config: T): T {
     saida.habilidades = copia;
   }
   sem('identidade', { apelido: () => true, assinar: (v) => v === false || v === undefined || v === null });
-  sem('tom', { formato: (v) => v === 'automatico' || v === undefined || v === null });
   // Temperatura nula (padrão do modelo) e conduta igual ao padrão (todas ligadas) contam como ausentes.
   sem('ia', { temperatura: (v) => v === undefined || v === null });
   const regras = saida.regras;

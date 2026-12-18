@@ -4,7 +4,6 @@
 
 /** As chaves 'formal', 'proximo' e 'tecnico' são as originais (dados já gravados); as outras três vieram depois. */
 export type PresetTom = 'profissional' | 'proximo' | 'formal' | 'consultivo' | 'tecnico' | 'descontraido';
-export type FormatoResposta = 'curta' | 'longa' | 'automatico';
 export function habilidadesAtivas(ativas: readonly string[]): string[] {
   return [...new Set(ativas)].sort();
 }
@@ -25,7 +24,8 @@ export interface ConfigAgente {
     /** Com `true` e nome utilizável (não vazio depois de limpo), o sistema (não o modelo) assina toda mensagem enviada ao contato. */
     assinar: boolean;
   };
-  tom: { preset: PresetTom; formato: FormatoResposta; exemplo: string; notas: string };
+  /** Só o estilo de tom. `exemplo`, `formato` e `notas` saíram no TOM-2 (DEV-362; João, 18/12). */
+  tom: { preset: PresetTom };
   /** Texto livre do cliente sobre como conduzir a conversa (etapas, ordem). Vazio = sem seção no prompt. */
   /** Objetivo do agente (texto livre do cliente, até 5000 caracteres após trim). Vazio = sem seção no prompt. */
   objetivo: { descricao: string };
@@ -69,9 +69,6 @@ export const CAMPOS_PERMISSAO = [
   'identidade.nome',
   'identidade.assinar',
   'tom.preset',
-  'tom.formato',
-  'tom.exemplo',
-  'tom.notas',
   'objetivo.descricao',
   'comportamento.descricao',
   'formatacao.modelo',
@@ -97,8 +94,6 @@ export type CampoPermissao = (typeof CAMPOS_PERMISSAO)[number];
 /** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. */
 export const CAMPOS_COM_LIMITE = [
   'identidade.nome',
-  'tom.exemplo',
-  'tom.notas',
   'objetivo.descricao',
   'comportamento.descricao',
   'ia.instrucoes',

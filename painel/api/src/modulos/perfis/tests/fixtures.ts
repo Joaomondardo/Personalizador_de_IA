@@ -3,8 +3,6 @@ import type { NivelPermissao, PerfilAgente } from '../domain/perfil';
 
 export const LIMITES_BASE: Record<string, number> = {
   'identidade.nome': 20,
-  'tom.exemplo': 60,
-  'tom.notas': 50,
   'objetivo.descricao': 5000,
   'comportamento.descricao': 4000,
   'ia.instrucoes': 90,
@@ -16,7 +14,7 @@ export const LIMITES_BASE: Record<string, number> = {
 export function configBase(): Record<string, unknown> {
   return {
     identidade: { nome: 'Ana', assinar: false },
-    tom: { preset: 'proximo', formato: 'automatico', exemplo: 'Claro!', notas: '' },
+    tom: { preset: 'proximo' },
     objetivo: { descricao: '' },
     comportamento: { descricao: '' },
     formatacao: { modelo: 'gpt-5-mini', instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } },

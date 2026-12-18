@@ -196,7 +196,7 @@ beforeAll(async () => {
   for (const [id, n] of [[tenantA, 'a'], [tenantB, 'b'], [tenantSem, 'sem']] as const) {
     await dono.query(`INSERT INTO tenants (id, company, nome, atualizado_em) VALUES ($1,$2,$3,now())`, [id, `teste-agentes-${n}-${sufixo}`, `Teste agentes ${n}`]);
   }
-  const base = perfilBase({ 'ia.instrucoes': 'oculto', 'tom.notas': 'leitura' });
+  const base = perfilBase({ 'ia.instrucoes': 'oculto', 'problemas.mensagem': 'leitura' });
   await dono.query(
     `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, atualizado_em)
      VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,now())`,
@@ -349,7 +349,7 @@ describe('agentes (Postgres real)', () => {
     // A conta Upp não edita agente de cliente: 403, nunca o motivo real do campo.
     const emUpp = await falha(rascunho.executar(uppEmA, a.id, { patch: { 'ia.campoQueNaoExiste': 'x' } }));
     expect(emUpp.status).toBe(403);
-    const leitura = await falha(rascunho.executar(gestorA, a.id, { patch: { 'tom.notas': 'x' } }));
+    const leitura = await falha(rascunho.executar(gestorA, a.id, { patch: { 'problemas.mensagem': 'x' } }));
     expect(leitura.status).toBe(403);
     const longo = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'N'.repeat(40) } }));
     expect(longo.status).toBe(400);
@@ -440,6 +440,29 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('tom (TOM-2): só tom.preset; preset válido grava, inválido e os campos removidos dão 400; publicar guarda o tom na versão e no hash', async () => {
+    const a = await criarAgente(gestorA, 'Só o tom');
+    expect((await obter.executar(gestorA, a.id)).config.tom).toEqual({ preset: 'proximo' });
+    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'informal' } }))).status).toBe(400);
+    // Campo que saiu, enviado por cliente de API antigo: 400, como o `csat` no SAU-1 (João, 18/12).
+    for (const [campo, valor] of [['tom.exemplo', 'Claro!'], ['tom.formato', 'curta'], ['tom.notas', 'Sem gírias.']] as const) {
+      const erro = await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: valor } }));
+      expect(erro.status, campo).toBe(400);
+    }
+    const antes = await api.compilarRascunho(gestorA, a.id);
+    const r = await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal' } });
+    expect(r.config.tom).toEqual({ preset: 'formal' });
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    expect(snap.hash).not.toBe(antes.hash);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    const pub = await publicar.executar(gestorA, a.id, { nota: 'Tom formal' });
+    const versao = (await api.obterVersaoPublicada(gestorA, a.id))!;
+    expect(versao.config.tom).toEqual({ preset: 'formal' });
+    expect(versao.hash).toBe(snap.hash);
+    expect(pub.hash).toBe(snap.hash);
+    await limpar(gestorA);
+  });
+
   it('comportamento: folha de texto livre percorre rascunho, validação, prompt, versão publicada, duplicar e restaurar', async () => {
     const a = await criarAgente(gestorA, 'Com comportamento');
     // A folha nasce vazia e a validação ganha a etapa nova logo depois de tom.
@@ -514,12 +537,11 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('assinar e formato: gravam no rascunho, nome só de símbolos bloqueia, apelido removido é campo desconhecido, e o prompt reflete as folhas', async () => {
+  it('assinar: grava no rascunho, nome só de símbolos bloqueia, apelido removido é campo desconhecido, e o prompt reflete a folha', async () => {
     const a = await criarAgente(gestorA, 'Com assinatura');
     const det = await obter.executar(gestorA, a.id);
     expect(det.config.identidade).toMatchObject({ assinar: false });
     expect(det.config.identidade).not.toHaveProperty('apelido');
-    expect(det.config.tom).toMatchObject({ formato: 'automatico' });
 
     const desconhecido = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.apelido': 'Beatriz' } }));
     expect([400, 403]).toContain(desconhecido.status);
@@ -531,12 +553,11 @@ describe('agentes (Postgres real)', () => {
       expect.objectContaining({ campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueante: true }),
     ]);
 
-    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'Beatriz', 'tom.formato': 'curta' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'Beatriz' } });
     expect((await validacao.executar(gestorA, a.id)).podePublicar).toBe(true);
     const snap = await api.compilarRascunho(gestorA, a.id);
     expect(snap.promptCompilado).toContain('O sistema já assina cada mensagem com o nome do agente');
     expect(snap.promptCompilado).not.toMatch(/[Aa]pelido/);
-    expect(snap.promptCompilado).toContain('Formato das respostas: curtas e objetivas');
     await limpar(gestorA);
   });
 
@@ -941,26 +962,26 @@ describe('agentes (Postgres real)', () => {
       await api.registrarTesteValido(ctx, a.id, snap.identidade);
       await publicar.executar(ctx, a.id, { nota });
     };
-    // Campos que o cliente não edita (ia.instrucoes oculto, tom.notas somente leitura) vêm de perfil/migração: aqui
+    // Campos que o cliente não edita (ia.instrucoes oculto, problemas.mensagem somente leitura) vêm de perfil/migração: aqui
     // são gravados direto no banco, porque nenhuma conta (nem a Upp) os altera pela API.
-    const forcar = (instrucao: string, notas: string, saudacao: string) =>
+    const forcar = (instrucao: string, problema: string, saudacao: string) =>
       dono.query(
-        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{tom,notas}', to_jsonb($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
-        [JSON.stringify({ ativas: true, texto: instrucao }), notas, saudacao, a.id],
+        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{problemas,mensagem}', to_jsonb($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
+        [JSON.stringify({ ativas: true, texto: instrucao }), problema, saudacao, a.id],
       );
-    await forcar('instrucao A', 'notas A', 'Saudação A');
+    await forcar('instrucao A', 'problema A', 'Saudação A');
     await publicarComo(gestorA, 'v1');
-    await forcar('instrucao B', 'notas B', 'Saudação B');
+    await forcar('instrucao B', 'problema B', 'Saudação B');
     await publicarComo(gestorA, 'v2');
 
     const r = await restaurar.executar(gestorA, a.id, 1, {});
-    expect(r.camposNaoRestaurados).toEqual([{ campo: 'tom.notas', motivo: 'SOMENTE_LEITURA' }]);
+    expect(r.camposNaoRestaurados).toEqual([{ campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' }]);
     expect(r.camposInternosNaoRestaurados).toBe(1);
     // O nome do campo oculto não vaza na resposta do cliente.
     expect(JSON.stringify(r)).not.toMatch(/"ia":\{[^}]*"instrucoes"/);
     const raw = (await repo.obter(gestorA, a.id, {}))!.rascunho;
     expect(raw.objetivo.descricao).toBe('Saudação A');
-    expect(raw.tom.notas).toBe('notas B');
+    expect(raw.problemas.mensagem).toBe('problema B');
     expect(raw.ia.instrucoes.texto).toBe('instrucao B');
     expect(r.versaoPublicada?.numero).toBe(2);
 

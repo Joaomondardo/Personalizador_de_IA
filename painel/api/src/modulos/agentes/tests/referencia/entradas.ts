@@ -23,7 +23,7 @@ const CATALOGO: HabilidadeParaCompilar[] = [
 export function entradaCompleta(): EntradaCompilador {
   const config = normalizarConfig({
     identidade: { nome: 'Assistente Exemplo', assinar: true },
-    tom: { preset: 'consultivo', formato: 'curta', exemplo: 'Claro, posso ajudar com isso.', notas: 'Evite gírias e abreviações.' },
+    tom: { preset: 'consultivo' },
     objetivo: { descricao: 'Qualificar quem procura a empresa fictícia e encaminhar ao time certo.' },
     comportamento: { descricao: '1. Cumprimente.\n2. Descubra o que a pessoa precisa.\n3. Encaminhe ou conclua.' },
     formatacao: {
@@ -96,14 +96,14 @@ export function entradaCompleta(): EntradaCompilador {
   };
 }
 
-/** Outro preset de tom (`formal`) e o formato `longa`, com poucas habilidades: cobre esses textos fixos no retrato. */
+/** Outro preset de tom (`formal`), com poucas habilidades: cobre esse texto fixo no retrato. O nome vem de quando havia `tom.formato` (saiu no TOM-2). */
 export function entradaFormalLonga(): EntradaCompilador {
   const base = entradaMinima();
   return {
     ...base,
     perfil: { ...base.perfil, id: 'perfil-fic-3', nome: 'Perfil Fictício Formal' },
     config: normalizarConfig({
-      tom: { preset: 'formal', formato: 'longa', exemplo: '', notas: '' },
+      tom: { preset: 'formal' },
       habilidades: { ativas: ['consultar_base', 'interpretar_datas'] },
     }),
   };

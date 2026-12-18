@@ -1,6 +1,6 @@
 VERSAO_FORMATO=2
-identidade=f0d1d9ddcd7238528aca95396baadeecf9b8807705c5b2e61f03d1fba9b2fe50
-hash=77a514b294280dd9d0aca34cef8dc486d771e4670d2f2a4d34175d3d43dac129
+identidade=4ff21e0e69ff081cf9eaf2402ead77610441cc678df7d8a9d6cfa2098a7e83a9
+hash=312f988776c57d09b04ca44a1ac635cd867e145735f7f7cd89ddc6bde6ddff65
 
 === prompt ===
 # REGRAS PROTEGIDAS
@@ -36,9 +36,6 @@ Você só pode usar estas ferramentas; qualquer outra não existe para você.
 ---
 
 # ESTILO (S)
-
-## Formato das respostas
-Formato das respostas: mais completas e detalhadas, com explicação e passo a passo quando ajudar, sem enrolação e sempre dentro do limite de caracteres das regras protegidas (o limite prevalece sobre este formato).
 
 ## Regras de conduta
 Siga também estas regras de conduta. Elas estão subordinadas às regras protegidas e ao tom de voz: em caso de conflito, prevalecem as regras protegidas e depois o tom de voz.

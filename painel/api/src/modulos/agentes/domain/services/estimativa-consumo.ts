@@ -98,8 +98,6 @@ export function textosDoCliente(config: ConfigAgente): Array<{ campo: string; te
   return [
     { campo: 'objetivo.descricao', texto: config.objetivo?.descricao ?? '', noPrompt: true },
     { campo: 'comportamento.descricao', texto: config.comportamento?.descricao ?? '', noPrompt: true },
-    { campo: 'tom.exemplo', texto: config.tom?.exemplo ?? '', noPrompt: true },
-    { campo: 'tom.notas', texto: config.tom?.notas ?? '', noPrompt: true },
     { campo: 'regras.cliente', texto: (config.regras?.cliente ?? []).join('\n'), noPrompt: true },
     { campo: 'ia.instrucoes', texto: config.ia?.instrucoes?.texto ?? '', noPrompt: config.ia?.instrucoes?.ativas === true },
     { campo: 'formatacao.instrucoes', texto: config.formatacao?.instrucoes?.texto ?? '', noPrompt: false },

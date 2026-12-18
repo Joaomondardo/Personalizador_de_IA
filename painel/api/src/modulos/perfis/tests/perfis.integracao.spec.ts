@@ -72,10 +72,10 @@ describe('perfis (Postgres real)', () => {
   it('atualizar substitui o conteúdo e desativar não apaga', async () => {
     await desfeita(async (t) => {
       const criado = await repo.criar(upp, definicao('atualizar'), t);
-      const nova = definicao('atualizado', { ativo: false, funcao: 'Nova função', permissoes: { ...criado.permissoes, 'tom.notas': 'oculto' } });
+      const nova = definicao('atualizado', { ativo: false, funcao: 'Nova função', permissoes: { ...criado.permissoes, 'objetivo.descricao': 'oculto' } });
       const depois = (await repo.atualizar(upp, criado.id, nova, t))!;
       expect(depois).toMatchObject({ nome: nova.nome, ativo: false, funcao: 'Nova função' });
-      expect(depois.permissoes['tom.notas']).toBe('oculto');
+      expect(depois.permissoes['objetivo.descricao']).toBe('oculto');
       expect(await repo.obterPorId(upp, criado.id, t)).not.toBeNull();
       expect(await repo.atualizar(upp, randomUUID(), nova, t)).toBeNull();
     });

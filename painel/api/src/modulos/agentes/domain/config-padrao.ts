@@ -7,7 +7,7 @@ const ehRegistro = (v: unknown): v is Record<string, unknown> => typeof v === 'o
 export function configVazia(): ConfigAgente {
   return {
     identidade: { nome: '', assinar: false },
-    tom: { preset: 'proximo', formato: 'automatico', exemplo: '', notas: '' },
+    tom: { preset: 'proximo' },
     objetivo: { descricao: '' },
     comportamento: { descricao: '' },
     formatacao: { modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: LIMITE_TOKENS_RESPOSTA_PADRAO } },

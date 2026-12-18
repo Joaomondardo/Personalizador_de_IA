@@ -37,7 +37,7 @@ export { VERSAO_FORMATO };
 // Ordem fixa, em blocos de nível 1 separados por `---`, do mais estável ao mais variável (o provedor cobra com desconto o PREFIXO do prompt
 // que se repete idêntico entre chamadas: tudo que muda a cada execução vai para o fim, para não quebrar o prefixo):
 //   estável (só muda ao publicar): REGRAS PROTEGIDAS, CONTEXTO (função e identidade), OBJETIVO (objetivo, comportamento, habilidades),
-//   ESTILO (formato, regras de conduta, exemplo), TOM (tom de voz e notas), RESPOSTA (limite e texto simples), REGRAS DO CLIENTE (regras e
+//   ESTILO (regras de conduta), TOM (tom de voz), RESPOSTA (limite e texto simples), REGRAS DO CLIENTE (regras e
 //   instruções avançadas);
 //   variável (o motor troca os marcadores a cada execução): AUDIÊNCIA (marcador do público-alvo) e INFORMAÇÕES ATUAIS (marcador dos dados da
 //   empresa e, por último, o da data e hora);
@@ -129,12 +129,7 @@ export const REGRAS_FIXAS_SISTEMA: ReadonlyArray<{ id: string; texto: string }> 
 const FUSO_FIXO = 'America/Sao_Paulo';
 
 // Os 6 tons (instrução de cada um) vêm da lista única `compartilhado/domain/tons.ts`, a mesma da validação (`PRESETS_TOM`).
-
-/** `automatico` não gera texto: o prompt fica como era antes da folha existir. */
-const FORMATO: Record<string, string> = {
-  curta: 'Formato das respostas: curtas e objetivas, com poucas frases e direto ao ponto, sempre dentro do limite de caracteres das regras protegidas.',
-  longa: 'Formato das respostas: mais completas e detalhadas, com explicação e passo a passo quando ajudar, sem enrolação e sempre dentro do limite de caracteres das regras protegidas (o limite prevalece sobre este formato).',
-};
+// Do tom só entra o estilo: "Formato das respostas", "Exemplo de resposta" e "Notas de tom" saíram no TOM-2 (DEV-362; João, 18/12).
 
 /**
  * Uma linha de uso por habilidade. O que a DEFINIÇÃO da ferramenta já diz (parâmetros, "não escreva mais nada depois do sucesso",
@@ -529,7 +524,6 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const assina = nomeQueAssina(config.identidade) !== null;
   const metodo = metodoDoPerfil(perfil);
   const preset = tomOuPadrao(config.tom.preset).instrucao;
-  const formato = FORMATO[config.tom.formato] ?? '';
   const comFormatador = manifestoFormatacao(e) !== null;
 
   // Regras de conduta ligadas: texto nosso, sem delimitador de texto do cliente, na ordem do catálogo (fixa) e
@@ -541,8 +535,6 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const objetivo = blocoCliente('Objetivo do agente:', [config.objetivo?.descricao ?? '']);
   // Comportamento: roteiro livre do cliente. As regras protegidas e as habilidades continuam valendo sobre o roteiro. Vazio = sem seção.
   const comportamento = blocoCliente('Como conduzir a conversa:', [config.comportamento.descricao]);
-  const exemplo = blocoCliente('Exemplo de resposta do cliente:', [config.tom.exemplo && `Exemplo de resposta: ${config.tom.exemplo}`].filter((l): l is string => Boolean(l)));
-  const notasTom = blocoCliente('Notas de tom:', [config.tom.notas && `Notas: ${config.tom.notas}`].filter((l): l is string => Boolean(l)));
   const regrasCliente = blocoCliente('Regras adicionais do cliente:', config.regras.cliente.map((r) => `- ${r}`));
   const instrucoes = config.ia.instrucoes.ativas ? blocoCliente('Instruções avançadas do cliente:', [config.ia.instrucoes.texto]) : '';
 
@@ -584,17 +576,15 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   );
 
   const estilo = bloco('ESTILO (S)', [
-    formato && secao('Formato das respostas', [formato]),
     conduta.length > 0 &&
       secao('Regras de conduta', [
         'Siga também estas regras de conduta. Elas estão subordinadas às regras protegidas e ao tom de voz: em caso de conflito, prevalecem as regras protegidas e depois o tom de voz.',
         conduta.map((r) => `- ${r.texto}`).join('\n'),
       ]),
-    exemplo && secao('Exemplo de resposta', [exemplo]),
   ]);
   if (estilo) blocos.push(estilo);
 
-  blocos.push(bloco('TOM (T)', [secao('Tom de voz', [`Tom de voz: ${preset}`]), notasTom && secao('Notas de tom', [notasTom])]));
+  blocos.push(bloco('TOM (T)', [secao('Tom de voz', [`Tom de voz: ${preset}`])]));
 
   blocos.push(
     bloco('RESPOSTA (R)', [

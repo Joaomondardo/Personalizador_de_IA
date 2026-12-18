@@ -227,7 +227,7 @@ describe('F2: perfis, provedores e habilidades', () => {
   });
 
   describe('perfis (/profiles)', () => {
-    const textoProibidoParaCliente = ['"funcao"', 'sem-invencao', 'sem-falso-sucesso', 'consultar_contato', 'tom.exemplo', 'tom.notas', '"padroes"', 'oculto'];
+    const textoProibidoParaCliente = ['"funcao"', 'sem-invencao', 'sem-falso-sucesso', 'consultar_contato', 'ia.instrucoes', 'problemas.mensagem', '"padroes"', 'oculto'];
 
     it('o cliente recebe o perfil projetado, sem nada do que está oculto', async () => {
       const r = await alfa.get('/profiles');
@@ -239,7 +239,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.deepEqual(Object.keys(pre).sort(), ['descricao', 'habilidades', 'id', 'limites', 'nome', 'permissoes', 'regras']);
       assert.equal(pre.permissoes['identidade.nome'], 'edicao');
       assert.equal(pre.permissoes['tom.preset'], 'edicao');
-      assert.ok(!('tom.exemplo' in pre.permissoes));
+      assert.ok(!('ia.instrucoes' in pre.permissoes));
       assert.deepEqual(pre.regras.map((x) => x.id), ['idioma', 'objetividade']);
       // 'habilidades.ativas' está em edição: vale o nível de cada habilidade.
       // Habilidades separadas por ação (14/12): a transferência virou duas, cada uma com o próprio nível. As ocultas não chegam ao cliente.
@@ -260,12 +260,12 @@ describe('F2: perfis, provedores e habilidades', () => {
       const r = await upp.get('/profiles');
       assert.equal(r.status, 200);
       const pre = r.corpo.itens.find((p) => p.nome === 'Pré-vendas');
-      assert.ok(pre.funcao && pre.padroes && pre.permissoes['tom.exemplo'] === 'oculto');
+      assert.ok(pre.funcao && pre.padroes && pre.permissoes['ia.instrucoes'] === 'oculto');
       assert.equal(pre.regrasProtegidas.length, 4);
       assert.ok(Array.isArray(pre.tenantIds));
       const modelo = await upp.get('/profiles/modelo');
       assert.equal(modelo.status, 200);
-      assert.equal(modelo.corpo.campos.length, 24); // `memoria.modo` entrou em 13/12
+      assert.equal(modelo.corpo.campos.length, 21); // `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2
       assert.ok(modelo.corpo.campos.some((c) => c.campo === 'memoria.modo'));
       assert.ok(modelo.corpo.constantes.instrucoesFormatacaoPadrao.includes("WhatsApp"));
       assert.equal(modelo.corpo.regrasProtegidasPadrao.length, 4);
@@ -336,7 +336,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.equal(semRegra.status, 400);
       assert.equal(semRegra.corpo.codigo, 'DADOS_INVALIDOS');
 
-      const { 'tom.notas': _n, ...permissoesIncompletas } = def.permissoes;
+      const { 'objetivo.descricao': _n, ...permissoesIncompletas } = def.permissoes;
       assert.equal((await upp.post('/profiles', { ...def, nome, permissoes: permissoesIncompletas })).status, 400);
 
       const habInexistente = await upp.post('/profiles', { ...def, nome, habilidades: { ...def.habilidades, habilidade_que_nao_existe: 'edicao' } });

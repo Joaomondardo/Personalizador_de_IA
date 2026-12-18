@@ -5,7 +5,7 @@ import type { EntradaCompilador } from '../domain/services/prompt-compiler';
 export function configDeTeste(extra: Partial<ConfigAgente> = {}): ConfigAgente {
   return normalizarConfig({
     identidade: { nome: 'Lia' },
-    tom: { preset: 'proximo', exemplo: 'Claro, vou verificar.', notas: '' },
+    tom: { preset: 'proximo' },
     formatacao: { modelo: 'gpt-5-mini', instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } },
     habilidades: { ativas: ['consultar_contato', 'consultar_base'] },
     regras: { cliente: ['Nunca ofereça desconto.'], conduta: ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes'] },

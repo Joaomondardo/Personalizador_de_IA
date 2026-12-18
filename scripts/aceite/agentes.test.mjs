@@ -128,16 +128,15 @@ describe('agentes: criação, rascunho, limite e isolamento', () => {
     assert.equal(perfilCliente.limites?.['comportamento.descricao'], 4000);
   });
 
-  it('assinar e formato: gravam, nome só de símbolos bloqueia a validação e o apelido removido é campo desconhecido', async () => {
+  it('assinar: grava, nome só de símbolos bloqueia a validação e o apelido removido é campo desconhecido', async () => {
     const id = criados[0].id;
     const base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.equal(base.config.identidade.assinar, false);
     assert.equal('apelido' in base.config.identidade, false);
-    assert.equal(base.config.tom.formato, 'automatico');
     const velho = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.apelido': 'Beatriz' }, revisaoBase: base.revisaoRascunho });
     assert.ok([400, 403].includes(velho.status), JSON.stringify(velho.corpo));
     const nomeAntes = base.config.identidade.nome;
-    const liga = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.assinar': true, 'identidade.nome': '***', 'tom.formato': 'curta' }, revisaoBase: base.revisaoRascunho });
+    const liga = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.assinar': true, 'identidade.nome': '***' }, revisaoBase: base.revisaoRascunho });
     assert.equal(liga.status, 200, JSON.stringify(liga.corpo));
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
     const pend = v.etapas.find((e) => e.id === 'identidade').pendencias.find((p) => p.campo === 'identidade.nome' && p.bloqueante);
@@ -146,6 +145,19 @@ describe('agentes: criação, rascunho, limite e isolamento', () => {
     assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
     const v2 = (await alfa.get(`/agents/${id}/validation`)).corpo;
     assert.equal(v2.etapas.find((e) => e.id === 'identidade').pendencias.some((p) => p.codigo === 'NOME_INVALIDO_PARA_ASSINAR'), false);
+  });
+
+  it('tom (TOM-2): só tom.preset; tom.exemplo, tom.formato e tom.notas enviados dão 400 e nada é gravado', async () => {
+    const id = criados[0].id;
+    const base = (await alfa.get(`/agents/${id}`)).corpo;
+    assert.deepEqual(Object.keys(base.config.tom), ['preset']);
+    for (const [campo, valor] of [['tom.exemplo', 'Claro!'], ['tom.formato', 'curta'], ['tom.notas', 'Sem gírias.']]) {
+      const r = await alfa.patch(`/agents/${id}/draft`, { patch: { [campo]: valor }, revisaoBase: base.revisaoRascunho });
+      assert.equal(r.status, 400, `${campo}: ${JSON.stringify(r.corpo)}`);
+    }
+    const depois = (await alfa.get(`/agents/${id}`)).corpo;
+    assert.equal(depois.revisaoRascunho, base.revisaoRascunho);
+    assert.deepEqual(Object.keys(depois.config.tom), ['preset']);
   });
 
   it('PATCH sem revisaoBase é recusado (400)', async () => {

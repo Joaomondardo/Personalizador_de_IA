@@ -101,12 +101,11 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
   const antigo = (() => {
     const { comportamento: _c, objetivo: _o, formatacao: _fm, memoria: _mem, identidade, tom, regras, ia, ...resto } = configDeTeste();
     const { assinar: _s, ...identidadeAntiga } = identidade;
-    const { formato: _f, ...tomAntigo } = tom;
     const { conduta: _k, ...regrasAntigas } = regras;
     const { temperatura: _t, ...iaAntiga } = ia;
     // Antes da formatação, o rascunho tinha `respostas` (temas a evitar e informações a mencionar) e nenhuma `formatacao`.
     const respostas = { temasEvitar: ['Política'], informacoesMencionar: ['Horário de atendimento'] };
-    return { ...resto, respostas, identidade: identidadeAntiga, tom: tomAntigo, regras: regrasAntigas, ia: iaAntiga };
+    return { ...resto, respostas, identidade: identidadeAntiga, tom, regras: regrasAntigas, ia: iaAntiga };
   })();
   const vinculos = [{ baseId: 'b1', revisaoId: 'r1' }];
   const hashAntigo = (v = vinculos) => sha256(jsonCanonico({ config: antigo, vinculos: v.map((x) => ({ baseId: x.baseId, revisaoId: x.revisaoId })) }));
@@ -180,18 +179,16 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
     expect(r.podeTestar).toBe(false);
   });
 
-  it('assinar falso e formato automático contam como ausentes no hash; qualquer valor real o muda', () => {
+  it('assinar falso conta como ausente no hash; qualquer valor real o muda', () => {
     const esperado = hashAntigo();
     const c = normalizarConfig(antigo);
-    expect(hashRascunho({ ...c, identidade: { ...c.identidade, assinar: false }, tom: { ...c.tom, formato: 'automatico' } }, vinculos)).toBe(esperado);
+    expect(hashRascunho({ ...c, identidade: { ...c.identidade, assinar: false } }, vinculos)).toBe(esperado);
     // Chave legada `apelido` (rascunho ou versão antiga) é ignorada pelo hash.
     expect(hashRascunho({ ...c, identidade: { ...c.identidade, apelido: 'Bea' } } as never, vinculos)).toBe(esperado);
     expect(hashRascunho({ ...c, identidade: { ...c.identidade, apelido: '' } } as never, vinculos)).toBe(esperado);
     expect(hashRascunho({ ...c, identidade: { ...c.identidade, nome: 'Outro' } }, vinculos)).not.toBe(esperado);
     expect(hashRascunho({ ...c, identidade: { ...c.identidade, assinar: true } }, vinculos)).not.toBe(esperado);
-    expect(hashRascunho({ ...c, tom: { ...c.tom, formato: 'curta' } }, vinculos)).not.toBe(esperado);
-    // Ligar e desligar volta ao hash original.
-    expect(hashRascunho({ ...c, tom: { ...c.tom, formato: 'automatico' } }, vinculos)).toBe(esperado);
+    expect(hashRascunho({ ...c, tom: { preset: 'formal' } }, vinculos)).not.toBe(esperado);
   });
 
   it('o hash do teste (compilação) de uma config antiga não muda; só muda com texto de comportamento', () => {

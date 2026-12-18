@@ -153,7 +153,7 @@ const FORMATACAO_PADRAO = () => ({ modelo: null, instrucoes: { ativas: false, te
 
 export const CAMPOS_PERMISSAO = [
   'identidade.nome', 'identidade.assinar',
-  'tom.preset', 'tom.formato', 'tom.exemplo', 'tom.notas',
+  'tom.preset',
   'objetivo.descricao',
   'comportamento.descricao',
   'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens',
@@ -187,7 +187,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       funcao: 'Você é um assistente de atendimento ao cliente. Ajuda o contato com dúvidas gerais usando apenas a base de conhecimento e as ferramentas liberadas, e orienta a pessoa a procurar a equipe da empresa quando não tiver a resposta.',
       padroes: {
         identidade: { nome: 'Assistente', assinar: false },
-        tom: { preset: 'proximo', formato: 'automatico', exemplo: 'Claro! Vou verificar isso para você agora mesmo.', notas: '' },
+        tom: { preset: 'proximo' },
         objetivo: { descricao: '' },
         comportamento: { descricao: '' },
         formatacao: FORMATACAO_PADRAO(),
@@ -204,7 +204,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       habilidades: { consultar_base: 'edicao', consultar_contato: 'edicao', transferir_para_equipe: 'edicao', transferir_para_atendente: 'edicao', concluir_atendimento: 'edicao', interpretar_datas: 'leitura', atualizar_contato: 'edicao', criar_card_crm: 'edicao', alterar_card_crm: 'edicao', anotar_card: 'edicao', marcar_resultado_card: 'edicao' },
       limites: {
         'identidade.nome': 60,
-        'tom.exemplo': 400, 'tom.notas': 300, 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
+        'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
         'problemas.mensagem': 300,
         'resposta.tamanhoMaximo': 600,
       },
@@ -216,7 +216,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       funcao: 'Você é um assistente de pré-vendas. Entende o interesse do contato, apresenta produtos e serviços usando apenas a base de conhecimento e orienta o contato a procurar a equipe comercial pelos canais da empresa quando houver interesse real.',
       padroes: {
         identidade: { nome: 'Consultor virtual', assinar: false },
-        tom: { preset: 'formal', formato: 'automatico', exemplo: 'Será um prazer apresentar nossas soluções.', notas: '' },
+        tom: { preset: 'formal' },
         objetivo: { descricao: '' },
         comportamento: { descricao: '' },
         formatacao: FORMATACAO_PADRAO(),
@@ -227,7 +227,6 @@ export function perfis({ provedorId, modelo, esforco }) {
         problemas: { mensagem: 'Não consegui responder agora. Tente novamente em instantes ou procure a equipe comercial pelos canais da empresa.' },
       },
       permissoes: permissoes('edicao', {
-        'tom.exemplo': 'oculto', 'tom.notas': 'oculto',
         'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto',
         'problemas.mensagem': 'oculto',
         'memoria.modo': 'leitura',
@@ -235,7 +234,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       habilidades: { consultar_base: 'leitura', consultar_contato: 'oculto', transferir_para_equipe: 'edicao', transferir_para_atendente: 'edicao', concluir_atendimento: 'oculto', interpretar_datas: 'oculto' },
       limites: {
         'identidade.nome': 50,
-        'tom.exemplo': 300, 'tom.notas': 200, 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 800, 'formatacao.instrucoes': 3000,
+        'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 800, 'formatacao.instrucoes': 3000,
         'problemas.mensagem': 250,
         'resposta.tamanhoMaximo': 400,
       },

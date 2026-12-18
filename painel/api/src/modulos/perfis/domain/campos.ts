@@ -2,7 +2,7 @@ import { TETO_INSTRUCOES_FORMATACAO } from '../../../compartilhado/domain/format
 import type { RegraProtegida } from './perfil';
 import { CHAVES_TOM } from '../../../compartilhado/domain/tons';
 
-// Tabela das 24 folhas de permissão (`"secao.campo"`). Fica aqui, e não importada de `agentes`,
+// Tabela das 21 folhas de permissão (`"secao.campo"`). Fica aqui, e não importada de `agentes`,
 // porque módulo só fala com módulo pela Api e `agentes` depende de `perfis`. O teste
 // `campos.spec.ts` compara esta tabela com a do seed e evita que as duas se separem.
 
@@ -25,7 +25,6 @@ export type DefCampo =
   /** Número de 0 a 1 com uma casa decimal, ou `null` (padrão do modelo). */
   | { tipo: 'temperatura' };
 
-const FORMATOS_RESPOSTA = ['curta', 'longa', 'automatico'] as const;
 const ESFORCOS = ['low', 'medium', 'high'] as const;
 /** Os 6 tons vêm da lista única (`compartilhado/domain/tons.ts`), a mesma do compilador. */
 const PRESETS_TOM = CHAVES_TOM;
@@ -36,9 +35,6 @@ export const DEFINICAO_CAMPOS = {
   'identidade.nome': { tipo: 'texto' },
   'identidade.assinar': { tipo: 'booleano' },
   'tom.preset': { tipo: 'enum', valores: PRESETS_TOM },
-  'tom.formato': { tipo: 'enum', valores: FORMATOS_RESPOSTA },
-  'tom.exemplo': { tipo: 'texto' },
-  'tom.notas': { tipo: 'texto' },
   'objetivo.descricao': { tipo: 'texto' },
   'comportamento.descricao': { tipo: 'texto' },
   'formatacao.modelo': ID_CURTO,
