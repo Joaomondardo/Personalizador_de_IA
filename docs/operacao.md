@@ -8,6 +8,7 @@ Regras que valem para tudo abaixo:
 - A conta Upp é criada pelo `preparar` com **id gerado pelo banco**, nunca com um id fixo.
 - O `.env` de produção nasce no servidor pelo `gerar-env.sh`, com permissão 600, e **nunca** vai para o repositório. Guarde uma cópia fora do servidor: o backup é só do banco, e sem a `CHAVE_CREDENCIAIS` as credenciais cifradas não voltam.
 - Nenhuma mensagem, registro ou ticket leva `pessoa_id`.
+- **Migração aplicada é congelada** (desde 18/12/2026, quando a v2 entrou em produção com a `0001_inicial` de 794fc5c): a `0001_inicial` e toda migração que já entrou na `main` não são editadas. Mudança de esquema só em migração nova (`docs/migracoes.md`). O servidor marca a migração como aplicada e não relê o arquivo: uma edição nunca chega lá.
 
 ## 1. O que há em `implantacao/`
 
@@ -40,6 +41,8 @@ Regras que valem para tudo abaixo:
 8. Entre na conta Upp com `./gerar-link.sh <uuid-da-conta-upp> --pessoa-id-terminal` e conceda um segundo MASTER pela tela.
 
 Atualizar depois: `enviar-codigo.sh` (e `enviar-imagens.sh`, se for o caso) e `./implantar.sh`. Ele faz backup antes, é idempotente e pode ser repetido.
+
+**Atualização com a `0002_catalogo_e_cards_da_base`** (primeira depois da implantação de 18/12): o `implantar.sh` aplica a 0002 sobre o banco existente. Os 2 perfis padrão que o bootstrap de 18/12 gravou (`atendimento-geral` e `pre-vendas`) recebem os valores do catálogo de uma instalação nova (publicados, com os campos obrigatórios fixos), porque o bootstrap não atualiza perfil que já existe; perfil que a Upp editou não é tocado e fica em rascunho, com as listas vazias; a coluna `tenants.limite_agentes` sai (nenhum código a lia). Os modelos novos do catálogo entram em rascunho pelo bootstrap da fase 1.
 
 ## 3. Travas da fase 2
 

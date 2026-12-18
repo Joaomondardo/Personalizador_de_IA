@@ -1,0 +1,29 @@
+// Migração aplicada é congelada (docs/migracoes.md, 18/12/2026): o servidor marca a migração como aplicada e não relê o arquivo,
+// então uma edição nunca chega lá e o banco de produção diverge da main sem aviso. Mudança de esquema só em migração nova.
+// Ao criar uma migração nova, acrescente aqui o resumo dela depois que entrar na main.
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const pasta = join(__dirname, '..', '..', '..', 'prisma', 'migrations');
+
+/** sha256 do migration.sql com fim de linha LF (o checkout pode trocar para CRLF sem mudar o conteúdo). */
+const resumo = (nome: string) => createHash('sha256').update(readFileSync(join(pasta, nome, 'migration.sql'), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
+
+const CONGELADAS: Record<string, string> = {
+  // Aplicada no servidor em 18/12/2026 (commit 794fc5c).
+  '0001_inicial': '53f9dcace9e5ca00e95dcdaf60768b3f95e58126b51f183530ebc2883c63db7c',
+  '0002_catalogo_e_cards_da_base': 'fefb30f320ecc2babf37989b15f6d7c08303ad43a69dfc583ea657d9fbdf0514',
+};
+
+describe('migrações congeladas', () => {
+  it.each(Object.entries(CONGELADAS))('%s não foi editada', (nome, esperado) => {
+    expect(resumo(nome), `${nome} foi editada: mudança de esquema vai numa migração nova (docs/migracoes.md)`).toBe(esperado);
+  });
+
+  it('toda migração da pasta está na lista (a nova entra aqui junto com ela)', () => {
+    const pastas = readdirSync(pasta, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    expect(pastas).toEqual(Object.keys(CONGELADAS).sort());
+  });
+});

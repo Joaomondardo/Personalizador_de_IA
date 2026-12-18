@@ -232,6 +232,7 @@ Não são telas da sua lista e fazem parte do sistema que existe hoje. Ficam na 
 - `.env`, dumps, backups e chaves fora do repositório (`.gitignore` já cobre).
 - Commits locais, um por etapa, mais um para a limpeza de compatibilidade quando houver. Sem push.
 - Migrações: `0001_inicial` é a fundação. As próximas seguem a regra do time (T4): numeração em sequência, atualizar a `main` antes de criar e, se duas colidirem, quem entrar por último renumera.
+- **Desde 18/12/2026 a `0001_inicial` e toda migração já aplicada ficam congeladas.** A v2 entrou em produção com a `0001_inicial` de 794fc5c; mudança de esquema só em migração nova. A primeira foi a `0002_catalogo_e_cards_da_base`, que tirou da `0001_inicial` o que os PRs #4, #7, #9 e #10 tinham posto nela.
 
 ---
 

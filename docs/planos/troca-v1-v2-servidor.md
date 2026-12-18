@@ -42,9 +42,9 @@ Cada bloco traz:
 
 Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta frente só escreve o plano.
 
-## TRC-1. Nomes próprios para a v2
+## TRC-1. Nomes próprios para a v2 [DESCARTADO]
 
-> **Não foi feito (item 99).** A v2 ficou com `uppia` e `/opt/uppia`; a v1 foi movida para `/opt/uppia-v1`, com as imagens marcadas `:v1`. O texto abaixo fica como histórico.
+> **DESCARTADO (João, 18/12).** A v2 foi implantada com `uppia` e `/opt/uppia` (item 99); a v1 foi movida para `/opt/uppia-v1`, com as imagens marcadas `:v1`. **Os nomes dos scripts de `implantacao/` não mudam:** com outro nome de projeto, a próxima atualização criaria volumes novos e a v2 subiria com um banco vazio. O texto abaixo fica só como histórico.
 
 - **Dono:** FRENTE A (código em `implantacao/`); o João aprova os nomes.
 - **Por quê:** `docs/operacao.md`, seção 8: "o projeto do Compose (`uppia`), a pasta `/opt/uppia`, as imagens (`uppia/...`) e os volumes têm os mesmos nomes da implantação do projeto antigo". Com os mesmos nomes, a v2 **pega o banco da v1** e outras coisas dela.
@@ -108,7 +108,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 
 - **Recomendação [PROPOSTA]:** (a), se o proxy da v1 for Caddy e a pessoa que opera o servidor topar a mudança nele. Se não, (c). A (b) só para um primeiro teste de fumaça, sem chave real.
 - **Fazer, depois de escolhida a opção:**
-  1. TRC-1 pronto (nomes novos); `docker compose config` da v2 mostra só nomes `personalizador`.
+  1. ~~TRC-1 pronto (nomes novos);~~ (TRC-1 descartado: os nomes ficam `uppia`) `docker compose config` da v2 mostra só nomes `personalizador`.
   2. Código em `/opt/personalizador` (`enviar-codigo.sh` com a pasta nova). Se o servidor tiver menos de 4 GB, imagens construídas fora (`enviar-imagens.sh`).
   3. `.env` novo (TRC-4) com o endereço de teste.
   4. Fase 1, `bootstrap-master.sh`, fase 2 e primeiro link, como na seção 2 do `docs/operacao.md` (passos 3 a 8), na pasta nova.
@@ -135,7 +135,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 | `HELENA_*` | existiam | **saíram** | A API da v2 não lê. |
 | `COTACAO_USD_*` | existiam | **saíram** | A API da v2 não lê. |
 | `PAINEL_EMBUTIR_EM` | não existia | **nova, ainda não implementada** | VER-10 (TRC-8). Valor decidido: `https://app.uppchannel.com.br` (item 81). |
-| Nomes de operação (`BACKUP_DIR`, `REGISTRO`) | `/opt/uppia/backups`, `uppia` | nomes do TRC-1 | Não misturar com a v1. |
+| Nomes de operação (`BACKUP_DIR`, `REGISTRO`) | `/opt/uppia/backups`, `uppia` | ficam (TRC-1 descartado) | Não misturar com a v1. |
 
 - **Valores a decidir no `.env` da v2:** `DOMINIO` e `WEB_URL` (endereço de teste no TRC-3, principal no TRC-7); `TETO_TOKENS_MODO` (`sombra` no modelo); `MODELO_VISAO_DOCUMENTOS` (`gpt-4o-mini` no modelo). Todos **PENDENTE** com o João.
 - **Cópia do `.env`:** fora do servidor, no mesmo lugar seguro do TRC-2. Sem ela, um restauro perde as credenciais cifradas.
@@ -252,7 +252,7 @@ Para quem executa no servidor. Marque cada caixa só depois de conferir. Se uma 
 
 ### A. Antes do dia (nada é parado)
 
-- [ ] 1. A FRENTE A juntou na `main` os nomes novos em `implantacao/` (TRC-1: projeto `personalizador`, pasta `/opt/personalizador`). No seu computador, `docker compose -f implantacao/docker-compose.producao.yml config` mostra só `personalizador`, nunca `uppia`.
+- [x] 1. **Descartado (TRC-1):** os nomes ficam `uppia` e `/opt/uppia`. Texto antigo: ~~A FRENTE A juntou na `main` os nomes novos em `implantacao/` (TRC-1: projeto `personalizador`, pasta `/opt/personalizador`). No seu computador, `docker compose -f implantacao/docker-compose.producao.yml config` mostra só `personalizador`, nunca `uppia`.~~
 - [ ] 2. Decidido o endereço da v2: `agents` ou `personalizador` (os dois já apontam para o servidor). **PENDENTE** com o João.
 - [ ] 3. Acesso SSH ao servidor funcionando (conta da DigitalOcean da Upp; o João confere).
 - [x] 3 e 4 conferidos em 18/12 (item 97): SSH do João como root; projeto `uppia` em `/opt/uppia`; 5 contêineres saudáveis; volumes `uppia_*`; Caddy nas portas 80 e 443; 1,9 GB de RAM; 58 GB livres. No dia, repita o passo 4 para ver se nada mudou.

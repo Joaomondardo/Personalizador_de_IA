@@ -39,12 +39,6 @@ CREATE TYPE public."Papel" AS ENUM (
     'CLIENTE_LEITOR'
 );
 
--- TYPE: public.SituacaoCatalogo
-CREATE TYPE public."SituacaoCatalogo" AS ENUM (
-    'RASCUNHO',
-    'PUBLICADO'
-);
-
 -- TYPE: public.StatusAgente
 CREATE TYPE public."StatusAgente" AS ENUM (
     'RASCUNHO',
@@ -376,11 +370,7 @@ CREATE TABLE public.agent_profiles (
     todas_empresas boolean DEFAULT true NOT NULL,
     criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     atualizado_em timestamp with time zone NOT NULL,
-    metodo text DEFAULT ''::text NOT NULL,
-    situacao_catalogo public."SituacaoCatalogo" DEFAULT 'RASCUNHO'::public."SituacaoCatalogo" NOT NULL,
-    objetivos jsonb DEFAULT '[]'::jsonb NOT NULL,
-    obrigatorios jsonb DEFAULT '[]'::jsonb NOT NULL,
-    cards_base jsonb DEFAULT '[]'::jsonb NOT NULL
+    metodo text DEFAULT ''::text NOT NULL
 );
 
 -- TABLE: public.agent_versions
@@ -663,8 +653,7 @@ CREATE TABLE public.knowledge_items (
     erro text,
     tamanho_bytes integer DEFAULT 0 NOT NULL,
     criado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    atualizado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    card_id text
+    atualizado_em timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 -- TABLE: public.knowledge_revision_items
@@ -746,6 +735,7 @@ CREATE TABLE public.tenants (
     master boolean DEFAULT false NOT NULL,
     ativo boolean DEFAULT true NOT NULL,
     acesso_habilitado boolean DEFAULT false NOT NULL,
+    limite_agentes integer DEFAULT 0 NOT NULL,
     produtos text DEFAULT ''::text NOT NULL,
     uppchannel_token_cifrado text,
     uppchannel_token_final text,
