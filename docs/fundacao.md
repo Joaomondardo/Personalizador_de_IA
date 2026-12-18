@@ -479,3 +479,13 @@ O que mudou ao trazer, e por quê:
 | Grafia "Uppchannel" e canal `uppchannel` no lugar de `helena` | Regras da v2. |
 
 **Cenário que saiu:** `conversas-recarregar.test.mjs` (lista de conversas no navegador, aviso de lista expirada). A tela de Conversas foi cortada (seção 4.1). No antigo ele já era pulado sem `playwright-core`.
+
+**Conversa de ponta a ponta pelo canal simulado (`npm run conversa:simulada`).** O script `scripts/conversa-simulada.mjs` faz o caminho inteiro de um atendimento: a conta Demo Alfa cria um agente com uma base de duas perguntas e respostas, testa e publica; a conta Upp gera o webhook com o canal simulado; o contato manda três mensagens na mesma conversa pelo webhook; cada uma passa pela fila e pelo worker, vai ao motor em demonstração e volta como envio simulado. Antes de tudo o script confere que a API e o motor estão em demonstração e em 127.0.0.1, e não roda se não estiverem. No fim arquiva o agente e a base. Resultado em 18/12/2026:
+
+| Contato | Agente (envio simulado) |
+|---|---|
+| Qual o prazo de entrega do plano Aurora? | [Demonstração] … O plano Aurora é entregue em 3 dias úteis. |
+| E a garantia estendida, quanto tempo dura? | [Demonstração] … A garantia estendida dura 12 meses a partir da entrega. |
+| Vocês vendem passagens aéreas? | [Demonstração] Não tenho essa informação no momento. |
+
+No banco: 3 jobs `atendimento.processar_mensagem`, 3 `atendimento.responder_mensagem` e 3 `canais.enviar_mensagem`, todos concluídos; 3 execuções do motor no rastro da conversa; nenhuma mensagem em falha. Nada saiu da máquina: em demonstração a fábrica de canais só devolve o canal simulado e o motor usa o modelo simulado, sem chave nem rede.
