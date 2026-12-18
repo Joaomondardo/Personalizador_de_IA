@@ -82,8 +82,8 @@ Colunas:
 |---|---|---|---|---|---|---|---|---|---|
 | `identidade.nome` | identidade | texto | sim (`NOME_OBRIGATORIO`, `validacao-publicacao.ts:128`) | E4.2 (João) | sim | sim | sim | existe | base |
 | `identidade.assinar` | identidade | booleano | não | E4.2 (João) | sim | sim (`NOME_INVALIDO_PARA_ASSINAR`, l.129-131) | sim | existe | base |
-| `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12) | sim (`SAUDACAO_OBRIGATORIA`) | E4.3 (João) | sim | sim | sim | **novo** | especificação (`dev-364-saudacao-e-pesquisa.md`) |
-| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | **não**: opcional (João, 18/12, rodada 6; `ENCERRAMENTO_OBRIGATORIO` saiu) | E4.3 (João) | sim | sim | sim | **novo** | especificação (idem) |
+| `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12) | sim (`SAUDACAO_OBRIGATORIA`; a pendência é a SAU-3) | E4.3 (João) | sim | sim | sim | **entrou** (SAU-2, na `main`) | especificação (`dev-364-saudacao-e-pesquisa.md`) |
+| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | **não**: opcional (João, 18/12, rodada 6; `ENCERRAMENTO_OBRIGATORIO` saiu) | E4.3 (João) | sim | sim | sim | **entrou** (SAU-2, na `main`) | especificação (idem) |
 | `tom.preset` | tom | enum de 6 tons | não (sempre tem valor; padrão `proximo`, `config-padrao.ts:10`) | E2.1 (João) | sim | não | sim | existe | base |
 | `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **saiu** (TOM-2, na `main`; enviado à API, 400) | especificação (`dev-362-tom.md`) |
 | `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **saiu** (P2, João, 18/12; TOM-2, na `main`; enviado à API, 400) | base |
@@ -135,9 +135,9 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 
 | | Quantos | Quais |
 |---|---|---|
-| Existem hoje | 22 | as 21 folhas de `DEFINICAO_CAMPOS` mais a derivada `habilidades.acoes` (eram 24 folhas antes do TOM-2) |
+| Existem hoje | 24 | as 23 folhas de `DEFINICAO_CAMPOS` mais a derivada `habilidades.acoes` (eram 24 folhas antes do TOM-2 e 21 depois dele; a SAU-2 somou `identidade.saudacao` e `identidade.encerramento`) |
 | Saem | 4 | `tom.exemplo`; `tom.formato` e `tom.notas` (P2, João, 18/12; os três já saíram no TOM-2, na `main`: hoje são 21 folhas); `comportamento.descricao` (P17 aprovada, João, 18/12) |
-| Novos (do João) | 10 | `identidade.saudacao`, `identidade.encerramento`, `horarios.faixas`, `horarios.mensagemFora` e os 6 `empresa.*` |
+| Novos (do João) | 10 | `identidade.saudacao` e `identidade.encerramento` (já entraram na SAU-2, na `main`), `horarios.faixas`, `horarios.mensagemFora` e os 6 `empresa.*` |
 | PENDENTE | 16 | tasks de outros donos ou dono não confirmado: `formatacao.*` (3), `ia.*` (7), `problemas.mensagem`, `memoria.modo`, `conhecimento.bases`. Em tasks do João: `objetivo.descricao` (forma depende da E1.1); `respostas.temasEvitar`, `respostas.informacoesMencionar` (sem especificação) |
 
 ---

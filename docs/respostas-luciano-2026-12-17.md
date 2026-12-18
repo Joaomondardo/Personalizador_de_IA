@@ -464,6 +464,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 49. **EMP-4, confirmado** (fonte: João, 18/12). A estimativa de consumo do editor usa o **rascunho** da empresa; nome fantasia em branco no rascunho faz a linha "Empresa:" usar o **nome interno** (`docs/dados-empresa-emp4.md`, "Decisões tomadas neste bloco").
 50. **TOM-2, campo antigo enviado à API** (fonte: João, 18/12). `tom.exemplo`, `tom.formato` ou `tom.notas` enviados por um cliente de API antigo são **recusados com 400**, como o `csat` no SAU-1 (pergunta 2 de `dev-362-tom.md`).
 51. **TOM-2, formato do prompt** (fonte: João, 18/12). **Atualizar os retratos**, sem subir `VERSAO_FORMATO`: a v2 não tem agente publicado em produção.
+52. **SAU-2, espaços das pontas** (fonte: João, 18/12). Saudação e encerramento têm os **espaços das pontas removidos ao salvar**, como o objetivo. O limite de 119 caracteres é contado **depois** disso, com o texto como escrito (`{{nome}}` conta 8).
 
 ### O que fica em aberto
 

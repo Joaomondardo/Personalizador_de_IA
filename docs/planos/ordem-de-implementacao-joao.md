@@ -118,7 +118,7 @@ Especificação: `docs/especificacoes/dev-362-tom.md`.
   - P2 respondida (João, 18/12; respostas, seção 5.3): "Formato das respostas" e "Notas de tom" saem da tela de tom (e da configuração, em TOM-2);
   - TOM-3, para a troca de tom; a parte da troca que mexe na saudação e no encerramento espera SAU-2;
   - textos: parte 1, seção 1, e parte 2, seção 3.
-- **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento espera SAU-2.
+- **Situação:** **pode começar já** a parte do tom (cartões, exemplo, lista única no web, saída de formato e notas). A troca de tom com saudação e encerramento: SAU-2 **feito**.
 
 ---
 
@@ -160,7 +160,7 @@ Especificação: `docs/especificacoes/dev-364-saudacao-e-pesquisa.md`. O motor n
   - encerramento opcional (João, 18/12; respostas, seção 5.4, item 38);
   - limite: **119 caracteres cada, fixo para todos os agentes** e contado no texto como escrito (João, 18/12; respostas, seção 5.3, itens 9 e 20);
   - TOM-3, para o valor inicial.
-- **Situação:** **pode começar já.** O limite está todo decidido.
+- **Situação:** **feito** (na `main`). Os dois campos entraram na configuração, nas 23 folhas de permissão (`CAMPOS_PERMISSAO` e `DEFINICAO_CAMPOS`), na versão publicada e no hash. Limite fixo de 119 caracteres em `LIMITE_FIXO_TEXTO` (`perfis/domain/campos.ts`), fora de `CAMPOS_COM_LIMITE`: o perfil não muda esse limite e não aceita limite para os dois campos; os espaços das pontas saem ao salvar, como no objetivo, e o limite conta depois disso, com o texto como escrito (João, 18/12; respostas, seção 5.4, item 52). Agente novo nasce com a sugestão do tom padrão (`configVazia`); no seed, os dois perfis liberam os campos para edição e trazem a sugestão do seu tom (cópia guardada por teste). Encerramento vazio é aceito. O compilador não mudou (SAU-4); nos retratos mudaram só as linhas `identidade=` e `hash=`. No web, só os rótulos (`ROTULO_CAMPO`); a tela é a SAU-5. A pendência de saudação é a SAU-3.
 
 ### SAU-3. API: pendência de saudação
 
@@ -199,7 +199,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - decidido: nova conversa = novo atendimento no Uppchannel; o agente sempre escreve a despedida com base no encerramento (respostas, seção 5.2);
   - texto: instrução fixa (rascunho parte 2, seção 2);
   - o nome fantasia vem dos dados da empresa (EMP-2 e EMP-4, feitos). `{{empresa}}` usa o mesmo nome da linha "Empresa:": `nomeDaEmpresaNasInstrucoes` (nome fantasia; vazio = nome interno da conta).
-- **Situação:** **pode começar depois de SAU-2**; espera também o texto da Upp (instrução fixa).
+- **Situação:** SAU-2 **feito**; espera o texto da Upp (instrução fixa).
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
 
@@ -212,7 +212,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - etapa 4: **feita**;
   - SAU-2;
   - textos: parte 2, seções 1, 3 e 4.
-- **Situação:** **pode começar depois de SAU-2.**
+- **Situação:** **pode começar já** (SAU-2 feito).
 
 ---
 
@@ -600,12 +600,12 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | TOM-1 lista única de tons | DEV-362 | **feito** (`main`) | — |
 | TOM-2 saem `tom.exemplo`, `tom.formato` e `tom.notas` | DEV-362 | **feito** (`main`) | — |
 | TOM-3 sugestões e troca de tom | DEV-362 | **feito** | — (textos com a Upp) |
-| TOM-4 etapa Tom | DEV-362 | **pode começar já** (a troca com saudação espera SAU-2) | Upp; SAU-2 |
+| TOM-4 etapa Tom | DEV-362 | **pode começar já** (SAU-2 feito) | Upp |
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
-| SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **pode começar já** | ninguém (o João é o dono do C2) |
+| SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **feito** (`main`) | — |
 | SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E5 (formato de "bloqueia"); E1.4 (C3) |
-| SAU-4 instruções e marcadores | DEV-364 | **pode começar depois de SAU-2** | SAU-2; Upp (instrução fixa) |
-| SAU-5 tela de identidade | DEV-364 | **pode começar depois de SAU-2** | SAU-2; Upp |
+| SAU-4 instruções e marcadores | DEV-364 | espera o texto da Upp (SAU-2 feito) | Upp (instrução fixa) |
+| SAU-5 tela de identidade | DEV-364 | **pode começar já** (SAU-2 feito) | Upp |
 | HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
 | HOR-3 campo, pendência e etapa | DEV-364 | espera resposta | E1.4 (C3); E5 (formato) |
@@ -631,7 +631,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 
-SAU-1, TOM-1, TOM-2, TOM-3, HOR-1, HOR-2, EMP-1, EMP-2, EMP-3, EMP-4 e GUI-1 já estão na `main`; de EMP-6 (tela), HIS-3 (ver uma versão) e HOR-5 (lado do motor), a parte que não espera resposta também.
+SAU-1, SAU-2, TOM-1, TOM-2, TOM-3, HOR-1, HOR-2, EMP-1, EMP-2, EMP-3, EMP-4 e GUI-1 já estão na `main`; de EMP-6 (tela), HIS-3 (ver uma versão) e HOR-5 (lado do motor), a parte que não espera resposta também.
 
 **Ordem sugerida entre os liberados (João, 18/12; respostas, seção 5.4):**
 1. TOM-3;
