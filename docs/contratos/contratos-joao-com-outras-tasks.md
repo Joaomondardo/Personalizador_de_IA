@@ -370,9 +370,10 @@ Implementado na branch `feat/e1-catalogo` (E1.1, E1.2 e E7.1). O agente do catá
 Respostas:
 
 - **Obrigatórios que o catálogo não desliga:** sim. `identidade.nome`, `identidade.saudacao` e `horarios.faixas` entram sempre (`perfis/domain/catalogo.ts`, `OBRIGATORIOS_FIXOS`). **O encerramento não entra:** ele é opcional desde 18/12 (rodada 6), então o exemplo de JSON acima (`identidade.encerramento` com `obrigatorio: true`) não vale mais. A Upp pode marcá-lo como obrigatório num modelo, se quiser.
-- **`horarios.*` só leitura ou oculto:** `horarios.*` ainda não é folha de permissão (a E4.6 cria). Quando for, proponho **sempre editável pelo gestor**: é obrigatório para publicar, e com o campo oculto o gestor não teria como resolver a pendência. **[PROPOSTA]**
+- **`horarios.*` só leitura ou oculto:** `horarios.*` ainda não é folha de permissão (a E4.6 cria). Quando for, fica **sempre editável pelo gestor** (aceito pelo João, 18/12): é obrigatório para publicar, e com o campo oculto o gestor não teria como resolver a pendência.
 - **Mais de um departamento:** não há departamento no agente. O horário é um só por agente.
 - **`departamento` no C1:** sai do C1. Não entrou no catálogo.
+- **Perfis de demonstração** ("Atendimento geral" e "Pré-vendas"): ficam publicados no catálogo, porque os testes de tela usam os dois (aceito pelo João, 18/12).
 - **Pendência de publicação dos obrigatórios (E1.4):** vai usar o `PendenciaPublicacao` com o campo `bloqueia` (`"publicacao"` ou `"teste_e_publicacao"`), como o João decidiu para o C3. Saudação e horário vazios bloqueiam só a publicação. Fica para o PR da E1.4.
 
 ---
