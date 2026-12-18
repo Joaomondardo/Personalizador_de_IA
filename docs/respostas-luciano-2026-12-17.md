@@ -457,8 +457,10 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 45. **Decisão 8, histórico** (fonte: João, 18/12). Histórico **agrupado pelas etapas do editor**, mostrando **só o que mudou**, com **antes e depois**, **quem mudou e quando**. A empresa segue o mesmo formato.
 46. **Gestor de Atendimento** (fonte: João, 18/12). Vai **coletar os dados da operação**. Fontes no Uppchannel (HelenaCRM, `api.wts.chat`):
     - **Confirmado:** 18 eventos de webhook (atendimento novo, atualizado e concluído; mensagens recebidas, enviadas e atualizadas; contatos e etiquetas; cards do CRM, etapas e notas; pagamentos; modelos de mensagem); rota de listagem de atendimentos com filtros e paginação; no nosso webhook já chegam situação do atendimento, atendente, equipe e UTM.
-    - **A conferir:** se a API devolve indicadores já calculados ou só os atendimentos um a um; os campos de data da lista de atendimentos; se a nota do CSAT sai pela API.
-    - **Próximo passo:** sondagem **só de leitura** (`painel/api/scripts/sondar-uppchannel.mjs` do projeto antigo) com **token de homologação**.
+    - **Fechado pela sondagem só de leitura de 18/12** (conta de homologação; só nomes e tipos, nenhum valor; pedido do João). A API **não** devolve indicadores calculados: `GET /chat/v1/session` e `/chat/v2/session` devolvem os atendimentos um a um, em lista paginada, e **o painel calcula**. Campos de data: `createdAt`, `startAt`, `endAt`, `firstResponseAt`, `lastInteractionDate`, `updatedAt`; tempos: `timeService`, `timeWait`. CSAT: **nenhum campo de nota** apareceu.
+    - **A conferir, depois da sondagem:** o campo `classification` (CSAT?); os campos que vieram nulos no atendimento amostrado (entre eles `firstResponseAt`, `timeWait`, `utm`, `channelType` e os `*Details`); os valores de `status` e `windowStatus`; os filtros das rotas; o fuso das datas e a unidade dos tempos.
+    - **Detalhe e indicadores propostos:** `docs/especificacoes/gestor-de-atendimento-dados.md`.
+    - **Próximo passo [PROPOSTA]:** nova sondagem só de leitura com mais atendimentos da conta de homologação, para ver se os campos nulos vêm preenchidos.
 47. **Escopo da base** (fonte: João, 18/12). Proposta enxuta: **3 a 5 cards por agente**, **1 a 3 obrigatórios**, só os formatos que já funcionam (texto, pergunta e resposta, PDF, imagem e link). Era **PENDENTE de aprovação**; **fechado pelo item 53**.
 48. **Repositório** (fonte: João, 18/12). **Público** por decisão do time, por enquanto; **voltará a ser privado**. **Nenhum dado real de cliente** entra nele.
 49. **EMP-4, confirmado** (fonte: João, 18/12). A estimativa de consumo do editor usa o **rascunho** da empresa; nome fantasia em branco no rascunho faz a linha "Empresa:" usar o **nome interno** (`docs/dados-empresa-emp4.md`, "Decisões tomadas neste bloco").
@@ -532,7 +534,7 @@ Fechada pelo item 34: a pergunta "Se a IA errar, existe um jeito de liberar (por
 
 ### O que fica em aberto
 
-- **Gestor de Atendimento (item 46):** escopo dos dados da operação; os três pontos "a conferir" dependem da sondagem só de leitura com token de homologação.
+- **Gestor de Atendimento (item 46):** a sondagem de 18/12 fechou os três pontos "a conferir"; seguem abertos os campos nulos, o `classification` (CSAT?) e como o agente recebe os números (`docs/especificacoes/gestor-de-atendimento-dados.md`, seções 5 e 6).
 - **Termos do Hobby (item 60):** EM ESPERA (item 80). os Termos de Uso da Vercel restringem o Hobby a uso pessoal ou não comercial. O João aceitou o risco; fica registrado.
 - **Supabase grátis (item 67):** EM ESPERA (item 80). o projeto pausa sem uso. Quem reativa, e como a homologação descobre que pausou, fica para a VER-1.
 - **Proteção da API (item 68):** EM ESPERA (item 80). o item protege o motor. Se o projeto da API também ganhar proteção, o *rewrite* do painel e o webhook do Uppchannel também precisam do cabeçalho de passagem. Fica para a VER-8.
