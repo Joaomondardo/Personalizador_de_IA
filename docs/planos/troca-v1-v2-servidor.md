@@ -2,6 +2,7 @@
 
 > Plano de trabalho para colocar a v2 no servidor com Docker onde hoje roda a v1 (`agents.absolutatecnologia.com.br`). Só documentação: nada aqui foi construído nem executado.
 > Decisões de base (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, João, 18/12): a v2 vai para esse servidor com os scripts de `implantacao/` (item 80); o painel pode aparecer dentro do UppChannel só em `https://app.uppchannel.com.br` (item 81); a v1 não tem clientes usando e pode ser substituída, **com backup antes** (item 82); o roteiro de homologação vale no servidor (item 83); a v1 é o repositório `UppIA-lab/uppia`, com Docker e sem Vercel nem Supabase (item 85).
+> **Item 95 (João, 18/12; vale sobre o texto abaixo):** a v1 roda na **DigitalOcean** (IP `137.184.202.121`); o DNS do domínio é da **Ostec**; **ninguém da equipe tem SSH hoje** (o João está perguntando ao Wesley quem tem a conta). Nomes da v2: `personalizador` e `/opt/personalizador`. Backup e `.env` da v1 ficam **no drive do João**. A v1 só é apagada depois de **uma semana** da v2 sem problema. Se ninguém tiver a conta, vale o caminho do **TRC-10** (servidor novo do João).
 > Regras que continuam valendo (item 77): "sem chamada paga" e "nada em produção" **até o João liberar a publicação**.
 > Formato dos blocos: o mesmo de `docs/planos/implantacao-vercel.md`. Tudo o que é sugestão deste documento está marcado **[PROPOSTA]**. O que depende de quem tem acesso ao servidor está marcado **PENDENTE** ou **a conferir**.
 > Base usada: `main` em cb2853c. As linhas citadas são dessa base.
@@ -43,7 +44,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 | Ajuste do sistema | `instalar-servidor.sh:112`; `desligar-senha-ssh.sh:12` | `/etc/sysctl.d/99-uppia.conf`, `/etc/ssh/sshd_config.d/99-uppia-sem-senha.conf` | Só se rodar esses scripts de novo. Ver abaixo. |
 
 - **Fazer [PROPOSTA]:**
-  - nomes novos: projeto `personalizador`, pasta `/opt/personalizador`, imagens `personalizador/...`, backups em `/opt/personalizador/backups` com prefixo `personalizador-`, trava `/tmp/personalizador-operacao.lock`. Os nomes finais são do João;
+  - nomes novos: projeto `personalizador` e pasta `/opt/personalizador` (**decididos**, item 95); imagens `personalizador/...`, backups em `/opt/personalizador/backups` com prefixo `personalizador-`, trava `/tmp/personalizador-operacao.lock` (seguem o mesmo nome);
   - os volumes não precisam de nome escrito à mão: com o projeto novo, eles nascem como `personalizador_banco-dados` etc.;
   - o `docs/operacao.md` (seções 1, 2, 5 e 8) acompanha os nomes novos;
   - os nomes do `.tar` temporário (`enviar-codigo.sh:25,44`) e da variável `UPPIA_TRAVA` (`_comum.sh:30-34`) não batem com nada da v1 no disco; podem ficar.
@@ -64,7 +65,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
   3. Guardar uma cópia **fora do servidor e fora do repositório**: o dump (`.dump`) e o `.env` da v1. O backup é só do banco; sem o `.env` (e a `CHAVE_CREDENCIAIS` dele, se a v1 tiver) as credenciais cifradas não voltam.
   4. Conferir que o dump abre: `pg_restore --list <dump> | head` (só lista, não restaura).
   5. Registrar na tabela da seção 7 do `docs/operacao.md`: data, operador e onde a cópia ficou, sem caminho que exponha segredo.
-- **Onde a cópia fica:** **PENDENTE.** Precisa ser um lugar com acesso só da equipe (cofre ou armazenamento da Upp). Nunca no repositório, nunca em pasta pública, nunca anexado em ticket.
+- **Onde a cópia fica:** **no drive do João** (item 95). Nunca no repositório, nunca em pasta pública, nunca anexado em ticket.
 - **Uploads da v1:** se a v1 guardar arquivos num volume (na v2 é `api-uploads`), o backup do banco não leva esses arquivos. Copiar o volume é a conferir com quem opera o servidor.
 - **Riscos:**
   - disco cheio no meio do dump. O `backup.sh` da v2 grava em `.parcial` e só renomeia no fim (`backup.sh:24-38`); o da v1 é a conferir;
@@ -164,7 +165,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
   2. Subir a v1: `docker compose -p uppia start` (ou o comando de subida da v1, a conferir).
   3. Webhooks e link de entrada do UppChannel voltam para os da v1 (por isso ficam anotados antes da troca, sem expor o valor).
   4. Funciona porque o volume e as imagens da v1 não foram tocados (TRC-1). Se a v1 tiver sido parada há muito tempo, o certificado dela é renovado pelo proxy dela ao subir.
-- **Quando apagar a v1:** **PENDENTE** com o João. [PROPOSTA] Só depois de um período combinado com a v2 no ar, e com o backup fora do servidor conferido. Apagar volume e imagens da v1 é irreversível.
+- **Quando apagar a v1:** só depois de a v2 rodar **uma semana sem problema** (item 95), e com o backup no drive do João conferido. Apagar volume e imagens da v1 é irreversível.
 
 ## TRC-8. Painel dentro do UppChannel
 
@@ -180,15 +181,39 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 
 ## TRC-9. Servidor e acesso
 
+- **Conferido (item 95):** a v1 roda num servidor da **DigitalOcean**, IP `137.184.202.121` (pelo DNS e pelo registro do IP). O DNS do domínio é da **Ostec**.
+- **Hoje ninguém da equipe tem acesso SSH.** O João está perguntando ao Wesley quem tem a conta da DigitalOcean. Sem a conta, vale o TRC-10.
 - **PENDENTE:**
-  - provedor do servidor (onde está hospedado), plano, RAM e disco;
-  - quem tem acesso SSH e com que usuário; se o acesso é só por chave;
+  - quem tem a conta da DigitalOcean; plano, RAM e disco do servidor;
+  - quem tem acesso ao DNS na Ostec;
   - quem opera a troca (TRC-2, TRC-3 e TRC-7) e quem autoriza.
-- **Regra:** este plano não pede nem registra senha, chave SSH, IP ou segredo. O acesso é combinado direto com quem cuida do servidor.
+- **Regra:** este plano não pede nem registra senha, chave SSH ou segredo. O IP acima entrou a pedido do João (item 95); ele é público, pelo DNS. O acesso é combinado direto com quem cuida do servidor.
+
+## TRC-10. Caminho alternativo: servidor novo do João [PROPOSTA]
+
+- **Quando vale:** se ninguém tiver a conta da DigitalOcean da v1 (item 95). Quem decide é o João.
+- **Dono:** o João (conta e servidor); a FRENTE A ajuda nos scripts.
+- **Ideia:** a v2 sobe num servidor novo, na conta da DigitalOcean do João. A v1 fica **intacta**, no servidor dela, sem ninguém entrar nele.
+- **O que deixa de ser necessário:**
+  - **TRC-1 (troca de nomes):** sem a v1 no mesmo servidor, não há nome em comum. Os nomes `personalizador` e `/opt/personalizador` (item 95) podem entrar mesmo assim; não são pré-requisito;
+  - **TRC-2 (backup da v1):** a v1 não é tocada;
+  - **TRC-3 (segundo endereço):** é a opção (c). O servidor novo tem as portas 80 e 443 só para a v2.
+- **Fazer:**
+  1. O João cria o servidor (Ubuntu 22.04, 24.04 ou 26.04, que o `instalar-servidor.sh` aceita). Tamanho: **PENDENTE** com o João. Com menos de 4 GB, as imagens são construídas fora (`enviar-imagens.sh`; `docs/operacao.md`, seção 2).
+  2. Segue a seção 2 do `docs/operacao.md` como está: `instalar-servidor.sh`, `enviar-codigo.sh`, `gerar-env.sh`, fase 1, `bootstrap-master.sh`, fase 2.
+  3. Endereço de teste: um subdomínio apontado para o IP do servidor novo, no DNS da Ostec. Quem cria o registro: **PENDENTE**.
+  4. TRC-4, TRC-5, TRC-6 e TRC-8 valem como estão.
+  5. Homologação no endereço de teste (roteiro da VER-9).
+- **Troca do endereço principal:** muda o registro do domínio na Ostec para o IP do servidor novo, com `DOMINIO` e `WEB_URL` da v2 trocados antes (TRC-7, passo 4). O certificado sai quando o DNS já aponta para o servidor novo. Webhooks e link de entrada no UppChannel: como no TRC-7.
+- **Como voltar para a v1:** o registro do domínio volta para o IP da v1. A v1 continua no ar o tempo todo, então nada precisa subir de novo. A volta demora o tempo de expiração do registro (TTL), a conferir na Ostec.
+- **Riscos:**
+  - sem acesso à conta da v1, ela **não pode ser apagada** depois da semana (item 95) nem parada: continua no ar, no endereço de IP, até alguém achar a conta;
+  - sem a conta, também não há backup da v1. Como a v1 não tem clientes (item 82), o João aceita isso ao escolher este caminho (a confirmar);
+  - custo do servidor novo na conta do João (**PENDENTE**).
 
 ## Ordem [PROPOSTA]
 
-1. TRC-9: saber quem opera o servidor e conferir o que existe nele (lista "Conferir" do TRC-1, só leitura).
+1. TRC-9: saber quem tem a conta da DigitalOcean e conferir o que existe no servidor (lista "Conferir" do TRC-1, só leitura). Se ninguém tiver a conta, segue o TRC-10 no lugar dos passos 2 a 4.
 2. TRC-2: backup da v1 e cópia fora do servidor.
 3. TRC-1: nomes novos em `implantacao/` (FRENTE A), com `docs/operacao.md` acompanhando.
 4. Escolha da opção do TRC-3 pelo João; DNS do endereço de teste.
@@ -200,19 +225,19 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 ## O que não é feito por este plano
 
 - Nenhuma alteração na v1 (código, banco, volumes, configuração) até o TRC-7, e mesmo ali só parar, sem apagar.
-- Nenhum segredo, chave, IP, link de entrada, URL de webhook ou `pessoa_id` em documento ou no repositório.
+- Nenhum segredo, chave, link de entrada, URL de webhook ou `pessoa_id` em documento ou no repositório. O único IP registrado é o da v1, a pedido do João (item 95).
 - Nenhuma chamada paga antes de o João liberar (item 77).
 
 ## Perguntas abertas
 
-1. Qual o provedor do servidor, a RAM e o disco, e quem tem acesso SSH? (TRC-9)
+1. Quem tem a conta da DigitalOcean da v1? A RAM e o disco do servidor? (TRC-9; o João pergunta ao Wesley)
 2. Quem opera a troca e quem autoriza cada passo? (TRC-9)
 3. O nome real do projeto do Compose, da pasta, das imagens e dos volumes da v1 é `uppia` e `/opt/uppia`, como diz a seção 8 do `docs/operacao.md`? (TRC-1, a conferir no servidor)
-4. Quais nomes a v2 usa? A proposta é `personalizador` e `/opt/personalizador`. (TRC-1)
-5. Onde fica a cópia do backup e do `.env` fora do servidor? (TRC-2 e TRC-4)
+4. ~~Quais nomes a v2 usa?~~ Decidido: `personalizador` e `/opt/personalizador` (item 95).
+5. ~~Onde fica a cópia do backup e do `.env`?~~ Decidido: no drive do João (item 95).
 6. A v1 guarda arquivos enviados num volume? Esse volume também entra no backup? (TRC-2)
 7. Qual opção de segundo endereço: (a) proxy da v1 encaminha um subdomínio, (b) portas diferentes em HTTP, (c) outro servidor? (TRC-3)
-8. Qual o subdomínio de teste e quem cria o registro no DNS? (TRC-3)
+8. Qual o subdomínio de teste e quem tem acesso ao DNS na Ostec para criar o registro? (TRC-3 e TRC-10)
 9. O proxy da v1 é Caddy? (TRC-3, a conferir)
 10. O `env.producao.exemplo` da v1 real é igual ao da tag `rodada-4-fechamento`? Deste computador o repositório `UppIA-lab/uppia` não abre. (TRC-4)
 11. Quais valores de `TETO_TOKENS_MODO` e `MODELO_VISAO_DOCUMENTOS` na v2? (TRC-4)
@@ -220,4 +245,6 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 13. O link de entrada que o UppChannel monta para a v1 tem o mesmo caminho e os mesmos parâmetros da v2 (`/entrar` com `company`, `exp`, `nonce`, `sig`)? (TRC-5)
 14. Quem é a pessoa do primeiro MASTER (`bootstrap-master.sh`)? (TRC-6)
 15. Quem cadastra os webhooks novos e o link de entrada no UppChannel na troca? (TRC-7)
-16. Quando a v1 pode ser apagada de vez? (TRC-7)
+16. ~~Quando a v1 pode ser apagada de vez?~~ Decidido: depois de uma semana da v2 sem problema (item 95).
+17. No TRC-10: tamanho e custo do servidor novo do João? (TRC-10)
+18. No TRC-10, sem a conta da v1 não há backup dela: o João aceita? (TRC-10)
