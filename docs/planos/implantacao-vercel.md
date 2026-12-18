@@ -338,7 +338,7 @@ Os nomes são **[PROPOSTA]**.
   - em qualquer um deles, o webhook do Uppchannel e o link de entrada assinado também são barrados. O webhook passa com a **Protection Bypass for Automation** (todos os planos), pelo parâmetro `?x-vercel-protection-bypass=<segredo>` no endereço cadastrado no Uppchannel. O link de entrada abre no navegador da pessoa e precisa passar pela proteção escolhida;
   - **[PROPOSTA, recomendada]:** sem a proteção da Vercel no endereço de produção. O produto já é fechado: não existe entrada sem link assinado (`docs/operacao.md`, regras), e toda tela exige sessão. A Vercel fica com a proteção padrão nos *previews*. Se o João quiser uma segunda barreira sem obrigar conta, é a Password Protection no Pro, só no projeto do painel;
   - a decisão fica na lista do fim.
-- **Roteiro de teste de ponta a ponta [PROPOSTA]:**
+- **Roteiro de teste de ponta a ponta [PROPOSTA]:** a versão detalhada, com o teste de cada habilidade de escrita (item 71) e o modelo de evidência, está em `docs/planos/roteiro-homologacao-ver9.md` e vale sobre o resumo abaixo.
   1. Conferir as variáveis com o script de conferência. Conferir a saúde da API (`/saude`) e do motor.
   2. Aplicar as migrações pela URL direta. Rodar as travas da fase 2. Fazer o bootstrap do primeiro MASTER.
   3. Entrar na conta Upp por um link gerado com `gerar-link-entrada.mjs`, apontando para o `WEB_URL` de homologação.
