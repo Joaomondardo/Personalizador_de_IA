@@ -97,10 +97,11 @@ export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>
 /**
  * Folhas que saíram da configuração: o que foi gravado antes delas saírem (permissões, limites e padrões de perfis antigos) é ignorado
  * na leitura, sem migração. `comportamento.descricao` saiu na DEV-364 (P17). O limite de `objetivo.descricao` passou a ser fixo (300).
+ * Os dois limites de consumo por mensagem saíram em 19/12/2026 (decisão do João): a estimativa é só informação.
  */
 export const CAMPOS_QUE_SAIRAM: readonly string[] = ['comportamento.descricao'];
 /** Chaves de `limites` gravadas em perfis antigos que não valem mais (o campo saiu ou o limite ficou fixo). */
-export const LIMITES_QUE_SAIRAM: readonly string[] = ['comportamento.descricao', 'objetivo.descricao'];
+export const LIMITES_QUE_SAIRAM: readonly string[] = ['comportamento.descricao', 'objetivo.descricao', 'consumo.limitePorMensagem', 'consumo.maximoAbsoluto'];
 
 /** Campos de texto cujo máximo de caracteres a Upp define no perfil (os de limite fixo ficam de fora). */
 export const CAMPOS_COM_LIMITE: readonly CampoPermissao[] = CAMPOS_PERMISSAO.filter(

@@ -180,11 +180,12 @@ test('celular, Habilidades da empresa: o botão de ligar fica dentro da tela', a
 // ---------- segunda rodada (itens 8 a 12 e o ajuste do webhook) ----------
 
 /** Troca campos da resposta de /token-estimate (a estimativa real vem da API; aqui só muda o que o teste precisa ver). */
-async function comEstimativa(page: Page, troca: Record<string, unknown>) {
+/** Estimativa trocada por um valor bem acima do antigo limite de 5.000 tokens. */
+async function comEstimativa(page: Page, estimativa: number) {
   await page.route('**/api/agents/*/token-estimate', async (rota) => {
     const resposta = await rota.fetch();
     const corpo = await resposta.json();
-    await rota.fulfill({ response: resposta, json: corpo ? { ...corpo, ...troca } : corpo });
+    await rota.fulfill({ response: resposta, json: corpo ? { ...corpo, comAcoes: { ...corpo.comAcoes, estimativa } } : corpo });
   });
 }
 
@@ -198,31 +199,16 @@ test('diálogo de criação: a dica do nome diz o mesmo que a etapa Identidade (
   await expect(modal.getByText(/É como você reconhece o agente na lista/)).toHaveCount(0);
 });
 
-test.describe('consumo', () => {
-  test('teto em modo sombra: sem selo de alerta nem caixa de aviso, só a linha da estimativa', async ({ page }) => {
-    await comEstimativa(page, { modo: 'sombra', situacao: 'acima_do_maximo', bloqueiaMaximo: false, limitePorMensagem: 5000, maximoAbsoluto: 10000 });
-    await abrirEditor(page);
-    const bloco = page.locator('details.u-editor__resumo');
-    await expect(bloco.locator('> summary')).toContainText('Webhook ainda não gerado');
-    await expect(bloco.locator('> summary')).not.toContainText(/limite|máximo/i);
-    await bloco.locator('> summary').click();
-    await expect(bloco.getByText(/Estimativa por mensagem/)).toBeVisible();
-    await expect(bloco.getByText('Acima do máximo de consumo')).toHaveCount(0);
-    await expect(bloco.getByText(/Para gastar menos/)).toHaveCount(0);
-    // O aviso geral de consumo de /validation também não aparece fora do bloco.
-    await expect(page.getByText(/Uma mensagem deste agente deve gastar/)).toHaveCount(0);
-  });
-
-  test('acima do máximo (teto ativo): a linha compara com o máximo de que o alerta fala, não com o limite', async ({ page }) => {
-    await comEstimativa(page, { modo: 'ativo', situacao: 'acima_do_maximo', bloqueiaMaximo: true, limitePorMensagem: 5000, maximoAbsoluto: 10000 });
-    await abrirEditor(page);
-    const bloco = page.locator('details.u-editor__resumo');
-    await expect(bloco.locator('> summary')).toContainText('Acima do máximo da Upp');
-    await bloco.locator('> summary').click();
-    await expect(bloco.getByText(/Estimativa por mensagem: .* de 10\.000 tokens\./)).toBeVisible();
-    await expect(bloco.getByText(/de 5\.000 tokens/)).toHaveCount(0);
-    await expect(bloco.getByText('Acima do máximo de consumo')).toBeVisible();
-  });
+test('consumo: estimativa alta é só informação, sem limite, selo, aviso nem confirmação ao publicar', async ({ page }) => {
+  await comEstimativa(page, 51_897);
+  await abrirEditor(page);
+  const bloco = page.locator('details.u-editor__resumo');
+  await expect(bloco.locator('> summary')).toContainText('Webhook ainda não gerado');
+  await expect(bloco.locator('> summary')).not.toContainText(/limite|máximo/i);
+  await bloco.locator('> summary').click();
+  await expect(bloco.getByText(/Estimativa por mensagem: 51\.897 tokens\./)).toBeVisible();
+  await expect(bloco.getByText(/limite|máximo|Para gastar menos/i)).toHaveCount(0);
+  await expect(page.getByText(/Uma mensagem deste agente deve gastar/)).toHaveCount(0);
 });
 
 test.describe('habilidades de transferir e concluir sem o token do Uppchannel', () => {

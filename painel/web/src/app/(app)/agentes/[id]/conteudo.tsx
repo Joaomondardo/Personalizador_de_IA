@@ -21,7 +21,7 @@ import { TEXTOS_GUIA } from '../../../_guias/textos';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
 import { SeloEstado } from '../_componentes/SeloEstado';
-import { CODIGOS_AVISO_CONSUMO, IndicadorConsumo, SeloConsumo } from './_componentes/IndicadorConsumo';
+import { IndicadorConsumo } from './_componentes/IndicadorConsumo';
 import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
@@ -298,8 +298,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const etapasComPendencia = etapas.filter((e) => (pendenciasPorEtapa.get(e.id) ?? 0) > 0);
   const pendenciasGerais = v?.etapas.find((e) => e.id === 'revisao')?.pendencias ?? [];
   const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueia);
-  // O webhook e o consumo ja estao no bloco "Consumo e webhook": os avisos gerais que dizem o mesmo nao se repetem.
-  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL' && !(consumoCarga.dados && CODIGOS_AVISO_CONSUMO.includes(p.codigo)));
+  // O webhook ja esta no bloco "Consumo e webhook": o aviso geral que diz o mesmo nao se repete.
+  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL');
   let motivoPublicar: string | null = null;
   if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
@@ -348,7 +348,6 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     <details className="u-editor__resumo">
       <summary>
         <span className="u-editor__resumo-titulo">Consumo e webhook</span>
-        <SeloConsumo />
         {agente.canal.configurado ? <Selo status="concluido">Webhook ativo</Selo> : <Selo status="pendente">Webhook ainda não gerado</Selo>}
         <Icone nome="chevron-baixo" />
       </summary>

@@ -212,15 +212,8 @@ export interface DetalhamentoConsumo {
   formatacao: number;
 }
 
-export type SituacaoConsumo = 'dentro' | 'perto' | 'acima' | 'acima_do_maximo';
-
 /** Resposta de `POST /agents/:id/token-estimate`. `null` = estimativa indisponível. */
 export interface EstimativaConsumo {
-  limitePorMensagem: number;
-  maximoAbsoluto: number;
-  /** `sombra`: a publicação não pede confirmação (fase 1). `ativo`: pede acima do limite. */
-  modo: 'sombra' | 'ativo';
-  bloqueiaMaximo: boolean;
   simples: { estimativa: number; voltas: number };
   comAcoes: { estimativa: number; voltas: number };
   formatacao: number;
@@ -229,7 +222,6 @@ export interface EstimativaConsumo {
   formaDeContagem: 'tokenizador' | 'aproximacao';
   codificacao: string | null;
   versaoEstimador: number;
-  situacao: SituacaoConsumo;
 }
 
 export interface ResultadoRascunho {
@@ -336,9 +328,9 @@ export const agentesApi = {
   validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`/agents/${id}/validation`, sinal),
   /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
   estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`/agents/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
-  /** `revisaoBase`: revisão do rascunho que a tela mostra. `consumo`: confirmação de excesso do teto por mensagem (`estimativaConfirmada` é conferida no servidor). */
-  publicar: (id: string, nota: string, revisaoBase?: number, consumo?: { confirmarExcesso: boolean; estimativaConfirmada: number }) =>
-    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, ...(revisaoBase === undefined ? {} : { revisaoBase }), ...(consumo ? { consumo } : {}) }),
+  /** `revisaoBase`: revisão do rascunho que a tela mostra. */
+  publicar: (id: string, nota: string, revisaoBase?: number) =>
+    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, ...(revisaoBase === undefined ? {} : { revisaoBase }) }),
   duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`/agents/${id}/duplicate`, nome ? { nome } : {}),
   arquivar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/archive`),
   restaurar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/restore`),

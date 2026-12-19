@@ -67,13 +67,6 @@ const esquema = z
     VISAO_TIMEOUT_MS: inteiro(90_000, 5_000, 180_000),
     LINK_FETCH_MAX_BYTES: inteiro(2_000_000, 1024),
     LINK_FETCH_TIMEOUT_MS: inteiro(10_000, 500),
-    /**
-     * Teto de tokens por mensagem, fatia 1 (docs/arquitetura/teto-de-tokens-por-mensagem.md). `sombra` (padrão, fase 1): estima, mostra, audita e
-     * congela na versão, mas a publicação nunca exige confirmação nem é recusada. `ativo`: confirmação obrigatória acima do limite do perfil.
-     */
-    TETO_TOKENS_MODO: z.enum(['sombra', 'ativo']).default('sombra'),
-    /** Só vale com `TETO_TOKENS_MODO=ativo`. Desligado (padrão, decisão do CTO): acima do máximo absoluto só avisa e exige confirmação; ligado, recusa. Ligar só depois de medir `token_audits`. */
-    TETO_TOKENS_BLOQUEIO_MAXIMO: booleano.default('false'),
   })
   .superRefine((v, ctx) => {
     if (v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR !== undefined && v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR === v.UPPCHANNEL_SEGREDO_ENTRADA) {

@@ -3,8 +3,7 @@ import { limparNome } from '../../../../compartilhado/domain/assinatura';
 import { pendenciaDeConfigAcao } from '../../../../compartilhado/domain/config-acoes';
 import { type ConfigAgente, habilidadesAtivas } from '../config-agente';
 import type { PendenciaDestino } from './conferir-destinos';
-import type { LimitesConsumo } from '../../../../compartilhado/domain/limites-consumo';
-import { avisoConsumoAcimaDoLimite, avisoConsumoAcimaDoMaximo, avisoTetoTokensBaixo } from './teto-tokens';
+import { avisoTetoTokensBaixo } from './teto-tokens';
 import { pendenciasDosCards } from './cards-base-publicacao';
 import { type Bloqueio, pendenciasDosObrigatorios } from './obrigatorios-publicacao';
 
@@ -81,10 +80,10 @@ export interface FatosValidacao {
   /** Resultado da conferência dos ids no Uppchannel (pendência 4.3). Ausente: nada foi conferido. */
   destinosCanal?: PendenciaDestino[];
   /**
-   * Estimativa por mensagem (leitura "com ações", tokenizador real). Ausente = indisponível: nenhum aviso de consumo e o aviso de teto baixo
-   * volta à conta por caracteres. Os avisos nunca bloqueiam: quem recusa ou pede confirmação é a publicação.
+   * Estimativa por mensagem (leitura "com ações", tokenizador real). Só serve ao aviso de `ia.tetoTokens` baixo. Ausente = indisponível:
+   * esse aviso volta à conta por caracteres.
    */
-  consumo?: { estimativa: number; tokensDoPrompt: number; limites: LimitesConsumo; bloqueiaMaximo: boolean };
+  consumo?: { estimativa: number; tokensDoPrompt: number };
 }
 
 const MENSAGEM_OPCAO: Record<MotivoPendencia, string> = {
@@ -197,14 +196,6 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     ? null
     : avisoTetoTokensBaixo(c, f.promptCaracteres, f.consumo ? { tokensDoPrompt: f.consumo.tokensDoPrompt, minimo: f.consumo.estimativa } : undefined);
   if (avisoTeto) aviso('ia', 'ia.tetoTokens', 'TETO_TOKENS_BAIXO', avisoTeto);
-  // Consumo por mensagem (spec 8.1 e 8.5): aviso para todos os papéis, na revisão. Estimativa indisponível = sem aviso, nada bloqueia.
-  if (f.consumo) {
-    if (f.consumo.estimativa > f.consumo.limites.maximoAbsoluto) {
-      aviso('revisao', null, 'CONSUMO_ACIMA_DO_MAXIMO', avisoConsumoAcimaDoMaximo(f.consumo.estimativa, f.consumo.limites, f.consumo.bloqueiaMaximo));
-    } else if (f.consumo.estimativa > f.consumo.limites.limitePorMensagem) {
-      aviso('revisao', null, 'CONSUMO_ACIMA_DO_LIMITE', avisoConsumoAcimaDoLimite(f.consumo.estimativa, f.consumo.limites));
-    }
-  }
   if (!f.canalConfigurado) {
     aviso('revisao', null, 'SEM_CANAL', 'O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso. Na lista de agentes, abra o menu "..." do cartão dele e escolha "Webhook".');
   }

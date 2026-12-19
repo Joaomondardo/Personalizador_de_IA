@@ -2,7 +2,6 @@
 // horário de Brasília e a conta "dentro ou fora" fica no motor (motor/motor/domain/horario.py).
 // Regras: faixa vale [início, fim); fim pode ser "24:00" (faixa que passa da meia-noite é cadastrada em dois dias);
 // faixas sobrepostas e as que só encostam, no MESMO dia, são juntadas ao salvar, sem erro; o limite conta depois de juntar.
-// Não confundir com `faixaValida` de `limites-consumo.ts`, que é de limite de consumo.
 
 export interface FaixaHorario {
   /** 0 (domingo) a 6 (sábado). */

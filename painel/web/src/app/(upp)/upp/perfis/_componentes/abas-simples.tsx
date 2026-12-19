@@ -65,10 +65,6 @@ export function AbaLimites({ def, mudar, modelo, erros }: { def: DefinicaoPerfil
     ...modelo.camposLista.map((c) => ({ chave: c, rotulo: ROTULO_CAMPO[c] ?? c, apoio: 'Máximo de caracteres por item da lista' })),
     { chave: modelo.chaveLimiteResposta, rotulo: 'Tamanho máximo da resposta do agente', apoio: 'Em caracteres' },
   ];
-  const consumo = [
-    { chave: 'consumo.limitePorMensagem', rotulo: 'Limite de consumo por mensagem', apoio: 'Acima dele o cliente é avisado ao salvar e, no modo ativo, confirma ao publicar. Em branco vale 5.000.' },
-    { chave: 'consumo.maximoAbsoluto', rotulo: 'Máximo de consumo por mensagem', apoio: 'Teto que o cliente pode aceitar. Só bloqueia a publicação quando o bloqueio estiver ligado. Em branco vale 10.000.' },
-  ];
   return (
     <div className="u-stack">
     <Cartao titulo="Limites de tamanho" descricao="Números inteiros de 1 a 20.000 (as instruções de formatação vão até 4.000). Os valores padrão do perfil precisam caber nestes limites.">
@@ -79,26 +75,6 @@ export function AbaLimites({ def, mudar, modelo, erros }: { def: DefinicaoPerfil
               type="number"
               min={1}
               max={tetoDoLimite(c.chave)}
-              value={def.limites[c.chave] ?? ''}
-              onChange={(e) => {
-                const l = { ...def.limites };
-                if (e.target.value === '') delete l[c.chave];
-                else l[c.chave] = Number(e.target.value);
-                mudar({ limites: l });
-              }}
-            />
-          </Campo>
-        ))}
-      </div>
-    </Cartao>
-    <Cartao titulo="Consumo por mensagem" descricao="Números inteiros de 1.000 a 50.000, com o limite até o máximo. Só a Upp altera; o cliente vê a estimativa e o limite, sem editar. Não muda versões já publicadas.">
-      <div className="u-grade-campos">
-        {consumo.map((c) => (
-          <Campo key={c.chave} rotulo={c.rotulo} erro={erros[`limites.${c.chave}`]} ajuda={c.apoio} semMargem>
-            <Entrada
-              type="number"
-              min={1000}
-              max={50000}
               value={def.limites[c.chave] ?? ''}
               onChange={(e) => {
                 const l = { ...def.limites };
