@@ -598,6 +598,21 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('lista: com o texto do objetivo oculto pelo perfil, o resumo não mostra o texto curto', async () => {
+    const a = await criarAgente(gestorA, 'Resumo oculto');
+    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Texto que o perfil esconde.' } });
+    const resumo = async () => (await listarUc.executar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 50 })).itens.find((i) => i.id === a.id)!.resumo;
+    expect(await resumo()).toBe('Texto que o perfil esconde.');
+    const nivel = (n: string) => dono.query(`UPDATE agent_profiles SET permissoes = jsonb_set(permissoes, '{objetivo.descricao}', to_jsonb($1::text)) WHERE id = $2`, [n, perfilId]);
+    try {
+      await nivel('oculto');
+      expect(await resumo()).toBeNull();
+    } finally {
+      await nivel('edicao');
+    }
+    await limpar(gestorA);
+  });
+
   it('concorrência otimista: revisaoBase velha dá 409 RASCUNHO_DESATUALIZADO com a revisão atual', async () => {
     const a = await criarAgente();
     await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Um' }, revisaoBase: 1 });

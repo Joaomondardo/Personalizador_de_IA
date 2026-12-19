@@ -61,6 +61,8 @@ export const ETAPAS: DefinicaoEtapa[] = [
  * 'ia'); esta funcao leva qualquer id vindo da API, de estado antigo ou de link antigo para a etapa que existe na tela.
  */
 export function etapaDaTela(id: string): IdEtapa {
+  // 'comportamento' saiu na DEV-364: link ou estado antigo cai em "Quem é o agente".
+  if (id === 'comportamento') return 'quem';
   return (id === 'ia' ? 'respostas' : id) as IdEtapa;
 }
 
