@@ -18,6 +18,7 @@ export interface VersaoFormato {
 export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
   { numero: 1, data: '2026-12-15', motivo: 'Habilidades separadas: uma por ação, com liga e desliga próprio.' },
   { numero: 2, data: '2026-12-16', motivo: 'Descrição das habilidades só na definição da ferramenta: o prompt traz uma linha de uso por habilidade e uma regra comum das ações.' },
+  { numero: 3, data: '2026-12-19', motivo: 'Consultar a base não impede mais responder com os dados da empresa: a linha de uso da habilidade passa a citar "Dados da empresa" como fonte válida.' },
 ];
 
 /** Derivada do registro: nunca desalinha dele. */

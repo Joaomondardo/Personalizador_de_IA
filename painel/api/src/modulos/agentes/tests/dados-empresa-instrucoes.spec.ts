@@ -10,6 +10,7 @@ import {
   FECHA_TEXTO_CLIENTE,
   INSTRUCAO_CANAIS_EMPRESA,
   INSTRUCAO_HORARIO_EMPRESA,
+  INSTRUCAO_DADOS_EMPRESA,
   INSTRUCAO_RAZAO_SOCIAL,
   MARCADOR_DADOS_EMPRESA,
   MARCADOR_DATA_HORA,
@@ -44,7 +45,7 @@ describe('bloco "Dados da empresa" nas instruções (EMP-4)', () => {
   it('"Empresa:" é o nome fantasia; a razão social entra no bloco; a instrução da razão social vem logo depois do bloco, fora dele', () => {
     const { dados } = montar(origem);
     expect(dados).toBe(
-      `Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Loja Alfa\nRazão social: ${RAZAO}\nSetor: Varejo\nProdutos e serviços: Celulares\nDiferenciais: Entrega rápida\n${FECHA_TEXTO_CLIENTE}\n\n${INSTRUCAO_RAZAO_SOCIAL}`,
+      `Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Loja Alfa\nRazão social: ${RAZAO}\nSetor: Varejo\nProdutos e serviços: Celulares\nDiferenciais: Entrega rápida\n${FECHA_TEXTO_CLIENTE}\n\n${INSTRUCAO_DADOS_EMPRESA}\n\n${INSTRUCAO_RAZAO_SOCIAL}`,
     );
     expect(dados.indexOf(INSTRUCAO_RAZAO_SOCIAL)).toBeGreaterThan(dados.indexOf(FECHA_TEXTO_CLIENTE));
     expect(dados).not.toContain('Conta Alfa (nome interno)');
@@ -128,7 +129,7 @@ describe('nome da empresa nas instruções: publicado, rascunho e antes da 1ª p
     expect(nomeDaEmpresaNasInstrucoes(antes)).toBe('Conta Alfa (nome interno)');
     expect(empresaParaInstrucoes(antes)).toEqual({ nome: 'Conta Alfa (nome interno)', razaoSocial: '', setor: '', produtos: 'Celulares', diferenciais: '', publicoAlvo: '', horario: null, canais: null });
     const { dados, publicoAlvo } = montar(antes);
-    expect(dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Conta Alfa (nome interno)\nProdutos e serviços: Celulares\n${FECHA_TEXTO_CLIENTE}`);
+    expect(dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Conta Alfa (nome interno)\nProdutos e serviços: Celulares\n${FECHA_TEXTO_CLIENTE}\n\n${INSTRUCAO_DADOS_EMPRESA}`);
     expect(publicoAlvo).toBe(SEM_PUBLICO_ALVO);
   });
 
