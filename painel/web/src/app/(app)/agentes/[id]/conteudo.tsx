@@ -31,6 +31,7 @@ import { lerTodosDestinos } from './_editor/acoes';
 import { EtapaRegras } from './_editor/EtapaRegras';
 import { SobreAEmpresa } from './_editor/SobreAEmpresa';
 import { AvisoEmpresaNaoPublicada } from './_editor/AvisoEmpresaNaoPublicada';
+import { AvisoSemTokenUppchannel } from './_editor/AvisoSemTokenUppchannel';
 import { EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
 import { EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
@@ -448,6 +449,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
               Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
             </Alerta>
           )}
+          {/* Também fora do bloco recolhido: publicado e sem o token do Uppchannel, o agente responde e a resposta não sai. */}
+          {!arquivado && agente.versaoPublicada && <AvisoSemTokenUppchannel agenteId={agenteId} />}
           {arquivado && (
             <Alerta tom="warning" titulo="Este agente está arquivado" acao={agente.permissoes.restaurar ? <Botao variante="outline-primary" tamanho="sm" onClick={() => { setErroAcao(null); setArquivando(true); }}>Restaurar agente</Botao> : undefined}>
               Ele não atende conversas e está somente para leitura. O histórico e as versões estão preservados.

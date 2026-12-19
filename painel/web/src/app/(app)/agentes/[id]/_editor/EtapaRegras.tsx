@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Alternador, Botao, Modal } from '@/componentes';
+import { Alerta, Alternador, Botao, Modal } from '@/componentes';
 import { CampoLista, Grupo, useApresentacao } from './Campos';
 import { useEditor } from './contexto';
+import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, instrucoesFalamDeTransferir } from './acoes';
 
 function Conduta() {
   const { config, alterar, catalogoConduta } = useEditor();
@@ -33,6 +34,24 @@ function Conduta() {
   );
 }
 
+/**
+ * Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (PROPOSTA de texto, aguarda aprovação do João).
+ * Veio da etapa Comportamento, que saiu na DEV-364: a instrução de quando transferir vai nas regras do cliente.
+ */
+function AvisoTransferirSemInstrucao() {
+  const { config } = useEditor();
+  const modo = useApresentacao('regras.cliente');
+  const ativas = config.habilidades?.ativas ?? [];
+  const ligadas = HABILIDADES_DE_TRANSFERIR.filter((h) => ativas.includes(h));
+  if (modo !== 'edicao' || ligadas.length === 0 || instrucoesFalamDeTransferir(config)) return null;
+  const nomes = ligadas.map((h) => `"${NOME_HABILIDADE_ACAO[h]}"`).join(' e ');
+  return (
+    <Alerta tom="warning" titulo="Diga aqui quando transferir">
+      {ligadas.length === 1 ? `A habilidade ${nomes} está ligada` : `As habilidades ${nomes} estão ligadas`}, mas as instruções ainda não dizem quando usá-{ligadas.length === 1 ? 'la' : 'las'}. Sem isso, o agente não transfere. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
+    </Alerta>
+  );
+}
+
 export function EtapaRegras() {
   const { agente } = useEditor();
   const [aberto, setAberto] = useState(false);
@@ -41,6 +60,7 @@ export function EtapaRegras() {
     <div className="u-agente-etapa">
       <Conduta />
       <div className="u-stack">
+        <AvisoTransferirSemInstrucao />
         <CampoLista campo="regras.cliente" rotuloItem="Regra" rotuloAdicionar="Adicionar regra" placeholderItem="Ex.: nunca prometa prazo de entrega" ajuda="Regras extras da sua empresa. Elas não substituem as regras fixas da Upp." />
         {fixas.length > 0 && (
           <div>

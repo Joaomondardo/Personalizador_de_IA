@@ -24,6 +24,28 @@ export const NOME_HABILIDADE_ACAO: Record<string, string> = {
   [HAB_RESULTADO_CARD]: 'Marcar card como ganho ou perdido',
 };
 
+/** Transferências só acontecem quando as instruções mandarem (o prompt diz "SOMENTE quando as instruções mandarem"). */
+export const HABILIDADES_DE_TRANSFERIR: readonly string[] = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE];
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Os textos do cliente que vão ao prompt (detalhes do objetivo, regras e instruções adicionais ligadas) falam em transferir ou encaminhar?
+ * É só uma pista para o aviso do editor, nunca bloqueia: não confere se a instrução está certa, só se ela existe.
+ */
+export function instrucoesFalamDeTransferir(config: {
+  objetivo?: { descricao?: string };
+  regras?: { cliente?: string[] };
+  ia?: { instrucoes?: { ativas: boolean; texto: string } };
+}): boolean {
+  const textos = [
+    config.objetivo?.descricao ?? '',
+    ...(config.regras?.cliente ?? []),
+    config.ia?.instrucoes?.ativas ? config.ia.instrucoes.texto : '',
+  ];
+  return textos.some((t) => /transf[ei]|encaminh/.test(semAcento(t)));
+}
+
 export const LIMITES = { destinos: 20, etiquetas: 30, campos: 20, etapas: 20, motivos: 30, opcoes: 50, chave: 40, nome: 120, opcao: 100, id: 100 } as const;
 const CHAVE = /^[a-z][a-z0-9_]{0,39}$/;
 const CHAVE_CAMPO = /^[A-Za-z0-9][A-Za-z0-9_.\-]{0,59}$/;

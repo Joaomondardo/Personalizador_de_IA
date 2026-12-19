@@ -7,6 +7,7 @@ import { nomeLimpo, nomeTemCaracteresRemovidos, ROTULO_CAMPO, lerCampo } from '.
 import { useEditor } from './contexto';
 import { AJUDA_MARCADORES, AVISO_SAUDACAO_VAZIA, PERGUNTA_EXEMPLO_TOM, PERGUNTA_TROCA_TOM, TITULO_EXEMPLO_TOM, VOLTAR_A_SUGESTAO } from './textos-tom-identidade';
 import { trocarTom, type CampoTroca } from './troca-tom';
+import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, instrucoesFalamDeTransferir } from './acoes';
 
 const TOM_PADRAO = 'proximo';
 
