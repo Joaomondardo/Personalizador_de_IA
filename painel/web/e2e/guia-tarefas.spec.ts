@@ -64,12 +64,12 @@ test.describe('GUI-2: guia por tarefa', () => {
     await page.setViewportSize({ width: 1440, height: 700 });
     await page.goto('/guias');
     await aguardarCasca(page);
-    await buscar(page, page, 'situacao do item', async () => {
+    await buscar(page, page, 'status do item', async () => {
       await expect(page.locator('article.u-guia')).toHaveCount(1, { timeout: 1000 });
     });
     const doc = tarefa(page, DOCUMENTO);
     await expect(passoAchado(doc)).toHaveCount(1);
-    await expect(passoAchado(doc)).toContainText('Acompanhe a situação do item na lista.');
+    await expect(passoAchado(doc)).toContainText('Acompanhe o status do item na lista da base');
     const indice = page.getByRole('navigation', { name: 'Tarefas do guia' }).getByRole('link', { name: DOCUMENTO });
     await expect(indice).toHaveAttribute('href', /#tarefa-adicionar-documento-passo-4$/);
     await indice.click();

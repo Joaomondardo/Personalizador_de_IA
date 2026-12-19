@@ -26,8 +26,9 @@ describe('comparação por etapa do editor (HIS-1)', () => {
     expect(compararPorEtapa(compararConfigs(copia(), copia()))).toEqual([]);
   });
 
-  it('cada campo cai na etapa do editor: objetivo e saudação em identidade; IA, memória e problemas em respostas', () => {
-    expect(etapaDoEditor('objetivo.descricao')).toBe('identidade');
+  it('cada campo cai na etapa do editor: objetivo em quem; saudação em identidade; IA, memória e problemas em respostas', () => {
+    expect(etapaDoEditor('objetivo.descricao')).toBe('quem');
+    expect(etapaDoEditor('objetivo.id')).toBe('quem');
     expect(etapaDoEditor('identidade.saudacao')).toBe('identidade');
     expect(etapaDoEditor('identidade.encerramento')).toBe('identidade');
     expect(etapaDoEditor('ia.modelo')).toBe('respostas');

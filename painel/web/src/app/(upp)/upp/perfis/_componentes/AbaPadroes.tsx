@@ -7,7 +7,7 @@ import { provedoresApi, type ProvedorAdmin } from '../../../../_api/provedores';
 import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, Select } from '@/componentes';
 import { LIMITE_TOKENS_MAX, LIMITE_TOKENS_MIN, LIMITE_TOKENS_PADRAO, envioDeSegundos, opcoesAtraso, segundosDoEnvio, type EnvioConfig } from '../../../../_api/formatacao';
 import type { Habilidade } from '../../../../_api/habilidades';
-import { ROTULO_CAMPO, SECOES_PERFIL, tetoDoLimite, type DefinicaoPerfil, type ModeloPerfil } from '../../../../_api/perfis';
+import { LIMITE_DETALHES_OBJETIVO, ROTULO_CAMPO, SECOES_PERFIL, type DefinicaoPerfil, type ModeloPerfil } from '../../../../_api/perfis';
 import type { Erros, Mudar } from './abas-simples';
 import { tamanhoTexto } from '@/lib/formatar';
 
@@ -64,8 +64,14 @@ function CampoTemperatura({ rotulo, erro, valor, aoMudar }: { rotulo: string; er
   );
 }
 
-function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, catalogoConduta, catalogoTons, provedores, provedorEscolhido }: { provedores?: ProvedorAdmin[]; provedorEscolhido?: string | null; catalogoConduta?: Array<{ id: string; texto: string }>; catalogoTons?: Array<{ chave: string; rotulo: string }>; limite?: number; campo: string; tipo: string; valor: unknown; aoMudar: (v: unknown) => void; erro?: string; habilidades: Habilidade[] }) {
+function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, catalogoConduta, catalogoTons, provedores, provedorEscolhido, objetivos }: { objetivos?: Array<{ id: string; titulo: string }>; provedores?: ProvedorAdmin[]; provedorEscolhido?: string | null; catalogoConduta?: Array<{ id: string; texto: string }>; catalogoTons?: Array<{ chave: string; rotulo: string }>; limite?: number; campo: string; tipo: string; valor: unknown; aoMudar: (v: unknown) => void; erro?: string; habilidades: Habilidade[] }) {
   const rotulo = ROTULO_CAMPO[campo] ?? campo;
+  // Objetivo padrao (DEV-364): so um da lista de objetivos deste perfil (aba Catalogo); o cliente pode trocar na etapa "Quem e o agente".
+  if (campo === 'objetivo.id' && objetivos) {
+    const atual = typeof valor === 'string' ? valor : '';
+    const opcoes = objetivos.filter((o) => o.id.trim() !== '').map((o) => ({ valor: o.id, rotulo: o.titulo || o.id }));
+    return <Campo rotulo={rotulo} erro={erro} ajuda="Objetivo já escolhido nos agentes novos deste perfil. Com um objetivo só no catálogo, ele já vem escolhido."><Select valor={atual} aoMudar={(v) => aoMudar(v === '' ? null : v)} opcoes={opcoes} opcaoVazia="Sem objetivo padrão" placeholder="Sem objetivo padrão" /></Campo>;
+  }
   // Provedor e modelo padrao saem da lista real: texto livre deixava salvar um provedor que nao existe.
   if (campo === 'ia.provedorId' && provedores) {
     const atual = typeof valor === 'string' ? valor : '';
@@ -80,6 +86,16 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
     const opcoes = prov.modelos.map((m) => ({ valor: m.id, rotulo: m.nome }));
     if (atual && !opcoes.some((o) => o.valor === atual)) opcoes.push({ valor: atual, rotulo: `${atual} (não existe neste provedor)` });
     return <Campo rotulo={rotulo} erro={erro} ajuda="Modelo usado nos agentes novos deste perfil."><Select valor={atual} aoMudar={(v) => aoMudar(v)} opcoes={opcoes} placeholder="Escolha o modelo" /></Campo>;
+  }
+  // Modelo de formatacao padrao: mesma lista do provedor padrao (antes era texto livre, e os agentes nasciam sem ele e com pendencia).
+  if (campo === 'formatacao.modelo' && provedores) {
+    const atual = typeof valor === 'string' ? valor : '';
+    const prov = provedores.find((p) => p.id === provedorEscolhido);
+    if (!prov) return <Campo rotulo={rotulo} erro={erro} ajuda="Escolha antes o provedor padrão."><Select valor="" aoMudar={() => undefined} opcoes={[]} placeholder="Escolha o provedor primeiro" desabilitado /></Campo>;
+    const modelos = [...prov.modelos].sort((a, b) => Number(b.formatacao) - Number(a.formatacao));
+    const opcoes = modelos.map((m) => ({ valor: m.id, rotulo: m.nome, descricao: m.formatacao ? 'Recomendado para formatar' : undefined }));
+    if (atual && !opcoes.some((o) => o.valor === atual)) opcoes.push({ valor: atual, rotulo: `${atual} (não existe neste provedor)`, descricao: undefined });
+    return <Campo rotulo={rotulo} erro={erro} ajuda="Modelo que divide a resposta em mensagens curtas nos agentes novos deste perfil. Sem padrão, o agente novo nasce com essa pendência."><Select valor={atual} aoMudar={(v) => aoMudar(v === '' ? null : v)} opcoes={opcoes} opcaoVazia="Sem modelo padrão" placeholder="Sem modelo padrão" /></Campo>;
   }
   if (campo === 'ia.temperatura') return <CampoTemperatura rotulo={rotulo} erro={erro} valor={valor} aoMudar={aoMudar} />;
   if (campo === 'regras.conduta') {
@@ -101,10 +117,9 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
   }
   switch (tipo) {
     case 'texto': {
-      if (campo === 'comportamento.descricao' || campo === 'objetivo.descricao') {
+      if (campo === 'objetivo.descricao') {
         const texto = typeof valor === 'string' ? valor : '';
-        const max = limite ?? tetoDoLimite(campo);
-        return <Campo rotulo={rotulo} erro={erro} contador={{ atual: tamanhoTexto(texto.trim()), max }}><AreaTexto rows={campo === 'objetivo.descricao' ? 5 : 10} value={texto} onChange={(e) => aoMudar(e.target.value)} /></Campo>;
+        return <Campo rotulo={rotulo} erro={erro} contador={{ atual: tamanhoTexto(texto.trim()), max: LIMITE_DETALHES_OBJETIVO }}><AreaTexto rows={3} value={texto} onChange={(e) => aoMudar(e.target.value)} /></Campo>;
       }
       return <Campo rotulo={rotulo} erro={erro}><AreaTexto rows={2} value={typeof valor === 'string' ? valor : ''} onChange={(e) => aoMudar(e.target.value)} /></Campo>;
     }
@@ -173,7 +188,7 @@ export function AbaPadroes({ def, mudar, modelo, habilidades, erros }: { def: De
       {grupos.map((g) => (
         <Cartao key={g.chave} nivel={3} titulo={g.titulo}>
           {g.campos.map((c) => (
-            <CampoPadrao provedores={provedores.dados?.itens} provedorEscolhido={ler(def.padroes, 'ia.provedorId') as string | null} key={c.campo} campo={c.campo} tipo={c.tipo} valor={ler(def.padroes, c.campo)} erro={erros[`padroes.${c.campo}`]} habilidades={habilidades} catalogoConduta={modelo.catalogoConduta} catalogoTons={modelo.catalogoTons} limite={def.limites[c.campo]} aoMudar={(v) => mudar({ padroes: gravar(def.padroes, c.campo, v) })} />
+            <CampoPadrao objetivos={def.objetivos} provedores={provedores.dados?.itens} provedorEscolhido={ler(def.padroes, 'ia.provedorId') as string | null} key={c.campo} campo={c.campo} tipo={c.tipo} valor={ler(def.padroes, c.campo)} erro={erros[`padroes.${c.campo}`]} habilidades={habilidades} catalogoConduta={modelo.catalogoConduta} catalogoTons={modelo.catalogoTons} limite={def.limites[c.campo]} aoMudar={(v) => mudar({ padroes: gravar(def.padroes, c.campo, v) })} />
           ))}
         </Cartao>
       ))}

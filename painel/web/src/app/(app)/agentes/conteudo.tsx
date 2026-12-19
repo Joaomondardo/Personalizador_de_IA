@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AbasPilula, Botao, Busca, CabecalhoPagina, Esqueleto, EstadoErro, EstadoSemPermissao, EstadoVazio, Icone, ModalConfirmacao, Pagina, Paginacao, Selo, textoContador, useToast } from '@/componentes';
+import { AbasPilula, Alerta, Botao, BotaoLink, Busca, CabecalhoPagina, Esqueleto, EstadoErro, EstadoSemPermissao, EstadoVazio, Icone, ModalConfirmacao, Pagina, Paginacao, Selo, textoContador, useToast } from '@/componentes';
 import { mensagemDeErro } from '@/lib/erros';
 import { formatarData } from '@/lib/formatar';
 import { useAtrasado, useCarregar } from '@/lib/usarCarregar';
@@ -14,11 +14,15 @@ import { ModalDuplicar } from './_componentes/ModalDuplicar';
 import { ModalCatalogo } from './_componentes/ModalCatalogo';
 import { ModalWebhookAgente } from './_componentes/ModalWebhookAgente';
 import { SeloEstado } from './_componentes/SeloEstado';
+import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from './_componentes/usarSemTokenUppchannel';
+
+/** Publicado (não arquivado) numa empresa sem o token do Uppchannel: o agente responde, mas a resposta não é enviada. */
+const respostaNaoChega = (a: ItemAgente, semToken: boolean) => semToken && a.versaoPublicada !== null && a.estado !== 'ARQUIVADO';
 
 const FILTROS: FiltroEstado[] = ['ATIVOS', 'RASCUNHO', 'PUBLICADO', 'ARQUIVADO', 'TODOS'];
 const POR_PAGINA = 12;
 
-function CartaoAgente({ agente, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
+function CartaoAgente({ agente, semToken, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; semToken: boolean; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
   const arquivado = agente.estado === 'ARQUIVADO';
   const acoes = [
     { rotulo: 'Abrir', icone: 'editar' as const, href: `/agentes/${agente.id}` },
@@ -61,6 +65,12 @@ function CartaoAgente({ agente, podeVerWebhook, aoWebhook, aoDuplicar, aoArquiva
           <Icone nome="agente" />
           {agente.canal.configurado ? `Webhook ativo (${ROTULO_CANAL[agente.canal.tipo] ?? agente.canal.tipo})` : 'Webhook ainda não gerado'}
         </span>
+        {/* Junto da situação do webhook: o webhook traz a mensagem, o token leva a resposta de volta. */}
+        {respostaNaoChega(agente, semToken) && (
+          <span className="u-agente-aviso-card u-agente-aviso-card--link">
+            {TEXTOS_SEM_TOKEN.cartao} <Link href="/integracao">{TEXTOS_SEM_TOKEN.link}</Link>
+          </span>
+        )}
         <span>Atualizado em {formatarData(agente.atualizadoEm)}</span>
       </div>
       {agente.estado === 'PUBLICADO_COM_ALTERACOES' && <p className="u-agente-aviso-card">Há alterações que ainda não foram publicadas.</p>}
@@ -105,6 +115,8 @@ export function ConteudoAgentes() {
 
   const lista = useCarregar((s) => agentesApi.listar({ busca: buscaAtrasada, estado, pagina, porPagina: POR_PAGINA }, s), [buscaAtrasada, estado, pagina, empresaId]);
   const acessoCarga = useCarregar((s) => agentesApi.acesso(s), [empresaId]);
+  // Token do Uppchannel da empresa: a mesma leitura da etapa Habilidades. Se falhar, a lista segue sem o aviso.
+  const semToken = useSemTokenUppchannel(empresaId);
 
   // Voltar do editor para a lista mantem a busca e o filtro de antes (so durante a sessao do navegador).
   const [restaurado, setRestaurado] = useState(false);
@@ -212,9 +224,14 @@ export function ConteudoAgentes() {
             )
           ) : (
             <>
+              {itens.some((a) => respostaNaoChega(a, semToken)) && (
+                <Alerta tom="warning" className="u-agente-espaco" titulo={TEXTOS_SEM_TOKEN.tituloLista} acao={<BotaoLink href="/integracao" variante="outline-primary" tamanho="sm">{TEXTOS_SEM_TOKEN.link}</BotaoLink>}>
+                  {TEXTOS_SEM_TOKEN.corpo}
+                </Alerta>
+              )}
               <div className="u-cards-grid">
                 {itens.map((a) => (
-                  <CartaoAgente key={a.id} agente={a} podeVerWebhook={podeVerWebhook} aoWebhook={setVerWebhook} aoDuplicar={(x) => setDuplicando(x)} aoArquivar={(x) => { setErroAcao(null); setArquivando(x); }} aoRestaurar={(x) => { setErroAcao(null); setRestaurando(x); }} />
+                  <CartaoAgente key={a.id} agente={a} semToken={semToken} podeVerWebhook={podeVerWebhook} aoWebhook={setVerWebhook} aoDuplicar={(x) => setDuplicando(x)} aoArquivar={(x) => { setErroAcao(null); setArquivando(x); }} aoRestaurar={(x) => { setErroAcao(null); setRestaurando(x); }} />
                 ))}
               </div>
               {total > POR_PAGINA && <Paginacao pagina={pagina} totalPaginas={Math.ceil(total / POR_PAGINA)} aoMudar={setPagina} />}

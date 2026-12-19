@@ -77,8 +77,9 @@ AVISO_FALHA_APOS_DESPEDIDA = (
     "e não peça que ele aguarde. Não tente de novo a transferência nem a conclusão agora."
 )
 AVISO_BASE_SEM_RESULTADO = (
-    "Nenhuma informação sobre isso foi encontrada na base de conhecimento. "
-    "Não invente a resposta: diga que não tem essa informação."
+    "A base de conhecimento não tem informação sobre isso. "
+    'Se a resposta estiver nas suas instruções (por exemplo em "Dados da empresa"), responda com ela. '
+    "Se não estiver, não invente: diga que não tem essa informação."
 )
 AVISO_FERRAMENTA_FALHOU = (
     "Não afirme sucesso, não invente o resultado e não cite erro nem detalhe técnico. Siga a conversa; se o contato perguntar sobre isso, "
@@ -127,9 +128,9 @@ USO_LISTA = (
 DESCRICOES = {
     CONSULTAR_BASE: (
         "Busca informações na base de conhecimento da empresa (documentos, links e perguntas frequentes). "
-        "Use sempre que a resposta depender de dados da empresa, como preços, prazos, horários, políticas, "
-        'produtos ou serviços. Se o resultado vier com "encontrou": false, a base não tem a informação: '
-        "não invente a resposta."
+        "Use quando a resposta depender de informação da empresa que não esteja nas suas instruções, como preços, prazos, horários ou políticas. "
+        'Se o resultado vier com "encontrou": false, a base não tem a informação: responda só se ela estiver nas suas instruções; '
+        "senão, não invente a resposta."
     ),
     CONSULTAR_CONTATO: (
         "Consulta os dados básicos do contato que está sendo atendido (nome e telefone completo). "

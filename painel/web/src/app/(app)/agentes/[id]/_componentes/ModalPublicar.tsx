@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alerta, AreaTexto, Botao, CaixaSelecao, Campo, Esqueleto, Icone, Modal, useToast } from '@/componentes';
+import { Alerta, AreaTexto, Botao, CaixaSelecao, Campo, Esqueleto, Icone, LinkTexto, Modal, useToast } from '@/componentes';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { milhar } from '@/lib/formatar';
@@ -12,6 +12,7 @@ import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { ROTULO_CAMPO, descreverValor, diferencasLocais } from '../_editor/vocabulario';
 import { useEditor } from '../_editor/contexto';
 import { CODIGOS_AVISO_CONSUMO, consumoSemAlerta } from './IndicadorConsumo';
+import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 const NOTA_MAX = 280;
 const ID_CONFIRMAR = 'pub-confirmar-consumo';
@@ -37,6 +38,8 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
   const [estimativaDoServidor, setEstimativaDoServidor] = useState<number | null>(null);
   const [erro, setErro] = useState<{ texto: string; lista?: string[]; campo?: string } | null>(null);
   const vigente = agente.versaoPublicada;
+  // Sem o token do Uppchannel a resposta não é enviada. É só aviso: a publicação segue liberada (mesma leitura da etapa Habilidades).
+  const semToken = useSemTokenUppchannel(agente.id);
   const formRef = useRef<HTMLFormElement>(null);
 
   const versao = useCarregar((s) => (aberto && vigente ? agentesApi.versao(agente.id, vigente.numero, s) : Promise.resolve(null)), [aberto, agente.id, vigente?.numero]);
@@ -193,6 +196,11 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           )}
         </section>
 
+        {semToken && (
+          <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={<LinkTexto href="/integracao">{TEXTOS_SEM_TOKEN.link}</LinkTexto>}>
+            {TEXTOS_SEM_TOKEN.corpo}
+          </Alerta>
+        )}
         {!agente.testeValido && (
           <Alerta tom="warning">Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.</Alerta>
         )}
@@ -241,7 +249,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
         )}
 
         <Campo rotulo="Nota da publicação" obrigatorio erro={erro?.campo === 'nota' ? erro.texto : undefined} contador={{ atual: nota.length, max: NOTA_MAX }} ajuda="Conte em uma frase o que mudou. Ela aparece no histórico de versões.">
-          <AreaTexto rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: Ajustei o horário e o comportamento" />
+          <AreaTexto rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: Ajustei o horário e o objetivo" />
         </Campo>
       </form>
     </Modal>

@@ -8,6 +8,7 @@ import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
 import { type ObjetivoCatalogo, lerCards, normalizarObrigatorios } from '../../domain/catalogo';
 import { normalizarNivel } from '../../domain/services/politica-campos';
+import { CAMPOS_QUE_SAIRAM, LIMITES_QUE_SAIRAM } from '../../domain/campos';
 
 type LinhaPerfil = AgentProfile & { empresas: Array<{ tenantId: string }> };
 
@@ -25,13 +26,33 @@ function lerRegras(json: Prisma.JsonValue): RegraProtegida[] {
 }
 
 function lerNiveis(json: Prisma.JsonValue): Record<string, NivelPermissao> {
-  return ehRegistro(json) ? Object.fromEntries(Object.entries(json).map(([k, v]) => [k, normalizarNivel(v)])) : {};
+  return ehRegistro(json) ? Object.fromEntries(Object.entries(json).filter(([k]) => !CAMPOS_QUE_SAIRAM.includes(k)).map(([k, v]) => [k, normalizarNivel(v)])) : {};
+}
+
+function lerPermissoes(json: Prisma.JsonValue): Record<string, NivelPermissao> {
+  const niveis = lerNiveis(json);
+  // Perfis gravados antes da DEV-364 não têm a folha `objetivo.id`: a escolha do objetivo herda o nível do texto do objetivo
+  // (era a mesma pergunta). Sem isso, a escolha ficaria oculta em todos os perfis antigos.
+  if (!('objetivo.id' in niveis) && 'objetivo.descricao' in niveis) niveis['objetivo.id'] = niveis['objetivo.descricao']!;
+  return niveis;
 }
 
 function lerLimites(json: Prisma.JsonValue): Record<string, number> {
   return ehRegistro(json)
-    ? Object.fromEntries(Object.entries(json).filter((e): e is [string, number] => typeof e[1] === 'number'))
+    ? Object.fromEntries(Object.entries(json).filter((e): e is [string, number] => typeof e[1] === 'number' && !LIMITES_QUE_SAIRAM.includes(e[0])))
     : {};
+}
+
+/** Padrões de perfis gravados antes da DEV-364 trazem `comportamento`: a seção saiu e é ignorada na leitura. */
+function lerPadroes(json: Prisma.JsonValue): Record<string, unknown> {
+  if (!ehRegistro(json)) return {};
+  const { comportamento: _saiu, ...resto } = json as Record<string, unknown>;
+  return resto;
+}
+
+/** Obrigatórios gravados antes da DEV-364 marcam o texto do objetivo; a marca passou para a escolha (`objetivo.id`). */
+function lerObrigatorios(lista: string[]): string[] {
+  return [...new Set(lista.map((c) => (c === 'objetivo.descricao' ? 'objetivo.id' : c)))];
 }
 
 const textos = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -54,8 +75,8 @@ function paraDominio(p: LinhaPerfil): PerfilCompleto {
     metodo: p.metodo,
     idioma: p.idioma,
     regrasProtegidas: lerRegras(p.regrasProtegidas),
-    padroes: ehRegistro(p.padroes) ? p.padroes : {},
-    permissoes: lerNiveis(p.permissoes),
+    padroes: lerPadroes(p.padroes),
+    permissoes: lerPermissoes(p.permissoes),
     habilidades: lerNiveis(p.habilidades),
     limites: lerLimites(p.limites),
     ativo: p.ativo,
@@ -63,7 +84,7 @@ function paraDominio(p: LinhaPerfil): PerfilCompleto {
     situacaoCatalogo: p.situacaoCatalogo,
     objetivos: lerObjetivos(p.objetivos),
     // Linha antiga ou gravada fora da API: os fixos valem do mesmo jeito.
-    obrigatorios: normalizarObrigatorios(textos(p.obrigatorios)),
+    obrigatorios: normalizarObrigatorios(lerObrigatorios(textos(p.obrigatorios))),
     cardsBase: lerCards(p.cardsBase),
     tenantIds: p.empresas.map((e) => e.tenantId).sort(),
     criadoEm: p.criadoEm,

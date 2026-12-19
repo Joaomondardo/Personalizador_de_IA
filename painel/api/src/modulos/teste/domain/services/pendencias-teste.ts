@@ -11,8 +11,7 @@ export interface PendenciaOrigem {
 const ETAPA_POR_SECAO: Record<string, string> = {
   identidade: 'identidade',
   tom: 'tom',
-  objetivo: 'identidade',
-  comportamento: 'comportamento',
+  objetivo: 'quem',
   respostas: 'respostas',
   formatacao: 'respostas',
   habilidades: 'habilidades',

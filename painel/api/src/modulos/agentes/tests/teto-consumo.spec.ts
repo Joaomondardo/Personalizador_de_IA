@@ -84,18 +84,19 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
     expect(com.comAcoes.estimativa).toBe(estimar(configDeTeste({ formatacao: { modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } } }), prompt).comAcoes.estimativa);
   });
 
-  it('a reserva de saída acompanha o limite de tokens da resposta quando ativo', () => {
+  it('a resposta prevista é a típica (300), limitada pelo limite de tokens da resposta quando ativo (v2: o limite é teto, não consumo)', () => {
     const base = configDeTeste({ habilidades: { ativas: [] } });
-    const limitada = configDeTeste({ habilidades: { ativas: [] }, formatacao: { ...base.formatacao, limiteTokens: { ativo: true, valor: 400 } } });
-    expect(estimar(base, 'x').simples.detalhamento.resposta).toBe(1000 + 80);
-    expect(estimar(limitada, 'x').simples.detalhamento.resposta).toBe(400 + 80);
+    const com = (valor: number) => configDeTeste({ habilidades: { ativas: [] }, formatacao: { ...base.formatacao, limiteTokens: { ativo: true, valor } } });
+    expect(estimar(base, 'x').simples.detalhamento.resposta).toBe(300 + 80);
+    expect(estimar(com(200), 'x').simples.detalhamento.resposta).toBe(200 + 80);
+    expect(estimar(com(800), 'x').simples.detalhamento.resposta).toBe(300 + 80);
   });
 
   it('base de conhecimento só pesa com a consulta ligada e base vinculada', () => {
     const prompt = texto(1000);
     expect(estimar(comAcoes(), prompt, { temBase: false }).comAcoes.detalhamento.baseDeConhecimento).toBe(0);
     expect(estimar(basico(), prompt, { temBase: true }).comAcoes.detalhamento.baseDeConhecimento).toBe(0);
-    expect(estimar(configDeTeste({ habilidades: { ativas: ['consultar_base'] } }), prompt, { temBase: true }).comAcoes.detalhamento.baseDeConhecimento).toBe(4 * 180);
+    expect(estimar(configDeTeste({ habilidades: { ativas: ['consultar_base'] } }), prompt, { temBase: true }).comAcoes.detalhamento.baseDeConhecimento).toBe(4 * 120);
   });
 
   it('raciocínio: sem esforço não reserva nada; mais esforço reserva mais', () => {
@@ -107,14 +108,14 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
   });
 
   it('porCampo traz só números dos campos longos e as instruções do cliente entram na soma por categoria', () => {
-    const config = configDeTeste({ objetivo: { descricao: texto(2000) }, comportamento: { descricao: texto(1500) } });
+    const config = configDeTeste({ objetivo: { id: null, descricao: texto(2000) } });
     const e = estimar(config, texto(6000));
     expect(e.porCampo['objetivo.descricao']).toBeGreaterThan(300);
-    expect(e.porCampo['comportamento.descricao']).toBeGreaterThan(200);
+    expect(e.porCampo).not.toHaveProperty('comportamento.descricao');
     expect(e.porCampo['ia.instrucoes']).toBe(0);
     for (const v of Object.values(e.porCampo)) expect(typeof v).toBe('number');
     const d = e.comAcoes.detalhamento;
-    expect(d.instrucoesDoAgente).toBeGreaterThanOrEqual(e.comAcoes.voltas * (e.porCampo['objetivo.descricao']! + e.porCampo['comportamento.descricao']!));
+    expect(d.instrucoesDoAgente).toBeGreaterThanOrEqual(e.comAcoes.voltas * e.porCampo['objetivo.descricao']!);
   });
 
   it('modelo desconhecido usa a aproximação e marca o método; sem codificador também (nunca lança)', () => {
@@ -155,9 +156,9 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
       const e = estimar(basico(), texto(4000));
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa }).toMatchInlineSnapshot(`
         {
-          "acoes": 5812,
+          "acoes": 3512,
           "p": 843,
-          "simples": 5812,
+          "simples": 3512,
         }
       `);
     });
@@ -165,21 +166,21 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
       const e = estimar(comAcoes(), texto(9000), { temBase: true });
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa, voltas: e.comAcoes.voltas }).toMatchInlineSnapshot(`
         {
-          "acoes": 70528,
+          "acoes": 51897,
           "p": 1895,
-          "simples": 10436,
+          "simples": 6669,
           "voltas": 10,
         }
       `);
     });
     it('textos livres longos', () => {
-      const config = configDeTeste({ objetivo: { descricao: texto(5000) }, comportamento: { descricao: texto(4000) } });
+      const config = configDeTeste({ objetivo: { id: null, descricao: texto(5000) } });
       const e = estimar(config, texto(14000), { temBase: true });
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa }).toMatchInlineSnapshot(`
         {
-          "acoes": 12764,
+          "acoes": 8997,
           "p": 2949,
-          "simples": 12544,
+          "simples": 8777,
         }
       `);
     });
