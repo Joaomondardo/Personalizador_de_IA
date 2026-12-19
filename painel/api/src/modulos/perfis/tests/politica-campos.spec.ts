@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PapelContexto } from '../../../compartilhado/domain/papeis';
-import { CAMPOS_PERMISSAO } from '../domain/campos';
+import { CAMPOS_PERMISSAO, CAMPOS_SO_DA_UPP } from '../domain/campos';
 import type { ViolacaoPatch } from '../domain/perfil';
 import {
   aplicarPatch,
@@ -20,6 +20,9 @@ const UPP: PapelContexto[] = ['MASTER', 'UPP'];
 const validarPatch = (perfil: Parameters<typeof validarPatchDominio>[0], papel: PapelContexto, patch: Record<string, unknown>, atual: Record<string, unknown> = {}) =>
   validarPatchDominio(perfil, papel, patch, atual);
 
+/** A etapa "IA e formatação" só é editável pela conta Upp; o resto é testado como cliente. */
+const papelQueEdita = (campo: string): PapelContexto => ((CAMPOS_SO_DA_UPP as readonly string[]).includes(campo) ? 'UPP' : 'CLIENTE_GESTOR');
+
 function violacoes(r: ReturnType<typeof validarPatch>): ViolacaoPatch[] {
   return r.ok ? [] : r.violacoes;
 }
@@ -28,9 +31,9 @@ describe('níveis', () => {
   it('campo ausente, nível desconhecido ou herdado do protótipo vale oculto', () => {
     const p = perfilBase();
     delete p.permissoes['objetivo.descricao'];
-    (p.permissoes as Record<string, unknown>)['problemas.mensagem'] = 'admin';
+    (p.permissoes as Record<string, unknown>)['identidade.encerramento'] = 'admin';
     expect(nivelDoCampo(p, 'objetivo.descricao')).toBe('oculto');
-    expect(nivelDoCampo(p, 'problemas.mensagem')).toBe('oculto');
+    expect(nivelDoCampo(p, 'identidade.encerramento')).toBe('oculto');
     expect(nivelDoCampo(p, 'constructor')).toBe('oculto');
     expect(nivelDoCampo(p, 'nao.existe')).toBe('oculto');
   });
@@ -41,13 +44,13 @@ describe('níveis', () => {
   });
 
   it('cada nível × papel de cliente', () => {
-    const p = perfilBase({ 'objetivo.descricao': 'oculto', 'problemas.mensagem': 'leitura' });
+    const p = perfilBase({ 'objetivo.descricao': 'oculto', 'identidade.encerramento': 'leitura' });
     expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'objetivo.descricao')).toBe('oculto');
-    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'problemas.mensagem')).toBe('leitura');
+    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'identidade.encerramento')).toBe('leitura');
     expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'tom.preset')).toBe('edicao');
     for (const papel of ['CLIENTE_LEITOR', 'SISTEMA'] as const) {
       expect(nivelEfetivoCampo(p, papel, 'objetivo.descricao')).toBe('oculto');
-      expect(nivelEfetivoCampo(p, papel, 'problemas.mensagem')).toBe('leitura');
+      expect(nivelEfetivoCampo(p, papel, 'identidade.encerramento')).toBe('leitura');
       expect(nivelEfetivoCampo(p, papel, 'tom.preset')).toBe('leitura');
     }
   });
@@ -62,9 +65,38 @@ describe('níveis', () => {
   });
 });
 
+describe('etapa "IA e formatação": só a conta Upp (João, 19/12)', () => {
+  const SECOES = ['ia', 'formatacao', 'memoria', 'problemas'];
+
+  it('cobre todas as folhas de ia, formatacao, memoria e problemas', () => {
+    expect([...CAMPOS_SO_DA_UPP].sort()).toEqual(CAMPOS_PERMISSAO.filter((c) => SECOES.includes(c.split('.')[0]!)).sort());
+  });
+
+  it.each(CLIENTES)('%s não vê nem edita nenhuma, mesmo com `edicao` gravado no perfil', (papel) => {
+    const p = perfilBase();
+    for (const campo of CAMPOS_SO_DA_UPP) {
+      expect(p.permissoes[campo], campo).toBe('edicao');
+      expect(nivelEfetivoCampo(p, papel, campo), campo).toBe('oculto');
+      expect(violacoes(validarPatch(p, papel, { [campo]: null })), campo).toEqual([{ campo, motivo: 'OCULTO' }]);
+    }
+    const projetado = projetarParaPapel(p, papel);
+    for (const campo of CAMPOS_SO_DA_UPP) {
+      expect(projetado.permissoes).not.toHaveProperty([campo]);
+      expect(projetado.limites).not.toHaveProperty([campo]);
+    }
+    for (const secao of SECOES) expect(projetarConfig(p, papel, configBase())).not.toHaveProperty(secao);
+  });
+
+  it.each(UPP)('%s continua vendo e editando todas', (papel) => {
+    const p = perfilBase(Object.fromEntries(CAMPOS_SO_DA_UPP.map((c) => [c, 'oculto'])));
+    for (const campo of CAMPOS_SO_DA_UPP) expect(projetarParaPapel(p, papel).permissoes[campo], campo).toBe('edicao');
+    for (const secao of SECOES) expect(projetarConfig(p, papel, configBase())).toHaveProperty(secao);
+  });
+});
+
 describe('projetarParaPapel', () => {
   const perfil = perfilBase(
-    { 'objetivo.descricao': 'oculto', 'problemas.mensagem': 'leitura', 'ia.modelo': 'oculto' },
+    { 'objetivo.descricao': 'oculto', 'identidade.encerramento': 'leitura', 'ia.modelo': 'oculto' },
     { consultar_contato: 'oculto', transferir_para_equipe: 'leitura' },
   );
 
@@ -81,7 +113,7 @@ describe('projetarParaPapel', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
     expect(p.permissoes).not.toHaveProperty(['objetivo.descricao']);
     expect(p.permissoes).not.toHaveProperty(['ia.modelo']);
-    expect(p.permissoes['problemas.mensagem']).toBe('leitura');
+    expect(p.permissoes['identidade.encerramento']).toBe('leitura');
     expect(p.permissoes['tom.preset']).toBe('edicao');
     expect(p.habilidades).toEqual({ consultar_base: 'edicao', transferir_para_equipe: 'leitura', concluir_atendimento: 'edicao' });
     expect(JSON.stringify(p)).not.toContain('oculto');
@@ -95,7 +127,8 @@ describe('projetarParaPapel', () => {
   it('não vaza limite de campo oculto, mas mantém o tamanho da resposta com a regra de objetividade visível', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
     expect(p.limites).not.toHaveProperty(['objetivo.descricao']);
-    expect(p.limites['problemas.mensagem']).toBe(40);
+    expect(p.limites['identidade.nome']).toBe(20);
+    expect(p.limites).not.toHaveProperty(['problemas.mensagem']);
     expect(p.limites['resposta.tamanhoMaximo']).toBe(500);
   });
 
@@ -134,21 +167,18 @@ describe('projetarConfig', () => {
 
   it('remove campos ocultos e seções que ficaram vazias', () => {
     const p = perfilBase({
-      'objetivo.descricao': 'oculto', 'ia.modelo': 'oculto', 'ia.instrucoes': 'oculto',
-      'problemas.mensagem': 'oculto',
+      'objetivo.descricao': 'oculto', 'identidade.encerramento': 'oculto', 'tom.preset': 'oculto',
     });
     const saida = projetarConfig(p, 'CLIENTE_GESTOR', configBase()) as Record<string, Record<string, unknown>>;
     expect(saida.objetivo).toEqual({ id: null });
-    expect(saida.tom).toHaveProperty('preset');
-    expect(saida.ia).not.toHaveProperty('modelo');
-    expect(saida.ia).not.toHaveProperty('instrucoes');
-    expect(saida.ia).toHaveProperty('tetoTokens');
-    expect(saida).not.toHaveProperty('problemas');
+    expect(saida.identidade).toHaveProperty('nome');
+    expect(saida.identidade).not.toHaveProperty('encerramento');
+    expect(saida).not.toHaveProperty('tom');
   });
 
   it('mantém o conteúdo de campos em leitura', () => {
-    const saida = projetarConfig(perfilBase({ 'problemas.mensagem': 'leitura' }), 'CLIENTE_LEITOR', { ...configBase(), problemas: { mensagem: 'Roteiro' } }) as Record<string, Record<string, unknown>>;
-    expect(saida.problemas?.mensagem).toBe('Roteiro');
+    const saida = projetarConfig(perfilBase({ 'identidade.encerramento': 'leitura' }), 'CLIENTE_LEITOR', { ...configBase(), identidade: { encerramento: 'Roteiro' } }) as Record<string, Record<string, unknown>>;
+    expect(saida.identidade?.encerramento).toBe('Roteiro');
   });
 
   it('tira as habilidades ocultas de habilidades.ativas e mantém as demais', () => {
@@ -196,31 +226,31 @@ describe('projetarConfig', () => {
 });
 
 describe('validarPatch: permissão', () => {
-  const perfil = perfilBase({ 'objetivo.descricao': 'oculto', 'problemas.mensagem': 'leitura' });
+  const perfil = perfilBase({ 'objetivo.descricao': 'oculto', 'identidade.encerramento': 'leitura' });
 
   it('cliente gestor edita o campo liberado', () => {
     expect(validarPatch(perfil, 'CLIENTE_GESTOR', { 'identidade.nome': 'Bia' })).toEqual({ ok: true });
   });
 
   it('recusa campo oculto e campo só leitura, com o motivo de cada um', () => {
-    const r = validarPatch(perfil, 'CLIENTE_GESTOR', { 'objetivo.descricao': 'x', 'problemas.mensagem': 'y', 'identidade.nome': 'ok' });
+    const r = validarPatch(perfil, 'CLIENTE_GESTOR', { 'objetivo.descricao': 'x', 'identidade.encerramento': 'y', 'identidade.nome': 'ok' });
     expect(violacoes(r)).toEqual([
       { campo: 'objetivo.descricao', motivo: 'OCULTO' },
-      { campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' },
+      { campo: 'identidade.encerramento', motivo: 'SOMENTE_LEITURA' },
     ]);
   });
 
   it.each(['CLIENTE_LEITOR', 'SISTEMA'] as const)('%s não edita nada, nem o que o perfil libera', (papel) => {
-    const r = validarPatch(perfil, papel, { 'identidade.nome': 'Bia', 'problemas.mensagem': 'y', 'objetivo.descricao': 'z' });
+    const r = validarPatch(perfil, papel, { 'identidade.nome': 'Bia', 'identidade.encerramento': 'y', 'objetivo.descricao': 'z' });
     expect(violacoes(r)).toEqual([
       { campo: 'identidade.nome', motivo: 'SOMENTE_LEITURA' },
-      { campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' },
+      { campo: 'identidade.encerramento', motivo: 'SOMENTE_LEITURA' },
       { campo: 'objetivo.descricao', motivo: 'OCULTO' },
     ]);
   });
 
   it.each(UPP)('%s é isento de permissão', (papel) => {
-    expect(validarPatch(perfil, papel, { 'objetivo.descricao': 'x', 'problemas.mensagem': 'y' })).toEqual({ ok: true });
+    expect(validarPatch(perfil, papel, { 'objetivo.descricao': 'x', 'identidade.encerramento': 'y' })).toEqual({ ok: true });
   });
 
   it.each([...CLIENTES, ...UPP])('%s: campo desconhecido é sempre recusado', (papel) => {
@@ -236,8 +266,8 @@ describe('validarPatch: permissão', () => {
 
   it('campo ausente nas permissões vale oculto', () => {
     const p = perfilBase();
-    delete p.permissoes['problemas.mensagem'];
-    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'problemas.mensagem': 'x' }))).toEqual([{ campo: 'problemas.mensagem', motivo: 'OCULTO' }]);
+    delete p.permissoes['identidade.encerramento'];
+    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'identidade.encerramento': 'x' }))).toEqual([{ campo: 'identidade.encerramento', motivo: 'OCULTO' }]);
   });
 });
 
@@ -277,14 +307,14 @@ describe('validarPatch: limites e tipos', () => {
   it('texto sem limite configurado usa o padrão do domínio', () => {
     const p = perfilBase();
     delete p.limites['problemas.mensagem'];
-    expect(violacoes(validarPatch(p, 'CLIENTE_GESTOR', { 'problemas.mensagem': 'a'.repeat(2001) }))).toEqual([
+    expect(violacoes(validarPatch(p, 'UPP', { 'problemas.mensagem': 'a'.repeat(2001) }))).toEqual([
       { campo: 'problemas.mensagem', motivo: 'LIMITE_EXCEDIDO', limite: 2000 },
     ]);
   });
 
   it('ia.instrucoes limita o texto', () => {
-    expect(validarPatch(perfil, 'CLIENTE_GESTOR', { 'ia.instrucoes': { ativas: true, texto: 'x'.repeat(90) } })).toEqual({ ok: true });
-    expect(violacoes(validarPatch(perfil, 'CLIENTE_GESTOR', { 'ia.instrucoes': { ativas: true, texto: 'x'.repeat(91) } }))).toEqual([
+    expect(validarPatch(perfil, 'UPP', { 'ia.instrucoes': { ativas: true, texto: 'x'.repeat(90) } })).toEqual({ ok: true });
+    expect(violacoes(validarPatch(perfil, 'UPP', { 'ia.instrucoes': { ativas: true, texto: 'x'.repeat(91) } }))).toEqual([
       { campo: 'ia.instrucoes', motivo: 'LIMITE_EXCEDIDO', limite: 90 },
     ]);
   });
@@ -316,7 +346,7 @@ describe('validarPatch: limites e tipos', () => {
     ['formatacao.limiteTokens', { ativo: true, valor: 800.5 }],
     ['formatacao.limiteTokens', { ativo: 'sim', valor: 800 }],
   ])('tipo inválido em %s', (campo, valor) => {
-    expect(violacoes(validarPatch(perfil, 'CLIENTE_GESTOR', { [campo]: valor }))[0]).toMatchObject({ campo, motivo: 'TIPO_INVALIDO' });
+    expect(violacoes(validarPatch(perfil, papelQueEdita(campo), { [campo]: valor }))[0]).toMatchObject({ campo, motivo: 'TIPO_INVALIDO' });
   });
 
   it('as folhas antigas respostas.* viraram campo desconhecido', () => {
@@ -326,12 +356,12 @@ describe('validarPatch: limites e tipos', () => {
   });
 
   it('instruções de formatação: limite do perfil (90 no fixture) e teto fixo de 4000 mesmo se o perfil permitir mais', () => {
-    expect(validarPatch(perfil, 'CLIENTE_GESTOR', { 'formatacao.instrucoes': { ativas: true, texto: 'x'.repeat(90) } })).toEqual({ ok: true });
-    expect(violacoes(validarPatch(perfil, 'CLIENTE_GESTOR', { 'formatacao.instrucoes': { ativas: true, texto: 'x'.repeat(91) } }))).toEqual([
+    expect(validarPatch(perfil, 'UPP', { 'formatacao.instrucoes': { ativas: true, texto: 'x'.repeat(90) } })).toEqual({ ok: true });
+    expect(violacoes(validarPatch(perfil, 'UPP', { 'formatacao.instrucoes': { ativas: true, texto: 'x'.repeat(91) } }))).toEqual([
       { campo: 'formatacao.instrucoes', motivo: 'LIMITE_EXCEDIDO', limite: 90 },
     ]);
     const generoso = perfilBase({}, {}, { limites: { 'formatacao.instrucoes': 20000 } });
-    expect(violacoes(validarPatch(generoso, 'CLIENTE_GESTOR', { 'formatacao.instrucoes': { ativas: true, texto: 'x'.repeat(4001) } }))).toEqual([
+    expect(violacoes(validarPatch(generoso, 'UPP', { 'formatacao.instrucoes': { ativas: true, texto: 'x'.repeat(4001) } }))).toEqual([
       { campo: 'formatacao.instrucoes', motivo: 'LIMITE_EXCEDIDO', limite: 4000 },
     ]);
   });
@@ -351,7 +381,7 @@ describe('validarPatch: limites e tipos', () => {
     ['ia.envio', { modo: 'atraso', atrasoSegundos: 30 }],
     ['conhecimento.bases', [{ baseId: 'b' }]],
   ])('valor válido em %s', (campo, valor) => {
-    expect(validarPatch(perfil, 'CLIENTE_GESTOR', { [campo]: valor })).toEqual({ ok: true });
+    expect(validarPatch(perfil, papelQueEdita(campo), { [campo]: valor })).toEqual({ ok: true });
   });
 
   it('coleta todas as violações de uma vez', () => {
@@ -511,7 +541,7 @@ describe('assinar e campos removidos', () => {
 
 describe('regras.conduta e ia.temperatura', () => {
   const perfil = () => perfilBase();
-  const ok = (patch: Record<string, unknown>) => validarPatch(perfil(), 'CLIENTE_GESTOR', patch).ok;
+  const ok = (patch: Record<string, unknown>) => validarPatch(perfil(), papelQueEdita(Object.keys(patch)[0]!), patch).ok;
 
   it('conduta aceita ids do catálogo sem repetição; recusa desconhecido, repetido e tipo errado', () => {
     expect(ok({ 'regras.conduta': ['direta', 'foco'] })).toBe(true);
@@ -535,7 +565,7 @@ describe('regras.conduta e ia.temperatura', () => {
 
 describe('objetivo.descricao (texto livre do cliente)', () => {
   const campo = 'objetivo.descricao';
-  const gestor = (p = perfilBase(), valor: unknown = 'texto') => validarPatch(p, 'CLIENTE_GESTOR', { [campo]: valor });
+  const gestor = (p = perfilBase(), valor: unknown = 'texto') => validarPatch(p, papelQueEdita(campo), { [campo]: valor });
 
   it('aceita até 300 caracteres após o trim e recusa acima; teto fixo mesmo com limite maior no perfil', () => {
     expect(gestor(perfilBase(), 'a'.repeat(300))).toEqual({ ok: true });

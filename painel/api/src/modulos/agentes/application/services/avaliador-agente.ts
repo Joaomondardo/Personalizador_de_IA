@@ -11,6 +11,7 @@ import type { ConfigAgente, EsforcoRaciocinio } from '../../domain/config-agente
 import type { VinculoBaseAgente } from '../../domain/hash';
 import type { AgenteRegistro } from '../../domain/registros';
 import { CHAVE_LIMITE_RESPOSTA, habilidadesAtivas } from '../../domain/config-agente';
+import { comIaDoPerfil } from '../../domain/services/ia-do-perfil';
 import { compilarPrompt, type ResultadoCompilacao } from '../../domain/services/prompt-compiler';
 import { AGENTES_REPOSITORIO, type AgentesRepositorio, CONFIGURACAO_MOTOR, type ConfiguracaoMotor } from '../ports/agentes-repositorio.port';
 
@@ -86,7 +87,8 @@ export class AvaliadorAgente {
     if (!perfil) {
       throw new ErroConflito('O perfil deste agente não está mais disponível para a sua empresa. Fale com a Upp.', 'PERFIL_INDISPONIVEL');
     }
-    const config = agente.rascunho;
+    // A conta cliente não vê a etapa "IA e formatação": sem uma IA que funcione no rascunho, vale a dos padrões do perfil.
+    const config = comIaDoPerfil(agente.rascunho, perfil.padroes, catalogos.provedores);
     const pendencias: PendenciaOpcao[] = [];
 
     // Provedor, modelo e esforço
@@ -105,11 +107,10 @@ export class AvaliadorAgente {
 
     // Formatação: o modelo é obrigatório e precisa existir no MESMO provedor do agente (o segundo modelo usa a mesma credencial).
     let modeloFormatacao = config.formatacao?.modelo?.trim() || null;
-    // Perfil que não deixa o cliente escolher: com a folha vazia, o modelo é resolvido na compilação (o primeiro recomendado do
-    // provedor ou, na falta dele, o próprio modelo do agente), sem pendência. Nada é gravado no rascunho. A pendência só vale
-    // quando o cliente PODE escolher.
+    // A conta cliente não escolhe este modelo: com a folha vazia ou com um modelo que o provedor não tem, ele é resolvido na compilação
+    // (o primeiro recomendado do provedor ou, na falta dele, o próprio modelo do agente), sem pendência. Nada é gravado no rascunho.
     let configCompilada = config;
-    if (!modeloFormatacao && provedor && perfil.permissoes['formatacao.modelo'] !== 'edicao') {
+    if (provedor && !provedor.modelos.some((m) => m.id === modeloFormatacao)) {
       const resolvido = provedor.modelos.find((m) => m.formatacao)?.id ?? provedor.modelos.find((m) => m.id === config.ia.modelo)?.id ?? null;
       if (resolvido) {
         modeloFormatacao = resolvido;

@@ -128,14 +128,17 @@ test.describe('cadastro e edicao (rascunho)', () => {
     expect(detalhe.corpo.estado).toBe('RASCUNHO');
   });
 
-  test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
+  test('as sete etapas do cliente abrem, sem "IA e formatação", e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
     // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu.
-    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
+    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'Habilidades'];
     const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
     await expect(botoes.first()).toHaveAccessibleName(/Quem é/);
     await expect(page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Comportamento/ })).toHaveCount(0);
+    // "IA e formatação" é só da conta Upp (João, 19/12): o agente usa os padrões do perfil.
+    await expect(botoes).toHaveCount(titulos.length);
+    await expect(etapa(page, /IA e formatação/)).toHaveCount(0);
     for (const t of titulos) {
       await etapa(page, new RegExp(t)).click();
       await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Produtos' ? 'Produtos e serviços' : t}`) })).toBeVisible();
@@ -145,7 +148,7 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Testar o agente' })).toBeVisible();
     await page.getByRole('button', { name: 'Etapa anterior' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Conhecimento/ })).toBeVisible();
   });
 
   test('etapa "Produtos e serviços" (EMP-4): so o campo de produtos e o link para a tela "Sobre a empresa"; os outros dados nao ficam no editor', async ({ page }) => {
@@ -228,17 +231,15 @@ test.describe('habilidade Marcar card como ganho ou perdido (restricao restaurad
 });
 
 test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
-  /** O editor pode abrir com Publicar bloqueado por pendencia de configuracao (ex.: IA e formatacao em mudanca): marca fixme. */
+  /** O editor pode abrir com Publicar bloqueado por pendencia de configuracao (ex.: perfil sem provedor): marca fixme. */
   async function exigirPublicavel(page: Page) {
     const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
     await expect(publicar).toBeVisible();
-    // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
-    await etapa(page, /IA e formatação/).click();
     await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
     const bloqueado = await publicar.isDisabled();
     let motivo = '';
     if (bloqueado) motivo = (await page.locator('#motivo-publicar').textContent().catch(() => ''))?.trim() ?? '';
-    test.fixme(bloqueado, `Publicar/Testar bloqueado pelo proprio produto neste ambiente: "${motivo}". Reavaliar quando a configuracao de IA e formatacao (decisoes 4.23/4.25) estabilizar.`);
+    test.fixme(bloqueado, `Publicar/Testar bloqueado pelo proprio produto neste ambiente: "${motivo}".`);
   }
 
   test('simulador: envia uma mensagem e recebe resposta do motor em demonstracao, sem tocar em nada externo', async ({ page }) => {

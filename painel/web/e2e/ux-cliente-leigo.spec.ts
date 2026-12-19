@@ -51,8 +51,7 @@ async function bloquearTeste(page: Page) {
 test.describe('última etapa do editor', () => {
   test('no lugar de "Próxima etapa" desabilitado, o botão abre o teste (ao lado, na tela larga)', async ({ page }) => {
     await abrirEditor(page);
-    // O agente novo nasce com o teste bloqueado (falta o modelo de formatacao): abrir a etapa de IA preenche o recomendado e libera.
-    await etapa(page, /IA e formatação/).click();
+    // O teste nasce liberado: o modelo de formatacao vem do perfil, sem passar por nenhuma etapa.
     await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeEnabled();
     await etapa(page, /Habilidades/).click();
     await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
@@ -66,7 +65,7 @@ test.describe('última etapa do editor', () => {
 
   test('no celular, o botão abre o teste em tela cheia', async ({ page }) => {
     await abrirEditor(page, CELULAR);
-    for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Habilidades' })).toBeVisible();
     await page.getByRole('button', { name: 'Testar o agente' }).click();
     await expect(page.getByRole('dialog', { name: 'Testar o agente' })).toBeVisible();
@@ -139,13 +138,26 @@ test.describe('teste bloqueado', () => {
   });
 });
 
-test('lista "Provedor de IA" vazia: diz que a Upp ainda não liberou, em vez de "Nenhuma opção disponível"', async ({ page }) => {
-  await page.route('**/api/providers/disponiveis', (rota) => rota.fulfill({ json: { itens: [] } }));
+test('pendência numa etapa que o cliente não vê: a mensagem aparece junto do motivo de "Publicar", uma vez só', async ({ page }) => {
+  const MENSAGEM = 'Há uma configuração interna que precisa de ajuste. Fale com a Upp.';
+  await page.route('**/api/agents/*/validation', async (rota) => {
+    const resposta = await rota.fetch();
+    const corpo = await resposta.json();
+    corpo.podeTestar = false;
+    corpo.podePublicar = false;
+    for (const id of ['respostas', 'ia']) {
+      const e = corpo.etapas.find((x: { id: string }) => x.id === id);
+      e.ok = false;
+      e.pendencias.push({ etapa: id, campo: null, codigo: 'CONFIGURACAO_INTERNA', mensagem: MENSAGEM, bloqueia: 'teste_e_publicacao' });
+    }
+    await rota.fulfill({ response: resposta, json: corpo });
+  });
   await abrirEditor(page);
-  await etapa(page, /IA e formatação/).click();
-  await page.getByRole('combobox', { name: 'Provedor de IA' }).click();
-  await expect(page.getByText('A Upp ainda não liberou nenhum provedor de IA para a sua empresa. Fale com a Upp.')).toBeVisible();
-  await expect(page.getByText('Nenhuma opção disponível.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeDisabled();
+  await expect(page.locator('.u-editor__motivo-detalhe').getByText(MENSAGEM)).toHaveCount(1);
+  const teste = page.getByRole('complementary', { name: 'Teste do agente' });
+  await expect(teste.getByText(MENSAGEM)).toHaveCount(1);
+  await expect(teste.getByRole('button', { name: /Ir para a etapa/ })).toHaveCount(0);
 });
 
 test('etapas Habilidades e Quem é o agente: o título da etapa não se repete dentro do cartão', async ({ page }) => {
@@ -280,8 +292,6 @@ test('transferir ligada sem instrução: o cartão e as Regras avisam, e o aviso
 test('modal de publicar, primeira publicação sem webhook: não promete atender clientes reais e a nota já vem preenchida', async ({ page }) => {
   await abrirEditor(page);
   const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
-  // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
-  await etapa(page, /IA e formatação/).click();
   await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
   test.fixme(await publicar.isDisabled(), 'Publicar bloqueado pelo proprio produto neste ambiente.');
   await publicar.click();

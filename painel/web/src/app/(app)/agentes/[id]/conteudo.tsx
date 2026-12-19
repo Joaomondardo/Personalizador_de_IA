@@ -255,7 +255,10 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   }, []);
   // Cada pendencia que bloqueia o teste leva a etapa onde se resolve (a de /validation, na forma da tela), para o botao "Ir para a etapa".
   const motivosBloqueio = useMemo(
-    () => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias.filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => ({ mensagem: p.mensagem, etapa: etapaDaTela(e.id) }))),
+    () => {
+      const todos = (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias.filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => ({ mensagem: p.mensagem, etapa: etapaDaTela(e.id) })));
+      return todos.filter((m, i) => todos.findIndex((x) => x.mensagem === m.mensagem && x.etapa === m.etapa) === i);
+    },
     [validacaoCarga.dados],
   );
   /** Abre o teste (ao lado, ou em tela cheia na tela estreita) e leva o foco para a caixa de mensagem. */
@@ -297,7 +300,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // A API ainda devolve a etapa `revisao` em /validation: suas pendencias (ex.: canal nao definido) nao tem tela propria.
   const etapasComPendencia = etapas.filter((e) => (pendenciasPorEtapa.get(e.id) ?? 0) > 0);
   const pendenciasGerais = v?.etapas.find((e) => e.id === 'revisao')?.pendencias ?? [];
-  const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueia);
+  // O que bloqueia numa etapa que esta conta nao ve (ex.: "IA e formatacao" para o cliente) tambem aparece aqui, uma vez cada mensagem.
+  const semTela = (v?.etapas ?? []).filter((e) => e.id !== 'revisao' && !etapas.some((x) => x.id === etapaDaTela(e.id))).flatMap((e) => e.pendencias);
+  const bloqueantesGerais = [...pendenciasGerais, ...semTela].filter((p, i, todas) => p.bloqueia && todas.findIndex((x) => x.mensagem === p.mensagem) === i);
   // O webhook e o consumo ja estao no bloco "Consumo e webhook": os avisos gerais que dizem o mesmo nao se repetem.
   const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL' && !(consumoCarga.dados && CODIGOS_AVISO_CONSUMO.includes(p.codigo)));
   let motivoPublicar: string | null = null;

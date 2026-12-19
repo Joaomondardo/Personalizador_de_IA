@@ -68,14 +68,7 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
       await aguardarCasca(page);
       await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
       await foto(page, 'cliente-editor');
-      await etapa(page, /IA e formatação/).click();
-      // O modelo de formatacao e pre-preenchido pelo editor quando o provedor tem um recomendado; sem isso, escolhe o primeiro.
-      const modelo = page.getByRole('combobox', { name: /Modelo de formatação/ });
-      if ((await modelo.count()) && /Escolha o modelo/.test((await modelo.innerText()).trim())) {
-        await modelo.click();
-        await page.getByRole('option').first().click();
-      }
-      await foto(page, 'cliente-editor-ia-e-formatacao');
+      await expect(etapa(page, /IA e formatação/)).toHaveCount(0);
       await etapa(page, /Habilidades/).click();
       await expect(page.getByRole('heading', { level: 2, name: /^Habilidades/ })).toBeVisible();
       await foto(page, 'cliente-editor-habilidades');

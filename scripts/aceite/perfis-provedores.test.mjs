@@ -256,7 +256,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       const geral = r.corpo.itens.find((p) => p.nome === 'Atendimento geral');
       assert.ok(geral);
       assert.ok(!JSON.stringify(geral).includes('ia.instrucoes'));
-      assert.equal(geral.permissoes['ia.modelo'], 'edicao');
+      assert.ok(!Object.keys(geral.permissoes).some((c) => /^(ia|formatacao|memoria|problemas)\./.test(c)), 'a etapa de IA é só da Upp');
     });
 
     it('a Upp vê os perfis completos, com permissões, função e disponibilidade', async () => {
@@ -270,6 +270,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.equal(modelo.status, 200);
       assert.equal(modelo.corpo.campos.length, 23); // `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2; `identidade.saudacao` e `identidade.encerramento` entraram no SAU-2
       assert.ok(modelo.corpo.campos.some((c) => c.campo === 'memoria.modo'));
+      assert.equal(modelo.corpo.camposSoDaUpp.length, 12);
       assert.ok(modelo.corpo.constantes.instrucoesFormatacaoPadrao.includes("WhatsApp"));
       assert.equal(modelo.corpo.regrasProtegidasPadrao.length, 4);
       assert.equal(modelo.corpo.catalogoTons.length, 6); // TOM-4: rótulos dos tons para a aba de padrões (sem cópia no web)

@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
 import { COMPANY, consultarAuditoria, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
-import { entrarAlfa, entrarBeta, entrarUpp, escolherModeloDeFormatacao, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
+import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const env = lerEnv();
 const requirePainel = createRequire(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'painel', 'api', 'package.json'));
@@ -89,7 +89,6 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
     const a = await gestor.post('/agents', { perfilId: perfil.id, nome });
     assert.equal(a.status, 201, JSON.stringify(a.corpo));
     const agenteId = a.corpo.id;
-    await escolherModeloDeFormatacao(gestor, agenteId);
     if (assinarComo) {
       const d = (await gestor.get(`/agents/${agenteId}`)).corpo;
       const r = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.assinar': true, 'identidade.nome': assinarComo }, revisaoBase: d.revisaoRascunho });

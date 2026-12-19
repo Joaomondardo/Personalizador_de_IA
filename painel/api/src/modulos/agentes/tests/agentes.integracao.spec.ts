@@ -198,7 +198,7 @@ beforeAll(async () => {
   for (const [id, n] of [[tenantA, 'a'], [tenantB, 'b'], [tenantSem, 'sem']] as const) {
     await dono.query(`INSERT INTO tenants (id, company, nome, atualizado_em) VALUES ($1,$2,$3,now())`, [id, `teste-agentes-${n}-${sufixo}`, `Teste agentes ${n}`]);
   }
-  const base = perfilBase({ 'ia.instrucoes': 'oculto', 'problemas.mensagem': 'leitura' });
+  const base = perfilBase({ 'identidade.encerramento': 'leitura' });
   await dono.query(
     `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, situacao_catalogo, atualizado_em)
      VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,'PUBLICADO',now())`,
@@ -353,7 +353,7 @@ describe('agentes (Postgres real)', () => {
     // A conta Upp não edita agente de cliente: 403, nunca o motivo real do campo.
     const emUpp = await falha(rascunho.executar(uppEmA, a.id, { patch: { 'ia.campoQueNaoExiste': 'x' } }));
     expect(emUpp.status).toBe(403);
-    const leitura = await falha(rascunho.executar(gestorA, a.id, { patch: { 'problemas.mensagem': 'x' } }));
+    const leitura = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': 'x' } }));
     expect(leitura.status).toBe(403);
     const longo = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'N'.repeat(40) } }));
     expect(longo.status).toBe(400);
@@ -364,47 +364,28 @@ describe('agentes (Postgres real)', () => {
     const det = await obter.executar(gestorA, a.id);
     const json = JSON.stringify(det);
     expect(json).not.toContain('Função interna secreta');
-    expect(JSON.stringify((det.config as { ia: unknown }).ia)).not.toContain('instrucoes');
+    // A etapa "IA e formatação" inteira é só da Upp (João, 19/12).
+    for (const secao of ['ia', 'formatacao', 'memoria', 'problemas']) expect(det.config).not.toHaveProperty(secao);
     // A Upp enxerga o campo oculto.
     expect(JSON.stringify(((await obter.executar(uppEmA, a.id)).config as { ia: unknown }).ia)).toContain('instrucoes');
-    // O texto padrão da formatação vai em `constantes`; a folha de formatação é editável para o cliente.
     expect(det.constantes.instrucoesFormatacaoPadrao).toContain('WhatsApp');
     await limpar(gestorA);
   });
 
-  it('conduta e temperatura: catálogo no detalhe, recusas, e temperatura zerada em modelo de raciocínio (inclusive na troca)', async () => {
+  it('conduta: catálogo no detalhe e recusas; as folhas da etapa "IA e formatação" são campo não reconhecido para o cliente', async () => {
     const a = await criarAgente(gestorA, 'Conduta e temp');
     const d = await obter.executar(gestorA, a.id);
     expect(d.catalogoConduta.map((r) => r.id)).toEqual(['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes']);
     expect(d.catalogoConduta.every((r) => r.texto.length > 10)).toBe(true);
     expect((d.config.regras as { conduta: string[] }).conduta).toEqual(d.catalogoConduta.map((r) => r.id));
-    expect((d.config.ia as { temperatura: number | null }).temperatura).toBeNull();
 
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['nao-existe'] } }))).status).toBe(400);
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['foco', 'foco'] } }))).status).toBe(400);
-    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.temperatura': 1.5 } }))).status).toBe(400);
+    for (const [campo, valor] of [['ia.temperatura', 0.4], ['ia.modelo', 'gpt-4.1'], ['formatacao.modelo', 'gpt-4.1'], ['memoria.modo', 'contato'], ['problemas.mensagem', 'x']] as const) {
+      expect(await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: valor } })), campo).toMatchObject({ status: 400, codigo: 'DADOS_INVALIDOS' });
+    }
     const r = await rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['papel', 'foco'] } });
     expect((r.config.regras as { conduta: string[] }).conduta).toEqual(['foco', 'papel']);
-
-    // Modelo sem raciocínio guarda a temperatura; trocar para modelo de raciocínio a zera; ao voltar ela não ressurge.
-    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-4.1', 'ia.temperatura': 0.4 } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { temperatura: number | null }).temperatura).toBe(0.4);
-    await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-mini' } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { temperatura: number | null }).temperatura).toBeNull();
-    await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-4.1' } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { temperatura: number | null }).temperatura).toBeNull();
-    const direto = await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-mini', 'ia.temperatura': 0.9 } });
-    expect((direto.config.ia as { temperatura: number | null }).temperatura).toBeNull();
-    await limpar(gestorA);
-  });
-
-  it('troca para modelo sem raciocínio zera o esforço mesmo que o cliente não edite esforço', async () => {
-    const a = await criarAgente(gestorA, 'Troca esforco');
-    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-5-mini', 'ia.esforco': 'high' } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { esforco: string | null }).esforco).toBe('high');
-    // Troca só o modelo: o esforço antigo não pode sobrar.
-    const r = await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-4.1' } });
-    expect((r.config.ia as { esforco: string | null }).esforco).toBeNull();
     await limpar(gestorA);
   });
 
@@ -651,67 +632,57 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('formatação: modelo obrigatório e existente no provedor do agente bloqueia teste e publicação, na etapa respostas', async () => {
+  // O cliente não edita a IA nem a formatação: os casos gravam o rascunho direto no banco, como ficou de antes da mudança de 19/12.
+  const gravarNoRascunho = (agenteId: string, caminho: string, valor: unknown) =>
+    dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, $1::text[], $2::jsonb) WHERE id = $3`, [caminho.split('.'), JSON.stringify(valor), agenteId]);
+
+  it('formatação: modelo vazio ou que o provedor não tem é resolvido na compilação, sem pendência e sem mexer no rascunho', async () => {
     const a = await criarAgente(gestorA, 'Formatação');
-    let revisao = (await obter.executar(gestorA, a.id)).revisaoRascunho;
-    const trocar = async (modelo: string | null) => {
-      const r = await rascunho.executar(gestorA, a.id, { patch: { 'formatacao.modelo': modelo }, revisaoBase: revisao });
-      revisao = r.revisao;
-    };
-    const etapa = async () => (await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'respostas')!;
-
-    await trocar(null);
-    let v = await validacao.executar(gestorA, a.id);
-    expect(v.podePublicar).toBe(false);
-    expect(v.podeTestar).toBe(false);
-    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', campo: 'formatacao.modelo', bloqueia: 'teste_e_publicacao' })]);
-    // O teste (compilação do rascunho) também fica bloqueado, pela mesma pendência de opção.
-    let snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.pendencias).toContainEqual({ campo: 'formatacao.modelo', motivo: 'FORMATACAO_MODELO_OBRIGATORIO' });
-    expect(snap.execucao.formatacao).toBeNull();
-
-    await trocar('modelo-que-nao-existe');
-    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_INDISPONIVEL', bloqueia: 'teste_e_publicacao' })]);
-
-    // Modelo comum do MESMO provedor: sem esforço e temperatura 0 no manifesto.
-    await trocar('gpt-4.1');
-    v = await validacao.executar(gestorA, a.id);
-    expect((await etapa()).pendencias).toEqual([]);
-    expect(v.podePublicar).toBe(true);
-    snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.pendencias).toEqual([]);
-    expect(snap.execucao.formatacao).toMatchObject({ modelo: 'gpt-4.1', esforco: null, temperatura: 0 });
-    // Modelo de raciocínio: o menor esforço, sem temperatura.
-    await trocar('gpt-5-mini');
-    snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.execucao.formatacao).toMatchObject({ modelo: 'gpt-5-mini', esforco: 'low', temperatura: null });
+    for (const modelo of [null, 'modelo-que-nao-existe']) {
+      await gravarNoRascunho(a.id, 'formatacao.modelo', modelo);
+      const v = await validacao.executar(gestorA, a.id);
+      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([]);
+      expect(v).toMatchObject({ podePublicar: true, podeTestar: true });
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.pendencias).toEqual([]);
+      // Sem recomendado no provedor de teste, vale o modelo do próprio agente.
+      expect(snap.execucao.formatacao).toMatchObject({ modelo: snap.execucao.modelo });
+      expect((await repo.obter(gestorA, a.id, {}))!.rascunho.formatacao.modelo).toBe(modelo);
+    }
+    // Modelo comum do mesmo provedor: sem esforço e temperatura 0 no manifesto. Modelo de raciocínio: o menor esforço, sem temperatura.
+    await gravarNoRascunho(a.id, 'formatacao.modelo', 'gpt-4.1');
+    expect((await api.compilarRascunho(gestorA, a.id)).execucao.formatacao).toMatchObject({ modelo: 'gpt-4.1', esforco: null, temperatura: 0 });
+    await gravarNoRascunho(a.id, 'formatacao.modelo', 'gpt-5-mini');
+    expect((await api.compilarRascunho(gestorA, a.id)).execucao.formatacao).toMatchObject({ modelo: 'gpt-5-mini', esforco: 'low', temperatura: null });
     await limpar(gestorA);
   });
 
-  it('formatação: perfil que não deixa o cliente escolher o modelo resolve na compilação, sem pendência; com edição, a pendência vale', async () => {
-    const a = await criarAgente(gestorA, 'Formatação resolvida');
-    const nivel = (n: string) => dono.query(`UPDATE agent_profiles SET permissoes = jsonb_set(permissoes, '{formatacao.modelo}', to_jsonb($1::text)) WHERE id = $2`, [n, perfilId]);
-    const revisao = (await obter.executar(gestorA, a.id)).revisaoRascunho;
-    await rascunho.executar(gestorA, a.id, { patch: { 'formatacao.modelo': null }, revisaoBase: revisao }).catch(() => undefined);
+  it('IA: sem provedor ou com modelo que saiu, o agente usa a dos padrões do perfil; com IA que funciona, fica a do rascunho', async () => {
+    const a = await criarAgente(gestorA, 'IA do perfil');
+    const ia = (await repo.obter(gestorA, a.id, {}))!.rascunho.ia;
+    await gravarNoRascunho(a.id, 'ia', { ...ia, modelo: 'gpt-4.1', esforco: null });
+    expect((await api.compilarRascunho(gestorA, a.id)).execucao).toMatchObject({ provedor_id: 'prov-1', modelo: 'gpt-4.1' });
+    for (const quebrada of [{ provedorId: null, modelo: '' }, { provedorId: 'prov-que-saiu' }, { modelo: 'modelo-que-saiu' }]) {
+      await gravarNoRascunho(a.id, 'ia', { ...ia, ...quebrada });
+      expect((await validacao.executar(gestorA, a.id)).podePublicar).toBe(true);
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.pendencias).toEqual([]);
+      expect(snap.execucao).toMatchObject({ provedor_id: 'prov-1', modelo: 'gpt-5-mini', esforco: 'medium' });
+    }
+    await publicar.executar(gestorA, a.id, { nota: 'IA do perfil' });
+    const raw = (await repo.obter(gestorA, a.id, {}))!;
+    expect(raw.rascunho.ia.modelo).toBe('modelo-que-saiu');
+    expect((await repo.obterVersaoPorId(gestorA, raw.versaoPublicadaId!))!.execucao).toMatchObject({ provedor_id: 'prov-1', modelo: 'gpt-5-mini' });
+
+    // Nem o padrão do perfil funciona: bloqueia, e o cliente lê a mensagem interna sem o nome do campo.
+    await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{ia,provedorId}', 'null') WHERE id = $1`, [perfilId]);
     try {
-      await nivel('leitura');
-      let v = await validacao.executar(gestorA, a.id);
-      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([]);
-      let snap = await api.compilarRascunho(gestorA, a.id);
-      expect(snap.pendencias).not.toContainEqual(expect.objectContaining({ motivo: 'FORMATACAO_MODELO_OBRIGATORIO' }));
-      // Sem recomendado no provedor de teste, vale o modelo do próprio agente; o manifesto sempre leva um modelo do mesmo provedor.
-      expect(snap.execucao.formatacao).toMatchObject({ modelo: expect.any(String) });
-      const det = (await obter.executar(gestorA, a.id)).config as { ia: { modelo: string }; formatacao: { modelo: string | null } };
-      expect(snap.execucao.formatacao!.modelo).toBe(det.ia.modelo);
-      // O rascunho NÃO foi alterado: a folha continua vazia.
-      expect(((await obter.executar(gestorA, a.id)).config as { formatacao: { modelo: string | null } }).formatacao.modelo).toBeNull();
-      await nivel('edicao');
-      v = await validacao.executar(gestorA, a.id);
-      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', bloqueia: 'teste_e_publicacao' })]);
-      snap = await api.compilarRascunho(gestorA, a.id);
-      expect(snap.execucao.formatacao).toBeNull();
+      const v = await validacao.executar(gestorA, a.id);
+      expect(v.podePublicar).toBe(false);
+      expect(v.etapas.find((e) => e.id === 'ia')!.pendencias).toContainEqual(expect.objectContaining({ campo: null, codigo: 'CONFIGURACAO_INTERNA' }));
+      expect(JSON.stringify(v)).not.toContain('ia.modelo');
     } finally {
-      await nivel('edicao');
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{ia,provedorId}', '"prov-1"') WHERE id = $1`, [perfilId]);
     }
     await limpar(gestorA);
   });
@@ -1098,11 +1069,11 @@ describe('agentes (Postgres real)', () => {
       await api.registrarTesteValido(ctx, a.id, snap.identidade);
       await publicar.executar(ctx, a.id, { nota });
     };
-    // Campos que o cliente não edita (ia.instrucoes oculto, problemas.mensagem somente leitura) vêm de perfil/migração: aqui
+    // Campos que o cliente não edita (ia.instrucoes só da Upp, identidade.encerramento somente leitura) vêm de perfil/migração: aqui
     // são gravados direto no banco, porque nenhuma conta (nem a Upp) os altera pela API.
     const forcar = (instrucao: string, problema: string, saudacao: string) =>
       dono.query(
-        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{problemas,mensagem}', to_jsonb($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
+        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{identidade,encerramento}', to_jsonb($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
         [JSON.stringify({ ativas: true, texto: instrucao }), problema, saudacao, a.id],
       );
     await forcar('instrucao A', 'problema A', 'Saudação A');
@@ -1111,13 +1082,13 @@ describe('agentes (Postgres real)', () => {
     await publicarComo(gestorA, 'v2');
 
     const r = await restaurar.executar(gestorA, a.id, 1, {});
-    expect(r.camposNaoRestaurados).toEqual([{ campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' }]);
+    expect(r.camposNaoRestaurados).toEqual([{ campo: 'identidade.encerramento', motivo: 'SOMENTE_LEITURA' }]);
     expect(r.camposInternosNaoRestaurados).toBe(1);
     // O nome do campo oculto não vaza na resposta do cliente.
     expect(JSON.stringify(r)).not.toMatch(/"ia":\{[^}]*"instrucoes"/);
     const raw = (await repo.obter(gestorA, a.id, {}))!.rascunho;
     expect(raw.objetivo.descricao).toBe('Saudação A');
-    expect(raw.problemas.mensagem).toBe('problema B');
+    expect(raw.identidade.encerramento).toBe('problema B');
     expect(raw.ia.instrucoes.texto).toBe('instrucao B');
     expect(r.versaoPublicada?.numero).toBe(2);
 

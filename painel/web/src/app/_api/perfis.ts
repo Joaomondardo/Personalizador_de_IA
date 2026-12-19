@@ -54,6 +54,8 @@ export interface ModeloPerfil {
   campos: Array<{ campo: string; tipo: string }>;
   camposComLimite: string[];
   camposLista: string[];
+  /** Folhas da etapa "IA e formatacao": sempre ocultas para o cliente, qualquer que seja o nivel gravado. */
+  camposSoDaUpp?: string[];
   chaveLimiteResposta: string;
   regrasProtegidasPadrao: RegraProtegida[];
   /** Catalogo de regras de conduta (id e texto), quando a API o informa. */

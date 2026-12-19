@@ -71,13 +71,12 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(depois.revisaoRascunho, antes.revisaoRascunho);
   });
 
-  it('conduta e temperatura: catálogo, recusas, gravação e liberação (edição) no perfil', async () => {
+  it('conduta: catálogo, recusas, gravação e liberação (edição) no perfil', async () => {
     const id = criados[0].id;
     const base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.deepEqual(base.catalogoConduta.map((r) => r.id), ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes']);
     assert.deepEqual(base.config.regras.conduta, base.catalogoConduta.map((r) => r.id));
-    assert.equal(base.config.ia.temperatura, null);
-    for (const patch of [{ 'regras.conduta': ['x'] }, { 'regras.conduta': ['foco', 'foco'] }, { 'ia.temperatura': 1.5 }, { 'ia.temperatura': 0.55 }]) {
+    for (const patch of [{ 'regras.conduta': ['x'] }, { 'regras.conduta': ['foco', 'foco'] }]) {
       const r = await alfa.patch(`/agents/${id}/draft`, { patch, revisaoBase: base.revisaoRascunho });
       assert.equal(r.status, 400, JSON.stringify(patch));
       assert.equal(r.corpo.campos?.[0]?.campo, Object.keys(patch)[0], JSON.stringify(r.corpo));
@@ -213,8 +212,8 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const r = await alfa.get(`/agents/${criados[0].id}`);
     assert.equal(r.status, 200);
     const json = JSON.stringify(r.corpo);
-    // `formatacao.instrucoes` é editável pelo cliente; o que não pode vazar é a folha oculta `ia.instrucoes`.
-    assert.ok(!JSON.stringify(r.corpo.config.ia).includes('instrucoes'), 'a resposta do cliente contém "ia.instrucoes"');
+    // A etapa "IA e formatação" é só da conta Upp: as seções dela não chegam ao cliente.
+    for (const secao of ['ia', 'formatacao', 'memoria', 'problemas']) assert.ok(!(secao in r.corpo.config), `a resposta do cliente contém "${secao}"`);
     for (const proibido of ['"funcao"', 'sem-falso-sucesso', 'promptCompilado']) assert.ok(!json.includes(proibido), `a resposta do cliente contém "${proibido}"`);
     const interno = await upp.get(`/agents/${criados[0].id}`);
     // A conta Upp não lê dado de cliente (rota só de cliente): 403, e nada vaza.
