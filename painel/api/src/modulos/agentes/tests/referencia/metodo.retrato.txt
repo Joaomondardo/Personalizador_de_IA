@@ -1,6 +1,6 @@
-VERSAO_FORMATO=2
-identidade=595f343cc86e0d1642188b1af62adbd28614653e25186a3acc044978f8d3a14a
-hash=5c5338f2ff96fd2c77c6866d0ec052213bca75c6609c8dd87b7df66febd69768
+VERSAO_FORMATO=3
+identidade=3b88166ceea8c77e5d0c076b396364f6e27a9db2b001fbbb86c106da460b3157
+hash=108f9fa2fb8379da2c26a6808b9d94ebd5f73e642a8a298bdc4a4a6805de75c7
 
 === prompt ===
 # REGRAS PROTEGIDAS
@@ -77,7 +77,7 @@ Nas ferramentas de ação, obtenha cada id pelo NOME que as instruções pedem; 
   Só estes campos podem ser preenchidos (chave exata no parâmetro "campo", e o conteúdo em "valor"):
   - plano: <<<TEXTO_DO_CLIENTE Plano TEXTO_DO_CLIENTE>>> (uma destas opções: <<<TEXTO_DO_CLIENTE Basico | Completo TEXTO_DO_CLIENTE>>>)
 - concluir_atendimento (Concluir atendimento): Encerra o atendimento SOMENTE quando as instruções mandarem concluir, ou quando o assunto estiver resolvido e o contato não precisar de mais nada; despedida de até 300 caracteres.
-- consultar_base (Consultar base de conhecimento): Use sempre que a pergunta depender de informação da empresa (produtos, preços, prazos, políticas). Responda só com o que a ferramenta devolver; sem resultado, diga que não sabe.
+- consultar_base (Consultar base de conhecimento): Use quando a resposta depender de informação da empresa que não esteja em "Dados da empresa" (detalhes de produtos, preços, prazos, políticas). Responda só com o que a ferramenta devolver ou com o que está em "Dados da empresa"; se nenhum dos dois trouxer a informação, diga que não sabe.
 - consultar_contato (Consultar contato): Nome e telefone completo do contato. Se "Contato atual" já trouxer o nome, use só para obter o telefone completo.
 - criar_card_crm (Criar card no CRM): Cria o card da conversa no CRM, SOMENTE quando as instruções mandarem (ids em "listar_paineis_crm" e "consultar_painel_crm").
   Só os itens que as consultas listarem podem ser usados.

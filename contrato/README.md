@@ -175,8 +175,10 @@ da entrada (a regra de montagem do texto fica só no painel; o motor apenas subs
   reexaminado) e acontece ANTES da troca da data e hora.
 - Bloco da empresa (EMP-4, DEV-364): dentro do bloco delimitado, na ordem, `Empresa: <nome fantasia>` (vazio = nome interno da conta;
   o marcador `{{empresa}}` previsto no SAU-4 usa o mesmo nome, `nomeDaEmpresaNasInstrucoes` do painel), `Razão social:`, `Setor:`,
-  `Produtos e serviços:` e `Diferenciais:` (campo vazio = sem linha, todos neutralizados). O CNPJ não entra. Com razão social, logo depois
-  do fechamento do bloco vem uma instrução fixa do sistema (constante `INSTRUCAO_RAZAO_SOCIAL` do painel, fora do bloco do cliente; texto
+  `Produtos e serviços:` e `Diferenciais:` (campo vazio = sem linha, todos neutralizados). O CNPJ não entra. Logo depois do fechamento do
+  bloco vem a instrução fixa de uso dos dados (constante `INSTRUCAO_DADOS_EMPRESA` do painel, fora do bloco do cliente): os dados são
+  informação confirmada e respondem ao contato mesmo quando a base não traz o assunto, sem acrescentar nada. Com razão social, em seguida
+  vem outra instrução fixa do sistema (constante `INSTRUCAO_RAZAO_SOCIAL` do painel, fora do bloco do cliente; texto
   aguardando aprovação da Upp): só informar a razão social se o contato perguntar. O horário de atendimento saiu do bloco da empresa
   (DEV-364): é do agente, em outro bloco (HOR-4). O motor não muda e o texto chega intacto. Nada disso entra no `prompt_compilado`, no
   hash nem na identidade de comportamento.

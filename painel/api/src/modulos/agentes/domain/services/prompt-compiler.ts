@@ -69,6 +69,15 @@ const MARCADORES_DO_SISTEMA = [MARCADOR_DATA_HORA, MARCADOR_DADOS_EMPRESA, MARCA
 export const SEM_PUBLICO_ALVO = 'Contatos que procuram a empresa pelo canal de atendimento.';
 
 /**
+ * Instrução FIXA sobre o uso dos dados da empresa (correção do erro "fato da empresa", medido pela régua em 19/12/2026: o agente dizia
+ * "não tenho essa informação" sobre um fato que estava neste bloco, porque a linha de uso de `consultar_base` mandava responder só com o
+ * retorno da ferramenta). Texto do sistema, FORA do bloco delimitado, logo depois dele; só aparece quando a empresa tem algum dado.
+ * Como vai dentro de `empresa.dados` (trocado pelo motor a cada execução), vale também para versões já publicadas.
+ */
+export const INSTRUCAO_DADOS_EMPRESA =
+  'Os dados acima são informação confirmada da empresa. Quando a pergunta do contato estiver respondida neles, responda com eles diretamente, mesmo que a base de conhecimento não traga nada sobre o assunto. Não acrescente nada que não esteja escrito neles.';
+
+/**
  * Instrução FIXA sobre a razão social (DEV-364, EMP-4). Texto do sistema, não dado do cliente: vai FORA do bloco delimitado dos dados da
  * empresa, logo depois dele, e só aparece quando a razão social está preenchida. Única definição no código; mudar o texto muda o
  * comportamento de todos os agentes publicados com marcador.
@@ -139,7 +148,7 @@ const FUSO_FIXO = 'America/Sao_Paulo';
  */
 const USO_HABILIDADE: Record<string, string> = {
   consultar_base:
-    'Use sempre que a pergunta depender de informação da empresa (produtos, preços, prazos, políticas). Responda só com o que a ferramenta devolver; sem resultado, diga que não sabe.',
+    'Use quando a resposta depender de informação da empresa que não esteja em "Dados da empresa" (detalhes de produtos, preços, prazos, políticas). Responda só com o que a ferramenta devolver ou com o que está em "Dados da empresa"; se nenhum dos dois trouxer a informação, diga que não sabe.',
   consultar_contato: 'Nome e telefone completo do contato. Se "Contato atual" já trouxer o nome, use só para obter o telefone completo.',
   interpretar_datas: 'Converte expressões como "amanhã às 15h" em data e hora exatas, a partir do horário da conversa.',
   [HABILIDADE_TRANSFERIR_EQUIPE]: 'Transfere para uma EQUIPE, SOMENTE quando as instruções mandarem (e para qual). Id em "listar_equipes"; despedida de até 300 caracteres.',
@@ -513,8 +522,8 @@ export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, 
         ].filter((l): l is string => Boolean(l)),
       )
     : '';
-  // Ordem: dados da empresa (bloco do cliente), instrução da razão social (sistema), contato atual. Cada parte só aparece se existir.
-  const dados = [bloco, razaoSocial && bloco ? INSTRUCAO_RAZAO_SOCIAL : '', montarBlocoContatoDoPrompt(contato)].filter(Boolean).join('\n\n');
+  // Ordem: dados da empresa (bloco do cliente), instrução de uso dos dados (sistema), instrução da razão social (sistema), contato atual. Cada parte só aparece se existir.
+  const dados = [bloco, bloco ? INSTRUCAO_DADOS_EMPRESA : '', razaoSocial && bloco ? INSTRUCAO_RAZAO_SOCIAL : '', montarBlocoContatoDoPrompt(contato)].filter(Boolean).join('\n\n');
   const publico = empresa ? blocoCliente('Público-alvo da empresa:', [empresa.publicoAlvo]) : '';
   return { dados, publicoAlvo: publico || SEM_PUBLICO_ALVO };
 }
