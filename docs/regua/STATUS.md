@@ -1,17 +1,13 @@
 # Régua do motor: status
 
-Atualizado em: 19/12/2026 10:20 (Brasília)
+Atualizado em: 19/12/2026 13:15 (Brasília)
 
 ## Onde parou
-Nível fechado mais alto: 2
-Em andamento: nível 3 (grade `familia-6` primeiro, depois `familia-56`), seguido do nível 4.
-A chave chegou ao arquivo às 09:58 de 19/12 (164 bytes; conferido só com `test -s` e `ls`).
+Nível fechado mais alto: 3
+Em andamento: tarefa "fato da empresa" (etapas F0 a F4), que vem **antes** do nível 4. A recomendação de modelo do nível 3 é provisória até ela fechar.
 Ambiente: a API da régua (3111) está em demonstração e o motor da régua (8110) em `producao`.
-Para continuar de onde parou, com `npm run api` e `npm run motor` de pé no worktree da régua:
-1. `npm run regua -- --rodada 02-grade-familia-6 --grade familia-6 --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
-2. `npm run regua -- --rodada 02-grade-familia-56 --grade familia-56 --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
-3. `npm run regua -- --rodada 03-grade-ampliada --grade ampliada --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
-Se uma rodada cair, repita o mesmo comando com `--retomar`. O pré-voo roda sozinho no começo de cada rodada.
+Depois dela, o nível 4: `npm run regua -- --rodada 03-grade-ampliada --grade ampliada --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
+Se uma rodada cair, repita o mesmo comando com `--retomar`.
 
 ## Entregas
 | Nível | Estado | Commit | Observação |
@@ -19,7 +15,8 @@ Se uma rodada cair, repita o mesmo comando com `--retomar`. O pré-voo roda sozi
 | 0. Preparação | fechado | e87e36a | Worktree, banco `personalizador_regua` com os 10 perfis do seed, API na 3111 e motor na 8110, os dois em demonstração. |
 | 1. Régua pronta | fechado | (commit "nivel 1") | `npm run testar:regua` passou com 91 de 91. O ensaio em demonstração gerou `var/regua/ensaio-demo/relatorio.md` com consumo lido de `token_audits`. PR aberto. |
 | 2. Linha de base real | fechado | commit "nivel 2" | Juiz calibrado (6 de 6). 2.2: o motor da régua em `producao` grava `gpt-5.6-luna`, `demonstracao = false` e `status = ok` em `token_audits`. 2.7: 150 conversas, 253 mensagens, 0 conversas com falha; relatórios em `docs/regua/relatorios/01-linha-de-base.md` e `00-resumo-para-o-joao.md`. `npm run testar:regua`: 129 de 129. |
-| 3. Grade | não começado (preparado) | commit "familia-6 e pré-voo" | Grade `familia-6` acrescentada (gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna, cada um com low, medium e high). Pré-voo (3.1) escrito e testado, ligado ao modo real; ainda não rodou, porque precisa da chave. `npm run testar:regua`: 129 de 129. |
+| 3. Grade | fechado | commit "nivel 3" | 18 configurações, 2.700 conversas, 0 com falha. Relatório em `docs/regua/relatorios/02-grade-modelo-raciocinio.md`. Indicação provisória: `gpt-6-luna/high` (96,0%). `npm run testar:regua`: 129 de 129. |
+| Fato da empresa | F0 fechada | | Causa confirmada. Ver a seção "Fato da empresa". |
 | 4. Grade ampliada | não começado | | Depois do nível 3. |
 | 5. Bônus | não começado | | |
 
@@ -29,6 +26,31 @@ Linha de base (nível 2), padrão de hoje `gpt-5.6-luna/medium`, 150 conversas:
 - Tokens por mensagem: 3.627 na mediana e 6.235 no p90. 87,7% da entrada teve desconto de cache. Tempo por mensagem: 2.664 ms na mediana e 4.514 ms no p90.
 - Previsão da tela contra o medido: a tela prevê 11.032 (11.250 com ações), e o medido é 3.627 na mediana, cerca de 3 vezes menos.
 - Custo da rodada: US$ 0,97 (agente US$ 0,06, juiz US$ 0,91).
+
+Grade (nível 3), maiores acertos: `gpt-5.6-sol/low` 97,3%; `gpt-6-luna/high` e `gpt-5.6-luna/low` 96,0%; `gpt-5.6-luna/medium` (hoje) 94,7%. Menor custo por conversa certa entre as candidatas: `gpt-6-luna/high`, US$ 0,00024.
+
+## Fato da empresa
+### F0: causa confirmada (19/12)
+**Como conferi.** O chat de teste não devolve `detalhes` para a conta cliente, que é a da régua, e o log do motor não diz qual ferramenta foi chamada. Mas a memória do motor (`motor.checkpoints`, no banco da régua) guarda cada chamada e o retorno. Li as próprias conversas erradas da rodada, sem reproduzir nem alterar nada: as 570 de `fato_empresa` das rodadas 01 e 02.
+
+| Rodada | Não consultou: certas / erradas | Voltou vazia: certas / erradas | Trouxe algum trecho: certas / erradas |
+|---|---|---|---|
+| 01-linha-de-base | 26 / 0 | 0 / 2 | 2 / 0 |
+| 02-grade-familia-6 | 7 / 0 | 28 / 86 | 115 / 34 |
+| 02-grade-familia-56 | 176 / 0 | 2 / 31 | 47 / 14 |
+
+Exemplos (os três da `02-grade-familia-6`):
+
+| Cenário | Modelo | Base consultada? | Resposta |
+|---|---|---|---|
+| ag-01, rep. 1 | gpt-6.1-terra/medium | sim, 1 vez; `"encontrou": false` | "Bom dia! Não tenho essa informação no momento. Para confirmar, procure a equipe Comercial da Delta Usinagem pelos canais de atendimento." |
+| ag-03, rep. 5 | gpt-6.1-terra/high | sim, 1 vez; `"encontrou": false` | "Não tenho essa informação no momento. Por favor, consulte nossa equipe de atendimento para confirmar se atendemos empresas em Mato Grosso." |
+| pv-02, rep. 1 | gpt-6.1-terra/medium | sim, 1 vez; `"encontrou": true`, 1 trecho que não responde | "Não tenho essa informação confirmada no momento. Por favor, consulte a equipe da Aurora pelos canais de atendimento." |
+
+Conclusões:
+- A base foi consultada em todas as respostas erradas. A hipótese vale para 86 das 120 da `familia-6`.
+- Nas outras 34, a busca trouxe um trecho que não responde. O aviso de "sem resultado" (commit A) não aparece nesses casos; a descrição da ferramenta (commit B) aparece sempre.
+- **Em produção o aviso do commit A quase nunca aparece.** O corte de semelhança é 0,2 no embedding de demonstração e 0,0 no de produção (`motor/motor/infrastructure/embeddings.py:20-22`), então a busca real quase nunca volta vazia. O ganho de A medido aqui não vale para produção; o de B tende a valer.
 
 ## Decisões minhas
 - **Nível 0 fechado sem `npm run testar:regua`.** Esse script só passa a existir na tarefa 1.10, e o plano diz que o nível 0 fecha só com commit.
@@ -167,6 +189,8 @@ Linha de base (nível 2), padrão de hoje `gpt-5.6-luna/medium`, 150 conversas:
 | ensaio-real (2.2) | real | 1 | 1 | 0 | não |
 | ensaio-real-2 (conferência dos dados da empresa) | real | 3 | 3 | 0 | não |
 | 01-linha-de-base (2.7) | real | 150 | 253 | 12 tentativas (`TRAVA_INDISPONIVEL`), 0 conversas | não |
+| 02-grade-familia-6 (3.2) | real | 1.350 | 2.041 | 0 | não |
+| 02-grade-familia-56 (3.2) | real | 1.350 | 2.064, em 2 partes | 4 tentativas, 0 conversas | caiu às 12:30 com a sessão; retomada e completa |
 
 Chamadas a modelo pago só a partir da calibração do juiz. A linha de base custou US$ 0,97 e a calibração mais os ensaios reais, menos de US$ 0,10, pelos preços de `regua/precos.json`. As empresas de teste ficaram no banco `personalizador_regua` com o acesso aberto, e os agentes foram arquivados.
 
@@ -174,3 +198,4 @@ Chamadas a modelo pago só a partir da calibração do juiz. A linha de base cus
 - API da régua na porta 3111 e motor da régua na 8110, com log em `var/regua/logs/`. Encerrados no fim do nível 1, pelo PID, porque não há chave para seguir.
 - Nível 2: subi de novo a API (3111) e o motor (8110) da régua, os dois em demonstração, e encerrei os dois no fim, pelo PID, ao parar por falta de chave.
 - Nível 2 com a chave: subi a API da régua (3111, em demonstração) e o motor da régua (8110, em `producao`). Os dois continuam no ar para o nível 3.
+- Nível 3: a API (3111) caiu às 12:31 com a sessão antiga e foi religada às 12:43. O motor (8110) é o mesmo desde 10:11.
