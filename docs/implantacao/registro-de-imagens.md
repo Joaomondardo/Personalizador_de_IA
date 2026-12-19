@@ -114,13 +114,31 @@ Com vários merges seguidos, o GitHub pode cancelar a montagem de um commit do m
 
 Se a versão nova também mudou algo em `implantacao/`, envie junto o código antigo: no PC, `git switch --detach <SHA>`, `implantacao/enviar-codigo.sh root@IP` e `git switch main`. Só dá para voltar a commits que já tinham o workflow. Para os de antes, use o plano B.
 
-## 4. Espaço em disco
+## 4. Quanto o servidor baixa
+
+Uma imagem é feita de camadas, e o servidor baixa só as que mudaram. O código fica na última camada. Tamanhos comprimidos, medidos no GitHub em 19/12/2026, num commit que só muda código:
+
+| Imagem | Inteira (primeira vez) | Commit só de código |
+|---|---|---|
+| motor | 85 MB | 0,08 MB |
+| api | 164 MB | 0,5 MB |
+| web | 186 MB | 1,3 MB |
+| preparar | 390 MB | nada |
+
+- **Deploy comum:** cerca de 2 MB, se mudar o motor, a API e a web.
+- **Primeiro deploy:** cerca de 640 MB. É menos que a soma da tabela, porque as imagens dividem o sistema de base, que desce uma vez só.
+- **Dependência nova** (`package-lock.json` ou `uv.lock`): baixa de novo as camadas de dependências daquela parte. Na API são cerca de 80 MB na imagem api e 305 MB na preparar; na web, 105 MB; no motor, 40 MB.
+- **Migração nova:** refaz a geração do cliente do banco, cerca de 25 MB na preparar, e pode refazer 9 MB na api.
+
+O GitHub apaga o cache parado há 7 dias. No deploy seguinte a uma pausa dessas, as dependências são montadas de novo e o servidor pode baixar quase tudo outra vez. É normal.
+
+## 5. Espaço em disco
 
 Cada versão baixada fica no servidor. Para ver: `docker image ls 'ghcr.io/joaomondardo/*'`. Guarde a atual e a anterior e apague as outras pelo nome, por exemplo `docker image rm ghcr.io/joaomondardo/uppia-web:<SHA antigo>`.
 
 Não use `docker image prune -a`: ele apaga também a `preparar`, que o `gerar-link.sh` usa, e as imagens do plano B.
 
-## 5. Plano B: enviar do PC
+## 6. Plano B: enviar do PC
 
 Se o GitHub estiver fora do ar ou a montagem falhar:
 
@@ -141,7 +159,7 @@ Se o GitHub estiver fora do ar ou a montagem falhar:
    ```
 3. **No servidor:** `./implantar.sh --sem-build`.
 
-## 6. Valores na hora de montar
+## 7. Valores na hora de montar
 
 Nenhuma imagem precisa de valor na hora de montar: os Dockerfiles não têm `ARG` e a web não usa `NEXT_PUBLIC_*`. Por isso a mesma imagem serve para qualquer servidor, e nenhum segredo entra nela; tudo vem do `.env` ao subir.
 
