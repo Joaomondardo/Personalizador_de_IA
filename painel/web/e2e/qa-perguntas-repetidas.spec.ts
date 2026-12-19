@@ -22,6 +22,7 @@ export interface Pergunta {
 
 /** Lê da tela tudo o que pede uma resposta ao cliente. Roda no navegador. */
 async function lerPerguntas(page: Page, tela: string): Promise<Pergunta[]> {
+  await expect(page.getByText('Algo deu errado nesta tela'), `a tela "${tela}" quebrou`).toHaveCount(0);
   const brutas = await page.evaluate(() => {
     const visivel = (el: Element) => {
       const r = (el as HTMLElement).getBoundingClientRect();
@@ -69,20 +70,27 @@ async function lerPerguntas(page: Page, tela: string): Promise<Pergunta[]> {
 
 /** Liga cada interruptor/caixa desligado da tela, uma vez, para mostrar os campos que só aparecem quando a opção está ligada. */
 async function abrirOpcoes(page: Page) {
-  const desligados = page.locator('main [role=switch][aria-checked=false], main input[type=checkbox]:not(:checked)');
-  const total = await desligados.count();
-  for (let i = 0; i < total; i += 1) {
+  // Cada controle é tentado uma vez só (marcado com data-qa-tentado): um desligado ou escondido é pulado, sem parar os outros.
+  const desligados = page.locator('main [role=switch][aria-checked=false]:not([data-qa-tentado]), main input[type=checkbox]:not(:checked):not([data-qa-tentado])');
+  for (let i = 0; i < 60; i += 1) {
     const el = desligados.first();
-    if (!(await el.count()) || !(await el.isVisible().catch(() => false)) || !(await el.isEnabled().catch(() => false))) break;
-    await el.click({ force: true }).catch(() => undefined);
-    await page.waitForTimeout(150);
+    if (!(await el.count())) break;
+    await el.evaluate((n) => n.setAttribute('data-qa-tentado', ''));
+    // Logo depois de ligar o anterior, o editor salva e pode travar os controles por um instante: espera um pouco antes de pular.
+    await expect(el).toBeEnabled({ timeout: 2_000 }).catch(() => undefined);
+    if (!(await el.isVisible().catch(() => false)) || !(await el.isEnabled().catch(() => false))) continue;
+    await el.click().catch(() => undefined);
+    // Espera o editor gravar a mudança: um clique no meio da gravação anterior é desfeito quando a resposta chega.
+    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
   }
   // Painéis recolhidos (configuração de cada habilidade, detalhes): abre um por um.
   await page.evaluate(() => document.querySelectorAll('main details:not([open])').forEach((d) => d.setAttribute('open', '')));
-  const recolhidos = page.locator('main button[aria-expanded=false][aria-controls]');
+  const recolhidos = page.locator('main button[aria-expanded=false][aria-controls]:not([data-qa-tentado])');
   for (let i = 0; i < 30; i += 1) {
     const b = recolhidos.first();
-    if (!(await b.count()) || !(await b.isVisible().catch(() => false))) break;
+    if (!(await b.count())) break;
+    await b.evaluate((n) => n.setAttribute('data-qa-tentado', ''));
+    if (!(await b.isVisible().catch(() => false))) continue;
     await b.click().catch(() => undefined);
     await page.waitForTimeout(200);
   }
@@ -258,13 +266,19 @@ test.describe('QA: perguntas repetidas na configuração do agente', () => {
       await test.step(`Editor: ${nomeEtapa}`, async () => {
         await botoes.nth(i).click({ timeout: 15_000 });
         await page.waitForTimeout(400);
+        // Com o modelo de formatação pendente o rascunho não grava e os interruptores voltam a desligar: escolhe como o cliente faria.
+        const modeloFormatacao = page.getByRole('combobox', { name: /Modelo de formatação/ });
+        if ((await modeloFormatacao.count()) && (await page.getByText('Escolha o modelo de formatação das mensagens.').count())) {
+          await modeloFormatacao.click();
+          await page.getByRole('option').first().click();
+          await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+        }
         await abrirOpcoes(page);
         perguntas.push(...(await lerPerguntas(page, `Editor > ${nomeEtapa}`)));
         await page.screenshot({ path: join(PASTA, `${String(perguntas.length).padStart(3, '0')}-${nomeEtapa.replace(/\W+/g, '-')}.png`), fullPage: true });
       });
     }
 
-    await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
     const repeticoes = acharRepeticoes(perguntas);
     const temas = acharTemas(perguntas);
     writeFileSync(join(PASTA, 'perguntas.json'), JSON.stringify({ perguntas, repeticoes, temas }, null, 2));
