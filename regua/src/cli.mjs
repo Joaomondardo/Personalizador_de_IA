@@ -94,7 +94,7 @@ async function rodar(args) {
   exigirAmbienteDaRegua(env, { modo: args.modo });
 
   const grade = JSON.parse(readFileSync(join(PASTA_REGUA, 'grade.json'), 'utf8'));
-  const configs = grade.grades[args.grade];
+  let configs = grade.grades[args.grade];
   if (!configs) throw new Error(`A grade "${args.grade}" não existe em regua/grade.json.`);
 
   const lidos = { cenarios: lerPasta('cenarios'), empresas: lerPasta('empresas'), bases: lerPasta('bases') };
@@ -131,10 +131,22 @@ async function rodar(args) {
   let precos = null;
   let julgar = null;
   let juizCalibrado = null;
+  let resultadoPreVoo = null;
   const avisosDoModo = [];
   if (args.modo === 'real') {
     const { prepararModoReal } = await import('./modo-real.mjs');
-    ({ provedorId, precos, julgar, juizCalibrado } = await prepararModoReal({ upp, env, grade }));
+    let chave;
+    ({ provedorId, precos, julgar, juizCalibrado, chave } = await prepararModoReal({ upp, env, grade }));
+    // Pré-voo (tarefa 3.1): combinação de modelo e esforço que o provedor recusa sai da grade, com o motivo no relatório.
+    const { preVoo, avisosDoPreVoo } = await import('./prevoo.mjs');
+    resultadoPreVoo = await preVoo(chave, configs);
+    chave = null;
+    for (const aviso of avisosDoPreVoo(resultadoPreVoo)) {
+      console.log(aviso);
+      avisosDoModo.push(aviso);
+    }
+    configs = resultadoPreVoo.aceitas;
+    if (!configs.length) throw new Error('O pré-voo recusou todas as combinações da grade; a rodada não começou. Os motivos estão acima.');
     if (!juizCalibrado) avisosDoModo.push('Juiz não calibrado (menos de 5 acertos nas 6 sentinelas): o acerto conta só as regras fixas; os julgamentos ficam no resultado bruto, só para leitura.');
   }
   if (cenarios.some((c) => c.agente.base) && env.MODO_DEMONSTRACAO === 'true') {
@@ -185,7 +197,7 @@ async function rodar(args) {
   if (resultado.interrompidaPorTeto) avisosExtras.push(`Rodada interrompida pelo teto de ${args.maxExecucoes} execuções: os números cobrem só o que rodou.`);
   if (resultado.falhasInfra) avisosExtras.push(`${resultado.falhasInfra} tentativas com falha de infraestrutura (contadas à parte, não como resposta errada).`);
   const { rodada, configs: resumos } = montarResumo(registros, { nome: args.rodada, quando, modo: args.modo, precos, temJuiz: Boolean(julgar), avisosExtras });
-  writeFileSync(join(pasta, 'resumo.json'), JSON.stringify({ nome: args.rodada, quando, modo: args.modo, grade: args.grade, resultado, configs: resumos, recomendacao: rodada.recomendacao }, null, 2));
+  writeFileSync(join(pasta, 'resumo.json'), JSON.stringify({ nome: args.rodada, quando, modo: args.modo, grade: args.grade, preVoo: resultadoPreVoo, resultado, configs: resumos, recomendacao: rodada.recomendacao }, null, 2));
   writeFileSync(join(pasta, 'relatorio.md'), gerarRelatorio(rodada));
 
   const minutos = ((Date.now() - inicio) / 60000).toFixed(1);

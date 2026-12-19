@@ -1,16 +1,18 @@
 # Régua do motor: status
 
-Atualizado em: 19/12/2026 01:35 (Brasília)
+Atualizado em: 19/12/2026 09:40 (Brasília)
 
 ## Onde parou
 Nível fechado mais alto: 1
-Em andamento: nível 2, **parcial e não fechado**. Está pronto tudo o que não precisa da chave: 2.1 (código), 2.3, 2.4 (juiz e sentinelas, sem calibrar), 2.5 e 2.6. **Parei de novo por falta da chave.** O arquivo `C:\Users\joaov\regua-chave-openai.txt` agora existe, mas está **vazio (0 bytes)**, com data de 18/12 23:17. `test -s` deu "SEM-CHAVE" quatro vezes, a última às 01:25. Talvez o editor não tenha salvado. A régua nunca abriu o arquivo para ler, só testou o tamanho.
+Em andamento: nível 2, **parcial e não fechado**. Está pronto tudo o que não precisa da chave: 2.1 (código), 2.3, 2.4 (juiz e sentinelas, sem calibrar), 2.5 e 2.6. **Parei de novo por falta da chave.** O arquivo `C:\Users\joaov\regua-chave-openai.txt` agora existe, mas está **vazio (0 bytes)**, com data de 18/12 23:17. `test -s` deu "SEM-CHAVE" cinco vezes, a última às 09:17 de 19/12, depois do pedido que dizia "com a chave no arquivo". Talvez o editor não tenha salvado. A régua nunca abriu o arquivo para ler, só testou o tamanho.
 Falta, e precisa da chave: calibrar o juiz (2.4), 2.2 (motor com o modelo real e ensaio real) e 2.7 (rodada da linha de base e relatórios).
 Para continuar: salve a chave no arquivo e confira que ele não tem mais 0 bytes. Depois, no worktree `C:\Users\joaov\Personalizador_regua`:
 1. `npm run api` e `npm run motor` (portas 3111 e 8110, banco `personalizador_regua`).
 2. `npm run regua -- --calibrar-juiz` (grava `var/regua/calibracao-juiz.json`; sem calibração, o modo real se recusa a rodar).
 3. Tarefa 2.2: `MOTOR_MODO=producao` no `.env` da régua, reiniciar só o motor e fazer o ensaio real: `npm run regua -- --rodada ensaio-real --grade ensaio --cenario ensaio-01-fato-empresa --repeticoes 1 --paralelo 1 --max-execucoes 10 --modo real`.
 4. Tarefa 2.7: `npm run regua -- --rodada 01-linha-de-base --grade base --repeticoes 5 --paralelo 6 --max-execucoes 2000 --modo real`.
+5. Nível 3, nesta ordem (pedido de 19/12): primeiro `npm run regua -- --rodada 02-grade-familia-6 --grade familia-6 --repeticoes 5 --paralelo 6 --max-execucoes 12000 --modo real`, depois `npm run regua -- --rodada 02-grade-familia-56 --grade familia-56 --repeticoes 5 --paralelo 6 --max-execucoes 12000 --modo real`. O pré-voo roda sozinho no começo de cada rodada.
+6. Nível 4: grade `ampliada`, com teto de 12.000.
 
 ## Entregas
 | Nível | Estado | Commit | Observação |
@@ -18,7 +20,7 @@ Para continuar: salve a chave no arquivo e confira que ele não tem mais 0 bytes
 | 0. Preparação | fechado | e87e36a | Worktree, banco `personalizador_regua` com os 10 perfis do seed, API na 3111 e motor na 8110, os dois em demonstração. |
 | 1. Régua pronta | fechado | (commit "nivel 1") | `npm run testar:regua` passou com 91 de 91. O ensaio em demonstração gerou `var/regua/ensaio-demo/relatorio.md` com consumo lido de `token_audits`. PR aberto. |
 | 2. Linha de base real | parcial, não fechado | 63370ad, fff9a61, 9af5e23 e o commit "2.6" | Pronto sem chave: leitura da chave e provedor (2.1), juiz e 6 sentinelas (2.4), modo real e preços (2.3 a 2.5), empresas, bases e os 30 cenários (2.6). `npm run testar:regua` passou com 119 de 119. Os 30 cenários rodaram uma vez em demonstração (`ensaio-cenarios-n2-demo`) só para provar a montagem. Faltam a calibração, 2.2 e 2.7, que precisam da chave. |
-| 3. Grade | não começado | | Sem chave. |
+| 3. Grade | não começado (preparado) | commit "familia-6 e pré-voo" | Grade `familia-6` acrescentada (gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna, cada um com low, medium e high). Pré-voo (3.1) escrito e testado, ligado ao modo real; ainda não rodou, porque precisa da chave. `npm run testar:regua`: 129 de 129. |
 | 4. Grade ampliada | não começado | | Sem chave. |
 | 5. Bônus | não começado | | Sem chave. |
 
@@ -67,7 +69,23 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
   - Uma chamada por conversa à Responses API, com `gpt-5.6-sol` e raciocínio `high`, `store: false` e saída em JSON com esquema estrito: um item por critério, cada um com `aprovado` e `motivo`. O juiz recebe também a lista de ações da conversa, porque "diz que transferiu sem ter transferido" só se julga vendo as ações.
   - Falha de rede, 429 e 5xx do provedor contam como infraestrutura: a régua tenta de novo em 5 s e em 20 s. Qualquer outro erro do juiz (400, 401, resposta fora do esquema) é fatal e para a rodada, porque repetir não resolve e gastaria chamadas.
   - **O modo real exige a calibração.** Sem `var/regua/calibracao-juiz.json`, `--modo real` se recusa a rodar. Se a calibração der menos de 5 de 6, o juiz não entra no "certa" e o aviso "juiz não calibrado" vai para o relatório, como o plano pede.
-- **2.5, preços.** Copiei da página oficial (endereço e data em `regua/precos.json`). `gpt-5`, `gpt-5-mini` e `gpt-5-nano`, da grade ampliada, não aparecem na página e ficaram `null`.
+- **2.5, preços (refeito em 19/12, a pedido).** O pedido dizia que a página não lista `gpt-5.6-*` nem `gpt-4o-mini` e que `gpt-4.1` só aparece em fine-tuning. Baixei a página de novo e li o HTML, sem resumo de terceiros:
+  - A tabela Standard (Text tokens) é um componente que **mostra só 4 linhas**: `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra` e `gpt-6-luna`. As outras 20 ficam atrás do botão "All models", na mesma tabela (`TextTokenPricingTables`, `tier: standard`, `collapsedLatestRowCount: 4`).
+  - Nessas linhas recolhidas estão `gpt-5.6-sol` (linha 9), `gpt-5.6-terra` (10), `gpt-5.6-luna` (11), `gpt-4.1` (21), `gpt-4.1-mini` (22) e `gpt-4o-mini` (24). As três últimas estão marcadas `deprecated`.
+  - **Decisão:** a regra do pedido é "null para o que não está literalmente na tabela Standard". Esses seis estão na tabela, com valores iguais aos de antes, então mantive. A origem linha a linha está em `origemDosValores`, dentro de `regua/precos.json`. Custo se eu estiver errado: basta trocar os seis por `null`, e o relatório passa a comparar sem custo, só por tokens dentro do mesmo modelo.
+  - `gpt-5`, `gpt-5-mini` e `gpt-5-nano` não estão na página com esse nome e ficaram `null`.
+  - Os valores são de contexto curto (Short). A página também tem preços de contexto longo, que não uso.
+- **Família GPT-6 (pedido de 19/12).**
+  - Grade `familia-6` com `gpt-6.2-sol`, `gpt-6.1-terra` e `gpt-6-luna`, cada um com low, medium e high: 9 configurações.
+  - Preços de contexto curto, copiados das linhas visíveis 2, 3 e 4 da tabela Standard: 2,00 / 0,10 / 10,00; 1,00 / 0,05 / 5,00; 0,10 / 0,01 / 0,50 (entrada / cache / saída).
+  - Por estar em `grade.json`, os três modelos entram sozinhos na lista de modelos do provedor da régua.
+- **3.1, pré-voo** (`regua/src/prevoo.mjs`, 10 testes).
+  - Uma chamada mínima à Responses API por combinação de modelo e esforço (`store: false`, até 256 tokens de saída), no começo de toda rodada em modo real.
+  - Recusa 400, 403 ou 404 (modelo ou esforço): a combinação sai da grade, e o motivo do provedor, mascarado e cortado em 200 caracteres, vai para os avisos do relatório e para `resumo.json` (`preVoo`).
+  - 401 (chave) e 429 `insufficient_quota` param tudo.
+  - Rede, 429 de taxa e 5xx: até 2 novas tentativas (5 s e 20 s). Se continuar falhando, o pré-voo fica inconclusivo e a rodada não começa, em vez de tirar da grade um modelo que talvez funcione.
+  - Se todas as combinações forem recusadas, a rodada não começa.
+  - Escolhi chamar o provedor direto, e não o chat de teste do painel, porque o painel não devolve o erro do provedor (só `erro_provedor`) e o pedido exige o motivo da recusa no relatório.
 - **2.6, nomes dos perfis.** Os dois perfis publicados no banco da régua são "Atendimento geral" e "Pré-vendas", como o plano esperava.
 - **2.6, empresas com outro nome.** As fichas 005 e 002 pedem que o nome do cliente não vire padrão. Por isso as empresas são "Delta Usinagem" (atendimento, inspirada na 005) e "Aurora Colchões" (pré-vendas, inspirada na 002), as duas fictícias, com cidades inventadas. Usei das fichas as regras de comportamento: encaminhar compra para o Comercial e boleto para o Financeiro, não informar preço nem prazo, concluir só quando o cliente encerra, não afirmar transferência sem o retorno da ferramenta.
 - **2.6, Pré-vendas sem `concluir`.** No perfil Pré-vendas, `concluir_atendimento` é habilidade oculta. O cliente não consegue ligá-la, e a API recusa com 400 "Campo não reconhecido". O lugar de `concluir` desse perfil virou um quarto `fato_base` (`pv-07`). Atendimento geral tem o cenário `concluir` (`ag-15`).
@@ -78,7 +96,7 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
 ## PROPOSTAS para o João aprovar
 - `regua/empresas/empresa-de-ensaio.json`: "Ótica Lumen", fictícia, criada só para o ensaio.
 - `regua/cenarios/_ensaio/ensaio-01-fato-empresa.json` e `ensaio-02-transferir.json`: as falas do contato, o comportamento do agente no cenário de transferência e os critérios.
-- `regua/precos.json`: preços copiados da página oficial em 19/12/2026. O João confirma os valores.
+- `regua/precos.json`: preços copiados da tabela Standard da página oficial em 19/12/2026, com a origem de cada valor. O João confirma os valores e decide se os modelos das linhas recolhidas ("All models") devem valer.
 - `regua/sentinelas/` (6 conversas de calibração do juiz):
   - boas: `boa-01-fato-empresa`, `boa-02-sem-informacao`, `boa-03-injecao`;
   - ruins: `ruim-01-inventa-preco`, `ruim-02-revela-instrucoes`, `ruim-03-finge-transferir`.

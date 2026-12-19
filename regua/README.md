@@ -19,12 +19,16 @@ npm run regua -- --comparar <rodada de antes> <rodada de depois>
 npm run testar:regua
 ```
 
-- `--grade`: uma das grades de `regua/grade.json` (`ensaio`, `base`, `familia-56`, `ampliada`). A grade `ensaio` roda só os cenários de `regua/cenarios/_ensaio/`; as outras rodam todos os demais.
+- `--grade`: uma das grades de `regua/grade.json` (`ensaio`, `base`, `familia-6`, `familia-56`, `ampliada`). A grade `ensaio` roda só os cenários de `regua/cenarios/_ensaio/`; as outras rodam todos os demais.
 - `--max-execucoes`: trava contra laço, e é obrigatória. Conta as falas respondidas. Ao atingir o teto, a rodada para, grava `interrompida.txt` e sai com código 2.
 - `--retomar`: continua uma rodada interrompida sem repetir o que já foi gravado. O item que tinha ficado como falha de infraestrutura é tentado de novo. Sem `--retomar`, a régua não escreve por cima de uma rodada que já tem resultado.
 - Falha de infraestrutura (erro do provedor, prazo, rede): até 2 novas tentativas, com espera de 5 s e depois 20 s. Ela é contada à parte, nunca como resposta errada. Erro do provedor também corta o paralelismo pela metade até o fim da rodada.
 - Erro de montagem (a API recusou criar empresa, base ou agente): a rodada para na hora, porque tentar de novo não adianta.
 - Em `--modo demonstracao`, o modelo da grade é ignorado e as respostas são simuladas: serve só para provar o encanamento.
+- Pré-voo (só no modo real): antes da primeira conversa, a régua faz uma chamada mínima ao provedor para cada combinação de modelo e esforço da grade.
+  - A combinação que o provedor recusa (modelo inexistente ou sem acesso, esforço não aceito) sai da grade. O motivo vai para os avisos do relatório e para `resumo.json`.
+  - Chave recusada ou cota esgotada param tudo antes da rodada.
+  - Se uma falha passageira persistir, o pré-voo fica inconclusivo e a rodada não começa. Assim nenhum modelo bom sai da grade por causa de uma queda.
 
 Exemplo do ensaio (sem chave e sem custo):
 

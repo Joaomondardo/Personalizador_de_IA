@@ -9,6 +9,11 @@
       { "modelo": "gpt-5.6-terra", "esforco": "low" }, { "modelo": "gpt-5.6-terra", "esforco": "medium" }, { "modelo": "gpt-5.6-terra", "esforco": "high" },
       { "modelo": "gpt-5.6-luna", "esforco": "low" }, { "modelo": "gpt-5.6-luna", "esforco": "medium" }, { "modelo": "gpt-5.6-luna", "esforco": "high" }
     ],
+    "familia-6": [
+      { "modelo": "gpt-6.2-sol", "esforco": "low" }, { "modelo": "gpt-6.2-sol", "esforco": "medium" }, { "modelo": "gpt-6.2-sol", "esforco": "high" },
+      { "modelo": "gpt-6.1-terra", "esforco": "low" }, { "modelo": "gpt-6.1-terra", "esforco": "medium" }, { "modelo": "gpt-6.1-terra", "esforco": "high" },
+      { "modelo": "gpt-6-luna", "esforco": "low" }, { "modelo": "gpt-6-luna", "esforco": "medium" }, { "modelo": "gpt-6-luna", "esforco": "high" }
+    ],
     "ampliada": [
       { "modelo": "gpt-5", "esforco": "medium" },
       { "modelo": "gpt-5-mini", "esforco": "low" }, { "modelo": "gpt-5-mini", "esforco": "medium" },
