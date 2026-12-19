@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Alerta, Alternador, CabecalhoPagina, EstadoErro, Pagina, Selo, Tabela, textoContador, useToast } from '@/componentes';
+import { Alerta, Alternador, CabecalhoPagina, Esqueleto, EstadoErro, Pagina, Selo, Tabela, textoContador, useToast } from '@/componentes';
 import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
+import { useMedia } from '@/lib/usarMedia';
 import { ROTULO_TIPO_HABILIDADE, habilidadesApi, type HabilidadeEmpresa } from '../../../_api/habilidades';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 
@@ -25,6 +26,8 @@ export function HabilidadesEmpresa() {
   const toast = useToast();
   const { dados, setDados, carregando, recarregando, erro, recarregar } = useCarregar((s) => habilidadesApi.listarDaEmpresa(s), []);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  // No celular a tabela rolava para o lado e o botao de ligar ficava fora da tela: vira uma lista, com o botao na frente do nome.
+  const estreita = useMedia('(max-width: 599px)');
   const itens = [...(dados?.itens ?? [])].sort((a, b) => a.ordem - b.ordem);
 
   async function alternar(h: HabilidadeEmpresa, ligar: boolean) {
@@ -54,6 +57,33 @@ export function HabilidadesEmpresa() {
       </div>
       {erro ? (
         <EstadoErro aoTentarDeNovo={recarregar} mensagem="Não foi possível carregar as habilidades." />
+      ) : estreita ? (
+        <ul className="u-habilidades-empresa" aria-label="Habilidades da empresa" aria-busy={carregando || undefined}>
+          {carregando
+            ? Array.from({ length: 4 }, (_, i) => (
+                <li key={i} className="u-habilidades-empresa__item" aria-hidden="true">
+                  <Esqueleto altura="3rem" largura={i % 2 ? '70%' : '90%'} />
+                </li>
+              ))
+            : itens.map((h) => {
+                const motivo = motivoTravada(h);
+                return (
+                  <li key={h.chave} className="u-habilidades-empresa__item">
+                    <Alternador
+                      marcado={h.habilitadaNaEmpresa}
+                      aoMudar={(v) => void alternar(h, v)}
+                      desabilitado={Boolean(motivo) || ocupado === h.chave}
+                      rotulo={<><span className="u-sr-only">Ligar </span>{h.nome}</>}
+                      descricao={motivo ? `${h.descricao} ${motivo}` : h.descricao}
+                    />
+                    <div className="u-habilidades-empresa__selos">
+                      <Selo>{ROTULO_TIPO_HABILIDADE[h.tipo] ?? h.tipo}</Selo>
+                      {situacao(h)}
+                    </div>
+                  </li>
+                );
+              })}
+        </ul>
       ) : (
         <Tabela
           legenda="Habilidades da empresa"

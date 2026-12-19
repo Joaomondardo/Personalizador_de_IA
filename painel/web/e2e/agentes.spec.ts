@@ -119,7 +119,9 @@ test.describe('cadastro e edicao (rascunho)', () => {
       await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Produtos' ? 'Produtos e serviços' : t}`) })).toBeVisible();
       await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
     }
-    await expect(page.getByRole('button', { name: 'Próxima etapa' })).toBeDisabled();
+    // Na ultima etapa o rodape troca "Proxima etapa" pelo botao que abre o teste (e2e/ux-cliente-leigo.spec.ts).
+    await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Testar o agente' })).toBeVisible();
     await page.getByRole('button', { name: 'Etapa anterior' }).click();
     await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
   });
@@ -262,6 +264,9 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
     // Publicar nao liga canal nenhum: sem webhook gerado, o agente ainda nao recebe conversa real.
     expect(detalhe.canal.configurado).toBe(false);
     await expect(page.getByText('Webhook ainda não gerado')).toBeVisible();
+    // Publicado sem webhook: o alerta aparece sem abrir o bloco "Consumo e webhook" (fica fora dele).
+    await expect(page.locator('details.u-editor__resumo')).not.toHaveAttribute('open', '');
+    await expect(page.getByText('Publicado, mas ainda não recebe conversas')).toBeVisible();
     for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
     // Historico de versoes lista a versao publicada.
     await page.goto(`/agentes/${id}/versoes`);

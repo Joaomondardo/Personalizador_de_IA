@@ -10,6 +10,7 @@ import { detalhesDe } from '../../../../_api/agentes-http';
 import { NOMES_ACAO, TEXTO_ENCERRAMENTO, testeApi, type AcaoSimulada, type ConsumoTeste, type EstadoTeste, type FonteConsultada, type MensagemTeste, type PendenciaTeste, type RespostaTeste } from '../../../../_api/teste';
 import { SimularSituacao, errosDaSimulacao, type ValoresSimulacao } from './SimularSituacao';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { etapaDaTela } from '../_editor/vocabulario';
 
 type ItemChat =
   | { tipo: 'mensagem'; m: MensagemTeste }
@@ -24,7 +25,11 @@ interface Props {
   agenteId: string;
   /** Rascunho sem pendencia bloqueante (GET /validation). */
   podeTestar: boolean;
-  motivosBloqueio: string[];
+  /** Pendencias que bloqueiam o teste, cada uma com a etapa onde se resolve (quando ha). */
+  motivosBloqueio: Array<{ mensagem: string; etapa?: string }>;
+  /** Etapas que existem na tela deste agente: so para elas o botao "Ir para a etapa" aparece. */
+  etapas?: Array<{ id: string; curto: string }>;
+  aoIrParaEtapa?: (id: string) => void;
   /** Pode enviar mensagens de teste (falso enquanto o agente esta arquivado). */
   podeEnviar: boolean;
   testeValido: boolean;
@@ -209,7 +214,7 @@ function textoFormatacaoNaoAplicada(motivo: string | null): string {
 let contador = 0;
 const idLocal = () => `local-${(contador += 1)}`;
 
-export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], aoFechar }: Props) {
+export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = [], aoIrParaEtapa, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], aoFechar }: Props) {
   const { tratarErro } = useSessao();
   const [rodada, setRodada] = useState(0);
   const estado = useCarregar((s) => testeApi.obter(agenteId, s), [agenteId, rodada]);
@@ -274,7 +279,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, podeEnviar,
   const errosSim = errosDaSimulacao(sim);
   const simInvalida = Object.keys(errosSim).length > 0;
   const simAlterada = simAplicada !== null && (sim.nome.trim() !== simAplicada.nome.trim() || sim.telefone.trim() !== simAplicada.telefone.trim());
-  const motivos = motivosBloqueio.length ? motivosBloqueio : pendenciasServidor.map((p) => p.mensagem);
+  const motivos: Array<{ mensagem: string; etapa?: string }> = motivosBloqueio.length ? motivosBloqueio : pendenciasServidor.map((p) => ({ mensagem: p.mensagem, etapa: p.etapa ? etapaDaTela(p.etapa) : undefined }));
 
   const enviar = useCallback(async () => {
     const mensagem = texto.trim();
@@ -381,15 +386,18 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, podeEnviar,
         </div>
       </header>
 
-      <div className="u-teste__estado">
-        {testeValido ? <Selo status="ativo">Teste válido para este rascunho</Selo> : <Selo status="pendente">{estado.dados && estado.dados.hashDaSessao === null ? 'Este agente ainda não foi testado. Envie uma mensagem para testar.' : 'O rascunho mudou desde o último teste. Envie uma mensagem para testar de novo.'}</Selo>}
-      </div>
-      {rascunhoMudou && conversaId && (
+      {/* Teste bloqueado: nada na tela manda escrever (a caixa fica desabilitada e as pendencias dizem o que falta). */}
+      {(testeValido || !bloqueado) && (
+        <div className="u-teste__estado">
+          {testeValido ? <Selo status="ativo">Teste válido para este rascunho</Selo> : <Selo status="pendente">{estado.dados && estado.dados.hashDaSessao === null ? 'Este agente ainda não foi testado. Envie uma mensagem para testar.' : 'O rascunho mudou desde o último teste. Envie uma mensagem para testar de novo.'}</Selo>}
+        </div>
+      )}
+      {rascunhoMudou && conversaId && !bloqueado && (
         <p className="u-teste__legenda u-teste__nota">O rascunho mudou depois desta conversa. Ao enviar a próxima mensagem, o teste recomeça com a versão atual.</p>
       )}
       {demonstracao && <div className="u-teste__demo"><Icone nome="info" />Respostas simuladas: ambiente de demonstração.</div>}
 
-      {podeEnviar && simAplicada && <SimularSituacao valores={sim} aoMudar={setSim} alterado={simAlterada} desabilitado={digitando} recolherQuando={envios} />}
+      {podeEnviar && simAplicada && <SimularSituacao valores={sim} aoMudar={setSim} alterado={simAlterada} desabilitado={digitando || bloqueado} recolherQuando={envios} />}
 
       <div className="u-teste__corpo">
         {estado.carregando ? (
@@ -405,10 +413,21 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, podeEnviar,
             {bloqueado && (
               <Alerta tom="warning" titulo="O teste está bloqueado">
                 {motivos.length > 0 ? (
-                  <ul className="u-agente-resumo__lista">
-                    {motivos.map((m, i) => (
-                      <li key={i}>{m}</li>
-                    ))}
+                  <ul className="u-teste__pendencias">
+                    {motivos.map((m, i) => {
+                      const etapa = m.etapa && aoIrParaEtapa ? etapas.find((e) => e.id === m.etapa) : undefined;
+                      return (
+                        <li key={i}>
+                          {m.mensagem}
+                          {etapa && (
+                            // PROPOSTA de texto (aguarda aprovacao do Joao). O nome da etapa vai no nome acessivel, para os botoes nao ficarem iguais.
+                            <Botao variante="outline-primary" tamanho="sm" iconeFinal="chevron-direita" aria-label={`Ir para a etapa ${etapa.curto}`} onClick={() => aoIrParaEtapa?.(etapa.id)}>
+                              Ir para a etapa
+                            </Botao>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   'Resolva as pendências do agente para poder testá-lo.'
@@ -417,7 +436,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, podeEnviar,
             )}
             {atrasoDigitacao > 0 && <p className="u-teste__legenda">{`Simulação de digitação: ${atrasoDigitacao} s antes de cada mensagem (não aplicada no teste).`}</p>}
             <div className="u-bolhas" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversa de teste">
-              {vazio && <p className="u-teste__legenda">Escreva abaixo para conversar com o rascunho do agente.</p>}
+              {vazio && !bloqueado && <p className="u-teste__legenda">Escreva abaixo para conversar com o rascunho do agente.</p>}
               {itens.map((i) =>
                 i.tipo === 'mensagem' ? (
                   <Bolha key={i.m.id} m={i.m} consumo={consumos[i.m.id]} />
@@ -475,9 +494,9 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, podeEnviar,
           className="u-input u-teste__campo"
           rows={2}
           value={texto}
-          placeholder={toque ? 'Escreva uma mensagem.' : 'Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha.'}
+          placeholder={bloqueado ? undefined : toque ? 'Escreva uma mensagem.' : 'Escreva uma mensagem. Enter envia, Shift+Enter quebra a linha.'}
           maxLength={MENSAGEM_MAX}
-          disabled={!podeEnviar || Boolean(estado.erro)}
+          disabled={!podeEnviar || bloqueado || Boolean(estado.erro)}
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

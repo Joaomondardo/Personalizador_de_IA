@@ -346,6 +346,9 @@ describe('consultas ao catálogo', () => {
     const r = await roda(m, 'listar_equipes');
     expect(r).toMatchObject({ sucesso: false });
     expect(r.detalhe).not.toMatch(/não confirmada|EQUIPES_INDISPONIVEIS|tok/i);
+    // Produção: o texto para a pessoa e a instrução do modelo vão separados, como no teste.
+    expect(r.detalhe).toBe('A consulta não está disponível agora.');
+    expect(r.detalheModelo).toMatch(/siga a conversa sem usar este dado/);
   });
 
   it('modo teste: as consultas vão ao mesmo catálogo da produção (sem opção de lista fictícia)', async () => {

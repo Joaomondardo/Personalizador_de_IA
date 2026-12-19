@@ -152,7 +152,8 @@ export interface ResultadoAcao {
   detalhe: string;
   /**
    * Só no modo teste, em ação simulada com sucesso: o texto que o MODELO recebe (o mesmo de sucesso da produção). `detalhe` é o aviso de
-   * simulação, que vai só à tela do chat de teste. Ausente em produção, nas recusas e nas falhas: o modelo recebe `detalhe`.
+   * simulação, que vai só à tela do chat de teste. Também na FALHA de consulta ao catálogo (teste e produção): a instrução para o modelo
+   * vem aqui e `detalhe` traz só o texto para a pessoa. Ausente nos demais casos: o modelo recebe `detalhe`.
    */
   detalheModelo?: string;
   /** `null` ou o objeto da ação (ver `DadosPorAcao`). */

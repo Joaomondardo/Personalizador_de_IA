@@ -1,8 +1,9 @@
 'use client';
 
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
-import { Alternador, Selo, Icone } from '@/componentes';
-import { Grupo } from './Campos';
+import { Alerta, Alternador, LinkTexto, Selo, Icone } from '@/componentes';
+import { useCarregar } from '@/lib/usarCarregar';
+import { integracaoApi } from '../../../../_api/integracao';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
 import { HABILIDADES_COM_CONFIG, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
@@ -22,12 +23,17 @@ const GRUPO_DA_HABILIDADE: Record<string, string> = {
   [HAB_RESULTADO_CARD]: 'CRM',
 };
 const ORDEM_GRUPOS = ['Atendimento', 'Contato', 'CRM', ''];
+/** Transferir e concluir agem no Uppchannel: sem o token guardado em Integração, não funcionam em conversa real. */
+const PRECISAM_DO_TOKEN: readonly string[] = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE, HAB_CONCLUIR];
 
 function Habilidades() {
   const { agente, config, alterar, podeEditar, catalogoHabilidades } = useEditor();
   const chaves = Object.keys(agente.perfil.habilidades);
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
+  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
+  const integracao = useCarregar((s) => integracaoApi.obter(s), [agente.id]);
+  const semToken = integracao.dados ? !integracao.dados.uppchannel.configurada : false;
   const porGrupo = new Map<string, string[]>();
   for (const chave of chaves) {
     const g = GRUPO_DA_HABILIDADE[chave] ?? '';
@@ -41,7 +47,9 @@ function Habilidades() {
   }
 
   return (
-    <Grupo titulo="Habilidades" descricao="O que o agente consegue fazer durante a conversa. No teste, as ações do agente são apenas simuladas.">
+    // Sem titulo proprio: o cartao da etapa ja diz "Habilidades" e o que elas sao. Fica so a nota do teste.
+    <div className="u-agente-grupo">
+      <p className="u-agente-grupo__desc">No teste, as ações do agente são apenas simuladas.</p>
       {grupos.map(([titulo, itens]) => (
         <section key={titulo || 'outras'} className="u-stack" aria-label={titulo || undefined}>
           {titulo && <h3 className="u-agente-acao__titulo">{titulo}</h3>}
@@ -65,6 +73,12 @@ function Habilidades() {
                       </Selo>
                     )}
                   </div>
+                  {ligada && semToken && PRECISAM_DO_TOKEN.includes(chave) && (
+                    // PROPOSTA de texto (aguarda aprovação do João). "Abrir Integração" é o mesmo link dos avisos de lista que não carrega.
+                    <Alerta tom="warning" className="u-agente-habilidade__aviso" acao={<LinkTexto href="/integracao">Abrir Integração</LinkTexto>}>
+                      Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.
+                    </Alerta>
+                  )}
                   {ligada && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave) && <BlocoAcao chave={chave} nome={nome} />}
                 </li>
               );
@@ -72,7 +86,7 @@ function Habilidades() {
           </ul>
         </section>
       ))}
-    </Grupo>
+    </div>
   );
 }
 

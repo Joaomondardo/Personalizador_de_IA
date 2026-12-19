@@ -11,7 +11,7 @@ import { mensagemDeErro } from '@/lib/erros';
 import { formatarData } from '@/lib/formatar';
 import { abrirTempoRealSeguro } from '@/lib/tempoRealSeguro';
 import { useCarregar } from '@/lib/usarCarregar';
-import { useLarguraConteudo } from '@/lib/usarMedia';
+import { useLarguraConteudo, useMedia } from '@/lib/usarMedia';
 import { agentesApi, type DetalheAgente, type IdEtapa } from '../../../_api/agentes';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { GuiaRapido } from '../../../_componentes/Guias';
@@ -21,7 +21,7 @@ import { TEXTOS_GUIA } from '../../../_guias/textos';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
 import { SeloEstado } from '../_componentes/SeloEstado';
-import { IndicadorConsumo } from './_componentes/IndicadorConsumo';
+import { CODIGOS_AVISO_CONSUMO, IndicadorConsumo, SeloConsumo } from './_componentes/IndicadorConsumo';
 import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
@@ -240,6 +240,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const podeUsarTeste = !arquivado;
   // Mesmo limite do CSS (@container conteudo (min-width: 70rem)): a largura que importa e a que sobra ao lado da barra lateral.
   const largo = useLarguraConteudo(1120);
+  // Celular: abaixo do limite em que as etapas viram lista ao lado (45rem no CSS). Comeca falso, como `useMedia`.
+  const estreita = useMedia('(max-width: 719px)');
   const [testeEscolha, setTesteEscolha] = useState<boolean | null>(null);
   const mostrarDock = podeUsarTeste && largo && (testeEscolha ?? true);
   const mostrarTela = podeUsarTeste && !largo && testeEscolha === true;
@@ -249,7 +251,16 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     recarregarDetalheRef.current();
     recarregarValidacaoRef.current();
   }, []);
-  const motivosBloqueio = useMemo(() => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => p.mensagem), [validacaoCarga.dados]);
+  // Cada pendencia que bloqueia o teste leva a etapa onde se resolve (a de /validation, na forma da tela), para o botao "Ir para a etapa".
+  const motivosBloqueio = useMemo(
+    () => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias.filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => ({ mensagem: p.mensagem, etapa: etapaDaTela(e.id) }))),
+    [validacaoCarga.dados],
+  );
+  /** Abre o teste (ao lado, ou em tela cheia na tela estreita) e leva o foco para a caixa de mensagem. */
+  const abrirTeste = () => {
+    setTesteEscolha(true);
+    window.setTimeout(() => document.getElementById(`teste-msg-${agenteId}`)?.focus(), 100);
+  };
 
   const painelTeste = (aoFechar?: () => void) => (
     <PainelTeste
@@ -262,6 +273,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
+      etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
+      aoIrParaEtapa={(id) => {
+        // Na tela estreita o teste cobre o editor: fecha para a etapa aparecer.
+        if (!largo) setTesteEscolha(false);
+        setEtapaId(id);
+      }}
       aoFechar={aoFechar}
     />
   );
@@ -279,7 +296,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const etapasComPendencia = etapas.filter((e) => (pendenciasPorEtapa.get(e.id) ?? 0) > 0);
   const pendenciasGerais = v?.etapas.find((e) => e.id === 'revisao')?.pendencias ?? [];
   const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueia);
-  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia);
+  // O webhook e o consumo ja estao no bloco "Consumo e webhook": os avisos gerais que dizem o mesmo nao se repetem.
+  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL' && !(consumoCarga.dados && CODIGOS_AVISO_CONSUMO.includes(p.codigo)));
   let motivoPublicar: string | null = null;
   if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
@@ -320,6 +338,29 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   ];
 
   const nomeExibido = rascunho.config.identidade?.nome?.trim() || agente.nome;
+
+  // Consumo e webhook: um bloco so, recolhido, com a situacao de cada um no resumo. Na tela larga fica acima das etapas; na estreita
+  // (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar. O titulo "Consumo e webhook" e PROPOSTA de texto
+  // (aguarda aprovacao do Joao); os demais textos do bloco ja existiam.
+  const blocoConsumoWebhook = arquivado ? null : (
+    <details className="u-editor__resumo">
+      <summary>
+        <span className="u-editor__resumo-titulo">Consumo e webhook</span>
+        <SeloConsumo />
+        {agente.canal.configurado ? <Selo status="concluido">Webhook ativo</Selo> : <Selo status="pendente">Webhook ainda não gerado</Selo>}
+        <Icone nome="chevron-baixo" />
+      </summary>
+      <div className="u-stack u-editor__resumo-corpo">
+        {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
+        {!agente.canal.configurado && !agente.versaoPublicada && (
+          <Alerta tom="info" semAnuncio acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
+            Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
+          </Alerta>
+        )}
+        <IndicadorConsumo />
+      </div>
+    </details>
+  );
   const paginaDoTeste = mostrarDock;
 
   return (
@@ -373,7 +414,6 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
             </Selo>
           )}
           {agente.testeValido && !arquivado && <Selo status="ativo">Teste válido</Selo>}
-          {!arquivado && (agente.canal.configurado ? <Selo status="concluido">Webhook ativo</Selo> : <Selo status="pendente">Webhook ainda não gerado</Selo>)}
           <IndicadorSalvamento estado={rascunho.estado} salvoEm={rascunho.salvoEm} aoTentarDeNovo={rascunho.tentarDeNovo} mostrarTentar={!rascunho.conflito} ativo={podeEditar} />
         </div>
         {motivoPublicar && agente.permissoes.publicar && !arquivado && (
@@ -401,6 +441,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         <div className="u-stack u-editor__avisos">
           {/* EMP-6: junto do aviso de ajustes nao publicados do agente (selo acima). */}
           {!arquivado && <AvisoEmpresaNaoPublicada />}
+          {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
           {!arquivado && agente.versaoPublicada && !agente.canal.configurado && (
             <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
               Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
@@ -433,8 +474,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
               </ul>
             </Alerta>
           )}
-          {!arquivado && <IndicadorConsumo />}
           {agente.restauradoDaVersao !== null && !arquivado && <Alerta tom="info">Este rascunho veio da versão {agente.restauradoDaVersao}. Publique para que ele atenda clientes.</Alerta>}
+          {!estreita && blocoConsumoWebhook}
         </div>
 
         <div className={paginaDoTeste ? 'u-editor__grade u-editor__grade--teste' : 'u-editor__grade'}>
@@ -481,9 +522,15 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
               </div>
               <footer className="u-card__foot u-editor__rodape">
                 <Botao variante="secondary" icone="chevron-esquerda" disabled={indice === 0} onClick={() => setEtapaId(etapas[indice - 1].id)}>Etapa anterior</Botao>
-                <Botao variante={indice === etapas.length - 1 ? 'secondary' : 'primary'} iconeFinal="chevron-direita" disabled={indice === etapas.length - 1} onClick={() => setEtapaId(etapas[indice + 1].id)}>Próxima etapa</Botao>
+                {indice === etapas.length - 1 && podeUsarTeste ? (
+                  // Ultima etapa: o passo seguinte e testar. PROPOSTA de texto (aguarda aprovacao do Joao).
+                  <Botao icone="enviar" onClick={abrirTeste}>Testar o agente</Botao>
+                ) : (
+                  <Botao variante={indice === etapas.length - 1 ? 'secondary' : 'primary'} iconeFinal="chevron-direita" disabled={indice === etapas.length - 1} onClick={() => setEtapaId(etapas[indice + 1].id)}>Próxima etapa</Botao>
+                )}
               </footer>
             </section>
+            {estreita && blocoConsumoWebhook}
           </div>
 
           {mostrarDock && <aside className="u-editor__teste" aria-label="Teste do agente">{painelTeste(() => setTesteEscolha(false))}</aside>}

@@ -27,8 +27,9 @@ export class AcoesInternasController {
       return { sucesso: false, simulada: modo === 'teste', detalhe: 'O pedido de ação está incompleto ou fora do formato.', dados: null };
     }
     const { detalheModelo, despedidaEnviada, ...resto } = await this.executar.executar(ctx, paraPedidoAcao(r.data, requestId));
-    // Contrato em snake_case: `detalhe_modelo` só aparece no teste (o motor o dá ao modelo no lugar do aviso de simulação) e
-    // `despedida_enviada` só quando o encerramento falhou depois da despedida.
+    // Contrato em snake_case: `detalhe_modelo` aparece no teste com sucesso (no lugar do aviso de simulação) e na falha de consulta
+    // ao catálogo, em teste e em produção (a instrução de como seguir a conversa); quando vem, o motor o dá ao modelo no lugar de
+    // `detalhe`. `despedida_enviada` só aparece quando o encerramento falhou depois da despedida.
     return { ...resto, ...(detalheModelo ? { detalhe_modelo: detalheModelo } : {}), ...(despedidaEnviada ? { despedida_enviada: true as const } : {}) };
   }
 }

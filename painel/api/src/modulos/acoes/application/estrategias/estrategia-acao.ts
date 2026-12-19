@@ -29,7 +29,11 @@ export interface ResultadoCanalAcao {
   incerta?: boolean;
   /** A ação foi recusada ANTES de agir (nada chamado no canal): não grava `action_logs` e não gasta a tentativa. Ver `ResultadoAcao.repetivel`. */
   repetivel?: boolean;
-  /** Só na simulação do teste: o texto que o modelo recebe no lugar do aviso de `detalhe` (ver `ResultadoSimulado.detalheModelo`). */
+  /**
+   * O texto que o MODELO recebe no lugar de `detalhe`. Na simulação do teste, o texto de sucesso da produção no lugar do aviso de simulação
+   * (ver `ResultadoSimulado.detalheModelo`). Na falha de consulta, a instrução de como seguir a conversa: `detalhe` fica só com o texto
+   * para a pessoa (tela do chat de teste e histórico), nunca com a instrução.
+   */
   detalheModelo?: string;
   /**
    * Só em transferir/concluir que FALHARAM depois de a despedida já ter sido entregue ao contato: o motor não pode deixar o agente dizer nada
@@ -252,7 +256,7 @@ async function lerVinculo(pedido: PedidoAcao, crm: ContextoCrm): Promise<Vinculo
   }
 }
 
-const falha = (detalhe: string): ResultadoCanalAcao => ({ sucesso: false, detalhe, dados: null });
+const falha = (detalhe: string, detalheModelo?: string): ResultadoCanalAcao => ({ sucesso: false, detalhe, ...(detalheModelo ? { detalheModelo } : {}), dados: null });
 
 /** Ação sobre o card JÁ existente (mover, anotar, resultado): sem vínculo, erro claro; com vínculo, `agir` recebe o card. */
 async function comCardVinculado(pedido: PedidoAcao, conversa: ContextoConversa, agir: (card: CardVinculado) => Promise<ResultadoCanalAcao>): Promise<ResultadoCanalAcao> {
@@ -373,7 +377,10 @@ class ResultadoCardEstrategia implements EstrategiaAcao {
 
 // ---------- consultas ao catálogo (contrato/README.md, seção 3.5) ----------
 
-const DETALHE_LISTA_INDISPONIVEL =
+/** Texto para a PESSOA (tela do chat de teste e histórico da ação). PROPOSTA de texto (aguarda aprovação do João). */
+export const DETALHE_LISTA_INDISPONIVEL = 'A consulta não está disponível agora.';
+/** Instrução para o MODELO: nunca vai em `detalhe`, que é o que a tela mostra. */
+export const DETALHE_MODELO_LISTA_INDISPONIVEL =
   'A consulta não está disponível agora. Pode tentar de novo uma vez; se não der, siga a conversa sem usar este dado, sem citar erro nem detalhe técnico. Se o contato perguntar sobre isso, diga apenas que ainda não foi possível fazer isso agora e ofereça continuar ajudando.';
 
 /** Falha do canal na consulta: leitura sem efeito, então nunca "não confirmada". Nada de erro técnico nem de token no texto. */
@@ -409,7 +416,7 @@ class ListarEstrategia implements EstrategiaAcao {
       itens = p.limite;
     } else {
       const r = await consultando(() => conversa.catalogo.listar(this.recurso));
-      if (!r.ok) return falha(DETALHE_LISTA_INDISPONIVEL);
+      if (!r.ok) return falha(DETALHE_LISTA_INDISPONIVEL, DETALHE_MODELO_LISTA_INDISPONIVEL);
       itens = r.valor;
     }
     const dados: DadosLista = prepararLista(itens, p.busca);
@@ -436,7 +443,7 @@ class ConsultarPainelEstrategia implements EstrategiaAcao {
       painel = { id: p.painelLimite.id, nome: p.painelLimite.nome, etapas: p.limiteEtapas, motivosPerda: p.limiteMotivos };
     } else {
       const r = await consultando(() => conversa.catalogo.painel(p.painelId));
-      if (!r.ok) return falha(DETALHE_LISTA_INDISPONIVEL);
+      if (!r.ok) return falha(DETALHE_LISTA_INDISPONIVEL, DETALHE_MODELO_LISTA_INDISPONIVEL);
       painel = { id: r.valor.id, nome: p.painelLimite?.nome ?? r.valor.nome, etapas: p.limiteEtapas ?? r.valor.etapas, motivosPerda: p.limiteMotivos ?? r.valor.motivosPerda };
     }
     const nome = prepararLista([{ id: painel.id, nome: painel.nome }], '').itens[0]?.nome ?? '';
