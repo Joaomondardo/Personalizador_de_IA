@@ -35,7 +35,7 @@ function Conduta() {
 }
 
 /**
- * Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (PROPOSTA de texto, aguarda aprovação do João).
+ * Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (texto aprovado pelo João em 19/12).
  * Veio da etapa Comportamento, que saiu na DEV-364: a instrução de quando transferir vai nas regras do cliente.
  */
 function AvisoTransferirSemInstrucao() {

@@ -80,8 +80,8 @@ function Habilidades() {
                     </Alerta>
                   )}
                   {ligada && semInstrucaoDeTransferir && HABILIDADES_DE_TRANSFERIR.includes(chave) && (
-                    // PROPOSTA de texto (aguarda aprovação do João). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
-                    // DEV-364: com o Comportamento fora, a instrução vai em "Outras regras ou restrições" até existir o "quando usar" do catálogo.
+                    // Texto aprovado pelo João (19/12). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
+                    // DEV-364: com o Comportamento fora, a instrução vai nas regras do cliente até existir o \"quando usar\" do catálogo ([PROPOSTA]: \"Comportamento\" virou \"regras\" no texto aprovado).
                     <Alerta
                       tom="warning"
                       titulo="Falta dizer quando transferir"

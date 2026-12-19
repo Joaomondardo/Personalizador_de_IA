@@ -4,7 +4,7 @@
 // tarefa. Ate la (Joao, 18/12), o guia do cliente traz SO os 2 exemplos de docs/mapeamentos/formato-guia.md, secao 6, copiados
 // ("EXEMPLO. NAO E CONTEUDO OFICIAL"; os sinonimos sao ilustrativos), com UMA mudanca (teste como cliente leigo): os nomes de tela,
 // etapa e botao nos passos passaram a ser os do painel de hoje (tela "Agentes", etapas "Tom" e "Conhecimento", botao "Testar"),
-// PROPOSTA que aguarda a aprovacao do Joao. Em 19/12 os passos do documento foram reescritos para a tela de hoje (tambem PROPOSTA). O guia da equipe Upp nao tem tarefa ainda.
+// PROPOSTA que aguarda a aprovacao do Joao. Em 19/12 os passos do documento foram reescritos para a tela de hoje (aprovados pelo Joao em 19/12). O guia da equipe Upp nao tem tarefa ainda.
 import type { Tarefa } from './tipos';
 
 export const TAREFAS_CLIENTE: readonly Tarefa[] = [
@@ -27,7 +27,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
     id: 'adicionar-documento',
     titulo: 'Como adicionar um documento à base de conhecimento?',
     sinonimos: ['PDF', 'arquivo', 'enviar', 'material', 'conteúdo'],
-    // PROPOSTA (19/12, teste como cliente leigo): os passos seguem a tela de hoje. O documento não se envia na etapa "Conhecimento":
+    // Aprovado pelo João (19/12, teste como cliente leigo): os passos seguem a tela de hoje. O documento não se envia na etapa "Conhecimento":
     // ali o agente vincula bases ("Bases do agente", "Adicionar uma base", "Gerenciar bases"); o envio é na tela da base ("Enviar documento").
     passos: [
       'Abra o agente e vá para a etapa "Conhecimento".',

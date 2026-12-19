@@ -11,7 +11,7 @@ import { chamadasPorResposta, CHAMADAS_POR_RESPOSTA } from './teto-tokens';
 // ajustam os valores e sobem `VERSAO_ESTIMADOR`, que fica gravado em cada estimativa congelada.
 
 /** Sobe a cada ajuste de constante ou de fórmula. Gravado em `agent_versions.config.consumo`.
- *  Versão 2 [PROPOSTA] (19/12/2026): calibrada com a régua do motor, rodada 01-linha-de-base (`gpt-5.6-luna/medium`, 150 conversas, 253 mensagens,
+ *  Versão 2 (19/12/2026, aprovada pelo João): calibrada com a régua do motor, rodada 01-linha-de-base (`gpt-5.6-luna/medium`, 150 conversas, 253 mensagens,
  *  1,66 chamada por mensagem). A versão 1 previa 11.032 tokens por mensagem para um consumo medido de 3.627 na mediana e 6.235 no percentil 90.
  *  Alvo da versão 2: ficar perto do percentil 90 medido, nunca abaixo da mediana (é uma previsão para o limite, não pode subestimar a maioria). */
 export const VERSAO_ESTIMADOR = 2;
