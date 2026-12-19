@@ -9,13 +9,19 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/painel/api
 
-# ---- build: todas as dependências, prisma generate e nest build
-FROM base AS build
+# Ordem das camadas: sistema, dependências, cliente Prisma e, por último, o código. Um commit só de código troca só a camada do código,
+# e é só ela que o servidor baixa (docs/implantacao/registro-de-imagens.md).
+
+# ---- geracao: todas as dependências e prisma generate (sem o código)
+FROM base AS geracao
 ENV CHECKPOINT_DISABLE=1
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY prisma ./prisma
 RUN npx prisma generate
+
+# ---- build: nest build
+FROM geracao AS build
 COPY nest-cli.json tsconfig.json tsconfig.build.json ./
 COPY src ./src
 RUN npm run build
@@ -25,8 +31,8 @@ FROM base AS deps
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
-# ---- preparar: migrações (prisma migrate deploy) e bootstrap, como dono do esquema
-FROM build AS preparar
+# ---- preparar: migrações (prisma migrate deploy) e bootstrap, como dono do esquema. Não usa src nem dist: parte do geracao.
+FROM geracao AS preparar
 ENV CHECKPOINT_DISABLE=1
 COPY scripts ./scripts
 USER node
@@ -35,8 +41,7 @@ CMD ["node", "scripts/preparar-banco.mjs"]
 # ---- final: só o necessário para rodar
 FROM base AS final
 COPY --from=deps /app/painel/api/node_modules ./node_modules
-COPY --from=build /app/painel/api/node_modules/.prisma ./node_modules/.prisma
-COPY --from=build /app/painel/api/dist ./dist
+COPY --from=geracao /app/painel/api/node_modules/.prisma ./node_modules/.prisma
 COPY package.json ./
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 # A API procura "docker-compose.yml" ao lado de "painel/" para achar a raiz (ambiente.ts: raizRepositorio).
@@ -45,6 +50,7 @@ RUN touch /app/docker-compose.yml \
  && chmod 0755 /usr/local/bin/entrypoint.sh \
  && mkdir -p /dados/logs /dados/uploads \
  && chown -R node:node /dados
+COPY --from=build /app/painel/api/dist ./dist
 USER node
 ENV CHECKPOINT_DISABLE=1
 EXPOSE 3102

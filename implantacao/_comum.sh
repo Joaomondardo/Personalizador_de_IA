@@ -49,7 +49,12 @@ banco_rodando() {
 
 ram_mb() { awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0; }
 
-imagem() { local r v; r="$(valor_env REGISTRO)"; v="$(valor_env VERSAO_IMAGEM)"; printf '%s/%s:%s' "${r:-uppia}" "$1" "${v:-local}"; }
+# Nome completo de uma imagem, igual ao do Compose: REGISTRO/PREFIXO_IMAGEM<nome>:VERSAO_IMAGEM.
+# Sem registro: uppia/motor:local. Com o GitHub: ghcr.io/joaomondardo/uppia-motor:<SHA curto>.
+imagem() {
+  local r p v; r="$(valor_env REGISTRO)"; p="$(valor_env PREFIXO_IMAGEM)"; v="$(valor_env VERSAO_IMAGEM)"
+  printf '%s/%s%s:%s' "${r:-uppia}" "$p" "$1" "${v:-local}"
+}
 
 # psql como upp_dono (dono das migrações). O SQL vem pela entrada padrão; os argumentos extras vão ao psql.
 # Para passar valores sem pô-los na linha de comando (visível em ps), use `-e NOME` ANTES dos argumentos do psql: o valor vem do
