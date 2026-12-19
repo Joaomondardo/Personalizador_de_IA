@@ -13,7 +13,7 @@ import { DadosEmpresaUseCase } from '../../empresas/application/use-cases/dados-
 import { DadosEmpresaPrismaRepository } from '../../empresas/infrastructure/repositories/dados-empresa.prisma-repository';
 import { EmpresaPrismaRepository } from '../../empresas/infrastructure/repositories/empresa.prisma-repository';
 import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empresa-prompt.use-case';
-import { ABRE_TEXTO_CLIENTE, FECHA_TEXTO_CLIENTE, INSTRUCAO_RAZAO_SOCIAL, SEM_PUBLICO_ALVO } from '../domain/services/prompt-compiler';
+import { ABRE_TEXTO_CLIENTE, FECHA_TEXTO_CLIENTE, INSTRUCAO_DADOS_EMPRESA, INSTRUCAO_RAZAO_SOCIAL, SEM_PUBLICO_ALVO } from '../domain/services/prompt-compiler';
 
 const sufixo = randomUUID().slice(0, 8);
 const idA = randomUUID();
@@ -72,12 +72,12 @@ describe('dados da empresa nas instruções: publicado no atendimento, rascunho 
     await salvar({ razaoSocial: 'Alfa Comércio Ltda', nomeFantasia: 'Loja Alfa', cnpj: CNPJ, diferenciais: 'Entrega rápida', publicoAlvo: 'Jovens' });
 
     const atendimento = await prompt.executar(gestor, 'publicado');
-    expect(atendimento.dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: ${NOME_INTERNO}\nProdutos e serviços: Celulares\n${FECHA_TEXTO_CLIENTE}`);
+    expect(atendimento.dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: ${NOME_INTERNO}\nProdutos e serviços: Celulares\n${FECHA_TEXTO_CLIENTE}\n\n${INSTRUCAO_DADOS_EMPRESA}`);
     expect(atendimento.publicoAlvo).toBe(SEM_PUBLICO_ALVO);
 
     const teste = await prompt.executar(gestor, 'rascunho');
     expect(teste.dados).toBe(
-      `Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Loja Alfa\nRazão social: Alfa Comércio Ltda\nSetor: Setor da criação\nProdutos e serviços: Celulares\nDiferenciais: Entrega rápida\n${FECHA_TEXTO_CLIENTE}\n\n${INSTRUCAO_RAZAO_SOCIAL}`,
+      `Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Loja Alfa\nRazão social: Alfa Comércio Ltda\nSetor: Setor da criação\nProdutos e serviços: Celulares\nDiferenciais: Entrega rápida\n${FECHA_TEXTO_CLIENTE}\n\n${INSTRUCAO_DADOS_EMPRESA}\n\n${INSTRUCAO_RAZAO_SOCIAL}`,
     );
     expect(teste.publicoAlvo).toContain('Jovens');
     expect(teste.dados).not.toContain(CNPJ);
