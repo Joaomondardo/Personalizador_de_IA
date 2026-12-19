@@ -5,6 +5,9 @@
 // O teste NAO falha por achar repetição: ele é um levantamento para decisão. Falha só se uma tela quebrar.
 // Nada sai da máquina: só lê telas, liga interruptores de um agente rascunho de teste (para mostrar campos escondidos)
 // e arquiva esse agente no fim. Não publica, não chama IA, não envia nada pelo Uppchannel.
+//
+// SÓ RODA QUANDO PEDIDO: é um levantamento, não um teste de regressão. Na suíte normal ele aparece como pulado.
+// Para rodar: QA_PERGUNTAS=1 npx playwright test e2e/qa-perguntas-repetidas.spec.ts (em painel/web, com o painel local de pé).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -12,6 +15,8 @@ import { expect, test } from './fixtures';
 import { acessoLiberado, aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'perguntas-repetidas');
+/** Levantamento sob pedido: sem QA_PERGUNTAS=1, o teste é pulado (e os ganchos não rodam). */
+const PEDIDO = process.env.QA_PERGUNTAS === '1';
 
 export interface Pergunta {
   tela: string;
@@ -92,7 +97,8 @@ async function abrirOpcoes(page: Page) {
     await b.evaluate((n) => n.setAttribute('data-qa-tentado', ''));
     if (!(await b.isVisible().catch(() => false))) continue;
     await b.click().catch(() => undefined);
-    await page.waitForTimeout(200);
+    // Espera a tela mostrar o painel aberto (o botão passa a dizer aria-expanded=true); se não abrir, segue para o próximo.
+    await expect(b).toHaveAttribute('aria-expanded', 'true', { timeout: 2_000 }).catch(() => undefined);
   }
 }
 
@@ -212,21 +218,25 @@ function relatorio(perguntas: Pergunta[], repeticoes: Repeticao[], temas: TemaRe
 test.describe.configure({ mode: 'serial' });
 
 test.describe('QA: perguntas repetidas na configuração do agente', () => {
-  let api: ClienteApi;
+  test.skip(!PEDIDO, 'Levantamento sob pedido: rode com QA_PERGUNTAS=1.');
+  let api: ClienteApi | undefined;
   let agenteId: string | undefined;
 
   test.beforeAll(async () => {
+    if (!PEDIDO) return;
     api = await clienteApi('alfa');
     await limparSobrasE2E(api);
   });
 
   test.afterAll(async () => {
-    await arquivarAgente(api, agenteId);
+    if (api) await arquivarAgente(api, agenteId);
   });
 
   test('percorre a configuração como cliente e lista as perguntas repetidas', async ({ page, context }) => {
     test.setTimeout(300_000);
-    test.skip(!(await acessoLiberado(api)), 'A Demo Alfa não tem o acesso liberado.');
+    if (!api) throw new Error('clienteApi não foi criado no beforeAll.');
+    const cliente = api;
+    test.skip(!(await acessoLiberado(cliente)), 'A Demo Alfa não tem o acesso liberado.');
     mkdirSync(PASTA, { recursive: true });
     await entrarComo(context, 'alfa');
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -246,14 +256,15 @@ test.describe('QA: perguntas repetidas na configuração do agente', () => {
       await criar.waitFor({ timeout: 20_000 }).catch(() => undefined);
       if (await criar.isEnabled().catch(() => false)) {
         await criar.click();
-        await page.getByRole('dialog').waitFor();
-        await page.waitForTimeout(800);
+        const dialogo = page.getByRole('dialog', { name: 'Escolher no catálogo' });
+        // Espera o catálogo carregar: os cartões dos agentes, o aviso de catálogo vazio ou o erro de carga.
+        await expect(dialogo.locator('label.u-radiocard').or(dialogo.getByText('O catálogo está vazio')).or(dialogo.getByRole('alert')).first()).toBeVisible();
         perguntas.push(...(await lerPerguntas(page, 'Criar agente')));
         await page.keyboard.press('Escape');
       }
     });
 
-    agenteId = (await criarAgenteRascunho(api, `E2E qa perguntas ${sufixo()}`)).id;
+    agenteId = (await criarAgenteRascunho(cliente, `E2E qa perguntas ${sufixo()}`)).id;
     await page.goto(`/agentes/${agenteId}`);
     await aguardarCasca(page);
     const nav = page.getByRole('navigation', { name: 'Etapas do agente' });
@@ -265,7 +276,9 @@ test.describe('QA: perguntas repetidas na configuração do agente', () => {
       const nomeEtapa = ((await botoes.nth(i).getAttribute('aria-label')) || (await botoes.nth(i).innerText())).replace(/\s+/g, ' ').replace(/^\d+\s*/, '').trim();
       await test.step(`Editor: ${nomeEtapa}`, async () => {
         await botoes.nth(i).click({ timeout: 15_000 });
-        await page.waitForTimeout(400);
+        // Espera a etapa ficar como a atual no menu e o cartão dela aparecer.
+        await expect(botoes.nth(i)).toHaveAttribute('aria-current', 'step');
+        await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
         // Com o modelo de formatação pendente o rascunho não grava e os interruptores voltam a desligar: escolhe como o cliente faria.
         const modeloFormatacao = page.getByRole('combobox', { name: /Modelo de formatação/ });
         if ((await modeloFormatacao.count()) && (await page.getByText('Escolha o modelo de formatação das mensagens.').count())) {
