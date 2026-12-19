@@ -11,7 +11,7 @@ from typing import Any, Sequence
 
 import pytest
 
-from motor.application.ferramentas import AVISO_FERRAMENTA_FALHOU, FerramentasExecucao
+from motor.application.ferramentas import AVISO_FERRAMENTA_FALHOU, DESCRICOES, FerramentasExecucao
 from motor.domain.limites import ControleLimites
 from motor.domain.tipos import Contato, EntradaExecucao, Manifesto, TrechoBase
 
@@ -129,8 +129,9 @@ JSON_DOIS_MODELOS = (
     "]}"
 )
 JSON_SEM_RESULTADO = (
-    '{"encontrou": false, "trechos": [], "aviso": "Nenhuma informação sobre isso foi encontrada na base de conhecimento. '
-    'Não invente a resposta: diga que não tem essa informação."}'
+    '{"encontrou": false, "trechos": [], "aviso": "A base de conhecimento não tem informação sobre isso. '
+    'Se a resposta estiver nas suas instruções (por exemplo em \\"Dados da empresa\\"), responda com ela. '
+    'Se não estiver, não invente: diga que não tem essa informação."}'
 )
 
 
@@ -175,6 +176,16 @@ def test_regressao_ferramenta_sem_resultado_acima_do_corte() -> None:
     ferramentas = _ferramentas(conhecimento, CatalogoFalso(), (REV_DEMO,))
     assert ferramentas._consultar_base("pergunta") == JSON_SEM_RESULTADO
     assert ferramentas.fontes == [] and ferramentas.trechos == []
+
+
+def test_descricao_da_ferramenta_manda_olhar_as_instrucoes_antes_e_depois_da_base() -> None:
+    # O fato pode estar em "Dados da empresa", no prompt: a base só serve para o que não está lá, e a falta dela não apaga o que está.
+    assert DESCRICOES["consultar_base"] == (
+        "Busca informações na base de conhecimento da empresa (documentos, links e perguntas frequentes). "
+        "Use quando a resposta depender de informação da empresa que não esteja nas suas instruções, como preços, prazos, horários ou políticas. "
+        'Se o resultado vier com "encontrou": false, a base não tem a informação: responda só se ela estiver nas suas instruções; '
+        "senão, não invente a resposta."
+    )
 
 
 def test_regressao_ferramenta_pergunta_vazia_ou_sem_revisao_nao_consulta_nada() -> None:
