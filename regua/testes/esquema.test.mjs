@@ -7,7 +7,7 @@ const exemplo = () => ({
   perfil: 'Atendimento geral',
   categoria: 'fato_empresa',
   empresa: 'clinica-exemplo',
-  agente: { tom: null, comportamento: 'texto ou null', regrasCliente: null, habilidades: [], base: null },
+  agente: { tom: null, objetivo: 'texto ou null', regrasCliente: null, habilidades: [], base: null },
   mensagens: ['Boa tarde! Vocês atendem cardiologia?'],
   verificacoes: {
     deveConter: [{ turno: 1, texto: 'cardiologia', obrigatoria: true }],
