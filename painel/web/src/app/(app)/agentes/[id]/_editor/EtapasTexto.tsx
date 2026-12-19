@@ -1,12 +1,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { BloqueadoPelaUpp, Botao, CartaoRadio, GrupoRadio, ModalConfirmacao, Segmentado } from '@/componentes';
+import { Alerta, BloqueadoPelaUpp, Botao, CartaoRadio, GrupoRadio, ModalConfirmacao, Segmentado } from '@/componentes';
 import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
 import { MODELOS_COMPORTAMENTO, nomeLimpo, nomeTemCaracteresRemovidos, SUGESTOES_OBJETIVO, ROTULO_CAMPO, lerCampo, type ModeloComportamento } from './vocabulario';
 import { useEditor } from './contexto';
 import { AJUDA_MARCADORES, AVISO_SAUDACAO_VAZIA, PERGUNTA_EXEMPLO_TOM, PERGUNTA_TROCA_TOM, TITULO_EXEMPLO_TOM, VOLTAR_A_SUGESTAO } from './textos-tom-identidade';
 import { trocarTom, type CampoTroca } from './troca-tom';
+import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, instrucoesFalamDeTransferir } from './acoes';
 
 const TOM_PADRAO = 'proximo';
 
@@ -265,9 +266,25 @@ function BlocoComModelos({ campo, titulo, descricao, introSugestoes, modelos, co
   );
 }
 
+/** Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (PROPOSTA de texto, aguarda aprovação do João). */
+function AvisoTransferirSemInstrucao() {
+  const { config } = useEditor();
+  const modo = useApresentacao('comportamento.descricao');
+  const ativas = config.habilidades?.ativas ?? [];
+  const ligadas = HABILIDADES_DE_TRANSFERIR.filter((h) => ativas.includes(h));
+  if (modo !== 'edicao' || ligadas.length === 0 || instrucoesFalamDeTransferir(config)) return null;
+  const nomes = ligadas.map((h) => `"${NOME_HABILIDADE_ACAO[h]}"`).join(' e ');
+  return (
+    <Alerta tom="warning" titulo="Diga aqui quando transferir">
+      {ligadas.length === 1 ? `A habilidade ${nomes} está ligada` : `As habilidades ${nomes} estão ligadas`}, mas as instruções ainda não dizem quando usá-la. Sem isso, o agente não transfere. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
+    </Alerta>
+  );
+}
+
 export function EtapaComportamento() {
   return (
     <div className="u-agente-etapa">
+      <AvisoTransferirSemInstrucao />
       <BlocoComModelos
         campo="comportamento.descricao"
         titulo="Comportamento"
