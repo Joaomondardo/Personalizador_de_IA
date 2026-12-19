@@ -71,14 +71,3 @@ export async function limpar(upp, { empresas = [] }) {
     await upp.patch(`/tenants/${e.id}/acesso`, { acessoHabilitado: false });
   }
 }
-
-/**
- * O modelo de formatação é obrigatório para testar e publicar (etapa "Formatação da mensagem"). Os aceites escolhem o próprio
- * modelo do agente, que existe no mesmo provedor. Devolve a resposta do PATCH.
- */
-export async function escolherModeloDeFormatacao(cliente, agenteId) {
-  const a = await cliente.get(`/agents/${agenteId}`);
-  const r = await cliente.patch(`/agents/${agenteId}/draft`, { patch: { 'formatacao.modelo': a.corpo.config.ia.modelo }, revisaoBase: a.corpo.revisaoRascunho });
-  if (r.status !== 200) throw new Error(`Não foi possível escolher o modelo de formatação: ${JSON.stringify(r.corpo)}`);
-  return r;
-}

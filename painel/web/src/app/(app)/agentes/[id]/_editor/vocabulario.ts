@@ -146,6 +146,9 @@ export const DESCRICAO_MEMORIA: Record<string, string> = {
   contato: 'O agente lembra do que o contato disse em atendimentos anteriores.',
 };
 
+/** Faixa de custo do cartao do modelo (PROPOSTA de texto, aguarda aprovacao do Joao). */
+export const ROTULO_CUSTO: Record<string, string> = { baixo: 'Custo baixo', medio: 'Custo médio', alto: 'Custo alto' };
+
 export const ROTULO_ESFORCO: Record<string, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };
 
 /** Valor em linguagem simples para listas de diferencas. Nunca mostra JSON. */

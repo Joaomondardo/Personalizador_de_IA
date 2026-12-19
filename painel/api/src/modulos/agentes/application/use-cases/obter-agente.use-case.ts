@@ -93,6 +93,7 @@ export class ObterAgenteUseCase {
       nome: agente.nome,
       perfil: perfilProj,
       perfilIndisponivel: indisponivel,
+      iaRecomendada: iaRecomendadaDoPerfil(perfil.padroes),
       status: agente.status,
       estado: estadoExibicao(agente.status, alteracoesPendentes),
       versaoPublicada: versao ? { id: versao.id, numero: versao.numero, publicadaEm: versao.criadoEm, autorNome: versao.autorNome, nota: versao.nota } : null,
@@ -121,4 +122,11 @@ export class ObterAgenteUseCase {
       atualizadoEm: agente.atualizadoEm,
     };
   }
+}
+
+/** `padroes` do perfil é JSON livre: lê só o que tem o tipo certo. */
+function iaRecomendadaDoPerfil(padroes: Record<string, unknown>): { provedorId: string; modelo: string; esforco: string | null } | null {
+  const ia = typeof padroes.ia === 'object' && padroes.ia !== null ? (padroes.ia as Record<string, unknown>) : {};
+  if (typeof ia.provedorId !== 'string' || !ia.provedorId || typeof ia.modelo !== 'string' || !ia.modelo) return null;
+  return { provedorId: ia.provedorId, modelo: ia.modelo, esforco: typeof ia.esforco === 'string' ? ia.esforco : null };
 }

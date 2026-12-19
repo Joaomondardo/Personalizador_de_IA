@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPANY, exigirApi, lerEnv, URL_API } from './aceite/ajudantes.mjs';
-import { entrarAlfa, entrarUpp, escolherModeloDeFormatacao } from './aceite/ajudantes-acesso.mjs';
+import { entrarAlfa, entrarUpp } from './aceite/ajudantes-acesso.mjs';
 
 const env = lerEnv();
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,7 +62,6 @@ async function main() {
     const a = await alfa.post('/agents', { perfilId: perfil.id, nome: `Conversa simulada ${sufixo}` });
     assert.equal(a.status, 201, `criar agente: ${JSON.stringify(a.corpo)}`);
     agenteId = a.corpo.id;
-    await escolherModeloDeFormatacao(alfa, agenteId);
     const b = await alfa.post('/knowledge-bases', { nome: `Base conversa simulada ${sufixo}`, tipo: 'FAQ', descricao: '' });
     assert.ok([200, 201].includes(b.status), `criar base: ${JSON.stringify(b.corpo)}`);
     baseId = b.corpo.id ?? b.corpo.base?.id;

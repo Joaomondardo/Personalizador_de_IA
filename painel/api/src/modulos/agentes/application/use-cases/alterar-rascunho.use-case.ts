@@ -103,6 +103,9 @@ export class AlterarRascunhoUseCase {
       }
 
       const nova = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
+      // Escolha simples do modelo: a conta cliente só troca para um modelo que a Upp marcou para oferecer (ou o que o agente já usa e o
+      // recomendado do perfil). A tela já mostra só esses; aqui a API recusa o resto, mesmo que alguém chame direto.
+      if (!ctx.ehUpp && (patch['ia.modelo'] !== undefined || patch['ia.provedorId'] !== undefined)) await this.exigirModeloOferecido(ctx, nova.ia, normalizarConfig(agente.rascunho).ia, perfil.padroes);
       // Modelo que aceita esforço de raciocínio não recebe temperatura: a API grava nulo (também ao trocar de modelo).
       const modelo = await this.modeloEscolhido(ctx, nova.ia.provedorId, nova.ia.modelo);
       if (nova.ia.temperatura !== null && modelo?.raciocinio) nova.ia.temperatura = null;
@@ -126,6 +129,21 @@ export class AlterarRascunhoUseCase {
       );
       return { revisao, atualizadoEm: new Date(), alterado: true, config: projetar(nova) };
     });
+  }
+
+  private async exigirModeloOferecido(
+    ctx: ContextoAcesso,
+    escolha: { provedorId: string | null; modelo: string },
+    atual: { provedorId: string | null; modelo: string },
+    padroes: Record<string, unknown>,
+  ) {
+    if (escolha.provedorId === atual.provedorId && escolha.modelo === atual.modelo) return;
+    const ia = typeof padroes.ia === 'object' && padroes.ia !== null ? (padroes.ia as Record<string, unknown>) : {};
+    if (escolha.provedorId === ia.provedorId && escolha.modelo === ia.modelo) return;
+    const provedores = await this.provedores.listarDisponiveis(ctx);
+    const modelo = provedores.find((p) => p.id === escolha.provedorId)?.modelos.find((m) => m.id === escolha.modelo);
+    if (modelo?.oferecer === true) return;
+    throw new ErroValidacao('Escolha um dos modelos oferecidos.', [{ campo: 'ia.modelo', mensagem: 'Este modelo não está entre os oferecidos para o seu agente.' }], 'MODELO_NAO_OFERECIDO');
   }
 
   /** Modelo do catálogo disponível para a empresa, ou `undefined` se não houver escolha ou ela não existir mais. */

@@ -98,7 +98,7 @@ const habilidades = {
 } as unknown as HabilidadesApi;
 
 const provedores = {
-  listarDisponiveis: async () => [{ id: 'prov-1', nome: 'OpenAI', tipo: 'openai', temChave: true, urlPrecos: '', modelos: [{ id: 'gpt-5-mini', nome: 'GPT', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false }, { id: 'gpt-4.1', nome: 'GPT 4.1', raciocinio: false, esforcos: [], formatacao: false }] }],
+  listarDisponiveis: async () => [{ id: 'prov-1', nome: 'OpenAI', tipo: 'openai', temChave: true, urlPrecos: '', modelos: [{ id: 'gpt-5-mini', nome: 'GPT', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: true }, { id: 'gpt-4.1', nome: 'GPT 4.1', raciocinio: false, esforcos: [], formatacao: false, oferecer: true }, { id: 'gpt-5-nano', nome: 'GPT nano', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: false }] }],
   registrarConsultaUso: () => undefined,
 } as unknown as ProvedoresApi;
 
@@ -176,6 +176,10 @@ async function novoBase(tenantId: string, nome: string): Promise<BaseFalsa> {
   bases.set(baseId, b);
   return b;
 }
+
+/** Grava no rascunho direto no banco: temperatura, memória e formatação são só da Upp, e nenhuma conta as altera pelo detalhe do cliente. */
+const gravarNoRascunho = (agenteId: string, caminho: string, valor: unknown) =>
+  dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, $1::text[], $2::jsonb) WHERE id = $3`, [caminho.split('.'), JSON.stringify(valor), agenteId]);
 
 async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`) {
   return criar.executar(ctx, { perfilId, nome });
@@ -364,7 +368,8 @@ describe('agentes (Postgres real)', () => {
     expect(d.catalogoConduta.map((r) => r.id)).toEqual(['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes']);
     expect(d.catalogoConduta.every((r) => r.texto.length > 10)).toBe(true);
     expect((d.config.regras as { conduta: string[] }).conduta).toEqual(d.catalogoConduta.map((r) => r.id));
-    expect((d.config.ia as { temperatura: number | null }).temperatura).toBeNull();
+    // A temperatura é só da Upp: o cliente nem recebe o campo.
+    expect(d.config.ia).not.toHaveProperty('temperatura');
 
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['nao-existe'] } }))).status).toBe(400);
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['foco', 'foco'] } }))).status).toBe(400);
@@ -372,15 +377,15 @@ describe('agentes (Postgres real)', () => {
     const r = await rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['papel', 'foco'] } });
     expect((r.config.regras as { conduta: string[] }).conduta).toEqual(['foco', 'papel']);
 
-    // Modelo sem raciocínio guarda a temperatura; trocar para modelo de raciocínio a zera; ao voltar ela não ressurge.
-    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-4.1', 'ia.temperatura': 0.4 } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { temperatura: number | null }).temperatura).toBe(0.4);
+    // Temperatura é só da Upp (retorno do Luciano de 19/12): o cliente não a edita, mas a troca de modelo continua zerando-a quando o modelo raciocina.
+    expect(await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.temperatura': 0.4 } }))).toMatchObject({ status: 400, codigo: 'DADOS_INVALIDOS' });
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-4.1' } });
+    await gravarNoRascunho(a.id, 'ia.temperatura', 0.4);
+    expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.temperatura).toBe(0.4);
     await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-mini' } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { temperatura: number | null }).temperatura).toBeNull();
+    expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.temperatura).toBeNull();
     await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-4.1' } });
-    expect(((await obter.executar(gestorA, a.id)).config.ia as { temperatura: number | null }).temperatura).toBeNull();
-    const direto = await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-mini', 'ia.temperatura': 0.9 } });
-    expect((direto.config.ia as { temperatura: number | null }).temperatura).toBeNull();
+    expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.temperatura).toBeNull();
     await limpar(gestorA);
   });
 
@@ -637,68 +642,43 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('formatação: modelo obrigatório e existente no provedor do agente bloqueia teste e publicação, na etapa respostas', async () => {
+  it('formatação: o cliente não escolhe o modelo; vazio ou que o provedor não tem é resolvido na compilação, sem pendência e sem mexer no rascunho', async () => {
     const a = await criarAgente(gestorA, 'Formatação');
-    let revisao = (await obter.executar(gestorA, a.id)).revisaoRascunho;
-    const trocar = async (modelo: string | null) => {
-      const r = await rascunho.executar(gestorA, a.id, { patch: { 'formatacao.modelo': modelo }, revisaoBase: revisao });
-      revisao = r.revisao;
-    };
-    const etapa = async () => (await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'respostas')!;
-
-    await trocar(null);
-    let v = await validacao.executar(gestorA, a.id);
-    expect(v.podePublicar).toBe(false);
-    expect(v.podeTestar).toBe(false);
-    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', campo: 'formatacao.modelo', bloqueia: 'teste_e_publicacao' })]);
-    // O teste (compilação do rascunho) também fica bloqueado, pela mesma pendência de opção.
-    let snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.pendencias).toContainEqual({ campo: 'formatacao.modelo', motivo: 'FORMATACAO_MODELO_OBRIGATORIO' });
-    expect(snap.execucao.formatacao).toBeNull();
-
-    await trocar('modelo-que-nao-existe');
-    expect((await etapa()).pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_INDISPONIVEL', bloqueia: 'teste_e_publicacao' })]);
-
-    // Modelo comum do MESMO provedor: sem esforço e temperatura 0 no manifesto.
-    await trocar('gpt-4.1');
-    v = await validacao.executar(gestorA, a.id);
-    expect((await etapa()).pendencias).toEqual([]);
-    expect(v.podePublicar).toBe(true);
-    snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.pendencias).toEqual([]);
-    expect(snap.execucao.formatacao).toMatchObject({ modelo: 'gpt-4.1', esforco: null, temperatura: 0 });
-    // Modelo de raciocínio: o menor esforço, sem temperatura.
-    await trocar('gpt-5-mini');
-    snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.execucao.formatacao).toMatchObject({ modelo: 'gpt-5-mini', esforco: 'low', temperatura: null });
+    for (const modelo of [null, 'modelo-que-nao-existe']) {
+      await gravarNoRascunho(a.id, 'formatacao.modelo', modelo);
+      const v = await validacao.executar(gestorA, a.id);
+      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([]);
+      expect(v).toMatchObject({ podePublicar: true, podeTestar: true });
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.pendencias).toEqual([]);
+      // Sem recomendado no provedor de teste, vale o modelo do próprio agente.
+      expect(snap.execucao.formatacao).toMatchObject({ modelo: snap.execucao.modelo });
+      expect((await repo.obter(gestorA, a.id, {}))!.rascunho.formatacao.modelo).toBe(modelo);
+    }
+    // Modelo comum do mesmo provedor: sem esforço e temperatura 0 no manifesto. Modelo de raciocínio: o menor esforço, sem temperatura.
+    await gravarNoRascunho(a.id, 'formatacao.modelo', 'gpt-4.1');
+    expect((await api.compilarRascunho(gestorA, a.id)).execucao.formatacao).toMatchObject({ modelo: 'gpt-4.1', esforco: null, temperatura: 0 });
+    await gravarNoRascunho(a.id, 'formatacao.modelo', 'gpt-5-mini');
+    expect((await api.compilarRascunho(gestorA, a.id)).execucao.formatacao).toMatchObject({ modelo: 'gpt-5-mini', esforco: 'low', temperatura: null });
     await limpar(gestorA);
   });
 
-  it('formatação: perfil que não deixa o cliente escolher o modelo resolve na compilação, sem pendência; com edição, a pendência vale', async () => {
-    const a = await criarAgente(gestorA, 'Formatação resolvida');
-    const nivel = (n: string) => dono.query(`UPDATE agent_profiles SET permissoes = jsonb_set(permissoes, '{formatacao.modelo}', to_jsonb($1::text)) WHERE id = $2`, [n, perfilId]);
-    const revisao = (await obter.executar(gestorA, a.id)).revisaoRascunho;
-    await rascunho.executar(gestorA, a.id, { patch: { 'formatacao.modelo': null }, revisaoBase: revisao }).catch(() => undefined);
-    try {
-      await nivel('leitura');
-      let v = await validacao.executar(gestorA, a.id);
-      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([]);
-      let snap = await api.compilarRascunho(gestorA, a.id);
-      expect(snap.pendencias).not.toContainEqual(expect.objectContaining({ motivo: 'FORMATACAO_MODELO_OBRIGATORIO' }));
-      // Sem recomendado no provedor de teste, vale o modelo do próprio agente; o manifesto sempre leva um modelo do mesmo provedor.
-      expect(snap.execucao.formatacao).toMatchObject({ modelo: expect.any(String) });
-      const det = (await obter.executar(gestorA, a.id)).config as { ia: { modelo: string }; formatacao: { modelo: string | null } };
-      expect(snap.execucao.formatacao!.modelo).toBe(det.ia.modelo);
-      // O rascunho NÃO foi alterado: a folha continua vazia.
-      expect(((await obter.executar(gestorA, a.id)).config as { formatacao: { modelo: string | null } }).formatacao.modelo).toBeNull();
-      await nivel('edicao');
-      v = await validacao.executar(gestorA, a.id);
-      expect(v.etapas.find((e) => e.id === 'respostas')!.pendencias).toEqual([expect.objectContaining({ codigo: 'FORMATACAO_MODELO_OBRIGATORIO', bloqueia: 'teste_e_publicacao' })]);
-      snap = await api.compilarRascunho(gestorA, a.id);
-      expect(snap.execucao.formatacao).toBeNull();
-    } finally {
-      await nivel('edicao');
-    }
+  it('escolha simples do modelo: o cliente só troca para um modelo oferecido; o que o agente já usa e o recomendado do perfil sempre valem', async () => {
+    const a = await criarAgente(gestorA, 'Escolha do modelo');
+    // O detalhe leva o recomendado do perfil (padrões), para o selo "Recomendado".
+    expect(a.iaRecomendada).toEqual({ provedorId: 'prov-1', modelo: 'gpt-5-mini', esforco: 'medium' });
+    // Modelo que a Upp não marcou: recusado, e o rascunho não muda.
+    const recusa = await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-5-nano' } }));
+    expect(recusa).toMatchObject({ status: 400, codigo: 'MODELO_NAO_OFERECIDO' });
+    expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.modelo).toBe('gpt-5-mini');
+    // Oferecido: passa, e o nível de raciocínio vai junto.
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-4.1', 'ia.esforco': null } });
+    expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.modelo).toBe('gpt-4.1');
+    // O que o agente já usa não é recusado mesmo se a Upp tirar a marca; o recomendado do perfil também não.
+    await gravarNoRascunho(a.id, 'ia.modelo', 'gpt-5-nano');
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.esforco': 'high' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-nano' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-mini' } });
     await limpar(gestorA);
   });
 

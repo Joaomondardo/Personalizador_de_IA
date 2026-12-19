@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Alerta, Alternador, Botao, CaixaSelecao, Campo, Entrada, Gaveta, Select, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { MODELOS_OPENAI } from '../../../_api/modelos-openai';
-import { provedoresApi, type ModeloEntrada, type ProvedorAdmin } from '../../../_api/provedores';
+import { provedoresApi, ROTULO_CUSTO_MODELO, type CustoModelo, type ModeloEntrada, type ProvedorAdmin } from '../../../_api/provedores';
+import { SUGESTOES_DE_MODELO } from '../../../_api/sugestoes-modelo';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 
 const TIPOS = [{ valor: 'openai', rotulo: 'ChatGPT (OpenAI)' }];
@@ -36,7 +37,7 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
     setCredencial('');
     setUrlPrecos(provedor?.urlPrecos ?? '');
     setAtivo(provedor?.ativo ?? true);
-    setModelos(provedor ? provedor.modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: [...m.esforcos] })) : []);
+    setModelos(provedor ? provedor.modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: [...m.esforcos], oferecer: m.oferecer === true, bomPara: m.bomPara ?? '', custo: m.custo ?? null })) : []);
     setErro(null);
     setLocal({});
   }, [aberto, provedor]);
@@ -47,7 +48,9 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
   // Modelos ja gravados que nao estao na lista (cadastro antigo): continuam aparecendo para nao sumirem ao salvar.
   const foraDaLista = modelos.filter((m) => !MODELOS_OPENAI.some((c) => c.id === m.id));
   const alternar = (m: ModeloEntrada, marcar: boolean) =>
-    setModelos((l) => (marcar ? [...l.filter((x) => x.id !== m.id), { id: m.id, nome: m.nome, esforcos: [...m.esforcos] }] : l.filter((x) => x.id !== m.id)));
+    setModelos((l) => (marcar ? [...l.filter((x) => x.id !== m.id), { id: m.id, nome: m.nome, esforcos: [...m.esforcos], oferecer: false, bomPara: '', custo: null }] : l.filter((x) => x.id !== m.id)));
+
+  const ajustar = (id: string, parte: Partial<ModeloEntrada>) => setModelos((l) => l.map((x) => (x.id === id ? { ...x, ...parte } : x)));
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +63,7 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
     if (Object.keys(l).length) return;
     setSalvando(true);
     setErro(null);
-    const ms = modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: m.esforcos }));
+    const ms = modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: m.esforcos, oferecer: m.oferecer === true, bomPara: (m.bomPara ?? '').trim(), custo: m.custo ?? null }));
     try {
       const r = provedor
         ? await provedoresApi.atualizar(provedor.id, { nome: nome.trim(), ativo, modelos: ms, urlPrecos: urlPrecos.trim(), ...(credencial ? { credencial: credencial.trim() } : {}) })
@@ -114,6 +117,47 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
             ))}
           </div>
         </fieldset>
+
+        {modelos.length > 0 && (
+          <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--up-space-4)', minWidth: 0 }}>
+            <legend className="u-label">Modelos que o cliente vê</legend>
+            <p className="u-help" style={{ marginTop: 0 }}>
+              O cliente escolhe o modelo do agente entre cartões. Marque os que aparecem, escreva uma linha &quot;bom para&quot; e escolha a faixa de custo. Sem nenhum marcado, ele só vê o modelo que o agente já usa e o recomendado no perfil.
+            </p>
+            <div className="u-stack" style={{ gap: 'var(--up-space-4)' }}>
+              {modelos.map((m) => {
+                const sugestao = SUGESTOES_DE_MODELO[m.id];
+                return (
+                  <div key={m.id} className="u-stack" style={{ gap: 'var(--up-space-2)' }}>
+                    <CaixaSelecao rotulo={`Oferecer ${m.nome}`} checked={m.oferecer === true} onChange={(e) => ajustar(m.id, { oferecer: e.target.checked })} />
+                    {m.oferecer === true && (
+                      <>
+                        <Campo rotulo={`Bom para (${m.nome})`} contador={{ atual: (m.bomPara ?? '').length, max: 160 }}>
+                          <Entrada value={m.bomPara ?? ''} onChange={(e) => ajustar(m.id, { bomPara: e.target.value.slice(0, 160) })} autoComplete="off" />
+                        </Campo>
+                        <Campo rotulo={`Faixa de custo (${m.nome})`}>
+                          <Select
+                            valor={m.custo ?? ''}
+                            placeholder="Sem faixa"
+                            opcoes={(['baixo', 'medio', 'alto'] as CustoModelo[]).map((c) => ({ valor: c, rotulo: ROTULO_CUSTO_MODELO[c] }))}
+                            aoMudar={(v) => ajustar(m.id, { custo: (v || null) as CustoModelo | null })}
+                          />
+                        </Campo>
+                        {sugestao && (
+                          <div>
+                            <Botao variante="ghost" tamanho="sm" onClick={() => ajustar(m.id, { bomPara: sugestao.bomPara, custo: sugestao.custo })}>
+                              Usar a sugestão da régua
+                            </Botao>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
 
         <Alerta tom="info">
           <a className="u-link" href={URL_CHAVE_OPENAI} target="_blank" rel="noopener noreferrer">Obtenha sua chave de API da OpenAI</a>

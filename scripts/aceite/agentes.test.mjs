@@ -71,13 +71,12 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(depois.revisaoRascunho, antes.revisaoRascunho);
   });
 
-  it('conduta e temperatura: catálogo, recusas, gravação e liberação (edição) no perfil', async () => {
+  it('conduta: catálogo, recusas, gravação e liberação (edição) no perfil', async () => {
     const id = criados[0].id;
     const base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.deepEqual(base.catalogoConduta.map((r) => r.id), ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes']);
     assert.deepEqual(base.config.regras.conduta, base.catalogoConduta.map((r) => r.id));
-    assert.equal(base.config.ia.temperatura, null);
-    for (const patch of [{ 'regras.conduta': ['x'] }, { 'regras.conduta': ['foco', 'foco'] }, { 'ia.temperatura': 1.5 }, { 'ia.temperatura': 0.55 }]) {
+    for (const patch of [{ 'regras.conduta': ['x'] }, { 'regras.conduta': ['foco', 'foco'] }]) {
       const r = await alfa.patch(`/agents/${id}/draft`, { patch, revisaoBase: base.revisaoRascunho });
       assert.equal(r.status, 400, JSON.stringify(patch));
       assert.equal(r.corpo.campos?.[0]?.campo, Object.keys(patch)[0], JSON.stringify(r.corpo));
@@ -213,8 +212,9 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const r = await alfa.get(`/agents/${criados[0].id}`);
     assert.equal(r.status, 200);
     const json = JSON.stringify(r.corpo);
-    // `formatacao.instrucoes` é editável pelo cliente; o que não pode vazar é a folha oculta `ia.instrucoes`.
-    assert.ok(!JSON.stringify(r.corpo.config.ia).includes('instrucoes'), 'a resposta do cliente contém "ia.instrucoes"');
+    // Temperatura, instruções, teto, memória e formatação são só da conta Upp (retorno do Luciano de 19/12): não chegam ao cliente.
+    for (const secao of ['formatacao', 'memoria']) assert.ok(!(secao in r.corpo.config), `a resposta do cliente contém "${secao}"`);
+    for (const campo of ['temperatura', 'instrucoes', 'tetoTokens']) assert.ok(!(campo in r.corpo.config.ia), `a resposta do cliente contém "ia.${campo}"`);
     for (const proibido of ['"funcao"', 'sem-falso-sucesso', 'promptCompilado']) assert.ok(!json.includes(proibido), `a resposta do cliente contém "${proibido}"`);
     const interno = await upp.get(`/agents/${criados[0].id}`);
     // A conta Upp não lê dado de cliente (rota só de cliente): 403, e nada vaza.
@@ -233,9 +233,13 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
 
   it('publicar com pendência bloqueante é recusado com mensagem clara (a falta de teste não é pendência)', async () => {
     const id = criados[0].id;
+    // Nome só de símbolos com a assinatura ligada: pendência que bloqueia. O nome e a assinatura voltam no fim.
+    const antes = (await alfa.get(`/agents/${id}`)).corpo;
+    const { nome: nomeAntes, assinar } = antes.config.identidade;
+    const quebra = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': '***', 'identidade.assinar': true }, revisaoBase: antes.revisaoRascunho });
+    assert.equal(quebra.status, 200, JSON.stringify(quebra.corpo));
     const v = await alfa.get(`/agents/${id}/validation`);
     assert.equal(v.status, 200);
-    // Agente recém-criado: falta o modelo de formatação, que é obrigatório.
     assert.equal(v.corpo.podePublicar, false, JSON.stringify(v.corpo));
     const r = await alfa.post(`/agents/${id}/publish`, { nota: 'Primeira tentativa' });
     assert.equal(r.status, 400, JSON.stringify(r.corpo));
@@ -246,6 +250,8 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.ok(r.corpo.mensagem.length > 10);
     assert.ok(!r.corpo.mensagem.includes('—'));
     assert.equal((await alfa.get(`/agents/${id}/versions`)).corpo.length, 0);
+    const volta = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': nomeAntes, 'identidade.assinar': assinar }, revisaoBase: quebra.corpo.revisao });
+    assert.equal(volta.status, 200, JSON.stringify(volta.corpo));
   });
 
   it('sem limite de agentes (18/12): o acesso liberado basta para criar; a rota de vagas não existe mais', async () => {

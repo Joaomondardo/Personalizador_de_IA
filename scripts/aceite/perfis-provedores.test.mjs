@@ -270,6 +270,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.equal(modelo.status, 200);
       assert.equal(modelo.corpo.campos.length, 23); // `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2; `identidade.saudacao` e `identidade.encerramento` entraram no SAU-2
       assert.ok(modelo.corpo.campos.some((c) => c.campo === 'memoria.modo'));
+      assert.equal(modelo.corpo.camposSoDaUpp.length, 7); // temperatura, instruções, teto, memória e formatação (retorno do Luciano de 19/12)
       assert.ok(modelo.corpo.constantes.instrucoesFormatacaoPadrao.includes("WhatsApp"));
       assert.equal(modelo.corpo.regrasProtegidasPadrao.length, 4);
       assert.equal(modelo.corpo.catalogoTons.length, 6); // TOM-4: rótulos dos tons para a aba de padrões (sem cópia no web)

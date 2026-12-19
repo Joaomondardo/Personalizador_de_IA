@@ -99,8 +99,8 @@ test.describe('consumo e webhook em um bloco só', () => {
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    // Espera a validacao chegar (ela traz o motivo de "Publicar" e os avisos da propria etapa): so entao a altura da tela e a final.
-    await expect(page.locator('#motivo-publicar')).toContainText('pendências');
+    // Espera a validacao chegar ("Publicar" libera, porque o agente novo nasce sem pendencia): so entao a altura da tela e a final.
+    await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeEnabled();
     await page.evaluate(() => window.scrollTo(0, 0));
     // O titulo da etapa e o comeco do conteudo dela (corpo do cartao) cabem na primeira tela, sem rolar.
     const titulo = await page.locator('#titulo-etapa').boundingBox();
@@ -138,13 +138,65 @@ test.describe('teste bloqueado', () => {
   });
 });
 
-test('lista "Provedor de IA" vazia: diz que a Upp ainda não liberou, em vez de "Nenhuma opção disponível"', async ({ page }) => {
+test('sem modelo liberado: a etapa diz que a Upp ainda não liberou, em vez de uma lista vazia', async ({ page }) => {
   await page.route('**/api/providers/disponiveis', (rota) => rota.fulfill({ json: { itens: [] } }));
   await abrirEditor(page);
   await etapa(page, /IA e formatação/).click();
-  await page.getByRole('combobox', { name: 'Provedor de IA' }).click();
-  await expect(page.getByText('A Upp ainda não liberou nenhum provedor de IA para a sua empresa. Fale com a Upp.')).toBeVisible();
+  await expect(page.getByText('A Upp ainda não liberou nenhum modelo de IA para o seu agente. Fale com a Upp.')).toBeVisible();
   await expect(page.getByText('Nenhuma opção disponível.')).toHaveCount(0);
+});
+
+test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', () => {
+  /** Dois provedores simulados: um modelo oferecido pela Upp, outro não, e o que o agente já usa (o recomendado do perfil). */
+  async function simularCatalogo(page: Page) {
+    await page.route('**/api/providers/disponiveis', async (rota) => {
+      const real = await (await rota.fetch()).json();
+      const prov = real.itens[0];
+      const modelos = [
+        { id: 'e2e-sol', nome: 'E2E Sol', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: true, bomPara: 'Quando a precisão importa mais que o custo.', custo: 'alto' },
+        { id: 'e2e-luna', nome: 'E2E Luna', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: true, bomPara: 'Muitas conversas com o menor custo.', custo: 'baixo' },
+        { id: 'e2e-escondido', nome: 'E2E Escondido', raciocinio: false, esforcos: [], formatacao: false, oferecer: false },
+        // O modelo que o agente já usa (e o recomendado do perfil) vem do catálogo real, aqui com níveis de raciocínio para a tela mostrá-los.
+        ...prov.modelos.map((m: object) => ({ ...m, raciocinio: true, esforcos: ['low', 'medium', 'high'] })),
+      ];
+      await rota.fulfill({ json: { itens: [{ ...prov, modelos }, ...real.itens.slice(1)] } });
+    });
+  }
+
+  test('cartões com nome, linha "bom para", faixa de custo e selo Recomendado; depois o nível de raciocínio; sem os ajustes finos', async ({ page }) => {
+    await simularCatalogo(page);
+    await abrirEditor(page);
+    await etapa(page, /IA e formatação/).click();
+    const grupo = page.getByRole('group', { name: 'Modelo de IA do agente' });
+    await expect(grupo).toBeVisible();
+    await expect(grupo.getByRole('radio', { name: /E2E Sol/ })).toBeVisible();
+    await expect(grupo.getByText('Quando a precisão importa mais que o custo.')).toBeVisible();
+    await expect(grupo.getByText('Custo alto')).toBeVisible();
+    await expect(grupo.getByText('Custo baixo')).toBeVisible();
+    // O que a Upp não marcou não aparece. O padrão do perfil leva o selo, e só ele.
+    await expect(grupo.getByRole('radio', { name: /E2E Escondido/ })).toHaveCount(0);
+    await expect(grupo.getByText('Recomendado')).toHaveCount(1);
+    // O modelo escolhido tem níveis de raciocínio: aparecem com uma linha cada. (A troca de modelo em si, e a recusa do que a Upp não marcou, são testadas na API.)
+    const niveis = page.getByRole('group', { name: 'Nível de raciocínio' });
+    await expect(niveis.getByRole('radio', { name: /Baixo/ })).toBeVisible();
+    await expect(niveis.getByText('Respostas mais rápidas e baratas.')).toBeVisible();
+    await expect(niveis.getByText('Pensa mais antes de responder. É mais lento e mais caro.')).toBeVisible();
+    // Temperatura, instruções, teto de tokens, memória e formatação são só da conta Upp.
+    for (const texto of [/Temperatura/, /Usar instruções adicionais/, /Limitar o consumo de cada atendimento/, /Modelo de formatação/, /Memória/]) {
+      await expect(page.getByText(texto)).toHaveCount(0);
+    }
+  });
+
+  test('no celular os cartões cabem na tela, sem rolagem para os lados', async ({ page }) => {
+    await simularCatalogo(page);
+    await abrirEditor(page, CELULAR);
+    // Avança até a etapa de IA, onde quer que ela fique na ordem das etapas.
+    const titulo = page.getByRole('heading', { level: 2, name: 'IA e formatação' });
+    for (let i = 0; i < 8 && !(await titulo.isVisible()); i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    await expect(page.getByRole('group', { name: 'Modelo de IA do agente' })).toBeVisible();
+    const largura = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: window.innerWidth }));
+    expect(largura.rolagem).toBeLessThanOrEqual(largura.janela);
+  });
 });
 
 test('etapas Habilidades e Quem é o agente: o título da etapa não se repete dentro do cartão', async ({ page }) => {

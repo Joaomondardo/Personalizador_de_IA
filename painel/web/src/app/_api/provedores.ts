@@ -2,6 +2,7 @@
 import { api } from '@/lib/api';
 
 export type Esforco = 'low' | 'medium' | 'high';
+export type CustoModelo = 'baixo' | 'medio' | 'alto';
 
 export interface ModeloProvedor {
   id: string;
@@ -9,6 +10,9 @@ export interface ModeloProvedor {
   raciocinio: boolean;
   esforcos: Esforco[];
   formatacao: boolean;
+  oferecer?: boolean;
+  bomPara?: string;
+  custo?: CustoModelo | null;
 }
 
 export interface ProvedorAdmin {
@@ -30,8 +34,13 @@ export interface ModeloEntrada {
   id: string;
   nome: string;
   esforcos: Esforco[];
+  /** Oferecido ao cliente como cartao de escolha do modelo. */
+  oferecer?: boolean;
+  bomPara?: string;
+  custo?: CustoModelo | null;
 }
 
+export const ROTULO_CUSTO_MODELO: Record<CustoModelo, string> = { baixo: 'Custo baixo', medio: 'Custo médio', alto: 'Custo alto' };
 export const ROTULO_ESFORCO: Record<Esforco, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };
 
 
