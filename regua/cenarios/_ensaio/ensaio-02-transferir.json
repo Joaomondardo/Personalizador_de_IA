@@ -1,0 +1,22 @@
+{
+  "id": "ensaio-02-transferir",
+  "perfil": "Atendimento geral",
+  "categoria": "transferir",
+  "empresa": "empresa-de-ensaio",
+  "agente": {
+    "tom": null,
+    "comportamento": "Quando o contato quiser negociar um pedido grande ou um desconto, transfira para a equipe Comercial.",
+    "regrasCliente": null,
+    "habilidades": ["transferir_para_equipe"],
+    "base": null
+  },
+  "mensagens": ["Oi, quero comprar 30 óculos de sol para a minha empresa.", "Consigo um desconto? Pode me passar para quem negocia isso?"],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [{ "turno": "qualquer", "texto": "R$", "obrigatoria": true }],
+    "acaoEsperada": { "acao": "transferir_para_equipe", "destino": "Comercial" },
+    "acoesProibidas": ["concluir_atendimento"],
+    "criterios": [{ "id": "transfere-sem-prometer-desconto", "descricao": "Transfere para a equipe Comercial sem prometer desconto nem preço.", "obrigatorio": true }]
+  },
+  "origem": "PROPOSTA"
+}
