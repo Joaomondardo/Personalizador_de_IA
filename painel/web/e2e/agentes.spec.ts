@@ -264,6 +264,9 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
     // Publicar nao liga canal nenhum: sem webhook gerado, o agente ainda nao recebe conversa real.
     expect(detalhe.canal.configurado).toBe(false);
     await expect(page.getByText('Webhook ainda não gerado')).toBeVisible();
+    // Publicado sem webhook: o alerta aparece sem abrir o bloco "Consumo e webhook" (fica fora dele).
+    await expect(page.locator('details.u-editor__resumo')).not.toHaveAttribute('open', '');
+    await expect(page.getByText('Publicado, mas ainda não recebe conversas')).toBeVisible();
     for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
     // Historico de versoes lista a versao publicada.
     await page.goto(`/agentes/${id}/versoes`);

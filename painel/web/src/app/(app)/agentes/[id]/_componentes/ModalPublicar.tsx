@@ -11,6 +11,7 @@ import { agentesApi } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { ROTULO_CAMPO, descreverValor, diferencasLocais } from '../_editor/vocabulario';
 import { useEditor } from '../_editor/contexto';
+import { CODIGOS_AVISO_CONSUMO, consumoSemAlerta } from './IndicadorConsumo';
 
 const NOTA_MAX = 280;
 const ID_CONFIRMAR = 'pub-confirmar-consumo';
@@ -42,7 +43,8 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
 
   useEffect(() => {
     if (aberto) {
-      setNota('');
+      // Primeira publicação: a nota já vem preenchida (a pessoa pode trocar). PROPOSTA de texto (aguarda aprovação do João).
+      setNota(vigente ? '' : 'Primeira publicação');
       setErro(null);
       setConfirmouExcesso(false);
       setEstimativaDoServidor(null);
@@ -77,7 +79,18 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
   const acimaDoMaximo = est !== null && est.bloqueiaMaximo && estimativa > est.maximoAbsoluto;
 
   const diferencas = versao.dados ? diferencasLocais(versao.dados.config, config) : [];
-  const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueia);
+  // Teto em modo sombra: o aviso de consumo não vai para o cliente (ver `consumoSemAlerta`).
+  const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueia && !(est && consumoSemAlerta(est) && CODIGOS_AVISO_CONSUMO.includes(p.codigo)));
+  // Sem webhook o agente não recebe conversa real: o modal não promete atendimento (o aviso do webhook, abaixo, diz o que falta).
+  // PROPOSTA de texto para os dois casos sem webhook (aguarda aprovação do João).
+  const semWebhook = !agente.canal.configurado;
+  const descricaoModal = vigente
+    ? semWebhook
+      ? `Cria a versão ${vigente.numero + 1}. O agente só atende clientes reais depois que o webhook for gerado.`
+      : `Cria a versão ${vigente.numero + 1}. Ela passa a atender os clientes nas próximas mensagens.`
+    : semWebhook
+      ? 'Esta é a primeira publicação. O agente só passa a atender clientes reais depois que o webhook for gerado.'
+      : 'Esta é a primeira publicação. Depois dela o agente passa a atender clientes reais.';
 
   async function publicar(e: React.FormEvent) {
     e.preventDefault();
@@ -130,7 +143,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
       bloqueado={salvando}
       tamanho="md"
       titulo="Publicar o agente"
-      descricao={vigente ? `Cria a versão ${vigente.numero + 1}. Ela passa a atender os clientes nas próximas mensagens.` : 'Esta é a primeira publicação. Depois dela o agente passa a atender clientes reais.'}
+      descricao={descricaoModal}
       rodape={
         <>
           <Botao variante="secondary" onClick={aoFechar} disabled={salvando}>Cancelar</Botao>

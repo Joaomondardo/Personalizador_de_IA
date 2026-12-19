@@ -24,13 +24,27 @@ const LINHAS: ReadonlyArray<{ chave: keyof Omit<DetalhamentoConsumo, 'voltas' | 
   { chave: 'raciocinio', rotulo: 'Raciocínio do modelo' },
 ];
 
+/** Avisos de /validation que repetem o que o bloco de consumo já diz. */
+export const CODIGOS_AVISO_CONSUMO: readonly string[] = ['CONSUMO_ACIMA_DO_LIMITE', 'CONSUMO_ACIMA_DO_MAXIMO'];
+
+/**
+ * Teto em modo sombra (`modo: 'sombra'`, fase 1): o limite ainda não vale para o cliente, então nada de selo de alerta nem de caixa
+ * vermelha, só a linha da estimativa. A exceção é o máximo que BLOQUEIA a publicação (`bloqueiaMaximo`): esse o cliente precisa ver.
+ */
+export function consumoSemAlerta(e: EstimativaConsumo): boolean {
+  return e.modo === 'sombra' && !(e.situacao === 'acima_do_maximo' && e.bloqueiaMaximo);
+}
+
 export function textoDoIndicador(e: EstimativaConsumo): string {
-  const base = `Estimativa por mensagem: ${milhar(e.comAcoes.estimativa)} de ${milhar(e.limitePorMensagem)} tokens.`;
+  // Acima do máximo, o número de comparação é o máximo (é dele que o alerta fala), não o limite por mensagem.
+  const referencia = e.situacao === 'acima_do_maximo' ? e.maximoAbsoluto : e.limitePorMensagem;
+  const base = `Estimativa por mensagem: ${milhar(e.comAcoes.estimativa)} de ${milhar(referencia)} tokens.`;
   return `${base} ${e.formaDeContagem === 'aproximacao' ? 'É uma estimativa aproximada: o modelo escolhido não tem contador exato.' : 'É uma estimativa.'}`;
 }
 
 /** Só quando há o que fazer, e sem números: o autosalvamento recarrega a estimativa. A situação já vai escrita no selo do resumo; aqui fica só o que fazer. */
 function OrientacaoSituacao({ e }: { e: EstimativaConsumo }) {
+  if (consumoSemAlerta(e)) return null;
   if (e.situacao === 'acima_do_maximo') {
     return (
       <Alerta tom="danger" titulo="Acima do máximo de consumo">
@@ -45,7 +59,7 @@ function OrientacaoSituacao({ e }: { e: EstimativaConsumo }) {
 /** Selo da situação do consumo, para a linha de resumo do bloco "Consumo e webhook". Fica em `aria-live` e só muda com a situação. */
 export function SeloConsumo() {
   const { consumo } = useEditor();
-  if (!consumo.dados) return null;
+  if (!consumo.dados || consumoSemAlerta(consumo.dados)) return null;
   const s = SITUACAO[consumo.dados.situacao];
   return (
     <span aria-live="polite">

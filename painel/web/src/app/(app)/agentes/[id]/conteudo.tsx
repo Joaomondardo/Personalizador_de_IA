@@ -21,7 +21,7 @@ import { TEXTOS_GUIA } from '../../../_guias/textos';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
 import { SeloEstado } from '../_componentes/SeloEstado';
-import { IndicadorConsumo, SeloConsumo } from './_componentes/IndicadorConsumo';
+import { CODIGOS_AVISO_CONSUMO, IndicadorConsumo, SeloConsumo } from './_componentes/IndicadorConsumo';
 import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
@@ -297,7 +297,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const pendenciasGerais = v?.etapas.find((e) => e.id === 'revisao')?.pendencias ?? [];
   const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueia);
   // O webhook e o consumo ja estao no bloco "Consumo e webhook": os avisos gerais que dizem o mesmo nao se repetem.
-  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL' && !(consumoCarga.dados && (p.codigo === 'CONSUMO_ACIMA_DO_LIMITE' || p.codigo === 'CONSUMO_ACIMA_DO_MAXIMO')));
+  const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL' && !(consumoCarga.dados && CODIGOS_AVISO_CONSUMO.includes(p.codigo)));
   let motivoPublicar: string | null = null;
   if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
@@ -351,8 +351,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         <Icone nome="chevron-baixo" />
       </summary>
       <div className="u-stack u-editor__resumo-corpo">
-        {!agente.canal.configurado && (
-          <Alerta tom={agente.versaoPublicada ? 'warning' : 'info'} semAnuncio titulo={agente.versaoPublicada ? 'Publicado, mas ainda não recebe conversas' : undefined} acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
+        {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
+        {!agente.canal.configurado && !agente.versaoPublicada && (
+          <Alerta tom="info" semAnuncio acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
             Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
           </Alerta>
         )}
@@ -440,6 +441,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         <div className="u-stack u-editor__avisos">
           {/* EMP-6: junto do aviso de ajustes nao publicados do agente (selo acima). */}
           {!arquivado && <AvisoEmpresaNaoPublicada />}
+          {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
+          {!arquivado && agente.versaoPublicada && !agente.canal.configurado && (
+            <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
+              Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
+            </Alerta>
+          )}
           {arquivado && (
             <Alerta tom="warning" titulo="Este agente está arquivado" acao={agente.permissoes.restaurar ? <Botao variante="outline-primary" tamanho="sm" onClick={() => { setErroAcao(null); setArquivando(true); }}>Restaurar agente</Botao> : undefined}>
               Ele não atende conversas e está somente para leitura. O histórico e as versões estão preservados.
