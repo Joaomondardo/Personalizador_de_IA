@@ -1,6 +1,6 @@
 # Régua do motor: status
 
-Atualizado em: 19/12/2026 13:15 (Brasília)
+Atualizado em: 19/12/2026 14:55 (Brasília)
 
 ## Onde parou
 Nível fechado mais alto: 3
@@ -16,7 +16,7 @@ Se uma rodada cair, repita o mesmo comando com `--retomar`.
 | 1. Régua pronta | fechado | (commit "nivel 1") | `npm run testar:regua` passou com 91 de 91. O ensaio em demonstração gerou `var/regua/ensaio-demo/relatorio.md` com consumo lido de `token_audits`. PR aberto. |
 | 2. Linha de base real | fechado | commit "nivel 2" | Juiz calibrado (6 de 6). 2.2: o motor da régua em `producao` grava `gpt-5.6-luna`, `demonstracao = false` e `status = ok` em `token_audits`. 2.7: 150 conversas, 253 mensagens, 0 conversas com falha; relatórios em `docs/regua/relatorios/01-linha-de-base.md` e `00-resumo-para-o-joao.md`. `npm run testar:regua`: 129 de 129. |
 | 3. Grade | fechado | commit "nivel 3" | 18 configurações, 2.700 conversas, 0 com falha. Relatório em `docs/regua/relatorios/02-grade-modelo-raciocinio.md`. Indicação provisória: `gpt-6-luna/high` (96,0%). `npm run testar:regua`: 129 de 129. |
-| Fato da empresa | F0 fechada | | Causa confirmada. Ver a seção "Fato da empresa". |
+| Fato da empresa | F0 e F1 fechadas; F2 em andamento | `9d0359b` (A), `ff14b69` (B) | PR #19 aberto com A e B, sem merge. `03a` fechada: A sozinha não basta. `03b` (A+B) rodando. Ver a seção "Fato da empresa". |
 | 4. Grade ampliada | não começado | | Depois do nível 3. |
 | 5. Bônus | não começado | | |
 
@@ -51,6 +51,21 @@ Conclusões:
 - A base foi consultada em todas as respostas erradas. A hipótese vale para 86 das 120 da `familia-6`.
 - Nas outras 34, a busca trouxe um trecho que não responde. O aviso de "sem resultado" (commit A) não aparece nesses casos; a descrição da ferramenta (commit B) aparece sempre.
 - **Em produção o aviso do commit A quase nunca aparece.** O corte de semelhança é 0,2 no embedding de demonstração e 0,0 no de produção (`motor/motor/infrastructure/embeddings.py:20-22`), então a busca real quase nunca volta vazia. O ganho de A medido aqui não vale para produção; o de B tende a valer.
+
+### F1: correções A e B (PR #19, PROPOSTA)
+Branch `fix/fatos-da-empresa`, só `motor/`. Suíte do motor: 632 de 632 com o conteúdo de `ff14b69`. Depois do rebase na main os commits são `0436580` (A) e `be8f5b7` (B), com `motor/` idêntico ao medido.
+
+### F2: medição (em andamento)
+
+| Rodadas | Mede | Motor | Conversas | Custo | Estado |
+|---|---|---|---|---|---|
+| `03a-base`, `03a-familia-6` | só A | `9d0359b` | 1.500, 0 com falha | US$ 0,98 + US$ 10,86 | Fechada. A não aprovada: 5 das 10 configurações não cumprem os critérios. Relatório: `relatorios/03a-fato-da-empresa.md`. |
+| `03b-base`, `03b-familia-6` | A+B | `ff14b69` | | | Rodando. As três `gpt-6.1-terra` já ficaram abaixo de 27 de 30 em `fato_empresa`, então a F3 será necessária. |
+
+Na `03b` perdeu-se o consumo de 1 mensagem (`gpt-6-luna/low`, `pv-15-conversa-longa`, repetição 2), porque o banco ficou alguns segundos sem responder às 14:43. O acerto não muda.
+
+### F3: correção C (depois da `03b`)
+O commit C é o do PR #14 (`df75f00`), guardado na branch local `fix/fatos-da-empresa-c` (`519bcf7`) e fora do PR #19. Teto de gasto: US$ 12,50.
 
 ## Decisões minhas
 - **Nível 0 fechado sem `npm run testar:regua`.** Esse script só passa a existir na tarefa 1.10, e o plano diz que o nível 0 fecha só com commit.
