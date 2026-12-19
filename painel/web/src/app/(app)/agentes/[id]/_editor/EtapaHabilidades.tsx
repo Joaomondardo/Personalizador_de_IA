@@ -81,17 +81,18 @@ function Habilidades() {
                   )}
                   {ligada && semInstrucaoDeTransferir && HABILIDADES_DE_TRANSFERIR.includes(chave) && (
                     // Texto aprovado pelo João (19/12). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
+                    // DEV-364: com o Comportamento fora, a instrução vai nas regras do cliente até existir o \"quando usar\" do catálogo ([PROPOSTA]: \"Comportamento\" virou \"regras\" no texto aprovado).
                     <Alerta
                       tom="warning"
                       titulo="Falta dizer quando transferir"
                       className="u-agente-habilidade__aviso"
                       acao={
-                        <Botao variante="outline-primary" tamanho="sm" iconeFinal="chevron-direita" onClick={() => irParaEtapa('comportamento')}>
-                          Ir para Comportamento
+                        <Botao variante="outline-primary" tamanho="sm" iconeFinal="chevron-direita" onClick={() => irParaEtapa('regras')}>
+                          Ir para Regras
                         </Botao>
                       }
                     >
-                      Ligar esta habilidade não basta: o agente só transfere quando as instruções mandarem. Escreva no Comportamento quando e para quem transferir. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
+                      Ligar esta habilidade não basta: o agente só transfere quando as instruções mandarem. Escreva nas regras quando e para quem transferir. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
                     </Alerta>
                   )}
                   {ligada && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave) && <BlocoAcao chave={chave} nome={nome} />}

@@ -83,6 +83,8 @@
 .u-agente-exemplo__titulo { font-size: var(--up-font-size-sm); font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
 .u-agente-exemplo__pergunta { font-size: var(--up-font-size-sm); color: var(--up-text-secondary-strong); }
 .u-agente-exemplo__texto { white-space: pre-line; overflow-wrap: anywhere; color: var(--up-text-body); }
+.u-agente-sobre__nome { font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
+.u-agente-guias { margin: 0; padding-left: var(--up-space-5); list-style: disc; display: grid; gap: var(--up-space-1); font-size: var(--up-font-size-sm); color: var(--up-text-body); }
 .u-agente-modelo-linha { display: grid; gap: var(--up-space-4); grid-template-columns: 1fr; }
 @media (min-width: 40rem) { .u-agente-modelo-linha { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .u-agente-modelo-linha .u-field { margin-bottom: 0; }

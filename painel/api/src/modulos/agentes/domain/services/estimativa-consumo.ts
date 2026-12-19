@@ -108,7 +108,6 @@ export interface EntradaEstimativa {
 export function textosDoCliente(config: ConfigAgente): Array<{ campo: string; texto: string; noPrompt: boolean }> {
   return [
     { campo: 'objetivo.descricao', texto: config.objetivo?.descricao ?? '', noPrompt: true },
-    { campo: 'comportamento.descricao', texto: config.comportamento?.descricao ?? '', noPrompt: true },
     { campo: 'regras.cliente', texto: (config.regras?.cliente ?? []).join('\n'), noPrompt: true },
     { campo: 'ia.instrucoes', texto: config.ia?.instrucoes?.texto ?? '', noPrompt: config.ia?.instrucoes?.ativas === true },
     { campo: 'formatacao.instrucoes', texto: config.formatacao?.instrucoes?.texto ?? '', noPrompt: false },

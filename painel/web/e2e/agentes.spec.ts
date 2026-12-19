@@ -84,28 +84,46 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByText('Nenhum agente encontrado')).toBeVisible();
   });
 
-  test('edita nome e objetivo na etapa Identidade: salva sozinho e persiste ao recarregar', async ({ page }) => {
+  test('edita o nome em Identidade e o objetivo em "Quem é o agente" (DEV-364): salva sozinho e persiste ao recarregar', async ({ page }) => {
     const { id, nome } = await novoAgente();
     await abrirEditor(page, id);
     await etapa(page, /Identidade/).click();
+    // A Identidade não pergunta mais o objetivo.
+    await expect(page.getByRole('textbox', { name: /objetivo/i })).toHaveCount(0);
     const novoNome = `${nome} editado`;
     const campoNome = page.getByRole('textbox', { name: /Nome do agente/ });
     const salvou = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
     await campoNome.fill(novoNome);
     await salvou;
-    const objetivo = 'Atender com cordialidade e encaminhar vendas.';
+
+    await etapa(page, /Quem é/).click();
+    await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toBeVisible();
+    // Com objetivos no catálogo, o texto curto só aparece depois de escolher um.
+    const opcoes = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
+    let escolhido: string | null = null;
+    if ((await opcoes.count()) > 0) {
+      escolhido = await opcoes.first().getAttribute('value');
+      if (!(await opcoes.first().isChecked())) {
+        const salvouEscolha = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
+        await opcoes.first().check({ force: true });
+        await salvouEscolha;
+      }
+    }
+    const detalhes = 'Priorizar quem pede orçamento.';
     const salvou2 = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
-    await page.getByRole('textbox', { name: 'Objetivo do agente' }).fill(objetivo);
+    await page.getByRole('textbox', { name: /Detalhes do objetivo/ }).fill(detalhes);
     await salvou2;
 
     await page.reload();
     await aguardarCasca(page);
     await expect(page.getByRole('heading', { level: 1, name: novoNome })).toBeVisible();
-    await etapa(page, /Identidade/).click();
-    await expect(page.getByRole('textbox', { name: 'Objetivo do agente' })).toHaveValue(objetivo);
+    await etapa(page, /Quem é/).click();
+    await expect(page.getByRole('textbox', { name: /Detalhes do objetivo/ })).toHaveValue(detalhes);
     const detalhe = await api.get(`/agents/${id}`);
     expect(detalhe.corpo.config.identidade.nome).toBe(novoNome);
-    expect(detalhe.corpo.config.objetivo.descricao).toBe(objetivo);
+    expect(detalhe.corpo.config.objetivo.descricao).toBe(detalhes);
+    if (escolhido) expect(detalhe.corpo.config.objetivo.id).toBe(escolhido);
+    expect(detalhe.corpo.config).not.toHaveProperty('comportamento');
     // Editar nao publica: continua rascunho.
     expect(detalhe.corpo.estado).toBe('RASCUNHO');
   });
@@ -113,7 +131,11 @@ test.describe('cadastro e edicao (rascunho)', () => {
   test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
-    const titulos = ['Produtos', 'Identidade', 'Tom', 'Comportamento', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
+    // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu.
+    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
+    const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
+    await expect(botoes.first()).toHaveAccessibleName(/Quem é/);
+    await expect(page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Comportamento/ })).toHaveCount(0);
     for (const t of titulos) {
       await etapa(page, new RegExp(t)).click();
       await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Produtos' ? 'Produtos e serviços' : t}`) })).toBeVisible();

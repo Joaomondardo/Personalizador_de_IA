@@ -30,9 +30,8 @@ export const REGRA_DO_OBRIGATORIO: Readonly<Record<string, RegraObrigatorio | 'p
   'formatacao.modelo': 'propria',
   // Com dono e texto próprios: SAU-3 e HOR-3 (João). Até lá, este mecanismo não gera pendência para eles.
   'identidade.saudacao': 'propria',
-  // "Quem é o agente" (João, 18/12): o objetivo obrigatório tem pendência própria, `OBJETIVO_OBRIGATORIO`, sobre o id novo `objetivo.id`
-  // (`docs/especificacoes/dev-364-quem-e-o-agente.md`, seção 3). Quando `objetivo.id` entrar na C2 e em `IDS_OBRIGAVEIS`, entra aqui também.
-  'objetivo.descricao': 'propria',
+  // "Quem é o agente" (DEV-364): o objetivo obrigatório tem pendência própria, `OBJETIVO_OBRIGATORIO`, na validação de sempre.
+  'objetivo.id': 'propria',
   'horarios.faixas': 'propria',
   'horarios.mensagemFora': 'propria',
 };

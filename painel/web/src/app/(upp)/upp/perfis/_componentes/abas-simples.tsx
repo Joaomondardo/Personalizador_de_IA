@@ -71,7 +71,7 @@ export function AbaLimites({ def, mudar, modelo, erros }: { def: DefinicaoPerfil
   ];
   return (
     <div className="u-stack">
-    <Cartao titulo="Limites de tamanho" descricao="Números inteiros de 1 a 20.000 (o Comportamento vai até 4.000). Os valores padrão do perfil precisam caber nestes limites.">
+    <Cartao titulo="Limites de tamanho" descricao="Números inteiros de 1 a 20.000 (as instruções de formatação vão até 4.000). Os valores padrão do perfil precisam caber nestes limites.">
       <div className="u-grade-campos">
         {chaves.map((c) => (
           <Campo key={c.chave} rotulo={c.rotulo} erro={erros[`limites.${c.chave}`]} ajuda={c.apoio} semMargem>

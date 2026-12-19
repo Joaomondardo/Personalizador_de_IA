@@ -28,8 +28,9 @@ export function Alternador({ marcado, aoMudar, rotulo, descricao, desabilitado, 
         disabled={desabilitado}
         onClick={() => aoMudar(!marcado)}
       />
-      <label className="u-toggle__texto" id={`${botaoId}-rotulo`} htmlFor={botaoId}>
-        {rotulo}
+      <label className="u-toggle__texto" htmlFor={botaoId}>
+        {/* O nome do interruptor e so o rotulo: a descricao vai pelo aria-describedby (antes o leitor de tela lia a descricao duas vezes). */}
+        <span id={`${botaoId}-rotulo`}>{rotulo}</span>
         {descricao && (
           <span id={`${botaoId}-desc`} className="u-toggle__desc">
             {descricao}

@@ -108,14 +108,14 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
   });
 
   it('porCampo traz só números dos campos longos e as instruções do cliente entram na soma por categoria', () => {
-    const config = configDeTeste({ objetivo: { descricao: texto(2000) }, comportamento: { descricao: texto(1500) } });
+    const config = configDeTeste({ objetivo: { id: null, descricao: texto(2000) } });
     const e = estimar(config, texto(6000));
     expect(e.porCampo['objetivo.descricao']).toBeGreaterThan(300);
-    expect(e.porCampo['comportamento.descricao']).toBeGreaterThan(200);
+    expect(e.porCampo).not.toHaveProperty('comportamento.descricao');
     expect(e.porCampo['ia.instrucoes']).toBe(0);
     for (const v of Object.values(e.porCampo)) expect(typeof v).toBe('number');
     const d = e.comAcoes.detalhamento;
-    expect(d.instrucoesDoAgente).toBeGreaterThanOrEqual(e.comAcoes.voltas * (e.porCampo['objetivo.descricao']! + e.porCampo['comportamento.descricao']!));
+    expect(d.instrucoesDoAgente).toBeGreaterThanOrEqual(e.comAcoes.voltas * e.porCampo['objetivo.descricao']!);
   });
 
   it('modelo desconhecido usa a aproximação e marca o método; sem codificador também (nunca lança)', () => {
@@ -174,7 +174,7 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
       `);
     });
     it('textos livres longos', () => {
-      const config = configDeTeste({ objetivo: { descricao: texto(5000) }, comportamento: { descricao: texto(4000) } });
+      const config = configDeTeste({ objetivo: { id: null, descricao: texto(5000) } });
       const e = estimar(config, texto(14000), { temBase: true });
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa }).toMatchInlineSnapshot(`
         {

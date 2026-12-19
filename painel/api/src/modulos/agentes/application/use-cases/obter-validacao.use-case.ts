@@ -39,6 +39,7 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impr
     basesSemItemPronto: avaliacao.basesSemItemPronto,
     totalVinculos: avaliacao.vinculos.length,
     obrigatorios: avaliacao.perfil.obrigatorios,
+    objetivosCatalogo: avaliacao.perfil.objetivos.map((o) => o.id),
     cardsBase: avaliacao.perfil.cardsBase,
     cardsPreenchidos: avaliacao.cardsPreenchidos ?? [],
     canalConfigurado: agente.webhookId !== null,

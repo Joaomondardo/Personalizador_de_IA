@@ -89,7 +89,6 @@ export const SECOES_PERFIL: Array<{ chave: string; titulo: string }> = [
   { chave: 'identidade', titulo: 'Identidade' },
   { chave: 'tom', titulo: 'Tom de voz' },
   { chave: 'objetivo', titulo: 'Objetivo' },
-  { chave: 'comportamento', titulo: 'Comportamento' },
   { chave: 'regras', titulo: 'Regras' },
   { chave: 'formatacao', titulo: 'Formatação da mensagem' },
   { chave: 'habilidades', titulo: 'Habilidades' },
@@ -101,7 +100,9 @@ export const SECOES_PERFIL: Array<{ chave: string; titulo: string }> = [
 
 /** Teto do limite de caracteres por folha; as demais aceitam ate 20.000. */
 export const TETO_LIMITE_PADRAO = 20000;
-export const TETO_LIMITE: Record<string, number> = { 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': 4000 };
+export const TETO_LIMITE: Record<string, number> = { 'formatacao.instrucoes': 4000 };
+/** Detalhes do objetivo (DEV-364): limite fixo de 300 caracteres, igual para todos os agentes (não se ajusta por perfil). */
+export const LIMITE_DETALHES_OBJETIVO = 300;
 export const tetoDoLimite = (chave: string): number => TETO_LIMITE[chave] ?? TETO_LIMITE_PADRAO;
 
 export const ROTULO_CAMPO: Record<string, string> = {
@@ -110,8 +111,8 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.saudacao': 'Saudação',
   'identidade.encerramento': 'Encerramento',
   'tom.preset': 'Estilo de tom',
-  'objetivo.descricao': 'Objetivo do agente',
-  'comportamento.descricao': 'Comportamento do agente',
+  'objetivo.id': 'Objetivo do agente',
+  'objetivo.descricao': 'Detalhes do objetivo',
   'formatacao.modelo': 'Modelo de formatação',
   'formatacao.instrucoes': 'Instruções de formatação',
   'formatacao.limiteTokens': 'Limite de tokens por mensagem',

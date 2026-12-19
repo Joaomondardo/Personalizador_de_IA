@@ -30,18 +30,16 @@ export const HABILIDADES_DE_TRANSFERIR: readonly string[] = [HAB_TRANSFERIR_EQUI
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /**
- * Os textos do cliente que vão ao prompt (objetivo, comportamento, regras e instruções adicionais ligadas) falam em transferir ou encaminhar?
+ * Os textos do cliente que vão ao prompt (detalhes do objetivo, regras e instruções adicionais ligadas) falam em transferir ou encaminhar?
  * É só uma pista para o aviso do editor, nunca bloqueia: não confere se a instrução está certa, só se ela existe.
  */
 export function instrucoesFalamDeTransferir(config: {
   objetivo?: { descricao?: string };
-  comportamento?: { descricao?: string };
   regras?: { cliente?: string[] };
   ia?: { instrucoes?: { ativas: boolean; texto: string } };
 }): boolean {
   const textos = [
     config.objetivo?.descricao ?? '',
-    config.comportamento?.descricao ?? '',
     ...(config.regras?.cliente ?? []),
     config.ia?.instrucoes?.ativas ? config.ia.instrucoes.texto : '',
   ];
