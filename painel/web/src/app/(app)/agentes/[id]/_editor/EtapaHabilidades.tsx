@@ -34,6 +34,9 @@ function Habilidades() {
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
   const semInstrucaoDeTransferir = !instrucoesFalamDeTransferir(config);
+  // "Sugerida para este agente": só nos agentes do catálogo (os que têm objetivos). A que funciona sem configuração já nasce ligada;
+  // a que precisa de configuração (equipe, painel...) não liga sozinha e fica marcada para o cliente não precisar adivinhar.
+  const doCatalogo = (agente.perfil.objetivos ?? []).length > 0;
   const porGrupo = new Map<string, string[]>();
   for (const chave of chaves) {
     const g = GRUPO_DA_HABILIDADE[chave] ?? '';
@@ -59,12 +62,15 @@ function Habilidades() {
               const texto = TEXTO_HABILIDADE_ACAO[chave];
               const ligada = ativas.includes(chave);
               const fixa = agente.perfil.habilidades[chave] === 'leitura';
+              const sugerida = doCatalogo && !ligada && !fixa && podeEditar && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave);
               const desabilitada = fixa || !podeEditar;
               const nome = texto?.nome ?? info?.nome ?? chave;
               return (
                 <li key={chave} className="u-agente-habilidade">
                   <Alternador marcado={ligada} desabilitado={desabilitada} aoMudar={(v) => mudar(chave, v)} rotulo={nome} descricao={texto?.descricao ?? info?.descricao} />
                   <div className="u-agente-habilidade__lado">
+                    {/* PROPOSTA de texto (aguarda aprovação do João): "Sugerida para este agente". */}
+                    {sugerida && <Selo status="info">Sugerida para este agente</Selo>}
                     {info?.tipo && <Selo>{ROTULO_TIPO[info.tipo] ?? info.tipo}</Selo>}
                     {fixa && (
                       <Selo>

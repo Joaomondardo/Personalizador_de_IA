@@ -3,9 +3,11 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { ErroNaoEncontrado, ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
+import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho } from '../../domain/hash';
+import { habilidadesIniciais } from '../../domain/habilidades-iniciais';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { ControleAcesso } from '../services/controle-acesso';
 import { ServicoAgente } from '../services/servico-agente';
@@ -33,6 +35,7 @@ export class CriarAgenteUseCase {
     private readonly acesso: ControleAcesso,
     @Inject(PerfisApi) private readonly perfis: PerfisApi,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
+    @Inject(HabilidadesApi) private readonly habilidades: HabilidadesApi,
     private readonly obter: ObterAgenteUseCase,
   ) {}
 
@@ -50,6 +53,9 @@ export class CriarAgenteUseCase {
 
       const config = normalizarConfig(clonarJson(perfil.padroes));
       config.identidade.nome = nome;
+      // Habilidades que funcionam sem configuração já vêm ligadas (retorno do Luciano de 19/12).
+      const funcionais = new Set((await this.habilidades.listar(ctx, { apenasFuncionais: true })).map((h) => h.chave));
+      config.habilidades.ativas = habilidadesIniciais(config.habilidades.ativas, perfil.habilidades, funcionais);
       // "Quem é o agente" (DEV-364): agente do catálogo com um objetivo só nasce com ele escolhido.
       if (perfil.objetivos.length === 1) config.objetivo.id = perfil.objetivos[0]!.id;
       const agente = await repo.criar(

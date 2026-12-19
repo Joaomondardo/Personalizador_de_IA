@@ -200,6 +200,29 @@ test.describe('cadastro e edicao (rascunho)', () => {
   });
 });
 
+test.describe('habilidades sugeridas (retorno do Luciano de 19/12)', () => {
+  const COM_CONFIG = ['transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card'];
+
+  test('o agente novo já nasce com as habilidades que funcionam sem configuração; as que precisam dela aparecem como "Sugerida para este agente"', async ({ page }) => {
+    const { id } = await novoAgente();
+    const det = (await api.get(`/agents/${id}`)).corpo;
+    const ativas: string[] = det.config.habilidades.ativas;
+    const doPerfil = det.perfil.habilidades as Record<string, string>;
+    // Liberadas ao cliente e sem configuração (o `anotar_card` só age em card criado pelo agente: não liga sozinha).
+    for (const [chave, nivel] of Object.entries(doPerfil)) {
+      if (nivel === 'edicao' && ['consultar_base', 'consultar_contato', 'interpretar_datas'].includes(chave)) expect(ativas, chave).toContain(chave);
+    }
+    expect(ativas).not.toContain('anotar_card');
+    const sugeridas = Object.entries(doPerfil).filter(([chave, nivel]) => nivel === 'edicao' && COM_CONFIG.includes(chave) && !ativas.includes(chave));
+    await abrirEditor(page, id);
+    await etapa(page, /Habilidades/).click();
+    await expect(page.getByRole('heading', { level: 2, name: /^Habilidades/ })).toBeVisible();
+    const selos = page.getByText('Sugerida para este agente', { exact: true });
+    if ((det.perfil.objetivos ?? []).length > 0) await expect(selos).toHaveCount(sugeridas.length);
+    else await expect(selos).toHaveCount(0);
+  });
+});
+
 test.describe('habilidade Marcar card como ganho ou perdido (restricao restaurada em 18/12)', () => {
   test('mostra Ganho e Perdido marcados; desmarcar envia so permitirGanho: false; o ultimo liberado nao desmarca; marcar de novo volta ao padrao', async ({ page }) => {
     const { id } = await novoAgente();
