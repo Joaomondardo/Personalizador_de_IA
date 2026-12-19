@@ -1,16 +1,16 @@
 # Régua do motor: status
 
-Atualizado em: 18/12/2026 23:21 (Brasília)
+Atualizado em: 18/12/2026 23:35 (Brasília)
 
 ## Onde parou
-Nível fechado mais alto: nenhum
-Em andamento: nível 0, tarefa 0.1
-Para continuar: tarefa 0.2 do plano (`docs/planos/regua-do-motor.md`)
+Nível fechado mais alto: 0
+Em andamento: nível 1, tarefa 1.1
+Para continuar: tarefa 1.1 do plano (`docs/planos/regua-do-motor.md`). Ambiente: `npm run api` e `npm run motor` no worktree `C:\Users\joaov\Personalizador_regua` (portas 3111 e 8110, banco `personalizador_regua`).
 
 ## Entregas
 | Nível | Estado | Commit | Observação |
 |---|---|---|---|
-| 0. Preparação | em andamento | | |
+| 0. Preparação | fechado | (commit do nível 0) | worktree, banco `personalizador_regua` (10 perfis do seed), API 3111 e motor 8110 em demonstração |
 | 1. Régua pronta | não começado | | |
 | 2. Linha de base real | não começado | | precisa da chave |
 | 3. Grade | não começado | | precisa da chave |
@@ -21,6 +21,8 @@ Para continuar: tarefa 0.2 do plano (`docs/planos/regua-do-motor.md`)
 (do nível 2 em diante)
 
 ## Decisões minhas
+- Fecho do nível 0 sem `npm run testar:regua`: o script só existe a partir da tarefa 1.10; o plano diz que o nível 0 fecha só com commit.
+- `.env` da régua: copiado do worktree principal e trocadas só as 9 chaves da tarefa 0.3 (por script, sem exibir). Conferido com os comandos da tarefa 0.3.
 - Registro de progresso: este STATUS e o `git log` são o registro da execução (o plano pede o STATUS; não criei outro arquivo de acompanhamento).
 
 ## PROPOSTAS para o João aprovar
@@ -31,3 +33,6 @@ Para continuar: tarefa 0.2 do plano (`docs/planos/regua-do-motor.md`)
 
 ## Consumo da noite
 Nenhuma rodada ainda.
+
+## Processos que subi
+- API da régua (porta 3111) e motor da régua (porta 8110), com log em `var/regua/logs/`. Encerrar pelo PID de quem escuta nessas portas.
