@@ -129,8 +129,9 @@ JSON_DOIS_MODELOS = (
     "]}"
 )
 JSON_SEM_RESULTADO = (
-    '{"encontrou": false, "trechos": [], "aviso": "Nenhuma informação sobre isso foi encontrada na base de conhecimento. '
-    'Não invente a resposta: diga que não tem essa informação."}'
+    '{"encontrou": false, "trechos": [], "aviso": "A base de conhecimento não tem informação sobre isso. '
+    'Se a resposta estiver nas suas instruções (por exemplo em \\"Dados da empresa\\"), responda com ela. '
+    'Se não estiver, não invente: diga que não tem essa informação."}'
 )
 
 

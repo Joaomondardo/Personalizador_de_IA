@@ -77,8 +77,9 @@ AVISO_FALHA_APOS_DESPEDIDA = (
     "e não peça que ele aguarde. Não tente de novo a transferência nem a conclusão agora."
 )
 AVISO_BASE_SEM_RESULTADO = (
-    "Nenhuma informação sobre isso foi encontrada na base de conhecimento. "
-    "Não invente a resposta: diga que não tem essa informação."
+    "A base de conhecimento não tem informação sobre isso. "
+    'Se a resposta estiver nas suas instruções (por exemplo em "Dados da empresa"), responda com ela. '
+    "Se não estiver, não invente: diga que não tem essa informação."
 )
 AVISO_FERRAMENTA_FALHOU = (
     "Não afirme sucesso, não invente o resultado e não cite erro nem detalhe técnico. Siga a conversa; se o contato perguntar sobre isso, "
