@@ -4,6 +4,7 @@ import type { ConfigAgente } from '../domain/config-agente';
 import { hashRascunho, jsonCanonico, sha256 } from '../domain/hash';
 import { compilarPrompt } from '../domain/services/prompt-compiler';
 import { normalizarConfig } from '../domain/config-padrao';
+import { habilidadesIniciais } from '../domain/habilidades-iniciais';
 import { compararConfigs } from '../domain/services/comparar-configs';
 import { comportamentoDaVersaoMudou, congelarConfig, descongelarConfig, type MetaVersao } from '../domain/services/config-versao';
 import { REGISTRO_VERSOES_FORMATO, VERSAO_FORMATO } from '../domain/services/versao-formato';
@@ -400,5 +401,28 @@ describe('versão do formato e identidade na versão publicada', () => {
       expect(v.motivo.trim().length).toBeGreaterThan(0);
     });
     expect(VERSAO_FORMATO).toBe(REGISTRO_VERSOES_FORMATO.length);
+  });
+});
+
+describe('habilidades que já nascem ligadas no agente novo', () => {
+  const funcionais = new Set(['consultar_base', 'consultar_contato', 'interpretar_datas', 'anotar_card', 'transferir_para_equipe', 'concluir_atendimento', 'criar_card_crm']);
+
+  it('liga as liberadas ao cliente que funcionam sem configuração, além das padrão do perfil', () => {
+    const niveis = { consultar_base: 'edicao', consultar_contato: 'edicao', interpretar_datas: 'edicao' } as const;
+    expect(habilidadesIniciais(['consultar_base'], niveis, funcionais)).toEqual(['consultar_base', 'consultar_contato', 'interpretar_datas']);
+  });
+
+  it('não liga sozinha a que precisa de configuração nem a que só age em card criado pelo agente (essas aparecem como sugeridas)', () => {
+    const niveis = { transferir_para_equipe: 'edicao', concluir_atendimento: 'edicao', criar_card_crm: 'edicao', anotar_card: 'edicao' } as const;
+    expect(habilidadesIniciais([], niveis, funcionais)).toEqual([]);
+  });
+
+  it('respeita a Upp: oculta ou só de leitura não liga, e habilidade que não funciona (desligada no catálogo) também não', () => {
+    const niveis = { consultar_contato: 'oculto', interpretar_datas: 'leitura', consultar_base: 'edicao', nao_implementada: 'edicao' } as const;
+    expect(habilidadesIniciais([], niveis, funcionais)).toEqual(['consultar_base']);
+  });
+
+  it('não duplica e mantém a padrão do perfil mesmo que ela não esteja liberada', () => {
+    expect(habilidadesIniciais(['transferir_para_equipe', 'consultar_base'], { consultar_base: 'edicao' }, funcionais)).toEqual(['transferir_para_equipe', 'consultar_base']);
   });
 });
