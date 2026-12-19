@@ -61,7 +61,7 @@ services:
   # ---------------------------------------------------------------- preparar (avulso): migrações + bootstrap da conta Upp
   preparar:
     profiles: ["preparar"]
-    image: ${REGISTRO:-uppia}/preparar:${VERSAO_IMAGEM:-local}
+    image: ${REGISTRO:-uppia}/${PREFIXO_IMAGEM:-}preparar:${VERSAO_IMAGEM:-local}
     build: { context: ../painel/api, target: preparar }
     restart: "no"
     security_opt: ["no-new-privileges:true"]
@@ -79,7 +79,7 @@ services:
   # ---------------------------------------------------------------- motor (nunca exposto)
   motor:
     <<: *seguranca
-    image: ${REGISTRO:-uppia}/motor:${VERSAO_IMAGEM:-local}
+    image: ${REGISTRO:-uppia}/${PREFIXO_IMAGEM:-}motor:${VERSAO_IMAGEM:-local}
     build: { context: ../motor }
     read_only: true
     tmpfs: ["/tmp"]
@@ -106,7 +106,7 @@ services:
   # ---------------------------------------------------------------- api (nunca publicada; só o proxy chega)
   api:
     <<: *seguranca
-    image: ${REGISTRO:-uppia}/api:${VERSAO_IMAGEM:-local}
+    image: ${REGISTRO:-uppia}/${PREFIXO_IMAGEM:-}api:${VERSAO_IMAGEM:-local}
     build: { context: ../painel/api, target: final }
     read_only: true
     tmpfs: ["/tmp"]
@@ -166,7 +166,7 @@ services:
   # ---------------------------------------------------------------- web (nunca publicada; só o proxy chega)
   web:
     <<: *seguranca
-    image: ${REGISTRO:-uppia}/web:${VERSAO_IMAGEM:-local}
+    image: ${REGISTRO:-uppia}/${PREFIXO_IMAGEM:-}web:${VERSAO_IMAGEM:-local}
     build: { context: ../painel/web }
     environment:
       NODE_OPTIONS: --max-old-space-size=${HEAP_WEB:-320}

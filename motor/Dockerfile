@@ -15,9 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends socat \
 WORKDIR /app/motor
 ENV PATH="/app/motor/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY --from=build /app/motor/.venv ./.venv
-COPY motor ./motor
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 0755 /usr/local/bin/entrypoint.sh
+# O código por último: um commit só de código troca só esta camada.
+COPY motor ./motor
 USER motor
 EXPOSE 8101
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

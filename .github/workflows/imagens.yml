@@ -1,0 +1,75 @@
+# Monta as 4 imagens de produção e as guarda no GitHub Container Registry.
+# Push na main: monta e envia ghcr.io/joaomondardo/uppia-<nome> com as tags <SHA curto> e main.
+# Pull request (ou execução manual fora da main): só monta, sem enviar.
+# O servidor baixa com ./implantar.sh --pull (docs/implantacao/registro-de-imagens.md).
+name: Imagens
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: imagens-${{ github.ref }}
+  # Na main nunca corta um envio pela metade; no PR, só o último commit interessa.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  imagem:
+    name: ${{ matrix.nome }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Os alvos são os mesmos do implantacao/docker-compose.producao.yml.
+        include:
+          - { nome: motor, contexto: motor, alvo: final }
+          - { nome: api, contexto: painel/api, alvo: final }
+          - { nome: web, contexto: painel/web, alvo: final }
+          - { nome: preparar, contexto: painel/api, alvo: preparar }
+    env:
+      ENVIAR: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Entra no registro
+        if: env.ENVIAR == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags e rótulos
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          # Sempre em minúsculas: o registro recusa maiúsculas no nome.
+          images: ghcr.io/joaomondardo/uppia-${{ matrix.nome }}
+          flavor: latest=false
+          tags: |
+            type=sha,format=short,prefix=
+            type=raw,value=main
+
+      - name: Monta (e envia, na main)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.contexto }}
+          target: ${{ matrix.alvo }}
+          platforms: linux/amd64
+          push: ${{ env.ENVIAR == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.nome }}
+          cache-to: type=gha,scope=${{ matrix.nome }},mode=max

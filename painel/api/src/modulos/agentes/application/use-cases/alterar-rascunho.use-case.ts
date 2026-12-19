@@ -91,6 +91,12 @@ export class AlterarRascunhoUseCase {
         recusarViolacoes(validacao.violacoes, ctx.ehUpp);
       }
 
+      // "Quem é o agente" (DEV-364): só vale um objetivo da lista do agente do catálogo (ou nenhum).
+      const idObjetivo = patch['objetivo.id'];
+      if (typeof idObjetivo === 'string' && !perfil.objetivos.some((o) => o.id === idObjetivo)) {
+        throw new ErroValidacao('Escolha um objetivo da lista deste agente.', [{ campo: 'objetivo.id', mensagem: 'Objetivo desconhecido.' }], 'OBJETIVO_INVALIDO');
+      }
+
       const revisaoAtual = await repo.contarRevisoesRascunho(ctx, agente.id, t);
       if (entrada.revisaoBase !== undefined && entrada.revisaoBase !== revisaoAtual) {
         throw new ErroAplicacao('RASCUNHO_DESATUALIZADO', 'Este agente foi alterado por outra pessoa. Atualize a tela para ver a versão mais recente.', 409, { revisaoAtual });
@@ -104,7 +110,7 @@ export class AlterarRascunhoUseCase {
       // (senão ele ficaria gravado, o manifesto anularia a temperatura em silêncio e a validação acusaria incompatibilidade).
       if (nova.ia.esforco !== null && modelo && !modelo.raciocinio) nova.ia.esforco = null;
       const projetar = (c: unknown) => this.perfis.projetarConfig(perfil, ctx.papel, c as Record<string, unknown>);
-      // Rascunho antigo sem folha nova (ex.: comportamento) equivale ao valor neutro: não conta como alteração.
+      // Rascunho antigo sem folha nova (ex.: o id do objetivo) equivale ao valor neutro: não conta como alteração.
       if (jsonCanonico(nova) === jsonCanonico(normalizarConfig(agente.rascunho))) {
         return { revisao: revisaoAtual, atualizadoEm: agente.rascunhoAtualizadoEm, alterado: false, config: projetar(normalizarConfig(agente.rascunho)) };
       }

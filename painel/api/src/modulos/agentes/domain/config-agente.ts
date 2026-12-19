@@ -33,10 +33,12 @@ export interface ConfigAgente {
   };
   /** Só o estilo de tom. `exemplo`, `formato` e `notas` saíram no TOM-2 (DEV-362; João, 18/12). */
   tom: { preset: PresetTom };
-  /** Texto livre do cliente sobre como conduzir a conversa (etapas, ordem). Vazio = sem seção no prompt. */
-  /** Objetivo do agente (texto livre do cliente, até 5000 caracteres após trim). Vazio = sem seção no prompt. */
-  objetivo: { descricao: string };
-  comportamento: { descricao: string };
+  /**
+   * Objetivo do agente ("Quem é o agente", DEV-364 E4.1). `id`: o objetivo escolhido na lista do agente do catálogo (`null` = nenhum).
+   * `descricao`: texto curto opcional do cliente que completa o objetivo escolhido (até 300 caracteres após trim, fixo para todos).
+   * O antigo `comportamento` saiu (P17): como conduzir a conversa vem do método da Upp no catálogo e das habilidades ligadas.
+   */
+  objetivo: { id: string | null; descricao: string };
   /**
    * Formatação da mensagem (segundo modelo, do MESMO provedor do agente). `modelo` é obrigatório para testar e publicar.
    * `instrucoes`: desligada (ou texto vazio) = instruções padrão do sistema. `limiteTokens`: teto técnico da resposta do agente.
@@ -78,8 +80,8 @@ export const CAMPOS_PERMISSAO = [
   'identidade.saudacao',
   'identidade.encerramento',
   'tom.preset',
+  'objetivo.id',
   'objetivo.descricao',
-  'comportamento.descricao',
   'formatacao.modelo',
   'formatacao.instrucoes',
   'formatacao.limiteTokens',
@@ -100,11 +102,9 @@ export const CAMPOS_PERMISSAO = [
 
 export type CampoPermissao = (typeof CAMPOS_PERMISSAO)[number];
 
-/** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. Saudação e encerramento não entram: o limite deles é fixo. */
+/** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. Saudação, encerramento e o texto curto do objetivo não entram: o limite deles é fixo. */
 export const CAMPOS_COM_LIMITE = [
   'identidade.nome',
-  'objetivo.descricao',
-  'comportamento.descricao',
   'ia.instrucoes',
   'formatacao.instrucoes',
   'problemas.mensagem',

@@ -13,12 +13,12 @@ export type { Bloqueio } from './obrigatorios-publicacao';
 // Validação de publicação (spec 4.3 e 3.1). Função pura: recebe fatos já levantados (provedor, equipe,
 // bases) e devolve pendências em linguagem simples, agrupadas pelas etapas do formulário guiado (4.2).
 
-export type EtapaId = 'identidade' | 'tom' | 'comportamento' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+export type EtapaId = 'quem' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
+  { id: 'quem', titulo: 'Quem é o agente' },
   { id: 'identidade', titulo: 'Identidade' },
   { id: 'tom', titulo: 'Tom' },
-  { id: 'comportamento', titulo: 'Comportamento' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
   { id: 'respostas', titulo: 'Formatação da mensagem' },
@@ -70,6 +70,8 @@ export interface FatosValidacao {
   testeValido: boolean;
   /** Obrigatórios do agente do catálogo (perfil, E1.1; ids da C2). Ausente: nenhuma pendência de obrigatório (E1.4). */
   obrigatorios?: readonly string[];
+  /** Ids dos objetivos do agente do catálogo (DEV-364). Ausente: o objetivo escolhido não é conferido contra a lista. */
+  objetivosCatalogo?: readonly string[];
   /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
   cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean }>;
   /** Ids dos cards com item pronto nas bases vinculadas (E3). */
@@ -108,10 +110,9 @@ export function etapaDoCampo(campo: string): EtapaId {
     case 'tom':
       return 'tom';
     case 'objetivo':
+      return 'quem';
     case 'identidade':
       return 'identidade';
-    case 'comportamento':
-      return 'comportamento';
     case 'conhecimento':
       return 'conhecimento';
     case 'respostas':
@@ -143,9 +144,16 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
   }
-  // Aviso, nunca bloqueio: o objetivo é opcional, mas ajuda o agente a saber o que priorizar. O objetivo obrigatório tem pendência própria
-  // ("Quem é o agente", `objetivo.id`), fora da regra geral dos obrigatórios.
-  if (!c.objetivo?.descricao?.trim()) aviso('identidade', 'objetivo.descricao', 'SEM_OBJETIVO', 'Descreva o objetivo do agente para ele saber o que priorizar.');
+  // "Quem é o agente" (DEV-364): o objetivo escolhido que saiu da lista do catálogo bloqueia só a publicação; sem escolha, o agente do catálogo
+  // que exige o objetivo bloqueia só a publicação e o que não exige só avisa. Catálogo sem objetivos: nada a escolher, nenhuma pendência.
+  const idObjetivo = c.objetivo?.id ?? null;
+  const listaObjetivos = f.objetivosCatalogo;
+  if (idObjetivo && listaObjetivos && !listaObjetivos.includes(idObjetivo)) {
+    bloqueio('objetivo.id', 'OBJETIVO_INDISPONIVEL', 'O objetivo escolhido não está mais disponível. Escolha outro objetivo.', undefined, 'publicacao');
+  } else if (!idObjetivo && (listaObjetivos === undefined || listaObjetivos.length > 0)) {
+    if (obrigatorios.has('objetivo.id')) bloqueio('objetivo.id', 'OBJETIVO_OBRIGATORIO', 'Escolha o objetivo do agente antes de publicar.', undefined, 'publicacao');
+    else aviso('quem', 'objetivo.id', 'SEM_OBJETIVO', 'Escolha um objetivo para o agente saber o que priorizar.');
+  }
 
 
   if (!c.ia.provedorId) bloqueio('ia.provedorId', 'PROVEDOR_OBRIGATORIO', 'Escolha o provedor de IA.');

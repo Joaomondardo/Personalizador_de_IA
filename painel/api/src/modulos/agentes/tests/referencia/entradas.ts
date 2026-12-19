@@ -24,7 +24,7 @@ export function entradaCompleta(): EntradaCompilador {
   const config = normalizarConfig({
     identidade: { nome: 'Assistente Exemplo', assinar: true },
     tom: { preset: 'consultivo' },
-    objetivo: { descricao: 'Qualificar quem procura a empresa fictícia e encaminhar ao time certo.' },
+    objetivo: { id: null, descricao: 'Qualificar quem procura a empresa fictícia e encaminhar ao time certo.' },
     comportamento: { descricao: '1. Cumprimente.\n2. Descubra o que a pessoa precisa.\n3. Encaminhe ou conclua.' },
     formatacao: {
       modelo: 'modelo-formatador-exemplo',

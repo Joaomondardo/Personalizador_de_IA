@@ -56,7 +56,7 @@ export function validarValorCampo(
       // Limite fixo (saudação e encerramento): conta o texto como escrito, com os marcadores, em caracteres (code points), sem os
       // espaços das pontas, que o servidor descarta ao gravar (João, 18/12).
       if (LIMITE_FIXO_TEXTO[campo] !== undefined) return tamanhoEmCodePoints(valor.trim()) > limite ? excedido(campo, limite) : null;
-      // Texto longo (comportamento) conta sem os espaços das pontas, que o servidor também descarta ao gravar.
+      // Texto longo conta sem os espaços das pontas, que o servidor também descarta ao gravar.
       return (TETO_TEXTO_LONGO[campo] ? tamanhoEmCodePoints(valor.trim()) : valor.length) > limite ? excedido(campo, limite) : null;
     }
     case 'lista-texto': {

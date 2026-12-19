@@ -40,7 +40,7 @@ Regras que valem para tudo abaixo:
 7. **Fase 2:** `./implantar.sh`. Antes de subir qualquer serviço, as travas da fase 2 (seção 3) conferem o banco; depois ele sobe motor, API, web e proxy e testa pela borda (saúde, bloqueio de `/internal` e de `/api/webhooks`).
 8. Entre na conta Upp com `./gerar-link.sh upp --pessoa-id-terminal` e conceda um segundo MASTER pela tela. O script lê no banco o id da conta Upp e assina com o `SEGREDO_ENTRADA_ADMIN`; o uuid da conta no lugar de `upp` também serve.
 
-Atualizar depois: `enviar-codigo.sh` (e `enviar-imagens.sh`, se for o caso) e `./implantar.sh`. Ele faz backup antes, é idempotente e pode ser repetido.
+Atualizar depois: `enviar-codigo.sh` e `./implantar.sh --pull`, com as imagens que o GitHub monta a cada merge na `main` (`docs/implantacao/registro-de-imagens.md`). Plano B: `enviar-imagens.sh` e `./implantar.sh --sem-build`. Ele faz backup antes, é idempotente e pode ser repetido.
 
 **Atualização com a `0002_catalogo_e_cards_da_base`** (primeira depois da implantação de 18/12): o `implantar.sh` aplica a 0002 sobre o banco existente. Os 2 perfis padrão que o bootstrap de 18/12 gravou (`atendimento-geral` e `pre-vendas`) recebem os valores do catálogo de uma instalação nova (publicados, com os campos obrigatórios fixos), porque o bootstrap não atualiza perfil que já existe; perfil que a Upp editou não é tocado e fica em rascunho, com as listas vazias; a coluna `tenants.limite_agentes` sai (nenhum código a lia). Os modelos novos do catálogo entram em rascunho pelo bootstrap da fase 1.
 

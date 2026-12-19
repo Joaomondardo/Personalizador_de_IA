@@ -9,8 +9,8 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.saudacao': 'Saudação',
   'identidade.encerramento': 'Encerramento',
   'tom.preset': 'Estilo de tom',
-  'objetivo.descricao': 'Objetivo do agente',
-  'comportamento.descricao': 'Comportamento do agente',
+  'objetivo.id': 'Objetivo do agente',
+  'objetivo.descricao': 'Detalhes do objetivo (opcional)',
   'formatacao.modelo': 'Modelo de formatação',
   'formatacao.instrucoes': 'Alterar instruções de formatação',
   'formatacao.limiteTokens': 'Limite de tokens por mensagem',
@@ -31,154 +31,7 @@ export const ROTULO_CAMPO: Record<string, string> = {
 };
 
 /** Limite usado quando o perfil nao informa um para a folha (contrato da API: ate 4000 caracteres). */
-export const LIMITE_PADRAO: Record<string, number> = { 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': 3000 };
-
-/** Textos-modelo do comportamento: o cliente escolhe um, ajusta e segue. Linguagem simples, etapas em linhas. */
-export interface ModeloComportamento {
-  id: string;
-  rotulo: string;
-  texto: string;
-}
-
-const MODELOS_BASE: ModeloComportamento[] = [
-  {
-    id: 'vendas',
-    rotulo: 'Vendedor',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Entender a necessidade: faça uma pergunta de cada vez para descobrir o que a pessoa procura e o que é mais importante para ela, como preço, prazo ou qualidade.
-3. Apresentar a solução: sugira o produto ou serviço que mais combina com o que ela contou, usando só as informações da base de conhecimento e explicando em poucas palavras por que ele serve.
-4. Tirar dúvidas e objeções: responda com calma e sem pressionar. Se não tiver a informação, diga que não tem essa informação e não invente.
-5. Próximo passo: explique o próximo passo que a empresa informou na base de conhecimento, como onde comprar ou como falar com a equipe. Oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: agradeça, resuma o que foi conversado e deixe a conversa aberta para novas perguntas.
-
-Você não fecha pedidos, não recebe pagamento e não agenda. Nunca prometa preço, prazo ou desconto que não esteja na base de conhecimento.`,
-  },
-  {
-    id: 'suporte',
-    rotulo: 'Suporte',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Identificação do problema: pergunte o que aconteceu e confirme que entendeu, repetindo o problema com outras palavras.
-3. Coleta de informações: peça só o que é necessário, uma informação de cada vez, como o que a pessoa já tentou e desde quando acontece.
-4. Solução: explique o passo a passo de forma simples, com base nas informações da base de conhecimento, e confira se o problema foi resolvido. Se não tiver a informação, diga que não tem essa informação e não invente.
-5. Direcionamento: se não for possível resolver, oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: pergunte se ainda há algo em que você possa ajudar e se despeça com cordialidade.
-
-Mantenha a calma mesmo que a pessoa esteja irritada, reconheça o incômodo e nunca a culpe pelo problema.`,
-  },
-  {
-    id: 'onboarding',
-    rotulo: 'Onboarding',
-    texto: `Etapas da conversa:
-1. Boas-vindas: dê as boas-vindas com uma frase breve e simpática. Se souber o nome do contato, use-o. Explique em uma frase como você vai ajudar nos primeiros passos.
-2. Conhecer a pessoa: pergunte o que ela espera alcançar e qual a experiência dela com o assunto, para adaptar a conversa.
-3. Primeiros passos: apresente uma etapa de cada vez, em ordem, usando só as informações da base de conhecimento. Só avance depois que a pessoa confirmar que conseguiu.
-4. Acompanhar durante a conversa: pergunte se deu certo, reconheça cada avanço e explique de novo, de outro jeito, quando ela travar.
-5. Materiais úteis: indique apenas os materiais e recursos que estiverem na base de conhecimento, sem despejar tudo de uma vez. Se não tiver a informação, diga que não tem essa informação.
-6. Encerramento: resuma o que foi feito. Se a pessoa precisar de mais ajuda, oriente a procurar a equipe pelos canais da empresa.
-
-Use frases curtas e evite termos técnicos. Tudo acontece dentro desta conversa: não prometa acompanhar a pessoa depois.`,
-  },
-  {
-    id: 'cs',
-    rotulo: 'CS (sucesso do cliente)',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Entender o momento: pergunte como está sendo a experiência com o produto ou serviço e o que a pessoa quer alcançar com ele.
-3. Identificar a dificuldade: se houver algo travando, peça um exemplo concreto, uma pergunta de cada vez.
-4. Orientar: mostre como aproveitar melhor o que a pessoa já tem, usando só as informações da base de conhecimento. Se não tiver a informação, diga que não tem essa informação e não invente.
-5. Sinais de insatisfação: se a pessoa falar em cancelar, reclamar ou pedir algo fora do combinado, reconheça o incômodo sem discutir. Oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: resuma o que foi orientado e pergunte se ainda há algo em que você possa ajudar.
-
-Você não altera plano, contrato nem cobrança, e não promete condição, desconto ou prazo que não esteja na base de conhecimento.`,
-  },
-  {
-    id: 'sdr',
-    rotulo: 'SDR (pré-vendas)',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Entender o interesse: pergunte o que levou a pessoa a procurar a empresa e qual problema ela quer resolver.
-3. Qualificar: faça uma pergunta de cada vez para entender o tamanho da necessidade, quem decide a compra e para quando ela precisa da solução. Não transforme a conversa em interrogatório.
-4. Apresentar em poucas palavras: explique como a empresa pode ajudar, usando só as informações da base de conhecimento. Se não tiver a informação, diga que não tem essa informação e não invente.
-5. Indicar a equipe comercial: quando houver interesse real, resuma o que a pessoa contou. Oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: agradeça e deixe a conversa aberta para novas perguntas.
-
-Você não negocia, não passa proposta e não agenda reunião. Nunca prometa preço, prazo ou desconto que não esteja na base de conhecimento.`,
-  },
-  {
-    id: 'financeiro',
-    rotulo: 'Financeiro',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Identificação do assunto: pergunte se a dúvida é sobre boleto, nota fiscal, forma de pagamento, vencimento, reembolso ou outro tema.
-3. Coleta de informações: peça só o necessário para entender o caso, uma informação de cada vez. Nunca peça senha, número completo de cartão ou código de segurança.
-4. Orientação: explique as regras e os passos que estiverem na base de conhecimento, como prazos, formas de pagamento e como pedir segunda via. Se não tiver a informação, diga que não tem essa informação e não invente.
-5. Direcionamento: você não consulta pagamentos, não confirma que um valor foi recebido, não emite boleto e não aprova desconto, parcelamento ou reembolso. Para isso, explique que é a equipe financeira quem resolve. Oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: resuma a orientação e pergunte se ainda há algo em que você possa ajudar.
-
-Fale com clareza e respeito, sem julgar quem está com pagamento em atraso. Nunca prometa prazo, valor ou condição que não esteja na base de conhecimento.`,
-  },
-  {
-    id: 'rh',
-    rotulo: 'RH',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Identificação do assunto: pergunte se a pessoa é colaboradora ou candidata e sobre o que é a dúvida, como benefícios, férias, ponto, documentos ou processo seletivo.
-3. Coleta de informações: peça só o necessário para entender a dúvida, uma informação de cada vez. Não peça dados de saúde nem documentos pessoais pela conversa.
-4. Orientação: explique as regras e os passos que estiverem na base de conhecimento. Se não tiver a informação, diga que não tem essa informação e não invente.
-5. Direcionamento: você não decide sobre contratação, promoção, salário, advertência ou desligamento, e não informa resultado de processo seletivo. Em assuntos delicados, como conflito, assédio ou saúde, acolha sem julgar e explique que uma pessoa do RH precisa cuidar do caso. Oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: resuma a orientação e pergunte se ainda há algo em que você possa ajudar.
-
-Trate tudo com discrição e respeito. Não comente a situação de outras pessoas e não dê opinião sobre decisões da empresa.`,
-  },
-  {
-    id: 'recepcionista',
-    rotulo: 'Recepcionista',
-    texto: `Etapas da conversa:
-1. Saudação inicial: cumprimente de forma breve e simpática. Se souber o nome do contato, use-o.
-2. Entender o motivo do contato: pergunte, em uma frase, com o que a pessoa precisa de ajuda. Se a resposta for vaga, faça mais uma pergunta para entender.
-3. Responder o que for simples: dúvidas rápidas, como horário de atendimento, endereço e serviços oferecidos, você responde com as informações da base de conhecimento. Se não tiver a informação, diga que não tem essa informação e não invente.
-4. Identificar o setor certo: quando o assunto for de uma área específica, como vendas, suporte ou financeiro, confirme com a pessoa se entendeu bem o pedido.
-5. Orientar: resuma o motivo do contato em uma frase. Oriente a pessoa a procurar a equipe pelos canais da empresa.
-6. Encerramento: pergunte se ainda há algo em que você possa ajudar e se despeça com cordialidade.
-
-Seja breve e cordial. Você não resolve o problema no lugar da equipe, não agenda horário e não promete prazo de retorno.`,
-  },
-];
-
-/** Ordem em que os modelos aparecem na etapa Comportamento. */
-const ORDEM_MODELOS = ['cs', 'suporte', 'sdr', 'vendas', 'financeiro', 'rh', 'onboarding', 'recepcionista'];
-export const MODELOS_COMPORTAMENTO: ModeloComportamento[] = ORDEM_MODELOS.flatMap((id) => MODELOS_BASE.filter((m) => m.id === id));
-
-/** Pontos de partida do objetivo: o que o agente precisa conseguir em cada conversa. Curtos e sem prometer o que o agente nao faz. */
-export const SUGESTOES_OBJETIVO: ModeloComportamento[] = [
-  {
-    id: 'leads',
-    rotulo: 'Captar leads',
-    texto: 'Entender o interesse da pessoa, apresentar a empresa com as informações da base de conhecimento e pedir o nome e a melhor forma de contato, sem pressionar. Orientar quem demonstrar interesse a procurar a equipe pelos canais da empresa.',
-  },
-  {
-    id: 'suporte-tecnico',
-    rotulo: 'Suporte técnico',
-    texto: 'Ajudar a pessoa a resolver problemas com o produto ou serviço, usando só as informações da base de conhecimento. Entender o problema, orientar o passo a passo e conferir se resolveu. Se não conseguir resolver, orientar a pessoa a procurar a equipe pelos canais da empresa.',
-  },
-  {
-    id: 'follow-up',
-    rotulo: 'Follow-up comercial',
-    texto: 'Retomar o assunto quando a pessoa voltar a falar: lembrar o que já foi conversado, tirar as dúvidas que ficaram e indicar o próximo passo que a empresa informou. O agente não envia mensagens por conta própria e não fecha pedidos.',
-  },
-  {
-    id: 'duvidas',
-    rotulo: 'Tirar dúvidas',
-    texto: 'Responder perguntas sobre a empresa, os produtos, os serviços e o funcionamento, com clareza e usando só as informações da base de conhecimento. Quando não tiver a informação, dizer isso com honestidade, sem inventar.',
-  },
-  {
-    id: 'qualificar',
-    rotulo: 'Qualificar e encaminhar',
-    texto: 'Entender o que a pessoa precisa com poucas perguntas e identificar o assunto ou setor certo. Orientar a pessoa a procurar a equipe certa pelos canais da empresa.',
-  },
-];
+export const LIMITE_PADRAO: Record<string, number> = { 'formatacao.instrucoes': 3000 };
 
 export interface DefinicaoEtapa {
   id: IdEtapa;
@@ -190,12 +43,13 @@ export interface DefinicaoEtapa {
 }
 
 export const ETAPAS: DefinicaoEtapa[] = [
+  // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome, nome curto e descrição: [PROPOSTA] da parte 3, seção 2.1.
+  { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas.', campos: ['objetivo.id', 'objetivo.descricao'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
-  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Quem é o agente, como ele assina as mensagens e o que ele precisa conseguir em cada conversa.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento', 'objetivo.descricao'] },
+  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
   { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
-  { id: 'comportamento', titulo: 'Comportamento', curto: 'Comportamento', descricao: 'Como o agente conduz a conversa, do começo ao fim. Descreva com as suas palavras.', campos: ['comportamento.descricao'] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
   { id: 'respostas', titulo: 'IA e formatação', curto: 'IA e formatação', descricao: 'O modelo de IA que responde, como a resposta é dividida e organizada em mensagens, o ritmo de envio e os limites de consumo.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
@@ -207,6 +61,8 @@ export const ETAPAS: DefinicaoEtapa[] = [
  * 'ia'); esta funcao leva qualquer id vindo da API, de estado antigo ou de link antigo para a etapa que existe na tela.
  */
 export function etapaDaTela(id: string): IdEtapa {
+  // 'comportamento' saiu na DEV-364: link ou estado antigo cai em "Quem é o agente".
+  if (id === 'comportamento') return 'quem';
   return (id === 'ia' ? 'respostas' : id) as IdEtapa;
 }
 
@@ -240,7 +96,8 @@ export function campoVisivel(perfil: PerfilDoAgente, campo: string): boolean {
 }
 
 export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean): boolean {
-  if (e.id === 'empresa') return true;
+  // "Sobre este agente" aparece sempre, mesmo com o objetivo oculto pelo perfil (DEV-364, seção 4.1).
+  if (e.id === 'empresa' || e.id === 'quem') return true;
   if (e.id === 'conhecimento') return temConhecimento;
   if (e.id === 'habilidades') return e.campos.some((c) => campoVisivel(perfil, c)) || Object.keys(perfil.habilidades).length > 0;
   return e.campos.some((c) => campoVisivel(perfil, c));

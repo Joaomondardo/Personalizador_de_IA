@@ -12,8 +12,7 @@ export function configVazia(): ConfigAgente {
   return {
     identidade: { nome: '', assinar: false, saudacao: sugestao.saudacao, encerramento: sugestao.encerramento },
     tom: { preset: TOM_PADRAO },
-    objetivo: { descricao: '' },
-    comportamento: { descricao: '' },
+    objetivo: { id: null, descricao: '' },
     formatacao: { modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: LIMITE_TOKENS_RESPOSTA_PADRAO } },
     habilidades: { ativas: [] },
     regras: { cliente: [], conduta: condutaPadrao() },
@@ -48,7 +47,10 @@ function mesclar<T extends object>(padrao: T, bruto: unknown): T {
  * o rascunho só é gravado depois da PoliticaCampos.
  */
 export function normalizarConfig(bruto: unknown): ConfigAgente {
-  return mesclar(configVazia(), bruto);
+  const config = mesclar(configVazia(), bruto);
+  // `comportamento` saiu (DEV-364, P17): rascunho ou versão de antes da mudança chega aqui com ele, e ele não vai mais a lugar nenhum.
+  delete (config as unknown as Record<string, unknown>).comportamento;
+  return config;
 }
 
 export function clonarJson<T>(valor: T): T {
