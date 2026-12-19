@@ -266,7 +266,7 @@ function BlocoComModelos({ campo, titulo, descricao, introSugestoes, modelos, co
   );
 }
 
-/** Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (PROPOSTA de texto, aguarda aprovação do João). */
+/** Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (texto aprovado pelo João em 19/12). */
 function AvisoTransferirSemInstrucao() {
   const { config } = useEditor();
   const modo = useApresentacao('comportamento.descricao');

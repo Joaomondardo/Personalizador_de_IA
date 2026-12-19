@@ -80,7 +80,7 @@ function Habilidades() {
                     </Alerta>
                   )}
                   {ligada && semInstrucaoDeTransferir && HABILIDADES_DE_TRANSFERIR.includes(chave) && (
-                    // PROPOSTA de texto (aguarda aprovação do João). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
+                    // Texto aprovado pelo João (19/12). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
                     <Alerta
                       tom="warning"
                       titulo="Falta dizer quando transferir"
