@@ -177,7 +177,7 @@ test.describe('janela de publicar sem o token do Uppchannel', () => {
     const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
     await expect(publicar).toBeVisible();
     // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
-    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /IA e formatação/ }).click();
+    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Modelo de IA/ }).click();
     await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
     test.fixme(await publicar.isDisabled(), 'Publicar bloqueado pelo proprio produto neste ambiente.');
     await publicar.click();

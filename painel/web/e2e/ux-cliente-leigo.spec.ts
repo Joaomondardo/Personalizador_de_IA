@@ -52,7 +52,7 @@ test.describe('última etapa do editor', () => {
   test('no lugar de "Próxima etapa" desabilitado, o botão abre o teste (ao lado, na tela larga)', async ({ page }) => {
     await abrirEditor(page);
     // O agente novo nasce com o teste bloqueado (falta o modelo de formatacao): abrir a etapa de IA preenche o recomendado e libera.
-    await etapa(page, /IA e formatação/).click();
+    await etapa(page, /Modelo de IA/).click();
     await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
     // Com o teste fechado, o botao do rodape abre de novo e leva o foco para a caixa de mensagem.
@@ -66,7 +66,7 @@ test.describe('última etapa do editor', () => {
   test('no celular, o botão abre o teste em tela cheia', async ({ page }) => {
     await abrirEditor(page, CELULAR);
     for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'IA e formatação' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Modelo de IA' })).toBeVisible();
     await page.getByRole('button', { name: 'Testar o agente' }).click();
     await expect(page.getByRole('dialog', { name: 'Testar o agente' })).toBeVisible();
   });
@@ -141,7 +141,7 @@ test.describe('teste bloqueado', () => {
 test('sem modelo liberado: a etapa diz que a Upp ainda não liberou, em vez de uma lista vazia', async ({ page }) => {
   await page.route('**/api/providers/disponiveis', (rota) => rota.fulfill({ json: { itens: [] } }));
   await abrirEditor(page);
-  await etapa(page, /IA e formatação/).click();
+  await etapa(page, /Modelo de IA/).click();
   await expect(page.getByText('A Upp ainda não liberou nenhum modelo de IA para o seu agente. Fale com a Upp.')).toBeVisible();
   await expect(page.getByText('Nenhuma opção disponível.')).toHaveCount(0);
 });
@@ -166,7 +166,7 @@ test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', (
   test('cartões com nome, linha "bom para", faixa de custo e selo Recomendado; depois o nível de raciocínio; sem os ajustes finos', async ({ page }) => {
     await simularCatalogo(page);
     await abrirEditor(page);
-    await etapa(page, /IA e formatação/).click();
+    await etapa(page, /Modelo de IA/).click();
     const grupo = page.getByRole('group', { name: 'Modelo de IA do agente' });
     await expect(grupo).toBeVisible();
     await expect(grupo.getByRole('radio', { name: /E2E Sol/ })).toBeVisible();
@@ -191,7 +191,7 @@ test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', (
     await simularCatalogo(page);
     await abrirEditor(page, CELULAR);
     // Avança até a etapa de IA, onde quer que ela fique na ordem das etapas.
-    const titulo = page.getByRole('heading', { level: 2, name: 'IA e formatação' });
+    const titulo = page.getByRole('heading', { level: 2, name: 'Modelo de IA' });
     for (let i = 0; i < 8 && !(await titulo.isVisible()); i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('group', { name: 'Modelo de IA do agente' })).toBeVisible();
     const largura = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: window.innerWidth }));
@@ -318,7 +318,7 @@ test('modal de publicar, primeira publicação sem webhook: não promete atender
   await abrirEditor(page);
   const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
   // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
-  await etapa(page, /IA e formatação/).click();
+  await etapa(page, /Modelo de IA/).click();
   await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
   test.fixme(await publicar.isDisabled(), 'Publicar bloqueado pelo proprio produto neste ambiente.');
   await publicar.click();
