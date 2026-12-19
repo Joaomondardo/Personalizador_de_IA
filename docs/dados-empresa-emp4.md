@@ -26,7 +26,8 @@ Diferenciais: ...
 
 - "Empresa:" é o nome fantasia. Nome fantasia vazio usa o nome interno da conta.
 - O nome vem de uma função só, `nomeDaEmpresaNasInstrucoes` (`agentes/domain/services/empresa-nas-instrucoes.ts`). O marcador `{{empresa}}` do SAU-4 deve usar a mesma função.
-- Com razão social, logo depois do fechamento do bloco vem a instrução fixa `INSTRUCAO_RAZAO_SOCIAL` (`prompt-compiler.ts`), fora do bloco do cliente. O texto é o do rascunho parte 1, seção 9, num lugar só, com o comentário "aguardando aprovação da Upp".
+- Havendo algum dado, logo depois do fechamento do bloco vem a instrução fixa `INSTRUCAO_DADOS_EMPRESA` (`prompt-compiler.ts`), fora do bloco do cliente: os dados são informação confirmada e o agente responde com eles mesmo quando a base de conhecimento não traz o assunto, sem acrescentar nada (correção do erro "fato da empresa", 19/12/2026).
+- Com razão social, depois dela vem a instrução fixa `INSTRUCAO_RAZAO_SOCIAL` (`prompt-compiler.ts`), fora do bloco do cliente. O texto é o do rascunho parte 1, seção 9, num lugar só, com o comentário "aguardando aprovação da Upp".
 - O CNPJ não entra.
 - O horário de atendimento não entra (é do agente, outro bloco). A constante `INSTRUCAO_HORARIO_ATENDIMENTO` ficou no código, sem uso, como texto de partida do HOR-4 (`docs/especificacoes/dev-364-horarios.md`).
 - A subseção `### Contato atual` continua no fim, depois da instrução da razão social.
