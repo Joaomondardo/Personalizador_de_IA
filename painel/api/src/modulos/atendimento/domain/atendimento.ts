@@ -53,6 +53,17 @@ export const JANELA_AVISO_ENCERRADA_MS = 10 * 60_000;
 /** Teto por empresa estourado: no máximo uma linha de auditoria por empresa por minuto. */
 export const JANELA_AVISO_TETO_MS = 60_000;
 
+/**
+ * Mensagens seguidas (agrupamento): o atendimento espera `ATENDIMENTO_ESPERA_AGRUPAR_MS` (padrão 12 s) depois da última mensagem do
+ * contato e responde tudo junto, sem passar de `ATENDIMENTO_TETO_AGRUPAR_MS` (padrão 45 s) contados da primeira. Esses dois valores
+ * ficam no ambiente (`compartilhado/infrastructure/ambiente.ts`); aqui ficam os limites de tamanho do grupo.
+ */
+export const MAXIMO_MENSAGENS_AGRUPADAS = 20;
+/** Soma dos textos já agrupados acima da qual o job não repassa mais (responde o que tem). O motor aceita até 100 mil caracteres. */
+export const MAXIMO_CARACTERES_AGRUPADOS = 40_000;
+export const mensagemAnteriorSchema = z.object({ id: z.string().min(1).max(200), texto: z.string(), recebidoEm: z.string() });
+export type MensagemAnterior = z.infer<typeof mensagemAnteriorSchema>;
+
 export const payloadProcessarSchema = z.object({
   canalTipo: z.enum([CANAL_UPPCHANNEL, 'simulado']),
   agenteId: z.string().uuid(),
@@ -62,6 +73,17 @@ export const payloadProcessarSchema = z.object({
   recebidoEm: z.string(),
   /** Só nos jobs de reprocesso: o número do reprocesso (1, 2...). Muda as chaves de idempotência da cadeia (`:r<n>`). */
   tentativaReprocesso: z.number().int().min(1).max(1000).optional(),
+  /** Instante (relógio do painel) em que o webhook recebeu a mensagem. Base do teto do agrupamento; jobs antigos não têm. */
+  chegouEm: z.string().optional(),
+  /**
+   * Mensagens seguidas do mesmo contato que este job passou a responder junto (agrupamento), as mais antigas primeiro. Sensível
+   * (`camposSensiveis`): apagado quando o job termina.
+   */
+  anteriores: z.array(mensagemAnteriorSchema).max(MAXIMO_MENSAGENS_AGRUPADAS).optional(),
+  /** Chegada da primeira mensagem do grupo (relógio do painel): o teto conta daqui. Só existe junto de `anteriores`. */
+  inicioAgrupamento: z.string().optional(),
+  /** Id da mensagem mais nova que passou a responder por esta. Gravado na mesma transação do repasse: um retry não responde de novo. */
+  agrupadaEm: z.string().optional(),
 });
 export type PayloadProcessar = z.infer<typeof payloadProcessarSchema>;
 

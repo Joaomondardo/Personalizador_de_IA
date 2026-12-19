@@ -1,16 +1,20 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
 import { TravaExclusiva } from '../../../../compartilhado/domain/trava-exclusiva';
+import { AMBIENTE, type Ambiente } from '../../../../compartilhado/infrastructure/ambiente';
 import { AgentesApi, type VersaoPublicada } from '../../../agentes/application/api/agentes.api';
 import { AuditoriaApi, type EventoAuditoria } from '../../../auditoria/application/api/auditoria.api';
 import { ExecucaoApi, houveAcaoComEfeito, type SaidaExecucao } from '../../../execucao/application/api/execucao.api';
-import { ErroJobPermanente, FilaApi } from '../../../fila/application/api/fila.api';
+import { ErroJobPermanente, FilaApi, type GravacaoRepasse, type InfoJob } from '../../../fila/application/api/fila.api';
 import {
   JANELA_AVISO_ENCERRADA_MS,
   JANELA_SEM_AGENTE_MS,
   JOB_MARCADOR_EXECUCAO,
+  JOB_PROCESSAR_MENSAGEM,
   JOB_RESPONDER_MENSAGEM,
+  MAXIMO_CARACTERES_AGRUPADOS,
+  MAXIMO_MENSAGENS_AGRUPADAS,
   PRIORIDADE_ATENDIMENTO,
   type CategoriaAtendimento,
   type PayloadProcessar,
@@ -19,6 +23,7 @@ import {
   sufixoReprocesso,
 } from '../../domain/atendimento';
 import { ehCodigoReprocessavel } from '../../domain/falha-mensagem';
+import { comTextoDoGrupo, inicioDoGrupo, juntarAnteriores, mensagensDoGrupo, podeRepassar } from '../../domain/services/agrupamento';
 import {
   type ConfigParaDecidir,
   type DecisaoEnvio,
@@ -61,23 +66,71 @@ export class ProcessarMensagemUseCase {
     private readonly falhas: RegistroFalhas,
     private readonly guarda: GuardaConversaEncerrada,
     private readonly rastro: RegistroRastro,
+    /** Só o teto do agrupamento. Ausente (testes que montam o caso de uso à mão): cada mensagem é respondida sozinha. */
+    @Optional() @Inject(AMBIENTE) private readonly ambiente?: Pick<Ambiente, 'ATENDIMENTO_TETO_AGRUPAR_MS'>,
   ) {}
 
   /**
    * Uma mensagem por conversa de cada vez, entre processos (`pg_advisory_lock` em conexão própria, sem transação aberta
    * durante o motor). Dentro do processo a trava é pedida de forma síncrona, antes de qualquer await: a ordem se preserva.
    */
-  executar(ctx: ContextoAcesso, bruto: Record<string, unknown>): Promise<void> {
+  executar(ctx: ContextoAcesso, bruto: Record<string, unknown>, job?: InfoJob): Promise<void> {
     const r = payloadProcessarSchema.safeParse(bruto);
     if (!r.success) return Promise.reject(new ErroJobPermanente('Payload do atendimento inválido.'));
     const dados = r.data;
-    return this.travas.executar(`atendimento:${ctx.tenantId}:${dados.conversaId}`, () => this.processar(ctx, dados));
+    return this.travas.executar(`atendimento:${ctx.tenantId}:${dados.conversaId}`, () => this.processar(ctx, dados, job));
   }
 
-  private async processar(ctx: ContextoAcesso, d: PayloadProcessar): Promise<void> {
-    const falhouDeNovo = await this.processarMensagem(ctx, d);
+  private async processar(ctx: ContextoAcesso, d: PayloadProcessar, job?: InfoJob): Promise<void> {
+    // Repassada numa tentativa anterior (a marca foi gravada junto com o repasse): a mensagem mais nova responde por ela.
+    if (d.agrupadaEm) return;
+    if (job && (await this.repassar(ctx, d, job))) return;
+    // Com mensagens anteriores, o motor, a falha guardada e o rastro recebem o grupo inteiro; as chaves seguem as da mensagem mais nova.
+    const falhouDeNovo = await this.processarMensagem(ctx, comTextoDoGrupo(d));
     // Reprocesso que terminou sem voltar a falhar (ou sem ter o que fazer): a falha guardada deixa de esperar.
     if (d.tentativaReprocesso && !falhouDeNovo) await this.falhas.concluirReprocesso(ctx, d);
+  }
+
+  /**
+   * Mensagens seguidas (agrupamento). Sob a trava da conversa: se já existe mensagem de texto mais nova da conversa esperando a vez, o
+   * texto desta (e o das que ela já juntava) passa para lá e esta termina sem responder. Nada se perde: o repasse e a marca `agrupadaEm`
+   * gravam na mesma transação. Nada responde duas vezes: um retry desta vê a marca e para; a mais nova responde uma vez, com as chaves
+   * dela. Se a mais nova já estiver rodando (raro: esta atrasou mais que a espera), cada uma responde a sua.
+   */
+  private async repassar(ctx: ContextoAcesso, d: PayloadProcessar, job: InfoJob): Promise<boolean> {
+    const tetoMs = this.ambiente?.ATENDIMENTO_TETO_AGRUPAR_MS ?? 0;
+    if (!podeRepassar(d, Date.now(), { tetoMs })) return false;
+    const inicio = inicioDoGrupo(d);
+    const minhas = mensagensDoGrupo(d);
+    const montar = (bruto: Record<string, unknown>): GravacaoRepasse | null => {
+      const r = payloadProcessarSchema.safeParse(bruto);
+      if (!r.success || r.data.agrupadaEm || !r.data.mensagem.texto.trim()) return null;
+      const anteriores = juntarAnteriores(r.data.anteriores ?? [], minhas);
+      // O alvo também entra no grupo: sem espaço para ele, esta responde o que tem.
+      if (anteriores.length >= MAXIMO_MENSAGENS_AGRUPADAS) return null;
+      if (anteriores.reduce((n, m) => n + m.texto.length, 0) > MAXIMO_CARACTERES_AGRUPADOS) return null;
+      const inicioGrupo = Math.min(inicio, inicioDoGrupo(r.data));
+      return {
+        alvo: { anteriores, inicioAgrupamento: new Date(inicioGrupo).toISOString() },
+        // O teto vale para o grupo: a mais nova nunca espera além de 45 s (padrão) contados da primeira mensagem.
+        executarAte: new Date(inicioGrupo + tetoMs),
+        sensiveis: ['anteriores'],
+        atual: { agrupadaEm: r.data.mensagem.id },
+      };
+    };
+    const alvo = await this.fila.repassarAoJobMaisNovo(
+      ctx,
+      {
+        jobAtualId: job.id,
+        tentativa: job.tentativa,
+        tipo: JOB_PROCESSAR_MENSAGEM,
+        agenteId: d.agenteId,
+        conversaId: d.conversaId,
+        contem: { canalTipo: d.canalTipo, mensagem: { tipo: 'texto' } },
+      },
+      montar,
+    );
+    return alvo !== null;
   }
 
   /** Devolve `true` quando a falha foi guardada de novo, para outro reprocesso (ela continua pendente). */

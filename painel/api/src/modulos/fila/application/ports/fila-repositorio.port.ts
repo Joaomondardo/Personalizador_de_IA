@@ -1,6 +1,6 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { EntradaJob, JobEnfileirado, JobExpirado, JobReivindicado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
+import type { EntradaJob, FiltroRepasse, GravacaoRepasse, JobEnfileirado, JobExpirado, JobReivindicado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
 
 export interface FilaRepositorio {
   inserir(ctx: ContextoAcesso, tenantId: string, entrada: EntradaJob, t?: TransacaoCtx): Promise<JobEnfileirado>;
@@ -20,6 +20,11 @@ export interface FilaRepositorio {
   existeAtividadeNaConversa(ctx: ContextoAcesso, conversaId: string, criadoApos: Date, excluirTipos: string[]): Promise<boolean>;
   /** Um campo do payload do job EXECUTANDO mais recente de `tipo` para o agente e a conversa (empresa do contexto); `null` se não houver. */
   lerCampoDoJobEmExecucao(ctx: ContextoAcesso, filtro: { tipo: string; agenteId: string; conversaId: string; caminho: string[] }): Promise<string | null>;
+  /**
+   * Numa transação: trava o job mais novo que casa com o filtro (FOR UPDATE), pergunta a `montar` o que gravar e grava no alvo e no
+   * job atual. Devolve o id do alvo, ou `null` sem gravar nada (sem alvo, ou `montar` desistiu).
+   */
+  repassarAoJobMaisNovo(ctx: ContextoAcesso, filtro: FiltroRepasse, montar: (payloadAlvo: Record<string, unknown>) => GravacaoRepasse | null): Promise<string | null>;
   /**
    * Cancela os jobs PENDENTES do agente na empresa do contexto: status CANCELADO, campos sensíveis do payload apagados,
    * `erro` com o motivo. Não toca EXECUTANDO (só os conta). Com `t`, entra na transação do chamador.

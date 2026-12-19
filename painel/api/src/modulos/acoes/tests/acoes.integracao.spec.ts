@@ -303,6 +303,7 @@ describe('envio de mensagem pela fila (Postgres real)', () => {
       existeJobMaisNovoNaConversa: (ctx, filtro) => filaReal.existeJobMaisNovoNaConversa(ctx, filtro),
       chavesComJobMaisNovoNaConversa: (ctx, filtro) => filaReal.chavesComJobMaisNovoNaConversa(ctx, filtro),
       lerCampoDoJobEmExecucao: (ctx, filtro) => filaReal.lerCampoDoJobEmExecucao(ctx, filtro),
+      repassarAoJobMaisNovo: (ctx, filtro, montar) => filaReal.repassarAoJobMaisNovo(ctx, filtro, montar),
     } satisfies FilaApi;
     return { enviar, processar, enfileirar: new EnfileirarEnvioUseCase(fila), emissor };
   }

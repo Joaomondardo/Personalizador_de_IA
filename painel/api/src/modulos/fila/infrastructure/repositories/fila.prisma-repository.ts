@@ -5,6 +5,8 @@ import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.s
 import type { FilaRepositorio } from '../../application/ports/fila-repositorio.port';
 import {
   type EntradaJob,
+  type FiltroRepasse,
+  type GravacaoRepasse,
   type JobEnfileirado,
   type JobExpirado,
   type JobReivindicado,
@@ -133,6 +135,42 @@ export class FilaPrismaRepository implements FilaRepositorio {
         ORDER BY criado_em DESC
         LIMIT 1`;
       return r[0]?.valor ?? null;
+    });
+  }
+
+  repassarAoJobMaisNovo(ctx: ContextoAcesso, f: FiltroRepasse, montar: (payloadAlvo: Record<string, unknown>) => GravacaoRepasse | null): Promise<string | null> {
+    return this.prisma.comContexto(ctx, async (tx) => {
+      // FOR UPDATE sem SKIP LOCKED: se o worker estiver reivindicando o alvo agora, espera; o Postgres reavalia o WHERE na linha nova e,
+      // se ela virou EXECUTANDO, não devolve nada (nunca cai num job mais antigo). O claim usa SKIP LOCKED e não espera por nós.
+      const alvos = await tx.$queryRaw<Array<{ id: string; payload: Record<string, unknown> }>>`
+        SELECT j.id::text AS id, j.payload FROM jobs j
+        JOIN jobs atual ON atual.id = ${f.jobAtualId}::uuid AND atual.tenant_id = j.tenant_id
+        WHERE j.status = 'PENDENTE'::"StatusJob"
+          AND j.tipo = ${f.tipo}::text
+          AND j.agente_id = ${f.agenteId}::uuid
+          AND j.payload->>'conversaId' = ${f.conversaId}::text
+          AND j.payload @> ${JSON.stringify(f.contem)}::jsonb
+          AND NOT (j.payload ? 'tentativaReprocesso')
+          AND j.criado_em > atual.criado_em AND j.id <> atual.id
+        ORDER BY j.criado_em DESC
+        LIMIT 1
+        FOR UPDATE OF j`;
+      const alvo = alvos[0];
+      if (!alvo) return null;
+      const g = montar(alvo.payload);
+      if (!g) return null;
+      // A marca no job atual vale só para a execução dona do lease: se ela foi substituída, desfaz tudo (o lançamento faz o rollback).
+      const marcados = await tx.$executeRaw`
+        UPDATE jobs SET payload = payload || ${JSON.stringify(g.atual)}::jsonb, atualizado_em = now()
+        WHERE id = ${f.jobAtualId}::uuid AND status = 'EXECUTANDO'::"StatusJob" AND tentativas = ${f.tentativa}::int`;
+      if (marcados === 0) throw new Error('O job que repassava não está mais em execução nesta tentativa.');
+      await tx.$executeRaw`
+        UPDATE jobs SET payload = payload || ${JSON.stringify(g.alvo)}::jsonb,
+               executar_apos = LEAST(executar_apos, ${g.executarAte}::timestamptz),
+               campos_sensiveis = ARRAY(SELECT DISTINCT c FROM unnest(campos_sensiveis || ${g.sensiveis}::text[]) AS c),
+               atualizado_em = now()
+        WHERE id = ${alvo.id}::uuid`;
+      return alvo.id;
     });
   }
 

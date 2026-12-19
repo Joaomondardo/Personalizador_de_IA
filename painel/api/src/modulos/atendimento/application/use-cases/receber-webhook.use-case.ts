@@ -111,6 +111,7 @@ export class ReceberWebhookUseCase {
       return { aceito: false, motivo: 'TETO_EMPRESA', aguardarSegundos: teto.aguardarSegundos };
     }
 
+    const agora = new Date();
     const payload: PayloadProcessar = {
       canalTipo,
       agenteId: agente.agenteId,
@@ -118,16 +119,21 @@ export class ReceberWebhookUseCase {
       contato: { id: evento.contato.id, nome: evento.contato.nome, ...(evento.contato.telefone ? { telefone: evento.contato.telefone } : {}) },
       mensagem: { id: evento.mensagem.id, texto: evento.mensagem.texto, tipo: evento.mensagem.tipo },
       recebidoEm: evento.recebidoEm.toISOString(),
+      chegouEm: agora.toISOString(),
     };
+    // Mensagens seguidas: o job só roda depois da espera. Se nesse meio-tempo chegar outra mensagem da conversa, o processamento repassa
+    // o texto para ela (a mais nova responde tudo junto). Toda mensagem espera, para as respostas saírem na ordem em que chegaram.
+    const esperaMs = this.ambiente.ATENDIMENTO_ESPERA_AGRUPAR_MS ?? 0;
     // Idempotência por (empresa, agente, canal, mensagem): reentrega do webhook não duplica o atendimento.
     const job = await this.fila.enfileirar(ctx, {
       tipo: JOB_PROCESSAR_MENSAGEM,
       payload: payload as unknown as Record<string, unknown>,
       prioridade: PRIORIDADE_ATENDIMENTO,
       chaveIdempotencia: `atendimento:${agente.agenteId}:${canalTipo}:${evento.mensagem.id}`,
-      // Texto da mensagem, nome e telefone do contato: apagados do payload quando o job termina.
-      camposSensiveis: ['mensagem', 'contato'],
+      // Texto da mensagem, nome e telefone do contato e os textos agrupados: apagados do payload quando o job termina.
+      camposSensiveis: ['mensagem', 'contato', 'anteriores'],
       agenteId: agente.agenteId,
+      ...(esperaMs > 0 ? { executarApos: new Date(agora.getTime() + esperaMs) } : {}),
     });
     return job.duplicado ? { aceito: true, motivo: 'DUPLICADA', jobId: job.id } : { aceito: true, jobId: job.id };
   }

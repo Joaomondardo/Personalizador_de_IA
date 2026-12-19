@@ -154,6 +154,7 @@ beforeAll(async () => {
     existeJobMaisNovoNaConversa: (c, f) => filaReal.existeJobMaisNovoNaConversa(c, f),
     chavesComJobMaisNovoNaConversa: (c, f) => filaReal.chavesComJobMaisNovoNaConversa(c, f),
     lerCampoDoJobEmExecucao: (c, f) => filaReal.lerCampoDoJobEmExecucao(c, f),
+    repassarAoJobMaisNovo: (c, f, m) => filaReal.repassarAoJobMaisNovo(c, f, m),
   };
 
   repo = new ConhecimentoPrismaRepository(prisma);
