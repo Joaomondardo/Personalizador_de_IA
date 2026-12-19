@@ -3,7 +3,7 @@
 # Idempotente: pode rodar de novo a qualquer momento (também para trocar DOMINIO/WEB_URL).
 # Uso: ./implantar.sh [--ate-migracoes] [--sem-build | --pull] [--sem-backup] [--aceito-http] [--forcar-build]
 #   --sem-build    usa as imagens JÁ presentes no servidor (enviadas por enviar-imagens.sh: docker load)
-#   --pull         baixa as imagens de REGISTRO/VERSAO_IMAGEM (registro configurado no .env)
+#   --pull         baixa as imagens prontas do registro do .env (REGISTRO, PREFIXO_IMAGEM, VERSAO_IMAGEM): docs/implantacao/registro-de-imagens.md
 #   --ate-migracoes FASE 1 (docs/operacao.md): faz tudo até as migrações e o bootstrap da conta Upp (preparar) e PARA.
 #                  Motor, API, web e proxy não são tocados (os antigos seguem no ar). Entre as fases, o operador humano roda o bootstrap
 #                  do primeiro MASTER (bootstrap-master.sh). Depois, FASE 2: sem a opção.
@@ -38,9 +38,18 @@ travar
 for n in NODE_ENV MOTOR_MODO MODO_DEMONSTRACAO WEB_URL SESSAO_SEGREDO CHAVE_CREDENCIAIS MOTOR_TOKEN_SERVICO GATEWAY_TOKEN_SERVICO \
          UPPCHANNEL_SEGREDO_ENTRADA UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR SEGREDO_ENTRADA_ADMIN SEGREDO_ENTRADA_ADMIN_ANTERIOR \
          ENTRADA_SEM_ASSINATURA ENTRADA_SEM_ASSINATURA_ACEITO \
-         DATABASE_URL DATABASE_URL_DONO MOTOR_DATABASE_URL DOMINIO QUEBRA_DE_VIDRO_SEM_COMPROMETIMENTO; do
+         DATABASE_URL DATABASE_URL_DONO MOTOR_DATABASE_URL DOMINIO QUEBRA_DE_VIDRO_SEM_COMPROMETIMENTO \
+         REGISTRO PREFIXO_IMAGEM VERSAO_IMAGEM; do
   [ -z "${!n+x}" ] || { erro "A variável $n está definida no shell; o Compose a usaria no lugar do .env. Rode: unset $n"; exit 1; }
 done
+
+# --pull só com o endereço de um registro (ghcr.io/...): "uppia" sozinho faria o Docker buscar no Docker Hub, numa conta que não é nossa.
+if $pull; then
+  case "$(valor_env REGISTRO)" in
+    *.*/*) ;;
+    *) erro "--pull exige REGISTRO com o endereço do registro (ex.: ghcr.io/joaomondardo) no .env. Veja docs/implantacao/registro-de-imagens.md. Nada foi tocado."; exit 1 ;;
+  esac
+fi
 
 # --- confere variáveis essenciais (sem imprimir valores)
 for n in NODE_ENV MOTOR_MODO MODO_DEMONSTRACAO WEB_URL SESSAO_SEGREDO CHAVE_CREDENCIAIS MOTOR_TOKEN_SERVICO GATEWAY_TOKEN_SERVICO UPPCHANNEL_SEGREDO_ENTRADA SEGREDO_ENTRADA_ADMIN DATABASE_URL DATABASE_URL_DONO MOTOR_DATABASE_URL; do

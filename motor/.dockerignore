@@ -8,3 +8,4 @@ backups
 var
 tests
 *.log
+README.md

@@ -7,3 +7,6 @@ var
 *.log
 coverage
 **/*.spec.ts
+**/tests
+vitest.*
+.dependency-cruiser.cjs
