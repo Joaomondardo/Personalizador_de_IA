@@ -27,11 +27,12 @@ const PRECISAM_DO_TOKEN: readonly string[] = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFE
 
 function Habilidades() {
   const { agente, config, alterar, podeEditar, catalogoHabilidades } = useEditor();
+  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
+  // O hook vem antes do retorno antecipado: a ordem dos hooks não pode mudar entre renderizações.
+  const semToken = useSemTokenUppchannel(agente.id);
   const chaves = Object.keys(agente.perfil.habilidades);
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
-  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
-  const semToken = useSemTokenUppchannel(agente.id);
   const porGrupo = new Map<string, string[]>();
   for (const chave of chaves) {
     const g = GRUPO_DA_HABILIDADE[chave] ?? '';
