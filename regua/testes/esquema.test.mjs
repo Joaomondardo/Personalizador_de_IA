@@ -125,3 +125,14 @@ test('validarConjunto inclui os problemas de cada cenário, com o id', () => {
   assert.equal(p.length, 1);
   assert.match(p[0], /ag-01-fato-empresa-especialidades/);
 });
+
+test('tom precisa ser um dos estilos do painel ou null', () => {
+  const ok = exemplo();
+  ok.agente.tom = 'formal';
+  assert.deepEqual(validarCenario(ok), []);
+  const ruim = exemplo();
+  ruim.agente.tom = 'simpático';
+  const p = validarCenario(ruim);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /agente\.tom/);
+});

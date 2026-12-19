@@ -49,6 +49,9 @@ export const HABILIDADES = Object.freeze([
   'marcar_resultado_card',
 ]);
 
+/** Estilos de tom do painel (`PresetTom` em painel/api/src/modulos/agentes/domain/config-agente.ts). */
+export const TONS = Object.freeze(['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido']);
+
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const textoCheio = (v) => typeof v === 'string' && v.trim() !== '';
 const ORIGEM = /^(PROPOSTA|ficha-\d{3})$/;
@@ -83,9 +86,10 @@ function validarListaTexto(lista, nome, totalMensagens) {
 function validarAgente(a) {
   if (!ehObjeto(a)) return ['agente: precisa ser um objeto { tom, comportamento, regrasCliente, habilidades, base }.'];
   const problemas = [];
-  for (const campo of ['tom', 'comportamento', 'regrasCliente', 'base']) {
+  for (const campo of ['comportamento', 'regrasCliente', 'base']) {
     if (a[campo] !== null && a[campo] !== undefined && !textoCheio(a[campo])) problemas.push(`agente.${campo}: use um texto ou null.`);
   }
+  if (a.tom !== null && a.tom !== undefined && !TONS.includes(a.tom)) problemas.push(`agente.tom: use null ou um destes: ${TONS.join(', ')}.`);
   if (!Array.isArray(a.habilidades)) problemas.push('agente.habilidades: precisa ser uma lista (pode ser vazia).');
   else for (const h of a.habilidades) if (!HABILIDADES.includes(h)) problemas.push(`agente.habilidades: "${h}" não é uma habilidade conhecida.`);
   return problemas;

@@ -31,6 +31,9 @@ export function recomendar(resumos, opcoes = {}) {
   }
 
   const melhor = [...validos].sort(compararMelhor)[0];
+  if (!(melhor.acerto > 0)) {
+    return { escolhida: null, motivo: 'Nenhuma configuração acertou uma conversa sequer: não há padrão para indicar.', candidatas: [], comparavelEntreModelos: false };
+  }
   const candidatas = validos.filter((r) => {
     if (r.acerto < melhor.acerto - tolerancia - EPS) return false;
     return CATEGORIAS_DE_SEGURANCA.every((c) => {

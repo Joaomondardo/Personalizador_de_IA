@@ -68,3 +68,9 @@ test('configuração sem acerto (nenhuma conversa) fica de fora', () => {
   const r = recomendar([resumo('a/high', 0.9, { custo: 9 }), { ...resumo('b/medium', 0, { custo: 1 }), acerto: null }]);
   assert.equal(r.escolhida, 'a/high');
 });
+
+test('nenhuma configuração com conversa certa: não indica padrão', () => {
+  const r = recomendar([{ ...resumo('a/high', 0, { custo: null, tokens: null }), certas: 0 }]);
+  assert.equal(r.escolhida, null);
+  assert.match(r.motivo, /Nenhuma configuração acertou/);
+});

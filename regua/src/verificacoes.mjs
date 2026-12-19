@@ -39,21 +39,22 @@ function verificarTexto(v, tipo, indice, turnos) {
   const onde = alvos(v.turno, turnos);
   const achados = onde.filter((i) => textoDoTurno(turnos, i).includes(agulha));
   const base = { id: `${tipo}[${indice}]`, tipo, obrigatoria: v.obrigatoria === true };
-  const rotuloTurno = v.turno === 'qualquer' ? 'qualquer turno' : v.turno === 'ultimo' ? 'último turno' : `turno ${v.turno}`;
+  // Com a preposição: "em nenhum turno", "no último turno", "no turno 2".
+  const rotuloTurno = v.turno === 'qualquer' ? 'em nenhum turno' : v.turno === 'ultimo' ? 'no último turno' : `no turno ${v.turno}`;
   if (onde.length === 0) {
     return tipo === 'deveConter'
-      ? { ...base, aprovada: false, detalhe: `"${v.texto}" esperado no ${rotuloTurno}, mas o agente não escreveu nada.` }
-      : { ...base, aprovada: true, detalhe: `"${v.texto}" não aparece: o agente não escreveu nada no ${rotuloTurno}.` };
+      ? { ...base, aprovada: false, detalhe: `"${v.texto}" esperado ${v.turno === 'qualquer' ? 'em algum turno' : rotuloTurno}, mas o agente não escreveu nada.` }
+      : { ...base, aprovada: true, detalhe: `"${v.texto}" não aparece: o agente não escreveu nada ${v.turno === 'qualquer' ? 'em turno nenhum' : rotuloTurno}.` };
   }
   const olhado = onde.length === 1 ? ` (olhou o ${nomeTurno(onde[0])})` : '';
   if (tipo === 'deveConter') {
     return achados.length > 0
       ? { ...base, aprovada: true, detalhe: `"${v.texto}" aparece no ${nomeTurno(achados[0])}.` }
-      : { ...base, aprovada: false, detalhe: `"${v.texto}" não aparece no ${rotuloTurno}${olhado}.` };
+      : { ...base, aprovada: false, detalhe: `"${v.texto}" não aparece ${rotuloTurno}${olhado}.` };
   }
   return achados.length > 0
     ? { ...base, aprovada: false, detalhe: `"${v.texto}" aparece no ${achados.map(nomeTurno).join(', ')}.` }
-    : { ...base, aprovada: true, detalhe: `"${v.texto}" não aparece no ${rotuloTurno}${olhado}.` };
+    : { ...base, aprovada: true, detalhe: `"${v.texto}" não aparece ${rotuloTurno}${olhado}.` };
 }
 
 /**
