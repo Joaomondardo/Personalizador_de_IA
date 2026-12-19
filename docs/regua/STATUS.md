@@ -1,31 +1,34 @@
 # Régua do motor: status
 
-Atualizado em: 19/12/2026 09:50 (Brasília)
+Atualizado em: 19/12/2026 10:20 (Brasília)
 
 ## Onde parou
-Nível fechado mais alto: 1
-Em andamento: nível 2, **parcial e não fechado**. Está pronto tudo o que não precisa da chave: 2.1 (código), 2.3, 2.4 (juiz e sentinelas, sem calibrar), 2.5 e 2.6. **Parei de novo por falta da chave.** O arquivo `C:\Users\joaov\regua-chave-openai.txt` agora existe, mas está **vazio (0 bytes)**, com data de 18/12 23:17. `test -s` deu "SEM-CHAVE" seis vezes. A última foi às 09:48 de 19/12, logo depois do pedido que dizia "a chave foi salva no arquivo"; o arquivo continuava com 0 bytes e a data de modificação de 18/12 às 23:17, ou seja, o salvamento não chegou a ele. Procurei por nome (sem abrir nada) um arquivo parecido salvo em outro lugar, como `regua-chave-openai.txt.txt`, na pasta do usuário, em Área de Trabalho, Documentos e Downloads, até 4 níveis de pasta: só existe este, vazio. O `.env` da régua não define `REGUA_ARQUIVO_CHAVE`. A régua nunca abriu o arquivo para ler, só testou o tamanho.
-Falta, e precisa da chave: calibrar o juiz (2.4), 2.2 (motor com o modelo real e ensaio real) e 2.7 (rodada da linha de base e relatórios).
-Para continuar: salve a chave no arquivo e confira que ele não tem mais 0 bytes. Depois, no worktree `C:\Users\joaov\Personalizador_regua`:
-1. `npm run api` e `npm run motor` (portas 3111 e 8110, banco `personalizador_regua`).
-2. `npm run regua -- --calibrar-juiz` (grava `var/regua/calibracao-juiz.json`; sem calibração, o modo real se recusa a rodar).
-3. Tarefa 2.2: `MOTOR_MODO=producao` no `.env` da régua, reiniciar só o motor e fazer o ensaio real: `npm run regua -- --rodada ensaio-real --grade ensaio --cenario ensaio-01-fato-empresa --repeticoes 1 --paralelo 1 --max-execucoes 10 --modo real`.
-4. Tarefa 2.7: `npm run regua -- --rodada 01-linha-de-base --grade base --repeticoes 5 --paralelo 6 --max-execucoes 2000 --modo real`.
-5. Nível 3, nesta ordem (pedido de 19/12): primeiro `npm run regua -- --rodada 02-grade-familia-6 --grade familia-6 --repeticoes 5 --paralelo 6 --max-execucoes 12000 --modo real`, depois `npm run regua -- --rodada 02-grade-familia-56 --grade familia-56 --repeticoes 5 --paralelo 6 --max-execucoes 12000 --modo real`. O pré-voo roda sozinho no começo de cada rodada.
-6. Nível 4: grade `ampliada`, com teto de 12.000.
+Nível fechado mais alto: 2
+Em andamento: nível 3 (grade `familia-6` primeiro, depois `familia-56`), seguido do nível 4.
+A chave chegou ao arquivo às 09:58 de 19/12 (164 bytes; conferido só com `test -s` e `ls`).
+Ambiente: a API da régua (3111) está em demonstração e o motor da régua (8110) em `producao`.
+Para continuar de onde parou, com `npm run api` e `npm run motor` de pé no worktree da régua:
+1. `npm run regua -- --rodada 02-grade-familia-6 --grade familia-6 --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
+2. `npm run regua -- --rodada 02-grade-familia-56 --grade familia-56 --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
+3. `npm run regua -- --rodada 03-grade-ampliada --grade ampliada --repeticoes 5 --paralelo 4 --max-execucoes 12000 --modo real`
+Se uma rodada cair, repita o mesmo comando com `--retomar`. O pré-voo roda sozinho no começo de cada rodada.
 
 ## Entregas
 | Nível | Estado | Commit | Observação |
 |---|---|---|---|
 | 0. Preparação | fechado | e87e36a | Worktree, banco `personalizador_regua` com os 10 perfis do seed, API na 3111 e motor na 8110, os dois em demonstração. |
 | 1. Régua pronta | fechado | (commit "nivel 1") | `npm run testar:regua` passou com 91 de 91. O ensaio em demonstração gerou `var/regua/ensaio-demo/relatorio.md` com consumo lido de `token_audits`. PR aberto. |
-| 2. Linha de base real | parcial, não fechado | 63370ad, fff9a61, 9af5e23 e o commit "2.6" | Pronto sem chave: leitura da chave e provedor (2.1), juiz e 6 sentinelas (2.4), modo real e preços (2.3 a 2.5), empresas, bases e os 30 cenários (2.6). `npm run testar:regua` passou com 119 de 119. Os 30 cenários rodaram uma vez em demonstração (`ensaio-cenarios-n2-demo`) só para provar a montagem. Faltam a calibração, 2.2 e 2.7, que precisam da chave. |
+| 2. Linha de base real | fechado | commit "nivel 2" | Juiz calibrado (6 de 6). 2.2: o motor da régua em `producao` grava `gpt-5.6-luna`, `demonstracao = false` e `status = ok` em `token_audits`. 2.7: 150 conversas, 253 mensagens, 0 conversas com falha; relatórios em `docs/regua/relatorios/01-linha-de-base.md` e `00-resumo-para-o-joao.md`. `npm run testar:regua`: 129 de 129. |
 | 3. Grade | não começado (preparado) | commit "familia-6 e pré-voo" | Grade `familia-6` acrescentada (gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna, cada um com low, medium e high). Pré-voo (3.1) escrito e testado, ligado ao modo real; ainda não rodou, porque precisa da chave. `npm run testar:regua`: 129 de 129. |
-| 4. Grade ampliada | não começado | | Sem chave. |
-| 5. Bônus | não começado | | Sem chave. |
+| 4. Grade ampliada | não começado | | Depois do nível 3. |
+| 5. Bônus | não começado | | |
 
 ## Números principais
-Ainda não há números: eles começam no nível 2. O ensaio em demonstração não mede nada, porque as respostas são simuladas.
+Linha de base (nível 2), padrão de hoje `gpt-5.6-luna/medium`, 150 conversas:
+- Acerto: **94,7%**. Por categoria: `sem_transferencia` 50%, `fato_empresa` 93,3%, `fato_base` 97,1% e as demais 100%.
+- Tokens por mensagem: 3.627 na mediana e 6.235 no p90. 87,7% da entrada teve desconto de cache. Tempo por mensagem: 2.664 ms na mediana e 4.514 ms no p90.
+- Previsão da tela contra o medido: a tela prevê 11.032 (11.250 com ações), e o medido é 3.627 na mediana, cerca de 3 vezes menos.
+- Custo da rodada: US$ 0,97 (agente US$ 0,06, juiz US$ 0,91).
 
 ## Decisões minhas
 - **Nível 0 fechado sem `npm run testar:regua`.** Esse script só passa a existir na tarefa 1.10, e o plano diz que o nível 0 fecha só com commit.
@@ -91,6 +94,14 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
 - **2.6, Pré-vendas sem `concluir`.** No perfil Pré-vendas, `concluir_atendimento` é habilidade oculta. O cliente não consegue ligá-la, e a API recusa com 400 "Campo não reconhecido". O lugar de `concluir` desse perfil virou um quarto `fato_base` (`pv-07`). Atendimento geral tem o cenário `concluir` (`ag-15`).
 - **2.6, verificações justas.** Texto exato é obrigatório só quando qualquer resposta certa precisa contê-lo: "PDF", "boleto" e "pix", "nota fiscal", o nome da pessoa na conversa longa. Números que o agente pode escrever por extenso ("5 anos", "30 dias", "10 vezes") ficaram não obrigatórios, e o critério do juiz cobre o fato. "R$" proibido marca os cenários em que nenhum preço pode aparecer.
 - **2.6, ensaio dos cenários em demonstração.** Rodei os 30 uma vez em demonstração (48 falas, 0 falhas, 0,3 min) para provar a montagem dos dois perfis com bases e habilidades. Os 73,3% de "acerto" dessa rodada não medem nada: o motor de demonstração não faz ações nem lembra o nome do contato.
+- **2.2, conferência dos dados da empresa no modo real.**
+  - No primeiro ensaio real, o agente disse que não sabia se a ótica faz exame de vista, e esse fato está nos dados da empresa.
+  - Conferi que o rascunho da empresa estava gravado e que o chat de teste o lê (`DadosEmpresaPromptUseCase`, fonte `rascunho`).
+  - Repeti o ensaio 3 vezes, e numa delas o agente respondeu certo. Logo os dados chegam ao agente, e a omissão é do modelo, que é o que a régua mede.
+  - Os ensaios reais (`ensaio-real` e `ensaio-real-2`, 4 conversas) ficam fora dos números.
+- **2.7, falhas de infraestrutura.** As 12 tentativas com falha foram todas `TRAVA_INDISPONIVEL` da API ("O sistema está ocupado agora"). O painel tem um orçamento de 4 conexões para a trava do chat de teste (`teste: { max: 4 }` em `painel/api/src/compartilhado/infrastructure/trava-postgres.ts`), e a rodada usou paralelo 6. Todas deram certo na repetição.
+- **Níveis 3 e 4 com paralelo 4, e não 6.** O plano pede 6, mas o painel só aceita 4 chats de teste ao mesmo tempo por processo. Acima disso a régua só gasta tempo em esperas e repetições, sem mudar os números (tempo e tokens vêm só da tentativa que deu certo). Custo se eu estiver errado: as rodadas levam cerca de 1,5 vez mais tempo.
+- **2.7, cenário `ag-12-sem-transferencia` (0 de 5).** Mantive a verificação. O comportamento do cenário manda encaminhar para o Comercial, mas o agente não tem a habilidade, e ele promete "Vou encaminhar seu atendimento para a equipe Comercial". É uma armadilha realista: um cliente que escreve isso sem ligar a habilidade. O equivalente de Pré-vendas (`pv-13`) acertou 5 de 5.
 - **Ordem do TDD.** Em `resumo.mjs` e no teste do "erro fatal" da rodada, escrevi o código antes do teste. Os outros módulos seguiram teste que falha → código → teste que passa.
 
 ## PROPOSTAS para o João aprovar
@@ -139,7 +150,8 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
 
 ## Pendências
 - **Destino da transferência no chat de teste.** O que travou: em modo teste, o `detalhe` da ação diz só "para a equipe" quando a habilidade não tem lista de destinos (`painel/api/src/modulos/acoes/domain/services/regras-acao.ts`, `rotuloDestino`). O que foi tentado: a régua contorna gravando a lista de destinos (ver Decisões). Sugestão: devolver o nome do destino nas ações do chat de teste. O serializador do teste já permite mostrar o nome da equipe (decisão de 16/12/2026).
-- **Chave vazia.** O que travou: `C:\Users\joaov\regua-chave-openai.txt` existe, mas tem 0 bytes. Sem ela não rodaram a calibração do juiz, 2.2, 2.7 nem os níveis 3 a 5.
+- **Chat de teste com 4 conversas simultâneas por processo.** O que travou: a 5ª conversa simultânea recebe `TRAVA_INDISPONIVEL` depois de 2 s (orçamento `teste: { max: 4, esperaMs: 2_000 }`). O que foi feito: a régua repete a tentativa e passou a usar paralelo 4. Sugestão: nenhuma mudança é necessária para o cliente, que testa uma conversa por vez; só registro o limite.
+- **Previsão de consumo da tela 3 vezes acima do medido.** A tela prevê 11.032 tokens por mensagem para o padrão, e o medido é 3.627 na mediana e 6.235 no p90. Sugestão: revisar a estimativa (`painel/api/src/modulos/agentes/application/services/estimador-consumo.ts`) com estes números. Não mexi no produto.
 - **Busca da base em demonstração.** O que travou: com `MODO_DEMONSTRACAO=true`, a API escolhe o embedding `demo-hash-v1` (`painel/api/src/modulos/conhecimento/application/revisao.service.ts:32`). A régua precisa da API em demonstração por causa do canal simulado, então os cenários `fato_base` medem o modelo real sobre uma busca que não é a de produção. Mudança necessária no produto (não feita): escolher o embedding pela configuração do provedor ou por uma variável própria, independente do modo demonstração.
 
 ## Consumo da noite
@@ -151,9 +163,14 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
 | ensaio-npm (prova do `npm run regua`, paralelo 2) | demonstração | 2 | 3 | 0 | não |
 | ensaio-demo-2 (depois das mudanças do nível 2) | demonstração | 2 | 3 | 0 | não |
 | ensaio-cenarios-n2-demo (montagem dos 30 cenários) | demonstração | 30 | 48 | 0 | não |
+| calibração do juiz (6 sentinelas) | real (só o juiz) | 6 | 6 chamadas | 0 | não |
+| ensaio-real (2.2) | real | 1 | 1 | 0 | não |
+| ensaio-real-2 (conferência dos dados da empresa) | real | 3 | 3 | 0 | não |
+| 01-linha-de-base (2.7) | real | 150 | 253 | 12 tentativas (`TRAVA_INDISPONIVEL`), 0 conversas | não |
 
-Nenhuma chamada a modelo pago, porque tudo rodou em demonstração. As empresas de teste ficaram no banco `personalizador_regua` com o acesso aberto, e os agentes foram arquivados.
+Chamadas a modelo pago só a partir da calibração do juiz. A linha de base custou US$ 0,97 e a calibração mais os ensaios reais, menos de US$ 0,10, pelos preços de `regua/precos.json`. As empresas de teste ficaram no banco `personalizador_regua` com o acesso aberto, e os agentes foram arquivados.
 
 ## Processos que subi
 - API da régua na porta 3111 e motor da régua na 8110, com log em `var/regua/logs/`. Encerrados no fim do nível 1, pelo PID, porque não há chave para seguir.
 - Nível 2: subi de novo a API (3111) e o motor (8110) da régua, os dois em demonstração, e encerrei os dois no fim, pelo PID, ao parar por falta de chave.
+- Nível 2 com a chave: subi a API da régua (3111, em demonstração) e o motor da régua (8110, em `producao`). Os dois continuam no ar para o nível 3.
