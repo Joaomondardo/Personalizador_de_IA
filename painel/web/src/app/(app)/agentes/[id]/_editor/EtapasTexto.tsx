@@ -175,7 +175,8 @@ export function EtapaTom() {
 interface PropsBloco {
   campo: string;
   titulo: string;
-  descricao: string;
+  /** Sem a descricao, o bloco nao mostra titulo nem descricao (a etapa ja os traz no cartao); o titulo so nomeia a secao para leitor de tela. */
+  descricao?: string;
   introSugestoes: string;
   modelos: ModeloComportamento[];
   comOutro?: boolean;
@@ -211,8 +212,12 @@ function BlocoComModelos({ campo, titulo, descricao, introSugestoes, modelos, co
   };
   return (
     <section className="u-agente-grupo u-agente-bloco" aria-label={titulo}>
-      <h3 className="u-agente-grupo__titulo">{titulo}</h3>
-      <p className="u-agente-grupo__desc">{descricao}</p>
+      {descricao && (
+        <>
+          <h3 className="u-agente-grupo__titulo">{titulo}</h3>
+          <p className="u-agente-grupo__desc">{descricao}</p>
+        </>
+      )}
       {modo === 'edicao' && (
         <div className="u-agente-sugestoes" role="group" aria-labelledby={idIntro}>
           <p id={idIntro} className="u-help">
@@ -265,8 +270,7 @@ export function EtapaComportamento() {
     <div className="u-agente-etapa">
       <BlocoComModelos
         campo="comportamento.descricao"
-        titulo="Comportamento: como o agente conduz a conversa"
-        descricao="Os passos da conversa, do começo ao fim."
+        titulo="Comportamento"
         introSugestoes="Quer um ponto de partida? Escolha um modelo e depois edite o texto como quiser."
         modelos={MODELOS_COMPORTAMENTO}
         comOutro

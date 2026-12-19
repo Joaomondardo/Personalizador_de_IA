@@ -76,7 +76,7 @@ function montar(opcoes: { token?: string | null; fetchFalha?: boolean } = {}) {
   );
   const roda = (acao: AcaoGateway, parametros: Record<string, string> = {}, extra: Partial<PedidoAcao> = {}) =>
     uc.executar(ctxSistema, pedidoBase({ acao, parametros, modo: 'teste', ...extra }));
-  return { roda, chamadas, fetchFn };
+  return { roda, chamadas, fetchFn, registros };
 }
 
 const nomesFicticios = () => Object.values(CATALOGO_SIMULADO).flat().map((i) => i.nome);
@@ -117,6 +117,21 @@ describe('chat de teste: consultas de lista usam o catálogo real da empresa', (
     expect(r.sucesso).toBe(false);
     expect(r.dados).toBeNull();
     for (const nome of nomesFicticios()) expect(JSON.stringify(r)).not.toContain(nome);
+  });
+
+  it('consulta que falha: `detalhe` é o texto para a pessoa (tela do teste e histórico); a instrução do modelo vai só em `detalheModelo`', async () => {
+    for (const [acao, parametros] of [['listar_etiquetas', {}], ['consultar_painel_crm', { painel_id: 'p-9' }]] as Array<[AcaoGateway, Record<string, string>]>) {
+      const m = montar({ fetchFalha: true });
+      const r = await m.roda(acao, parametros);
+      expect(r.sucesso, acao).toBe(false);
+      expect(r.detalhe, acao).toBe('A consulta não está disponível agora.');
+      // Nada que fale com o modelo ("siga a conversa", "o contato", "não cite erro") chega à tela.
+      expect(r.detalhe, acao).not.toMatch(/siga a conversa|contato|tentar de novo|sem citar|detalhe técnico/i);
+      expect(r.detalheModelo, acao).toMatch(/siga a conversa sem usar este dado/);
+      expect(r.detalheModelo, acao).not.toBe(r.detalhe);
+      // O histórico da ação (`action_logs`) guarda o texto da pessoa, nunca a instrução.
+      expect(m.registros.at(-1)?.detalhe, acao).toBe('A consulta não está disponível agora.');
+    }
   });
 
   it('ações com efeito continuam simuladas: o canal só recebe as consultas (GET), nunca PUT nem POST', async () => {

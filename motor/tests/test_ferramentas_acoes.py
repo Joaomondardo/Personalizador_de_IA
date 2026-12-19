@@ -76,10 +76,21 @@ def test_no_teste_o_modelo_recebe_o_texto_de_sucesso_e_o_aviso_fica_so_na_saida(
     assert ferramentas.acoes[0].detalhe == aviso and ferramentas.acoes[0].simulada is True
 
 
-def test_detalhe_modelo_so_vale_em_sucesso_e_erro_de_validacao_continua_erro() -> None:
+def test_na_falha_o_modelo_recebe_detalhe_modelo_quando_o_gateway_manda() -> None:
+    # Falha de consulta ao catálogo (contrato, seção 3.2): `detalhe` é o texto curto da tela e `detalhe_modelo` a instrução ao modelo.
+    instrucao = "A lista não está disponível agora. Siga a conversa sem citar erro técnico."
     gateway = GatewayRegistrando(
-        ResultadoAcao(sucesso=False, simulada=True, detalhe="Informe o texto da anotação.", dados=None, detalhe_modelo="Anotação registrada no card.")
+        ResultadoAcao(sucesso=False, simulada=True, detalhe="A consulta não está disponível agora.", dados=None, detalhe_modelo=instrucao)
     )
+    ferramentas = _ferramentas(gateway)
+    corpo = json.loads(ferramentas._acao_pelo_gateway("anotar_card", {"texto": "x"}))
+    assert corpo["sucesso"] is False and corpo["detalhe"] == instrucao and "NÃO foi realizada" in corpo["aviso"]
+    # A saída da execução (tela do chat de teste e log) continua com o `detalhe` curto.
+    assert ferramentas.acoes[0].detalhe == "A consulta não está disponível agora."
+
+
+def test_na_falha_sem_detalhe_modelo_o_modelo_recebe_detalhe() -> None:
+    gateway = GatewayRegistrando(ResultadoAcao(sucesso=False, simulada=True, detalhe="Informe o texto da anotação.", dados=None))
     corpo = json.loads(_ferramentas(gateway)._acao_pelo_gateway("anotar_card", {}))
     assert corpo["sucesso"] is False and corpo["detalhe"] == "Informe o texto da anotação." and "NÃO foi realizada" in corpo["aviso"]
 

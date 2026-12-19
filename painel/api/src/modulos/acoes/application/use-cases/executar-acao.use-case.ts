@@ -206,6 +206,8 @@ export class ExecutarAcaoUseCase {
         simulada,
         detalhe: r.sucesso || !r.incerta ? r.detalhe : marcarNaoConfirmada(r.detalhe),
         dados: r.sucesso ? r.dados : null,
+        // Só na falha: a instrução para o modelo vai separada do texto para a pessoa (`detalhe`).
+        ...(!r.sucesso && r.detalheModelo ? { detalheModelo: r.detalheModelo } : {}),
         ...(r.repetivel ? { repetivel: true } : {}),
         ...(r.despedidaEnviada && !r.sucesso ? { despedidaEnviada: true } : {}),
         ...(r.tentativas ? { tentativas: r.tentativas } : {}),
@@ -252,7 +254,7 @@ export class ExecutarAcaoUseCase {
         sucesso: r.sucesso,
         detalhe: r.detalhe,
         simulada: true,
-        ...(r.sucesso && r.detalheModelo ? { detalheModelo: r.detalheModelo } : {}),
+        ...(r.detalheModelo ? { detalheModelo: r.detalheModelo } : {}),
         dados: r.sucesso ? r.dados : null,
         ...(r.repetivel ? { repetivel: true } : {}),
       };

@@ -124,7 +124,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
               </p>
             )}
             <div className="u-agente-espaco-topo">
-              <Campo rotulo="Nome do agente" obrigatorio erro={erroNome} contador={escolhido ? { atual: nome.length, max: limite } : undefined} ajuda="É como você reconhece o agente na lista. Pode mudar depois.">
+              <Campo rotulo="Nome do agente" obrigatorio erro={erroNome} contador={escolhido ? { atual: nome.length, max: limite } : undefined} ajuda="O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois.">
                 <Entrada value={nome} onChange={(e) => { setNome(e.target.value); setErroNome(null); }} placeholder="Ex.: Atendimento da loja" autoComplete="off" />
               </Campo>
             </div>

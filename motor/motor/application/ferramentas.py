@@ -516,9 +516,10 @@ class FerramentasExecucao:
     def _resultado_de_acao(resultado: ResultadoAcao, dados: dict[str, Any] | None, confirmada: bool = True, despedida_saiu: bool = False) -> str:
         if despedida_saiu:
             return _json({"sucesso": False, "detalhe": DETALHE_FALHA_APOS_DESPEDIDA, "aviso": AVISO_FALHA_APOS_DESPEDIDA})
-        # No teste o gateway manda o texto de sucesso da produção em `detalhe_modelo` (o aviso de simulação fica em `detalhe`, só para a
-        # tela do chat de teste): o agente se comporta como na conversa real. Só vale em sucesso; recusa e erro mostram `detalhe`.
-        texto = resultado.detalhe_modelo if resultado.sucesso and resultado.detalhe_modelo else resultado.detalhe
+        # `detalhe_modelo`, quando vem, é o texto para o modelo; `detalhe` fica para a tela e o log. No teste, em sucesso, é o texto de
+        # sucesso da produção (o aviso de simulação fica em `detalhe`). Na falha de consulta ao catálogo, é a instrução de como seguir a
+        # conversa (`detalhe` é só o texto curto para a pessoa). Sem `detalhe_modelo`, o modelo recebe `detalhe`.
+        texto = resultado.detalhe_modelo or resultado.detalhe
         corpo: dict[str, Any] = {"sucesso": resultado.sucesso, "detalhe": texto}
         if resultado.sucesso:
             if dados:

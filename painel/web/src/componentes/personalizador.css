@@ -133,3 +133,10 @@ ul.u-guia__lista { list-style: disc; }
 
 /* Celula de acao que fica visivel quando a tabela rola para o lado (ex.: 320px). */
 .u-table td:has(> .u-acao-fixa) { position: sticky; right: 0; background: var(--up-bg-surface); box-shadow: -1px 0 0 var(--up-border-default); }
+
+/* Habilidades da empresa no celular: lista no lugar da tabela, com o botao de ligar sempre na tela. */
+.u-habilidades-empresa { display: grid; list-style: none; padding: 0; margin: 0; border: 1px solid var(--up-border-default); border-radius: var(--up-radius-xl); background: var(--up-bg-surface); }
+.u-habilidades-empresa__item { display: grid; gap: var(--up-space-2); padding: var(--up-space-3) var(--up-space-4); border-bottom: 1px solid var(--up-border-subtle); min-width: 0; overflow-wrap: anywhere; }
+.u-habilidades-empresa__item:last-child { border-bottom: 0; }
+.u-habilidades-empresa__selos { display: flex; flex-wrap: wrap; gap: var(--up-space-2); }
+.u-habilidades-empresa__selos .u-badge { white-space: normal; }
