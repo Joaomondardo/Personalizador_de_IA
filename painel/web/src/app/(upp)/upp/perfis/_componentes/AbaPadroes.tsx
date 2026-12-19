@@ -81,6 +81,16 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
     if (atual && !opcoes.some((o) => o.valor === atual)) opcoes.push({ valor: atual, rotulo: `${atual} (não existe neste provedor)` });
     return <Campo rotulo={rotulo} erro={erro} ajuda="Modelo usado nos agentes novos deste perfil."><Select valor={atual} aoMudar={(v) => aoMudar(v)} opcoes={opcoes} placeholder="Escolha o modelo" /></Campo>;
   }
+  // Modelo de formatacao padrao: mesma lista do provedor padrao (antes era texto livre, e os agentes nasciam sem ele e com pendencia).
+  if (campo === 'formatacao.modelo' && provedores) {
+    const atual = typeof valor === 'string' ? valor : '';
+    const prov = provedores.find((p) => p.id === provedorEscolhido);
+    if (!prov) return <Campo rotulo={rotulo} erro={erro} ajuda="Escolha antes o provedor padrão."><Select valor="" aoMudar={() => undefined} opcoes={[]} placeholder="Escolha o provedor primeiro" desabilitado /></Campo>;
+    const modelos = [...prov.modelos].sort((a, b) => Number(b.formatacao) - Number(a.formatacao));
+    const opcoes = modelos.map((m) => ({ valor: m.id, rotulo: m.nome, descricao: m.formatacao ? 'Recomendado para formatar' : undefined }));
+    if (atual && !opcoes.some((o) => o.valor === atual)) opcoes.push({ valor: atual, rotulo: `${atual} (não existe neste provedor)`, descricao: undefined });
+    return <Campo rotulo={rotulo} erro={erro} ajuda="Modelo que divide a resposta em mensagens curtas nos agentes novos deste perfil. Sem padrão, o agente novo nasce com essa pendência."><Select valor={atual} aoMudar={(v) => aoMudar(v === '' ? null : v)} opcoes={opcoes} opcaoVazia="Sem modelo padrão" placeholder="Sem modelo padrão" /></Campo>;
+  }
   if (campo === 'ia.temperatura') return <CampoTemperatura rotulo={rotulo} erro={erro} valor={valor} aoMudar={aoMudar} />;
   if (campo === 'regras.conduta') {
     if (!catalogoConduta || catalogoConduta.length === 0) return <p className="u-help">{rotulo}: o catálogo de regras ainda não foi informado pela API.</p>;

@@ -84,18 +84,19 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
     expect(com.comAcoes.estimativa).toBe(estimar(configDeTeste({ formatacao: { modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } } }), prompt).comAcoes.estimativa);
   });
 
-  it('a reserva de saída acompanha o limite de tokens da resposta quando ativo', () => {
+  it('a resposta prevista é a típica (300), limitada pelo limite de tokens da resposta quando ativo (v2: o limite é teto, não consumo)', () => {
     const base = configDeTeste({ habilidades: { ativas: [] } });
-    const limitada = configDeTeste({ habilidades: { ativas: [] }, formatacao: { ...base.formatacao, limiteTokens: { ativo: true, valor: 400 } } });
-    expect(estimar(base, 'x').simples.detalhamento.resposta).toBe(1000 + 80);
-    expect(estimar(limitada, 'x').simples.detalhamento.resposta).toBe(400 + 80);
+    const com = (valor: number) => configDeTeste({ habilidades: { ativas: [] }, formatacao: { ...base.formatacao, limiteTokens: { ativo: true, valor } } });
+    expect(estimar(base, 'x').simples.detalhamento.resposta).toBe(300 + 80);
+    expect(estimar(com(200), 'x').simples.detalhamento.resposta).toBe(200 + 80);
+    expect(estimar(com(800), 'x').simples.detalhamento.resposta).toBe(300 + 80);
   });
 
   it('base de conhecimento só pesa com a consulta ligada e base vinculada', () => {
     const prompt = texto(1000);
     expect(estimar(comAcoes(), prompt, { temBase: false }).comAcoes.detalhamento.baseDeConhecimento).toBe(0);
     expect(estimar(basico(), prompt, { temBase: true }).comAcoes.detalhamento.baseDeConhecimento).toBe(0);
-    expect(estimar(configDeTeste({ habilidades: { ativas: ['consultar_base'] } }), prompt, { temBase: true }).comAcoes.detalhamento.baseDeConhecimento).toBe(4 * 180);
+    expect(estimar(configDeTeste({ habilidades: { ativas: ['consultar_base'] } }), prompt, { temBase: true }).comAcoes.detalhamento.baseDeConhecimento).toBe(4 * 120);
   });
 
   it('raciocínio: sem esforço não reserva nada; mais esforço reserva mais', () => {
@@ -155,9 +156,9 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
       const e = estimar(basico(), texto(4000));
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa }).toMatchInlineSnapshot(`
         {
-          "acoes": 5812,
+          "acoes": 3512,
           "p": 843,
-          "simples": 5812,
+          "simples": 3512,
         }
       `);
     });
@@ -165,9 +166,9 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
       const e = estimar(comAcoes(), texto(9000), { temBase: true });
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa, voltas: e.comAcoes.voltas }).toMatchInlineSnapshot(`
         {
-          "acoes": 70528,
+          "acoes": 51897,
           "p": 1895,
-          "simples": 10436,
+          "simples": 6669,
           "voltas": 10,
         }
       `);
@@ -177,9 +178,9 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
       const e = estimar(config, texto(14000), { temBase: true });
       expect({ p: e.promptTokens, simples: e.simples.estimativa, acoes: e.comAcoes.estimativa }).toMatchInlineSnapshot(`
         {
-          "acoes": 12764,
+          "acoes": 8997,
           "p": 2949,
-          "simples": 12544,
+          "simples": 8777,
         }
       `);
     });
