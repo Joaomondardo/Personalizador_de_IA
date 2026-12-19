@@ -34,15 +34,10 @@ export const conhecimentoSchema = z
   .strict();
 export type ConhecimentoEntrada = z.infer<typeof conhecimentoSchema>;
 
-/**
- * `consumo` (opcional): confirmação de excesso do teto de tokens por mensagem. O servidor recalcula a estimativa e confere
- * `estimativaConfirmada >= estimativa`; o número do navegador nunca é a verdade.
- */
 export const publicarSchema = z
   .object({
     nota: z.string().max(2000),
     revisaoBase: z.number().int().min(0).optional(),
-    consumo: z.object({ confirmarExcesso: z.boolean().optional(), estimativaConfirmada: z.number().int().min(0).max(1_000_000).optional() }).strict().optional(),
   })
   .strict();
 export type PublicarEntrada = z.infer<typeof publicarSchema>;

@@ -110,8 +110,6 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
         await nota.fill('Versao 1 publicada pelo roteiro da etapa 4.');
         await expect(nota).toHaveValue('Versao 1 publicada pelo roteiro da etapa 4.', { timeout: 1_000 });
       }).toPass({ timeout: 15_000 });
-      const aviso = modal.getByRole('checkbox', { name: /Entendi que o consumo passa do limite/ });
-      if (await aviso.count()) await aviso.check({ force: true });
       await foto(page, 'cliente-publicar-modal');
       await modal.getByRole('button', { name: /^Publicar/ }).click();
       await expect(modal).toBeHidden({ timeout: 30_000 });

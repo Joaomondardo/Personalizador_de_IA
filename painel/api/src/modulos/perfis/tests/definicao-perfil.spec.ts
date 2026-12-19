@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { REGRAS_PROTEGIDAS_PADRAO } from '../domain/campos';
+import { LIMITES_QUE_SAIRAM, REGRAS_PROTEGIDAS_PADRAO } from '../domain/campos';
 import type { DefinicaoPerfil } from '../domain/perfil';
 import { normalizarPadroes, validarDefinicaoPerfil } from '../domain/services/definicao-perfil';
 import { jsonEstavel } from '../domain/services/json-estavel';
@@ -32,27 +32,11 @@ describe('validarDefinicaoPerfil', () => {
     }
   });
 
-  describe('limites de consumo por mensagem (ADR teto-de-tokens, 6.1)', () => {
-    const com = (limites: Record<string, number>) => definicao({ limites: { ...perfilBase().limites, ...limites } });
-
-    it('são opcionais: ausentes valem o padrão do código (perfis existentes seguem válidos)', () => {
-      expect(campos(definicao())).toEqual([]);
-    });
-    it('aceitam inteiros de 1.000 a 50.000, com o limite até o máximo', () => {
-      expect(campos(com({ 'consumo.limitePorMensagem': 5000, 'consumo.maximoAbsoluto': 10_000 }))).toEqual([]);
-      expect(campos(com({ 'consumo.limitePorMensagem': 1000, 'consumo.maximoAbsoluto': 1000 }))).toEqual([]);
-      expect(campos(com({ 'consumo.limitePorMensagem': 50_000, 'consumo.maximoAbsoluto': 50_000 }))).toEqual([]);
-      expect(campos(com({ 'consumo.maximoAbsoluto': 50_000 }))).toEqual([]);
-    });
-    it('recusa fora da faixa e não inteiro, apontando a chave', () => {
-      expect(campos(com({ 'consumo.limitePorMensagem': 999 }))).toEqual(['limites.consumo.limitePorMensagem']);
-      expect(campos(com({ 'consumo.maximoAbsoluto': 50_001 }))).toEqual(['limites.consumo.maximoAbsoluto']);
-      expect(campos(com({ 'consumo.limitePorMensagem': 5000.5 }))).toEqual(['limites.consumo.limitePorMensagem']);
-    });
-    it('recusa limite acima do máximo (inclusive contra o padrão de 10.000 quando só o limite vem)', () => {
-      expect(campos(com({ 'consumo.limitePorMensagem': 8000, 'consumo.maximoAbsoluto': 6000 }))).toEqual(['limites.consumo.maximoAbsoluto']);
-      expect(campos(com({ 'consumo.limitePorMensagem': 12_000 }))).toEqual(['limites.consumo.limitePorMensagem']);
-    });
+  it('os limites de consumo por mensagem saíram: não são mais chaves de `limites` (os gravados são ignorados na leitura)', () => {
+    for (const chave of ['consumo.limitePorMensagem', 'consumo.maximoAbsoluto']) {
+      expect(LIMITES_QUE_SAIRAM).toContain(chave);
+      expect(campos(definicao({ limites: { ...perfilBase().limites, [chave]: 5000 } }))).toEqual([`limites.${chave}`]);
+    }
   });
 
   it('permissoes precisa cobrir exatamente as folhas conhecidas', () => {

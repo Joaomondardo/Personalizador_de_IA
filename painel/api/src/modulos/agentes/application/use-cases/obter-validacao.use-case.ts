@@ -71,9 +71,7 @@ export class ObterValidacaoUseCase {
     const destinos = await this.conferidor.conferir(ctx, avaliacao.config);
     const dadosEmpresa = await this.estimador.carregarDadosEmpresa(ctx, t);
     const r = this.estimador.estimar(avaliacao, dadosEmpresa);
-    const consumo = r
-      ? { estimativa: r.estimativa.comAcoes.estimativa, tokensDoPrompt: r.estimativa.promptTokens, limites: r.limites, bloqueiaMaximo: this.estimador.politica().modo === 'ativo' && this.estimador.politica().bloqueioMaximo }
-      : undefined;
+    const consumo = r ? { estimativa: r.comAcoes.estimativa, tokensDoPrompt: r.promptTokens } : undefined;
     return mascararValidacao(validarAgente(agente, avaliacao, impressaoDaEmpresa(dadosEmpresa), destinos, consumo), this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
   }
 }

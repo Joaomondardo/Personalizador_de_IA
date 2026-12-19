@@ -33,20 +33,16 @@ export function comportamentoDaVersaoMudou(meta: MetaVersao | null, identidadeAt
 /**
  * Medida do consumo por mensagem congelada na versão (ADR teto-de-tokens-por-mensagem, seção 6.3). É MEDIDA, não configuração do agente:
  * fica fora de `configParaHash` (senão todo agente viraria "publicado com alterações pendentes" ao mudar o estimador). Só números e booleanos.
+ * Versões de antes de 19/12/2026 trazem também `limitePorMensagem`, `maximoAbsoluto`, `excecaoConfirmada` e `modo`: o limite saiu e ninguém os lê.
  */
 export interface ConsumoCongelado {
   versaoEstimador: number;
   metodo?: 'tokenizador' | 'aproximacao';
   codificacao?: 'o200k_base' | 'cl100k_base' | null;
-  limitePorMensagem?: number;
-  maximoAbsoluto?: number;
   estimativaSimples?: number;
   estimativaComAcoes?: number;
   estimativaFormatacao?: number;
-  excecaoConfirmada: boolean;
   estimativaIndisponivel: boolean;
-  /** Modo da fatia 1 em que a versão foi publicada (`sombra` não exigiu confirmação). */
-  modo?: 'sombra' | 'ativo';
 }
 
 /** `agent_versions.config`: a config do agente mais os vínculos de base, o perfil e, quando houve estimativa, o consumo congelados. */

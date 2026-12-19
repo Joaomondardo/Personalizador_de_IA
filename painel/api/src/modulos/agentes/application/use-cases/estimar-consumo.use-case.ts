@@ -5,7 +5,6 @@ import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { normalizarConfig } from '../../domain/config-padrao';
 import type { Codificacao, MetodoContagem } from '../../domain/services/contagem-tokens';
 import type { Detalhamento } from '../../domain/services/estimativa-consumo';
-import { type SituacaoConsumo, situacaoDoConsumo } from '../../domain/services/teto-tokens';
 import { escopoDaEmpresa } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
 import { EstimadorConsumo } from '../services/estimador-consumo';
@@ -14,12 +13,6 @@ import { recusarViolacoes } from './alterar-rascunho.use-case';
 
 /** Resposta de `POST /agents/:id/token-estimate`: só números e códigos, nunca texto de prompt, regra, ferramenta ou trecho. */
 export interface RespostaEstimativa {
-  limitePorMensagem: number;
-  maximoAbsoluto: number;
-  /** `sombra`: a publicação não exige confirmação nem recusa (fase 1). `ativo`: exige acima do limite. */
-  modo: 'sombra' | 'ativo';
-  /** O máximo absoluto recusa a publicação (só em modo `ativo` e com o bloqueio ligado). */
-  bloqueiaMaximo: boolean;
   simples: { estimativa: number; voltas: number };
   comAcoes: { estimativa: number; voltas: number };
   /** Segunda chamada do formatador, à parte e fora da soma. */
@@ -32,7 +25,6 @@ export interface RespostaEstimativa {
   formaDeContagem: MetodoContagem;
   codificacao: Codificacao | null;
   versaoEstimador: number;
-  situacao: SituacaoConsumo;
 }
 
 /**
@@ -72,24 +64,18 @@ export class EstimarConsumoUseCase {
     const r = this.estimador.estimar(avaliacao, dadosEmpresa);
     if (!r) return null;
 
-    const politica = this.estimador.politica();
     const visiveis = this.perfis.projetarParaPapel(perfil, ctx.papel).permissoes;
     // Campo que o perfil esconde do papel não revela o próprio tamanho (a Upp vê todos).
-    const porCampo = Object.fromEntries(Object.entries(r.estimativa.porCampo).filter(([campo]) => ctx.ehUpp || campo in visiveis));
+    const porCampo = Object.fromEntries(Object.entries(r.porCampo).filter(([campo]) => ctx.ehUpp || campo in visiveis));
     return {
-      limitePorMensagem: r.limites.limitePorMensagem,
-      maximoAbsoluto: r.limites.maximoAbsoluto,
-      modo: politica.modo,
-      bloqueiaMaximo: politica.modo === 'ativo' && politica.bloqueioMaximo,
-      simples: { estimativa: r.estimativa.simples.estimativa, voltas: r.estimativa.simples.voltas },
-      comAcoes: { estimativa: r.estimativa.comAcoes.estimativa, voltas: r.estimativa.comAcoes.voltas },
-      formatacao: r.estimativa.formatacao,
-      detalhamento: r.estimativa.comAcoes.detalhamento,
+      simples: { estimativa: r.simples.estimativa, voltas: r.simples.voltas },
+      comAcoes: { estimativa: r.comAcoes.estimativa, voltas: r.comAcoes.voltas },
+      formatacao: r.formatacao,
+      detalhamento: r.comAcoes.detalhamento,
       porCampo,
-      formaDeContagem: r.estimativa.metodo,
-      codificacao: r.estimativa.codificacao,
-      versaoEstimador: r.estimativa.versaoEstimador,
-      situacao: situacaoDoConsumo(r.estimativa.comAcoes.estimativa, r.limites),
+      formaDeContagem: r.metodo,
+      codificacao: r.codificacao,
+      versaoEstimador: r.versaoEstimador,
     };
   }
 }

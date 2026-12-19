@@ -9,7 +9,6 @@ import {
   MAXIMO_LIMITE_CONFIGURAVEL,
   TETO_TEXTO_LONGO,
 } from '../campos';
-import { CHAVES_LIMITES_CONSUMO, validarLimitesConsumo } from '../../../../compartilhado/domain/limites-consumo';
 import type { DefinicaoPerfil } from '../perfil';
 import { validarValorCampo } from './valor-campo';
 
@@ -27,11 +26,8 @@ const MAXIMO_TEXTO_REGRA = 1000;
 
 const ehRegistro = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/**
- * Chaves aceitas em `limites`: os 12 textos, as listas (por item), o tamanho da resposta e, opcionais, os dois limites de consumo por mensagem
- * (`consumo.limitePorMensagem` e `consumo.maximoAbsoluto`; ausentes valem o padrão do código).
- */
-export const CHAVES_DE_LIMITE: readonly string[] = [...CAMPOS_COM_LIMITE, ...CAMPOS_LISTA, CHAVE_LIMITE_RESPOSTA, ...CHAVES_LIMITES_CONSUMO];
+/** Chaves aceitas em `limites`: os textos, as listas (por item) e o tamanho da resposta. */
+export const CHAVES_DE_LIMITE: readonly string[] = [...CAMPOS_COM_LIMITE, ...CAMPOS_LISTA, CHAVE_LIMITE_RESPOSTA];
 /** Chaves que a Upp precisa informar. As listas têm limite padrão do domínio. */
 export const CHAVES_DE_LIMITE_OBRIGATORIAS: readonly string[] = [...CAMPOS_COM_LIMITE, CHAVE_LIMITE_RESPOSTA];
 
@@ -79,7 +75,6 @@ export function validarDefinicaoPerfil(def: DefinicaoPerfil): ProblemaDefinicao[
   // limites
   for (const [chave, valor] of Object.entries(def.limites)) {
     if (!CHAVES_DE_LIMITE.includes(chave)) problemas.push({ campo: `limites.${chave}`, mensagem: 'Limite não reconhecido.' });
-    else if (CHAVES_LIMITES_CONSUMO.includes(chave)) continue; // faixa e ordem conferidas abaixo, juntas
     else {
       const maximo = TETO_TEXTO_LONGO[chave as keyof typeof TETO_TEXTO_LONGO] ?? MAXIMO_LIMITE_CONFIGURAVEL;
       if (!Number.isInteger(valor) || valor < 1 || valor > maximo) {
@@ -87,7 +82,6 @@ export function validarDefinicaoPerfil(def: DefinicaoPerfil): ProblemaDefinicao[
       }
     }
   }
-  for (const p of validarLimitesConsumo(def.limites)) problemas.push({ campo: `limites.${p.chave}`, mensagem: p.mensagem });
   for (const chave of CHAVES_DE_LIMITE_OBRIGATORIAS) {
     if (!(chave in def.limites)) problemas.push({ campo: `limites.${chave}`, mensagem: 'Defina este limite.' });
   }

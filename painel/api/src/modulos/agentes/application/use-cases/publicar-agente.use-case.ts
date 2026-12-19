@@ -10,7 +10,6 @@ import { eventoAgentePublicado } from '../../domain/eventos/agente-publicado';
 import { transicionar } from '../../domain/estado';
 import { comportamentoDaVersaoMudou, congelarConfig, type ConsumoCongelado, descongelarConfig } from '../../domain/services/config-versao';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
-import { decidirPublicacaoPorConsumo, type ConfirmacaoConsumo, tetoDaVersao } from '../../domain/services/teto-tokens';
 import { bloqueiaPublicacao } from '../../domain/services/validacao-publicacao';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
@@ -21,8 +20,6 @@ import type { ResumoVersaoPublicada } from './dto';
 import { mascararValidacao, validarAgente } from './obter-validacao.use-case';
 
 export const NOTA_MAXIMA = 280;
-
-const milhar = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 /**
  * `POST /agents/:id/publish`: exige configuração sem pendência bloqueante. O teste NÃO é exigido (decisão do dono): vira indicador, e a
@@ -43,7 +40,7 @@ export class PublicarAgenteUseCase {
     private readonly conferidor: ConferidorDestinos,
   ) {}
 
-  async executar(ctx0: ContextoAcesso, agenteId: string, entrada: { nota: string; revisaoBase?: number; consumo?: ConfirmacaoConsumo }): Promise<{ versao: ResumoVersaoPublicada; hash: string }> {
+  async executar(ctx0: ContextoAcesso, agenteId: string, entrada: { nota: string; revisaoBase?: number }): Promise<{ versao: ResumoVersaoPublicada; hash: string }> {
     exigirEscrita(ctx0);
     const ctx = escopoDaEmpresa(ctx0);
     const tenantId = ctx.exigirTenant();
@@ -60,7 +57,6 @@ export class PublicarAgenteUseCase {
     const hashPrevio = previo.rascunhoHash;
     // Dados da empresa também antes do lock: a estimativa dentro da transação é só CPU (sem I/O externo).
     const dadosEmpresa = await this.estimador.carregarDadosEmpresa(ctx);
-    const politica = this.estimador.politica();
 
     return this.transacao.executar(ctx, async (t) => {
       const agente = await this.servico.exigirAgente(ctx, agenteId, { bloquear: true }, t);
@@ -100,50 +96,19 @@ export class PublicarAgenteUseCase {
         if (vigente && !comportamentoDaVersaoMudou(descongelarConfig(vigente.config).meta, identidade)) throw new ErroConflito('O agente já está publicado com estas configurações. Não há nada novo para publicar.', 'SEM_ALTERACOES');
       }
 
-      // Teto de tokens por mensagem: recalculado aqui, nunca confiando no número do navegador. Em modo `sombra` nada é exigido nem recusado:
-      // a decisão que a regra tomaria vai para a versão e para a auditoria, para medir antes de ligar.
+      // Consumo estimado por mensagem: só medida, para a versão e a auditoria. Não limita nem pede confirmação.
       const est = this.estimador.estimar(avaliacao, dadosEmpresa);
-      let consumo: ConsumoCongelado = { versaoEstimador: 0, excecaoConfirmada: false, estimativaIndisponivel: true, modo: politica.modo };
-      let decisaoDaRegra: string | null = null;
-      let tetoExecucao = execucao.teto_tokens;
-      let excesso = 0;
-      if (est) {
-        const e = est.estimativa.comAcoes.estimativa;
-        const d = decidirPublicacaoPorConsumo(e, est.limites, entrada.consumo, politica);
-        const detalhes = { estimativa: e, limite: est.limites.limitePorMensagem, maximo: est.limites.maximoAbsoluto, excesso: d.excesso };
-        if (d.decisao === 'exige_confirmacao') {
-          throw new ErroAplicacao(
-            'CONSUMO_CONFIRMACAO_NECESSARIA',
-            `Este agente passa do limite de consumo por mensagem (${milhar(est.limites.limitePorMensagem)} tokens). A estimativa é de ${milhar(e)} tokens. O custo vai para a chave de IA da sua empresa. Confirme para publicar.`,
-            409,
-            detalhes,
-          );
-        }
-        if (d.decisao === 'acima_do_maximo') {
-          throw new ErroAplicacao(
-            'CONSUMO_ACIMA_DO_MAXIMO',
-            `Este agente deve gastar cerca de ${milhar(e)} tokens por mensagem e o máximo permitido é ${milhar(est.limites.maximoAbsoluto)}. Reduza as instruções, a base ou as ações para publicar.`,
-            422,
-            detalhes,
-          );
-        }
-        excesso = d.excesso;
-        decisaoDaRegra = d.decisaoDaRegra;
-        tetoExecucao = tetoDaVersao(execucao.teto_tokens, d.excecaoConfirmada, e);
-        consumo = {
-          versaoEstimador: est.estimativa.versaoEstimador,
-          metodo: est.estimativa.metodo,
-          codificacao: est.estimativa.codificacao,
-          limitePorMensagem: est.limites.limitePorMensagem,
-          maximoAbsoluto: est.limites.maximoAbsoluto,
-          estimativaSimples: est.estimativa.simples.estimativa,
-          estimativaComAcoes: e,
-          estimativaFormatacao: est.estimativa.formatacao,
-          excecaoConfirmada: d.excecaoConfirmada,
-          estimativaIndisponivel: false,
-          modo: politica.modo,
-        };
-      }
+      const consumo: ConsumoCongelado = est
+        ? {
+            versaoEstimador: est.versaoEstimador,
+            metodo: est.metodo,
+            codificacao: est.codificacao,
+            estimativaSimples: est.simples.estimativa,
+            estimativaComAcoes: est.comAcoes.estimativa,
+            estimativaFormatacao: est.formatacao,
+            estimativaIndisponivel: false,
+          }
+        : { versaoEstimador: 0, estimativaIndisponivel: true };
 
       const numero = await repo.proximoNumeroVersao(ctx, agente.id, t);
       const versao = await repo.criarVersao(
@@ -158,8 +123,7 @@ export class PublicarAgenteUseCase {
             consumo,
           ),
           promptCompilado: prompt,
-          // Só o teto de execução pode mudar (e só para cima, e só com exceção confirmada); o `hash` continua o da compilação.
-          execucao: tetoExecucao === execucao.teto_tokens ? execucao : { ...execucao, teto_tokens: tetoExecucao },
+          execucao,
           hash,
           nota,
           origem: 'PUBLICACAO',
@@ -175,23 +139,10 @@ export class PublicarAgenteUseCase {
           entidade: 'agent',
           entidadeId: agente.id,
           resumo: `Agente publicado: ${agente.nome}, versão ${numero}`,
-          mudancas: { versao: numero, nota, testada, consumo: dadosDeAuditoria(consumo, excesso, decisaoDaRegra) },
+          mudancas: { versao: numero, nota, testada, consumo: dadosDeAuditoria(consumo) },
         },
         t,
       );
-      if (consumo.excecaoConfirmada) {
-        await this.auditoria.registrar(
-          ctx,
-          {
-            tipo: 'agente.consumo_excecao_confirmada',
-            entidade: 'agent',
-            entidadeId: agente.id,
-            resumo: `Consumo acima do limite confirmado: ${agente.nome}, versão ${numero}`,
-            mudancas: { versao: numero, ...dadosDeAuditoria(consumo, excesso, decisaoDaRegra) },
-          },
-          t,
-        );
-      }
       this.eventos.emitir(eventoAgentePublicado({ tenantId, agenteId: agente.id, versaoId: versao.id, numero }), t);
       return { versao: { id: versao.id, numero, publicadaEm: versao.criadoEm, autorNome: versao.autorNome, nota }, hash };
     });
@@ -199,18 +150,12 @@ export class PublicarAgenteUseCase {
 }
 
 /** Só números, booleanos e códigos fixos: nunca prompt, regra, instrução, trecho ou mensagem (ADR, seção 6.4). */
-function dadosDeAuditoria(c: ConsumoCongelado, excesso: number, decisaoDaRegra: string | null) {
+function dadosDeAuditoria(c: ConsumoCongelado) {
   return {
     estimativa: c.estimativaComAcoes ?? null,
     estimativaSimples: c.estimativaSimples ?? null,
-    limite: c.limitePorMensagem ?? null,
-    maximo: c.maximoAbsoluto ?? null,
-    excesso,
-    excecaoConfirmada: c.excecaoConfirmada,
     estimativaIndisponivel: c.estimativaIndisponivel,
     metodo: c.metodo ?? null,
     versaoEstimador: c.versaoEstimador,
-    modo: c.modo ?? null,
-    decisaoDaRegra,
   };
 }

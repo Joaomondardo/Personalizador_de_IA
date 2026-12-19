@@ -137,7 +137,7 @@ Mudança de código em `implantacao/` é da **FRENTE A** (ou do João). Esta fre
 | `PAINEL_EMBUTIR_EM` | não existia | **nova, ainda não implementada** | VER-10 (TRC-8). Valor decidido: `https://app.uppchannel.com.br` (item 81). |
 | Nomes de operação (`BACKUP_DIR`, `REGISTRO`) | `/opt/uppia/backups`, `uppia` | ficam (TRC-1 descartado) | Não misturar com a v1. |
 
-- **Valores a decidir no `.env` da v2:** `DOMINIO` e `WEB_URL` (endereço de teste no TRC-3, principal no TRC-7); `TETO_TOKENS_MODO` (`sombra` no modelo); `MODELO_VISAO_DOCUMENTOS` (`gpt-4o-mini` no modelo). Todos **PENDENTE** com o João.
+- **Valores a decidir no `.env` da v2:** `DOMINIO` e `WEB_URL` (endereço de teste no TRC-3, principal no TRC-7); `MODELO_VISAO_DOCUMENTOS` (`gpt-4o-mini` no modelo). Todos **PENDENTE** com o João.
 - **Cópia do `.env`:** fora do servidor, no mesmo lugar seguro do TRC-2. Sem ela, um restauro perde as credenciais cifradas.
 
 ## TRC-5. Segredo de entrada do UppChannel
@@ -340,7 +340,7 @@ Lista anterior (as já respondidas pelo item 99 ficam como estão):
 8a. A v2 usa o endereço `agents` ou o `personalizador`? (lista, passo 2)
 9. ~~Proxy da v1?~~ Conferido (item 97): `caddy:2.11-alpine`, portas 80 e 443.
 10. O `env.producao.exemplo` da v1 real é igual ao da tag `rodada-4-fechamento`? Deste computador o repositório `UppIA-lab/uppia` não abre. (TRC-4)
-11. Quais valores de `TETO_TOKENS_MODO` e `MODELO_VISAO_DOCUMENTOS` na v2? (TRC-4)
+11. Qual valor de `MODELO_VISAO_DOCUMENTOS` na v2? (TRC-4) O `TETO_TOKENS_MODO` saiu: não há mais limite de consumo por mensagem (19/12/2026).
 12. ~~Quem tem o segredo de entrada que o UppChannel usa hoje?~~ Deixou de valer (item 98): o UppChannel não assina o link; a entrada das contas cliente é sem assinatura (TRC-5). Fica: quem cadastra o link no UppChannel, e quando o João liga a variável no servidor.
 13. O UppChannel consegue montar o link `/entrar?company=<uuid-da-empresa>` com o id da empresa da v2? De onde ele tira esse id? (TRC-5)
 14. Quem é a pessoa do primeiro MASTER (`bootstrap-master.sh`)? (TRC-6)

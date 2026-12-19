@@ -222,8 +222,6 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     await publicar.click();
     const modal = page.getByRole('dialog', { name: 'Publicar o agente' });
     await modal.getByRole('textbox', { name: /Nota da publicação/ }).fill('Publicação do teste de tom e saudação.');
-    const aviso = modal.getByRole('checkbox', { name: /Entendi que o consumo passa do limite/ });
-    if (await aviso.count()) await aviso.check({ force: true });
     await modal.getByRole('button', { name: /^Publicar/ }).click();
     await expect(modal).toBeHidden({ timeout: 30_000 });
     await expect.poll(async () => (await api.get(`/agents/${agenteId}`)).corpo.estado).toBe('PUBLICADO');

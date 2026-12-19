@@ -59,7 +59,7 @@ const tenantA = randomUUID();
 const tenantB = randomUUID();
 const tenantSem = randomUUID();
 const perfilId = randomUUID();
-/** Perfil com limite de consumo baixo (1.000 por mensagem) e teto de execução ligado no mínimo, para forçar excesso na publicação. */
+/** Perfil antigo, com os limites de consumo que saíram ainda gravados (1.000 por mensagem), e teto de execução ligado no mínimo. */
 const perfilConsumoId = randomUUID();
 const mk = (tenantId: string, papel: 'CLIENTE_GESTOR' | 'CLIENTE_LEITOR' | 'UPP', nome: string) =>
   ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: nome, tenantId, papel, requestId: 'teste-agentes' });
@@ -147,8 +147,6 @@ let restaurar: RestaurarVersaoUseCase;
 let webhooks: WebhooksAgenteUseCase;
 let consultaWebhook: ConsultarWebhookAgenteUseCase;
 let criarWebhooks: (ambiente: ReturnType<typeof carregarAmbiente>) => WebhooksAgenteUseCase;
-/** Publicação com a política de consumo do modo pedido (o resto do ambiente é o real). */
-let criarPublicar: (modo: 'sombra' | 'ativo') => PublicarAgenteUseCase;
 let acesso: ObterAcessoUseCase;
 let baseRevisada: ProcessarBaseRevisadaUseCase;
 let api: AgentesApiService;
@@ -240,7 +238,7 @@ beforeAll(async () => {
   rascunho = new AlterarRascunhoUseCase(servico, transacao, perfis, auditoria, provedores as unknown as ProvedoresApi);
   conhecimentoUc = new AlterarConhecimentoUseCase(servico, transacao, perfis, conhecimento, auditoria, obter);
   arquivamento = new AlterarArquivamentoUseCase(servico, transacao, controle, auditoria, obter);
-  const estimador = new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas), ambiente);
+  const estimador = new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas));
   const conferidor = new ConferidorDestinos({ listarCatalogo: async () => ({ itens: [] }) } as never);
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
   publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor);
@@ -251,18 +249,6 @@ beforeAll(async () => {
   filaApi = fila;
   migrado = await migracao0025Aplicada();
   criarWebhooks = (amb) => new WebhooksAgenteUseCase(servico, transacao, auditoria, empresas, fila, amb);
-  criarPublicar = (modo) =>
-    new PublicarAgenteUseCase(
-      servico,
-      avaliador,
-      new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas), { ...ambiente, TETO_TOKENS_MODO: modo, TETO_TOKENS_BLOQUEIO_MAXIMO: false }),
-      transacao,
-      bus,
-      perfis,
-      empresas,
-      auditoria,
-      conferidor,
-    );
   webhooks = criarWebhooks({ ...carregarAmbiente(), MODO_DEMONSTRACAO: false });
   consultaWebhook = new ConsultarWebhookAgenteUseCase(servico, auditoria);
   baseRevisada = new ProcessarBaseRevisadaUseCase(servico, transacao, bus, auditoria);
@@ -940,7 +926,7 @@ describe('agentes (Postgres real)', () => {
       const r = await publicar.executar(gestorA, a.id, { nota: 'Direto' });
       expect(r.versao.numero).toBe(1);
       const ev = ultimaPublicacao()!;
-      // A fatia 1 do teto acrescenta o bloco `consumo` (só números e a decisão da regra; nunca texto).
+      // O bloco `consumo` é só medida (números e códigos; nunca texto).
       expect(ev.mudancas).toMatchObject({ versao: 1, nota: 'Direto', testada: false });
       expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
       expect(JSON.stringify((ev.mudancas as { consumo: unknown }).consumo)).not.toMatch(/[A-Za-zÀ-ú]{25,}/);
@@ -1383,56 +1369,23 @@ describe('agentes (Postgres real)', () => {
   });
 });
 
-describe('teto de consumo na publicação (Postgres real): modo sombra ignora a confirmação, modo ativo segue igual', () => {
+describe('publicação sem limite de consumo (Postgres real)', () => {
   /** Teto de execução do perfil de consumo (`ia.tetoTokens.valor`). */
   const TETO_DO_PERFIL = 1000;
-  const CONFIRMACAO = { confirmarExcesso: true, estimativaConfirmada: 1_000_000 };
-  const ultimoPublicado = () => eventosAuditados.filter((e) => e.tipo === 'agente.publicado').at(-1)!;
-  const excecoesAuditadas = () => eventosAuditados.filter((e) => e.tipo === 'agente.consumo_excecao_confirmada').length;
-  const consumoAuditado = () => (ultimoPublicado().mudancas as { consumo: Record<string, unknown> }).consumo;
-  const novoAgente = (nome: string) => criar.executar(gestorB, { perfilId: perfilConsumoId, nome });
 
-  it('sombra + confirmarExcesso: publica, o teto da versão fica o do perfil, a exceção não é confirmada e nada de exceção é auditado', async () => {
-    const a = await novoAgente('Sombra confirma');
-    const antes = excecoesAuditadas();
-    const r = await criarPublicar('sombra').executar(gestorB, a.id, { nota: 'Sombra', consumo: CONFIRMACAO });
+  it('perfil com o limite antigo gravado e estimativa acima dele: sem aviso, publica direto, o teto do perfil fica igual e só a medida é auditada', async () => {
+    const a = await criar.executar(gestorB, { perfilId: perfilConsumoId, nome: 'Sem limite' });
+    const codigos = (await validacao.executar(gestorB, a.id)).etapas.flatMap((e) => e.pendencias).map((p) => p.codigo);
+    expect(codigos.filter((c) => c.startsWith('CONSUMO_'))).toEqual([]);
+
+    const r = await publicar.executar(gestorB, a.id, { nota: 'Sem limite' });
     expect(r.versao.numero).toBe(1);
-
-    // Pré-condição: a estimativa passa do limite (senão o teste não prova nada).
-    const consumo = consumoAuditado();
-    expect(consumo.limite).toBe(1000);
+    const { consumo } = eventosAuditados.filter((e) => e.tipo === 'agente.publicado').at(-1)!.mudancas as { consumo: Record<string, unknown> };
+    // Pré-condição: a estimativa passa do limite antigo (senão o teste não prova nada).
     expect(consumo.estimativa as number).toBeGreaterThan(1000);
-    expect(consumo.excesso as number).toBeGreaterThan(0);
-    expect(consumo).toMatchObject({ modo: 'sombra', excecaoConfirmada: false, decisaoDaRegra: 'livre', estimativaIndisponivel: false });
-
+    expect(Object.keys(consumo).sort()).toEqual(['estimativa', 'estimativaIndisponivel', 'estimativaSimples', 'metodo', 'versaoEstimador']);
+    expect(eventosAuditados.filter((e) => e.tipo === 'agente.consumo_excecao_confirmada')).toEqual([]);
     expect((await api.obterVersaoPublicada(gestorB, a.id))!.execucao.teto_tokens).toBe(TETO_DO_PERFIL);
-    expect(excecoesAuditadas()).toBe(antes);
-    await limpar(gestorB);
-  });
-
-  it('sombra sem confirmação: publica igual e só registra o que a regra exigiria', async () => {
-    const a = await novoAgente('Sombra sem');
-    await criarPublicar('sombra').executar(gestorB, a.id, { nota: 'Sombra sem' });
-    expect(consumoAuditado()).toMatchObject({ modo: 'sombra', excecaoConfirmada: false, decisaoDaRegra: 'exige_confirmacao' });
-    expect((await api.obterVersaoPublicada(gestorB, a.id))!.execucao.teto_tokens).toBe(TETO_DO_PERFIL);
-    await limpar(gestorB);
-  });
-
-  it('ativo (inalterado): sem confirmação recusa com 409; com confirmação publica, eleva o teto e audita a exceção', async () => {
-    const a = await novoAgente('Ativo confirma');
-    const publicarAtivo = criarPublicar('ativo');
-    const e = await falha(publicarAtivo.executar(gestorB, a.id, { nota: 'Sem confirmar' }));
-    expect(e.codigo).toBe('CONSUMO_CONFIRMACAO_NECESSARIA');
-    expect(e.status).toBe(409);
-
-    const antes = excecoesAuditadas();
-    await publicarAtivo.executar(gestorB, a.id, { nota: 'Confirmada', consumo: CONFIRMACAO });
-    const consumo = consumoAuditado();
-    expect(consumo).toMatchObject({ modo: 'ativo', excecaoConfirmada: true, decisaoDaRegra: 'livre' });
-    const esperado = Math.max(TETO_DO_PERFIL, Math.ceil((consumo.estimativa as number) / 500) * 500);
-    expect(esperado).toBeGreaterThan(TETO_DO_PERFIL);
-    expect((await api.obterVersaoPublicada(gestorB, a.id))!.execucao.teto_tokens).toBe(esperado);
-    expect(excecoesAuditadas()).toBe(antes + 1);
     await limpar(gestorB);
   });
 });

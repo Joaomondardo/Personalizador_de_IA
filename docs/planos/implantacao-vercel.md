@@ -324,7 +324,7 @@ Os nomes são **[PROPOSTA]**.
 
 - **Projetos na Vercel [PROPOSTA]:** três projetos na conta do João: painel (Next), API (Node) e motor (Python). Mais o banco Neon pela integração, o Blob e a Queues. Endereços: o padrão `*.vercel.app` (decisão do João).
 - **Variáveis (por projeto, marcadas como sensíveis, só no ambiente de produção da Vercel):**
-  - API: `NODE_ENV=production`, `DATABASE_URL` (`painel_app`, com pool), `DATABASE_URL_DIRETA` (`painel_app`, direta, para a trava), `SESSAO_SEGREDO`, `CHAVE_CREDENCIAIS`, `MOTOR_URL`, `MOTOR_TOKEN_SERVICO`, `GATEWAY_TOKEN_SERVICO`, `WEB_URL`, `UPPCHANNEL_SEGREDO_ENTRADA`, `SEGREDO_ENTRADA_ADMIN`, `UPPCHANNEL_API_URL`, `MODO_DEMONSTRACAO=false`, `WORKER_ATIVO=false`, `TETO_TOKENS_MODO`, `CRON_SECRET`, `BLOB_READ_WRITE_TOKEN`, e as novas da tabela do início;
+  - API: `NODE_ENV=production`, `DATABASE_URL` (`painel_app`, com pool), `DATABASE_URL_DIRETA` (`painel_app`, direta, para a trava), `SESSAO_SEGREDO`, `CHAVE_CREDENCIAIS`, `MOTOR_URL`, `MOTOR_TOKEN_SERVICO`, `GATEWAY_TOKEN_SERVICO`, `WEB_URL`, `UPPCHANNEL_SEGREDO_ENTRADA`, `SEGREDO_ENTRADA_ADMIN`, `UPPCHANNEL_API_URL`, `MODO_DEMONSTRACAO=false`, `WORKER_ATIVO=false`, `CRON_SECRET`, `BLOB_READ_WRITE_TOKEN`, e as novas da tabela do início;
   - motor: `MOTOR_MODO=producao`, `MOTOR_TOKEN_SERVICO`, `MOTOR_DATABASE_URL` (`motor_app`, com pool), `CHAVE_CREDENCIAIS`, `GATEWAY_URL` (endereço da API), `GATEWAY_TOKEN_SERVICO`, `CRON_SECRET`;
   - painel: `API_URL_INTERNA` e o que o Next já pede;
   - `DATABASE_URL_DONO` **não** vai para nenhuma função: fica só com quem migra;
@@ -336,7 +336,7 @@ Os nomes são **[PROPOSTA]**.
 - **Modo real com limite de gasto:**
   - o limite principal é o do projeto na OpenAI (a conferir no painel da OpenAI, que é da Upp);
   - na Vercel, um teto de gasto na conta do João (a conferir no gerenciamento de gastos do plano);
-  - no produto: `TETO_TOKENS_MODO=ativo` só depois de medir, como hoje.
+  - no produto: o `TETO_TOKENS_MODO` saiu: não há mais limite de consumo por mensagem (19/12/2026).
 - **Acesso restrito (só a equipe e a Upp):**
   - a proteção da Vercel tem três caminhos possíveis, e nenhum atende bem sem custo:
     - **Vercel Authentication** (todos os planos): exige que quem visita tenha conta na Vercel e acesso ao projeto. No Hobby, só **um** usuário de fora por conta. **Obriga o pessoal da Upp a criar conta;**

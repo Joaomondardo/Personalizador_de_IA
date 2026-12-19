@@ -275,8 +275,6 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
     const modal = page.getByRole('dialog', { name: 'Publicar o agente' });
     await expect(modal).toBeVisible();
     await modal.getByRole('textbox', { name: /Nota da publicação/ }).fill('Primeira versao publicada pelo teste automatizado.');
-    const aviso = modal.getByRole('checkbox', { name: /Entendi que o consumo passa do limite/ });
-    if (await aviso.count()) await aviso.check({ force: true });
     await modal.getByRole('button', { name: /^Publicar/ }).click();
     await expect(modal).toBeHidden({ timeout: 30_000 });
     await expect(page.getByText('Publicado', { exact: true }).first()).toBeVisible();

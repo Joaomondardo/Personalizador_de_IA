@@ -146,8 +146,6 @@ services:
       LINK_FETCH_TIMEOUT_MS: ${LINK_FETCH_TIMEOUT_MS:-10000}
       MODELO_VISAO_DOCUMENTOS: ${MODELO_VISAO_DOCUMENTOS:-gpt-4o-mini}
       VISAO_TIMEOUT_MS: ${VISAO_TIMEOUT_MS:-90000}
-      TETO_TOKENS_MODO: ${TETO_TOKENS_MODO:-sombra}
-      TETO_TOKENS_BLOQUEIO_MAXIMO: ${TETO_TOKENS_BLOQUEIO_MAXIMO:-false}
     volumes:
       - api-logs:/dados/logs
       - api-uploads:/dados/uploads
