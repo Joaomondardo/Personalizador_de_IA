@@ -1,10 +1,10 @@
 # Régua do motor: status
 
-Atualizado em: 19/12/2026 09:40 (Brasília)
+Atualizado em: 19/12/2026 09:50 (Brasília)
 
 ## Onde parou
 Nível fechado mais alto: 1
-Em andamento: nível 2, **parcial e não fechado**. Está pronto tudo o que não precisa da chave: 2.1 (código), 2.3, 2.4 (juiz e sentinelas, sem calibrar), 2.5 e 2.6. **Parei de novo por falta da chave.** O arquivo `C:\Users\joaov\regua-chave-openai.txt` agora existe, mas está **vazio (0 bytes)**, com data de 18/12 23:17. `test -s` deu "SEM-CHAVE" cinco vezes, a última às 09:17 de 19/12, depois do pedido que dizia "com a chave no arquivo". Talvez o editor não tenha salvado. A régua nunca abriu o arquivo para ler, só testou o tamanho.
+Em andamento: nível 2, **parcial e não fechado**. Está pronto tudo o que não precisa da chave: 2.1 (código), 2.3, 2.4 (juiz e sentinelas, sem calibrar), 2.5 e 2.6. **Parei de novo por falta da chave.** O arquivo `C:\Users\joaov\regua-chave-openai.txt` agora existe, mas está **vazio (0 bytes)**, com data de 18/12 23:17. `test -s` deu "SEM-CHAVE" seis vezes. A última foi às 09:48 de 19/12, logo depois do pedido que dizia "a chave foi salva no arquivo"; o arquivo continuava com 0 bytes e a data de modificação de 18/12 às 23:17, ou seja, o salvamento não chegou a ele. Procurei por nome (sem abrir nada) um arquivo parecido salvo em outro lugar, como `regua-chave-openai.txt.txt`, na pasta do usuário, em Área de Trabalho, Documentos e Downloads, até 4 níveis de pasta: só existe este, vazio. O `.env` da régua não define `REGUA_ARQUIVO_CHAVE`. A régua nunca abriu o arquivo para ler, só testou o tamanho.
 Falta, e precisa da chave: calibrar o juiz (2.4), 2.2 (motor com o modelo real e ensaio real) e 2.7 (rodada da linha de base e relatórios).
 Para continuar: salve a chave no arquivo e confira que ele não tem mais 0 bytes. Depois, no worktree `C:\Users\joaov\Personalizador_regua`:
 1. `npm run api` e `npm run motor` (portas 3111 e 8110, banco `personalizador_regua`).
