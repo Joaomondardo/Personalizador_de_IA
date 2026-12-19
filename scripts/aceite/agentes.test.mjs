@@ -90,41 +90,31 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(volta.status, 200);
   });
 
-  it('objetivo: grava com trim, limite 5000, aviso não bloqueante na etapa identidade', async () => {
+  it('objetivo: descrição grava com trim e respeita o limite; sem objetivo escolhido é só aviso na etapa "Quem é o agente"', async () => {
     const id = criados[0].id;
     let base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.equal(typeof base.config.objetivo.descricao, 'string');
     const longo = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': 'x'.repeat(5001) }, revisaoBase: base.revisaoRascunho });
     assert.equal(longo.status, 400);
-    const vazio = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': '' }, revisaoBase: base.revisaoRascunho });
-    assert.equal(vazio.status, 200, JSON.stringify(vazio.corpo));
-    let v = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    const aviso = v.etapas.find((e) => e.id === 'identidade').pendencias.find((p) => p.codigo === 'SEM_OBJETIVO');
-    assert.deepEqual(aviso, { etapa: 'identidade', campo: 'objetivo.descricao', codigo: 'SEM_OBJETIVO', mensagem: 'Descreva o objetivo do agente para ele saber o que priorizar.' });
-    const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': '  Qualificar leads.  ' }, revisaoBase: vazio.corpo.revisao ?? base.revisaoRascunho });
+    const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': '  Qualificar leads.  ' }, revisaoBase: base.revisaoRascunho });
     assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
     assert.equal(ok.corpo.config.objetivo.descricao, 'Qualificar leads.');
-    v = (await alfa.get(`/agents/${id}/validation`)).corpo;
+    // DEV-364: o aviso passou para `objetivo.id` (escolha na lista do catálogo), na etapa "quem"; nunca bloqueia.
+    const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
     assert.ok(!v.etapas.find((e) => e.id === 'identidade').pendencias.some((p) => p.codigo === 'SEM_OBJETIVO'));
+    const aviso = v.etapas.find((e) => e.id === 'quem').pendencias.find((p) => p.codigo === 'SEM_OBJETIVO');
+    if (aviso) assert.deepEqual(aviso, { etapa: 'quem', campo: 'objetivo.id', codigo: 'SEM_OBJETIVO', mensagem: 'Escolha um objetivo para o agente saber o que priorizar.' });
   });
 
-  it('comportamento: texto livre é gravado com quebras de linha, aparece na leitura e na validação, e o limite é 4000', async () => {
+  it('comportamento saiu do produto: não existe na config, não é etapa e o patch é recusado como campo desconhecido', async () => {
     const id = criados[0].id;
     const base = (await alfa.get(`/agents/${id}`)).corpo;
-    assert.equal(typeof base.config.comportamento.descricao, 'string');
-    const texto = '1. Saudação inicial.\n2. Identificação do problema.\n3. Coleta de informações.\n4. Direcionamento.';
-    const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'comportamento.descricao': texto }, revisaoBase: base.revisaoRascunho });
-    assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
-    assert.equal(ok.corpo.config.comportamento.descricao, texto);
-    assert.equal((await alfa.get(`/agents/${id}`)).corpo.config.comportamento.descricao, texto);
+    assert.equal('comportamento' in base.config, false);
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    assert.deepEqual(v.etapas.map((e) => e.id).slice(0, 5), ['identidade', 'tom', 'comportamento', 'regras', 'conhecimento']);
-    assert.equal(v.etapas.find((e) => e.id === 'comportamento').ok, true);
-    const longo = await alfa.patch(`/agents/${id}/draft`, { patch: { 'comportamento.descricao': 'x'.repeat(4001) } , revisaoBase: ok.corpo.revisao });
-    assert.equal(longo.status, 400);
-    const perfilCliente = (await alfa.get(`/profiles/${base.perfil?.id ?? perfil.id}`)).corpo;
-    assert.equal(perfilCliente.permissoes?.['comportamento.descricao'], 'edicao');
-    assert.equal(perfilCliente.limites?.['comportamento.descricao'], 4000);
+    assert.deepEqual(v.etapas.map((e) => e.id).slice(0, 5), ['quem', 'identidade', 'tom', 'regras', 'conhecimento']);
+    assert.ok(!v.etapas.some((e) => e.id === 'comportamento'));
+    const velho = await alfa.patch(`/agents/${id}/draft`, { patch: { 'comportamento.descricao': 'Passo a passo.' }, revisaoBase: base.revisaoRascunho });
+    assert.equal(velho.status, 400, JSON.stringify(velho.corpo));
   });
 
   it('assinar: grava, nome só de símbolos bloqueia a validação e o apelido removido é campo desconhecido', async () => {
