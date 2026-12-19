@@ -10,6 +10,8 @@
 /* ===== Listagem ===== */
 .u-agente-menu-topo { position: relative; z-index: 2; flex: 0 0 auto; }
 .u-agente-aviso-card { font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); color: var(--up-feedback-warning-fg); }
+/* O cartão inteiro é clicável pelo título: o link do aviso fica por cima, como o menu. */
+.u-agente-aviso-card--link a { position: relative; z-index: 2; color: inherit; text-decoration: underline; }
 .u-menu-acoes { position: relative; }
 .u-menu-acoes .u-menu { right: 0; left: auto; min-width: 14rem; z-index: var(--up-z-dropdown); }
 

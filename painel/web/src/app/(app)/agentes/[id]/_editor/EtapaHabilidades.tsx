@@ -2,8 +2,7 @@
 
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
 import { Alerta, Alternador, LinkTexto, Selo, Icone } from '@/componentes';
-import { useCarregar } from '@/lib/usarCarregar';
-import { integracaoApi } from '../../../../_api/integracao';
+import { useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
 import { HABILIDADES_COM_CONFIG, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
@@ -32,8 +31,7 @@ function Habilidades() {
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
   // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
-  const integracao = useCarregar((s) => integracaoApi.obter(s), [agente.id]);
-  const semToken = integracao.dados ? !integracao.dados.uppchannel.configurada : false;
+  const semToken = useSemTokenUppchannel(agente.id);
   const porGrupo = new Map<string, string[]>();
   for (const chave of chaves) {
     const g = GRUPO_DA_HABILIDADE[chave] ?? '';
