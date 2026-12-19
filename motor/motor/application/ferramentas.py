@@ -128,9 +128,9 @@ USO_LISTA = (
 DESCRICOES = {
     CONSULTAR_BASE: (
         "Busca informações na base de conhecimento da empresa (documentos, links e perguntas frequentes). "
-        "Use sempre que a resposta depender de dados da empresa, como preços, prazos, horários, políticas, "
-        'produtos ou serviços. Se o resultado vier com "encontrou": false, a base não tem a informação: '
-        "não invente a resposta."
+        "Use quando a resposta depender de informação da empresa que não esteja nas suas instruções, como preços, prazos, horários ou políticas. "
+        'Se o resultado vier com "encontrou": false, a base não tem a informação: responda só se ela estiver nas suas instruções; '
+        "senão, não invente a resposta."
     ),
     CONSULTAR_CONTATO: (
         "Consulta os dados básicos do contato que está sendo atendido (nome e telefone completo). "
