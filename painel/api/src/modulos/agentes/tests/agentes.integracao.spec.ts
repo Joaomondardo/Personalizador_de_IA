@@ -198,7 +198,7 @@ beforeAll(async () => {
   for (const [id, n] of [[tenantA, 'a'], [tenantB, 'b'], [tenantSem, 'sem']] as const) {
     await dono.query(`INSERT INTO tenants (id, company, nome, atualizado_em) VALUES ($1,$2,$3,now())`, [id, `teste-agentes-${n}-${sufixo}`, `Teste agentes ${n}`]);
   }
-  const base = perfilBase({ 'identidade.encerramento': 'leitura' });
+  const base = perfilBase({ 'regras.cliente': 'leitura' });
   await dono.query(
     `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, situacao_catalogo, atualizado_em)
      VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,'PUBLICADO',now())`,
@@ -353,7 +353,7 @@ describe('agentes (Postgres real)', () => {
     // A conta Upp não edita agente de cliente: 403, nunca o motivo real do campo.
     const emUpp = await falha(rascunho.executar(uppEmA, a.id, { patch: { 'ia.campoQueNaoExiste': 'x' } }));
     expect(emUpp.status).toBe(403);
-    const leitura = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': 'x' } }));
+    const leitura = await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.cliente': ['x'] } }));
     expect(leitura.status).toBe(403);
     const longo = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'N'.repeat(40) } }));
     expect(longo.status).toBe(400);
@@ -1069,11 +1069,11 @@ describe('agentes (Postgres real)', () => {
       await api.registrarTesteValido(ctx, a.id, snap.identidade);
       await publicar.executar(ctx, a.id, { nota });
     };
-    // Campos que o cliente não edita (ia.instrucoes só da Upp, identidade.encerramento somente leitura) vêm de perfil/migração: aqui
+    // Campos que o cliente não edita (ia.instrucoes só da Upp, regras.cliente somente leitura) vêm de perfil/migração: aqui
     // são gravados direto no banco, porque nenhuma conta (nem a Upp) os altera pela API.
     const forcar = (instrucao: string, problema: string, saudacao: string) =>
       dono.query(
-        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{identidade,encerramento}', to_jsonb($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
+        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{regras,cliente}', jsonb_build_array($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
         [JSON.stringify({ ativas: true, texto: instrucao }), problema, saudacao, a.id],
       );
     await forcar('instrucao A', 'problema A', 'Saudação A');
@@ -1082,13 +1082,13 @@ describe('agentes (Postgres real)', () => {
     await publicarComo(gestorA, 'v2');
 
     const r = await restaurar.executar(gestorA, a.id, 1, {});
-    expect(r.camposNaoRestaurados).toEqual([{ campo: 'identidade.encerramento', motivo: 'SOMENTE_LEITURA' }]);
+    expect(r.camposNaoRestaurados).toEqual([{ campo: 'regras.cliente', motivo: 'SOMENTE_LEITURA' }]);
     expect(r.camposInternosNaoRestaurados).toBe(1);
     // O nome do campo oculto não vaza na resposta do cliente.
     expect(JSON.stringify(r)).not.toMatch(/"ia":\{[^}]*"instrucoes"/);
     const raw = (await repo.obter(gestorA, a.id, {}))!.rascunho;
     expect(raw.objetivo.descricao).toBe('Saudação A');
-    expect(raw.identidade.encerramento).toBe('problema B');
+    expect(raw.regras.cliente).toEqual(['problema B']);
     expect(raw.ia.instrucoes.texto).toBe('instrucao B');
     expect(r.versaoPublicada?.numero).toBe(2);
 

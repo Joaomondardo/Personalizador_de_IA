@@ -232,9 +232,13 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
 
   it('publicar com pendência bloqueante é recusado com mensagem clara (a falta de teste não é pendência)', async () => {
     const id = criados[0].id;
+    // Nome só de símbolos com a assinatura ligada: pendência que bloqueia. O nome e a assinatura voltam no fim.
+    const antes = (await alfa.get(`/agents/${id}`)).corpo;
+    const { nome: nomeAntes, assinar } = antes.config.identidade;
+    const quebra = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': '***', 'identidade.assinar': true }, revisaoBase: antes.revisaoRascunho });
+    assert.equal(quebra.status, 200, JSON.stringify(quebra.corpo));
     const v = await alfa.get(`/agents/${id}/validation`);
     assert.equal(v.status, 200);
-    // Agente recém-criado: falta o modelo de formatação, que é obrigatório.
     assert.equal(v.corpo.podePublicar, false, JSON.stringify(v.corpo));
     const r = await alfa.post(`/agents/${id}/publish`, { nota: 'Primeira tentativa' });
     assert.equal(r.status, 400, JSON.stringify(r.corpo));
@@ -245,6 +249,8 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.ok(r.corpo.mensagem.length > 10);
     assert.ok(!r.corpo.mensagem.includes('—'));
     assert.equal((await alfa.get(`/agents/${id}/versions`)).corpo.length, 0);
+    const volta = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': nomeAntes, 'identidade.assinar': assinar }, revisaoBase: quebra.corpo.revisao });
+    assert.equal(volta.status, 200, JSON.stringify(volta.corpo));
   });
 
   it('sem limite de agentes (18/12): o acesso liberado basta para criar; a rota de vagas não existe mais', async () => {
