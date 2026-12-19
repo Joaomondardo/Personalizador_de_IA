@@ -50,7 +50,7 @@ export class AgentesApiService implements AgentesApi {
     return this.consultas.testeValidoPara(ctx, agenteId, identidade, t);
   }
 
-  dadosEmpresaParaExecucao(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt> {
-    return this.dadosEmpresa.executar(ctx, fonte, contato, t);
+  dadosEmpresaParaExecucao(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx, agora?: Date): Promise<DadosEmpresaDoPrompt> {
+    return this.dadosEmpresa.executar(ctx, fonte, contato, t, agora);
   }
 }

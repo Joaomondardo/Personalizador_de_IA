@@ -19,7 +19,7 @@ Entrada (JSON):
 | `conversa_id` | string | Conversa no Uppchannel (produção) ou `test_sessions.id` (teste) |
 | `mensagem` | string | Texto recebido; áudio já chega transcrito |
 | `contato` | `{ "nome": string, "telefone": string }` | Dados básicos permitidos ao agente. No teste, é o `contatoTeste` do chat (ou o contato fictício padrão): o motor o devolve em `consultar_contato`. Nunca vai a log |
-| `empresa` | `{ "dados": string, "publico_alvo": string }`, opcional | Dados ATUAIS do cadastro da empresa, já formatados pelo painel (`montarDadosEmpresaDoPrompt`), lidos a cada execução (produção e teste). `dados` é `""` quando a empresa não tem nenhum dado; `publico_alvo` nunca é vazio (traz a linha neutra fixa quando não há público-alvo). Até 20000 e 5000 caracteres. O motor só troca os marcadores do prompt (seção "Dados da empresa no prompt"). Nunca vai a log |
+| `empresa` | `{ "dados": string, "publico_alvo": string, "fuso"?: string }`, opcional | Dados ATUAIS do cadastro da empresa, já formatados pelo painel (`montarDadosEmpresaDoPrompt`), lidos a cada execução (produção e teste). `dados` é `""` quando a empresa não tem nenhum dado; `publico_alvo` nunca é vazio (traz a linha neutra fixa quando não há público-alvo). Até 20000 e 5000 caracteres. O motor só troca os marcadores do prompt (seção "Dados da empresa no prompt"). `fuso` (Frente H, opcional, até 64 caracteres): fuso IANA da empresa (hoje sempre `America/Sao_Paulo`); a data e a hora atuais do prompt e da habilidade `interpretar_datas` vão nele. Ausente, vazio ou desconhecido pelo `zoneinfo` = o fuso do manifesto (painel antigo continua aceito). Nunca vai a log |
 | `contato_id` | string, opcional | Id do contato no canal (`contact.id` do Uppchannel), até 500 caracteres. Só o motor o usa: no modo de memória "contato" (manifesto `memoria.modo`) ele compõe o `thread_id` (seção 5). Ausente ou vazio, o motor usa a memória por sessão. O painel o envia sempre que o evento o traz; o chat de teste não envia. Dado pessoal: nunca vai a log (nem como `thread_id`) |
 | `agora` | string ISO 8601, opcional | Só no teste: horário simulado, usado por `interpretar_datas`. Vem de `agoraSimulado` do chat de teste, só quando o horário cai dentro do atendimento do rascunho (fora dele o painel responde sem chamar o motor) |
 
@@ -180,6 +180,16 @@ da entrada (a regra de montagem do texto fica só no painel; o motor apenas subs
   aguardando aprovação da Upp): só informar a razão social se o contato perguntar. O horário de atendimento saiu do bloco da empresa
   (DEV-364): é do agente, em outro bloco (HOR-4). O motor não muda e o texto chega intacto. Nada disso entra no `prompt_compilado`, no
   hash nem na identidade de comportamento.
+- Horário de funcionamento da empresa (Frente H; textos PROPOSTA): quando a empresa cadastrou o horário na tela "Sobre a empresa", o painel
+  acrescenta a `empresa.dados`, depois do bloco da empresa e da instrução da razão social e antes do contato atual, a subseção
+  `### Horário de funcionamento da empresa`: uma linha por dia, de segunda a domingo, no formato 24 h (`Segunda-feira: 08:00 às 12:00 e
+  13:30 às 18:00`, `Domingo: fechado`), a linha `Situação agora: ...` (aberta até quando, ou fechada e quando abre, calculada pelo painel
+  no fuso da empresa com o relógio da mensagem; no chat de teste, com o horário simulado) e a instrução fixa `INSTRUCAO_HORARIO_EMPRESA`
+  (responder quando abre, quando fecha e se está aberta agora; fora do horário continuar atendendo; não inventar feriados). É texto do
+  sistema montado de campos validados (horas de 15 em 15 minutos), fora do bloco do cliente. Sem horário cadastrado, a subseção não
+  existe. É diferente do horário da equipe humana do agente (manifesto `horario`, HOR-4), que não muda. O motor não muda: troca o marcador
+  como sempre. Nada disso entra no `prompt_compilado`, no hash nem na identidade de comportamento (por isso não há `VERSAO_FORMATO` nova e
+  vale para todo agente já publicado na próxima mensagem).
 - Dados do contato (sem marcador novo): o painel acrescenta ao FIM de `empresa.dados` (depois do bloco da empresa e da instrução da razão social,
   separados por linha em branco) a subseção `### Contato atual` (nível 3, para nunca formar um título "vazio" se for a única parte):
   `Nome: <<<TEXTO_DO_CLIENTE ... TEXTO_DO_CLIENTE>>>` (higienizado: sem quebras, controles nem invisíveis, sem telefone embutido, até 60

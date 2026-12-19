@@ -135,3 +135,46 @@ export const TEXTOS_DADOS_EMPRESA = {
   /** [SISTEMA] aviso de restauracao do agente (versoes/conteudo.tsx). */
   restaurada: (numero: number) => `Versão ${numero} copiada para o rascunho. Nada foi publicado: publique para valer.`,
 } as const;
+
+// ---- horario de funcionamento (Frente H, item 1) ----
+// [PROPOSTA] todos os textos abaixo sao novos e aguardam aprovacao do Joao; estao listados no PR.
+export const TEXTOS_HORARIO = {
+  /** [PROPOSTA] titulo da secao. */
+  titulo: 'Horário de funcionamento',
+  /** [PROPOSTA] ajuda da secao. */
+  ajuda: 'Opcional. O agente usa este horário para responder quando a empresa abre e se está aberta agora. Fora do horário, ele continua atendendo.',
+  /** [PROPOSTA] estado sem horario. */
+  naoInformado: 'Horário não informado. Se alguém perguntar, o agente diz que não tem essa informação.',
+  /** [PROPOSTA] botao que cria o horario (segunda a sexta 08:00 as 18:00, sabado e domingo fechados). */
+  informar: 'Informar horário',
+  /** [PROPOSTA] botao que apaga o horario inteiro. */
+  remover: 'Remover horário',
+  /** [PROPOSTA] dias da semana, de segunda a domingo. */
+  dias: ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'],
+  /** [PROPOSTA] opcoes do dia. */
+  aberto: 'Aberto',
+  fechado: 'Fechado',
+  /** [PROPOSTA] entre o inicio e o fim do periodo. */
+  ate: 'às',
+  /** [PROPOSTA] nome acessivel de cada seletor de hora. */
+  rotuloSeletor: (dia: string, periodo: number, parte: 'inicio' | 'fim') => `${dia}, período ${periodo}, ${parte === 'inicio' ? 'início' : 'fim'}`,
+  /** [PROPOSTA] colunas do seletor em rolagem. */
+  hora: 'Hora',
+  minuto: 'Minuto',
+  pronto: 'Pronto',
+  /** [PROPOSTA] botoes dos periodos. */
+  adicionarPeriodo: 'Adicionar período',
+  removerPeriodo: (dia: string, periodo: number) => `Remover o período ${periodo} de ${dia}`,
+  /** [PROPOSTA] copiar um dia para os outros. */
+  copiar: 'Copiar para outros dias',
+  copiarRotulo: (dia: string) => `Copiar o horário de ${dia} para outros dias`,
+  copiarTitulo: (dia: string) => `Copiar o horário de ${dia}`,
+  copiarTexto: 'Escolha os dias que vão ficar com o mesmo horário. Lembre de salvar depois.',
+  copiarConfirmar: 'Copiar',
+  copiarNenhum: 'Escolha ao menos um dia.',
+  /** [PROPOSTA] avisos (os mesmos textos da API, MENSAGENS_HORARIO). */
+  fimAntes: 'O fim vem antes do início.',
+  sobreposto: 'O segundo período precisa começar depois do fim do primeiro.',
+  /** [PROPOSTA] versao publicada sem horario. */
+  semHorarioNaVersao: 'Não informado',
+} as const;

@@ -41,7 +41,24 @@ export const LIMITES_DADOS = { nome: 120, produtos: 5000 } as const;
 /** Os seis campos, na ordem da tela. O CNPJ chega normalizado (14 caracteres, sem mascara). */
 export const CAMPOS_DADOS_EMPRESA = ['razaoSocial', 'nomeFantasia', 'cnpj', 'setor', 'diferenciais', 'publicoAlvo'] as const;
 export type CampoDadosEmpresa = (typeof CAMPOS_DADOS_EMPRESA)[number];
-export type DadosEmpresa = Record<CampoDadosEmpresa, string>;
+export type TextosDadosEmpresa = Record<CampoDadosEmpresa, string>;
+
+/** Horario de funcionamento (Frente H): "HH:MM" em 24 h, de 15 em 15 minutos; o fim pode ser "24:00". */
+export interface PeriodoEmpresa {
+  inicio: string;
+  fim: string;
+}
+export interface DiaEmpresa {
+  aberto: boolean;
+  /** Vazia quando fechado; 1 ou 2 quando aberto. */
+  periodos: PeriodoEmpresa[];
+}
+/** Sete dias, de segunda (0) a domingo (6). `null` = nao informado (nao e obrigatorio). */
+export interface HorarioEmpresa {
+  dias: DiaEmpresa[];
+}
+
+export type DadosEmpresa = TextosDadosEmpresa & { horario: HorarioEmpresa | null };
 
 /** Os mesmos limites da API (`LIMITES_DADOS_EMPRESA`, dados-empresa.ts). O do CNPJ cabe a mascara. */
 export const LIMITES_DADOS_EMPRESA: Readonly<Record<CampoDadosEmpresa, number>> = { razaoSocial: 120, nomeFantasia: 120, cnpj: 18, setor: 200, diferenciais: 2000, publicoAlvo: 1000 };

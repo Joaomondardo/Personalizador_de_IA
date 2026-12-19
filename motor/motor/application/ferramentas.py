@@ -11,6 +11,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Callable, Mapping
 
+from ..domain.dados_empresa import fuso_da_execucao
 from ..domain.dados_externos import delimitar
 from ..domain.datas import descrever_momento
 from ..domain.erros import ErroExecucao, ErroGateway, TempoEsgotado
@@ -803,4 +804,5 @@ class FerramentasExecucao:
     def _interpretar_datas(self) -> str:
         # O horário simulado só vale no modo teste; em produção é sempre o relógio real.
         simulado = self._entrada.agora if self._entrada.modo == MODO_TESTE else None
-        return _json(descrever_momento(simulado or self._agora(), self._manifesto.fuso))
+        # Mesmo fuso da data e hora do prompt (Frente H): o da empresa, quando veio; senão o do manifesto.
+        return _json(descrever_momento(simulado or self._agora(), fuso_da_execucao(self._entrada.empresa, self._manifesto.fuso)))

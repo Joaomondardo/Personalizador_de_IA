@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from ..domain.conversa import identificador_conversa, modo_memoria_efetivo
-from ..domain.dados_empresa import injetar_dados_empresa
+from ..domain.dados_empresa import fuso_da_execucao, injetar_dados_empresa
 from ..domain.detalhes import limitar_detalhes
 from ..domain.datas import injetar_momento
 from ..domain.erros import ErroExecucao, ErroInterno, ErroProvedor, SnapshotRecusado, TempoEsgotado
@@ -321,9 +321,10 @@ class ExecutarAgente:
 
         # Data e hora reais entram só em tempo de execução (o prompt compilado é estático). No teste vale o relógio simulado do chat.
         simulado = entrada.agora if entrada.modo == MODO_TESTE else None
-        # Dados ATUAIS da empresa (P3) entram antes da data.
+        # Dados ATUAIS da empresa (P3) entram antes da data. A data e a hora vão no fuso da empresa quando o painel o manda (Frente H),
+        # para o agente comparar com o horário de funcionamento; sem ele, no fuso do manifesto (agentes publicados antes).
         prompt = injetar_dados_empresa(snapshot.prompt_compilado, entrada.empresa)
-        prompt = injetar_momento(prompt, simulado or self._agora(), manifesto.fuso)
+        prompt = injetar_momento(prompt, simulado or self._agora(), fuso_da_execucao(entrada.empresa, manifesto.fuso))
 
         def trabalho() -> str:
             trava = self._travas.obter(conversa)

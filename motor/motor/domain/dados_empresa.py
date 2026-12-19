@@ -26,10 +26,16 @@ _PADRAO = re.compile(f"({re.escape(SECAO_DADOS_EMPRESA)})(\n\n)?|({re.escape(BLO
 
 @dataclass(frozen=True)
 class DadosEmpresa:
-    """Texto já formatado pelo painel. Nunca vai a log (`repr` oculto)."""
+    """Texto já formatado pelo painel. Nunca vai a log (`repr` oculto). `fuso` (Frente H): fuso IANA da empresa, já conferido."""
 
     dados: str = field(repr=False)
     publico_alvo: str = field(repr=False)
+    fuso: str | None = None
+
+
+def fuso_da_execucao(empresa: DadosEmpresa | None, fuso_do_manifesto: str) -> str:
+    """Fuso da data e hora atuais: o da empresa quando o painel o manda (Frente H); senão o do manifesto (agentes e painéis antigos)."""
+    return (empresa.fuso if empresa else None) or fuso_do_manifesto
 
 
 def injetar_dados_empresa(prompt: str, empresa: DadosEmpresa | None) -> str:

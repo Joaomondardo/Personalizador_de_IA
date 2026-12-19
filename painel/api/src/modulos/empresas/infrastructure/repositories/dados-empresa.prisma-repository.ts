@@ -1,19 +1,34 @@
 import { Injectable } from '@nestjs/common';
-import type { EmpresaRascunho, EmpresaVersao, Prisma } from '@prisma/client';
+import { Prisma, type EmpresaRascunho, type EmpresaVersao } from '@prisma/client';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import { lerHorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, type DadosEmpresa, type RascunhoEmpresa, type VersaoEmpresa } from '../../domain/dados-empresa';
 import type { AutorRascunho, DadosEmpresaRepositorio, NovaVersaoEmpresa } from '../../domain/repositories/dados-empresa-repositorio';
 import { hashDadosEmpresa } from '../../domain/services/rascunho-empresa';
 
+/** Os seis campos de texto e o horário (Frente H; `null` quando não informado ou ilegível). */
 function soOsSeis(origem: Record<string, unknown> | null | undefined): DadosEmpresa {
   const d: DadosEmpresa = { ...DADOS_EMPRESA_VAZIOS };
   for (const c of CAMPOS_DADOS_EMPRESA_V2) {
     const v = origem?.[c];
     if (typeof v === 'string') d[c] = v;
   }
+  d.horario = lerHorarioEmpresa(origem?.horario);
   return d;
+}
+
+/** Colunas do rascunho: o horário vai em `horario` (jsonb, migração 0004); `null` vira SQL NULL. */
+function colunasDoRascunho(d: DadosEmpresa) {
+  const { horario, ...textos } = d;
+  return { ...textos, horario: horario ? (horario as unknown as Prisma.InputJsonObject) : Prisma.DbNull };
+}
+
+/** Na versão (JSON `dados`), o horário só entra quando informado: versões sem horário ficam como antes. */
+function dadosDaVersao(d: DadosEmpresa): Prisma.InputJsonObject {
+  const { horario, ...textos } = d;
+  return (horario ? { ...textos, horario } : textos) as unknown as Prisma.InputJsonObject;
 }
 
 function paraRascunho(r: EmpresaRascunho): RascunhoEmpresa {
@@ -59,7 +74,7 @@ export class DadosEmpresaPrismaRepository implements DadosEmpresaRepositorio {
 
   async criarRascunhoSeFaltar(ctx: ContextoAcesso, tenantId: string, dados: DadosEmpresa, t?: TransacaoCtx): Promise<void> {
     const seis = soOsSeis(dados);
-    await this.prisma.executar(ctx, t, (tx) => tx.empresaRascunho.createMany({ data: [{ tenantId, ...seis, hash: hashDadosEmpresa(seis) }], skipDuplicates: true }));
+    await this.prisma.executar(ctx, t, (tx) => tx.empresaRascunho.createMany({ data: [{ tenantId, ...colunasDoRascunho(seis), hash: hashDadosEmpresa(seis) }], skipDuplicates: true }));
   }
 
   gravarRascunho(ctx: ContextoAcesso, tenantId: string, dados: DadosEmpresa, revisaoBase: number, autor: AutorRascunho, t?: TransacaoCtx): Promise<RascunhoEmpresa | null> {
@@ -69,7 +84,7 @@ export class DadosEmpresaPrismaRepository implements DadosEmpresaRepositorio {
       const { count } = await tx.empresaRascunho.updateMany({
         where: { tenantId, revisao: revisaoBase },
         data: {
-          ...seis,
+          ...colunasDoRascunho(seis),
           hash: hashDadosEmpresa(seis),
           revisao: { increment: 1 },
           atualizadoEm: new Date(),
@@ -107,7 +122,7 @@ export class DadosEmpresaPrismaRepository implements DadosEmpresaRepositorio {
   criarVersao(ctx: ContextoAcesso, nova: NovaVersaoEmpresa, t?: TransacaoCtx): Promise<VersaoEmpresa> {
     return this.prisma.executar(ctx, t, async (tx) => {
       const v = await tx.empresaVersao.create({
-        data: { ...nova, dados: soOsSeis(nova.dados) as unknown as Prisma.InputJsonObject },
+        data: { ...nova, dados: dadosDaVersao(soOsSeis(nova.dados)) },
       });
       return paraVersao(v);
     });

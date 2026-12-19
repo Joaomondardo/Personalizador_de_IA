@@ -52,6 +52,20 @@ export const integracaoSchema = z
 
 const revisaoBase = z.number().int().min(0);
 
+/**
+ * Horário de funcionamento (Frente H, item 1): sete dias, de segunda a domingo; cada um aberto ou fechado e com até 2 períodos.
+ * Aqui só a forma (tipos e tamanhos); as regras (passos de 15 min, fim depois do início, sem sobrepor) são do domínio, com erro por campo.
+ * `null` limpa o horário (não informado).
+ */
+const horaSchema = z.string().max(5);
+export const horarioEmpresaSchema = z
+  .object({
+    dias: z
+      .array(z.object({ aberto: z.boolean(), periodos: z.array(z.object({ inicio: horaSchema, fim: horaSchema }).strict()).max(4) }).strict())
+      .length(7),
+  })
+  .strict();
+
 /** Grava só os campos enviados no rascunho. `revisaoBase` é a revisão que a tela leu (recusa 409 se outra pessoa gravou depois). */
 export const salvarRascunhoEmpresaSchema = z
   .object({
@@ -63,6 +77,7 @@ export const salvarRascunhoEmpresaSchema = z
     setor: texto(LIMITES_DADOS_EMPRESA.setor).optional(),
     diferenciais: texto(LIMITES_DADOS_EMPRESA.diferenciais).optional(),
     publicoAlvo: texto(LIMITES_DADOS_EMPRESA.publicoAlvo).optional(),
+    horario: horarioEmpresaSchema.nullable().optional(),
   })
   .strict();
 export type SalvarRascunhoEmpresaDto = z.infer<typeof salvarRascunhoEmpresaSchema>;

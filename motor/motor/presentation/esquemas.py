@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..domain.consulta_base import EntradaConsultaBase, SaidaConsultaBase
 from ..domain.dados_empresa import DadosEmpresa
+from ..domain.datas import fuso_valido
 from ..domain.tipos import Contato, EntradaExecucao, SaidaExecucao
 
 
@@ -24,6 +25,8 @@ class EmpresaEntrada(BaseModel):
 
     dados: str = Field(max_length=20_000, repr=False)
     publico_alvo: str = Field(max_length=5_000, repr=False)
+    # Frente H: fuso IANA da empresa para a data e hora atuais. Opcional; desconhecido é ignorado (vale o do manifesto), nunca erro.
+    fuso: str | None = Field(default=None, max_length=64)
 
 
 class CorpoExecutar(BaseModel):
@@ -52,7 +55,15 @@ class CorpoExecutar(BaseModel):
             contato=Contato(nome=self.contato.nome, telefone=self.contato.telefone),
             contato_id=(self.contato_id or "").strip() or None,
             agora=self.agora,
-            empresa=DadosEmpresa(dados=self.empresa.dados, publico_alvo=self.empresa.publico_alvo) if self.empresa else None,
+            empresa=(
+                DadosEmpresa(
+                    dados=self.empresa.dados,
+                    publico_alvo=self.empresa.publico_alvo,
+                    fuso=self.empresa.fuso if fuso_valido(self.empresa.fuso) else None,
+                )
+                if self.empresa
+                else None
+            ),
         )
 
 

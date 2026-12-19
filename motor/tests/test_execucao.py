@@ -941,3 +941,33 @@ def test_empresa_com_campo_grande_demais_e_recusada_com_422(
     motor = criar_motor(fabricas={"demonstracao": FabricaFalsa(lambda mensagens, resultados: "ok")})
     versao = cenario.snapshot("teste", prompt=PROMPT_COM_MARCADORES)
     assert motor.executar(corpo(versao, "oi", empresa={"dados": "x" * 20_001, "publico_alvo": "y"})).status_code == 422
+
+
+# Frente H, item 1: o painel manda o fuso da empresa junto dos dados; a data e a hora atuais do prompt vão nesse fuso, para o agente
+# comparar com o horário de funcionamento. Painel antigo (sem `fuso`) e fuso desconhecido continuam no fuso do manifesto.
+def test_data_e_hora_vao_no_fuso_da_empresa_quando_o_painel_o_manda(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    hora = "2026-12-21T13:05:00+00:00"  # segunda-feira, 10:05 em Brasília, 09:05 em Manaus
+    base = {"dados": "Dados da empresa:\nEmpresa: Alfa", "publico_alvo": "Público-alvo da empresa:\nJovens"}
+
+    assert motor.ok(corpo(cenario.snapshot("teste", prompt=PROMPT_ORDEM_NOVA), "oi", empresa={**base, "fuso": "America/Manaus"}, agora=hora))["status"] == "ok"
+    assert "21/12/2026, 09:05, segunda-feira (America/Manaus)" in _sistema(fabrica)
+
+    assert motor.ok(corpo(cenario.snapshot("teste", prompt=PROMPT_ORDEM_NOVA), "oi", empresa={**base, "fuso": "America/Sao_Paulo"}, agora=hora))["status"] == "ok"
+    assert "21/12/2026, 10:05, segunda-feira (horário de Brasília)" in _sistema(fabrica)
+
+    # Formato antigo do painel (sem `fuso`): aceito, no fuso do manifesto.
+    assert motor.ok(corpo(cenario.snapshot("teste", prompt=PROMPT_ORDEM_NOVA), "oi", empresa=base, agora=hora))["status"] == "ok"
+    assert "21/12/2026, 10:05, segunda-feira (horário de Brasília)" in _sistema(fabrica)
+
+    # Fuso desconhecido ou malformado: ignorado (nunca derruba a execução).
+    for ruim in ("Lua/Base_Alfa", "../../etc/passwd", ""):
+        assert motor.ok(corpo(cenario.snapshot("teste", prompt=PROMPT_ORDEM_NOVA), "oi", empresa={**base, "fuso": ruim}, agora=hora))["status"] == "ok"
+        assert "10:05, segunda-feira (horário de Brasília)" in _sistema(fabrica)
+
+
+def test_fuso_da_empresa_grande_demais_e_recusado_com_422(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    motor = criar_motor()
+    versao = cenario.snapshot("teste", prompt=PROMPT_ORDEM_NOVA)
+    assert motor.executar(corpo(versao, "oi", empresa={"dados": "", "publico_alvo": "y", "fuso": "A" * 65})).status_code == 422

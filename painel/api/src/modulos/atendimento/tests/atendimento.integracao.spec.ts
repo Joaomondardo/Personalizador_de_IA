@@ -252,7 +252,8 @@ describe('processamento (Postgres real, dublês de motor e canal)', () => {
     expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenCalledTimes(1);
     // Dados do contato nas instruções: o contato DESTA mensagem vai por chamada (nada guardado entre contatos) e nunca à auditoria.
     // DEV-364, EMP-4: o atendimento real lê a versão PUBLICADA dos dados da empresa.
-    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenCalledWith(expect.anything(), 'publicado', { nome: 'Ana', telefone: '+5511' });
+    // Frente H: o relógio da mensagem vai junto, para o horário de funcionamento dizer se a empresa está aberta agora.
+    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenCalledWith(expect.anything(), 'publicado', { nome: 'Ana', telefone: '+5511' }, undefined, expect.any(Date));
     const resp = (await tipos(tenantA, JOB_RESPONDER_MENSAGEM)).find((l) => l.chave_idempotencia === `ent:${e.agenteId}:simulado:${e.mensagem.id}`);
     expect(resp?.chave_idempotencia).toBe(`ent:${e.agenteId}:simulado:${e.mensagem.id}`);
     await m.responder.executar(ctxJob(tenantA), resp?.payload);

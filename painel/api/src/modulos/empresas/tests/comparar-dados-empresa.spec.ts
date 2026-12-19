@@ -23,4 +23,16 @@ describe('comparação dos dados da empresa (HIS-3)', () => {
   it('sem mudança, a lista é vazia', () => {
     expect(compararDadosEmpresa(v1, { ...v1 })).toEqual([]);
   });
+
+  it('Frente H: o horário de funcionamento entra como "empresa.horario", com o resumo de antes e depois', () => {
+    const fechado = { aberto: false, periodos: [] };
+    const dia = { aberto: true, periodos: [{ inicio: '08:00', fim: '18:00' }] };
+    const horario = { dias: [dia, dia, dia, dia, dia, fechado, fechado] };
+    const [etapa] = compararDadosEmpresa(v1, { ...v1, horario });
+    expect(etapa?.mudancas).toHaveLength(1);
+    expect(etapa?.mudancas[0]).toMatchObject({ campo: 'empresa.horario', de: '' });
+    expect(etapa?.mudancas[0]?.para).toContain('Segunda-feira: 08:00 às 18:00');
+    expect(etapa?.mudancas[0]?.para).toContain('Domingo: fechado');
+    expect(compararDadosEmpresa({ ...v1, horario }, { ...v1, horario: JSON.parse(JSON.stringify(horario)) })).toEqual([]);
+  });
 });

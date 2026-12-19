@@ -1,5 +1,6 @@
 // Dados da empresa nas instruções do agente (DEV-364, EMP-4; docs/especificacoes/dev-364-dados-empresa.md, seção 5).
 // Quem chama escolhe a fonte: o atendimento real lê a versão PUBLICADA; a conversa de teste lê o RASCUNHO. Aqui só se decide o que entra.
+import type { HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import type { EmpresaParaCompilar } from './prompt-compiler';
 
 /** Os dados de uma fonte (versão publicada ou rascunho). O CNPJ pode vir junto, mas nunca passa daqui. */
@@ -10,6 +11,8 @@ export interface DadosDaFonte {
   setor: string;
   diferenciais: string;
   publicoAlvo: string;
+  /** Horário de funcionamento (Frente H). Ausente ou `null` = não informado. */
+  horario?: HorarioEmpresa | null;
 }
 
 export interface OrigemDadosEmpresa {
@@ -41,5 +44,6 @@ export function empresaParaInstrucoes(origem: OrigemDadosEmpresa | null): Empres
     produtos: origem.produtos,
     diferenciais: d?.diferenciais ?? '',
     publicoAlvo: d?.publicoAlvo ?? '',
+    horario: d?.horario ?? null,
   };
 }

@@ -128,7 +128,8 @@ export class EnviarMensagemTesteUseCase {
     // Dados da empresa (P3), sem depender do hash do rascunho do agente. O teste usa o RASCUNHO dos dados da empresa (DEV-364, EMP-4).
     // A impressão desse rascunho é lida ANTES de executar: se a empresa mudar durante o teste, o teste não é marcado (item 56).
     const impressaoEmpresa = await this.agentes.impressaoEmpresaDoTeste(ctx);
-    const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, 'rascunho', preparo.contato);
+    // `agora`: o horário simulado do chat de teste (ou o relógio) decide a linha "Situação agora" do horário de funcionamento.
+    const empresa = await this.agentes.dadosEmpresaParaExecucao(ctx, 'rascunho', preparo.contato, undefined, agoraSimulado ?? new Date());
     // Fora de qualquer transação (I/O externo). Nunca repete a execução.
     const saida = await this.execucao.executar(ctx, {
       tenantId,

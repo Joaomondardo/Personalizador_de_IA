@@ -551,8 +551,8 @@ describe('lote 5: cota, simultaneidade, horário simulado e contato de teste (Po
     expect((await m.obter.executar(ctxA, ag)).contatoTeste).toEqual(contato);
     // O mesmo contato (fictício, digitado) alimenta os dados do prompt a cada mensagem; o painel monta o texto com o telefone completo.
     // DEV-364, EMP-4: a conversa de teste lê o RASCUNHO dos dados da empresa.
-    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenNthCalledWith(1, ctxA, 'rascunho', { nome: CONTATO_DE_TESTE.nome, telefone: CONTATO_DE_TESTE.telefone });
-    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenLastCalledWith(ctxA, 'rascunho', contato);
+    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenNthCalledWith(1, ctxA, 'rascunho', { nome: CONTATO_DE_TESTE.nome, telefone: CONTATO_DE_TESTE.telefone }, undefined, expect.any(Date));
+    expect(m.agentes.dadosEmpresaParaExecucao).toHaveBeenLastCalledWith(ctxA, 'rascunho', contato, undefined, expect.any(Date));
     // O contato digitado não vai para a auditoria nem para o evento em tempo real.
     expect(JSON.stringify(m.auditoria.registrar.mock.calls)).not.toContain('Maria');
     expect(JSON.stringify(m.eventos.emitir.mock.calls)).not.toContain('Maria');

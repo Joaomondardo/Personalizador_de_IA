@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao, ErroConflito, ErroNaoEncontrado, ErroProibido, ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao, type TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import { horariosIguais, type HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, type DadosEmpresa, type RascunhoEmpresa, type VersaoEmpresa } from '../../domain/dados-empresa';
 import { DADOS_EMPRESA_REPOSITORIO, type DadosEmpresaRepositorio } from '../../domain/repositories/dados-empresa-repositorio';
@@ -67,17 +68,22 @@ export class DadosEmpresaUseCase {
   }
 
   /** Grava só os campos enviados. `revisaoBase` é a revisão que a tela leu: se outra pessoa gravou depois, recusa e nada se perde. */
-  async salvar(ctx: ContextoAcesso, tenantId: string, entrada: { revisaoBase: number; patch: Partial<Record<keyof DadosEmpresa, string>> }): Promise<VisaoDadosEmpresa> {
+  async salvar(
+    ctx: ContextoAcesso,
+    tenantId: string,
+    entrada: { revisaoBase: number; patch: Partial<Record<(typeof CAMPOS_DADOS_EMPRESA_V2)[number], string>> & { horario?: HorarioEmpresa | null } },
+  ): Promise<VisaoDadosEmpresa> {
     await this.autorizar(ctx, tenantId, true);
     const patch = prepararPatchRascunho(entrada.patch);
-    const campos = CAMPOS_DADOS_EMPRESA_V2.filter((c) => patch[c] !== undefined);
+    const campos: string[] = CAMPOS_DADOS_EMPRESA_V2.filter((c) => patch[c] !== undefined);
+    if (patch.horario !== undefined) campos.push('horario');
     if (campos.length === 0) {
       throw new ErroValidacao('Informe ao menos um campo para alterar.', [{ campo: '', mensagem: 'Nenhum campo informado.' }]);
     }
     return this.transacao.executar(ctx, async (t) => {
       const atual = await this.rascunho(ctx, tenantId, true, t);
       this.exigirRevisao(atual, entrada.revisaoBase);
-      const mudaram = campos.filter((c) => patch[c] !== atual.dados[c]);
+      const mudaram = campos.filter((c) => (c === 'horario' ? !horariosIguais(patch.horario ?? null, atual.dados.horario) : patch[c as keyof typeof patch] !== atual.dados[c as keyof DadosEmpresa]));
       if (mudaram.length === 0) return this.visao(ctx, tenantId, atual, t);
       const gravado = await this.gravar(ctx, tenantId, { ...atual.dados, ...patch }, atual, t);
       await this.auditoria.registrar(
