@@ -1,6 +1,6 @@
 'use client';
 
-import { Alternador, AreaTexto, Botao, Campo, Cartao, Entrada, Segmentado } from '@/componentes';
+import { Alternador, AreaTexto, Botao, Campo, Cartao, Entrada, Segmentado, Selo } from '@/componentes';
 import type { Habilidade } from '../../../../_api/habilidades';
 import { CARACTERES_POR_TOKEN, ROTULO_CAMPO, ROTULO_NIVEL, SECOES_PERFIL, TETO_LIMITE_PADRAO, TETO_METODO, tetoDoLimite, type DefinicaoPerfil, type ModeloPerfil, type NivelPermissao, type RegraProtegida } from '../../../../_api/perfis';
 
@@ -50,7 +50,12 @@ export function AbaMatriz({ def, mudar, modelo, erros }: { def: DefinicaoPerfil;
                   <span className="u-linha-campo__rotulo">{ROTULO_CAMPO[c.campo] ?? c.campo}</span>
                   {erros[`permissoes.${c.campo}`] && <span className="u-error"><span>{erros[`permissoes.${c.campo}`]}</span></span>}
                 </div>
-                <SeletorNivel rotulo={`Permissão de ${ROTULO_CAMPO[c.campo] ?? c.campo}`} valor={def.permissoes[c.campo] ?? 'oculto'} aoMudar={(n) => mudar({ permissoes: { ...def.permissoes, [c.campo]: n } })} />
+                {/* Etapa "IA e formatação": o cliente nunca vê (João, 19/12), então não há nível a escolher. "Só a Upp" é PROPOSTA de texto. */}
+                {modelo.camposSoDaUpp?.includes(c.campo) ? (
+                  <Selo>Só a Upp</Selo>
+                ) : (
+                  <SeletorNivel rotulo={`Permissão de ${ROTULO_CAMPO[c.campo] ?? c.campo}`} valor={def.permissoes[c.campo] ?? 'oculto'} aoMudar={(n) => mudar({ permissoes: { ...def.permissoes, [c.campo]: n } })} />
+                )}
               </div>
             ))}
           </Cartao>

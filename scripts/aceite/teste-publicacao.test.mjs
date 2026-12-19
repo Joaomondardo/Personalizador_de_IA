@@ -69,27 +69,16 @@ describe('chat de teste e publicação (F8/F9)', () => {
     if (baseId) await gestor.post(`/knowledge-bases/${baseId}/archive`, {});
   });
 
-  it('sem modelo de formatação (obrigatório) o teste e a publicação ficam bloqueados na etapa de formatação; com ele, liberam', async () => {
+  it('formatação e temperatura são só da Upp: o cliente não vê nem edita, e o agente novo já nasce liberado, com o modelo de formatação resolvido pelo sistema', async () => {
     const det = (await gestor.get(`/agents/${agenteId}`)).corpo;
-    assert.equal(det.config.formatacao.modelo, null);
-    assert.ok(det.constantes.instrucoesFormatacaoPadrao.length > 1000);
-    const bloqueado = await enviar('oi');
-    assert.equal(bloqueado.status, 400, JSON.stringify(bloqueado.corpo));
-    assert.equal(bloqueado.corpo.codigo, 'TESTE_BLOQUEADO');
-    const pend = bloqueado.corpo.detalhes?.pendencias ?? bloqueado.corpo.pendencias ?? [];
-    assert.ok(pend.some((x) => x.campo === 'formatacao.modelo' && x.etapa === 'respostas'), JSON.stringify(bloqueado.corpo));
+    for (const secao of ['formatacao', 'memoria']) assert.ok(!(secao in det.config), secao);
+    assert.ok(!('temperatura' in det.config.ia));
+    const r = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'formatacao.modelo': 'qualquer' }, revisaoBase: det.revisaoRascunho });
+    assert.equal(r.status, 400, JSON.stringify(r.corpo));
+    assert.equal(r.corpo.codigo, 'DADOS_INVALIDOS');
     const v = (await gestor.get(`/agents/${agenteId}/validation`)).corpo;
-    const etapa = v.etapas.find((e) => e.id === 'respostas');
-    assert.equal(etapa.titulo, 'Formatação da mensagem');
-    assert.ok(etapa.pendencias.some((x) => x.codigo === 'FORMATACAO_MODELO_OBRIGATORIO' && x.bloqueia === 'teste_e_publicacao'));
-    assert.equal(v.podePublicar, false);
-    const inexistente = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'formatacao.modelo': 'modelo-que-nao-existe' }, revisaoBase: det.revisaoRascunho });
-    assert.equal(inexistente.status, 200);
-    const v2 = (await gestor.get(`/agents/${agenteId}/validation`)).corpo;
-    assert.ok(v2.etapas.find((e) => e.id === 'respostas').pendencias.some((x) => x.codigo === 'FORMATACAO_MODELO_INDISPONIVEL'));
-    await escolherModeloDeFormatacao(gestor, agenteId);
-    const ok = (await gestor.get(`/agents/${agenteId}/validation`)).corpo;
-    assert.equal(ok.etapas.find((e) => e.id === 'respostas').pendencias.length, 0);
+    assert.equal(v.etapas.find((e) => e.id === 'respostas').pendencias.length, 0);
+    assert.equal(v.podeTestar, true, JSON.stringify(v));
   });
 
   it('antes de conversar: sem sessão e teste não válido, mas a validação não exige teste para publicar', async () => {

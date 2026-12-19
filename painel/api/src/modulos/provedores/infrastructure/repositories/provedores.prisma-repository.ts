@@ -17,7 +17,8 @@ function lerModelos(json: Prisma.JsonValue): ModeloProvedor[] {
     const m = item as Record<string, unknown>;
     if (typeof m.id !== 'string' || typeof m.nome !== 'string') return [];
     const esforcos = Array.isArray(m.esforcos) ? m.esforcos.filter((e): e is string => typeof e === 'string') : [];
-    return [{ id: m.id, nome: m.nome, raciocinio: m.raciocinio === true, esforcos, formatacao: m.formatacao === true }];
+    const custo = m.custo === 'baixo' || m.custo === 'medio' || m.custo === 'alto' ? m.custo : null;
+    return [{ id: m.id, nome: m.nome, raciocinio: m.raciocinio === true, esforcos, formatacao: m.formatacao === true, oferecer: m.oferecer === true, bomPara: typeof m.bomPara === 'string' ? m.bomPara : '', custo }];
   });
 }
 

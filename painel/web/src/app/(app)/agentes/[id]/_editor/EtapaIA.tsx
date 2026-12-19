@@ -1,10 +1,10 @@
 'use client';
 
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { Alternador, AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, Entrada, GrupoRadio, Select, useCampo } from '@/componentes';
+import { Alerta, Alternador, AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, Entrada, GrupoRadio, Selo, Select, useCampo } from '@/componentes';
 import type { ProvedorDisponivel } from '../../../../_api/agentes';
 import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
-import { DESCRICAO_ESFORCO, DESCRICAO_MEMORIA, MODOS_MEMORIA, ROTULO_CAMPO, ROTULO_ESFORCO, ROTULO_MEMORIA, TEMPERATURA_PADRAO_CONTROLE, descreverValor, faixaTemperatura } from './vocabulario';
+import { DESCRICAO_ESFORCO, DESCRICAO_MEMORIA, MODOS_MEMORIA, ROTULO_CAMPO, ROTULO_CUSTO, ROTULO_ESFORCO, ROTULO_MEMORIA, TEMPERATURA_PADRAO_CONTROLE, descreverValor, faixaTemperatura } from './vocabulario';
 import { useEditor } from './contexto';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { ehContaUpp } from '../../../../_tipos/acesso';
@@ -80,8 +80,99 @@ function Temperatura() {
   );
 }
 
-/** Bloco "Modelo de IA": provedor, modelo e nivel de raciocinio (ou temperatura). Aparece na etapa "IA e formatacao". */
+const SEPARADOR = '|';
+
+/**
+ * Escolha simples do modelo (retorno do Luciano de 19/12), para a conta cliente: cartoes com nome, uma linha "bom para", faixa de custo e o
+ * selo "Recomendado" no padrao do perfil; depois o nivel de raciocinio, com uma linha cada. So aparecem os modelos que a Upp marcou para
+ * oferecer, mais o que o agente ja usa e o recomendado do perfil (para nunca sumir a escolha atual). Os textos novos sao PROPOSTA.
+ */
+function EscolhaDoModelo() {
+  const { agente, config, alterar, alterarVarios, provedores, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
+  const verModelo = nivel('ia.modelo') !== 'oculto';
+  const verEsforco = nivel('ia.esforco') !== 'oculto';
+  if (!verModelo) return null;
+  const lista = provedores.dados ?? [];
+  const provId = config.ia?.provedorId ?? '';
+  const modeloId = config.ia?.modelo ?? '';
+  const rec = agente.iaRecomendada ?? null;
+  const editaModelo = podeEditar && nivel('ia.modelo') === 'edicao' && nivel('ia.provedorId') === 'edicao';
+  const editaEsforco = podeEditar && nivel('ia.esforco') === 'edicao';
+
+  const cartoes = lista
+    .flatMap((p) =>
+      p.modelos
+        .filter((m) => m.oferecer === true || (p.id === provId && m.id === modeloId) || (rec && p.id === rec.provedorId && m.id === rec.modelo))
+        .map((m) => ({ p, m, recomendado: Boolean(rec && p.id === rec.provedorId && m.id === rec.modelo), atual: p.id === provId && m.id === modeloId })),
+    )
+    .sort((a, b) => Number(b.recomendado) - Number(a.recomendado));
+  const atual = lista.find((p) => p.id === provId)?.modelos.find((m) => m.id === modeloId);
+
+  function escolher(valor: string) {
+    const [pid, mid] = valor.split(SEPARADOR);
+    const alvo = cartoes.find((c) => c.p.id === pid && c.m.id === mid);
+    if (!alvo) return;
+    const campos: Record<string, unknown> = { 'ia.provedorId': alvo.p.id, 'ia.modelo': alvo.m.id };
+    if (editaEsforco) {
+      const esf = alvo.m.esforcos;
+      const doPerfil = alvo.recomendado && rec?.esforco && (esf as string[]).includes(rec.esforco) ? rec.esforco : null;
+      campos['ia.esforco'] = esf.length === 0 ? null : doPerfil ?? ((esf as string[]).includes(config.ia?.esforco as string) ? config.ia?.esforco : (esf[1] ?? esf[0]));
+    }
+    alterarVarios(campos, { imediato: true });
+  }
+
+  const semModelos = provedores.erro ? 'Não foi possível carregar os modelos de IA.' : 'A Upp ainda não liberou nenhum modelo de IA para o seu agente. Fale com a Upp.';
+  return (
+    <Grupo titulo="Modelo de IA" descricao="Quem gera as respostas do agente. Escolha um e, depois, o quanto ele deve pensar antes de responder.">
+      {cartoes.length === 0 ? (
+        !provedores.carregando && <Alerta tom="info">{semModelos}</Alerta>
+      ) : editaModelo ? (
+        <Campo rotulo="Modelo" erro={errosCampo['ia.modelo'] ?? pendenciaDoCampo('ia.modelo') ?? errosCampo['ia.provedorId'] ?? pendenciaDoCampo('ia.provedorId')}>
+          <GrupoRadio rotulo="Modelo de IA do agente" valor={provId && modeloId ? `${provId}${SEPARADOR}${modeloId}` : null} aoMudar={escolher}>
+            {cartoes.map(({ p, m, recomendado, atual: emUso }) => {
+              const semChave = p.tipo !== 'demonstracao' && !p.temChave && !emUso;
+              return (
+                <CartaoRadio
+                  key={`${p.id}${SEPARADOR}${m.id}`}
+                  valor={`${p.id}${SEPARADOR}${m.id}`}
+                  desabilitado={semChave}
+                  rotulo={
+                    <>
+                      {m.nome} {recomendado && <Selo status="ativo">Recomendado</Selo>}
+                    </>
+                  }
+                  descricao={[m.bomPara?.trim() || null, m.custo ? ROTULO_CUSTO[m.custo] : null, semChave ? 'Sem chave cadastrada. Fale com a Upp.' : null].filter(Boolean).join(' · ') || undefined}
+                />
+              );
+            })}
+          </GrupoRadio>
+        </Campo>
+      ) : (
+        <Fixo campo="ia.modelo" texto={atual?.nome ?? (modeloId || 'Não informado')} />
+      )}
+      {verEsforco && atual && atual.esforcos.length > 0 &&
+        (editaEsforco ? (
+          <Campo rotulo={ROTULO_CAMPO['ia.esforco']} erro={errosCampo['ia.esforco'] ?? pendenciaDoCampo('ia.esforco')}>
+            <GrupoRadio rotulo="Nível de raciocínio" valor={config.ia?.esforco ?? null} aoMudar={(v) => alterar('ia.esforco', v, { imediato: true })}>
+              {atual.esforcos.map((e) => (
+                <CartaoRadio key={e} valor={e} rotulo={ROTULO_ESFORCO[e]} descricao={DESCRICAO_ESFORCO[e]} />
+              ))}
+            </GrupoRadio>
+          </Campo>
+        ) : (
+          <Fixo campo="ia.esforco" texto={config.ia?.esforco ? ROTULO_ESFORCO[config.ia.esforco] : 'Não informado'} />
+        ))}
+    </Grupo>
+  );
+}
+
+/** Bloco "Modelo de IA" da etapa "IA e formatacao": cartoes para a conta cliente; provedor, modelo e temperatura em listas para a Upp. */
 export function BlocoModeloIA() {
+  const { sessao } = useSessao();
+  return ehContaUpp(sessao) ? <BlocoModeloIAUpp /> : <EscolhaDoModelo />;
+}
+
+function BlocoModeloIAUpp() {
   const { config, alterar, alterarVarios, provedores, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
   const { sessao } = useSessao();
   const verProv = nivel('ia.provedorId') !== 'oculto';

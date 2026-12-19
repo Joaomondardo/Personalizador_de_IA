@@ -27,6 +27,8 @@ export interface DetalheAgente {
   nome: string;
   perfil: PerfilProjetado;
   perfilIndisponivel: boolean;
+  /** Provedor, modelo e nível de raciocínio dos padrões do perfil: o cartão "Recomendado" da escolha do modelo. `null` se o perfil não definiu. */
+  iaRecomendada: { provedorId: string; modelo: string; esforco: string | null } | null;
   status: StatusAgente;
   estado: EstadoExibicao;
   versaoPublicada: ResumoVersaoPublicada | null;

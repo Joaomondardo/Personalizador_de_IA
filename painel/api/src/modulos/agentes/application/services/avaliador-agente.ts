@@ -105,11 +105,11 @@ export class AvaliadorAgente {
 
     // Formatação: o modelo é obrigatório e precisa existir no MESMO provedor do agente (o segundo modelo usa a mesma credencial).
     let modeloFormatacao = config.formatacao?.modelo?.trim() || null;
-    // Perfil que não deixa o cliente escolher: com a folha vazia, o modelo é resolvido na compilação (o primeiro recomendado do
-    // provedor ou, na falta dele, o próprio modelo do agente), sem pendência. Nada é gravado no rascunho. A pendência só vale
-    // quando o cliente PODE escolher.
+    // A conta cliente não escolhe este modelo (só a Upp, retorno do Luciano de 19/12): com a folha vazia ou com um modelo que o provedor
+    // não tem, ele é resolvido na compilação (o primeiro recomendado do provedor ou, na falta dele, o próprio modelo do agente), sem
+    // pendência. Nada é gravado no rascunho.
     let configCompilada = config;
-    if (!modeloFormatacao && provedor && perfil.permissoes['formatacao.modelo'] !== 'edicao') {
+    if (provedor && !provedor.modelos.some((m) => m.id === modeloFormatacao)) {
       const resolvido = provedor.modelos.find((m) => m.formatacao)?.id ?? provedor.modelos.find((m) => m.id === config.ia.modelo)?.id ?? null;
       if (resolvido) {
         modeloFormatacao = resolvido;

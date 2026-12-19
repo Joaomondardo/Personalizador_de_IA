@@ -1,4 +1,5 @@
 import type {
+  CustoModelo,
   ModeloProvedor,
   ProvedorDaEmpresa,
   Provedor,
@@ -15,6 +16,10 @@ export interface ModeloEntrada {
   esforcos: string[];
   /** Recomendado para formatar mensagens (ordena o seletor). Ausente = não. */
   formatacao?: boolean;
+  /** Oferecido ao cliente como cartão de escolha. Ausente = não. */
+  oferecer?: boolean;
+  bomPara?: string;
+  custo?: CustoModelo | null;
 }
 
 /**
@@ -24,7 +29,16 @@ export interface ModeloEntrada {
 export function montarModelos(entrada: ModeloEntrada[]): ModeloProvedor[] {
   return entrada.map((m) => {
     const esforcos = [...new Set(m.esforcos)];
-    return { id: m.id, nome: m.nome, raciocinio: esforcos.length > 0, esforcos, formatacao: m.formatacao === true };
+    return {
+      id: m.id,
+      nome: m.nome,
+      raciocinio: esforcos.length > 0,
+      esforcos,
+      formatacao: m.formatacao === true,
+      oferecer: m.oferecer === true,
+      bomPara: (m.bomPara ?? '').trim(),
+      custo: m.custo ?? null,
+    };
   });
 }
 

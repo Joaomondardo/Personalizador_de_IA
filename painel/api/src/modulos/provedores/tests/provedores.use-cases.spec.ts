@@ -63,8 +63,16 @@ const entrada = { nome: 'OpenAI teste', tipo: 'openai' as const, credencial: SEG
 describe('montarModelos', () => {
   it('deriva raciocinio dos esforços, mantém formatacao falsa e tira esforço repetido', () => {
     expect(montarModelos([{ id: 'a', nome: 'A', esforcos: ['low', 'low', 'high'] }, { id: 'b', nome: 'B', esforcos: [] }])).toEqual([
-      { id: 'a', nome: 'A', raciocinio: true, esforcos: ['low', 'high'], formatacao: false },
-      { id: 'b', nome: 'B', raciocinio: false, esforcos: [], formatacao: false },
+      { id: 'a', nome: 'A', raciocinio: true, esforcos: ['low', 'high'], formatacao: false, oferecer: false, bomPara: '', custo: null },
+      { id: 'b', nome: 'B', raciocinio: false, esforcos: [], formatacao: false, oferecer: false, bomPara: '', custo: null },
+    ]);
+  });
+});
+
+describe('montarModelos: escolha simples do modelo', () => {
+  it('guarda se o modelo é oferecido ao cliente, a linha "bom para" (sem espaços nas pontas) e a faixa de custo', () => {
+    expect(montarModelos([{ id: 'a', nome: 'A', esforcos: ['low'], oferecer: true, bomPara: '  Respostas rápidas  ', custo: 'baixo' }])).toEqual([
+      { id: 'a', nome: 'A', raciocinio: true, esforcos: ['low'], formatacao: false, oferecer: true, bomPara: 'Respostas rápidas', custo: 'baixo' },
     ]);
   });
 });
@@ -99,7 +107,7 @@ describe('atualizar provedor', () => {
     const { id } = await m.criar.executar(ctx, entrada);
     const r = await m.atualizar.executar(ctx, id, { nome: 'Outro', credencial: 'sk-nova-chave-0001', modelos: [{ id: 'gpt-5', nome: 'GPT-5', esforcos: ['medium'] }] });
     expect(r).toMatchObject({ nome: 'Outro', credencialFinal: '0001' });
-    expect(r.modelos).toEqual([{ id: 'gpt-5', nome: 'GPT-5', raciocinio: true, esforcos: ['medium'], formatacao: false }]);
+    expect(r.modelos).toEqual([{ id: 'gpt-5', nome: 'GPT-5', raciocinio: true, esforcos: ['medium'], formatacao: false, oferecer: false, bomPara: '', custo: null }]);
     expect(decifrar(m.repo.linhas.get(id)!.credencialCifrada!, CHAVE)).toBe('sk-nova-chave-0001');
     const e = m.eventos.at(-1)!;
     expect(e.tipo).toBe('provedor.atualizado');

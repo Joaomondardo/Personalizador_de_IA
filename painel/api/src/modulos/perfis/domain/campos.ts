@@ -62,6 +62,22 @@ export type CampoPermissao = keyof typeof DEFINICAO_CAMPOS;
 
 export const CAMPOS_PERMISSAO = Object.keys(DEFINICAO_CAMPOS) as CampoPermissao[];
 
+/**
+ * Folhas da etapa "IA e formatação" que só a conta Upp vê e edita (retorno do Luciano de 19/12: o cliente escolhe o modelo e o nível de
+ * raciocínio, e mais nada de IA). Para a conta cliente são sempre ocultas, seja qual for o nível gravado em `permissoes` do perfil; por
+ * isso valem também para os perfis que já existem, sem migração. O agente usa o que veio dos padrões do perfil. `ia.envio` e
+ * `problemas.mensagem` não foram citados pelo Luciano: seguem a permissão do perfil (PENDENTE de decisão do João).
+ */
+export const CAMPOS_SO_DA_UPP: readonly CampoPermissao[] = [
+  'ia.temperatura',
+  'ia.instrucoes',
+  'ia.tetoTokens',
+  'formatacao.modelo',
+  'formatacao.instrucoes',
+  'formatacao.limiteTokens',
+  'memoria.modo',
+];
+
 /** Folhas que existem no JSON do rascunho/padrões. `conhecimento.bases` governa os vínculos, que ficam fora da config. */
 export const CAMPOS_DE_CONFIG = CAMPOS_PERMISSAO.filter((c) => c !== 'conhecimento.bases');
 

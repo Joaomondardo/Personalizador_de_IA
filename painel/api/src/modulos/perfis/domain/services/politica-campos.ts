@@ -1,6 +1,6 @@
 import type { PapelContexto } from '../../../../compartilhado/domain/papeis';
 import { IDS_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
-import { CAMPO_CONFIG_ACOES, type CampoPermissao, CAMPOS_DERIVADOS, CAMPOS_PERMISSAO, CHAVE_LIMITE_RESPOSTA, ehCampoConhecido, ehCampoDerivado, ID_REGRA_OBJETIVIDADE, LIMITE_FIXO_TEXTO, TETO_TEXTO_LONGO } from '../campos';
+import { CAMPO_CONFIG_ACOES, type CampoPermissao, CAMPOS_DERIVADOS, CAMPOS_PERMISSAO, CAMPOS_SO_DA_UPP, CHAVE_LIMITE_RESPOSTA, ehCampoConhecido, ehCampoDerivado, ID_REGRA_OBJETIVIDADE, LIMITE_FIXO_TEXTO, TETO_TEXTO_LONGO } from '../campos';
 import type {
   NivelPermissao,
   PerfilAgente,
@@ -12,6 +12,7 @@ import { validarConfigAcoes, validarValorCampo } from './valor-campo';
 
 // PoliticaCampos (docs/architecture.md, seção 4): funções puras. Regras fixas:
 //  - campo ausente em `permissoes` (ou nível desconhecido) vale `oculto`;
+//  - as folhas de `CAMPOS_SO_DA_UPP` (etapa "IA e formatação") valem `oculto` para a conta cliente, qualquer que seja o nível do perfil;
 //  - editar pressupõe visualizar: `edicao` já inclui ver;
 //  - nível efetivo da habilidade = o menor entre o da habilidade e o de `habilidades.ativas`;
 //  - `habilidades.acoes` (config das ações) não tem folha própria: vale o nível de `habilidades.ativas` e, por entrada, o da habilidade;
@@ -36,8 +37,9 @@ function menor(a: NivelPermissao, b: NivelPermissao): NivelPermissao {
   return ORDEM[a] <= ORDEM[b] ? a : b;
 }
 
-/** Nível definido pelo perfil, sem considerar o papel. */
+/** Nível da conta cliente definido pelo perfil (as folhas só da Upp são sempre ocultas), sem considerar o papel. */
 export function nivelDoCampo(perfil: Pick<PerfilAgente, 'permissoes'>, campo: string): NivelPermissao {
+  if ((CAMPOS_SO_DA_UPP as readonly string[]).includes(campo)) return 'oculto';
   return Object.prototype.hasOwnProperty.call(perfil.permissoes, campo) ? normalizarNivel(perfil.permissoes[campo]) : 'oculto';
 }
 

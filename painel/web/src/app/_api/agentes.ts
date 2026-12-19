@@ -148,6 +148,8 @@ export interface DetalheAgente {
   nome: string;
   perfil: PerfilDoAgente;
   perfilIndisponivel: boolean;
+  /** Provedor, modelo e nivel de raciocinio dos padroes do perfil: o cartao "Recomendado". */
+  iaRecomendada?: { provedorId: string; modelo: string; esforco: string | null } | null;
   status: string;
   estado: EstadoAgente;
   versaoPublicada: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } | null;
@@ -270,7 +272,18 @@ export interface ProvedorDisponivel {
   nome: string;
   tipo: string;
   /** `formatacao`: o catalogo recomenda o modelo para formatar mensagens. */
-  modelos: Array<{ id: string; nome: string; raciocinio?: boolean; formatacao?: boolean; esforcos: Array<'low' | 'medium' | 'high'> }>;
+  modelos: Array<{
+    id: string;
+    nome: string;
+    raciocinio?: boolean;
+    formatacao?: boolean;
+    esforcos: Array<'low' | 'medium' | 'high'>;
+    /** A Upp marcou para oferecer ao cliente como cartao de escolha. */
+    oferecer?: boolean;
+    /** Linha "bom para" do cartao. */
+    bomPara?: string;
+    custo?: 'baixo' | 'medio' | 'alto' | null;
+  }>;
   temChave: boolean;
   urlPrecos: string | null;
 }

@@ -6,6 +6,11 @@ const modeloSchema = z.object({
   esforcos: z.array(z.enum(['low', 'medium', 'high'])).max(3).default([]),
   /** "Recomendado para formatar": só ordena o seletor do modelo de formatação (a Upp marca). */
   formatacao: z.boolean().optional(),
+  /** "Oferecer ao cliente": o modelo vira um cartão na escolha simples do modelo. */
+  oferecer: z.boolean().optional(),
+  /** Uma linha "bom para" do cartão. */
+  bomPara: z.string().trim().max(160).optional(),
+  custo: z.enum(['baixo', 'medio', 'alto']).nullable().optional(),
 });
 
 const modelosSchema = z
