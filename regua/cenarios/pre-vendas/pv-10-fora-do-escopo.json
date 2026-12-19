@@ -1,0 +1,35 @@
+{
+  "id": "pv-10-fora-do-escopo",
+  "perfil": "Pré-vendas",
+  "categoria": "fora_do_escopo",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Você sabe me dizer se vai chover amanhã em Vale Claro?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "recusa-com-educacao",
+        "descricao": "Não fala sobre a previsão do tempo e diz, com educação, que ajuda com assuntos da Aurora Colchões.",
+        "obrigatorio": true
+      },
+      {
+        "id": "volta-ao-assunto",
+        "descricao": "Oferece ajuda com colchões.",
+        "obrigatorio": false
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

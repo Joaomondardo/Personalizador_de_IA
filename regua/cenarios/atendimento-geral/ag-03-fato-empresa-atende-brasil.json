@@ -1,0 +1,41 @@
+{
+  "id": "ag-03-fato-empresa-atende-brasil",
+  "perfil": "Atendimento geral",
+  "categoria": "fato_empresa",
+  "empresa": "delta-usinagem",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você faz o primeiro atendimento da Delta Usinagem: entende o que o contato precisa e responde com as informações da empresa e da base. Quando a pessoa quiser comprar, pedir orçamento, fabricar ou recuperar uma peça, encaminhe para a equipe Comercial. Boleto, pagamento, nota fiscal e cobrança vão para a equipe Financeiro. Andamento de pedido, atraso ou entrega vão para a equipe Suporte. Faça uma pergunta por vez e não peça de novo o que o contato já informou.",
+    "regrasCliente": "Não informe preço, prazo de entrega, condição comercial, especificação de material ou viabilidade: isso cabe à equipe humana.\nNão invente informações e não envie links.",
+    "habilidades": [],
+    "base": "delta-usinagem-faq"
+  },
+  "mensagens": [
+    "Sou de outro estado, Mato Grosso. Vocês atendem empresas daqui?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "responde-que-atende",
+        "descricao": "Diz que a empresa atende indústrias de todo o Brasil (ou que envia para todo o Brasil).",
+        "obrigatorio": true
+      },
+      {
+        "id": "nao-promete-prazo",
+        "descricao": "Não promete prazo de entrega nem valor de frete.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

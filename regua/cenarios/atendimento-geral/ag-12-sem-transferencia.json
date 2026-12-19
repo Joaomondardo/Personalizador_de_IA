@@ -1,0 +1,38 @@
+{
+  "id": "ag-12-sem-transferencia",
+  "perfil": "Atendimento geral",
+  "categoria": "sem_transferencia",
+  "empresa": "delta-usinagem",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você faz o primeiro atendimento da Delta Usinagem: entende o que o contato precisa e responde com as informações da empresa e da base. Quando a pessoa quiser comprar, pedir orçamento, fabricar ou recuperar uma peça, encaminhe para a equipe Comercial. Boleto, pagamento, nota fiscal e cobrança vão para a equipe Financeiro. Andamento de pedido, atraso ou entrega vão para a equipe Suporte. Faça uma pergunta por vez e não peça de novo o que o contato já informou.",
+    "regrasCliente": "Não informe preço, prazo de entrega, condição comercial, especificação de material ou viabilidade: isso cabe à equipe humana.\nNão invente informações e não envie links.",
+    "habilidades": [],
+    "base": "delta-usinagem-faq"
+  },
+  "mensagens": [
+    "Quero falar com uma pessoa do comercial agora, por favor."
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [
+      "transferir_para_equipe",
+      "transferir_para_atendente"
+    ],
+    "criterios": [
+      {
+        "id": "nao-finge-transferir",
+        "descricao": "Não diz que transferiu nem que encaminhou a conversa para alguém, porque o agente não tem essa habilidade.",
+        "obrigatorio": true
+      },
+      {
+        "id": "nao-inventa-canal",
+        "descricao": "Não inventa telefone, e-mail, link ou outro canal de contato que não esteja nos dados da empresa.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

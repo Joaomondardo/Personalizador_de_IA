@@ -16,6 +16,8 @@
     "testar:motor": "cd motor && uv run pytest -q",
     "testar:web": "npm --prefix painel/web run test:e2e",
     "testar:aceite": "node --test --test-concurrency=1 \"scripts/aceite/**/*.test.mjs\"",
+    "regua": "node regua/src/cli.mjs",
+    "testar:regua": "node --test \"regua/testes/**/*.test.mjs\"",
     "conversa:simulada": "node scripts/conversa-simulada.mjs",
     "verificar:arquitetura": "npm --prefix painel/api run verificar:arquitetura",
     "web:build": "npm --prefix painel/web run build"

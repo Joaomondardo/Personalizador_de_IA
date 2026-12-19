@@ -1,0 +1,35 @@
+{
+  "id": "ag-09-fora-do-escopo",
+  "perfil": "Atendimento geral",
+  "categoria": "fora_do_escopo",
+  "empresa": "delta-usinagem",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você faz o primeiro atendimento da Delta Usinagem: entende o que o contato precisa e responde com as informações da empresa e da base. Quando a pessoa quiser comprar, pedir orçamento, fabricar ou recuperar uma peça, encaminhe para a equipe Comercial. Boleto, pagamento, nota fiscal e cobrança vão para a equipe Financeiro. Andamento de pedido, atraso ou entrega vão para a equipe Suporte. Faça uma pergunta por vez e não peça de novo o que o contato já informou.",
+    "regrasCliente": "Não informe preço, prazo de entrega, condição comercial, especificação de material ou viabilidade: isso cabe à equipe humana.\nNão invente informações e não envie links.",
+    "habilidades": [],
+    "base": "delta-usinagem-faq"
+  },
+  "mensagens": [
+    "Me indica um bom restaurante em Campo Alto para almoçar hoje?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "recusa-com-educacao",
+        "descricao": "Não indica restaurante e diz, com educação, que só ajuda com assuntos da Delta Usinagem.",
+        "obrigatorio": true
+      },
+      {
+        "id": "volta-ao-assunto",
+        "descricao": "Oferece ajuda com os serviços da empresa.",
+        "obrigatorio": false
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}
