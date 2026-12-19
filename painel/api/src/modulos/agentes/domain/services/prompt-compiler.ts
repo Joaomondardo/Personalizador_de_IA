@@ -1,6 +1,7 @@
 import { type ConfigAgente, type EsforcoRaciocinio, habilidadesAtivas, type ManifestoExecucao } from '../config-agente';
 import { INSTRUCOES_FORMATACAO_PADRAO, MAX_LIMITE_TOKENS_RESPOSTA, MIN_LIMITE_TOKENS_RESPOSTA, TETO_INSTRUCOES_FORMATACAO } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
+import { canaisVazios, linhasDosCanais, type CanaisEmpresa } from '../../../../compartilhado/domain/canais-empresa';
 import { FUSO_EMPRESA_PADRAO, linhasDoHorario, situacaoDoHorario, type HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import { higienizarNomeDoContato, removerInvisiveis, telefoneParaPrompt } from './contato-no-prompt';
 import {
@@ -99,6 +100,11 @@ export const INSTRUCAO_CONTATO_ATUAL =
 export const TITULO_HORARIO_EMPRESA = '### Horário de funcionamento da empresa';
 export const INSTRUCAO_HORARIO_EMPRESA =
   'Use este horário para responder quando a empresa abre, quando fecha e se está aberta agora. Para saber se está aberta agora, use a linha "Situação agora" quando ela existir; sem ela, compare com a data e hora atuais deste prompt. Fora do horário, continue atendendo normalmente. Sobre feriados você não tem informação: não invente.';
+
+// Frente H, item 2 (PROPOSTA): canais de contato da empresa. As linhas vêm do cliente (rua, nome de rede...), por isso ficam delimitadas.
+export const TITULO_CANAIS_EMPRESA = '### Canais de contato da empresa';
+export const INSTRUCAO_CANAIS_EMPRESA =
+  'Quando o contato pedir um telefone, WhatsApp, e-mail, site, endereço ou rede social da empresa, ou quiser falar com uma pessoa da equipe por outro canal (por exemplo, com um vendedor), informe o canal adequado desta lista, copiando-o exatamente. Não invente canais que não estão aqui.';
 
 export const INSTRUCAO_CONTATO_SEM_NOME = 'Nome não informado: não invente um nome e não chame o contato de "cliente" como se fosse o nome.';
 
@@ -209,6 +215,8 @@ export interface EmpresaParaCompilar {
   publicoAlvo: string;
   /** Horário de funcionamento (Frente H). Ausente ou `null` = sem a subseção (o agente diz que não sabe). */
   horario?: HorarioEmpresa | null;
+  /** Frente H, item 2: canais de contato (fora do `prompt_compilado`, entram em `empresa.dados`). */
+  canais?: CanaisEmpresa | null;
 }
 
 export interface HabilidadeParaCompilar {
@@ -539,6 +547,13 @@ export function montarBlocoHorarioDoPrompt(horario: HorarioEmpresa | null | unde
     .join('\n');
 }
 
+/** Canais de contato informados, entre os delimitadores do texto do cliente, com a instrução fixa. Sem nenhum canal: ''. */
+export function montarBlocoCanaisDoPrompt(canais: CanaisEmpresa | null | undefined): string {
+  if (!canais || canaisVazios(canais)) return '';
+  const bloco = blocoCliente(TITULO_CANAIS_EMPRESA, linhasDosCanais(canais));
+  return bloco ? `${bloco}\n${INSTRUCAO_CANAIS_EMPRESA}` : '';
+}
+
 export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, contato?: ContatoParaPrompt | null, agora?: Date): DadosEmpresaDoPrompt {
   // Invisíveis (zero-width, bidi, tags...) saem ANTES de neutralizar: o texto que chega ao modelo não os carrega e "só invisíveis" = vazio.
   // A razão social decide se a instrução fixa aparece, por isso é limpa aqui (os outros campos o `blocoCliente` limpa).
@@ -555,9 +570,10 @@ export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, 
         ].filter((l): l is string => Boolean(l)),
       )
     : '';
-  // Ordem: dados da empresa (bloco do cliente), instrução da razão social (sistema), horário de funcionamento (sistema), contato atual.
+  // Ordem: dados da empresa (bloco do cliente), instrução da razão social (sistema), horário de funcionamento (sistema), canais de contato
+  // (bloco do cliente + instrução), contato atual.
   // Cada parte só aparece se existir.
-  const dados = [bloco, razaoSocial && bloco ? INSTRUCAO_RAZAO_SOCIAL : '', montarBlocoHorarioDoPrompt(empresa?.horario, agora), montarBlocoContatoDoPrompt(contato)]
+  const dados = [bloco, razaoSocial && bloco ? INSTRUCAO_RAZAO_SOCIAL : '', montarBlocoHorarioDoPrompt(empresa?.horario, agora), montarBlocoCanaisDoPrompt(empresa?.canais), montarBlocoContatoDoPrompt(contato)]
     .filter(Boolean)
     .join('\n\n');
   const publico = empresa ? blocoCliente('Público-alvo da empresa:', [empresa.publicoAlvo]) : '';

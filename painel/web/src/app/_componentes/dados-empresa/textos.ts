@@ -178,3 +178,28 @@ export const TEXTOS_HORARIO = {
   /** [PROPOSTA] versao publicada sem horario. */
   semHorarioNaVersao: 'Não informado',
 } as const;
+
+// ---- canais de contato (Frente H, item 2) ----
+// [PROPOSTA] todos os textos abaixo sao novos e aguardam aprovacao do Joao; estao listados no PR.
+export const TEXTOS_CANAIS = {
+  titulo: 'Canais de contato',
+  ajuda: 'Opcional. O agente passa estes canais quando o contato pede um telefone, o endereço ou quer falar com alguém da equipe. Preencha só o que a empresa usa.',
+  nenhum: 'Nenhum canal informado.',
+  telefone: 'Telefone',
+  whatsapp: 'WhatsApp',
+  email: 'E-mail',
+  site: 'Site',
+  endereco: 'Endereço',
+  rua: 'Rua',
+  numero: 'Número',
+  complemento: 'Complemento',
+  bairro: 'Bairro',
+  cidade: 'Cidade',
+  uf: 'UF',
+  cep: 'CEP',
+  redes: 'Redes sociais',
+  outraNome: (n: number) => `Outra rede ${n}: nome`,
+  outraLink: (n: number) => `Outra rede ${n}: link`,
+  removerOutra: (n: number) => `Remover a outra rede ${n}`,
+  adicionarOutra: 'Adicionar outra rede',
+} as const;

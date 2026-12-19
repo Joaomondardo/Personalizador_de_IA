@@ -66,6 +66,26 @@ export const horarioEmpresaSchema = z
   })
   .strict();
 
+/**
+ * Canais de contato (Frente H, item 2): todos opcionais, cada um no seu campo. Aqui só a forma e um teto de tamanho; o formato (telefone com
+ * DDD, e-mail, links, UF, CEP) é conferido no domínio, com erro por campo. `null` limpa todos.
+ */
+const canal = z.string().max(300).optional();
+export const canaisEmpresaSchema = z
+  .object({
+    telefone: canal,
+    whatsapp: canal,
+    email: canal,
+    site: canal,
+    endereco: z.object({ rua: canal, numero: canal, complemento: canal, bairro: canal, cidade: canal, uf: canal, cep: canal }).strict().optional(),
+    instagram: canal,
+    facebook: canal,
+    tiktok: canal,
+    linkedin: canal,
+    outras: z.array(z.object({ nome: canal, link: canal }).strict()).max(10).optional(),
+  })
+  .strict();
+
 /** Grava só os campos enviados no rascunho. `revisaoBase` é a revisão que a tela leu (recusa 409 se outra pessoa gravou depois). */
 export const salvarRascunhoEmpresaSchema = z
   .object({
@@ -78,6 +98,7 @@ export const salvarRascunhoEmpresaSchema = z
     diferenciais: texto(LIMITES_DADOS_EMPRESA.diferenciais).optional(),
     publicoAlvo: texto(LIMITES_DADOS_EMPRESA.publicoAlvo).optional(),
     horario: horarioEmpresaSchema.nullable().optional(),
+    canais: canaisEmpresaSchema.nullable().optional(),
   })
   .strict();
 export type SalvarRascunhoEmpresaDto = z.infer<typeof salvarRascunhoEmpresaSchema>;

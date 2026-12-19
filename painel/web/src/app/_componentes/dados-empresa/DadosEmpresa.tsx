@@ -12,7 +12,9 @@ import { useSessao } from '../../_sessao/ProvedorSessao';
 import { formatarCnpj } from './cnpj';
 import { horariosIguais, normalizar, textoDoDia } from './horario';
 import { HorarioFuncionamento } from './HorarioFuncionamento';
-import { TEXTOS_DADOS_EMPRESA as T, TEXTOS_HORARIO } from './textos';
+import { CanaisContato } from './CanaisContato';
+import { canaisIguaisNaTela, canaisParaTela, linhasDosCanais } from './canais';
+import { TEXTOS_CANAIS, TEXTOS_DADOS_EMPRESA as T, TEXTOS_HORARIO } from './textos';
 
 /** 409 da API quando outra pessoa gravou depois que esta tela leu (EMP-3). */
 const DESATUALIZADO = 'RASCUNHO_DESATUALIZADO';
@@ -38,9 +40,9 @@ const CAMPOS: readonly DefinicaoCampo[] = [
   { campo: 'publicoAlvo', rotulo: T.publicoAlvo, ajuda: T.publicoAlvoAjuda, linhas: 3 },
 ];
 
-/** Como os dados salvos aparecem nos campos: o CNPJ vem formatado; o resto, como esta. */
+/** Como os dados salvos aparecem nos campos: o CNPJ, os telefones e o CEP vem formatados; sem canais, os campos vazios. */
 function paraTela(dados: DadosEmpresa): DadosEmpresa {
-  return { ...dados, cnpj: formatarCnpj(dados.cnpj) };
+  return { ...dados, cnpj: formatarCnpj(dados.cnpj), canais: canaisParaTela(dados.canais) };
 }
 
 function VerVersao({ tenantId, numero, aoFechar }: { tenantId?: string; numero: number | null; aoFechar: () => void }) {
@@ -81,6 +83,18 @@ function VerVersao({ tenantId, numero, aoFechar }: { tenantId?: string; numero: 
                 )}
               </dd>
             </div>
+            {v.dados.canais && (
+              <div className="u-meta">
+                <dt>{TEXTOS_CANAIS.titulo}</dt>
+                <dd>
+                  <ul className="u-horario__resumo">
+                    {linhasDosCanais(v.dados.canais).map((l) => (
+                      <li key={l}>{l}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
       ) : null}
@@ -133,7 +147,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
   useEffect(() => setValores(base), [base]);
 
   const horarioMudou = Boolean(base && valores && !horariosIguais(valores.horario, base.horario));
-  const sujo = Boolean(base && valores && (CAMPOS_DADOS_EMPRESA.some((k) => valores[k].trim() !== base[k]) || horarioMudou));
+  const canaisMudaram = Boolean(base && valores && !canaisIguaisNaTela(valores.canais, base.canais));
+  const sujo = Boolean(base && valores && (CAMPOS_DADOS_EMPRESA.some((k) => valores[k].trim() !== base[k]) || horarioMudou || canaisMudaram));
 
   // O aviso de dados mudados e o erro do formulario ficam no topo; quem clicou em Salvar ou Publicar esta no fim da tela.
   const conflitoRef = useRef<HTMLDivElement>(null);
@@ -165,6 +180,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
     const mudou: Partial<DadosEmpresa> = {};
     for (const k of CAMPOS_DADOS_EMPRESA) if (valores[k].trim() !== base[k]) mudou[k] = valores[k].trim();
     if (horarioMudou) mudou.horario = valores.horario ? normalizar(valores.horario) : null;
+    // A API confere e normaliza (telefone e CEP so com digitos, links com https); tudo vazio vira "sem canais".
+    if (canaisMudaram) mudou.canais = valores.canais;
     if (Object.keys(mudou).length === 0) return true;
     setSalvando(true);
     setErroForm(null);
@@ -363,6 +380,7 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
               </Campo>
             );
           })}
+          <CanaisContato valor={valores.canais} aoMudar={(canais) => setValores((x) => (x ? { ...x, canais } : x))} podeEditar={podeEditar} erros={erros} />
           <HorarioFuncionamento valor={valores.horario} aoMudar={(horario) => setValores((x) => (x ? { ...x, horario } : x))} podeEditar={podeEditar} erros={erros} />
         </Cartao>
       </form>

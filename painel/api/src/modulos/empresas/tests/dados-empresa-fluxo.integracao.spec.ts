@@ -300,3 +300,21 @@ describe('dados da empresa: horário de funcionamento (Frente H)', () => {
     expect(limpo.rascunho.dados.horario).toBeNull();
   });
 });
+
+// Frente H, item 2: canais de contato no rascunho (todos opcionais, cada um no seu campo).
+describe('dados da empresa: canais de contato (Frente H)', () => {
+  it('salvar: normaliza, grava, audita só o nome do campo; erro no próprio campo; vazio limpa', async () => {
+    const antes = await uc.obter(gestorB, idB);
+    const v = await uc.salvar(gestorB, idB, { revisaoBase: antes.rascunho.revisao, patch: { canais: { whatsapp: '(11) 98888-7777', email: 'Vendas@Empresa.com.br', endereco: { cidade: 'Campinas', uf: 'sp' } } } });
+    expect(v.rascunho.dados.canais).toMatchObject({ whatsapp: '11988887777', email: 'vendas@empresa.com.br', endereco: { cidade: 'Campinas', uf: 'SP' } });
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'tenant.dados_alterados', mudancas: { campos: ['canais'] } });
+    expect(JSON.stringify(eventos)).not.toContain('98888');
+
+    await expect(uc.salvar(gestorB, idB, { revisaoBase: v.rascunho.revisao, patch: { canais: { site: 'javascript:alert(1)' } } })).rejects.toMatchObject({
+      status: 400,
+      detalhes: [{ campo: 'canais.site' }],
+    });
+    const limpo = await uc.salvar(gestorB, idB, { revisaoBase: v.rascunho.revisao, patch: { canais: { whatsapp: '' } } });
+    expect(limpo.rascunho.dados.canais).toBeNull();
+  });
+});

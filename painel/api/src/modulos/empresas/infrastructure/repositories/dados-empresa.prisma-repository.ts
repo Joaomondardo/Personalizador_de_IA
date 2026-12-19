@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type EmpresaRascunho, type EmpresaVersao } from '@prisma/client';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import { lerCanaisEmpresa } from '../../../../compartilhado/domain/canais-empresa';
 import { lerHorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
@@ -8,7 +9,7 @@ import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, type DadosEmpresa, type 
 import type { AutorRascunho, DadosEmpresaRepositorio, NovaVersaoEmpresa } from '../../domain/repositories/dados-empresa-repositorio';
 import { hashDadosEmpresa } from '../../domain/services/rascunho-empresa';
 
-/** Os seis campos de texto e o horário (Frente H; `null` quando não informado ou ilegível). */
+/** Os seis campos de texto, o horário e os canais (Frente H; `null` quando não informados ou ilegíveis). */
 function soOsSeis(origem: Record<string, unknown> | null | undefined): DadosEmpresa {
   const d: DadosEmpresa = { ...DADOS_EMPRESA_VAZIOS };
   for (const c of CAMPOS_DADOS_EMPRESA_V2) {
@@ -16,19 +17,21 @@ function soOsSeis(origem: Record<string, unknown> | null | undefined): DadosEmpr
     if (typeof v === 'string') d[c] = v;
   }
   d.horario = lerHorarioEmpresa(origem?.horario);
+  d.canais = lerCanaisEmpresa(origem?.canais);
   return d;
 }
 
 /** Colunas do rascunho: o horário vai em `horario` (jsonb, migração 0004); `null` vira SQL NULL. */
 function colunasDoRascunho(d: DadosEmpresa) {
-  const { horario, ...textos } = d;
-  return { ...textos, horario: horario ? (horario as unknown as Prisma.InputJsonObject) : Prisma.DbNull };
+  const { horario, canais, ...textos } = d;
+  const json = (v: unknown) => (v ? (v as Prisma.InputJsonObject) : Prisma.DbNull);
+  return { ...textos, horario: json(horario), canais: json(canais) };
 }
 
 /** Na versão (JSON `dados`), o horário só entra quando informado: versões sem horário ficam como antes. */
 function dadosDaVersao(d: DadosEmpresa): Prisma.InputJsonObject {
-  const { horario, ...textos } = d;
-  return (horario ? { ...textos, horario } : textos) as unknown as Prisma.InputJsonObject;
+  const { horario, canais, ...textos } = d;
+  return { ...textos, ...(horario ? { horario } : {}), ...(canais ? { canais } : {}) } as unknown as Prisma.InputJsonObject;
 }
 
 function paraRascunho(r: EmpresaRascunho): RascunhoEmpresa {

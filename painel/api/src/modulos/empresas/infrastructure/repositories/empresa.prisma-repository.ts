@@ -80,7 +80,7 @@ export class EmpresaPrismaRepository implements EmpresaRepositorio {
       // ficam vazios). Esses três vivem só no rascunho e nas versões (DEV-364, EMP-4).
       const inicial: DadosEmpresa = { ...DADOS_EMPRESA_VAZIOS, setor: dados.setor, diferenciais: dados.diferenciais, publicoAlvo: dados.publicoAlvo };
       // O horário nasce vazio (coluna nula).
-      const { horario: _horario, ...textosIniciais } = inicial;
+      const { horario: _horario, canais: _canais, ...textosIniciais } = inicial;
       const rascunho = { ...textosIniciais, hash: hashDadosEmpresa(inicial) };
       // O id (uuid da conta no Uppchannel) é informado pela Upp: repetido é erro de negócio, não de geração.
       const existente = await this.prisma.executar(ctx, t, (tx) => tx.tenant.findUnique({ where: { id: dados.id }, select: { id: true } }));
