@@ -7,7 +7,7 @@ import { expect, test } from './fixtures';
 import { aguardarCasca, clienteApi, clienteApiDaEmpresa, entrarComoEmpresa, sufixo, type ClienteApi } from './ajudantes';
 
 const secao = (page: Page) => page.getByRole('region', { name: 'Canais de contato' });
-const campo = (page: Page, rotulo: string) => secao(page).getByLabel(rotulo, { exact: true });
+const campo = (page: Page, rotulo: string) => secao(page).getByRole('textbox', { name: new RegExp(`^${rotulo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\(opcional\\))?$`) });
 
 async function abrirTela(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
