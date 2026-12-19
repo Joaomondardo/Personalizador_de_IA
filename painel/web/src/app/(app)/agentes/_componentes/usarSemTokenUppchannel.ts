@@ -19,5 +19,6 @@ export const TEXTOS_SEM_TOKEN = {
   corpo: 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.',
   tituloLista: 'Há agente publicado, mas as respostas não chegam ao cliente',
   cartao: 'Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.',
+  tituloPublicar: 'Dá para publicar, mas as respostas não chegam ao cliente',
   link: 'Abrir Integração',
 } as const;

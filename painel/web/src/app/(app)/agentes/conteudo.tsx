@@ -65,14 +65,15 @@ function CartaoAgente({ agente, semToken, podeVerWebhook, aoWebhook, aoDuplicar,
           <Icone nome="agente" />
           {agente.canal.configurado ? `Webhook ativo (${ROTULO_CANAL[agente.canal.tipo] ?? agente.canal.tipo})` : 'Webhook ainda não gerado'}
         </span>
+        {/* Junto da situação do webhook: o webhook traz a mensagem, o token leva a resposta de volta. */}
+        {respostaNaoChega(agente, semToken) && (
+          <span className="u-agente-aviso-card u-agente-aviso-card--link">
+            {TEXTOS_SEM_TOKEN.cartao} <Link href="/integracao">{TEXTOS_SEM_TOKEN.link}</Link>
+          </span>
+        )}
         <span>Atualizado em {formatarData(agente.atualizadoEm)}</span>
       </div>
       {agente.estado === 'PUBLICADO_COM_ALTERACOES' && <p className="u-agente-aviso-card">Há alterações que ainda não foram publicadas.</p>}
-      {respostaNaoChega(agente, semToken) && (
-        <p className="u-agente-aviso-card u-agente-aviso-card--link">
-          {TEXTOS_SEM_TOKEN.cartao} <Link href="/integracao">{TEXTOS_SEM_TOKEN.link}</Link>
-        </p>
-      )}
     </article>
   );
 }

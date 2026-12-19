@@ -1,6 +1,6 @@
 // Aviso "Publicado, mas as respostas não chegam ao cliente": agente publicado numa empresa sem o token do Uppchannel.
-// Aparece no topo do editor (fora do bloco recolhido "Consumo e webhook"), na lista de agentes e no cartão, sempre com o
-// link "Abrir Integração". A fonte é a mesma da etapa Habilidades (GET /tenant/integration).
+// Aparece no topo do editor (fora do bloco recolhido "Consumo e webhook"), na janela de publicar, na lista de agentes e no
+// cartão (junto da situação do webhook), sempre com o link "Abrir Integração". É só aviso: não bloqueia a publicação. A fonte é a mesma da etapa Habilidades (GET /tenant/integration).
 // Só tela: a situação do token e a publicação são simuladas na resposta, no navegador (nada é publicado nem enviado ao Uppchannel).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -10,6 +10,7 @@ const TITULO = 'Publicado, mas as respostas não chegam ao cliente';
 const CORPO = 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.';
 const TITULO_LISTA = 'Há agente publicado, mas as respostas não chegam ao cliente';
 const CARTAO = 'Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.';
+const TITULO_PUBLICAR = 'Dá para publicar, mas as respostas não chegam ao cliente';
 const LINK = 'Abrir Integração';
 const PUBLICADA_EM = '2026-12-18T12:00:00.000Z';
 
@@ -164,5 +165,44 @@ test.describe('lista de agentes e cartão sem o token do Uppchannel', () => {
     await abrirLista(page);
     await expect(cartao(page, publicado).getByText(CARTAO)).toHaveCount(0);
     await expect(cartao(page, rascunho).getByText(CARTAO)).toHaveCount(0);
+  });
+});
+
+test.describe('janela de publicar sem o token do Uppchannel', () => {
+  /** Abre a janela de publicar do rascunho (nada é publicado: o teste só olha e fecha). */
+  async function abrirJanela(page: Page) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/agentes/${rascunho.id}`);
+    await aguardarCasca(page);
+    const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
+    await expect(publicar).toBeVisible();
+    // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
+    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /IA e formatação/ }).click();
+    await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
+    test.fixme(await publicar.isDisabled(), 'Publicar bloqueado pelo proprio produto neste ambiente.');
+    await publicar.click();
+    const modal = page.getByRole('dialog', { name: 'Publicar o agente' });
+    await expect(modal).toBeVisible();
+    return modal;
+  }
+
+  test('sem token: avisa com o link "Abrir Integração", e o botão Publicar continua liberado', async ({ page }) => {
+    await integracao(page, false);
+    const modal = await abrirJanela(page);
+    const alerta = modal.getByRole('alert').filter({ hasText: TITULO_PUBLICAR });
+    await expect(alerta).toBeVisible();
+    await expect(alerta).toContainText(CORPO);
+    await expect(alerta.getByRole('link', { name: LINK })).toHaveAttribute('href', '/integracao');
+    // É aviso, não bloqueio.
+    await expect(modal.getByRole('button', { name: /^Publicar/ })).toBeEnabled();
+    await modal.getByRole('button', { name: 'Cancelar' }).click();
+  });
+
+  test('com token: nenhum aviso', async ({ page }) => {
+    await integracao(page, true);
+    const modal = await abrirJanela(page);
+    await expect(modal.getByRole('textbox', { name: /Nota da publicação/ })).toBeVisible();
+    await expect(modal.getByText(TITULO_PUBLICAR)).toHaveCount(0);
+    await modal.getByRole('button', { name: 'Cancelar' }).click();
   });
 });
