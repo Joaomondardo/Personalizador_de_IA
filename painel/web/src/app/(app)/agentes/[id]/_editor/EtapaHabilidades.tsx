@@ -2,8 +2,7 @@
 
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
 import { Alerta, Alternador, Botao, LinkTexto, Selo, Icone } from '@/componentes';
-import { useCarregar } from '@/lib/usarCarregar';
-import { integracaoApi } from '../../../../_api/integracao';
+import { useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
 import { HABILIDADES_COM_CONFIG, HABILIDADES_DE_TRANSFERIR, instrucoesFalamDeTransferir, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
@@ -28,12 +27,12 @@ const PRECISAM_DO_TOKEN: readonly string[] = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFE
 
 function Habilidades() {
   const { agente, config, alterar, podeEditar, catalogoHabilidades, irParaEtapa } = useEditor();
+  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
+  // O hook vem antes do retorno antecipado: a ordem dos hooks não pode mudar entre renderizações.
+  const semToken = useSemTokenUppchannel(agente.id);
   const chaves = Object.keys(agente.perfil.habilidades);
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
-  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
-  const integracao = useCarregar((s) => integracaoApi.obter(s), [agente.id]);
-  const semToken = integracao.dados ? !integracao.dados.uppchannel.configurada : false;
   const semInstrucaoDeTransferir = !instrucoesFalamDeTransferir(config);
   const porGrupo = new Map<string, string[]>();
   for (const chave of chaves) {
