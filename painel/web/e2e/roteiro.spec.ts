@@ -121,9 +121,16 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
 
     await test.step('versoes e restauracao para o rascunho', async () => {
       // Muda o rascunho para a versao 1 poder ser restaurada (com alteracoes pendentes).
-      await etapa(page, /Identidade/).click();
+      await etapa(page, /Quem é/).click();
+      // Com objetivos no catálogo, o texto curto (DEV-364) só aparece depois de escolher um.
+      const opcoes = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
+      if ((await opcoes.count()) > 0 && !(await opcoes.first().isChecked())) {
+        const escolheu = page.waitForResponse((r) => r.url().includes(`/agents/${agenteId}/draft`) && r.request().method() === 'PATCH' && r.ok());
+        await opcoes.first().check({ force: true });
+        await escolheu;
+      }
       const salvou = page.waitForResponse((r) => r.url().includes(`/agents/${agenteId}/draft`) && r.request().method() === 'PATCH' && r.ok());
-      await page.getByRole('textbox', { name: 'Objetivo do agente' }).fill('Objetivo alterado depois da publicacao, para testar a restauracao.');
+      await page.getByRole('textbox', { name: /Detalhes do objetivo/ }).fill('Objetivo alterado depois da publicacao.');
       await salvou;
       await page.goto(`/agentes/${agenteId}/versoes`);
       await expect(page.getByRole('heading', { level: 1, name: 'Histórico de versões' })).toBeVisible();
@@ -142,7 +149,7 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
         await substituir.getByRole('button', { name: 'Substituir o rascunho' }).click();
       }
       await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 15_000 });
-      await expect.poll(async () => (await api.get(`/agents/${agenteId}`)).corpo.config.objetivo.descricao).not.toBe('Objetivo alterado depois da publicacao, para testar a restauracao.');
+      await expect.poll(async () => (await api.get(`/agents/${agenteId}`)).corpo.config.objetivo.descricao).not.toBe('Objetivo alterado depois da publicacao.');
       await foto(page, 'cliente-restaurado');
     });
 

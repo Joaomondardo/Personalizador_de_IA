@@ -18,7 +18,7 @@ export interface ObjetivoCatalogo {
 
 /**
  * Ids da lista C2 (`docs/contratos/c2-lista-de-ids.md`) que podem ser marcados como obrigatórios num agente do catálogo.
- * Ficam fora os que saem (`tom.exemplo`, `tom.formato`, `tom.notas`, `comportamento.descricao`), os derivados e os dados
+ * Ficam fora os que saem (`tom.exemplo`, `tom.formato`, `tom.notas`, `comportamento.descricao`) e o texto curto do objetivo (`objetivo.descricao`: o obrigatório é a escolha, `objetivo.id`, DEV-364), os derivados e os dados
  * da empresa (que são pedidos uma vez, em "Sobre a empresa", e não por agente). Alguns ainda não existem na configuração
  * (`identidade.saudacao`, `identidade.encerramento`, `horarios.*`): a pendência de publicação deles é da E4/E5.
  * Id novo entra pela C2 (dono: João) antes de entrar aqui.
@@ -27,7 +27,7 @@ export const IDS_OBRIGAVEIS: readonly string[] = [
   'identidade.nome',
   'identidade.saudacao',
   'identidade.encerramento',
-  'objetivo.descricao',
+  'objetivo.id',
   'horarios.faixas',
   'horarios.mensagemFora',
   'regras.conduta',

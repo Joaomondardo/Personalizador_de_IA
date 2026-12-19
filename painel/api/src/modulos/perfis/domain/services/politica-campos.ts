@@ -76,6 +76,8 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       permissoes: Object.fromEntries(CAMPOS_PERMISSAO.map((c) => [c, 'edicao' as Visivel])),
       habilidades: Object.fromEntries(Object.keys(perfil.habilidades).map((k) => [k, 'edicao' as Visivel])),
       limites: { ...perfil.limites },
+      objetivos: copiarObjetivos(perfil),
+      obrigatorios: [...perfil.obrigatorios],
     };
   }
 
@@ -97,7 +99,12 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       chave === CHAVE_LIMITE_RESPOSTA ? regrasVisiveis.some((r) => r.id === ID_REGRA_OBJETIVIDADE) : chave in permissoes;
     if (liberado) limites[chave] = valor;
   }
-  return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites };
+  const objetivos = 'objetivo.id' in permissoes ? copiarObjetivos(perfil) : [];
+  return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites, objetivos, obrigatorios: [...perfil.obrigatorios] };
+}
+
+function copiarObjetivos(perfil: PerfilAgente): PerfilProjetado['objetivos'] {
+  return (perfil.objetivos ?? []).map((o) => ({ ...o, perguntasGuia: [...o.perguntasGuia], exemplos: [...o.exemplos] }));
 }
 
 type Config = Record<string, unknown>;

@@ -37,8 +37,9 @@ export const DEFINICAO_CAMPOS = {
   'identidade.saudacao': { tipo: 'texto' },
   'identidade.encerramento': { tipo: 'texto' },
   'tom.preset': { tipo: 'enum', valores: PRESETS_TOM },
+  // Id do objetivo escolhido na lista do agente do catálogo (DEV-364). Formato de `ID_OBJETIVO` (catalogo.ts): até 40.
+  'objetivo.id': { tipo: 'identificador', max: 40, anulavel: true },
   'objetivo.descricao': { tipo: 'texto' },
-  'comportamento.descricao': { tipo: 'texto' },
   'formatacao.modelo': ID_CURTO,
   'formatacao.instrucoes': { tipo: 'instrucoes' },
   'formatacao.limiteTokens': { tipo: 'limite-tokens' },
@@ -91,7 +92,15 @@ export const MAXIMO_CARACTERES_ENTRADA_CONFIG_ACOES = 40_000;
  * Conta o texto como escrito, sem trocar os marcadores (`{{nome}}` conta 8). Saudação e encerramento: 119 cada (SAU-2; João, 18/12;
  * respostas, seção 5.3, itens 9 e 20).
  */
-export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119 };
+export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119, 'objetivo.descricao': 300 };
+
+/**
+ * Folhas que saíram da configuração: o que foi gravado antes delas saírem (permissões, limites e padrões de perfis antigos) é ignorado
+ * na leitura, sem migração. `comportamento.descricao` saiu na DEV-364 (P17). O limite de `objetivo.descricao` passou a ser fixo (300).
+ */
+export const CAMPOS_QUE_SAIRAM: readonly string[] = ['comportamento.descricao'];
+/** Chaves de `limites` gravadas em perfis antigos que não valem mais (o campo saiu ou o limite ficou fixo). */
+export const LIMITES_QUE_SAIRAM: readonly string[] = ['comportamento.descricao', 'objetivo.descricao'];
 
 /** Campos de texto cujo máximo de caracteres a Upp define no perfil (os de limite fixo ficam de fora). */
 export const CAMPOS_COM_LIMITE: readonly CampoPermissao[] = CAMPOS_PERMISSAO.filter(
@@ -115,10 +124,10 @@ export const MAXIMO_ATRASO_SEGUNDOS = 30;
 export const MAXIMO_LIMITE_CONFIGURAVEL = 20_000;
 
 /**
- * Teto absoluto de caracteres (após trim) de campos de texto com tamanho fixo (objetivo, comportamento), valendo mesmo se o perfil definir mais.
+ * Teto absoluto de caracteres (após trim) de campos de texto longos, valendo mesmo se o perfil definir mais.
  * Também é o limite quando o perfil não informa o do campo. Evita prompt sem teto.
  */
-export const TETO_TEXTO_LONGO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'formatacao.instrucoes': TETO_INSTRUCOES_FORMATACAO };
+export const TETO_TEXTO_LONGO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'formatacao.instrucoes': TETO_INSTRUCOES_FORMATACAO };
 
 /** Teto de caracteres (após trim) do método do perfil. NÃO é folha de `DEFINICAO_CAMPOS`: é campo do perfil, nunca entra em padrões, permissões nem config do agente. */
 export const TETO_METODO_PERFIL = 8000;

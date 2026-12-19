@@ -172,6 +172,7 @@ export class AvaliadorAgente {
         idioma: perfil.idioma,
         regrasProtegidas: perfil.regrasProtegidas.map((r) => ({ id: r.id, texto: r.texto })),
         limiteResposta: perfil.limites[CHAVE_LIMITE_RESPOSTA] ?? null,
+        objetivos: perfil.objetivos.map((o) => ({ id: o.id, titulo: o.titulo, descricao: o.descricao })),
       },
       config: configCompilada,
       habilidades: catalogos.habilidades.map((h) => ({ chave: h.chave, nome: h.nome, descricao: h.descricao })),

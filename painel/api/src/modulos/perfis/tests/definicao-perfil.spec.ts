@@ -90,14 +90,11 @@ describe('validarDefinicaoPerfil', () => {
     expect(campos(d).sort()).toEqual(['limites.campo.invalido', 'limites.objetivo.descricao', 'limites.resposta.tamanhoMaximo']);
   });
 
-  it('comportamento.descricao: limite obrigatório e no máximo 4000 (teto do campo, menor que o geral)', () => {
+  it('limite de campo que saiu (comportamento) ou ficou fixo (objetivo, 300) não é aceito', () => {
     const d = definicao();
-    d.limites['comportamento.descricao'] = 4001;
-    expect(validarDefinicaoPerfil(d)).toEqual([{ campo: 'limites.comportamento.descricao', mensagem: 'Use um número inteiro de 1 a 4000.' }]);
     d.limites['comportamento.descricao'] = 4000;
-    expect(validarDefinicaoPerfil(d)).toEqual([]);
-    delete d.limites['comportamento.descricao'];
-    expect(campos(d)).toEqual(['limites.comportamento.descricao']);
+    d.limites['objetivo.descricao'] = 300;
+    expect(campos(d).sort()).toEqual(['limites.comportamento.descricao', 'limites.objetivo.descricao']);
   });
 
   it('padroes: faltando folha, valor inválido e texto acima do limite do próprio perfil', () => {

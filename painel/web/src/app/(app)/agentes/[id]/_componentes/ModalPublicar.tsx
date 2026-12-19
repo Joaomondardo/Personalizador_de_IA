@@ -241,7 +241,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
         )}
 
         <Campo rotulo="Nota da publicação" obrigatorio erro={erro?.campo === 'nota' ? erro.texto : undefined} contador={{ atual: nota.length, max: NOTA_MAX }} ajuda="Conte em uma frase o que mudou. Ela aparece no histórico de versões.">
-          <AreaTexto rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: Ajustei o horário e o comportamento" />
+          <AreaTexto rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: Ajustei o horário e o objetivo" />
         </Campo>
       </form>
     </Modal>

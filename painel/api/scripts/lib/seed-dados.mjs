@@ -165,8 +165,7 @@ const SUGESTAO_TOM = {
 export const CAMPOS_PERMISSAO = [
   'identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento',
   'tom.preset',
-  'objetivo.descricao',
-  'comportamento.descricao',
+  'objetivo.id', 'objetivo.descricao',
   'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens',
   'habilidades.ativas', 'regras.cliente', 'regras.conduta',
   'ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'ia.instrucoes', 'ia.tetoTokens', 'ia.envio',
@@ -201,8 +200,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       padroes: {
         identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM.proximo },
         tom: { preset: 'proximo' },
-        objetivo: { descricao: '' },
-        comportamento: { descricao: '' },
+        objetivo: { id: null, descricao: '' },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base'] },
         regras: { cliente: [], conduta: [...IDS_CONDUTA] },
@@ -217,7 +215,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       habilidades: { consultar_base: 'edicao', consultar_contato: 'edicao', transferir_para_equipe: 'edicao', transferir_para_atendente: 'edicao', concluir_atendimento: 'edicao', interpretar_datas: 'leitura', atualizar_contato: 'edicao', criar_card_crm: 'edicao', alterar_card_crm: 'edicao', anotar_card: 'edicao', marcar_resultado_card: 'edicao' },
       limites: {
         'identidade.nome': 60,
-        'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
+        'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
         'problemas.mensagem': 300,
         'resposta.tamanhoMaximo': 600,
       },
@@ -231,8 +229,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       padroes: {
         identidade: { nome: 'Consultor virtual', assinar: false, ...SUGESTAO_TOM.formal },
         tom: { preset: 'formal' },
-        objetivo: { descricao: '' },
-        comportamento: { descricao: '' },
+        objetivo: { id: null, descricao: '' },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base', 'consultar_contato'] },
         regras: { cliente: [], conduta: [...IDS_CONDUTA] },
@@ -248,7 +245,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       habilidades: { consultar_base: 'leitura', consultar_contato: 'oculto', transferir_para_equipe: 'edicao', transferir_para_atendente: 'edicao', concluir_atendimento: 'oculto', interpretar_datas: 'oculto' },
       limites: {
         'identidade.nome': 50,
-        'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 800, 'formatacao.instrucoes': 3000,
+        'ia.instrucoes': 800, 'formatacao.instrucoes': 3000,
         'problemas.mensagem': 250,
         'resposta.tamanhoMaximo': 400,
       },
@@ -372,7 +369,7 @@ const DEFINICOES_CATALOGO = [
     descricao: 'Recebe interessados, entende o interesse e a região, faz uma qualificação mínima e encaminha à equipe comercial certa.',
     funcao: 'Você é o SDR da empresa. Recebe o interessado, entende o que ele procura e de onde fala, faz uma qualificação mínima e encaminha para a equipe comercial responsável. Usa só a base de conhecimento para falar de produtos e regiões atendidas. Não inventa preço, estoque nem prazo e não repete perguntas que o contato já respondeu.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
-    obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
       objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', ['Que informações separam um interessado pronto para o comercial?', 'Quais regiões ou unidades a empresa atende?']),
       objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', ['Em qual etapa do CRM o card deve nascer?']),
@@ -387,7 +384,7 @@ const DEFINICOES_CATALOGO = [
     descricao: 'Entende a necessidade, pesquisa produtos na base e qualifica antes de encaminhar ao vendedor. Também faz a triagem de outros assuntos.',
     funcao: 'Você é o SDR consultivo da empresa. Entende a necessidade do contato, pesquisa produtos e aplicações na base de conhecimento e apresenta no máximo três opções por mensagem. Qualifica antes de encaminhar ao vendedor. Demandas de outros setores vão para a equipe responsável. Não inventa preço, estoque, frete, prazo nem compatibilidade: sem fonte, diz que não sabe e encaminha.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm', 'anotar_card'],
-    obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
       objetivo('consultoria', 'Entender a necessidade e indicar produtos', 'Pesquisa na base e apresenta opções antes de encaminhar ao vendedor.', ['Quais categorias de produto a empresa vende?', 'Que perguntas ajudam a entender a aplicação?']),
       objetivo('triagem-setores', 'Fazer a triagem de outros assuntos', 'Encaminha financeiro, assistência e lojas para a equipe responsável.', ['Quais setores recebem atendimento?']),
@@ -416,7 +413,7 @@ const DEFINICOES_CATALOGO = [
     descricao: 'Conduz o interessado da descoberta até a oferta, com produtos e condições oficiais. Modelo em validação.',
     funcao: 'Você é o vendedor da empresa. Entende a necessidade, apresenta produtos e condições usando só dados oficiais da base e envia o link de compra só depois de um aceite claro. Não cria desconto nem condição que não esteja na base. Pós-venda, rastreio e problemas de pedido vão para a equipe responsável.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card'],
-    obrigatorios: ['conhecimento.bases', 'objetivo.descricao'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [objetivo('vender', 'Conduzir até a compra', 'Descoberta, apresentação e oferta com condições oficiais.')],
     tom: 'consultivo',
     cardsBase: CARDS_BASE.vendedor,
@@ -474,8 +471,7 @@ function modelosCatalogo(ia) {
     padroes: {
       identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
       tom: { preset: m.tom },
-      objetivo: { descricao: '' },
-      comportamento: { descricao: '' },
+      objetivo: { id: null, descricao: '' },
       formatacao: FORMATACAO_PADRAO(),
       habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe') },
       regras: { cliente: [], conduta: [...IDS_CONDUTA] },
@@ -487,7 +483,7 @@ function modelosCatalogo(ia) {
     habilidades: Object.fromEntries(m.habilidades.map((h) => [h, 'edicao'])),
     limites: {
       'identidade.nome': 60,
-      'objetivo.descricao': 5000, 'comportamento.descricao': 4000, 'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
+      'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
       'problemas.mensagem': 300,
       'resposta.tamanhoMaximo': 600,
     },

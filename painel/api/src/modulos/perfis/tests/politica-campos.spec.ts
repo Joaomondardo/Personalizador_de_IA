@@ -28,9 +28,9 @@ describe('níveis', () => {
   it('campo ausente, nível desconhecido ou herdado do protótipo vale oculto', () => {
     const p = perfilBase();
     delete p.permissoes['objetivo.descricao'];
-    (p.permissoes as Record<string, unknown>)['comportamento.descricao'] = 'admin';
+    (p.permissoes as Record<string, unknown>)['problemas.mensagem'] = 'admin';
     expect(nivelDoCampo(p, 'objetivo.descricao')).toBe('oculto');
-    expect(nivelDoCampo(p, 'comportamento.descricao')).toBe('oculto');
+    expect(nivelDoCampo(p, 'problemas.mensagem')).toBe('oculto');
     expect(nivelDoCampo(p, 'constructor')).toBe('oculto');
     expect(nivelDoCampo(p, 'nao.existe')).toBe('oculto');
   });
@@ -41,13 +41,13 @@ describe('níveis', () => {
   });
 
   it('cada nível × papel de cliente', () => {
-    const p = perfilBase({ 'objetivo.descricao': 'oculto', 'comportamento.descricao': 'leitura' });
+    const p = perfilBase({ 'objetivo.descricao': 'oculto', 'problemas.mensagem': 'leitura' });
     expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'objetivo.descricao')).toBe('oculto');
-    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'comportamento.descricao')).toBe('leitura');
+    expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'problemas.mensagem')).toBe('leitura');
     expect(nivelEfetivoCampo(p, 'CLIENTE_GESTOR', 'tom.preset')).toBe('edicao');
     for (const papel of ['CLIENTE_LEITOR', 'SISTEMA'] as const) {
       expect(nivelEfetivoCampo(p, papel, 'objetivo.descricao')).toBe('oculto');
-      expect(nivelEfetivoCampo(p, papel, 'comportamento.descricao')).toBe('leitura');
+      expect(nivelEfetivoCampo(p, papel, 'problemas.mensagem')).toBe('leitura');
       expect(nivelEfetivoCampo(p, papel, 'tom.preset')).toBe('leitura');
     }
   });
@@ -64,7 +64,7 @@ describe('níveis', () => {
 
 describe('projetarParaPapel', () => {
   const perfil = perfilBase(
-    { 'objetivo.descricao': 'oculto', 'comportamento.descricao': 'leitura', 'ia.modelo': 'oculto' },
+    { 'objetivo.descricao': 'oculto', 'problemas.mensagem': 'leitura', 'ia.modelo': 'oculto' },
     { consultar_contato: 'oculto', transferir_para_equipe: 'leitura' },
   );
 
@@ -81,7 +81,7 @@ describe('projetarParaPapel', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
     expect(p.permissoes).not.toHaveProperty(['objetivo.descricao']);
     expect(p.permissoes).not.toHaveProperty(['ia.modelo']);
-    expect(p.permissoes['comportamento.descricao']).toBe('leitura');
+    expect(p.permissoes['problemas.mensagem']).toBe('leitura');
     expect(p.permissoes['tom.preset']).toBe('edicao');
     expect(p.habilidades).toEqual({ consultar_base: 'edicao', transferir_para_equipe: 'leitura', concluir_atendimento: 'edicao' });
     expect(JSON.stringify(p)).not.toContain('oculto');
@@ -95,7 +95,7 @@ describe('projetarParaPapel', () => {
   it('não vaza limite de campo oculto, mas mantém o tamanho da resposta com a regra de objetividade visível', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
     expect(p.limites).not.toHaveProperty(['objetivo.descricao']);
-    expect(p.limites['comportamento.descricao']).toBe(4000);
+    expect(p.limites['problemas.mensagem']).toBe(40);
     expect(p.limites['resposta.tamanhoMaximo']).toBe(500);
   });
 
@@ -138,7 +138,7 @@ describe('projetarConfig', () => {
       'problemas.mensagem': 'oculto',
     });
     const saida = projetarConfig(p, 'CLIENTE_GESTOR', configBase()) as Record<string, Record<string, unknown>>;
-    expect(saida).not.toHaveProperty('objetivo');
+    expect(saida.objetivo).toEqual({ id: null });
     expect(saida.tom).toHaveProperty('preset');
     expect(saida.ia).not.toHaveProperty('modelo');
     expect(saida.ia).not.toHaveProperty('instrucoes');
@@ -147,8 +147,8 @@ describe('projetarConfig', () => {
   });
 
   it('mantém o conteúdo de campos em leitura', () => {
-    const saida = projetarConfig(perfilBase({ 'comportamento.descricao': 'leitura' }), 'CLIENTE_LEITOR', { ...configBase(), comportamento: { descricao: 'Roteiro' } }) as Record<string, Record<string, unknown>>;
-    expect(saida.comportamento?.descricao).toBe('Roteiro');
+    const saida = projetarConfig(perfilBase({ 'problemas.mensagem': 'leitura' }), 'CLIENTE_LEITOR', { ...configBase(), problemas: { mensagem: 'Roteiro' } }) as Record<string, Record<string, unknown>>;
+    expect(saida.problemas?.mensagem).toBe('Roteiro');
   });
 
   it('tira as habilidades ocultas de habilidades.ativas e mantém as demais', () => {
@@ -196,31 +196,31 @@ describe('projetarConfig', () => {
 });
 
 describe('validarPatch: permissão', () => {
-  const perfil = perfilBase({ 'objetivo.descricao': 'oculto', 'comportamento.descricao': 'leitura' });
+  const perfil = perfilBase({ 'objetivo.descricao': 'oculto', 'problemas.mensagem': 'leitura' });
 
   it('cliente gestor edita o campo liberado', () => {
     expect(validarPatch(perfil, 'CLIENTE_GESTOR', { 'identidade.nome': 'Bia' })).toEqual({ ok: true });
   });
 
   it('recusa campo oculto e campo só leitura, com o motivo de cada um', () => {
-    const r = validarPatch(perfil, 'CLIENTE_GESTOR', { 'objetivo.descricao': 'x', 'comportamento.descricao': 'y', 'identidade.nome': 'ok' });
+    const r = validarPatch(perfil, 'CLIENTE_GESTOR', { 'objetivo.descricao': 'x', 'problemas.mensagem': 'y', 'identidade.nome': 'ok' });
     expect(violacoes(r)).toEqual([
       { campo: 'objetivo.descricao', motivo: 'OCULTO' },
-      { campo: 'comportamento.descricao', motivo: 'SOMENTE_LEITURA' },
+      { campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' },
     ]);
   });
 
   it.each(['CLIENTE_LEITOR', 'SISTEMA'] as const)('%s não edita nada, nem o que o perfil libera', (papel) => {
-    const r = validarPatch(perfil, papel, { 'identidade.nome': 'Bia', 'comportamento.descricao': 'y', 'objetivo.descricao': 'z' });
+    const r = validarPatch(perfil, papel, { 'identidade.nome': 'Bia', 'problemas.mensagem': 'y', 'objetivo.descricao': 'z' });
     expect(violacoes(r)).toEqual([
       { campo: 'identidade.nome', motivo: 'SOMENTE_LEITURA' },
-      { campo: 'comportamento.descricao', motivo: 'SOMENTE_LEITURA' },
+      { campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' },
       { campo: 'objetivo.descricao', motivo: 'OCULTO' },
     ]);
   });
 
   it.each(UPP)('%s é isento de permissão', (papel) => {
-    expect(validarPatch(perfil, papel, { 'objetivo.descricao': 'x', 'comportamento.descricao': 'y' })).toEqual({ ok: true });
+    expect(validarPatch(perfil, papel, { 'objetivo.descricao': 'x', 'problemas.mensagem': 'y' })).toEqual({ ok: true });
   });
 
   it.each([...CLIENTES, ...UPP])('%s: campo desconhecido é sempre recusado', (papel) => {
@@ -443,46 +443,34 @@ describe('aplicarPatch', () => {
   });
 });
 
-describe('comportamento.descricao (texto livre do cliente)', () => {
-  const campo = 'comportamento.descricao';
-  const gestor = (p = perfilBase(), valor: unknown = 'texto') => validarPatch(p, 'CLIENTE_GESTOR', { [campo]: valor });
-
-  it('aceita até 4000 caracteres após o trim, com quebras de linha, e recusa acima', () => {
-    expect(gestor(perfilBase(), 'a'.repeat(4000))).toEqual({ ok: true });
-    expect(gestor(perfilBase(), `  ${'a\n'.repeat(1999)}a  `)).toEqual({ ok: true });
-    expect(violacoes(gestor(perfilBase(), 'a'.repeat(4001)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 4000 }]);
-    expect(violacoes(gestor(perfilBase(), 7))).toEqual([{ campo, motivo: 'TIPO_INVALIDO' }]);
-    expect(gestor(perfilBase(), '')).toEqual({ ok: true });
+describe('objetivo ("Quem é o agente", DEV-364)', () => {
+  it('projetarParaPapel leva a lista de objetivos e os obrigatórios; com objetivo.id oculto, a lista vai vazia', () => {
+    const objetivos = [{ id: 'qualificar', titulo: 'Qualificar', descricao: 'Entender o interesse.', perguntasGuia: ['Quem atende?'], exemplos: [] }];
+    const visivel = projetarParaPapel(perfilBase({}, {}, { objetivos, obrigatorios: ['objetivo.id'] }), 'CLIENTE_GESTOR');
+    expect(visivel.objetivos).toEqual(objetivos);
+    expect(visivel.obrigatorios).toEqual(['objetivo.id']);
+    expect(projetarParaPapel(perfilBase({ 'objetivo.id': 'oculto' }, {}, { objetivos }), 'CLIENTE_GESTOR').objetivos).toEqual([]);
+    expect(projetarParaPapel(perfilBase({ 'objetivo.id': 'oculto' }, {}, { objetivos }), 'UPP').objetivos).toEqual(objetivos);
   });
 
-  it('o limite do perfil pode ser menor, mas nunca passa de 4000; sem limite vale 4000', () => {
-    const menor = perfilBase({}, {}, { limites: { ...perfilBase().limites, [campo]: 100 } });
-    expect(violacoes(gestor(menor, 'a'.repeat(101)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 100 }]);
-    const maior = perfilBase({}, {}, { limites: { ...perfilBase().limites, [campo]: 9000 } });
-    expect(violacoes(gestor(maior, 'a'.repeat(4001)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 4000 }]);
-    const sem = perfilBase();
-    delete sem.limites[campo];
-    expect(violacoes(gestor(sem, 'a'.repeat(4001)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 4000 }]);
+  const gestor = (p = perfilBase(), patch: Record<string, unknown>) => validarPatch(p, 'CLIENTE_GESTOR', patch);
+
+  it('texto curto: limite fixo de 300 após o trim, que o perfil não muda', () => {
+    expect(gestor(perfilBase(), { 'objetivo.descricao': `  ${'a'.repeat(300)}  ` })).toEqual({ ok: true });
+    expect(violacoes(gestor(perfilBase(), { 'objetivo.descricao': 'a'.repeat(301) }))).toEqual([{ campo: 'objetivo.descricao', motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
+    const maior = perfilBase({}, {}, { limites: { ...perfilBase().limites, 'objetivo.descricao': 5000 } });
+    expect(violacoes(gestor(maior, { 'objetivo.descricao': 'a'.repeat(301) }))).toEqual([{ campo: 'objetivo.descricao', motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
   });
 
-  it('perfil que oculta a folha: o cliente recebe OCULTO (a camada de aplicação o mostra como campo não reconhecido) e a Upp edita', () => {
-    const p = perfilBase({ [campo]: 'oculto' });
-    expect(violacoes(gestor(p))).toEqual([{ campo, motivo: 'OCULTO' }]);
-    expect(validarPatch(p, 'UPP', { [campo]: 'x' })).toEqual({ ok: true });
-    expect(projetarConfig(p, 'CLIENTE_GESTOR', { comportamento: { descricao: 'x' } })).not.toHaveProperty('comportamento');
-    expect(projetarParaPapel(p, 'CLIENTE_GESTOR').limites).not.toHaveProperty(campo);
+  it('objetivo.id: identificador de até 40 ou nulo', () => {
+    expect(gestor(perfilBase(), { 'objetivo.id': 'qualificar' })).toEqual({ ok: true });
+    expect(gestor(perfilBase(), { 'objetivo.id': null })).toEqual({ ok: true });
+    expect(violacoes(gestor(perfilBase(), { 'objetivo.id': 7 }))).toEqual([{ campo: 'objetivo.id', motivo: 'TIPO_INVALIDO' }]);
+    expect(violacoes(gestor(perfilBase(), { 'objetivo.id': 'a'.repeat(41) }))).toEqual([{ campo: 'objetivo.id', motivo: 'LIMITE_EXCEDIDO', limite: 40 }]);
   });
 
-  it('perfil só leitura: o cliente vê o texto e o limite, mas não grava', () => {
-    const p = perfilBase({ [campo]: 'leitura' });
-    expect(violacoes(gestor(p))).toEqual([{ campo, motivo: 'SOMENTE_LEITURA' }]);
-    expect(projetarConfig(p, 'CLIENTE_GESTOR', { comportamento: { descricao: 'x' } })).toEqual({ comportamento: { descricao: 'x' } });
-    expect(projetarParaPapel(p, 'CLIENTE_GESTOR').permissoes[campo]).toBe('leitura');
-  });
-
-  it('grava sem os espaços das pontas e preserva as quebras de linha internas', () => {
-    const p = perfilBase();
-    expect(aplicarPatch(p, 'CLIENTE_GESTOR', configBase(), { [campo]: '  a\n\nb \n' })).toMatchObject({ comportamento: { descricao: 'a\n\nb' } });
+  it('comportamento.descricao saiu: patch com ele é campo desconhecido', () => {
+    expect(violacoes(gestor(perfilBase(), { 'comportamento.descricao': 'x' }))).toEqual([{ campo: 'comportamento.descricao', motivo: 'CAMPO_DESCONHECIDO' }]);
   });
 });
 
@@ -549,39 +537,39 @@ describe('objetivo.descricao (texto livre do cliente)', () => {
   const campo = 'objetivo.descricao';
   const gestor = (p = perfilBase(), valor: unknown = 'texto') => validarPatch(p, 'CLIENTE_GESTOR', { [campo]: valor });
 
-  it('aceita até 5000 caracteres após o trim e recusa acima; teto fixo mesmo com limite maior no perfil', () => {
-    expect(gestor(perfilBase(), 'a'.repeat(5000))).toEqual({ ok: true });
-    expect(gestor(perfilBase(), `  ${'a'.repeat(5000)}  `)).toEqual({ ok: true });
+  it('aceita até 300 caracteres após o trim e recusa acima; teto fixo mesmo com limite maior no perfil', () => {
+    expect(gestor(perfilBase(), 'a'.repeat(300))).toEqual({ ok: true });
+    expect(gestor(perfilBase(), `  ${'a'.repeat(300)}  `)).toEqual({ ok: true });
     expect(gestor(perfilBase(), '')).toEqual({ ok: true });
-    expect(violacoes(gestor(perfilBase(), 'a'.repeat(5001)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 5000 }]);
+    expect(violacoes(gestor(perfilBase(), 'a'.repeat(301)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
     expect(violacoes(gestor(perfilBase(), 7))).toEqual([{ campo, motivo: 'TIPO_INVALIDO' }]);
     const maior = perfilBase({}, {}, { limites: { ...perfilBase().limites, [campo]: 9000 } });
-    expect(violacoes(gestor(maior, 'a'.repeat(5001)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 5000 }]);
+    expect(violacoes(gestor(maior, 'a'.repeat(301)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
     const sem = perfilBase();
     delete sem.limites[campo];
-    expect(violacoes(gestor(sem, 'a'.repeat(5001)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 5000 }]);
+    expect(violacoes(gestor(sem, 'a'.repeat(301)))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
   });
 
   it('oculto: cliente recusado e projeção esconde; leitura: vê mas não grava; Upp edita', () => {
     const o = perfilBase({ [campo]: 'oculto' });
     expect(violacoes(gestor(o))).toEqual([{ campo, motivo: 'OCULTO' }]);
     expect(validarPatch(o, 'UPP', { [campo]: 'x' })).toEqual({ ok: true });
-    expect(projetarConfig(o, 'CLIENTE_GESTOR', { objetivo: { descricao: 'x' } })).not.toHaveProperty('objetivo');
+    expect(projetarConfig(o, 'CLIENTE_GESTOR', { objetivo: { id: null, descricao: 'x' } })).toEqual({ objetivo: { id: null } });
     const l = perfilBase({ [campo]: 'leitura' });
     expect(violacoes(gestor(l))).toEqual([{ campo, motivo: 'SOMENTE_LEITURA' }]);
-    expect(projetarConfig(l, 'CLIENTE_GESTOR', { objetivo: { descricao: 'x' } })).toEqual({ objetivo: { descricao: 'x' } });
+    expect(projetarConfig(l, 'CLIENTE_GESTOR', { objetivo: { id: null, descricao: 'x' } })).toEqual({ objetivo: { id: null, descricao: 'x' } });
   });
 
   it('grava sem os espaços das pontas', () => {
-    expect(aplicarPatch(perfilBase(), 'CLIENTE_GESTOR', configBase(), { [campo]: '  a\n\nb \n' })).toMatchObject({ objetivo: { descricao: 'a\n\nb' } });
+    expect(aplicarPatch(perfilBase(), 'CLIENTE_GESTOR', configBase(), { [campo]: '  a\n\nb \n' })).toMatchObject({ objetivo: { id: null, descricao: 'a\n\nb' } });
   });
 });
 
 describe('contagem do limite de texto em code points', () => {
-  it('o teto fixo do objetivo conta emoji como 1 (5000 emojis cabem; 5001 não)', () => {
+  it('o teto fixo do objetivo conta emoji como 1 (300 emojis cabem; 301 não)', () => {
     const g = (v: string) => validarPatch(perfilBase(), 'CLIENTE_GESTOR', { 'objetivo.descricao': v });
-    expect(g('😀'.repeat(5000))).toEqual({ ok: true });
-    expect(violacoes(g('😀'.repeat(5001)))).toEqual([{ campo: 'objetivo.descricao', motivo: 'LIMITE_EXCEDIDO', limite: 5000 }]);
+    expect(g('😀'.repeat(300))).toEqual({ ok: true });
+    expect(violacoes(g('😀'.repeat(301)))).toEqual([{ campo: 'objetivo.descricao', motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
   });
 });
 

@@ -70,6 +70,10 @@ export interface PerfilDoAgente {
   permissoes: Record<string, NivelCampo>;
   habilidades: Record<string, NivelCampo>;
   limites: Record<string, number>;
+  /** Objetivos que o cliente escolhe na etapa "Quem é o agente" (DEV-364). Vazio quando a Upp não cadastrou ou o campo está oculto. */
+  objetivos: ObjetivoCatalogo[];
+  /** Ids da lista C2 que precisam estar preenchidos para publicar. */
+  obrigatorios: string[];
 }
 
 /** Um tom como a API manda (lista unica, TOM-4): rotulo, descricao, exemplo e sugestoes com os marcadores {{nome}} e {{empresa}}. */
@@ -86,8 +90,8 @@ export interface TomCatalogo {
 export interface ConfigAgente {
   identidade?: { nome?: string; assinar?: boolean; saudacao?: string; encerramento?: string };
   tom?: { preset?: string };
-  objetivo?: { descricao?: string };
-  comportamento?: { descricao?: string };
+  /** "Quem é o agente" (DEV-364): `id` é o objetivo escolhido na lista do catálogo; `descricao`, o texto curto opcional. */
+  objetivo?: { id?: string | null; descricao?: string };
   formatacao?: { modelo?: string | null; instrucoes?: { ativas: boolean; texto: string }; limiteTokens?: { ativo: boolean; valor: number } };
   habilidades?: {
     ativas?: string[];
@@ -174,7 +178,7 @@ export interface DetalheAgente {
   atualizadoEm: string;
 }
 
-export type IdEtapa = 'empresa' | 'identidade' | 'tom' | 'comportamento' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+export type IdEtapa = 'quem' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
 
 export interface PendenciaValidacao {
   etapa: IdEtapa;

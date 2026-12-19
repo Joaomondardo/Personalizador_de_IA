@@ -31,7 +31,8 @@ import { lerTodosDestinos } from './_editor/acoes';
 import { EtapaRegras } from './_editor/EtapaRegras';
 import { SobreAEmpresa } from './_editor/SobreAEmpresa';
 import { AvisoEmpresaNaoPublicada } from './_editor/AvisoEmpresaNaoPublicada';
-import { EtapaComportamento, EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
+import { EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
+import { EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
 import { segundosDoEnvio } from '../../../_api/formatacao';
@@ -626,14 +627,14 @@ function PendenciasDaEtapa({ id }: { id: IdEtapa }) {
 
 function ConteudoEtapa({ id }: { id: IdEtapa }) {
   switch (id) {
+    case 'quem':
+      return <EtapaQuem />;
     case 'empresa':
       return null;
     case 'identidade':
       return <EtapaIdentidade />;
     case 'tom':
       return <EtapaTom />;
-    case 'comportamento':
-      return <EtapaComportamento />;
     case 'regras':
       return <EtapaRegras />;
     case 'conhecimento':

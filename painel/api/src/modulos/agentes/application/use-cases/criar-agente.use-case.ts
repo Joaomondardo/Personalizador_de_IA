@@ -50,6 +50,8 @@ export class CriarAgenteUseCase {
 
       const config = normalizarConfig(clonarJson(perfil.padroes));
       config.identidade.nome = nome;
+      // "Quem é o agente" (DEV-364): agente do catálogo com um objetivo só nasce com ele escolhido.
+      if (perfil.objetivos.length === 1) config.objetivo.id = perfil.objetivos[0]!.id;
       const agente = await repo.criar(
         ctx,
         { profileId: perfil.id, nome, rascunho: config, rascunhoHash: hashRascunho(config, []), criadoPorId: autor.autorId },

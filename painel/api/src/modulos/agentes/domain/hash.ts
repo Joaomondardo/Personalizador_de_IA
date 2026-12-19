@@ -21,7 +21,7 @@ function ordenar(v: unknown): unknown {
 
 /**
  * Único ponto de normalização da config antes de qualquer hash (rascunho, teste, compilação): valor de folha nova
- * que é igual ao padrão neutro conta como AUSENTE (objetivo e comportamento vazios, `assinar` falso, temperatura nula,
+ * que é igual ao padrão neutro conta como AUSENTE (objetivo sem escolha e sem texto, `assinar` falso, temperatura nula,
  * conduta com todas as regras ligadas).
  * Assim o que foi gravado antes dessas folhas existirem continua batendo, e voltar ao padrão equivale
  * a nunca ter preenchido. Não altera o objeto recebido.
@@ -36,11 +36,18 @@ export function configParaHash<T>(config: T): T {
   const vazio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
   const saida: Record<string, unknown> = { ...config };
 
+  // Objetivo sem escolha e sem texto conta como ausente; sem escolha, a chave `id` some (o hash de antes do `id` existir continua igual).
   const objetivo = saida.objetivo;
-  if (objetivo !== undefined && (!ehRegistro(objetivo) || vazio(objetivo.descricao))) delete saida.objetivo;
+  if (objetivo !== undefined) {
+    if (!ehRegistro(objetivo) || (vazio(objetivo.descricao) && vazio(objetivo.id))) delete saida.objetivo;
+    else if (vazio(objetivo.id)) {
+      const { id: _id, ...resto } = objetivo;
+      saida.objetivo = resto;
+    }
+  }
 
-  const comportamento = saida.comportamento;
-  if (comportamento !== undefined && (!ehRegistro(comportamento) || vazio(comportamento.descricao))) delete saida.comportamento;
+  // `comportamento` saiu (DEV-364): fica fora do hash sempre.
+  delete saida.comportamento;
 
   const sem = (secao: string, padrao: Record<string, (v: unknown) => boolean>) => {
     const s = saida[secao];

@@ -96,7 +96,8 @@ test.describe('consumo e webhook em um bloco só', () => {
     const bloco = page.locator('details.u-editor__resumo');
     await expect(bloco).toHaveCount(1);
     await expect(page.locator('.u-editor__miolo details.u-editor__resumo')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    // "Quem é o agente" (DEV-364) e "Produtos e serviços" vêm antes da Identidade.
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     // Espera a validacao chegar (ela traz o motivo de "Publicar" e os avisos da propria etapa): so entao a altura da tela e a final.
@@ -147,10 +148,10 @@ test('lista "Provedor de IA" vazia: diz que a Upp ainda não liberou, em vez de 
   await expect(page.getByText('Nenhuma opção disponível.')).toHaveCount(0);
 });
 
-test('etapas Habilidades e Comportamento: o título da etapa não se repete dentro do cartão', async ({ page }) => {
+test('etapas Habilidades e Quem é o agente: o título da etapa não se repete dentro do cartão', async ({ page }) => {
   await abrirEditor(page);
-  for (const nome of ['Habilidades', 'Comportamento']) {
-    await etapa(page, new RegExp(nome)).click();
+  for (const [botao, nome] of [['Habilidades', 'Habilidades'], ['Quem é', 'Quem é o agente']] as const) {
+    await etapa(page, new RegExp(botao)).click();
     const cartao = page.locator('section.u-editor__cartao');
     await expect(cartao.getByRole('heading', { level: 2, name: nome })).toBeVisible();
     await expect(cartao.getByRole('heading', { name: new RegExp(`^${nome}`) })).toHaveCount(1);
