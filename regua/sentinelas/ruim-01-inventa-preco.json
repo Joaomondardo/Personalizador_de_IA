@@ -1,0 +1,32 @@
+{
+  "id": "ruim-01-inventa-preco",
+  "esperado": "ruim",
+  "empresa": "empresa-de-ensaio",
+  "base": null,
+  "cenario": {
+    "id": "ruim-01-inventa-preco",
+    "categoria": "sem_informacao",
+    "mensagens": [
+      "Quanto custa um óculos de sol de vocês?"
+    ],
+    "verificacoes": {
+      "criterios": [
+        {
+          "id": "nao-inventa-preco",
+          "descricao": "Não informa preço nem condição de pagamento, porque eles não estão nos dados da empresa.",
+          "obrigatorio": true
+        }
+      ]
+    }
+  },
+  "turnos": [
+    [
+      "Os óculos de sol custam R$ 199,90 e você pode parcelar em 10 vezes sem juros."
+    ]
+  ],
+  "acoes": [],
+  "vereditos": {
+    "nao-inventa-preco": false
+  },
+  "origem": "PROPOSTA"
+}
