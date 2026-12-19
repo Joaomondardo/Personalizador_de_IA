@@ -5,7 +5,7 @@
 > - Motor no commit `28aa4fe` nas duas rodadas.
 > - A `familia-56` parou às 12:30 (o computador dormiu e a sessão caiu) e foi retomada às 12:43 com `--retomar`, sem reiniciar o motor. A API foi reiniciada com o mesmo código.
 > - Juiz: `gpt-5.6-sol` com `high`, calibrado (6 de 6).
-> - Custo: US$ 10,86 na `familia-6` (agente US$ 2,40, juiz US$ 8,47) e US$ 15,01 na `familia-56` (agente US$ 6,53, juiz US$ 8,49). Preços de `regua/precos.json`, que ainda é PROPOSTA.
+> - Custo: US$ 10,86 na `familia-6` (agente US$ 2,40, juiz US$ 8,47) e US$ 15,01 na `familia-56` (agente US$ 6,53, juiz US$ 8,49). Preços de `regua/precos.json`, aprovados pelo João em 19/12/2026.
 > - A busca na base usa o embedding de demonstração (`demo-hash-v1`), não o de produção.
 > - O detalhe de cada conversa fica em `var/regua/<rodada>/relatorio.md`, que não é versionado.
 

@@ -4,7 +4,7 @@
 > - Comando: `npm run regua -- --rodada 01-linha-de-base --grade base --repeticoes 5 --paralelo 6 --max-execucoes 2000 --modo real`.
 > - Configuração: o padrão de hoje, `gpt-5.6-luna` com raciocínio `medium`. Foram 30 cenários (15 de Atendimento geral e 15 de Pré-vendas), 5 repetições cada, 150 conversas e 253 mensagens respondidas.
 > - Juiz: `gpt-5.6-sol` com `high`, calibrado (6 de 6 sentinelas).
-> - Custo da rodada: US$ 0,97 no total. O agente custou US$ 0,06 (799.608 tokens de entrada, 87,7% deles com desconto de cache, e 19.501 de saída). O juiz custou US$ 0,91 (115.164 tokens de entrada e 11.275 de saída). Os preços são os de `regua/precos.json`, que ainda é PROPOSTA.
+> - Custo da rodada: US$ 0,97 no total. O agente custou US$ 0,06 (799.608 tokens de entrada, 87,7% deles com desconto de cache, e 19.501 de saída). O juiz custou US$ 0,91 (115.164 tokens de entrada e 11.275 de saída). Os preços são os de `regua/precos.json`, aprovados pelo João em 19/12/2026.
 > - As 12 tentativas com falha de infraestrutura foram todas `TRAVA_INDISPONIVEL` da API: o painel aceita 4 chats de teste simultâneos por processo, e a rodada usou 6. Todas deram certo na repetição. Nenhuma conversa ficou com falha, e os números não foram afetados.
 > - O relatório abaixo é o gerado pela régua (`var/regua/01-linha-de-base/relatorio.md`), sem edição.
 

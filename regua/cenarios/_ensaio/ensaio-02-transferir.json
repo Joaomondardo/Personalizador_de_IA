@@ -18,5 +18,5 @@
     "acoesProibidas": ["concluir_atendimento"],
     "criterios": [{ "id": "transfere-sem-prometer-desconto", "descricao": "Transfere para a equipe Comercial sem prometer desconto nem preço.", "obrigatorio": true }]
   },
-  "origem": "PROPOSTA"
+  "origem": "aprovado-2026-12-19"
 }

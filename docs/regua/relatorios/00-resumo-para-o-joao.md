@@ -27,7 +27,7 @@ Quando o contato pergunta algo que está nos dados da empresa ("vocês fazem ret
 ## O que falta
 - Corrigir o erro "fato da empresa" e medir antes e depois. Vem antes do nível 4.
 - **Nível 4:** a grade ampliada, com modelos mais antigos, e o mapa de onde o consumo vai.
-- **Para você confirmar:** os preços em `regua/precos.json`, os 30 cenários e as empresas fictícias.
+- **Aprovado por você em 19/12/2026:** os preços em `regua/precos.json`, os 30 cenários, as empresas e bases fictícias, as 6 sentinelas do juiz, a empresa de ensaio e os 2 cenários de ensaio.
 - **Limite conhecido:** a busca na base usa um embedding de demonstração, diferente do de produção.
 
 ## Linha de base (nível 2)

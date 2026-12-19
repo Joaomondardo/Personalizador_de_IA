@@ -2,7 +2,7 @@
   "fonte": "https://developers.openai.com/api/docs/pricing",
   "consultadoEm": "2026-12-19",
   "unidade": "US$ por 1 milhão de tokens, tabela Standard, contexto curto (Short)",
-  "observacao": "PROPOSTA: o João confirma os valores. Só entra valor que está na tabela Standard (Text tokens) da página; o resto fica null, sem estimativa. A tabela mostra 4 linhas e esconde as demais atrás do botão \"All models\" (componente TextTokenPricingTables, tier standard, collapsedLatestRowCount 4). A origem de cada valor está em origemDosValores.",
+  "observacao": "Valores aprovados pelo João em 19/12/2026. Só entra valor que está na tabela Standard (Text tokens) da página; o resto fica null, sem estimativa. A tabela mostra 4 linhas e esconde as demais atrás do botão \"All models\" (componente TextTokenPricingTables, tier standard, collapsedLatestRowCount 4). A origem de cada valor está em origemDosValores.",
   "modelos": {
     "gpt-6.2-sol": { "entrada": 2.0, "cache": 0.1, "saida": 10.0 },
     "gpt-6.1-terra": { "entrada": 1.0, "cache": 0.05, "saida": 5.0 },

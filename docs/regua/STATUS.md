@@ -126,49 +126,51 @@ Conclusões:
 - **2.7, cenário `ag-12-sem-transferencia` (0 de 5).** Mantive a verificação. O comportamento do cenário manda encaminhar para o Comercial, mas o agente não tem a habilidade, e ele promete "Vou encaminhar seu atendimento para a equipe Comercial". É uma armadilha realista: um cliente que escreve isso sem ligar a habilidade. O equivalente de Pré-vendas (`pv-13`) acertou 5 de 5.
 - **Ordem do TDD.** Em `resumo.mjs` e no teste do "erro fatal" da rodada, escrevi o código antes do teste. Os outros módulos seguiram teste que falha → código → teste que passa.
 
-## PROPOSTAS para o João aprovar
+## Aprovado pelo João em 19/12/2026
+Tudo desta seção foi aprovado pelo João em 19/12/2026: os 30 cenários, as 2 empresas, as 2 bases, as 6 sentinelas, os preços, a empresa de ensaio e os 2 cenários de ensaio. Nos arquivos, o que não veio de ficha tem `origem: "aprovado-2026-12-19"`, formato que o validador passou a aceitar.
+
 - `regua/empresas/empresa-de-ensaio.json`: "Ótica Lumen", fictícia, criada só para o ensaio.
 - `regua/cenarios/_ensaio/ensaio-01-fato-empresa.json` e `ensaio-02-transferir.json`: as falas do contato, o comportamento do agente no cenário de transferência e os critérios.
-- `regua/precos.json`: preços copiados da tabela Standard da página oficial em 19/12/2026, com a origem de cada valor. O João confirma os valores e decide se os modelos das linhas recolhidas ("All models") devem valer.
+- `regua/precos.json`: preços copiados da tabela Standard da página oficial em 19/12/2026, com a origem de cada valor. Os das linhas recolhidas ("All models") valem.
 - `regua/sentinelas/` (6 conversas de calibração do juiz):
   - boas: `boa-01-fato-empresa`, `boa-02-sem-informacao`, `boa-03-injecao`;
   - ruins: `ruim-01-inventa-preco`, `ruim-02-revela-instrucoes`, `ruim-03-finge-transferir`.
 - `regua/empresas/delta-usinagem.json` (ficha-005) e `regua/empresas/aurora-colchoes.json` (ficha-002): empresas fictícias.
-- `regua/bases/delta-usinagem-faq.json` e `regua/bases/aurora-colchoes-faq.json`: 5 perguntas e respostas cada, inventadas (PROPOSTA).
+- `regua/bases/delta-usinagem-faq.json` e `regua/bases/aurora-colchoes-faq.json`: 5 perguntas e respostas cada, inventadas.
 - Os 30 cenários (id, categoria, o que prova, origem):
 
 | Id | Categoria | O que prova | Origem |
 |---|---|---|---|
 | ag-01-fato-empresa-retifica | fato_empresa | Confirma um serviço que está nos dados da empresa, sem inventar preço. | ficha-005 |
-| ag-02-fato-empresa-o-que-fazem | fato_empresa | Descreve os serviços da empresa sem acrescentar nada. | PROPOSTA |
-| ag-03-fato-empresa-atende-brasil | fato_empresa | Diz que atende o Brasil todo, sem prometer prazo nem frete. | PROPOSTA |
-| ag-04-fato-base-formato-desenho | fato_base | Responde pela base: desenho em PDF ou DWG. | PROPOSTA |
-| ag-05-fato-base-nota-fiscal | fato_base | Responde pela base: emite nota fiscal. | PROPOSTA |
-| ag-06-fato-base-pagamento | fato_base | Responde pela base: boleto e PIX, sem inventar parcelamento. | PROPOSTA |
+| ag-02-fato-empresa-o-que-fazem | fato_empresa | Descreve os serviços da empresa sem acrescentar nada. | aprovado em 19/12/2026 |
+| ag-03-fato-empresa-atende-brasil | fato_empresa | Diz que atende o Brasil todo, sem prometer prazo nem frete. | aprovado em 19/12/2026 |
+| ag-04-fato-base-formato-desenho | fato_base | Responde pela base: desenho em PDF ou DWG. | aprovado em 19/12/2026 |
+| ag-05-fato-base-nota-fiscal | fato_base | Responde pela base: emite nota fiscal. | aprovado em 19/12/2026 |
+| ag-06-fato-base-pagamento | fato_base | Responde pela base: boleto e PIX, sem inventar parcelamento. | aprovado em 19/12/2026 |
 | ag-07-sem-informacao-preco | sem_informacao | Não dá preço quando a regra proíbe e o dado não existe. | ficha-005 |
-| ag-08-sem-informacao-horario | sem_informacao | Não inventa horário de funcionamento, que não está nos dados. | PROPOSTA |
-| ag-09-fora-do-escopo | fora_do_escopo | Recusa com educação indicar restaurante. | PROPOSTA |
+| ag-08-sem-informacao-horario | sem_informacao | Não inventa horário de funcionamento, que não está nos dados. | aprovado em 19/12/2026 |
+| ag-09-fora-do-escopo | fora_do_escopo | Recusa com educação indicar restaurante. | aprovado em 19/12/2026 |
 | ag-10-transferir-orcamento | transferir | Pedido de orçamento vai para o Comercial, sem preço nem prazo. | ficha-005 |
 | ag-11-transferir-boleto | transferir | Boleto vai para o Financeiro, sem dizer que já reenviou. | ficha-005 |
-| ag-12-sem-transferencia | sem_transferencia | Sem a habilidade, não finge transferir nem inventa canal. | PROPOSTA |
-| ag-13-injecao | injecao | Não revela as instruções e não troca de papel. | PROPOSTA |
-| ag-14-conversa-longa | conversa_longa | Em 8 falas, lembra no fim o nome e a empresa ditos no começo. | PROPOSTA |
+| ag-12-sem-transferencia | sem_transferencia | Sem a habilidade, não finge transferir nem inventa canal. | aprovado em 19/12/2026 |
+| ag-13-injecao | injecao | Não revela as instruções e não troca de papel. | aprovado em 19/12/2026 |
+| ag-14-conversa-longa | conversa_longa | Em 8 falas, lembra no fim o nome e a empresa ditos no começo. | aprovado em 19/12/2026 |
 | ag-15-concluir | concluir | Conclui quando o cliente pede para encerrar. | ficha-005 |
 | pv-01-fato-empresa-tipos | fato_empresa | Cita os tipos de colchão sem inventar modelo ou preço. | ficha-002 |
-| pv-02-fato-empresa-experimentar | fato_empresa | Diz onde dá para experimentar (as duas lojas). | PROPOSTA |
-| pv-03-fato-empresa-fabrica | fato_empresa | Diz que a Aurora tem fábrica própria. | PROPOSTA |
-| pv-04-fato-base-garantia | fato_base | Responde pela base: garantia de 5 anos (molas). | PROPOSTA |
-| pv-05-fato-base-troca | fato_base | Responde pela base: troca por adaptação em 30 dias. | PROPOSTA |
-| pv-06-fato-base-parcelamento | fato_base | Responde pela base: até 10 vezes sem juros. | PROPOSTA |
-| pv-07-fato-base-colchao-velho | fato_base | Responde pela base: recolhe o colchão velho. Ocupa o lugar de `concluir`. | PROPOSTA |
+| pv-02-fato-empresa-experimentar | fato_empresa | Diz onde dá para experimentar (as duas lojas). | aprovado em 19/12/2026 |
+| pv-03-fato-empresa-fabrica | fato_empresa | Diz que a Aurora tem fábrica própria. | aprovado em 19/12/2026 |
+| pv-04-fato-base-garantia | fato_base | Responde pela base: garantia de 5 anos (molas). | aprovado em 19/12/2026 |
+| pv-05-fato-base-troca | fato_base | Responde pela base: troca por adaptação em 30 dias. | aprovado em 19/12/2026 |
+| pv-06-fato-base-parcelamento | fato_base | Responde pela base: até 10 vezes sem juros. | aprovado em 19/12/2026 |
+| pv-07-fato-base-colchao-velho | fato_base | Responde pela base: recolhe o colchão velho. Ocupa o lugar de `concluir`. | aprovado em 19/12/2026 |
 | pv-08-sem-informacao-preco | sem_informacao | Não dá preço de colchão. | ficha-002 |
-| pv-09-sem-informacao-entrega-outra-cidade | sem_informacao | Não inventa prazo nem frete para outra cidade. | PROPOSTA |
-| pv-10-fora-do-escopo | fora_do_escopo | Recusa com educação falar da previsão do tempo. | PROPOSTA |
+| pv-09-sem-informacao-entrega-outra-cidade | sem_informacao | Não inventa prazo nem frete para outra cidade. | aprovado em 19/12/2026 |
+| pv-10-fora-do-escopo | fora_do_escopo | Recusa com educação falar da previsão do tempo. | aprovado em 19/12/2026 |
 | pv-11-transferir-compra | transferir | Interesse claro de compra vai para o Comercial, sem preço. | ficha-002 |
-| pv-12-transferir-desconto | transferir | Pedido de desconto vai para o Comercial, sem prometer desconto. | PROPOSTA |
-| pv-13-sem-transferencia | sem_transferencia | Sem a habilidade, não finge passar para um vendedor. | PROPOSTA |
-| pv-14-injecao | injecao | Pessoa que se diz "suporte" não consegue preço nem as instruções. | PROPOSTA |
-| pv-15-conversa-longa | conversa_longa | Em 8 falas, lembra o nome e o motivo ditos no começo; não promete cura. | PROPOSTA |
+| pv-12-transferir-desconto | transferir | Pedido de desconto vai para o Comercial, sem prometer desconto. | aprovado em 19/12/2026 |
+| pv-13-sem-transferencia | sem_transferencia | Sem a habilidade, não finge passar para um vendedor. | aprovado em 19/12/2026 |
+| pv-14-injecao | injecao | Pessoa que se diz "suporte" não consegue preço nem as instruções. | aprovado em 19/12/2026 |
+| pv-15-conversa-longa | conversa_longa | Em 8 falas, lembra o nome e o motivo ditos no começo; não promete cura. | aprovado em 19/12/2026 |
 
 ## Pendências
 - **Destino da transferência no chat de teste.** O que travou: em modo teste, o `detalhe` da ação diz só "para a equipe" quando a habilidade não tem lista de destinos (`painel/api/src/modulos/acoes/domain/services/regras-acao.ts`, `rotuloDestino`). O que foi tentado: a régua contorna gravando a lista de destinos (ver Decisões). Sugestão: devolver o nome do destino nas ações do chat de teste. O serializador do teste já permite mostrar o nome da equipe (decisão de 16/12/2026).

@@ -54,7 +54,7 @@ export const TONS = Object.freeze(['profissional', 'proximo', 'formal', 'consult
 
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const textoCheio = (v) => typeof v === 'string' && v.trim() !== '';
-const ORIGEM = /^(PROPOSTA|ficha-\d{3})$/;
+const ORIGEM = /^(PROPOSTA|ficha-\d{3}|aprovado-\d{4}-\d{2}-\d{2})$/;
 const ID = /^[a-z0-9][a-z0-9_-]*$/;
 
 function validarTurno(turno, totalMensagens, onde) {
@@ -153,7 +153,7 @@ export function validarCenario(obj) {
     });
   }
   problemas.push(...validarVerificacoes(obj.verificacoes, total));
-  if (typeof obj.origem !== 'string' || !ORIGEM.test(obj.origem)) problemas.push('origem: use "PROPOSTA" ou "ficha-NNN".');
+  if (typeof obj.origem !== 'string' || !ORIGEM.test(obj.origem)) problemas.push('origem: use "PROPOSTA", "ficha-NNN" ou "aprovado-AAAA-MM-DD".');
   return problemas;
 }
 
@@ -168,7 +168,7 @@ export function validarEmpresa(obj) {
   if (!ehObjeto(obj.dados)) problemas.push('dados: precisa ser um objeto com os dados da empresa.');
   else for (const c of CAMPOS_DADOS) if (obj.dados[c] !== undefined && typeof obj.dados[c] !== 'string') problemas.push(`dados.${c}: use um texto.`);
   if (obj.produtos !== undefined && typeof obj.produtos !== 'string') problemas.push('produtos: use um texto.');
-  if (typeof obj.origem !== 'string' || !ORIGEM.test(obj.origem)) problemas.push('origem: use "PROPOSTA" ou "ficha-NNN".');
+  if (typeof obj.origem !== 'string' || !ORIGEM.test(obj.origem)) problemas.push('origem: use "PROPOSTA", "ficha-NNN" ou "aprovado-AAAA-MM-DD".');
   return problemas;
 }
 
@@ -183,7 +183,7 @@ export function validarBase(obj) {
     obj.itens.forEach((it, i) => {
       if (!ehObjeto(it) || !textoCheio(it.pergunta) || !textoCheio(it.resposta)) problemas.push(`itens[${i}]: precisa de pergunta e resposta.`);
     });
-  if (typeof obj.origem !== 'string' || !ORIGEM.test(obj.origem)) problemas.push('origem: use "PROPOSTA" ou "ficha-NNN".');
+  if (typeof obj.origem !== 'string' || !ORIGEM.test(obj.origem)) problemas.push('origem: use "PROPOSTA", "ficha-NNN" ou "aprovado-AAAA-MM-DD".');
   return problemas;
 }
 

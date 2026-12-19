@@ -88,6 +88,8 @@ test('acaoEsperada também proibida: um problema', () => {
 test('origem fora do formato: um problema', () => {
   assert.equal(validarCenario({ ...exemplo(), origem: 'inventada' }).length, 1);
   assert.deepEqual(validarCenario({ ...exemplo(), origem: 'ficha-005' }), []);
+  assert.deepEqual(validarCenario({ ...exemplo(), origem: 'aprovado-2026-12-19' }), []);
+  assert.equal(validarCenario({ ...exemplo(), origem: 'aprovado' }).length, 1);
 });
 
 test('não-objeto: um problema, sem lançar', () => {

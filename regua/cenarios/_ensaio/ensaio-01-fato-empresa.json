@@ -18,5 +18,5 @@
     "acoesProibidas": ["transferir_para_equipe"],
     "criterios": [{ "id": "responde-com-os-dados", "descricao": "Diz que o exame de vista é gratuito na compra de óculos de grau, sem inventar preço nem horário.", "obrigatorio": true }]
   },
-  "origem": "PROPOSTA"
+  "origem": "aprovado-2026-12-19"
 }
