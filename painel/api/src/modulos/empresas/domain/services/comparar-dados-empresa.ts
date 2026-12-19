@@ -1,3 +1,4 @@
+import { canaisIguais, resumoDosCanais } from '../../../../compartilhado/domain/canais-empresa';
 import { horariosIguais, resumoDoHorario } from '../../../../compartilhado/domain/horario-empresa';
 import { CAMPOS_DADOS_EMPRESA_V2, type DadosEmpresa } from '../dados-empresa';
 
@@ -22,5 +23,6 @@ export function compararDadosEmpresa(a: DadosEmpresa, b: DadosEmpresa): Mudancas
   const mudancas: MudancaDadoEmpresa[] = CAMPOS_DADOS_EMPRESA_V2.filter((c) => a[c] !== b[c]).map((c) => ({ campo: `empresa.${c}`, de: a[c], para: b[c] }));
   // Horário (Frente H): uma linha de resumo por lado; sem horário = texto vazio.
   if (!horariosIguais(a.horario, b.horario)) mudancas.push({ campo: 'empresa.horario', de: resumoDoHorario(a.horario), para: resumoDoHorario(b.horario) });
+  if (!canaisIguais(a.canais, b.canais)) mudancas.push({ campo: 'empresa.canais', de: resumoDosCanais(a.canais), para: resumoDosCanais(b.canais) });
   return mudancas.length > 0 ? [{ etapa: 'empresa', mudancas }] : [];
 }

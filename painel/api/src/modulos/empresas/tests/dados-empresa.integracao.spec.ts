@@ -206,4 +206,19 @@ describe('dados da empresa: modelo (Postgres real)', () => {
     expect(Object.keys(rows[0].dados)).not.toContain('horario');
     expect((await repo.obterVersao(clienteB, idB, numero + 1))?.dados.horario).toBeNull();
   });
+  it('Frente H (item 2): os canais vão para o rascunho (jsonb) e para a versão; sem canais, a versão não ganha a chave', async () => {
+    const canais = { telefone: '1133334444', whatsapp: '', email: 'a@b.com.br', site: 'https://b.com.br', endereco: { rua: '', numero: '', complemento: '', bairro: '', cidade: 'Campinas', uf: 'SP', cep: '' }, instagram: '', facebook: '', tiktok: '', linkedin: '', outras: [{ nome: 'YouTube', link: 'https://youtube.com/@b' }] };
+    const atual = await repo.obterRascunho(clienteB, idB);
+    const gravado = await repo.gravarRascunho(clienteB, idB, { ...atual!.dados, canais }, atual!.revisao, autor(clienteB));
+    expect(gravado?.dados.canais).toEqual(canais);
+    expect((await dono.query('SELECT canais FROM empresa_rascunhos WHERE tenant_id = $1', [idB])).rows[0].canais).toEqual(canais);
+    const numero = ((await repo.ultimaVersao(clienteB, idB))?.numero ?? 0) + 1;
+    await repo.criarVersao(clienteB, { tenantId: idB, numero, dados: gravado!.dados, hash: gravado!.hash, nota: 'com canais', autorId: clienteB.usuarioId!, autorNome: clienteB.usuarioNome });
+    expect((await repo.obterVersao(clienteB, idB, numero))?.dados.canais).toEqual(canais);
+    const limpo = await repo.gravarRascunho(clienteB, idB, { ...gravado!.dados, canais: null }, gravado!.revisao, autor(clienteB));
+    expect(limpo?.dados.canais).toBeNull();
+    await repo.criarVersao(clienteB, { tenantId: idB, numero: numero + 1, dados: limpo!.dados, hash: limpo!.hash, nota: 'sem canais', autorId: clienteB.usuarioId!, autorNome: clienteB.usuarioNome });
+    const { rows } = await dono.query<{ dados: Record<string, unknown> }>('SELECT dados FROM empresa_versoes WHERE tenant_id = $1 AND numero = $2', [idB, numero + 1]);
+    expect(Object.keys(rows[0].dados)).not.toContain('canais');
+  });
 });

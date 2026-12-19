@@ -22,6 +22,7 @@ const completos = (extra: Partial<DadosEmpresa> = {}): DadosEmpresa => ({
   diferenciais: 'Fornada às 6h',
   publicoAlvo: 'Moradores do bairro',
   horario: null,
+  canais: null,
   ...extra,
 });
 
@@ -38,7 +39,8 @@ function problemas(fn: () => unknown): Array<{ campo: string; mensagem: string }
 describe('campos dos dados da empresa', () => {
   it('são os seis textos da especificação, sem nome nem produtos; o horário de funcionamento (Frente H) é à parte e começa vazio', () => {
     expect(CAMPOS_DADOS_EMPRESA_V2).toEqual(['razaoSocial', 'nomeFantasia', 'cnpj', 'setor', 'diferenciais', 'publicoAlvo']);
-    expect(Object.keys(DADOS_EMPRESA_VAZIOS).sort()).toEqual([...CAMPOS_DADOS_EMPRESA_V2, 'horario'].sort());
+    expect(Object.keys(DADOS_EMPRESA_VAZIOS).sort()).toEqual([...CAMPOS_DADOS_EMPRESA_V2, 'canais', 'horario'].sort());
+    expect(DADOS_EMPRESA_VAZIOS.canais).toBeNull();
     expect(CAMPOS_DADOS_EMPRESA_V2.every((c) => DADOS_EMPRESA_VAZIOS[c] === '')).toBe(true);
     expect(DADOS_EMPRESA_VAZIOS.horario).toBeNull();
   });
@@ -155,5 +157,26 @@ describe('nome mostrado da conta (login e listas)', () => {
     // A função nem recebe o rascunho: só o que foi publicado conta.
     expect(nomeDeExibicao.length).toBe(2);
     expect(nomeDeExibicao(completos({ nomeFantasia: '   ' }), 'Conta Interna')).toBe('Conta Interna');
+  });
+});
+
+// Frente H, item 2: canais de contato no rascunho.
+describe('patch do rascunho: canais de contato (Frente H)', () => {
+  it('normaliza e guarda; tudo vazio vira null; null limpa', () => {
+    expect(prepararPatchRascunho({ canais: { whatsapp: '(11) 98888-7777', site: 'empresa.com.br' } }).canais).toMatchObject({ whatsapp: '11988887777', site: 'https://empresa.com.br' });
+    expect(prepararPatchRascunho({ canais: { telefone: '  ' } })).toEqual({ canais: null });
+    expect(prepararPatchRascunho({ canais: null })).toEqual({ canais: null });
+  });
+
+  it('erro no próprio campo', () => {
+    expect(problemas(() => prepararPatchRascunho({ canais: { email: 'sem-arroba' } }))).toEqual([{ campo: 'canais.email', mensagem: 'Confira o e-mail. Ex.: contato@empresa.com.br' }]);
+  });
+
+  it('o hash só muda quando há algum canal; não é obrigatório para publicar', () => {
+    const base = hashDadosEmpresa(completos());
+    expect(hashDadosEmpresa(completos({ canais: null }))).toBe(base);
+    const comCanal = prepararPatchRascunho({ canais: { telefone: '1133334444' } }).canais!;
+    expect(hashDadosEmpresa(completos({ canais: comCanal }))).not.toBe(base);
+    expect(() => validarPublicacaoEmpresa(completos())).not.toThrow();
   });
 });

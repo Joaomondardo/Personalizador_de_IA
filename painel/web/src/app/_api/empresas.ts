@@ -58,7 +58,30 @@ export interface HorarioEmpresa {
   dias: DiaEmpresa[];
 }
 
-export type DadosEmpresa = TextosDadosEmpresa & { horario: HorarioEmpresa | null };
+/** Canais de contato (Frente H, item 2). Todos opcionais. A API guarda telefone e CEP so com digitos e os links com https. */
+export interface EnderecoEmpresa {
+  rua: string;
+  numero: string;
+  complemento: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+  cep: string;
+}
+export interface CanaisEmpresa {
+  telefone: string;
+  whatsapp: string;
+  email: string;
+  site: string;
+  endereco: EnderecoEmpresa;
+  instagram: string;
+  facebook: string;
+  tiktok: string;
+  linkedin: string;
+  outras: Array<{ nome: string; link: string }>;
+}
+
+export type DadosEmpresa = TextosDadosEmpresa & { horario: HorarioEmpresa | null; canais: CanaisEmpresa | null };
 
 /** Os mesmos limites da API (`LIMITES_DADOS_EMPRESA`, dados-empresa.ts). O do CNPJ cabe a mascara. */
 export const LIMITES_DADOS_EMPRESA: Readonly<Record<CampoDadosEmpresa, number>> = { razaoSocial: 120, nomeFantasia: 120, cnpj: 18, setor: 200, diferenciais: 2000, publicoAlvo: 1000 };

@@ -36,3 +36,12 @@ describe('comparação dos dados da empresa (HIS-3)', () => {
     expect(compararDadosEmpresa({ ...v1, horario }, { ...v1, horario: JSON.parse(JSON.stringify(horario)) })).toEqual([]);
   });
 });
+
+describe('comparação: canais de contato (Frente H, item 2)', () => {
+  it('entra como "empresa.canais", com o resumo de antes e depois', () => {
+    const v1 = { ...DADOS_EMPRESA_VAZIOS };
+    const canais = { telefone: '1133334444', whatsapp: '', email: 'a@b.com.br', site: '', endereco: { rua: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '', cep: '' }, instagram: '', facebook: '', tiktok: '', linkedin: '', outras: [] };
+    const [etapa] = compararDadosEmpresa(v1, { ...v1, canais });
+    expect(etapa?.mudancas).toEqual([{ campo: 'empresa.canais', de: '', para: 'Telefone: (11) 3333-4444; E-mail: a@b.com.br' }]);
+  });
+});
