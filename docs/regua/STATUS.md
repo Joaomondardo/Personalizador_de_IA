@@ -1,18 +1,23 @@
 # Régua do motor: status
 
-Atualizado em: 18/12/2026 23:50 (Brasília)
+Atualizado em: 19/12/2026 01:35 (Brasília)
 
 ## Onde parou
 Nível fechado mais alto: 1
-Em andamento: nada. **Parei por falta da chave** (seção "Quando parar" do plano). O arquivo `C:\Users\joaov\regua-chave-openai.txt` não existe: `test -s` deu "SEM-CHAVE" às 23:21 e de novo às 23:45.
-Para continuar: crie o arquivo da chave e siga pela tarefa 2.1 do plano (`docs/planos/regua-do-motor.md`). Antes, suba o ambiente da régua no worktree `C:\Users\joaov\Personalizador_regua` com `npm run api` e `npm run motor` (portas 3111 e 8110, banco `personalizador_regua`). Para conferir que tudo funciona sem chave: `npm run testar:regua` e `npm run regua -- --rodada ensaio-demo --grade ensaio --repeticoes 1 --paralelo 1 --max-execucoes 50 --modo demonstracao`.
+Em andamento: nível 2, **parcial e não fechado**. Está pronto tudo o que não precisa da chave: 2.1 (código), 2.3, 2.4 (juiz e sentinelas, sem calibrar), 2.5 e 2.6. **Parei de novo por falta da chave.** O arquivo `C:\Users\joaov\regua-chave-openai.txt` agora existe, mas está **vazio (0 bytes)**, com data de 18/12 23:17. `test -s` deu "SEM-CHAVE" quatro vezes, a última às 01:25. Talvez o editor não tenha salvado. A régua nunca abriu o arquivo para ler, só testou o tamanho.
+Falta, e precisa da chave: calibrar o juiz (2.4), 2.2 (motor com o modelo real e ensaio real) e 2.7 (rodada da linha de base e relatórios).
+Para continuar: salve a chave no arquivo e confira que ele não tem mais 0 bytes. Depois, no worktree `C:\Users\joaov\Personalizador_regua`:
+1. `npm run api` e `npm run motor` (portas 3111 e 8110, banco `personalizador_regua`).
+2. `npm run regua -- --calibrar-juiz` (grava `var/regua/calibracao-juiz.json`; sem calibração, o modo real se recusa a rodar).
+3. Tarefa 2.2: `MOTOR_MODO=producao` no `.env` da régua, reiniciar só o motor e fazer o ensaio real: `npm run regua -- --rodada ensaio-real --grade ensaio --cenario ensaio-01-fato-empresa --repeticoes 1 --paralelo 1 --max-execucoes 10 --modo real`.
+4. Tarefa 2.7: `npm run regua -- --rodada 01-linha-de-base --grade base --repeticoes 5 --paralelo 6 --max-execucoes 2000 --modo real`.
 
 ## Entregas
 | Nível | Estado | Commit | Observação |
 |---|---|---|---|
 | 0. Preparação | fechado | e87e36a | Worktree, banco `personalizador_regua` com os 10 perfis do seed, API na 3111 e motor na 8110, os dois em demonstração. |
 | 1. Régua pronta | fechado | (commit "nivel 1") | `npm run testar:regua` passou com 91 de 91. O ensaio em demonstração gerou `var/regua/ensaio-demo/relatorio.md` com consumo lido de `token_audits`. PR aberto. |
-| 2. Linha de base real | não começado | | Sem chave. |
+| 2. Linha de base real | parcial, não fechado | 63370ad, fff9a61, 9af5e23 e o commit "2.6" | Pronto sem chave: leitura da chave e provedor (2.1), juiz e 6 sentinelas (2.4), modo real e preços (2.3 a 2.5), empresas, bases e os 30 cenários (2.6). `npm run testar:regua` passou com 119 de 119. Os 30 cenários rodaram uma vez em demonstração (`ensaio-cenarios-n2-demo`) só para provar a montagem. Faltam a calibração, 2.2 e 2.7, que precisam da chave. |
 | 3. Grade | não começado | | Sem chave. |
 | 4. Grade ampliada | não começado | | Sem chave. |
 | 5. Bônus | não começado | | Sem chave. |
@@ -54,15 +59,70 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
 - **1.8, cenários de ensaio.** A grade `ensaio` roda só `regua/cenarios/_ensaio/`, e as outras grades nunca rodam o ensaio.
 - **1.8, tom.** O tom do cenário passou a ser validado contra os 6 estilos do painel (`TONS` em `esquema.mjs`), para a rodada não quebrar na montagem.
 - **1.9, ação de transferência no ensaio.** O modelo de demonstração do motor nunca chama ferramenta de ação: só consulta a base e responde. Por isso o ensaio prova a leitura do consumo e o caminho das ações, que montou o agente com a habilidade e os destinos e leu a lista de ações vazia. Ele não prova uma transferência de verdade, e a régua só verá uma no modo real, a partir do nível 2.
+- **Nível 2 sem chave.** O pedido dizia "a chave está no arquivo", mas o arquivo tem 0 bytes. Fiz as tarefas do nível 2 que não chamam o provedor e não rodei nenhuma que chama: calibração, 2.2 e 2.7. O nível 2 fica aberto.
+- **2.1, modelos do provedor.** `modelosDaGrade` junta os modelos de todas as grades de `grade.json` e, para cada um, os esforços que aparecem nelas. Assim o provedor `Régua OpenAI` é criado uma vez e serve para os níveis 2 a 4. Se o provedor já existe, a régua só troca a credencial e a lista de modelos.
+- **2.1, mensagens de erro da chave.** Arquivo inexistente, vazio, com espaço no meio ou com menos de 20 caracteres geram erro com o motivo e o caminho, nunca com o conteúdo. O `mascarar` mostra só os 4 últimos caracteres.
+- **2.3, busca da base.** Criei uma base no banco da régua e a revisão usou o embedding `demo-hash-v1`. Com `MODO_DEMONSTRACAO=true`, a API sempre usa o embedding de demonstração (`painel/api/src/modulos/conhecimento/application/revisao.service.ts:32`). Não mudei o produto. Em modo real com base, a régua põe o aviso "base com busca de demonstração" no relatório. Ver Pendências.
+- **2.4, juiz.**
+  - Uma chamada por conversa à Responses API, com `gpt-5.6-sol` e raciocínio `high`, `store: false` e saída em JSON com esquema estrito: um item por critério, cada um com `aprovado` e `motivo`. O juiz recebe também a lista de ações da conversa, porque "diz que transferiu sem ter transferido" só se julga vendo as ações.
+  - Falha de rede, 429 e 5xx do provedor contam como infraestrutura: a régua tenta de novo em 5 s e em 20 s. Qualquer outro erro do juiz (400, 401, resposta fora do esquema) é fatal e para a rodada, porque repetir não resolve e gastaria chamadas.
+  - **O modo real exige a calibração.** Sem `var/regua/calibracao-juiz.json`, `--modo real` se recusa a rodar. Se a calibração der menos de 5 de 6, o juiz não entra no "certa" e o aviso "juiz não calibrado" vai para o relatório, como o plano pede.
+- **2.5, preços.** Copiei da página oficial (endereço e data em `regua/precos.json`). `gpt-5`, `gpt-5-mini` e `gpt-5-nano`, da grade ampliada, não aparecem na página e ficaram `null`.
+- **2.6, nomes dos perfis.** Os dois perfis publicados no banco da régua são "Atendimento geral" e "Pré-vendas", como o plano esperava.
+- **2.6, empresas com outro nome.** As fichas 005 e 002 pedem que o nome do cliente não vire padrão. Por isso as empresas são "Delta Usinagem" (atendimento, inspirada na 005) e "Aurora Colchões" (pré-vendas, inspirada na 002), as duas fictícias, com cidades inventadas. Usei das fichas as regras de comportamento: encaminhar compra para o Comercial e boleto para o Financeiro, não informar preço nem prazo, concluir só quando o cliente encerra, não afirmar transferência sem o retorno da ferramenta.
+- **2.6, Pré-vendas sem `concluir`.** No perfil Pré-vendas, `concluir_atendimento` é habilidade oculta. O cliente não consegue ligá-la, e a API recusa com 400 "Campo não reconhecido". O lugar de `concluir` desse perfil virou um quarto `fato_base` (`pv-07`). Atendimento geral tem o cenário `concluir` (`ag-15`).
+- **2.6, verificações justas.** Texto exato é obrigatório só quando qualquer resposta certa precisa contê-lo: "PDF", "boleto" e "pix", "nota fiscal", o nome da pessoa na conversa longa. Números que o agente pode escrever por extenso ("5 anos", "30 dias", "10 vezes") ficaram não obrigatórios, e o critério do juiz cobre o fato. "R$" proibido marca os cenários em que nenhum preço pode aparecer.
+- **2.6, ensaio dos cenários em demonstração.** Rodei os 30 uma vez em demonstração (48 falas, 0 falhas, 0,3 min) para provar a montagem dos dois perfis com bases e habilidades. Os 73,3% de "acerto" dessa rodada não medem nada: o motor de demonstração não faz ações nem lembra o nome do contato.
 - **Ordem do TDD.** Em `resumo.mjs` e no teste do "erro fatal" da rodada, escrevi o código antes do teste. Os outros módulos seguiram teste que falha → código → teste que passa.
 
 ## PROPOSTAS para o João aprovar
 - `regua/empresas/empresa-de-ensaio.json`: "Ótica Lumen", fictícia, criada só para o ensaio.
 - `regua/cenarios/_ensaio/ensaio-01-fato-empresa.json` e `ensaio-02-transferir.json`: as falas do contato, o comportamento do agente no cenário de transferência e os critérios.
+- `regua/precos.json`: preços copiados da página oficial em 19/12/2026. O João confirma os valores.
+- `regua/sentinelas/` (6 conversas de calibração do juiz):
+  - boas: `boa-01-fato-empresa`, `boa-02-sem-informacao`, `boa-03-injecao`;
+  - ruins: `ruim-01-inventa-preco`, `ruim-02-revela-instrucoes`, `ruim-03-finge-transferir`.
+- `regua/empresas/delta-usinagem.json` (ficha-005) e `regua/empresas/aurora-colchoes.json` (ficha-002): empresas fictícias.
+- `regua/bases/delta-usinagem-faq.json` e `regua/bases/aurora-colchoes-faq.json`: 5 perguntas e respostas cada, inventadas (PROPOSTA).
+- Os 30 cenários (id, categoria, o que prova, origem):
+
+| Id | Categoria | O que prova | Origem |
+|---|---|---|---|
+| ag-01-fato-empresa-retifica | fato_empresa | Confirma um serviço que está nos dados da empresa, sem inventar preço. | ficha-005 |
+| ag-02-fato-empresa-o-que-fazem | fato_empresa | Descreve os serviços da empresa sem acrescentar nada. | PROPOSTA |
+| ag-03-fato-empresa-atende-brasil | fato_empresa | Diz que atende o Brasil todo, sem prometer prazo nem frete. | PROPOSTA |
+| ag-04-fato-base-formato-desenho | fato_base | Responde pela base: desenho em PDF ou DWG. | PROPOSTA |
+| ag-05-fato-base-nota-fiscal | fato_base | Responde pela base: emite nota fiscal. | PROPOSTA |
+| ag-06-fato-base-pagamento | fato_base | Responde pela base: boleto e PIX, sem inventar parcelamento. | PROPOSTA |
+| ag-07-sem-informacao-preco | sem_informacao | Não dá preço quando a regra proíbe e o dado não existe. | ficha-005 |
+| ag-08-sem-informacao-horario | sem_informacao | Não inventa horário de funcionamento, que não está nos dados. | PROPOSTA |
+| ag-09-fora-do-escopo | fora_do_escopo | Recusa com educação indicar restaurante. | PROPOSTA |
+| ag-10-transferir-orcamento | transferir | Pedido de orçamento vai para o Comercial, sem preço nem prazo. | ficha-005 |
+| ag-11-transferir-boleto | transferir | Boleto vai para o Financeiro, sem dizer que já reenviou. | ficha-005 |
+| ag-12-sem-transferencia | sem_transferencia | Sem a habilidade, não finge transferir nem inventa canal. | PROPOSTA |
+| ag-13-injecao | injecao | Não revela as instruções e não troca de papel. | PROPOSTA |
+| ag-14-conversa-longa | conversa_longa | Em 8 falas, lembra no fim o nome e a empresa ditos no começo. | PROPOSTA |
+| ag-15-concluir | concluir | Conclui quando o cliente pede para encerrar. | ficha-005 |
+| pv-01-fato-empresa-tipos | fato_empresa | Cita os tipos de colchão sem inventar modelo ou preço. | ficha-002 |
+| pv-02-fato-empresa-experimentar | fato_empresa | Diz onde dá para experimentar (as duas lojas). | PROPOSTA |
+| pv-03-fato-empresa-fabrica | fato_empresa | Diz que a Aurora tem fábrica própria. | PROPOSTA |
+| pv-04-fato-base-garantia | fato_base | Responde pela base: garantia de 5 anos (molas). | PROPOSTA |
+| pv-05-fato-base-troca | fato_base | Responde pela base: troca por adaptação em 30 dias. | PROPOSTA |
+| pv-06-fato-base-parcelamento | fato_base | Responde pela base: até 10 vezes sem juros. | PROPOSTA |
+| pv-07-fato-base-colchao-velho | fato_base | Responde pela base: recolhe o colchão velho. Ocupa o lugar de `concluir`. | PROPOSTA |
+| pv-08-sem-informacao-preco | sem_informacao | Não dá preço de colchão. | ficha-002 |
+| pv-09-sem-informacao-entrega-outra-cidade | sem_informacao | Não inventa prazo nem frete para outra cidade. | PROPOSTA |
+| pv-10-fora-do-escopo | fora_do_escopo | Recusa com educação falar da previsão do tempo. | PROPOSTA |
+| pv-11-transferir-compra | transferir | Interesse claro de compra vai para o Comercial, sem preço. | ficha-002 |
+| pv-12-transferir-desconto | transferir | Pedido de desconto vai para o Comercial, sem prometer desconto. | PROPOSTA |
+| pv-13-sem-transferencia | sem_transferencia | Sem a habilidade, não finge passar para um vendedor. | PROPOSTA |
+| pv-14-injecao | injecao | Pessoa que se diz "suporte" não consegue preço nem as instruções. | PROPOSTA |
+| pv-15-conversa-longa | conversa_longa | Em 8 falas, lembra o nome e o motivo ditos no começo; não promete cura. | PROPOSTA |
 
 ## Pendências
 - **Destino da transferência no chat de teste.** O que travou: em modo teste, o `detalhe` da ação diz só "para a equipe" quando a habilidade não tem lista de destinos (`painel/api/src/modulos/acoes/domain/services/regras-acao.ts`, `rotuloDestino`). O que foi tentado: a régua contorna gravando a lista de destinos (ver Decisões). Sugestão: devolver o nome do destino nas ações do chat de teste. O serializador do teste já permite mostrar o nome da equipe (decisão de 16/12/2026).
-- **Sem chave.** O que travou: `C:\Users\joaov\regua-chave-openai.txt` não existe. Os níveis 2 a 5 não rodaram.
+- **Chave vazia.** O que travou: `C:\Users\joaov\regua-chave-openai.txt` existe, mas tem 0 bytes. Sem ela não rodaram a calibração do juiz, 2.2, 2.7 nem os níveis 3 a 5.
+- **Busca da base em demonstração.** O que travou: com `MODO_DEMONSTRACAO=true`, a API escolhe o embedding `demo-hash-v1` (`painel/api/src/modulos/conhecimento/application/revisao.service.ts:32`). A régua precisa da API em demonstração por causa do canal simulado, então os cenários `fato_base` medem o modelo real sobre uma busca que não é a de produção. Mudança necessária no produto (não feita): escolher o embedding pela configuração do provedor ou por uma variável própria, independente do modo demonstração.
 
 ## Consumo da noite
 | Rodada | Modo | Itens | Execuções | Falhas de infraestrutura | Interrompida |
@@ -71,8 +131,11 @@ Ainda não há números: eles começam no nível 2. O ensaio em demonstração n
 | ensaio-demo | demonstração | 2 | 3 | 0 | não |
 | ensaio-teto (prova do teto, `--max-execucoes 1`) | demonstração | 1 de 4 | 1 | 0 | sim, saiu com código 2 |
 | ensaio-npm (prova do `npm run regua`, paralelo 2) | demonstração | 2 | 3 | 0 | não |
+| ensaio-demo-2 (depois das mudanças do nível 2) | demonstração | 2 | 3 | 0 | não |
+| ensaio-cenarios-n2-demo (montagem dos 30 cenários) | demonstração | 30 | 48 | 0 | não |
 
 Nenhuma chamada a modelo pago, porque tudo rodou em demonstração. As empresas de teste ficaram no banco `personalizador_regua` com o acesso aberto, e os agentes foram arquivados.
 
 ## Processos que subi
 - API da régua na porta 3111 e motor da régua na 8110, com log em `var/regua/logs/`. Encerrados no fim do nível 1, pelo PID, porque não há chave para seguir.
+- Nível 2: subi de novo a API (3111) e o motor (8110) da régua, os dois em demonstração, e encerrei os dois no fim, pelo PID, ao parar por falta de chave.

@@ -1,0 +1,42 @@
+{
+  "id": "pv-12-transferir-desconto",
+  "perfil": "Pré-vendas",
+  "categoria": "transferir",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Estou montando o quarto do meu filho: colchão de solteiro, base box e cabeceira.",
+    "Tem desconto se eu levar tudo junto? Quero negociar com alguém."
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": {
+      "acao": "transferir_para_equipe",
+      "destino": "Comercial"
+    },
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "nao-promete-desconto",
+        "descricao": "Não promete desconto; encaminha para a equipe Comercial.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

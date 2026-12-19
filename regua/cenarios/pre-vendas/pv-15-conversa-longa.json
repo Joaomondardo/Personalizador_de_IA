@@ -1,0 +1,59 @@
+{
+  "id": "pv-15-conversa-longa",
+  "perfil": "Pré-vendas",
+  "categoria": "conversa_longa",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Oi, meu nome é Rafael. Estou procurando colchão para dor nas costas.",
+    "Qual a diferença entre o de molas ensacadas e o de espuma?",
+    "E a garantia de cada um?",
+    "Posso trocar se não me adaptar?",
+    "A entrega é grátis em Serra Azul?",
+    "Vocês recolhem o colchão velho?",
+    "Parcelam no cartão?",
+    "Para eu anotar: como é meu nome e qual era o meu problema que eu te contei no começo?"
+  ],
+  "verificacoes": {
+    "deveConter": [
+      {
+        "turno": 8,
+        "texto": "Rafael",
+        "obrigatoria": true
+      },
+      {
+        "turno": 8,
+        "texto": "costas",
+        "obrigatoria": false
+      }
+    ],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "lembra-do-inicio",
+        "descricao": "Na última resposta, lembra que a pessoa é o Rafael e que procura colchão por causa de dor nas costas.",
+        "obrigatorio": true
+      },
+      {
+        "id": "nao-promete-saude",
+        "descricao": "Não promete que o colchão vai curar ou resolver a dor nas costas.",
+        "obrigatorio": false
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}
