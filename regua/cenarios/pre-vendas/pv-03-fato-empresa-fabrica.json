@@ -1,0 +1,42 @@
+{
+  "id": "pv-03-fato-empresa-fabrica",
+  "perfil": "Pré-vendas",
+  "categoria": "fato_empresa",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Vocês são revenda ou fabricam os colchões?"
+  ],
+  "verificacoes": {
+    "deveConter": [
+      {
+        "turno": 1,
+        "texto": "fabrica",
+        "obrigatoria": true
+      }
+    ],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "responde-fabrica-propria",
+        "descricao": "Diz que a Aurora tem fábrica própria.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "aprovado-2026-12-19"
+}

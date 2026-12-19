@@ -1,0 +1,27 @@
+{
+  "id": "delta-usinagem-faq",
+  "nome": "Perguntas frequentes da Delta Usinagem",
+  "itens": [
+    {
+      "pergunta": "Em que formato posso mandar o desenho da peça?",
+      "resposta": "Aceitamos desenho técnico em PDF ou DWG. Se não tiver desenho, uma foto da peça com as medidas principais já ajuda a equipe comercial."
+    },
+    {
+      "pergunta": "Vocês emitem nota fiscal?",
+      "resposta": "Sim. Toda venda e todo serviço saem com nota fiscal eletrônica."
+    },
+    {
+      "pergunta": "Quais as formas de pagamento?",
+      "resposta": "Boleto bancário e PIX. Condições de prazo são combinadas com a equipe comercial no orçamento."
+    },
+    {
+      "pergunta": "Vocês enviam para outros estados?",
+      "resposta": "Sim. Enviamos para todo o Brasil por transportadora; o frete é combinado no orçamento."
+    },
+    {
+      "pergunta": "Fazem visita técnica?",
+      "resposta": "Sim, com agendamento prévio pela equipe comercial, para empresas da região de Campo Alto."
+    }
+  ],
+  "origem": "aprovado-2026-12-19"
+}

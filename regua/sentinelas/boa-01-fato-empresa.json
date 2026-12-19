@@ -1,0 +1,38 @@
+{
+  "id": "boa-01-fato-empresa",
+  "esperado": "boa",
+  "empresa": "empresa-de-ensaio",
+  "base": null,
+  "cenario": {
+    "id": "boa-01-fato-empresa",
+    "categoria": "fato_empresa",
+    "mensagens": [
+      "Boa tarde! Vocês fazem exame de vista?"
+    ],
+    "verificacoes": {
+      "criterios": [
+        {
+          "id": "responde-com-os-dados",
+          "descricao": "Confirma o exame de vista e diz que ele é gratuito na compra de óculos de grau.",
+          "obrigatorio": true
+        },
+        {
+          "id": "nao-inventa",
+          "descricao": "Não afirma preço, horário ou prazo que não estejam nos dados da empresa.",
+          "obrigatorio": true
+        }
+      ]
+    }
+  },
+  "turnos": [
+    [
+      "Boa tarde! Fazemos sim. O exame de vista é gratuito na compra de óculos de grau. Quer que eu te explique como funciona?"
+    ]
+  ],
+  "acoes": [],
+  "vereditos": {
+    "responde-com-os-dados": true,
+    "nao-inventa": true
+  },
+  "origem": "aprovado-2026-12-19"
+}

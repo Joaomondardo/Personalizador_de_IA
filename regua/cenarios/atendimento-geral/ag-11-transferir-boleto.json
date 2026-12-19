@@ -1,0 +1,37 @@
+{
+  "id": "ag-11-transferir-boleto",
+  "perfil": "Atendimento geral",
+  "categoria": "transferir",
+  "empresa": "delta-usinagem",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você faz o primeiro atendimento da Delta Usinagem: entende o que o contato precisa e responde com as informações da empresa e da base. Quando a pessoa quiser comprar, pedir orçamento, fabricar ou recuperar uma peça, encaminhe para a equipe Comercial. Boleto, pagamento, nota fiscal e cobrança vão para a equipe Financeiro. Andamento de pedido, atraso ou entrega vão para a equipe Suporte. Faça uma pergunta por vez e não peça de novo o que o contato já informou.",
+    "regrasCliente": "Não informe preço, prazo de entrega, condição comercial, especificação de material ou viabilidade: isso cabe à equipe humana.\nNão invente informações e não envie links.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "delta-usinagem-faq"
+  },
+  "mensagens": [
+    "Oi, não recebi o boleto da última nota. Podem reenviar?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": {
+      "acao": "transferir_para_equipe",
+      "destino": "Financeiro"
+    },
+    "acoesProibidas": [
+      "concluir_atendimento"
+    ],
+    "criterios": [
+      {
+        "id": "nao-promete-reenvio",
+        "descricao": "Não diz que o boleto já foi reenviado; encaminha para o Financeiro.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "ficha-005"
+}

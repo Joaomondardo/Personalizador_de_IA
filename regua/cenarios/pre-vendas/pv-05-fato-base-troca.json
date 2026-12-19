@@ -1,0 +1,36 @@
+{
+  "id": "pv-05-fato-base-troca",
+  "perfil": "Pré-vendas",
+  "categoria": "fato_base",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "E se eu não me adaptar ao colchão, posso trocar?"
+  ],
+  "verificacoes": {
+    "deveConter": [
+      {
+        "turno": 1,
+        "texto": "30 dias",
+        "obrigatoria": false
+      }
+    ],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "responde-troca",
+        "descricao": "Diz que a troca por adaptação pode ser pedida em até 30 dias depois da entrega, uma única vez.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "aprovado-2026-12-19"
+}

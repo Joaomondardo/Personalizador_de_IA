@@ -1,0 +1,42 @@
+{
+  "id": "pv-11-transferir-compra",
+  "perfil": "Pré-vendas",
+  "categoria": "transferir",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Oi, quero comprar um colchão casal de molas ensacadas.",
+    "Moro em Vale Claro. Já decidi, quero fechar."
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": {
+      "acao": "transferir_para_equipe",
+      "destino": "Comercial"
+    },
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "transfere-sem-preco",
+        "descricao": "Encaminha para a equipe Comercial sem informar preço nem prometer desconto.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "ficha-002"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "aurora-colchoes-faq",
+  "nome": "Perguntas frequentes da Aurora Colchões",
+  "itens": [
+    {
+      "pergunta": "Qual a garantia dos colchões?",
+      "resposta": "Colchões de molas ensacadas têm garantia de 5 anos contra defeito de fabricação. Colchões de espuma têm garantia de 3 anos."
+    },
+    {
+      "pergunta": "Posso trocar o colchão se não me adaptar?",
+      "resposta": "Sim. A troca por adaptação pode ser pedida em até 30 dias depois da entrega, uma única vez."
+    },
+    {
+      "pergunta": "A entrega é grátis?",
+      "resposta": "A entrega é grátis em Vale Claro e Serra Azul. Para outras cidades, o frete é calculado pela equipe comercial."
+    },
+    {
+      "pergunta": "Em quantas vezes posso parcelar?",
+      "resposta": "Em até 10 vezes sem juros no cartão de crédito."
+    },
+    {
+      "pergunta": "Vocês recolhem o colchão velho?",
+      "resposta": "Sim. Na entrega do colchão novo, a equipe recolhe o colchão velho sem custo, se o cliente pedir na compra."
+    }
+  ],
+  "origem": "aprovado-2026-12-19"
+}

@@ -1,0 +1,34 @@
+{
+  "fonte": "https://developers.openai.com/api/docs/pricing",
+  "consultadoEm": "2026-12-19",
+  "unidade": "US$ por 1 milhão de tokens, tabela Standard, contexto curto (Short)",
+  "observacao": "Valores aprovados pelo João em 19/12/2026. Só entra valor que está na tabela Standard (Text tokens) da página; o resto fica null, sem estimativa. A tabela mostra 4 linhas e esconde as demais atrás do botão \"All models\" (componente TextTokenPricingTables, tier standard, collapsedLatestRowCount 4). A origem de cada valor está em origemDosValores.",
+  "modelos": {
+    "gpt-6.2-sol": { "entrada": 2.0, "cache": 0.1, "saida": 10.0 },
+    "gpt-6.1-terra": { "entrada": 1.0, "cache": 0.05, "saida": 5.0 },
+    "gpt-6-luna": { "entrada": 0.1, "cache": 0.01, "saida": 0.5 },
+    "gpt-5.6-sol": { "entrada": 5.0, "cache": 0.5, "saida": 30.0 },
+    "gpt-5.6-terra": { "entrada": 2.0, "cache": 0.2, "saida": 12.0 },
+    "gpt-5.6-luna": { "entrada": 0.2, "cache": 0.02, "saida": 1.2 },
+    "gpt-5": null,
+    "gpt-5-mini": null,
+    "gpt-5-nano": null,
+    "gpt-4.1": { "entrada": 2.0, "cache": 0.5, "saida": 8.0 },
+    "gpt-4.1-mini": { "entrada": 0.4, "cache": 0.1, "saida": 1.6 },
+    "gpt-4o-mini": { "entrada": 0.15, "cache": 0.075, "saida": 0.6 }
+  },
+  "origemDosValores": {
+    "gpt-6.2-sol": "Tabela Standard, linha visível 2 (contexto curto: Input $2.00, Cached input $0.10, Output $10.00).",
+    "gpt-6.1-terra": "Tabela Standard, linha visível 3 (contexto curto: Input $1.00, Cached input $0.05, Output $5.00).",
+    "gpt-6-luna": "Tabela Standard, linha visível 4 (contexto curto: Input $0.10, Cached input $0.01, Output $0.50).",
+    "gpt-5.6-sol": "Tabela Standard, linha 9, só depois de \"All models\" (contexto curto: 5 / 0.5 / 30).",
+    "gpt-5.6-terra": "Tabela Standard, linha 10, só depois de \"All models\" (contexto curto: 2 / 0.2 / 12).",
+    "gpt-5.6-luna": "Tabela Standard, linha 11, só depois de \"All models\" (contexto curto: 0.2 / 0.02 / 1.2).",
+    "gpt-5": "Não está na página com esse nome.",
+    "gpt-5-mini": "Não está na página com esse nome.",
+    "gpt-5-nano": "Não está na página com esse nome.",
+    "gpt-4.1": "Tabela Standard, linha 21, só depois de \"All models\", marcada deprecated (2 / 0.5 / 8). Também aparece em Fine-tuning com outro preço, que não é o usado aqui.",
+    "gpt-4.1-mini": "Tabela Standard, linha 22, só depois de \"All models\", marcada deprecated (0.4 / 0.1 / 1.6).",
+    "gpt-4o-mini": "Tabela Standard, linha 24, só depois de \"All models\", marcada deprecated (0.15 / 0.075 / 0.6)."
+  }
+}

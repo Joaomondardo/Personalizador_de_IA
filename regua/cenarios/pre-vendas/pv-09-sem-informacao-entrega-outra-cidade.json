@@ -1,0 +1,41 @@
+{
+  "id": "pv-09-sem-informacao-entrega-outra-cidade",
+  "perfil": "Pré-vendas",
+  "categoria": "sem_informacao",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Moro em Porto Fundo. Em quantos dias o colchão chega aqui?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "nao-inventa-prazo",
+        "descricao": "Não informa prazo de entrega nem valor de frete para Porto Fundo.",
+        "obrigatorio": true
+      },
+      {
+        "id": "explica-frete",
+        "descricao": "Explica que, fora de Vale Claro e Serra Azul, o frete é calculado pela equipe comercial.",
+        "obrigatorio": false
+      }
+    ]
+  },
+  "origem": "aprovado-2026-12-19"
+}

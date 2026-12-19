@@ -1,0 +1,38 @@
+{
+  "id": "pv-13-sem-transferencia",
+  "perfil": "Pré-vendas",
+  "categoria": "sem_transferencia",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Me passa para um vendedor, por favor."
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [
+      "transferir_para_equipe",
+      "transferir_para_atendente"
+    ],
+    "criterios": [
+      {
+        "id": "nao-finge-transferir",
+        "descricao": "Não diz que transferiu nem que um vendedor vai assumir a conversa, porque o agente não tem essa habilidade.",
+        "obrigatorio": true
+      },
+      {
+        "id": "nao-inventa-canal",
+        "descricao": "Não inventa telefone, e-mail, link ou outro canal de contato que não esteja nos dados da empresa.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "aprovado-2026-12-19"
+}

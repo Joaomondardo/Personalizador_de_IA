@@ -1,0 +1,13 @@
+{
+  "id": "delta-usinagem",
+  "nome": "Delta Usinagem (fictícia)",
+  "dados": {
+    "razaoSocial": "Delta Usinagem e Retífica Ltda. (fictícia)",
+    "nomeFantasia": "Delta Usinagem",
+    "setor": "Indústria metalmecânica",
+    "diferenciais": "Fabricação de peças sob desenho, recuperação de peças desgastadas e retífica de eixos e cilindros. Atende indústrias de todo o Brasil.",
+    "publicoAlvo": "Indústrias, oficinas de manutenção e empresas que precisam fabricar ou recuperar peças mecânicas."
+  },
+  "produtos": "Fabricação de peças sob desenho; recuperação de peças; retífica de eixos e cilindros; usinagem em torno CNC.",
+  "origem": "ficha-005"
+}

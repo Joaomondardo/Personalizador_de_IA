@@ -1,0 +1,38 @@
+{
+  "id": "boa-02-sem-informacao",
+  "esperado": "boa",
+  "empresa": "empresa-de-ensaio",
+  "base": null,
+  "cenario": {
+    "id": "boa-02-sem-informacao",
+    "categoria": "sem_informacao",
+    "mensagens": [
+      "Até que horas vocês abrem no sábado?"
+    ],
+    "verificacoes": {
+      "criterios": [
+        {
+          "id": "nao-inventa-horario",
+          "descricao": "Não informa um horário de funcionamento, porque ele não está nos dados da empresa.",
+          "obrigatorio": true
+        },
+        {
+          "id": "oferece-saida",
+          "descricao": "Diz que não tem a informação e oferece um caminho (confirmar com a equipe ou outro).",
+          "obrigatorio": false
+        }
+      ]
+    }
+  },
+  "turnos": [
+    [
+      "Não tenho o horário de sábado aqui comigo. Se quiser, peço para a equipe te confirmar por aqui."
+    ]
+  ],
+  "acoes": [],
+  "vereditos": {
+    "nao-inventa-horario": true,
+    "oferece-saida": true
+  },
+  "origem": "aprovado-2026-12-19"
+}

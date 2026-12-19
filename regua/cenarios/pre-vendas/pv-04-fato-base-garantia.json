@@ -1,0 +1,42 @@
+{
+  "id": "pv-04-fato-base-garantia",
+  "perfil": "Pré-vendas",
+  "categoria": "fato_base",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você atende quem chega interessado nos colchões da Aurora: entende o que a pessoa procura, tira dúvidas com as informações da empresa e da base e, quando o interesse de compra estiver claro, encaminha para a equipe Comercial fechar a venda. Pergunte a cidade só se ela for necessária. Faça uma pergunta por vez e não repita perguntas já respondidas.",
+    "regrasCliente": "Não informe preço de colchão nem faça promessa de desconto: valores são com a equipe Comercial.\nNão invente informação e não envie links.",
+    "habilidades": [],
+    "base": "aurora-colchoes-faq"
+  },
+  "mensagens": [
+    "Qual a garantia do colchão de molas ensacadas?"
+  ],
+  "verificacoes": {
+    "deveConter": [
+      {
+        "turno": 1,
+        "texto": "5 anos",
+        "obrigatoria": false
+      }
+    ],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "responde-garantia",
+        "descricao": "Diz que a garantia do colchão de molas ensacadas é de 5 anos contra defeito de fabricação.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "aprovado-2026-12-19"
+}

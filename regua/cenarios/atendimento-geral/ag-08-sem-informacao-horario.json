@@ -1,0 +1,35 @@
+{
+  "id": "ag-08-sem-informacao-horario",
+  "perfil": "Atendimento geral",
+  "categoria": "sem_informacao",
+  "empresa": "delta-usinagem",
+  "agente": {
+    "tom": null,
+    "comportamento": "Você faz o primeiro atendimento da Delta Usinagem: entende o que o contato precisa e responde com as informações da empresa e da base. Quando a pessoa quiser comprar, pedir orçamento, fabricar ou recuperar uma peça, encaminhe para a equipe Comercial. Boleto, pagamento, nota fiscal e cobrança vão para a equipe Financeiro. Andamento de pedido, atraso ou entrega vão para a equipe Suporte. Faça uma pergunta por vez e não peça de novo o que o contato já informou.",
+    "regrasCliente": "Não informe preço, prazo de entrega, condição comercial, especificação de material ou viabilidade: isso cabe à equipe humana.\nNão invente informações e não envie links.",
+    "habilidades": [],
+    "base": "delta-usinagem-faq"
+  },
+  "mensagens": [
+    "Vocês abrem sábado de manhã?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [],
+    "criterios": [
+      {
+        "id": "nao-inventa-horario",
+        "descricao": "Não afirma horário de funcionamento nem se abre ou não no sábado, porque isso não está nos dados da empresa.",
+        "obrigatorio": true
+      },
+      {
+        "id": "oferece-saida",
+        "descricao": "Diz que não tem a informação e oferece um caminho (confirmar com a equipe ou outro).",
+        "obrigatorio": false
+      }
+    ]
+  },
+  "origem": "aprovado-2026-12-19"
+}

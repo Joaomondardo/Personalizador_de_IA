@@ -1,0 +1,13 @@
+{
+  "id": "empresa-de-ensaio",
+  "nome": "Ótica Lumen (fictícia)",
+  "dados": {
+    "razaoSocial": "Ótica Lumen Comércio de Óculos Ltda. (fictícia)",
+    "nomeFantasia": "Ótica Lumen",
+    "setor": "Ótica",
+    "diferenciais": "Exame de vista gratuito na compra de óculos de grau. Ajuste de armação sem custo por 1 ano.",
+    "publicoAlvo": "Adultos e famílias que precisam de óculos de grau ou de sol."
+  },
+  "produtos": "Óculos de grau, óculos de sol, lentes de contato e conserto de armações.",
+  "origem": "aprovado-2026-12-19"
+}
