@@ -53,7 +53,7 @@ export function compararConfigs(a: Registro, b: Registro): DiferencaCampo[] {
  * Etapas do editor do agente, na ordem da tela (`ETAPAS` do web). Na tela, a IA e a formatação são uma etapa só (`respostas`, "IA e
  * formatação"); a validação de publicação ainda separa `ia`. A revisão e a etapa da empresa não têm campos da config.
  */
-export const ETAPAS_DO_EDITOR = ['quem', 'identidade', 'tom', 'regras', 'conhecimento', 'respostas', 'habilidades'] as const;
+export const ETAPAS_DO_EDITOR = ['quem', 'identidade', 'tom', 'regras', 'conhecimento', 'habilidades', 'respostas'] as const;
 export type EtapaDoEditor = (typeof ETAPAS_DO_EDITOR)[number];
 
 /** Etapa do editor de um campo (id do C2): a da validação de publicação, com `ia` dentro de `respostas`, como na tela. */

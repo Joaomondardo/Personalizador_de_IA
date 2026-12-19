@@ -132,7 +132,9 @@ test.describe('cadastro e edicao (rascunho)', () => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
     // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu.
-    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'IA e formatação', 'Habilidades'];
+    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'Habilidades', 'IA e formatação'];
+    const menu = page.getByRole('navigation', { name: 'Etapas do agente' }).locator('.u-editor__etapa-nome');
+    await expect(menu).toHaveText(titulos);
     const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
     await expect(botoes.first()).toHaveAccessibleName(/Quem é/);
     await expect(page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Comportamento/ })).toHaveCount(0);
@@ -145,7 +147,7 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Testar o agente' })).toBeVisible();
     await page.getByRole('button', { name: 'Etapa anterior' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Habilidades/ })).toBeVisible();
   });
 
   test('etapa "Produtos e serviços" (EMP-4): so o campo de produtos e o link para a tela "Sobre a empresa"; os outros dados nao ficam no editor', async ({ page }) => {
