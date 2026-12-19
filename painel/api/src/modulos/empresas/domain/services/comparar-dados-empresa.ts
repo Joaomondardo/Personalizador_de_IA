@@ -1,3 +1,4 @@
+import { horariosIguais, resumoDoHorario } from '../../../../compartilhado/domain/horario-empresa';
 import { CAMPOS_DADOS_EMPRESA_V2, type DadosEmpresa } from '../dados-empresa';
 
 /** Um campo que mudou entre duas versões: id do C2 (`empresa.*`), antes (`de`) e depois (`para`). Mesmo formato do agente (HIS-1). */
@@ -19,5 +20,7 @@ export interface MudancasDaEtapaEmpresa {
  */
 export function compararDadosEmpresa(a: DadosEmpresa, b: DadosEmpresa): MudancasDaEtapaEmpresa[] {
   const mudancas: MudancaDadoEmpresa[] = CAMPOS_DADOS_EMPRESA_V2.filter((c) => a[c] !== b[c]).map((c) => ({ campo: `empresa.${c}`, de: a[c], para: b[c] }));
+  // Horário (Frente H): uma linha de resumo por lado; sem horário = texto vazio.
+  if (!horariosIguais(a.horario, b.horario)) mudancas.push({ campo: 'empresa.horario', de: resumoDoHorario(a.horario), para: resumoDoHorario(b.horario) });
   return mudancas.length > 0 ? [{ etapa: 'empresa', mudancas }] : [];
 }

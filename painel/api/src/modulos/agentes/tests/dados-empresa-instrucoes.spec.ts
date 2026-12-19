@@ -8,13 +8,16 @@ import { empresaParaInstrucoes, nomeDaEmpresaNasInstrucoes, type OrigemDadosEmpr
 import {
   ABRE_TEXTO_CLIENTE,
   FECHA_TEXTO_CLIENTE,
+  INSTRUCAO_HORARIO_EMPRESA,
   INSTRUCAO_RAZAO_SOCIAL,
   MARCADOR_DADOS_EMPRESA,
   MARCADOR_DATA_HORA,
   MARCADOR_PUBLICO_ALVO,
   montarBlocoContatoDoPrompt,
+  montarBlocoHorarioDoPrompt,
   montarDadosEmpresaDoPrompt,
   SEM_PUBLICO_ALVO,
+  TITULO_HORARIO_EMPRESA,
 } from '../domain/services/prompt-compiler';
 
 const RAZAO = 'Alfa Comércio de Eletrônicos Ltda';
@@ -54,16 +57,17 @@ describe('bloco "Dados da empresa" nas instruções (EMP-4)', () => {
     }
   });
 
-  it('o horário não entra: nem linha nem instrução de horário no bloco', () => {
+  it('sem horário de funcionamento cadastrado, nada de horário no bloco; o horário da equipe (agente) nunca entra aqui', () => {
     const { dados } = montar(origem);
     expect(dados).not.toMatch(/hor[áa]rio/i);
-    // O horário é do agente (HOR-3/HOR-4), em outro bloco: a montagem dos dados da empresa não o lê nem o cita.
+    // O horário da equipe é do agente (HOR-3/HOR-4), em outro bloco: a montagem dos dados da empresa não o lê nem o cita. O horário de
+    // funcionamento da EMPRESA (Frente H) é outro dado e tem bloco próprio (`montarBlocoHorarioDoPrompt`).
     const fonte = readFileSync(resolve(__dirname, '../domain/services/prompt-compiler.ts'), 'utf8');
     const ini = fonte.indexOf('export function montarDadosEmpresaDoPrompt(');
     const corpo = fonte.slice(ini, fonte.indexOf('\nexport ', ini + 10));
-    for (const proibido of ['horario', 'Horário', 'INSTRUCAO_HORARIO_ATENDIMENTO']) expect(corpo).not.toContain(proibido);
+    expect(corpo).not.toContain('INSTRUCAO_HORARIO_ATENDIMENTO');
     const tipo = fonte.slice(fonte.indexOf('export interface EmpresaParaCompilar'), fonte.indexOf('}', fonte.indexOf('export interface EmpresaParaCompilar')));
-    expect(tipo).not.toMatch(/horario|cnpj/i);
+    expect(tipo).not.toMatch(/cnpj/i);
   });
 
   it('o público-alvo continua no próprio bloco de audiência', () => {
@@ -113,13 +117,13 @@ describe('bloco "Dados da empresa" nas instruções (EMP-4)', () => {
 describe('nome da empresa nas instruções: publicado, rascunho e antes da 1ª publicação (EMP-4)', () => {
   it('com dados (versão publicada no atendimento ou rascunho no teste): o nome fantasia', () => {
     expect(nomeDaEmpresaNasInstrucoes(origem)).toBe('Loja Alfa');
-    expect(empresaParaInstrucoes(origem)).toEqual({ nome: 'Loja Alfa', razaoSocial: RAZAO, setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' });
+    expect(empresaParaInstrucoes(origem)).toEqual({ nome: 'Loja Alfa', razaoSocial: RAZAO, setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores', horario: null });
   });
 
   it('antes da 1ª publicação (sem dados): só o nome interno da conta e os produtos', () => {
     const antes: OrigemDadosEmpresa = { nomeInterno: 'Conta Alfa (nome interno)', produtos: 'Celulares', dados: null };
     expect(nomeDaEmpresaNasInstrucoes(antes)).toBe('Conta Alfa (nome interno)');
-    expect(empresaParaInstrucoes(antes)).toEqual({ nome: 'Conta Alfa (nome interno)', razaoSocial: '', setor: '', produtos: 'Celulares', diferenciais: '', publicoAlvo: '' });
+    expect(empresaParaInstrucoes(antes)).toEqual({ nome: 'Conta Alfa (nome interno)', razaoSocial: '', setor: '', produtos: 'Celulares', diferenciais: '', publicoAlvo: '', horario: null });
     const { dados, publicoAlvo } = montar(antes);
     expect(dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: Conta Alfa (nome interno)\nProdutos e serviços: Celulares\n${FECHA_TEXTO_CLIENTE}`);
     expect(publicoAlvo).toBe(SEM_PUBLICO_ALVO);
@@ -135,11 +139,55 @@ describe('nome da empresa nas instruções: publicado, rascunho e antes da 1ª p
 
   it('empresa que não existe neste contexto: sem dados e público neutro', () => {
     expect(empresaParaInstrucoes(null)).toBeNull();
-    expect(montar(null)).toEqual({ dados: '', publicoAlvo: SEM_PUBLICO_ALVO });
+    expect(montar(null)).toEqual({ dados: '', publicoAlvo: SEM_PUBLICO_ALVO, fuso: 'America/Sao_Paulo' });
   });
 
   it('a linha "Empresa:" usa o mesmo nome que nomeDaEmpresaNasInstrucoes (o valor do marcador {{empresa}})', () => {
     const casos: OrigemDadosEmpresa[] = [origem, { ...origem, dados: null }, { ...origem, dados: { ...publicada, nomeFantasia: ' ' } }, { ...origem, dados: { ...publicada, nomeFantasia: 'Beta Lojas' } }];
     for (const o of casos) expect(montar(o).dados).toContain(`\nEmpresa: ${nomeDaEmpresaNasInstrucoes(o)}\n`);
+  });
+});
+
+// Frente H, item 1: o horário de funcionamento da empresa entra nos dados da empresa (vale para agentes já publicados, sem republicar).
+describe('horário de funcionamento da empresa nas instruções (Frente H)', () => {
+  const util = { aberto: true, periodos: [{ inicio: '08:00', fim: '12:00' }, { inicio: '13:30', fim: '18:00' }] };
+  const horario = { dias: [util, util, util, util, util, { aberto: true, periodos: [{ inicio: '09:00', fim: '13:00' }] }, { aberto: false, periodos: [] }] };
+  const comHorario: OrigemDadosEmpresa = { ...origem, dados: { ...publicada, horario } };
+  // 21/12/2026, segunda-feira, 10:00 em São Paulo.
+  const segunda10h = new Date('2026-12-21T10:00:00-03:00');
+
+  it('com horário: título, um dia por linha e a instrução; sem `agora`, sem "Situação agora" (o texto não depende do relógio)', () => {
+    const { dados } = montarDadosEmpresaDoPrompt(empresaParaInstrucoes(comHorario));
+    expect(dados).toContain(`${TITULO_HORARIO_EMPRESA}\nSegunda-feira: 08:00 às 12:00 e 13:30 às 18:00\n`);
+    expect(dados).toContain('Sábado: 09:00 às 13:00\nDomingo: fechado\n');
+    expect(dados).toContain(INSTRUCAO_HORARIO_EMPRESA);
+    expect(dados).not.toContain('Situação agora:');
+    // Fora do bloco do cliente: é texto do sistema, montado de campos validados.
+    expect(dados.indexOf(TITULO_HORARIO_EMPRESA)).toBeGreaterThan(dados.lastIndexOf(FECHA_TEXTO_CLIENTE));
+  });
+
+  it('com `agora`: a linha "Situação agora" diz se está aberta (para "está aberto agora?") no fuso da empresa', () => {
+    const empresa = empresaParaInstrucoes(comHorario);
+    expect(montarDadosEmpresaDoPrompt(empresa, null, segunda10h).dados).toContain('Situação agora: aberta agora, até 12:00.');
+    expect(montarDadosEmpresaDoPrompt(empresa, null, new Date('2026-12-27T10:00:00-03:00')).dados).toContain('Situação agora: fechada agora; abre amanhã às 08:00.');
+    expect(montarBlocoHorarioDoPrompt(horario, segunda10h, 'America/Manaus')).toContain('Situação agora: aberta agora, até 12:00.');
+    expect(montarDadosEmpresaDoPrompt(empresa, null, segunda10h).fuso).toBe('America/Sao_Paulo');
+  });
+
+  it('ordem: dados da empresa, razão social, horário, contato atual', () => {
+    const { dados } = montarDadosEmpresaDoPrompt(empresaParaInstrucoes(comHorario), { nome: 'Ana', telefone: '+55 11 99999-0000' }, segunda10h);
+    const posicoes = [FECHA_TEXTO_CLIENTE, INSTRUCAO_RAZAO_SOCIAL, TITULO_HORARIO_EMPRESA, '### Contato atual'].map((t) => dados.indexOf(t));
+    expect(posicoes.every((p) => p >= 0)).toBe(true);
+    expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
+  });
+
+  it('sem horário cadastrado: nenhuma linha de horário, mesmo com `agora`', () => {
+    expect(montarDadosEmpresaDoPrompt(empresaParaInstrucoes(origem), null, segunda10h).dados).not.toMatch(/hor[áa]rio|Situação agora:/i);
+    expect(montarBlocoHorarioDoPrompt(null, segunda10h)).toBe('');
+  });
+
+  it('o texto da instrução não manda recusar atendimento fora do horário', () => {
+    expect(INSTRUCAO_HORARIO_EMPRESA).toContain('continue atendendo');
+    expect(INSTRUCAO_HORARIO_EMPRESA).toMatch(/feriados/i);
   });
 });

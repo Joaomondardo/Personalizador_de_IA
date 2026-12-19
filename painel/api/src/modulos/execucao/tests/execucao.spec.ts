@@ -164,6 +164,16 @@ describe('MotorHttpAdapter (sem rede: fetch de dublê)', () => {
     expect(corpo(1)).not.toHaveProperty('empresa');
   });
 
+  it('Frente H: o fuso da empresa vai em `empresa.fuso` quando existe (sem ele, o campo nem é enviado)', async () => {
+    const fetchFn = vi.fn(async () => json(respostaMotor));
+    await new MotorHttpAdapter(config, fetchFn as unknown as typeof fetch).executar(
+      { ...entrada(), empresa: { dados: 'D', publicoAlvo: 'P', fuso: 'America/Sao_Paulo' } },
+      'req-12345678',
+    );
+    const corpo = JSON.parse((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body as string) as Record<string, unknown>;
+    expect(corpo.empresa).toEqual({ dados: 'D', publico_alvo: 'P', fuso: 'America/Sao_Paulo' });
+  });
+
   it('memória por contato: o id do contato vai no corpo como `contato_id`; sem id (ou vazio) o campo nem é enviado', async () => {
     const fetchFn = vi.fn(async () => json(respostaMotor));
     const adaptador = new MotorHttpAdapter(config, fetchFn as unknown as typeof fetch);

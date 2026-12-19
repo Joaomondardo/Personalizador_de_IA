@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 DIAS_DA_SEMANA = (
     "segunda-feira",
@@ -27,6 +27,17 @@ def descrever_momento(agora: datetime, fuso: str) -> dict[str, str]:
         "fuso": fuso,
         "data_iso": local.isoformat(timespec="seconds"),
     }
+
+
+def fuso_valido(nome: str | None) -> bool:
+    """Nome IANA que o `zoneinfo` conhece (ex.: `America/Sao_Paulo`). Vazio, desconhecido ou malformado: `False`, nunca erro."""
+    if not nome or len(nome) > 64:
+        return False
+    try:
+        ZoneInfo(nome)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return False
+    return True
 
 
 MARCADOR_DATA_HORA = "{{DATA_HORA_ATUAL}}"

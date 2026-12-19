@@ -118,6 +118,9 @@ model EmpresaRascunho {
   setor             String   @default("")
   diferenciais      String   @default("")
   publicoAlvo       String   @default("") @map("publico_alvo")
+  // Frente H (migração 0004): horário de funcionamento e canais de contato. NULL = não informado.
+  horario           Json?    @db.JsonB
+  canais            Json?    @db.JsonB
   hash              String
   revisao           Int      @default(0)
   atualizadoEm      DateTime @default(now()) @map("atualizado_em") @db.Timestamptz
@@ -134,7 +137,7 @@ model EmpresaVersao {
   id        String   @id @default(uuid()) @db.Uuid
   tenantId  String   @map("tenant_id") @db.Uuid
   numero    Int
-  // Os seis campos: razaoSocial, nomeFantasia, cnpj, setor, diferenciais, publicoAlvo.
+  // Os seis campos: razaoSocial, nomeFantasia, cnpj, setor, diferenciais, publicoAlvo; e, quando informados, horario e canais (Frente H).
   dados     Json
   hash      String
   nota      String

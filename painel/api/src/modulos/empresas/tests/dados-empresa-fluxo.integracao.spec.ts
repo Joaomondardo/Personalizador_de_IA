@@ -266,3 +266,37 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     await expect(uc.obter(upp, randomUUID())).rejects.toMatchObject({ status: 404 });
   });
 });
+
+// Frente H, item 1: horário de funcionamento no rascunho da empresa (blocos por dia; nada de texto livre).
+describe('dados da empresa: horário de funcionamento (Frente H)', () => {
+  const dia = { aberto: true, periodos: [{ inicio: '08:00', fim: '12:00' }, { inicio: '13:30', fim: '18:00' }] };
+  const fechado = { aberto: false, periodos: [] };
+  const horario = { dias: [dia, dia, dia, dia, dia, fechado, fechado] };
+
+  it('salvar o horário: grava, sobe a revisão, audita só o nome do campo; fim antes do início é recusado por campo e nada muda', async () => {
+    const antes = await uc.obter(gestorB, idB);
+    const v = await uc.salvar(gestorB, idB, { revisaoBase: antes.rascunho.revisao, patch: { horario } });
+    expect(v.rascunho.dados.horario).toEqual(horario);
+    expect(v.rascunho.revisao).toBe(antes.rascunho.revisao + 1);
+    expect(v.rascunho.dados.nomeFantasia).toBe(antes.rascunho.dados.nomeFantasia);
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'tenant.dados_alterados', mudancas: { campos: ['horario'] } });
+    expect(JSON.stringify(eventos)).not.toContain('13:30');
+
+    const ruim = { dias: [{ aberto: true, periodos: [{ inicio: '18:00', fim: '08:00' }] }, ...horario.dias.slice(1)] };
+    await expect(uc.salvar(gestorB, idB, { revisaoBase: v.rascunho.revisao, patch: { horario: ruim } })).rejects.toMatchObject({
+      status: 400,
+      detalhes: [{ campo: 'horario.dias.0.periodos.0.fim', mensagem: 'O fim vem antes do início.' }],
+    });
+    expect((await uc.obter(gestorB, idB)).rascunho).toMatchObject({ revisao: v.rascunho.revisao, dados: { horario } });
+  });
+
+  it('salvar o mesmo horário de novo não sobe a revisão nem audita; null limpa', async () => {
+    const atual = await uc.obter(gestorB, idB);
+    eventos.length = 0;
+    const igual = await uc.salvar(gestorB, idB, { revisaoBase: atual.rascunho.revisao, patch: { horario: JSON.parse(JSON.stringify(horario)) } });
+    expect(igual.rascunho.revisao).toBe(atual.rascunho.revisao);
+    expect(eventos).toEqual([]);
+    const limpo = await uc.salvar(gestorB, idB, { revisaoBase: atual.rascunho.revisao, patch: { horario: null } });
+    expect(limpo.rascunho.dados.horario).toBeNull();
+  });
+});

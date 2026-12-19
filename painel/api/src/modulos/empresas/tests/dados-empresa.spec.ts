@@ -1,13 +1,17 @@
 // DEV-364, EMP-2 e EMP-3 (docs/especificacoes/dev-364-dados-empresa.md; decisões do João, 18/12): regras puras do rascunho e da
 // publicação dos dados da empresa.
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ErroValidacao } from '../../../compartilhado/domain/erros';
+import type { HorarioEmpresa } from '../../../compartilhado/domain/horario-empresa';
 import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, type DadosEmpresa } from '../domain/dados-empresa';
 import { hashDadosEmpresa, nomeDeExibicao, prepararPatchRascunho, validarPublicacaoEmpresa } from '../domain/services/rascunho-empresa';
 
 const CNPJ_NUMERICO = '11222333000181';
+const UTIL = { aberto: true, periodos: [{ inicio: '08:00', fim: '18:00' }] };
+const COMERCIAL: HorarioEmpresa = { dias: [UTIL, UTIL, UTIL, UTIL, UTIL, { aberto: true, periodos: [{ inicio: '09:00', fim: '13:00' }] }, { aberto: false, periodos: [] }] };
 const CNPJ_ALFANUMERICO = '12ABC34501DE35';
 
 const completos = (extra: Partial<DadosEmpresa> = {}): DadosEmpresa => ({
@@ -17,6 +21,7 @@ const completos = (extra: Partial<DadosEmpresa> = {}): DadosEmpresa => ({
   setor: 'Alimentação',
   diferenciais: 'Fornada às 6h',
   publicoAlvo: 'Moradores do bairro',
+  horario: null,
   ...extra,
 });
 
@@ -31,10 +36,11 @@ function problemas(fn: () => unknown): Array<{ campo: string; mensagem: string }
 }
 
 describe('campos dos dados da empresa', () => {
-  it('são os seis da especificação, sem nome, produtos nem horário', () => {
+  it('são os seis textos da especificação, sem nome nem produtos; o horário de funcionamento (Frente H) é à parte e começa vazio', () => {
     expect(CAMPOS_DADOS_EMPRESA_V2).toEqual(['razaoSocial', 'nomeFantasia', 'cnpj', 'setor', 'diferenciais', 'publicoAlvo']);
-    expect(Object.keys(DADOS_EMPRESA_VAZIOS).sort()).toEqual([...CAMPOS_DADOS_EMPRESA_V2].sort());
-    expect(Object.values(DADOS_EMPRESA_VAZIOS).every((v) => v === '')).toBe(true);
+    expect(Object.keys(DADOS_EMPRESA_VAZIOS).sort()).toEqual([...CAMPOS_DADOS_EMPRESA_V2, 'horario'].sort());
+    expect(CAMPOS_DADOS_EMPRESA_V2.every((c) => DADOS_EMPRESA_VAZIOS[c] === '')).toBe(true);
+    expect(DADOS_EMPRESA_VAZIOS.horario).toBeNull();
   });
 });
 
@@ -62,6 +68,15 @@ describe('hash dos dados', () => {
     expect(seed.hashDadosEmpresa(completos())).toBe(hashDadosEmpresa(completos()));
     expect(seed.hashDadosEmpresa({ setor: 'Tecnologia' })).toBe(hashDadosEmpresa({ ...DADOS_EMPRESA_VAZIOS, setor: 'Tecnologia' }));
   });
+
+  it('Frente H: sem horário, o hash é o mesmo de antes (versões antigas não parecem alteradas); com horário, muda', () => {
+    // Hash dos seis campos como era calculado antes da Frente H.
+    const antigo = createHash('sha256').update(JSON.stringify(CAMPOS_DADOS_EMPRESA_V2.map((c) => [c, completos()[c]])), 'utf8').digest('hex');
+    expect(hashDadosEmpresa(completos())).toBe(antigo);
+    const comHorario = hashDadosEmpresa(completos({ horario: COMERCIAL }));
+    expect(comHorario).not.toBe(antigo);
+    expect(hashDadosEmpresa(completos({ horario: { dias: [...COMERCIAL.dias.slice(0, 6), { aberto: true, periodos: [{ inicio: '09:00', fim: '12:00' }] }] } }))).not.toBe(comHorario);
+  });
 });
 
 describe('patch do rascunho', () => {
@@ -81,6 +96,30 @@ describe('patch do rascunho', () => {
   it('só devolve os campos enviados (patch parcial)', () => {
     expect(prepararPatchRascunho({ setor: 'Varejo' })).toEqual({ setor: 'Varejo' });
     expect(prepararPatchRascunho({})).toEqual({});
+  });
+});
+
+describe('patch do rascunho: horário de funcionamento (Frente H)', () => {
+  it('horário válido é guardado na forma normal (dia fechado sem períodos)', () => {
+    const comLixo = { dias: COMERCIAL.dias.map((d, i) => (i === 6 ? { aberto: false, periodos: [{ inicio: '10:00', fim: '11:00' }] } : d)) };
+    expect(prepararPatchRascunho({ horario: comLixo })).toEqual({ horario: COMERCIAL });
+  });
+
+  it('null limpa o horário; ausente não mexe', () => {
+    expect(prepararPatchRascunho({ horario: null })).toEqual({ horario: null });
+    expect(prepararPatchRascunho({ setor: 'Varejo' })).toEqual({ setor: 'Varejo' });
+  });
+
+  it('fim antes do início é recusado no campo do período, junto com os outros problemas', () => {
+    const ruim = { dias: COMERCIAL.dias.map((d, i) => (i === 0 ? { aberto: true, periodos: [{ inicio: '18:00', fim: '08:00' }] } : i === 1 ? { aberto: true, periodos: [] } : d)) };
+    expect(problemas(() => prepararPatchRascunho({ horario: ruim }))).toEqual([
+      { campo: 'horario.dias.0.periodos.0.fim', mensagem: 'O fim vem antes do início.' },
+      { campo: 'horario.dias.1.periodos', mensagem: 'Informe ao menos um período ou marque o dia como fechado.' },
+    ]);
+  });
+
+  it('o horário não é obrigatório para publicar', () => {
+    expect(() => validarPublicacaoEmpresa(completos())).not.toThrow();
   });
 });
 

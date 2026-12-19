@@ -22,9 +22,10 @@ from motor.domain.dados_empresa import (
     PUBLICO_ALVO_SEM_DADOS,
     SECAO_DADOS_EMPRESA,
     DadosEmpresa,
+    fuso_da_execucao,
     injetar_dados_empresa,
 )
-from motor.domain.datas import LINHA_FIXA_DATA_HORA, MARCADOR_DATA_HORA, descrever_momento, injetar_momento
+from motor.domain.datas import LINHA_FIXA_DATA_HORA, MARCADOR_DATA_HORA, descrever_momento, fuso_valido, injetar_momento
 from motor.domain.embedding_demo import DIMENSOES, componentes, embedding_demo
 from motor.domain.erros import LimiteIteracoesAtingido, ManifestoInvalido, TempoEsgotado, TetoTokensAtingido
 from motor.domain.janela import LIMITE_MENSAGENS, cortar_janela, remover_incompletas
@@ -236,6 +237,16 @@ def test_descrever_momento_converte_para_o_fuso_do_agente() -> None:
     assert momento["dia_da_semana"] == "quinta-feira"
     sem_fuso = descrever_momento(datetime(2026, 12, 12, 9, 0), "America/Sao_Paulo")
     assert (sem_fuso["hora"], sem_fuso["dia_da_semana"]) == ("09:00", "sábado")
+
+
+def test_fuso_da_empresa_vale_quando_valido_senao_o_do_manifesto() -> None:
+    # Frente H: o painel manda o fuso da empresa; o esquema só o repassa quando o zoneinfo o conhece.
+    assert fuso_valido("America/Sao_Paulo") and fuso_valido("America/Manaus")
+    for ruim in (None, "", "Lua/Base", "../../etc/passwd", "A" * 65):
+        assert not fuso_valido(ruim)
+    assert fuso_da_execucao(DadosEmpresa(dados="", publico_alvo="", fuso="America/Manaus"), "America/Sao_Paulo") == "America/Manaus"
+    assert fuso_da_execucao(DadosEmpresa(dados="", publico_alvo=""), "America/Sao_Paulo") == "America/Sao_Paulo"
+    assert fuso_da_execucao(None, "America/Sao_Paulo") == "America/Sao_Paulo"
 
 
 # ---------- 12. cifra da credencial ----------

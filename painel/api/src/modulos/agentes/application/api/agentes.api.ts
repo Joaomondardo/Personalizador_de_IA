@@ -78,9 +78,10 @@ export interface AgentesApi {
    * execução: é assim que publicar a empresa muda o agente publicado sem republicar (P3). `fonte` (DEV-364, EMP-4): o atendimento real
    * lê a versão `publicado` (antes da 1ª publicação, só o nome interno da conta e os produtos); o chat de teste lê o `rascunho`. Lê a
    * cada chamada. Nunca vai a log. Com `contato`, `dados` ganha a subseção `### Contato atual` (nome e telefone completo, decisão de
-   * 16/12/2026); sem ele, `dados` é o de sempre.
+   * 16/12/2026); sem ele, `dados` é o de sempre. Com `agora`, o horário de funcionamento ganha a linha `Situação agora` (aberta ou
+   * fechada, no fuso da empresa), para o agente responder "está aberto agora?".
    */
-  dadosEmpresaParaExecucao(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx): Promise<DadosEmpresaDoPrompt>;
+  dadosEmpresaParaExecucao(ctx: ContextoAcesso, fonte: FonteDadosEmpresa, contato?: ContatoParaPrompt | null, t?: TransacaoCtx, agora?: Date): Promise<DadosEmpresaDoPrompt>;
 }
 
 export const AgentesApi = Symbol('AgentesApi');

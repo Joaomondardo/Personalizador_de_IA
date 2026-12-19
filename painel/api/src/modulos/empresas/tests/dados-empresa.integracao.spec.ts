@@ -173,4 +173,37 @@ describe('dados da empresa: modelo (Postgres real)', () => {
       repo.criarVersao(global, { tenantId: idA, numero: v!.numero, dados: v!.dados, hash: v!.hash, nota: 'repetida', autorId: global.usuarioId!, autorNome: 'Master' }),
     ).rejects.toBeTruthy();
   });
+  it('Frente H (migração 0004): o horário vai para o rascunho (jsonb) e para a versão; limpar volta a nulo; sem horário, a versão não ganha a chave', async () => {
+    const dia = { aberto: true, periodos: [{ inicio: '08:00', fim: '12:00' }, { inicio: '13:30', fim: '18:00' }] };
+    const horario = { dias: [dia, dia, dia, dia, dia, { aberto: true, periodos: [{ inicio: '09:00', fim: '13:00' }] }, { aberto: false, periodos: [] }] };
+    const { rows: colunas } = await dono.query<{ column_name: string; data_type: string; is_nullable: string }>(
+      `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'empresa_rascunhos' AND column_name IN ('horario', 'canais') ORDER BY column_name`,
+    );
+    expect(colunas).toEqual([
+      { column_name: 'canais', data_type: 'jsonb', is_nullable: 'YES' },
+      { column_name: 'horario', data_type: 'jsonb', is_nullable: 'YES' },
+    ]);
+
+    const atual = await repo.obterRascunho(clienteB, idB);
+    expect(atual?.dados.horario).toBeNull();
+    const novo = { ...atual!.dados, horario };
+    const gravado = await repo.gravarRascunho(clienteB, idB, novo, atual!.revisao, autor(clienteB));
+    expect(gravado?.dados.horario).toEqual(horario);
+    expect(gravado?.hash).toBe(hashDadosEmpresa(novo));
+    expect((await repo.obterRascunho(clienteB, idB))?.dados.horario).toEqual(horario);
+    expect((await dono.query('SELECT horario FROM empresa_rascunhos WHERE tenant_id = $1', [idB])).rows[0].horario).toEqual(horario);
+
+    const numero = ((await repo.ultimaVersao(clienteB, idB))?.numero ?? 0) + 1;
+    await repo.criarVersao(clienteB, { tenantId: idB, numero, dados: gravado!.dados, hash: gravado!.hash, nota: 'com horário', autorId: clienteB.usuarioId!, autorNome: clienteB.usuarioNome });
+    expect((await repo.obterVersao(clienteB, idB, numero))?.dados.horario).toEqual(horario);
+
+    const limpo = await repo.gravarRascunho(clienteB, idB, { ...gravado!.dados, horario: null }, gravado!.revisao, autor(clienteB));
+    expect(limpo?.dados.horario).toBeNull();
+    expect((await dono.query('SELECT horario IS NULL AS nulo FROM empresa_rascunhos WHERE tenant_id = $1', [idB])).rows[0].nulo).toBe(true);
+    await repo.criarVersao(clienteB, { tenantId: idB, numero: numero + 1, dados: limpo!.dados, hash: limpo!.hash, nota: 'sem horário', autorId: clienteB.usuarioId!, autorNome: clienteB.usuarioNome });
+    const { rows } = await dono.query<{ dados: Record<string, unknown> }>('SELECT dados FROM empresa_versoes WHERE tenant_id = $1 AND numero = $2', [idB, numero + 1]);
+    expect(Object.keys(rows[0].dados)).not.toContain('horario');
+    expect((await repo.obterVersao(clienteB, idB, numero + 1))?.dados.horario).toBeNull();
+  });
 });

@@ -1,9 +1,13 @@
 // Dados da empresa com rascunho e versões próprios (DEV-364, EMP-2; docs/especificacoes/dev-364-dados-empresa.md, seção 2).
-// Os seis campos da especificação. `produtos` fica em `tenants` até a E3; horário de atendimento e `nome` saíram.
+// Os seis campos de texto da especificação. `produtos` fica em `tenants` até a E3; `nome` saiu.
+// Frente H, item 1: o horário de funcionamento da empresa volta, estruturado (`horario`, `compartilhado/domain/horario-empresa.ts`).
+import type { HorarioEmpresa } from '../../../compartilhado/domain/horario-empresa';
 
 export const CAMPOS_DADOS_EMPRESA_V2 = ['razaoSocial', 'nomeFantasia', 'cnpj', 'setor', 'diferenciais', 'publicoAlvo'] as const;
 export type CampoDadosEmpresaV2 = (typeof CAMPOS_DADOS_EMPRESA_V2)[number];
-export type DadosEmpresa = Record<CampoDadosEmpresaV2, string>;
+export type TextosDadosEmpresa = Record<CampoDadosEmpresaV2, string>;
+/** `horario`: `null` = não informado (o agente diz que não sabe). */
+export type DadosEmpresa = TextosDadosEmpresa & { horario: HorarioEmpresa | null };
 
 export const DADOS_EMPRESA_VAZIOS: Readonly<DadosEmpresa> = Object.freeze({
   razaoSocial: '',
@@ -12,6 +16,7 @@ export const DADOS_EMPRESA_VAZIOS: Readonly<DadosEmpresa> = Object.freeze({
   setor: '',
   diferenciais: '',
   publicoAlvo: '',
+  horario: null,
 });
 
 /** Limites dos campos (especificação, seção 3; razão social e nome fantasia herdam os do antigo `nome`). */

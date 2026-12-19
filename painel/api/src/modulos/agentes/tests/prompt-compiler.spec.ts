@@ -633,7 +633,7 @@ describe('PromptCompiler', () => {
         const parcial = montarDadosEmpresaDoPrompt({ nome: 'X', razaoSocial: '', setor: '', produtos: '', diferenciais: 'Y', publicoAlvo: '  ' });
         expect(parcial.dados).toBe(`Dados da empresa:\n${ABRE_TEXTO_CLIENTE}\nEmpresa: X\nDiferenciais: Y\n${FECHA_TEXTO_CLIENTE}`);
         expect(parcial.publicoAlvo).toBe(SEM_PUBLICO_ALVO);
-        expect(montarDadosEmpresaDoPrompt(null)).toEqual({ dados: '', publicoAlvo: SEM_PUBLICO_ALVO });
+        expect(montarDadosEmpresaDoPrompt(null)).toEqual({ dados: '', publicoAlvo: SEM_PUBLICO_ALVO, fuso: 'America/Sao_Paulo' });
         expect(montarDadosEmpresaDoPrompt({ nome: '', razaoSocial: '', setor: '', produtos: '', diferenciais: '', publicoAlvo: '' }).dados).toBe('');
       });
 

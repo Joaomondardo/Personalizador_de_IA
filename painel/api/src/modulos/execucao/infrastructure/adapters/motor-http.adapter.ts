@@ -39,7 +39,12 @@ export class MotorHttpAdapter implements MotorPort {
     // Memória por contato: o motor escolhe a chave pelo manifesto. Só vai quando há id (nunca vazio).
     if (entrada.contatoId?.trim()) corpo.contato_id = entrada.contatoId.trim();
     // Dados atuais da empresa (P3): o motor troca os marcadores do prompt por eles. Nunca vão a log.
-    if (entrada.empresa) corpo.empresa = { dados: entrada.empresa.dados, publico_alvo: entrada.empresa.publicoAlvo };
+    // `fuso` (Frente H): o motor mostra a data e a hora atuais no fuso da empresa. Sem ele, o fuso do manifesto.
+    if (entrada.empresa) {
+      const empresa: Record<string, string> = { dados: entrada.empresa.dados, publico_alvo: entrada.empresa.publicoAlvo };
+      if (entrada.empresa.fuso) empresa.fuso = entrada.empresa.fuso;
+      corpo.empresa = empresa;
+    }
 
     // Com formatador, o motor pode usar até o prazo fixo dele DEPOIS do prazo do agente.
     const limiteMs = (entrada.tempoLimiteS + FOLGA_TIMEOUT_S + (entrada.comFormatador ? PRAZO_FORMATADOR_S : 0)) * 1000;

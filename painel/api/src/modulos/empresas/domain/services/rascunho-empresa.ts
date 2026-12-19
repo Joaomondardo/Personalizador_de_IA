@@ -1,6 +1,7 @@
 // Regras puras do rascunho e da publicação dos dados da empresa (DEV-364, EMP-2 e EMP-3; decisões do João, 18/12).
 import { createHash } from 'node:crypto';
 import { ErroValidacao, type ProblemaCampo } from '../../../../compartilhado/domain/erros';
+import { horarioCanonico, normalizarHorario, problemasDoHorario, type HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import { CAMPOS_DADOS_EMPRESA_V2, type DadosEmpresa } from '../dados-empresa';
 import { conferirCnpj } from './cnpj';
 
@@ -9,9 +10,14 @@ const CNPJ_INVALIDO = 'CNPJ inválido. Confira os 14 caracteres e os dígitos ve
 const NOME_MINIMO = 2;
 const NOME_MAXIMO = 120;
 
-/** Hash dos seis campos, sempre na mesma ordem (não depende da ordem das chaves do objeto). */
-export function hashDadosEmpresa(dados: DadosEmpresa): string {
-  const canonico = JSON.stringify(CAMPOS_DADOS_EMPRESA_V2.map((c) => [c, dados[c] ?? '']));
+/**
+ * Hash dos seis campos, sempre na mesma ordem (não depende da ordem das chaves do objeto). O horário só entra quando informado: assim o
+ * hash de quem não tem horário é o mesmo de antes da Frente H (versões e rascunhos antigos não parecem "alterados").
+ */
+export function hashDadosEmpresa(dados: Omit<DadosEmpresa, 'horario'> & { horario?: HorarioEmpresa | null }): string {
+  const pares: unknown[] = CAMPOS_DADOS_EMPRESA_V2.map((c) => [c, dados[c] ?? '']);
+  if (dados.horario) pares.push(['horario', horarioCanonico(dados.horario)]);
+  const canonico = JSON.stringify(pares);
   return createHash('sha256').update(canonico, 'utf8').digest('hex');
 }
 
@@ -21,6 +27,15 @@ export function hashDadosEmpresa(dados: DadosEmpresa): string {
  */
 export function prepararPatchRascunho(patch: Partial<DadosEmpresa>): Partial<DadosEmpresa> {
   const saida: Partial<DadosEmpresa> = {};
+  if (patch.horario !== undefined) {
+    // Horário (Frente H): `null` limpa; senão é conferido inteiro (o rascunho não guarda horário inválido, como o CNPJ).
+    if (patch.horario === null) saida.horario = null;
+    else {
+      const problemas = problemasDoHorario(patch.horario);
+      if (problemas.length) throw new ErroValidacao('Confira o horário de funcionamento.', problemas);
+      saida.horario = normalizarHorario(patch.horario);
+    }
+  }
   for (const campo of CAMPOS_DADOS_EMPRESA_V2) {
     const valor = patch[campo];
     if (valor === undefined) continue;

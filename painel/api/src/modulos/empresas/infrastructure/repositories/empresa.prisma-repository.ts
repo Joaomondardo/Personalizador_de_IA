@@ -79,7 +79,9 @@ export class EmpresaPrismaRepository implements EmpresaRepositorio {
       // O rascunho dos dados da empresa nasce junto, com setor, diferenciais e público-alvo da criação (razão social, nome fantasia e CNPJ
       // ficam vazios). Esses três vivem só no rascunho e nas versões (DEV-364, EMP-4).
       const inicial: DadosEmpresa = { ...DADOS_EMPRESA_VAZIOS, setor: dados.setor, diferenciais: dados.diferenciais, publicoAlvo: dados.publicoAlvo };
-      const rascunho = { ...inicial, hash: hashDadosEmpresa(inicial) };
+      // O horário nasce vazio (coluna nula).
+      const { horario: _horario, ...textosIniciais } = inicial;
+      const rascunho = { ...textosIniciais, hash: hashDadosEmpresa(inicial) };
       // O id (uuid da conta no Uppchannel) é informado pela Upp: repetido é erro de negócio, não de geração.
       const existente = await this.prisma.executar(ctx, t, (tx) => tx.tenant.findUnique({ where: { id: dados.id }, select: { id: true } }));
       if (existente) throw new ErroConflito('Já existe uma empresa com este uuid de conta.', 'COMPANY_EM_USO');

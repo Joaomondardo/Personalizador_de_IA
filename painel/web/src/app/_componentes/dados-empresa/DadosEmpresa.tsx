@@ -10,7 +10,9 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { CAMPOS_DADOS_EMPRESA, LIMITES_DADOS_EMPRESA, NOTA_MAXIMA_EMPRESA, dadosEmpresaApi, type CampoDadosEmpresa, type DadosEmpresa, type DetalheVersaoEmpresa } from '../../_api/empresas';
 import { useSessao } from '../../_sessao/ProvedorSessao';
 import { formatarCnpj } from './cnpj';
-import { TEXTOS_DADOS_EMPRESA as T } from './textos';
+import { horariosIguais, normalizar, textoDoDia } from './horario';
+import { HorarioFuncionamento } from './HorarioFuncionamento';
+import { TEXTOS_DADOS_EMPRESA as T, TEXTOS_HORARIO } from './textos';
 
 /** 409 da API quando outra pessoa gravou depois que esta tela leu (EMP-3). */
 const DESATUALIZADO = 'RASCUNHO_DESATUALIZADO';
@@ -63,6 +65,22 @@ function VerVersao({ tenantId, numero, aoFechar }: { tenantId?: string; numero: 
                 <dd style={{ whiteSpace: 'pre-wrap' }}>{dados[c.campo]}</dd>
               </div>
             ))}
+            <div className="u-meta">
+              <dt>{TEXTOS_HORARIO.titulo}</dt>
+              <dd>
+                {dados.horario ? (
+                  <ul className="u-horario__resumo">
+                    {dados.horario.dias.map((d, i) => (
+                      <li key={i}>
+                        {TEXTOS_HORARIO.dias[i]}: {textoDoDia(d)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  TEXTOS_HORARIO.semHorarioNaVersao
+                )}
+              </dd>
+            </div>
           </dl>
         </div>
       ) : null}
@@ -114,7 +132,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
   // No 409 de dados mudados nada chega: o que a pessoa digitou fica ate ela recarregar.
   useEffect(() => setValores(base), [base]);
 
-  const sujo = Boolean(base && valores && CAMPOS_DADOS_EMPRESA.some((k) => valores[k].trim() !== base[k]));
+  const horarioMudou = Boolean(base && valores && !horariosIguais(valores.horario, base.horario));
+  const sujo = Boolean(base && valores && (CAMPOS_DADOS_EMPRESA.some((k) => valores[k].trim() !== base[k]) || horarioMudou));
 
   // O aviso de dados mudados e o erro do formulario ficam no topo; quem clicou em Salvar ou Publicar esta no fim da tela.
   const conflitoRef = useRef<HTMLDivElement>(null);
@@ -145,6 +164,7 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
     if (!visao.dados || !valores || !base) return false;
     const mudou: Partial<DadosEmpresa> = {};
     for (const k of CAMPOS_DADOS_EMPRESA) if (valores[k].trim() !== base[k]) mudou[k] = valores[k].trim();
+    if (horarioMudou) mudou.horario = valores.horario ? normalizar(valores.horario) : null;
     if (Object.keys(mudou).length === 0) return true;
     setSalvando(true);
     setErroForm(null);
@@ -343,6 +363,7 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
               </Campo>
             );
           })}
+          <HorarioFuncionamento valor={valores.horario} aoMudar={(horario) => setValores((x) => (x ? { ...x, horario } : x))} podeEditar={podeEditar} erros={erros} />
         </Cartao>
       </form>
 
