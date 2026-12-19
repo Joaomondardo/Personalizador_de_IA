@@ -6,3 +6,5 @@ backups
 var
 *.tsbuildinfo
 *.log
+e2e
+playwright.config.ts
