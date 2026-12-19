@@ -13,7 +13,7 @@ export function useSemTokenUppchannel(dep: string): boolean {
   return integracao.dados ? !integracao.dados.uppchannel.configurada : false;
 }
 
-// PROPOSTA de texto (aguarda aprovação do João). O título é o pedido na tarefa; o corpo e o texto do cartão são sugestão.
+// Textos aprovados pelo João em 19/12/2026.
 export const TEXTOS_SEM_TOKEN = {
   titulo: 'Publicado, mas as respostas não chegam ao cliente',
   corpo: 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.',
