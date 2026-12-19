@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { COMPANY, exigirApi } from './ajudantes.mjs';
-import { entrarAlfa, entrarBeta, entrarUpp, escolherModeloDeFormatacao, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
+import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const FATO = 'O plano Aurora é entregue em 3 dias úteis.';
 const PERGUNTA = 'Qual o prazo de entrega do plano Aurora?';

@@ -100,8 +100,8 @@ test.describe('consumo e webhook em um bloco só', () => {
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
-    // Espera a validacao chegar (ela traz o motivo de "Publicar" e os avisos da propria etapa): so entao a altura da tela e a final.
-    await expect(page.locator('#motivo-publicar')).toContainText('pendências');
+    // Espera a validacao chegar ("Publicar" libera, porque o agente novo nasce sem pendencia): so entao a altura da tela e a final.
+    await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeEnabled();
     await page.evaluate(() => window.scrollTo(0, 0));
     // O titulo da etapa e o comeco do conteudo dela (corpo do cartao) cabem na primeira tela, sem rolar.
     const titulo = await page.locator('#titulo-etapa').boundingBox();
@@ -191,7 +191,9 @@ test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', (
   test('no celular os cartões cabem na tela, sem rolagem para os lados', async ({ page }) => {
     await simularCatalogo(page);
     await abrirEditor(page, CELULAR);
-    await etapa(page, /IA e formatação/).click();
+    // Avança até a etapa de IA, onde quer que ela fique na ordem das etapas.
+    const titulo = page.getByRole('heading', { level: 2, name: 'IA e formatação' });
+    for (let i = 0; i < 8 && !(await titulo.isVisible()); i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('group', { name: 'Modelo de IA do agente' })).toBeVisible();
     const largura = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: window.innerWidth }));
     expect(largura.rolagem).toBeLessThanOrEqual(largura.janela);
