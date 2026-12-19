@@ -123,6 +123,8 @@ export class ErroDoJuiz extends Error {
     super(mascararChaves(mensagem));
     this.infra = infra;
     this.limiteDeUso = limiteDeUso;
+    // Recusa que não é de infraestrutura (chave inválida, modelo recusado, pedido malformado): tentar de novo não adianta.
+    this.fatal = !infra;
   }
 }
 

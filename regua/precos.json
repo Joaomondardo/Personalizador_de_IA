@@ -1,0 +1,17 @@
+{
+  "fonte": "https://developers.openai.com/api/docs/pricing",
+  "consultadoEm": "2026-12-19",
+  "unidade": "US$ por 1 milhão de tokens, faixa Standard",
+  "observacao": "PROPOSTA: o João confirma os valores. Modelo que a página não lista com esse nome exato fica null (não estimado).",
+  "modelos": {
+    "gpt-5.6-sol": { "entrada": 5.0, "cache": 0.5, "saida": 30.0 },
+    "gpt-5.6-terra": { "entrada": 2.0, "cache": 0.2, "saida": 12.0 },
+    "gpt-5.6-luna": { "entrada": 0.2, "cache": 0.02, "saida": 1.2 },
+    "gpt-5": null,
+    "gpt-5-mini": null,
+    "gpt-5-nano": null,
+    "gpt-4.1": { "entrada": 2.0, "cache": 0.5, "saida": 8.0 },
+    "gpt-4.1-mini": { "entrada": 0.4, "cache": 0.1, "saida": 1.6 },
+    "gpt-4o-mini": { "entrada": 0.15, "cache": 0.075, "saida": 0.6 }
+  }
+}

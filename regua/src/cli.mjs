@@ -2,6 +2,7 @@
 // Linha de comando da régua.
 //   npm run regua -- --rodada <nome> --grade <chave> --repeticoes 5 --paralelo 6 --max-execucoes 2000 [--modo demonstracao|real] [--retomar] [--perfil "<nome>"] [--cenario <id>]
 //   npm run regua -- --comparar <rodada de antes> <rodada de depois>
+//   npm run regua -- --calibrar-juiz
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { exigirAmbienteDaRegua, lerEnvDaRegua, RAIZ } from './ambiente.mjs';
@@ -32,9 +33,10 @@ export function lerArgumentos(argv) {
     else if (v === '--perfil') a.perfil = proximo();
     else if (v === '--cenario') a.cenario = proximo();
     else if (v === '--comparar') a.comparar = [proximo(), proximo()];
+    else if (v === '--calibrar-juiz') a.calibrarJuiz = true;
     else throw new Error(`Argumento desconhecido: ${v}`);
   }
-  if (a.comparar) return a;
+  if (a.comparar || a.calibrarJuiz) return a;
   if (!a.rodada || !/^[a-z0-9][a-z0-9_-]*$/.test(a.rodada)) throw new Error('Use --rodada <nome> (letras minúsculas, números, _ ou -).');
   if (!a.grade) throw new Error('Use --grade <chave de regua/grade.json>.');
   if (!['demonstracao', 'real'].includes(a.modo)) throw new Error('--modo é demonstracao ou real.');
@@ -128,10 +130,15 @@ async function rodar(args) {
   let provedorId = null;
   let precos = null;
   let julgar = null;
+  let juizCalibrado = null;
+  const avisosDoModo = [];
   if (args.modo === 'real') {
-    const real = await import('./modo-real.mjs').catch(() => null);
-    if (!real) throw new Error('O modo real só existe a partir do nível 2 (chave e provedor).');
-    ({ provedorId, precos, julgar } = await real.prepararModoReal({ upp, env, grade, configs }));
+    const { prepararModoReal } = await import('./modo-real.mjs');
+    ({ provedorId, precos, julgar, juizCalibrado } = await prepararModoReal({ upp, env, grade }));
+    if (!juizCalibrado) avisosDoModo.push('Juiz não calibrado (menos de 5 acertos nas 6 sentinelas): o acerto conta só as regras fixas; os julgamentos ficam no resultado bruto, só para leitura.');
+  }
+  if (cenarios.some((c) => c.agente.base) && env.MODO_DEMONSTRACAO === 'true') {
+    avisosDoModo.push('Base com busca de demonstração: com MODO_DEMONSTRACAO=true o painel indexa a base com o embedding local "demo-hash-v1", não o de produção. Os cenários fato_base medem o agente com uma busca diferente da real.');
   }
 
   const banco = await abrirBanco(env);
@@ -150,6 +157,7 @@ async function rodar(args) {
     bases: new Map(bases.map((b) => [b.id, b])),
     cenariosPorEmpresa: perfisPorEmpresa,
     julgar,
+    juizCalibrado,
   });
 
   const inicio = Date.now();
@@ -173,7 +181,7 @@ async function rodar(args) {
 
   const registros = lerJsonl(readFileSync(jsonl, 'utf8'));
   const quando = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-  const avisosExtras = [];
+  const avisosExtras = [...avisosDoModo];
   if (resultado.interrompidaPorTeto) avisosExtras.push(`Rodada interrompida pelo teto de ${args.maxExecucoes} execuções: os números cobrem só o que rodou.`);
   if (resultado.falhasInfra) avisosExtras.push(`${resultado.falhasInfra} tentativas com falha de infraestrutura (contadas à parte, não como resposta errada).`);
   const { rodada, configs: resumos } = montarResumo(registros, { nome: args.rodada, quando, modo: args.modo, precos, temJuiz: Boolean(julgar), avisosExtras });
@@ -191,12 +199,40 @@ async function rodar(args) {
   return 0;
 }
 
+/** Roda o juiz nas 6 sentinelas e grava var/regua/calibracao-juiz.json (5 ou mais acertos: calibrado). */
+async function calibrarJuiz() {
+  const env = lerEnvDaRegua();
+  exigirAmbienteDaRegua(env, { modo: 'real' });
+  const grade = JSON.parse(readFileSync(join(PASTA_REGUA, 'grade.json'), 'utf8'));
+  const sentinelas = lerPasta('sentinelas').map((x) => x.dado);
+  const empresas = new Map(lerPasta('empresas').map((x) => [x.dado.id, x.dado]));
+  const { caminhoDaChave, lerChave } = await import('./chave.mjs');
+  const { criarJulgador, ARQUIVO_CALIBRACAO } = await import('./modo-real.mjs');
+  const { avaliarSentinela, resultadoDaCalibracao } = await import('./juiz.mjs');
+  const julgarComTentativas = criarJulgador(lerChave(caminhoDaChave(env)), grade);
+  const avaliacoes = [];
+  const uso = { entrada: 0, saida: 0, cache: 0 };
+  for (const s of sentinelas) {
+    const r = await julgarComTentativas(s.cenario, empresas.get(s.empresa), null, s.turnos, s.acoes ?? []);
+    for (const k of Object.keys(uso)) uso[k] += r.uso[k] ?? 0;
+    const a = avaliarSentinela(s, r.julgamentos);
+    avaliacoes.push({ ...a, julgamentos: r.julgamentos });
+    console.log(`${a.acertou ? 'acertou' : 'errou  '} ${s.id}${a.divergencias.length ? ` (divergiu em: ${a.divergencias.join(', ')})` : ''}`);
+  }
+  const resultado = { ...resultadoDaCalibracao(avaliacoes), juiz: grade.juiz, uso, quando: new Date().toISOString() };
+  mkdirSync(PASTA_SAIDA, { recursive: true });
+  writeFileSync(ARQUIVO_CALIBRACAO, mascararChaves(JSON.stringify(resultado, null, 2)));
+  console.log(`Juiz: ${resultado.acertos} de ${resultado.total} sentinelas. ${resultado.calibrado ? 'Calibrado.' : 'NÃO calibrado.'} Gravado em ${relative(RAIZ, ARQUIVO_CALIBRACAO)}`);
+  return 0;
+}
+
 async function principal() {
   const args = lerArgumentos(process.argv.slice(2));
   if (args.comparar) {
     comparar(args.comparar);
     return 0;
   }
+  if (args.calibrarJuiz) return calibrarJuiz();
   return rodar(args);
 }
 

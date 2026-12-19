@@ -107,7 +107,8 @@ export async function rodarConversa(cliente, banco, agenteId, cenario) {
 /**
  * Executor real da rodada (tarefa 1.8): um item = (configuração, cenário, repetição). Cada pista (vaga de paralelismo)
  * tem as próprias empresas de teste, porque o painel aceita no máximo 2 chats de teste simultâneos por empresa.
- * `contexto`: { upp, banco, modo, provedorId?, formatacao?, empresas: Map, bases: Map, julgar? }.
+ * `contexto`: { upp, banco, modo, provedorId?, formatacao?, empresas: Map, bases: Map, cenariosPorEmpresa?: Map,
+ *   julgar?(cenario, empresa, base, turnos, acoes) → { julgamentos, uso }, juizCalibrado? }.
  */
 export function criarExecutorReal(contexto) {
   const empresas = new Map(); // chave: `${empresaId}|${pista}` → { tenantId, cliente, mensagens, bases: Map }
@@ -146,20 +147,29 @@ export function criarExecutorReal(contexto) {
     try {
       const conversa = await rodarConversa(e.cliente, contexto.banco, agenteId, cenario);
       const verificacoes = conversa.falhaInfra ? [] : aplicarVerificacoes(cenario, conversa.turnos, conversa.acoes);
-      const julgamentos = !conversa.falhaInfra && contexto.julgar ? await contexto.julgar(cenario, conversa) : [];
+      let julgamentos = [];
+      let usoJuiz = null;
+      if (!conversa.falhaInfra && contexto.julgar) {
+        const empresa = contexto.empresas.get(cenario.empresa);
+        const base = cenario.agente.base ? contexto.bases.get(cenario.agente.base) : null;
+        ({ julgamentos, uso: usoJuiz } = await contexto.julgar(cenario, empresa, base, conversa.turnos, conversa.acoes));
+      }
+      // Juiz não calibrado: os julgamentos ficam gravados, mas a conversa certa conta só as regras fixas (plano, tarefa 2.4).
+      const julgamentosQueContam = contexto.juizCalibrado === false ? [] : julgamentos;
       return {
         config: config.nome,
         cenario: cenario.id,
         categoria: cenario.categoria,
         perfil: cenario.perfil,
         repeticao,
-        certa: conversa.falhaInfra ? false : conversaCerta(verificacoes, julgamentos),
+        certa: conversa.falhaInfra ? false : conversaCerta(verificacoes, julgamentosQueContam),
         falhaInfra: conversa.falhaInfra,
         limiteDeUso: conversa.limiteDeUso,
         encerramento: conversa.encerramento,
         previsao,
         verificacoes,
         julgamentos,
+        usoJuiz,
         turnos: conversa.turnos,
         acoes: conversa.acoes,
         execucoes: conversa.execucoes.map((x) => ({ ...x, config: config.nome, cenario: cenario.id, repeticao })),
