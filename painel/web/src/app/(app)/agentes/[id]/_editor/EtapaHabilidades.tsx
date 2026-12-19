@@ -1,12 +1,11 @@
 'use client';
 
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
-import { Alerta, Alternador, LinkTexto, Selo, Icone } from '@/componentes';
-import { useCarregar } from '@/lib/usarCarregar';
-import { integracaoApi } from '../../../../_api/integracao';
+import { Alerta, Alternador, Botao, LinkTexto, Selo, Icone } from '@/componentes';
+import { useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
-import { HABILIDADES_COM_CONFIG, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
+import { HABILIDADES_COM_CONFIG, HABILIDADES_DE_TRANSFERIR, instrucoesFalamDeTransferir, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
 import { TEXTO_HABILIDADE_ACAO } from './vocabulario';
 
 const ROTULO_TIPO = ROTULO_TIPO_HABILIDADE;
@@ -27,13 +26,14 @@ const ORDEM_GRUPOS = ['Atendimento', 'Contato', 'CRM', ''];
 const PRECISAM_DO_TOKEN: readonly string[] = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE, HAB_CONCLUIR];
 
 function Habilidades() {
-  const { agente, config, alterar, podeEditar, catalogoHabilidades } = useEditor();
+  const { agente, config, alterar, podeEditar, catalogoHabilidades, irParaEtapa } = useEditor();
+  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
+  // O hook vem antes do retorno antecipado: a ordem dos hooks não pode mudar entre renderizações.
+  const semToken = useSemTokenUppchannel(agente.id);
   const chaves = Object.keys(agente.perfil.habilidades);
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
-  // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
-  const integracao = useCarregar((s) => integracaoApi.obter(s), [agente.id]);
-  const semToken = integracao.dados ? !integracao.dados.uppchannel.configurada : false;
+  const semInstrucaoDeTransferir = !instrucoesFalamDeTransferir(config);
   const porGrupo = new Map<string, string[]>();
   for (const chave of chaves) {
     const g = GRUPO_DA_HABILIDADE[chave] ?? '';
@@ -77,6 +77,21 @@ function Habilidades() {
                     // PROPOSTA de texto (aguarda aprovação do João). "Abrir Integração" é o mesmo link dos avisos de lista que não carrega.
                     <Alerta tom="warning" className="u-agente-habilidade__aviso" acao={<LinkTexto href="/integracao">Abrir Integração</LinkTexto>}>
                       Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.
+                    </Alerta>
+                  )}
+                  {ligada && semInstrucaoDeTransferir && HABILIDADES_DE_TRANSFERIR.includes(chave) && (
+                    // PROPOSTA de texto (aguarda aprovação do João). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
+                    <Alerta
+                      tom="warning"
+                      titulo="Falta dizer quando transferir"
+                      className="u-agente-habilidade__aviso"
+                      acao={
+                        <Botao variante="outline-primary" tamanho="sm" iconeFinal="chevron-direita" onClick={() => irParaEtapa('comportamento')}>
+                          Ir para Comportamento
+                        </Botao>
+                      }
+                    >
+                      Ligar esta habilidade não basta: o agente só transfere quando as instruções mandarem. Escreva no Comportamento quando e para quem transferir. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
                     </Alerta>
                   )}
                   {ligada && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave) && <BlocoAcao chave={chave} nome={nome} />}

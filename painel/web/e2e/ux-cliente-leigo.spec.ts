@@ -254,6 +254,26 @@ test.describe('habilidades de transferir e concluir sem o token do Uppchannel', 
   });
 });
 
+test('transferir ligada sem instrução: o cartão e o Comportamento avisam, e o aviso some quando o texto diz quando transferir', async ({ page }) => {
+  await abrirEditor(page);
+  await etapa(page, /Comportamento/).click();
+  const texto = page.getByRole('textbox', { name: 'Comportamento do agente' });
+  // "transformar" não é instrução de transferir: o aviso continua.
+  await texto.fill('Cumprimente o contato e ajude a transformar a dúvida dele em um pedido.');
+  await etapa(page, /Habilidades/).click();
+  const cartao = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Transferir para equipe' }) });
+  await expect(cartao.getByText('Falta dizer quando transferir')).toHaveCount(0);
+  await cartao.getByRole('switch', { name: 'Transferir para equipe' }).click();
+  await expect(cartao.getByText('Falta dizer quando transferir')).toBeVisible();
+  await cartao.getByRole('button', { name: 'Ir para Comportamento' }).first().click();
+  await expect(page.getByText('Diga aqui quando transferir')).toBeVisible();
+  await texto.fill('Cumprimente o contato. Se ele pedir orçamento, transfira para a equipe Comercial.');
+  await expect(page.getByText('Diga aqui quando transferir')).toHaveCount(0);
+  await etapa(page, /Habilidades/).click();
+  await expect(cartao.getByRole('switch', { name: 'Transferir para equipe' })).toBeChecked();
+  await expect(page.getByText('Falta dizer quando transferir')).toHaveCount(0);
+});
+
 test('modal de publicar, primeira publicação sem webhook: não promete atender clientes reais e a nota já vem preenchida', async ({ page }) => {
   await abrirEditor(page);
   const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
