@@ -54,7 +54,6 @@ test.describe('última etapa do editor', () => {
     // O agente novo nasce com o teste bloqueado (falta o modelo de formatacao): abrir a etapa de IA preenche o recomendado e libera.
     await etapa(page, /IA e formatação/).click();
     await expect(page.getByRole('textbox', { name: 'Mensagem para o agente' })).toBeEnabled();
-    await etapa(page, /Habilidades/).click();
     await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
     // Com o teste fechado, o botao do rodape abre de novo e leva o foco para a caixa de mensagem.
     await page.getByRole('button', { name: 'Ocultar teste' }).click();
@@ -67,7 +66,7 @@ test.describe('última etapa do editor', () => {
   test('no celular, o botão abre o teste em tela cheia', async ({ page }) => {
     await abrirEditor(page, CELULAR);
     for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Habilidades' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'IA e formatação' })).toBeVisible();
     await page.getByRole('button', { name: 'Testar o agente' }).click();
     await expect(page.getByRole('dialog', { name: 'Testar o agente' })).toBeVisible();
   });

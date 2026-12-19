@@ -20,8 +20,8 @@ export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'tom', titulo: 'Tom' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
-  { id: 'respostas', titulo: 'Formatação da mensagem' },
   { id: 'habilidades', titulo: 'Habilidades' },
+  { id: 'respostas', titulo: 'Formatação da mensagem' },
   { id: 'ia', titulo: 'Ajustes de IA' },
   { id: 'revisao', titulo: 'Revisão, teste e publicação' },
 ];
