@@ -6,6 +6,8 @@ import type { ProvedorDisponivel } from '../../../../_api/agentes';
 import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
 import { DESCRICAO_ESFORCO, DESCRICAO_MEMORIA, MODOS_MEMORIA, ROTULO_CAMPO, ROTULO_ESFORCO, ROTULO_MEMORIA, TEMPERATURA_PADRAO_CONTROLE, descreverValor, faixaTemperatura } from './vocabulario';
 import { useEditor } from './contexto';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { ehContaUpp } from '../../../../_tipos/acesso';
 
 /** Linha somente leitura ou bloqueada de um valor ja formatado. Devolve null se editavel/oculto. */
 function Fixo({ campo, texto, rotulo }: { campo: string; texto: string; rotulo?: string }) {
@@ -81,6 +83,7 @@ function Temperatura() {
 /** Bloco "Modelo de IA": provedor, modelo e nivel de raciocinio (ou temperatura). Aparece na etapa "IA e formatacao". */
 export function BlocoModeloIA() {
   const { config, alterar, alterarVarios, provedores, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
+  const { sessao } = useSessao();
   const verProv = nivel('ia.provedorId') !== 'oculto';
   const verMod = nivel('ia.modelo') !== 'oculto';
   const verEsf = nivel('ia.esforco') !== 'oculto';
@@ -120,6 +123,8 @@ export function BlocoModeloIA() {
   const linkPrecos = prov?.urlPrecos && /^https:\/\//i.test(prov.urlPrecos) ? prov.urlPrecos : null;
   const aceitaEsforco = modelo ? modelo.esforcos.length > 0 : Boolean(config.ia?.esforco);
   const erroApoio = provedores.erro ? 'Não foi possível carregar os provedores.' : null;
+  // Lista vazia: para a conta cliente, quem libera os provedores e a Upp (catalogo global). PROPOSTA de texto (aguarda aprovacao do Joao).
+  const semProvedores = ehContaUpp(sessao) ? undefined : 'A Upp ainda não liberou nenhum provedor de IA para a sua empresa. Fale com a Upp.';
   return (
     <Grupo titulo="Modelo de IA" descricao="Quem gera as respostas do agente.">
       <div className="u-agente-modelo-linha">
@@ -132,6 +137,7 @@ export function BlocoModeloIA() {
               carregando={provedores.carregando}
               erroCarregar={erroApoio}
               aoTentarDeNovo={provedores.recarregar}
+              textoVazio={semProvedores}
               opcoes={lista.map((p) => ({ valor: p.id, rotulo: p.nome, descricao: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId ? 'Sem chave cadastrada. Fale com a Upp.' : p.tipo === 'demonstracao' ? 'Respostas simuladas, sem custo' : undefined, desabilitada: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId }))}
               aoMudar={(v) => v && trocarProvedor(v)}
             />

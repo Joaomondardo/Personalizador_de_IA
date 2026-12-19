@@ -24,6 +24,17 @@
 .u-editor__motivo { margin-bottom: var(--up-space-3); }
 .u-editor__avisos { margin-bottom: var(--up-space-4); }
 .u-editor__avisos:empty { display: none; }
+/* Consumo e webhook: um bloco so, recolhido. O resumo traz a situacao de cada um; o detalhe abre ao tocar. */
+.u-editor__resumo { border: 1px solid var(--up-border-default); border-radius: var(--up-radius-lg); background: var(--up-bg-surface); }
+.u-editor__resumo > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); min-height: 2.75rem; padding: var(--up-space-2) var(--up-space-3); cursor: pointer; border-radius: inherit; list-style: none; }
+.u-editor__resumo > summary::-webkit-details-marker { display: none; }
+.u-editor__resumo > summary:focus-visible { outline: 2px solid var(--up-border-focus, currentColor); outline-offset: 2px; }
+.u-editor__resumo > summary > .u-icon { margin-left: auto; flex: 0 0 auto; color: var(--up-text-secondary-strong); transition: transform 0.15s; }
+.u-editor__resumo[open] > summary > .u-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .u-editor__resumo > summary > .u-icon { transition: none; } }
+.u-editor__resumo > summary .u-badge { white-space: normal; }
+.u-editor__resumo-titulo { font-size: var(--up-font-size-sm); font-weight: var(--up-font-weight-medium); color: var(--up-text-heading); margin-right: var(--up-space-1); }
+.u-editor__resumo-corpo { padding: var(--up-space-1) var(--up-space-3) var(--up-space-3); }
 .u-editor__grade { display: grid; gap: var(--up-space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .u-editor__nav { display: none; }
 .u-editor__nav ol { display: grid; gap: var(--up-space-1); list-style: none; padding: 0; margin: 0; }
@@ -160,6 +171,9 @@
 .u-teste-detalhes__lista ul { display: grid; gap: var(--up-space-2); padding-left: var(--up-space-4); }
 .u-teste-detalhes__valor { display: block; overflow-wrap: anywhere; color: var(--up-text-body); }
 .u-teste__erro { padding: var(--up-space-2) var(--up-space-4); }
+/* Pendencias do teste bloqueado: cada uma com o seu botao "Ir para a etapa". */
+.u-teste__pendencias { display: grid; gap: var(--up-space-3); list-style: none; padding: 0; margin: 0; overflow-wrap: anywhere; }
+.u-teste__pendencias > li { display: grid; justify-items: start; gap: var(--up-space-2); }
 .u-teste__envio { display: flex; align-items: flex-end; gap: var(--up-space-2); padding: var(--up-space-3) var(--up-space-4); border-top: 1px solid var(--up-border-subtle); }
 .u-teste__campo { flex: 1 1 auto; min-width: 0; resize: none; min-height: 3rem; }
 .u-teste-acao { display: flex; align-items: center; gap: var(--up-space-1); padding: var(--up-space-1) var(--up-space-2); border-radius: var(--up-radius-md); background: var(--up-feedback-info-bg); color: var(--up-feedback-info-fg); font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); }

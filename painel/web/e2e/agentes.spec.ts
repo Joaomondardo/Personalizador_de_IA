@@ -119,7 +119,9 @@ test.describe('cadastro e edicao (rascunho)', () => {
       await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Produtos' ? 'Produtos e serviços' : t}`) })).toBeVisible();
       await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
     }
-    await expect(page.getByRole('button', { name: 'Próxima etapa' })).toBeDisabled();
+    // Na ultima etapa o rodape troca "Proxima etapa" pelo botao que abre o teste (e2e/ux-cliente-leigo.spec.ts).
+    await expect(page.getByRole('button', { name: 'Próxima etapa' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Testar o agente' })).toBeVisible();
     await page.getByRole('button', { name: 'Etapa anterior' }).click();
     await expect(page.getByRole('heading', { level: 2, name: /IA e formatação/ })).toBeVisible();
   });

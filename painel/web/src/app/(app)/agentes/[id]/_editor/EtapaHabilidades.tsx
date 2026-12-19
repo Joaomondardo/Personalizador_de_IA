@@ -2,7 +2,6 @@
 
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
 import { Alternador, Selo, Icone } from '@/componentes';
-import { Grupo } from './Campos';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
 import { HABILIDADES_COM_CONFIG, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
@@ -41,7 +40,9 @@ function Habilidades() {
   }
 
   return (
-    <Grupo titulo="Habilidades" descricao="O que o agente consegue fazer durante a conversa. No teste, as ações do agente são apenas simuladas.">
+    // Sem titulo proprio: o cartao da etapa ja diz "Habilidades" e o que elas sao. Fica so a nota do teste.
+    <div className="u-agente-grupo">
+      <p className="u-agente-grupo__desc">No teste, as ações do agente são apenas simuladas.</p>
       {grupos.map(([titulo, itens]) => (
         <section key={titulo || 'outras'} className="u-stack" aria-label={titulo || undefined}>
           {titulo && <h3 className="u-agente-acao__titulo">{titulo}</h3>}
@@ -72,7 +73,7 @@ function Habilidades() {
           </ul>
         </section>
       ))}
-    </Grupo>
+    </div>
   );
 }
 
