@@ -1,0 +1,68 @@
+# TEMPORÁRIO: mede, neste PR, as camadas que mudam num commit só de código. Sai no commit seguinte.
+name: Medir camadas (temporario)
+on: { pull_request: { paths: [.github/workflows/medir-camadas-temporario.yml] } }
+permissions: { contents: read }
+jobs:
+  medir:
+    name: ${{ matrix.versao }}-${{ matrix.nome }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        versao: [antes, depois]
+        nome: [motor, api, web, preparar]
+        include:
+          - { nome: motor, contexto: motor, alvo: final, arquivo: motor/motor/__main__.py, linha: "# medida" }
+          - { nome: api, contexto: painel/api, alvo: final, arquivo: painel/api/src/compartilhado/infrastructure/ambiente.ts, linha: "export const MEDIDA = 1;" }
+          - { nome: web, contexto: painel/web, alvo: final, arquivo: painel/web/src/lib/formatar.ts, linha: "export const MEDIDA = 1;" }
+          - { nome: preparar, contexto: painel/api, alvo: preparar, arquivo: painel/api/src/compartilhado/infrastructure/ambiente.ts, linha: "export const MEDIDA = 1;" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Versão dos Dockerfiles
+        if: matrix.versao == 'antes'
+        run: git checkout -q 3299b34 -- motor painel
+      - name: Mede
+        env: { CTX: "${{ matrix.contexto }}", ALVO: "${{ matrix.alvo }}", ARQ: "${{ matrix.arquivo }}", LINHA: "${{ matrix.linha }}", NOME: "${{ matrix.versao }}-${{ matrix.nome }}" }
+        run: |
+          set -euo pipefail
+          docker buildx create --name a --driver docker-container >/dev/null
+          docker buildx build -q --builder a --target "$ALVO" --provenance=false --cache-to type=local,dest=/tmp/cache,mode=max -o type=oci,dest=/tmp/1.tar "$CTX"
+          docker buildx build -q --builder a --target "$ALVO" --provenance=false --load -t "medida:local" "$CTX"
+          docker buildx rm a >/dev/null
+          echo "$LINHA" >> "$ARQ"
+          docker buildx create --name b --driver docker-container >/dev/null
+          docker buildx build -q --builder b --target "$ALVO" --provenance=false --cache-from type=local,src=/tmp/cache -o type=oci,dest=/tmp/2.tar "$CTX"
+          python3 - <<'PY'
+          import json, os, tarfile
+          def ler(p):
+              t = tarfile.open(p); j = lambda d: json.load(t.extractfile('blobs/' + d.replace(':', '/')))
+              m = j(json.load(t.extractfile('index.json'))['manifests'][0]['digest'])
+              h = [x['created_by'] for x in j(m['config']['digest'])['history'] if not x.get('empty_layer')]
+              return [(l['digest'], l['size'], c) for l, c in zip(m['layers'], h)]
+          a, b = ler('/tmp/1.tar'), ler('/tmp/2.tar'); velhas = {x[0] for x in a}
+          n = os.environ['NOME']; muda = 0
+          for d, s, c in b:
+              novo = d not in velhas; muda += s if novo else 0
+              print(f"MEDIDA {n} {'MUDA ' if novo else 'igual'} {s/1e6:9.3f} MB  {c[:110]!r}")
+          print(f"MEDIDA {n} TOTAL imagem {sum(x[1] for x in b)/1e6:.1f} MB; muda {muda/1e6:.3f} MB")
+          PY
+      - name: Sobe a imagem
+        if: matrix.versao == 'depois'
+        env: { NOME: "${{ matrix.nome }}" }
+        run: |
+          set -euo pipefail
+          D=(docker run --rm --cap-drop ALL --security-opt no-new-privileges:true)
+          case "$NOME" in
+            motor) "${D[@]}" --read-only --tmpfs /tmp medida:local python -c 'import motor.composicao, motor.__main__; print("SOBE motor")' ;;
+            api) "${D[@]}" --read-only --tmpfs /tmp medida:local sh -c 'node -e "require(\"@prisma/client\"); new (require(\"@prisma/client\").PrismaClient)({datasourceUrl:\"postgresql://a:b@c/d\"}); require(\"./dist/app.module.js\"); console.log(\"SOBE api\"); process.exit(0)"; ls -ld /dados/uploads; find dist -path "*tests*" | wc -l' ;;
+            web) docker run -d --name w --cap-drop ALL --security-opt no-new-privileges:true -p 3100:3100 medida:local
+                 for _ in $(seq 30); do c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/link-invalido || true); [ "$c" = 200 ] && break; sleep 1; done
+                 echo "SOBE web $c"; docker exec w sh -c 'id -un; ls -ld .next; touch .next/x && echo gravavel'; docker logs w; [ "$c" = 200 ] ;;
+            preparar) docker network create n >/dev/null
+                 docker run -d --name banco --network n -e POSTGRES_USER=upp_dono -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=personalizador pgvector/pgvector:pg16 >/dev/null
+                 until docker exec banco psql -h 127.0.0.1 -U upp_dono -d personalizador -c 'select 1' >/dev/null 2>&1; do sleep 1; done
+                 "${D[@]}" --network n -e NODE_ENV=production -e DATABASE_URL_DONO=postgresql://upp_dono:ci@banco:5432/personalizador -e DATABASE_URL=postgresql://painel_app:ci1@banco:5432/personalizador -e MOTOR_DATABASE_URL=postgresql://motor_app:ci2@banco:5432/personalizador medida:local
+                 echo "SOBE preparar" ;;
+          esac
