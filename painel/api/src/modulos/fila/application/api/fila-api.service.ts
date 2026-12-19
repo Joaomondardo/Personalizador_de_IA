@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { LimitadorTaxa } from '../../domain/limitador-taxa';
-import type { EntradaJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
+import type { EntradaJob, FiltroRepasse, GravacaoRepasse, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
 import { RegistroHandlers } from '../registro-handlers';
 import { EnfileirarJobUseCase } from '../use-cases/enfileirar-job.use-case';
 import type { FilaApi, HandlerJob } from './fila.api';
@@ -48,6 +48,10 @@ export class FilaApiService implements FilaApi {
 
   lerCampoDoJobEmExecucao(ctx: ContextoAcesso, filtro: { tipo: string; agenteId: string; conversaId: string; caminho: string[] }): Promise<string | null> {
     return this.repositorio.lerCampoDoJobEmExecucao(ctx, filtro);
+  }
+
+  repassarAoJobMaisNovo(ctx: ContextoAcesso, filtro: FiltroRepasse, montar: (payloadAlvo: Record<string, unknown>) => GravacaoRepasse | null): Promise<string | null> {
+    return this.repositorio.repassarAoJobMaisNovo(ctx, filtro, montar);
   }
 
   limitarTaxa(chave: string, rps: number): Promise<void> {

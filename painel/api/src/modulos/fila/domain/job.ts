@@ -77,6 +77,32 @@ export interface InfoJob {
   tentativa: number;
 }
 
+/**
+ * Repasse para o job mais novo da conversa (agrupamento de mensagens seguidas). O alvo é o job PENDENTE de `tipo`, do mesmo agente e da
+ * mesma conversa, criado depois do job atual, cujo payload contém `contem` (comparação `@>` do jsonb) e que não é reprocesso.
+ */
+export interface FiltroRepasse {
+  /** O job em execução que repassa: precisa continuar EXECUTANDO nesta `tentativa` (token de lease), senão nada é gravado. */
+  jobAtualId: string;
+  tentativa: number;
+  tipo: string;
+  agenteId: string;
+  conversaId: string;
+  contem: Record<string, unknown>;
+}
+
+/** O que gravar, decidido a partir do payload do alvo já travado. `null` desiste sem gravar nada. */
+export interface GravacaoRepasse {
+  /** Chaves de primeiro nível que substituem as do payload do alvo. */
+  alvo: Record<string, unknown>;
+  /** O alvo roda no máximo neste instante (nunca é adiado: vale o menor entre o atual e este). */
+  executarAte: Date;
+  /** Chaves do payload do alvo que passam a ser sensíveis (somadas às que ele já tinha). */
+  sensiveis: string[];
+  /** Chaves de primeiro nível gravadas no payload do job atual, na mesma transação (a marca de que ele já repassou). */
+  atual: Record<string, unknown>;
+}
+
 /** O handler lança isto para falhar de vez, sem novas tentativas (ex.: payload inválido). */
 export class ErroJobPermanente extends Error {
   constructor(mensagem: string) {

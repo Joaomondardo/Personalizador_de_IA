@@ -1,9 +1,9 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { EntradaJob, InfoJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
+import type { EntradaJob, FiltroRepasse, GravacaoRepasse, InfoJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
 
 export { ErroJobPermanente, MAX_TENTATIVAS } from '../../domain/job';
-export type { EntradaJob, InfoJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
+export type { EntradaJob, FiltroRepasse, GravacaoRepasse, InfoJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
 
 /**
  * O handler reentra em escopo de tenant do job (`ctx.escopo === 'tenant'`, papel SISTEMA).
@@ -49,6 +49,12 @@ export interface FilaApi {
    * curso achar um dado sensível que o payload guarda só enquanto o job roda (os campos sensíveis são apagados ao concluir).
    */
   lerCampoDoJobEmExecucao(ctx: ContextoAcesso, filtro: { tipo: string; agenteId: string; conversaId: string; caminho: string[] }): Promise<string | null>;
+  /**
+   * Agrupamento de mensagens seguidas: trava o job PENDENTE mais novo da conversa que casa com o filtro e, numa transação só, grava
+   * nele e no job atual o que `montar` decidir. Devolve o id do alvo, ou `null` sem gravar nada (sem alvo, alvo já em execução, ou
+   * `montar` desistiu). Se o job atual não estiver mais EXECUTANDO nesta tentativa, lança e nada é gravado.
+   */
+  repassarAoJobMaisNovo(ctx: ContextoAcesso, filtro: FiltroRepasse, montar: (payloadAlvo: Record<string, unknown>) => GravacaoRepasse | null): Promise<string | null>;
 }
 
 export const FilaApi = Symbol('FilaApi');

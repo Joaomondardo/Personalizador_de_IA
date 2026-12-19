@@ -59,6 +59,13 @@ const esquema = z
     // Item 10 da seção 15: não são segredo, então têm padrão.
     WORKER_ATIVO: booleano.default('true'),
     JOBS_INTERVALO_MS: inteiro(1000, 50),
+    /**
+     * Mensagens seguidas do mesmo contato (agrupamento): o atendimento espera isto depois da ÚLTIMA mensagem (cada mensagem nova
+     * recomeça a contagem) e responde tudo junto, numa resposta só. 0 responde cada mensagem sem esperar.
+     */
+    ATENDIMENTO_ESPERA_AGRUPAR_MS: inteiro(12_000, 0, 60_000),
+    /** Teto do agrupamento, contado da PRIMEIRA mensagem do grupo: passado dele, responde o que tem. 0 desliga o agrupamento. */
+    ATENDIMENTO_TETO_AGRUPAR_MS: inteiro(45_000, 0, 300_000),
     UPPCHANNEL_RPS: inteiro(5, 1),
     UPLOAD_DIR: z.string().default('var/uploads'),
     UPLOAD_MAX_MB: inteiro(20, 1),

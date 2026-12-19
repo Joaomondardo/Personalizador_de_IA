@@ -14,7 +14,7 @@ export class RegistroJobsAtendimento implements OnModuleInit {
 
   onModuleInit(): void {
     // O handler de processar chama o use case de forma síncrona: a trava por conversa é adquirida antes de qualquer await.
-    this.fila.registrar(JOB_PROCESSAR_MENSAGEM, (ctx, payload) => this.processar.executar(ctx, payload));
+    this.fila.registrar(JOB_PROCESSAR_MENSAGEM, (ctx, payload, job) => this.processar.executar(ctx, payload, job));
     this.fila.registrar(JOB_RESPONDER_MENSAGEM, (ctx, payload) => this.responder.executar(ctx, payload));
     // Marcador de "motor já chamado": a linha em `jobs` é o estado; o handler não faz nada.
     this.fila.registrar(JOB_MARCADOR_EXECUCAO, async () => undefined);
