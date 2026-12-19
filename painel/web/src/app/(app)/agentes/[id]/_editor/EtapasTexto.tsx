@@ -10,6 +10,8 @@ import { trocarTom, type CampoTroca } from './troca-tom';
 import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, instrucoesFalamDeTransferir } from './acoes';
 
 const TOM_PADRAO = 'proximo';
+/** Abre a lista de modelos quando o campo já tem texto. PROPOSTA de texto: aguarda aprovação do João. */
+const TROCAR_POR_MODELO = 'Trocar por um modelo pronto';
 
 export function EtapaIdentidade() {
   const { config, alterar } = useEditor();
@@ -187,17 +189,30 @@ interface PropsBloco {
   rotuloObjeto: string;
 }
 
-/** Bloco de texto livre com pontos de partida: titulo, botoes de modelo, campo e confirmacao antes de trocar texto existente. */
+/**
+ * Bloco de texto livre com pontos de partida: titulo, botoes de modelo, campo e confirmacao antes de trocar texto existente.
+ * Com o campo vazio, a lista de modelos fica à vista. Se o campo já chega com texto (ao carregar ou ao trocar de etapa), ou logo depois
+ * de aplicar um modelo, ela fica recolhida atrás de um botão: o cliente já tem o ponto de partida e não precisa ver a escolha de novo.
+ * Digitar no campo vazio não recolhe nada, para a tela não se mexer enquanto a pessoa escreve.
+ */
 function BlocoComModelos({ campo, titulo, descricao, introSugestoes, modelos, comOutro, linhas, placeholder, ajuda, rotuloObjeto }: PropsBloco) {
   const { config, alterar, limite } = useEditor();
   const modo = useApresentacao(campo);
   const [aviso, setAviso] = useState<string | null>(null);
   const [escolhido, setEscolhido] = useState<ModeloComportamento | 'outro' | null>(null);
-  const area = useRef<HTMLDivElement>(null);
-  if (modo === 'oculto') return null;
   const atual = String(lerCampo(config, campo) ?? '');
+  const temTexto = atual.trim() !== '';
+  // `livre`: a lista à vista, sem o botão. `recolhida` e `aberta`: atrás do botão.
+  const [lista, setLista] = useState<'livre' | 'recolhida' | 'aberta'>(temTexto ? 'recolhida' : 'livre');
+  const area = useRef<HTMLDivElement>(null);
+  const controle = useRef<HTMLButtonElement>(null);
+  if (modo === 'oculto') return null;
+  // Campo esvaziado: a lista volta a ficar à vista.
+  if (!temTexto && lista !== 'livre') setLista('livre');
+  const listaVisivel = lista !== 'recolhida';
   const max = limite(campo);
   const idIntro = `sugestoes-${campo.replace('.', '-')}`;
+  const idLista = `${idIntro}-lista`;
   const aplicar = (m: ModeloComportamento) => {
     if (max && m.texto.trim().length > max) {
       setAviso(`O modelo "${m.rotulo}" tem ${m.texto.trim().length} caracteres e o limite deste campo é ${max}. Nada foi alterado: escreva o seu texto ou peça à Upp para aumentar o limite.`);
@@ -205,6 +220,9 @@ function BlocoComModelos({ campo, titulo, descricao, introSugestoes, modelos, co
     }
     setAviso(null);
     alterar(campo, m.texto, { imediato: true });
+    // A lista se recolhe e leva junto o botão clicado: o foco vai para o controle que ficou no lugar dela.
+    setLista('recolhida');
+    setTimeout(() => controle.current?.focus(), 150);
   };
   const limparEFocar = () => {
     setAviso(null);
@@ -220,27 +238,38 @@ function BlocoComModelos({ campo, titulo, descricao, introSugestoes, modelos, co
         </>
       )}
       {modo === 'edicao' && (
-        <div className="u-agente-sugestoes" role="group" aria-labelledby={idIntro}>
-          <p id={idIntro} className="u-help">
-            {introSugestoes}
-          </p>
-          <div className="u-agente-sugestoes__lista">
-            {modelos.map((m) => (
-              <Botao key={m.id} variante="outline-primary" tamanho="sm" icone="mais" onClick={() => (atual.trim() ? setEscolhido(m) : aplicar(m))}>
-                {m.rotulo}
-              </Botao>
-            ))}
-            {comOutro && (
-              <Botao variante="outline-primary" tamanho="sm" icone="editar" onClick={() => (atual.trim() ? setEscolhido('outro') : limparEFocar())}>
-                Outro
-              </Botao>
+        <div>
+          {lista !== 'livre' && (
+            <Botao ref={controle} variante="ghost" tamanho="sm" icone={listaVisivel ? 'chevron-baixo' : 'chevron-direita'} aria-expanded={listaVisivel} aria-controls={idLista} onClick={() => setLista(listaVisivel ? 'recolhida' : 'aberta')}>
+              {TROCAR_POR_MODELO}
+            </Botao>
+          )}
+          <div id={idLista} hidden={!listaVisivel}>
+            {listaVisivel && (
+              <div className="u-agente-sugestoes" role="group" aria-labelledby={idIntro}>
+                <p id={idIntro} className="u-help">
+                  {introSugestoes}
+                </p>
+                <div className="u-agente-sugestoes__lista">
+                  {modelos.map((m) => (
+                    <Botao key={m.id} variante="outline-primary" tamanho="sm" icone="mais" onClick={() => (temTexto ? setEscolhido(m) : aplicar(m))}>
+                      {m.rotulo}
+                    </Botao>
+                  ))}
+                  {comOutro && (
+                    <Botao variante="outline-primary" tamanho="sm" icone="editar" onClick={() => (temTexto ? setEscolhido('outro') : limparEFocar())}>
+                      Outro
+                    </Botao>
+                  )}
+                </div>
+                {aviso && (
+                  <p className="u-error" role="alert">
+                    {aviso}
+                  </p>
+                )}
+              </div>
             )}
           </div>
-          {aviso && (
-            <p className="u-error" role="alert">
-              {aviso}
-            </p>
-          )}
         </div>
       )}
       <div ref={area}>
