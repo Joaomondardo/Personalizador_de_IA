@@ -382,7 +382,8 @@ describe('agentes (Postgres real)', () => {
     expect(d.catalogoConduta.map((r) => r.id)).toEqual(['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes']);
     expect(d.catalogoConduta.every((r) => r.texto.length > 10)).toBe(true);
     expect((d.config.regras as { conduta: string[] }).conduta).toEqual(d.catalogoConduta.map((r) => r.id));
-    expect((d.config.ia as { temperatura: number | null }).temperatura).toBeNull();
+    // A temperatura é só da Upp: o cliente nem recebe o campo.
+    expect(d.config.ia).not.toHaveProperty('temperatura');
 
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['nao-existe'] } }))).status).toBe(400);
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'regras.conduta': ['foco', 'foco'] } }))).status).toBe(400);
