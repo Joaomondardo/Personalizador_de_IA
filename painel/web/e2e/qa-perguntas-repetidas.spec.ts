@@ -73,9 +73,11 @@ async function abrirOpcoes(page: Page) {
   // Cada controle é tentado uma vez só (marcado com data-qa-tentado): um desligado ou escondido é pulado, sem parar os outros.
   const desligados = page.locator('main [role=switch][aria-checked=false]:not([data-qa-tentado]), main input[type=checkbox]:not(:checked):not([data-qa-tentado])');
   for (let i = 0; i < 60; i += 1) {
-    const el = desligados.first();
-    if (!(await el.count())) break;
-    await el.evaluate((n) => n.setAttribute('data-qa-tentado', ''));
+    const proximo = desligados.first();
+    if (!(await proximo.count())) break;
+    // A marca tira o controle do localizador `desligados`: daqui em diante ele é achado pela própria marca, com o número da tentativa.
+    await proximo.evaluate((n, marca) => n.setAttribute('data-qa-tentado', marca), `s${i}`);
+    const el = page.locator(`main [data-qa-tentado="s${i}"]`);
     // Logo depois de ligar o anterior, o editor salva e pode travar os controles por um instante: espera um pouco antes de pular.
     await expect(el).toBeEnabled({ timeout: 2_000 }).catch(() => undefined);
     if (!(await el.isVisible().catch(() => false)) || !(await el.isEnabled().catch(() => false))) continue;
@@ -87,9 +89,10 @@ async function abrirOpcoes(page: Page) {
   await page.evaluate(() => document.querySelectorAll('main details:not([open])').forEach((d) => d.setAttribute('open', '')));
   const recolhidos = page.locator('main button[aria-expanded=false][aria-controls]:not([data-qa-tentado])');
   for (let i = 0; i < 30; i += 1) {
-    const b = recolhidos.first();
-    if (!(await b.count())) break;
-    await b.evaluate((n) => n.setAttribute('data-qa-tentado', ''));
+    const proximo = recolhidos.first();
+    if (!(await proximo.count())) break;
+    await proximo.evaluate((n, marca) => n.setAttribute('data-qa-tentado', marca), `r${i}`);
+    const b = page.locator(`main [data-qa-tentado="r${i}"]`);
     if (!(await b.isVisible().catch(() => false))) continue;
     await b.click().catch(() => undefined);
     await page.waitForTimeout(200);
