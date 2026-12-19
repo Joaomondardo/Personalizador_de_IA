@@ -258,7 +258,8 @@ test('transferir ligada sem instrução: o cartão e o Comportamento avisam, e o
   await abrirEditor(page);
   await etapa(page, /Comportamento/).click();
   const texto = page.getByRole('textbox', { name: 'Comportamento do agente' });
-  await texto.fill('Cumprimente o contato e responda as dúvidas sobre a empresa.');
+  // "transformar" não é instrução de transferir: o aviso continua.
+  await texto.fill('Cumprimente o contato e ajude a transformar a dúvida dele em um pedido.');
   await etapa(page, /Habilidades/).click();
   const cartao = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Transferir para equipe' }) });
   await expect(cartao.getByText('Falta dizer quando transferir')).toHaveCount(0);

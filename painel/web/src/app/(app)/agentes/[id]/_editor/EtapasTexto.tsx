@@ -276,7 +276,7 @@ function AvisoTransferirSemInstrucao() {
   const nomes = ligadas.map((h) => `"${NOME_HABILIDADE_ACAO[h]}"`).join(' e ');
   return (
     <Alerta tom="warning" titulo="Diga aqui quando transferir">
-      {ligadas.length === 1 ? `A habilidade ${nomes} está ligada` : `As habilidades ${nomes} estão ligadas`}, mas as instruções ainda não dizem quando usá-la. Sem isso, o agente não transfere. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
+      {ligadas.length === 1 ? `A habilidade ${nomes} está ligada` : `As habilidades ${nomes} estão ligadas`}, mas as instruções ainda não dizem quando usá-{ligadas.length === 1 ? "la" : "las"}. Sem isso, o agente não transfere. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
     </Alerta>
   );
 }

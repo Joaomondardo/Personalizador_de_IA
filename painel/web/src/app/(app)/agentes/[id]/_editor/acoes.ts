@@ -45,7 +45,7 @@ export function instrucoesFalamDeTransferir(config: {
     ...(config.regras?.cliente ?? []),
     config.ia?.instrucoes?.ativas ? config.ia.instrucoes.texto : '',
   ];
-  return textos.some((t) => /transf|encaminh/.test(semAcento(t)));
+  return textos.some((t) => /transf[ei]|encaminh/.test(semAcento(t)));
 }
 
 export const LIMITES = { destinos: 20, etiquetas: 30, campos: 20, etapas: 20, motivos: 30, opcoes: 50, chave: 40, nome: 120, opcao: 100, id: 100 } as const;
