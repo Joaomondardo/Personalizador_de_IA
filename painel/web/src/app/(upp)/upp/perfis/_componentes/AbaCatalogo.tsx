@@ -1,10 +1,10 @@
 'use client';
 
-import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada } from '@/componentes';
-import { ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo } from '../../../../_api/perfis';
+import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, Select } from '@/componentes';
+import { LIMITES_PERGUNTA, ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo, type PerguntaObjetivo, type TipoPergunta } from '../../../../_api/perfis';
 import type { Erros, Mudar } from './abas-simples';
 
-/** Uma linha por item: perguntas-guia e exemplos sao listas curtas. */
+/** Uma linha por item: exemplos e opcoes das perguntas sao listas curtas. */
 const paraLinhas = (itens: string[]) => itens.join('\n');
 const deLinhas = (texto: string) => texto.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -72,9 +72,9 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
 
       <Cartao
         titulo="Objetivos que o cliente pode escolher"
-        descricao="O cliente escolhe o objetivo do agente nesta lista. Perguntas-guia e exemplos ajudam a completar: um por linha."
+        descricao="O cliente escolhe o objetivo do agente nesta lista. As perguntas viram campos na etapa “Quem é o agente”; os exemplos ajudam a completar: um por linha."
         rodape={
-          <Botao variante="outline-primary" icone="mais" onClick={() => mudar({ objetivos: [...objetivos, { id: idSugerido('', objetivos.map((o) => o.id)), titulo: '', descricao: '', perguntasGuia: [], exemplos: [] }] })}>
+          <Botao variante="outline-primary" icone="mais" onClick={() => mudar({ objetivos: [...objetivos, { id: idSugerido('', objetivos.map((o) => o.id)), titulo: '', descricao: '', perguntas: [], exemplos: [] }] })}>
             Adicionar objetivo
           </Botao>
         }
@@ -108,9 +108,7 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
               <Campo rotulo="Descrição" opcional erro={erros[`objetivos.${i}.descricao`]} contador={{ atual: o.descricao.length, max: 500 }}>
                 <AreaTexto value={o.descricao} rows={2} onChange={(e) => mudarObjetivo(i, { descricao: e.target.value })} />
               </Campo>
-              <Campo rotulo="Perguntas-guia" opcional erro={erros[`objetivos.${i}.perguntasGuia`]} ajuda="Uma por linha, até 10.">
-                <AreaTexto value={paraLinhas(o.perguntasGuia)} rows={3} onChange={(e) => mudarObjetivo(i, { perguntasGuia: deLinhas(e.target.value) })} />
-              </Campo>
+              <EditorPerguntas perguntas={o.perguntas ?? []} base={`objetivos.${i}.perguntas`} erros={erros} aoMudar={(perguntas) => mudarObjetivo(i, { perguntas })} />
               <Campo rotulo="Exemplos" opcional erro={erros[`objetivos.${i}.exemplos`]} ajuda="Um por linha, até 10. Sem dados de clientes reais.">
                 <AreaTexto value={paraLinhas(o.exemplos)} rows={3} onChange={(e) => mudarObjetivo(i, { exemplos: deLinhas(e.target.value) })} />
               </Campo>
@@ -119,5 +117,101 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
         </div>
       </Cartao>
     </div>
+  );
+}
+
+const ROTULO_TIPO: Record<TipoPergunta, string> = { texto: 'Texto curto', sim_nao: 'Sim ou não', escolha: 'Escolha entre opções' };
+const OPCOES_TIPO = (Object.keys(ROTULO_TIPO) as TipoPergunta[]).map((valor) => ({ valor, rotulo: ROTULO_TIPO[valor] }));
+
+/** Troca o tipo guardando só o que o tipo novo usa (limite só no texto, opções só na escolha, orientações só no sim ou não). */
+function comTipo(p: PerguntaObjetivo, tipo: TipoPergunta): PerguntaObjetivo {
+  const { limite: _l, opcoes: _o, instrucaoSim: _s, instrucaoNao: _n, ...base } = p;
+  if (tipo === 'escolha') return { ...base, tipo, opcoes: p.opcoes ?? ['', ''] };
+  if (tipo === 'sim_nao') return { ...base, tipo, ...(p.instrucaoSim !== undefined ? { instrucaoSim: p.instrucaoSim } : {}), ...(p.instrucaoNao !== undefined ? { instrucaoNao: p.instrucaoNao } : {}) };
+  return { ...base, tipo, ...(p.limite !== undefined ? { limite: p.limite } : {}) };
+}
+
+/**
+ * Perguntas de um objetivo (Frente P): a Upp define o texto, o tipo, o limite do texto curto e as opções da escolha. No sim ou não, as
+ * orientações dizem o que o agente passa a fazer em cada resposta; o cliente não as vê. O identificador é o que o agente guarda com a
+ * resposta: mudar depois de haver agentes respondendo faz as respostas daquela pergunta se perderem.
+ */
+function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: PerguntaObjetivo[]; base: string; erros: Erros; aoMudar: (p: PerguntaObjetivo[]) => void }) {
+  const mudarPergunta = (j: number, p: PerguntaObjetivo) => aoMudar(perguntas.map((x, k) => (k === j ? p : x)));
+  return (
+    <fieldset className="u-stack" style={{ border: 0, padding: 0, margin: '0 0 var(--up-space-4)', minWidth: 0 }}>
+      <legend className="u-label" style={{ padding: 0 }}>
+        Perguntas <span className="u-label__opt">(opcional)</span>
+      </legend>
+      <p className="u-help">Cada pergunta vira um campo para o cliente responder, até {LIMITES_PERGUNTA.porObjetivo}. Nenhuma é obrigatória.</p>
+      {erros[base] && <p className="u-error" role="alert">{erros[base]}</p>}
+      {perguntas.map((p, j) => {
+        const onde = `${base}.${j}`;
+        const outros = perguntas.filter((_, k) => k !== j).map((x) => x.id);
+        return (
+          <Cartao
+            key={j}
+            nivel={4}
+            titulo={p.texto || `Pergunta ${j + 1}`}
+            acoes={<Botao variante="ghost" soIcone icone="lixeira" aria-label={`Remover pergunta ${j + 1}`} onClick={() => aoMudar(perguntas.filter((_, k) => k !== j))} />}
+          >
+            <Campo rotulo="Pergunta" obrigatorio erro={erros[`${onde}.texto`]} ajuda="Em linguagem simples, como o cliente vai ler." contador={{ atual: p.texto.length, max: LIMITES_PERGUNTA.texto }}>
+              <Entrada
+                value={p.texto}
+                autoComplete="off"
+                onChange={(e) => {
+                  const texto = e.target.value;
+                  // Enquanto o identificador segue o sugerido, acompanha o texto; depois de editado a mao, fica.
+                  const seguia = p.id === idSugerido(p.texto, outros) || p.id === '';
+                  mudarPergunta(j, seguia ? { ...p, texto, id: idSugerido(texto, outros) } : { ...p, texto });
+                }}
+              />
+            </Campo>
+            <Campo rotulo="Tipo de resposta" obrigatorio erro={erros[`${onde}.tipo`]}>
+              <Select valor={p.tipo} opcoes={OPCOES_TIPO} aoMudar={(v) => v && mudarPergunta(j, comTipo(p, v))} />
+            </Campo>
+            {p.tipo === 'texto' && (
+              <Campo rotulo="Limite de caracteres da resposta" opcional erro={erros[`${onde}.limite`]} ajuda={`Sem valor, o limite é ${LIMITES_PERGUNTA.respostaPadrao}. Máximo ${LIMITES_PERGUNTA.respostaMaximo}.`}>
+                <Entrada
+                  type="number"
+                  min={1}
+                  max={LIMITES_PERGUNTA.respostaMaximo}
+                  value={p.limite ?? ''}
+                  onChange={(e) => {
+                    const { limite: _l, ...resto } = p;
+                    mudarPergunta(j, e.target.value === '' ? resto : { ...resto, limite: Number(e.target.value) });
+                  }}
+                />
+              </Campo>
+            )}
+            {p.tipo === 'escolha' && (
+              <Campo rotulo="Opções" obrigatorio erro={erros[`${onde}.opcoes`]} ajuda={`Uma por linha, de 2 a ${LIMITES_PERGUNTA.opcoes}.`}>
+                <AreaTexto value={(p.opcoes ?? []).join('\n')} rows={3} onChange={(e) => mudarPergunta(j, { ...p, opcoes: e.target.value.split('\n') })} />
+              </Campo>
+            )}
+            {p.tipo === 'sim_nao' && (
+              <>
+                <Campo rotulo="Se a resposta for Sim, o agente" opcional erro={erros[`${onde}.instrucaoSim`]} ajuda="Escrito para o agente, não aparece para o cliente. Sem texto, só a resposta vai ao prompt." contador={{ atual: (p.instrucaoSim ?? '').length, max: LIMITES_PERGUNTA.instrucao }}>
+                  <AreaTexto value={p.instrucaoSim ?? ''} rows={2} onChange={(e) => mudarPergunta(j, { ...p, instrucaoSim: e.target.value })} />
+                </Campo>
+                <Campo rotulo="Se a resposta for Não, o agente" opcional erro={erros[`${onde}.instrucaoNao`]} contador={{ atual: (p.instrucaoNao ?? '').length, max: LIMITES_PERGUNTA.instrucao }}>
+                  <AreaTexto value={p.instrucaoNao ?? ''} rows={2} onChange={(e) => mudarPergunta(j, { ...p, instrucaoNao: e.target.value })} />
+                </Campo>
+              </>
+            )}
+            <Campo rotulo="Identificador" obrigatorio erro={erros[`${onde}.id`]} ajuda="Letras minúsculas, números e hífen. O agente guarda a resposta com este identificador: mudar depois de publicado faz as respostas se perderem.">
+              <Entrada value={p.id} autoComplete="off" onChange={(e) => mudarPergunta(j, { ...p, id: e.target.value })} />
+            </Campo>
+          </Cartao>
+        );
+      })}
+      {perguntas.length < LIMITES_PERGUNTA.porObjetivo && (
+        <div>
+          <Botao variante="outline-primary" tamanho="sm" icone="mais" onClick={() => aoMudar([...perguntas, { id: idSugerido('', perguntas.map((x) => x.id)).replace(/^objetivo/, 'pergunta'), texto: '', tipo: 'texto' }])}>
+            Adicionar pergunta
+          </Botao>
+        </div>
+      )}
+    </fieldset>
   );
 }

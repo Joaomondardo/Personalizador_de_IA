@@ -9,6 +9,7 @@ import {
   MAXIMO_CARACTERES_ENTRADA_CONFIG_ACOES,
   MAXIMO_ENTRADAS_CONFIG_ACOES,
   MAXIMO_ITENS_LISTA,
+  MAXIMO_RESPOSTAS,
   MAXIMO_TETO_TOKENS,
   LIMITE_FIXO_TEXTO,
   TETO_TEXTO_LONGO,
@@ -110,6 +111,11 @@ export function validarValorCampo(
       if (valor === null) return null;
       const ok = typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 1 && Math.abs(valor * 10 - Math.round(valor * 10)) < 1e-9;
       return ok ? null : tipoInvalido(campo);
+    }
+    case 'respostas': {
+      // Só o formato: objeto de até 10 respostas, cada uma texto, número, sim/não ou nulo (o tipo certo de cada pergunta é conferido depois, por pergunta). Limite e opções de cada pergunta: PoliticaCampos.
+      if (!ehRegistro(valor) || Object.keys(valor).length > MAXIMO_RESPOSTAS) return tipoInvalido(campo);
+      return Object.entries(valor).every(([id, v]) => id.length > 0 && id.length <= 40 && (v === null || typeof v === 'boolean' || typeof v === 'string' || typeof v === 'number')) ? null : tipoInvalido(campo);
     }
     case 'bases':
       // Vínculos de base: formato e existência são do módulo conhecimento/agentes; aqui só o teto.

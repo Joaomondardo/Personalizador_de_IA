@@ -104,6 +104,8 @@ export function validarDefinicaoPerfil(def: DefinicaoPerfil): ProblemaDefinicao[
   // padroes: todas as folhas do rascunho, dentro dos tipos e limites do próprio perfil.
   for (const campo of CAMPOS_DE_CONFIG) {
     const valor = lerFolha(def.padroes, campo);
+    // As respostas às perguntas do objetivo começam vazias: perfil sem a folha nos padrões vale vazio (Frente P).
+    if (valor === undefined && campo === 'objetivo.respostas') continue;
     if (valor === undefined) {
       problemas.push({ campo: `padroes.${campo}`, mensagem: 'Informe o valor padrão deste campo.' });
       continue;

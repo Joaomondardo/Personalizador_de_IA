@@ -225,7 +225,7 @@ describe('o método do perfil não chega ao cliente por nenhuma rota (CA-3 e CA-
 
   it('escritas da empresa cliente: status exato e sem vazamento (inclui erros de validação, teste, publicação, duplicar, arquivar e restaurar)', async () => {
     await percorrer([
-      caso('PATCH /agents/:id/draft', 200, { corpo: (rev) => ({ patch: { 'objetivo.descricao': 'Texto novo' }, revisaoBase: rev }) }),
+      caso('PATCH /agents/:id/draft', 200, { corpo: (rev) => ({ patch: { 'identidade.saudacao': 'Texto novo' }, revisaoBase: rev }) }),
       caso('PATCH /agents/:id/draft', 400, { corpo: (rev) => ({ patch: { 'campo.inexistente': 'x' }, revisaoBase: rev }), motivo: 'campo desconhecido' }),
       caso('PATCH /agents/:id/draft', 400, { corpo: (rev) => ({ patch: 'não é objeto', revisaoBase: rev }), motivo: 'corpo inválido' }),
       caso('PUT /agents/:id/knowledge', 200, { corpo: (rev) => ({ vinculos: [], revisaoBase: rev }) }),
@@ -268,7 +268,7 @@ describe('o método do perfil não chega ao cliente por nenhuma rota (CA-3 e CA-
     // Uma edição de rascunho válida (a revisão atual) e um evento público real do agente. `agente.publicado` é interno (não vai ao navegador)
     // e publicar de verdade exige provedor e teste com o motor, que o CI não tem: por isso o evento é o `agente.alerta_base`, emitido pelo
     // mesmo barramento que o caso de uso usa e entregue pelo hub SSE.
-    const patch = await chamar('PATCH', `/agents/${agenteId}/draft`, cookieCliente, { patch: { 'objetivo.descricao': 'Evento' }, revisaoBase: await revisaoAtual() });
+    const patch = await chamar('PATCH', `/agents/${agenteId}/draft`, cookieCliente, { patch: { 'identidade.saudacao': 'Evento' }, revisaoBase: await revisaoAtual() });
     expect(patch.status, patch.texto.slice(0, 160)).toBe(200);
     nest.get(EmissorEventos, { strict: false }).emitir(eventoAlertaBase({ tenantId: tenantCliente, agenteId, baseId: randomUUID(), motivo: 'BASE_ARQUIVADA' }));
     for (let i = 0; i < 40 && !texto.includes('event: '); i++) await new Promise((ok) => setTimeout(ok, 100));

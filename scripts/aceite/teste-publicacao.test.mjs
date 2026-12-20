@@ -138,7 +138,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
     assert.equal(repetida.status, 409, JSON.stringify(repetida.corpo));
     assert.equal(repetida.corpo.codigo, 'SEM_ALTERACOES');
     const antes = await rascunho();
-    const ed = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'objetivo.descricao': `Olá, aqui é o atendimento ${sufixo}!` }, revisaoBase: antes.revisaoRascunho });
+    const ed = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.saudacao': `Olá, aqui é o atendimento ${sufixo}!` }, revisaoBase: antes.revisaoRascunho });
     assert.equal(ed.status, 200, JSON.stringify(ed.corpo));
     const e = await gestor.get(`/agents/${agenteId}/test`);
     assert.equal(e.corpo.desatualizada, true);
@@ -150,11 +150,11 @@ describe('chat de teste e publicação (F8/F9)', () => {
     // HIS-1: a comparação vem por etapa do editor, com antes e depois e quem publicou.
     const cmp = await gestor.get(`/agents/${agenteId}/versions/compare?a=1&b=2`);
     assert.equal(cmp.status, 200, JSON.stringify(cmp.corpo));
-    assert.deepEqual(cmp.corpo.etapas.map((x) => x.etapa), ['quem']);
-    assert.deepEqual(cmp.corpo.etapas[0].mudancas.map((m) => [m.campo, m.para]), [['objetivo.descricao', `Olá, aqui é o atendimento ${sufixo}!`]]);
+    assert.deepEqual(cmp.corpo.etapas.map((x) => x.etapa), ['identidade']);
+    assert.deepEqual(cmp.corpo.etapas[0].mudancas.map((m) => [m.campo, m.para]), [['identidade.saudacao', `Olá, aqui é o atendimento ${sufixo}!`]]);
     assert.equal(cmp.corpo.versaoB.numero, 2);
     assert.equal(typeof cmp.corpo.versaoB.autorNome, 'string');
-    assert.deepEqual(cmp.corpo.diferencas.map((d) => d.campo), ['objetivo.descricao']);
+    assert.deepEqual(cmp.corpo.diferencas.map((d) => d.campo), ['identidade.saudacao']);
   });
 
   it('o rascunho mudou: a próxima mensagem recomeça a conversa com aviso e valida o novo hash', async () => {

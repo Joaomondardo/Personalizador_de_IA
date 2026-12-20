@@ -49,13 +49,17 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
 
   it('edita um campo permitido, e uma revisão antiga é recusada com 409', async () => {
     const id = criados[0].id;
-    const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': 'Olá! Como posso ajudar?' }, revisaoBase: 1 });
+    const original = (await alfa.get(`/agents/${id}`)).corpo.config.identidade.saudacao;
+    const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.saudacao': 'Olá! Como posso ajudar?' }, revisaoBase: 1 });
     assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
     assert.equal(ok.corpo.revisao, 2);
-    const velha = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': 'Oi' }, revisaoBase: 1 });
+    const velha = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.saudacao': 'Oi' }, revisaoBase: 1 });
     assert.equal(velha.status, 409);
     assert.equal(velha.corpo.codigo, 'RASCUNHO_DESATUALIZADO');
     assert.equal(velha.corpo.detalhes.revisaoAtual, 2);
+    // Devolve a saudação sugerida: o teste de saudação (SAU-2) parte do valor de nascimento.
+    const volta = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.saudacao': original }, revisaoBase: 2 });
+    assert.equal(volta.status, 200, JSON.stringify(volta.corpo));
   });
 
   it('chamada direta a campo oculto é recusada e nada é gravado (oculto = desconhecido, SEC-08)', async () => {
@@ -91,15 +95,17 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(volta.status, 200);
   });
 
-  it('objetivo: descrição grava com trim e respeita o limite; sem objetivo escolhido é só aviso na etapa "Quem é o agente"', async () => {
+  it('objetivo: as respostas às perguntas do objetivo vêm vazias; "Detalhes do objetivo" saiu (400); sem objetivo escolhido é só aviso na etapa "Quem é o agente"', async () => {
     const id = criados[0].id;
-    let base = (await alfa.get(`/agents/${id}`)).corpo;
-    assert.equal(typeof base.config.objetivo.descricao, 'string');
-    const longo = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': 'x'.repeat(5001) }, revisaoBase: base.revisaoRascunho });
-    assert.equal(longo.status, 400);
-    const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': '  Qualificar leads.  ' }, revisaoBase: base.revisaoRascunho });
-    assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
-    assert.equal(ok.corpo.config.objetivo.descricao, 'Qualificar leads.');
+    const base = (await alfa.get(`/agents/${id}`)).corpo;
+    assert.deepEqual(base.config.objetivo.respostas, {});
+    assert.equal('descricao' in base.config.objetivo, false);
+    // Frente P: o campo saiu do produto; quem ainda o enviar recebe 400, como em qualquer campo desconhecido.
+    const antigo = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': '  Qualificar leads.  ' }, revisaoBase: base.revisaoRascunho });
+    assert.equal(antigo.status, 400, JSON.stringify(antigo.corpo));
+    // Sem objetivo escolhido não há pergunta: resposta a pergunta que não existe também é recusada.
+    const solta = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.respostas': { foco: 'x' } }, revisaoBase: base.revisaoRascunho });
+    assert.equal(solta.status, 400, JSON.stringify(solta.corpo));
     // DEV-364: o aviso passou para `objetivo.id` (escolha na lista do catálogo), na etapa "quem"; nunca bloqueia.
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
     assert.ok(!v.etapas.find((e) => e.id === 'identidade').pendencias.some((p) => p.codigo === 'SEM_OBJETIVO'));
@@ -190,7 +196,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
   });
 
   it('PATCH sem revisaoBase é recusado (400)', async () => {
-    const r = await alfa.patch(`/agents/${criados[0].id}/draft`, { patch: { 'objetivo.descricao': 'x' } });
+    const r = await alfa.patch(`/agents/${criados[0].id}/draft`, { patch: { 'identidade.saudacao': 'x' } });
     assert.equal(r.status, 400);
   });
 
@@ -216,7 +222,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
   it('o gestor de outra empresa recebe 404, também ao tentar escrever', async () => {
     const id = criados[0].id;
     assert.equal((await beta.get(`/agents/${id}`)).status, 404);
-    assert.equal((await beta.patch(`/agents/${id}/draft`, { patch: { 'objetivo.descricao': 'x' }, revisaoBase: 2 })).status, 404);
+    assert.equal((await beta.patch(`/agents/${id}/draft`, { patch: { 'identidade.saudacao': 'x' }, revisaoBase: 2 })).status, 404);
     assert.equal((await beta.post(`/agents/${id}/archive`, {})).status, 404);
     const lista = await beta.get('/agents?estado=TODOS&porPagina=100');
     assert.ok(!JSON.stringify(lista.corpo).includes(id));

@@ -295,7 +295,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       const pre = corpo.itens.find((p) => p.nome === 'Pré-vendas');
       const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...base } = pre;
       // DEV-364: `objetivo.id` é folha do rascunho (anulável); o Pré-vendas semeado antes do #18 ainda não a traz nos padrões.
-      const def = { ...base, padroes: { ...base.padroes, objetivo: { descricao: '', ...base.padroes?.objetivo, id: base.padroes?.objetivo?.id ?? null } } };
+      const def = { ...base, padroes: { ...base.padroes, objetivo: { respostas: {}, ...base.padroes?.objetivo, id: base.padroes?.objetivo?.id ?? null } } };
       const nome = `ZZ Aceite ${unico}`;
       const criado = await upp.post('/profiles', { ...def, nome });
       assert.equal(criado.status, 201, criado.texto);
@@ -339,14 +339,14 @@ describe('F2: perfis, provedores e habilidades', () => {
       const pre = corpo.itens.find((p) => p.nome === 'Pré-vendas');
       const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...base } = pre;
       // DEV-364: `objetivo.id` é folha do rascunho (anulável); o Pré-vendas semeado antes do #18 ainda não a traz nos padrões.
-      const def = { ...base, padroes: { ...base.padroes, objetivo: { descricao: '', ...base.padroes?.objetivo, id: base.padroes?.objetivo?.id ?? null } } };
+      const def = { ...base, padroes: { ...base.padroes, objetivo: { respostas: {}, ...base.padroes?.objetivo, id: base.padroes?.objetivo?.id ?? null } } };
       const nome = `ZZ Aceite invalido ${unico}`;
 
       const semRegra = await upp.post('/profiles', { ...def, nome, regrasProtegidas: def.regrasProtegidas.filter((r) => r.id !== 'sem-invencao') });
       assert.equal(semRegra.status, 400);
       assert.equal(semRegra.corpo.codigo, 'DADOS_INVALIDOS');
 
-      const { 'objetivo.descricao': _n, ...permissoesIncompletas } = def.permissoes;
+      const { 'objetivo.respostas': _n, ...permissoesIncompletas } = def.permissoes;
       assert.equal((await upp.post('/profiles', { ...def, nome, permissoes: permissoesIncompletas })).status, 400);
 
       const habInexistente = await upp.post('/profiles', { ...def, nome, habilidades: { ...def.habilidades, habilidade_que_nao_existe: 'edicao' } });

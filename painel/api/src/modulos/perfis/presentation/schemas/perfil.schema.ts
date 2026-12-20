@@ -1,6 +1,20 @@
 import { z } from 'zod';
 import { TETO_METODO_PERFIL } from '../../domain/campos';
-import { MAXIMO_ITENS_OBJETIVO, MAXIMO_ORIENTACOES_CARD, normalizarObrigatorios, SITUACOES_CATALOGO, validarCatalogo } from '../../domain/catalogo';
+import {
+  LIMITE_RESPOSTA_MAXIMO,
+  MAXIMO_INSTRUCAO_PERGUNTA,
+  MAXIMO_ITENS_OBJETIVO,
+  MAXIMO_OPCOES_PERGUNTA,
+  MAXIMO_ORIENTACOES_CARD,
+  MAXIMO_PERGUNTAS_OBJETIVO,
+  MAXIMO_TEXTO_OPCAO,
+  MAXIMO_TEXTO_PERGUNTA,
+  normalizarObrigatorios,
+  normalizarPergunta,
+  SITUACOES_CATALOGO,
+  TIPOS_PERGUNTA,
+  validarCatalogo,
+} from '../../domain/catalogo';
 import type { DefinicaoPerfil } from '../../domain/perfil';
 import { normalizarPadroes, validarDefinicaoPerfil } from '../../domain/services/definicao-perfil';
 
@@ -12,11 +26,22 @@ const regraSchema = z.object({
 
 const textoCurto = z.string().trim().min(1).max(300);
 
+// O que o tipo não usa é descartado ao normalizar (`normalizarPergunta`); a consistência por tipo é conferida em `validarCatalogo`.
+const perguntaSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  texto: z.string().trim().min(1).max(MAXIMO_TEXTO_PERGUNTA),
+  tipo: z.enum(TIPOS_PERGUNTA),
+  limite: z.number().int().min(1).max(LIMITE_RESPOSTA_MAXIMO).optional(),
+  opcoes: z.array(z.string().trim().min(1).max(MAXIMO_TEXTO_OPCAO)).max(MAXIMO_OPCOES_PERGUNTA).optional(),
+  instrucaoSim: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
+  instrucaoNao: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
+});
+
 const objetivoSchema = z.object({
   id: z.string().trim().min(1).max(40),
   titulo: z.string().trim().min(1).max(80),
   descricao: z.string().trim().max(500).default(''),
-  perguntasGuia: z.array(textoCurto).max(MAXIMO_ITENS_OBJETIVO).default([]),
+  perguntas: z.array(perguntaSchema).max(MAXIMO_PERGUNTAS_OBJETIVO).default([]),
   exemplos: z.array(textoCurto).max(MAXIMO_ITENS_OBJETIVO).default([]),
 });
 
@@ -64,6 +89,7 @@ export const definicaoPerfilSchema = corpoBase
     (corpo): DefinicaoPerfil => ({
       ...(corpo as DefinicaoPerfil),
       padroes: normalizarPadroes(corpo.padroes),
+      ...(corpo.objetivos !== undefined ? { objetivos: corpo.objetivos.map((o) => ({ ...o, perguntas: o.perguntas.map(normalizarPergunta) })) } : {}),
       ...(corpo.obrigatorios !== undefined ? { obrigatorios: normalizarObrigatorios(corpo.obrigatorios) } : {}),
     }),
   );

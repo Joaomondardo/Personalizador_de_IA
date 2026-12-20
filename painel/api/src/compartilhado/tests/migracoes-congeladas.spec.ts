@@ -19,6 +19,8 @@ const CONGELADAS: Record<string, string> = {
   '0003_cards_dos_modelos_em_rascunho': 'e1afff70cd265b1136e93f2b5e3893894fd940c21e683a102a2cca7caf6f0a93',
   // Frente H: colunas opcionais `horario` e `canais` no rascunho dos dados da empresa (teste em migracao-0004.integracao.spec.ts).
   '0004_horario_e_canais_da_empresa': '39de07e9ce62185501407d4c4a7ae72ca30343e27dee2bbb5c59b6ec97ba5fa9',
+  // Frente P: perguntas por agente (objetivo.descricao → regras do cliente; perguntasGuia → perguntas). Teste em migracao-0005.integracao.spec.ts.
+  '0005_perguntas_por_agente': '9f30f109f053bb4e1cbdf18d8401ce5bfa6a410830914a4fffe75d985237fe90',
 };
 
 describe('migrações congeladas', () => {

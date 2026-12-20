@@ -45,7 +45,8 @@ export function montarPerfilParaCliente(
     permissoes: p.permissoes,
     habilidades,
     limites: p.limites,
-    objetivos: perfil.objetivos.map((o) => ({ ...o, perguntasGuia: [...o.perguntasGuia], exemplos: [...o.exemplos] })),
+    // Já projetados: sem as orientações do sim e do não (são da Upp) e vazios quando a escolha do objetivo está oculta.
+    objetivos: p.objetivos,
     obrigatorios: [...perfil.obrigatorios],
     cardsBase: perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes] })),
   };

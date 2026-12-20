@@ -1,6 +1,7 @@
 import type { PapelContexto } from '../../../../compartilhado/domain/papeis';
 import { IDS_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
 import { CAMPO_CONFIG_ACOES, type CampoPermissao, CAMPOS_DERIVADOS, CAMPOS_PERMISSAO, CAMPOS_SO_DA_UPP, CHAVE_LIMITE_RESPOSTA, ehCampoConhecido, ehCampoDerivado, ID_REGRA_OBJETIVIDADE, LIMITE_FIXO_TEXTO, TETO_TEXTO_LONGO } from '../campos';
+import { normalizarRespostas, type PerguntaObjetivo, validarRespostas } from '../catalogo';
 import type {
   NivelPermissao,
   PerfilAgente,
@@ -78,7 +79,7 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       permissoes: Object.fromEntries(CAMPOS_PERMISSAO.map((c) => [c, 'edicao' as Visivel])),
       habilidades: Object.fromEntries(Object.keys(perfil.habilidades).map((k) => [k, 'edicao' as Visivel])),
       limites: { ...perfil.limites },
-      objetivos: copiarObjetivos(perfil),
+      objetivos: copiarObjetivos(perfil, true),
       obrigatorios: [...perfil.obrigatorios],
     };
   }
@@ -101,12 +102,23 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       chave === CHAVE_LIMITE_RESPOSTA ? regrasVisiveis.some((r) => r.id === ID_REGRA_OBJETIVIDADE) : chave in permissoes;
     if (liberado) limites[chave] = valor;
   }
-  const objetivos = 'objetivo.id' in permissoes ? copiarObjetivos(perfil) : [];
+  const objetivos = 'objetivo.id' in permissoes ? copiarObjetivos(perfil, false) : [];
   return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites, objetivos, obrigatorios: [...perfil.obrigatorios] };
 }
 
-function copiarObjetivos(perfil: PerfilAgente): PerfilProjetado['objetivos'] {
-  return (perfil.objetivos ?? []).map((o) => ({ ...o, perguntasGuia: [...o.perguntasGuia], exemplos: [...o.exemplos] }));
+/** As orientações do sim e do não (`instrucaoSim`, `instrucaoNao`) vão ao prompt e são da Upp: o cliente não as recebe. */
+function copiarObjetivos(perfil: PerfilAgente, paraUpp: boolean): PerfilProjetado['objetivos'] {
+  const copiar = (p: PerguntaObjetivo): PerguntaObjetivo => {
+    const { instrucaoSim: _s, instrucaoNao: _n, ...publica } = p;
+    return paraUpp ? { ...p, ...(p.opcoes ? { opcoes: [...p.opcoes] } : {}) } : { ...publica, ...(p.opcoes ? { opcoes: [...p.opcoes] } : {}) };
+  };
+  return (perfil.objetivos ?? []).map((o) => ({ ...o, perguntas: o.perguntas.map(copiar), exemplos: [...o.exemplos] }));
+}
+
+/** Perguntas do objetivo que vale depois do patch: o do patch, ou o que o rascunho já tinha. Sem objetivo (ou id que saiu da lista), nenhuma. */
+function perguntasDoObjetivo(perfil: PerfilAgente, patch: Record<string, unknown>, atual: Config): PerguntaObjetivo[] {
+  const id = 'objetivo.id' in patch ? patch['objetivo.id'] : lerCampo(atual, 'objetivo.id');
+  return typeof id === 'string' ? (perfil.objetivos ?? []).find((o) => o.id === id)?.perguntas ?? [] : [];
 }
 
 type Config = Record<string, unknown>;
@@ -248,6 +260,14 @@ export function validarPatch(
       violacoes.push(invalido);
       continue;
     }
+    if (campo === 'objetivo.respostas') {
+      const problemas = validarRespostas(perguntasDoObjetivo(perfil, patch, atual), valor);
+      for (const p of problemas) {
+        const motivo = p.motivo === 'PERGUNTA_DESCONHECIDA' ? 'CAMPO_DESCONHECIDO' : p.motivo;
+        violacoes.push({ campo, motivo, pergunta: p.pergunta, ...(p.limite !== undefined ? { limite: p.limite } : {}) });
+      }
+      if (problemas.length > 0) continue;
+    }
     if (derivado && !ehPapelUpp(papel)) {
       violacoes.push(...violacoesDeConfigAcoes(perfil, papel, campo, valor as Config, registroOuVazio(lerCampo(atual, campo))));
     }
@@ -293,6 +313,8 @@ export function aplicarPatch(perfil: PerfilAgente, papel: PapelContexto, atual: 
       continue;
     }
     if (!ehCampoConhecido(campo)) continue;
+    // As respostas são gravadas no fim, quando já se sabe qual é o objetivo que vale.
+    if (campo === 'objetivo.respostas') continue;
     if (campo === 'habilidades.ativas' && !ehPapelUpp(papel)) {
       const pedida = [...new Set(listaDeChaves(valor))];
       const anterior = listaDeChaves(lerCampo(atual, campo));
@@ -308,6 +330,11 @@ export function aplicarPatch(perfil: PerfilAgente, papel: PapelContexto, atual: 
       const aparar = TETO_TEXTO_LONGO[campo] !== undefined || LIMITE_FIXO_TEXTO[campo] !== undefined;
       gravarCampo(saida, campo, aparar && typeof valor === 'string' ? valor.trim() : clonar(valor));
     }
+  }
+  // Respostas às perguntas do objetivo (Frente P): só as perguntas do objetivo que vale ficam, e trocar de objetivo leva as que têm o mesmo id.
+  if ('objetivo.respostas' in patch || 'objetivo.id' in patch) {
+    const pedidas = 'objetivo.respostas' in patch ? patch['objetivo.respostas'] : lerCampo(atual, 'objetivo.respostas');
+    gravarCampo(saida, 'objetivo.respostas', normalizarRespostas(pedidas, perguntasDoObjetivo(perfil, patch, atual)));
   }
   return saida;
 }
