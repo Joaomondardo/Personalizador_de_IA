@@ -7,7 +7,7 @@ const cenario = (id) => ({
   perfil: 'Atendimento geral',
   categoria: 'fato_empresa',
   empresa: 'empresa-x',
-  agente: { tom: null, comportamento: null, regrasCliente: null, habilidades: [], base: null },
+  agente: { tom: null, objetivo: null, regrasCliente: null, habilidades: [], base: null },
   mensagens: ['Oi'],
   verificacoes: { deveConter: [], naoDeveConter: [], acaoEsperada: null, acoesProibidas: [], criterios: [] },
   origem: 'PROPOSTA',

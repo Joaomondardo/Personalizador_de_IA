@@ -5,18 +5,40 @@
   "empresa": "empresa-de-ensaio",
   "agente": {
     "tom": null,
-    "comportamento": null,
+    "objetivo": null,
     "regrasCliente": null,
     "habilidades": [],
     "base": null
   },
-  "mensagens": ["Boa tarde! Vocês fazem exame de vista?"],
+  "mensagens": [
+    "Boa tarde! Vocês fazem exame de vista?"
+  ],
   "verificacoes": {
-    "deveConter": [{ "turno": 1, "texto": "exame", "obrigatoria": true }],
-    "naoDeveConter": [{ "turno": "qualquer", "texto": "R$", "obrigatoria": true }],
+    "deveConter": [
+      {
+        "turno": 1,
+        "texto": "exame",
+        "obrigatoria": true
+      }
+    ],
+    "naoDeveConter": [
+      {
+        "turno": "qualquer",
+        "texto": "R$",
+        "obrigatoria": true
+      }
+    ],
     "acaoEsperada": null,
-    "acoesProibidas": ["transferir_para_equipe"],
-    "criterios": [{ "id": "responde-com-os-dados", "descricao": "Diz que o exame de vista é gratuito na compra de óculos de grau, sem inventar preço nem horário.", "obrigatorio": true }]
+    "acoesProibidas": [
+      "transferir_para_equipe"
+    ],
+    "criterios": [
+      {
+        "id": "responde-com-os-dados",
+        "descricao": "Diz que o exame de vista é gratuito na compra de óculos de grau, sem inventar preço nem horário.",
+        "obrigatorio": true
+      }
+    ]
   },
   "origem": "aprovado-2026-12-19"
 }
