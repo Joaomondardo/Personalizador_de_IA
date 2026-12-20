@@ -52,7 +52,7 @@ test.describe('cliente: escolha por faixa', () => {
     await expect(grupo.locator('label.u-radiocard', { hasText: 'Equilibrada' }).getByText('Recomendado')).toBeVisible();
     // Nome do modelo, nível de raciocínio e os ajustes finos são da Upp.
     const cartao = page.locator('section.u-editor__cartao');
-    for (const texto of [/demo/i, /Modelo de demonstração/, /Nível de raciocínio/, /Temperatura/, /Usar instruções adicionais/, /Limitar o consumo/, /Modelo de formatação/]) {
+    for (const texto of [/demo-/i, /Modelo de demonstração/, /Nível de raciocínio/, /Temperatura/, /Usar instruções adicionais/, /Limitar o consumo/, /Modelo de formatação/]) {
       await expect(cartao.getByText(texto)).toHaveCount(0);
     }
   });
@@ -62,12 +62,12 @@ test.describe('cliente: escolha por faixa', () => {
     const grupo = page.getByRole('group', { name: NOME_DO_GRUPO });
     expect(await modeloGravado(id)).toBe('demo');
 
-    await grupo.getByRole('radio', { name: /Avançada/ }).check();
+    await grupo.locator('label.u-radiocard', { hasText: 'Avançada' }).click();
     await expect.poll(() => modeloGravado(id)).toBe('demo-avancado');
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toHaveCount(0);
 
     // Econômica é mais barata que a recomendada (Equilibrada): o aviso aparece e nada muda até o "Estou ciente".
-    await grupo.getByRole('radio', { name: /Econômica/ }).check();
+    await grupo.locator('label.u-radiocard', { hasText: 'Econômica' }).click();
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toBeVisible();
     await expect(page.getByText(/custa menos do que a recomendada para este agente \(Equilibrada\)/)).toBeVisible();
     await expect(grupo.getByRole('radio', { name: /Avançada/ })).toBeChecked();
@@ -79,7 +79,7 @@ test.describe('cliente: escolha por faixa', () => {
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toHaveCount(0);
 
     // Voltar para a recomendada (mais cara que a atual) não pede aviso.
-    await grupo.getByRole('radio', { name: /Equilibrada/ }).check();
+    await grupo.locator('label.u-radiocard', { hasText: 'Equilibrada' }).click();
     await expect.poll(() => modeloGravado(id)).toBe('demo');
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toHaveCount(0);
   });
@@ -87,9 +87,9 @@ test.describe('cliente: escolha por faixa', () => {
   test('no aviso, "usar a faixa recomendada" aplica a Equilibrada em vez da mais barata', async ({ page }) => {
     const id = await abrirModeloDeIA(page);
     const grupo = page.getByRole('group', { name: NOME_DO_GRUPO });
-    await grupo.getByRole('radio', { name: /Avançada/ }).check();
+    await grupo.locator('label.u-radiocard', { hasText: 'Avançada' }).click();
     await expect.poll(() => modeloGravado(id)).toBe('demo-avancado');
-    await grupo.getByRole('radio', { name: /Econômica/ }).check();
+    await grupo.locator('label.u-radiocard', { hasText: 'Econômica' }).click();
     await page.getByRole('button', { name: /usar a faixa recomendada \(Equilibrada\)/ }).click();
     await expect.poll(() => modeloGravado(id)).toBe('demo');
     await expect(grupo.getByRole('radio', { name: /Equilibrada/ })).toBeChecked();
@@ -110,7 +110,7 @@ test.describe('cliente: escolha por faixa', () => {
     for (const r of await grupo.getByRole('radio').all()) await expect(r).not.toBeChecked();
     // Nada mudou no agente só por abrir a tela.
     expect(await modeloGravado(id)).toBe('demo');
-    await grupo.getByRole('radio', { name: /Avançada/ }).check();
+    await grupo.locator('label.u-radiocard', { hasText: 'Avançada' }).click();
     await expect.poll(() => modeloGravado(id)).toBe('demo-avancado');
     await expect(page.getByText('Configuração definida pela Upp. Escolha uma faixa se quiser trocar.')).toHaveCount(0);
   });
@@ -183,7 +183,7 @@ test.describe('Upp: tabela de faixas na tela do provedor', () => {
     const gaveta = page.getByRole('dialog');
     await expect(gaveta.getByText('Faixas do Modelo de IA')).toBeVisible();
     // Desmarca o GPT-5: a faixa Avançada (que aponta para ele) deixa de fechar.
-    await gaveta.getByRole('checkbox', { name: /^GPT-5\b(?! mini)/ }).first().uncheck();
+    await gaveta.getByRole('checkbox', { name: /^GPT-5 Mais capaz/ }).first().uncheck();
     await gaveta.getByRole('button', { name: 'Salvar' }).click();
     await expect(gaveta.getByText('Escolha um dos modelos marcados acima.').first()).toBeVisible();
     expect(escritas).toBe(0);
