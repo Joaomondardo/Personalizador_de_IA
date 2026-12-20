@@ -149,7 +149,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
     // HIS-1: a comparação vem por etapa do editor, com antes e depois e quem publicou.
     const cmp = await gestor.get(`/agents/${agenteId}/versions/compare?a=1&b=2`);
     assert.equal(cmp.status, 200, JSON.stringify(cmp.corpo));
-    assert.deepEqual(cmp.corpo.etapas.map((x) => x.etapa), ['identidade']);
+    assert.deepEqual(cmp.corpo.etapas.map((x) => x.etapa), ['quem']);
     assert.deepEqual(cmp.corpo.etapas[0].mudancas.map((m) => [m.campo, m.para]), [['objetivo.descricao', `Olá, aqui é o atendimento ${sufixo}!`]]);
     assert.equal(cmp.corpo.versaoB.numero, 2);
     assert.equal(typeof cmp.corpo.versaoB.autorNome, 'string');

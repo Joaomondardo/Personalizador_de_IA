@@ -293,7 +293,9 @@ describe('F2: perfis, provedores e habilidades', () => {
     it('a Upp cria, libera para uma empresa e desativa; cada empresa vê só o que é seu', async () => {
       const { corpo } = await upp.get('/profiles');
       const pre = corpo.itens.find((p) => p.nome === 'Pré-vendas');
-      const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...def } = pre;
+      const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...base } = pre;
+      // DEV-364: `objetivo.id` é folha do rascunho (anulável); o Pré-vendas semeado antes do #18 ainda não a traz nos padrões.
+      const def = { ...base, padroes: { ...base.padroes, objetivo: { descricao: '', ...base.padroes?.objetivo, id: base.padroes?.objetivo?.id ?? null } } };
       const nome = `ZZ Aceite ${unico}`;
       const criado = await upp.post('/profiles', { ...def, nome });
       assert.equal(criado.status, 201, criado.texto);
@@ -335,7 +337,9 @@ describe('F2: perfis, provedores e habilidades', () => {
     it('a Upp não consegue salvar perfil inconsistente (400 com os campos)', async () => {
       const { corpo } = await upp.get('/profiles');
       const pre = corpo.itens.find((p) => p.nome === 'Pré-vendas');
-      const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...def } = pre;
+      const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...base } = pre;
+      // DEV-364: `objetivo.id` é folha do rascunho (anulável); o Pré-vendas semeado antes do #18 ainda não a traz nos padrões.
+      const def = { ...base, padroes: { ...base.padroes, objetivo: { descricao: '', ...base.padroes?.objetivo, id: base.padroes?.objetivo?.id ?? null } } };
       const nome = `ZZ Aceite invalido ${unico}`;
 
       const semRegra = await upp.post('/profiles', { ...def, nome, regrasProtegidas: def.regrasProtegidas.filter((r) => r.id !== 'sem-invencao') });
