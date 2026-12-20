@@ -234,9 +234,11 @@ interface PropsFaq {
   aoSalvo: (novo: ItemBase, anteriorId: string | null) => void;
   /** Card que recebe a pergunta nova (E3). Na edicao nao e usado: o item mantem o card dele. */
   card?: CardDoItem | null;
+  /** Substitui o envio da pergunta nova (o editor do agente cria a base só quando a primeira resposta é salva). Sem ele, vai para `baseId`. */
+  criarItem?: (corpo: { pergunta: string; resposta: string; cardId?: string }) => Promise<{ item: ItemBase }>;
 }
 
-function useFormularioFaq({ aberto, baseId, item, aoSalvo, card }: PropsFaq) {
+function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: PropsFaq) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [pergunta, setPergunta] = useState('');
@@ -268,7 +270,8 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo, card }: PropsFaq) {
     setErro(null);
     try {
       const corpo = { pergunta: pergunta.trim(), resposta: resposta.trim() };
-      const r = item ? await basesApi.editarFaq(baseId, item.id, corpo) : await basesApi.adicionarFaq(baseId, { ...corpo, ...(card ? { cardId: card.id } : {}) });
+      const novo = { ...corpo, ...(card ? { cardId: card.id } : {}) };
+      const r = item ? await basesApi.editarFaq(baseId, item.id, corpo) : criarItem ? await criarItem(novo) : await basesApi.adicionarFaq(baseId, novo);
       toast.sucesso(item ? 'Pergunta atualizada. Ela volta a aparecer como "Pronto" em instantes.' : 'Pergunta adicionada.');
       aoSalvo(r.item, item?.id ?? null);
     } catch (err) {

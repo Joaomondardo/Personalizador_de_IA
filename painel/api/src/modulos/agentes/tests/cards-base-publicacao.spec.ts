@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mensagemCardObrigatorio, pendenciasDosCards } from '../domain/services/cards-base-publicacao';
+import { cardsPreenchidosComEmpresa, mensagemCardObrigatorio, pendenciasDosCards } from '../domain/services/cards-base-publicacao';
 import { bloqueiaPublicacao, validarPublicacao, type FatosValidacao, type PendenciaPublicacao } from '../domain/services/validacao-publicacao';
 import { configDeTeste } from './fixtures';
 
@@ -41,6 +41,27 @@ describe('pendenciasDosCards', () => {
     const repetido = [{ id: 'a', titulo: ' ', obrigatorio: true }, { id: 'a', titulo: ' ', obrigatorio: true }];
     expect(pendenciasDosCards(repetido, []).map((p) => p.mensagem)).toEqual([mensagemCardObrigatorio('')]);
     expect(mensagemCardObrigatorio('')).toBe('Falta preencher um card obrigatório da base antes de publicar.');
+  });
+});
+
+describe('card "Produtos e serviços" repetido (QA 19/12): o texto da etapa Produtos e serviços conta como preenchido', () => {
+  it('com texto em empresa.produtos o card conta e não gera pendência; os outros obrigatórios continuam pedindo', () => {
+    const preenchidos = cardsPreenchidosComEmpresa([], 'Celulares e acessórios');
+    expect(preenchidos).toEqual(['produtos-servicos']);
+    expect(pendenciasDosCards(cards, preenchidos).map((p) => p.referencia)).toEqual(['regioes-atendidas']);
+    const r = validarPublicacao(fatos({ cardsBase: cards, cardsPreenchidos: preenchidos }));
+    expect(dosCards(r).map((x) => x.referencia)).toEqual(['regioes-atendidas']);
+  });
+  it('sem texto (vazio ou só espaços) não muda nada; com item pronto na base não duplica', () => {
+    expect(cardsPreenchidosComEmpresa([], '')).toEqual([]);
+    expect(cardsPreenchidosComEmpresa(['regioes-atendidas'], '   \n')).toEqual(['regioes-atendidas']);
+    expect(cardsPreenchidosComEmpresa(['produtos-servicos'], 'Celulares')).toEqual(['produtos-servicos']);
+    expect(pendenciasDosCards(cards, cardsPreenchidosComEmpresa([], '')).map((p) => p.referencia)).toEqual(['produtos-servicos', 'regioes-atendidas']);
+  });
+  it('tudo preenchido (texto da empresa + base): publica', () => {
+    const r = validarPublicacao(fatos({ cardsBase: cards, cardsPreenchidos: cardsPreenchidosComEmpresa(['regioes-atendidas'], 'Celulares') }));
+    expect(dosCards(r)).toEqual([]);
+    expect(r.podePublicar).toBe(true);
   });
 });
 

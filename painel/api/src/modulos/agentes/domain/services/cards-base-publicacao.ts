@@ -1,5 +1,8 @@
 import type { Bloqueio } from './obrigatorios-publicacao';
 
+/** Id do card "Produtos e serviços" do seed: já é respondido na etapa "Produtos e serviços" (`empresa.produtos`), então não pede de novo na base (QA 19/12). */
+export const CARD_PRODUTOS_SERVICOS = 'produtos-servicos';
+
 /** Card da base (E3) como a validação o vê: só o que importa para a pendência. */
 export interface CardParaValidar {
   id: string;
@@ -14,6 +17,16 @@ export interface PendenciaCard {
   referencia: string;
   mensagem: string;
   bloqueia: Bloqueio;
+}
+
+/**
+ * Ids dos cards preenchidos contando o texto de `empresa.produtos` (etapa "Produtos e serviços"): com texto, o card `produtos-servicos`
+ * conta como preenchido mesmo sem item na base, e nunca gera pendência (QA 19/12). Sem texto, vale só o que a base já tem.
+ */
+export function cardsPreenchidosComEmpresa(preenchidosNaBase: readonly string[], produtosDaEmpresa: string): string[] {
+  const lista = [...preenchidosNaBase];
+  if (produtosDaEmpresa.trim() && !lista.includes(CARD_PRODUTOS_SERVICOS)) lista.push(CARD_PRODUTOS_SERVICOS);
+  return lista;
 }
 
 /** Texto PENDENTE de aprovação (docs/rascunhos/textos-para-aprovacao-upp-parte-2.md, 10.4). */

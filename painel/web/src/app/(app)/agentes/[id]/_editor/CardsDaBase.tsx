@@ -1,7 +1,13 @@
 'use client';
 
-import { BotaoLink, Icone, Selo } from '@/componentes';
+import { useRef, useState } from 'react';
+import { Alerta, Botao, BotaoLink, Icone, Selo } from '@/componentes';
 import type { CardBaseAgente, VinculoBase } from '../../../../_api/agentes';
+import { basesApi } from '../../../../_api/bases';
+import { dadosEmpresaApi } from '../../../../_api/empresas';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { ModalFaq } from '../../../bases/_componentes/ModaisItem';
+import { useEditor } from './contexto';
 
 /**
  * Cards da base do agente do catalogo (E3.1, versao enxuta): o que o agente precisa saber, com o que ja tem conteudo.
@@ -14,6 +20,50 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
   // Bases onde da para adicionar: vinculadas e utilizaveis (arquivada ou indisponivel nao recebe conteudo).
   const bases = vinculos.filter((v) => v.situacao === 'OK' || v.situacao === 'REVISAO_NOVA');
   const revisaoNova = vinculos.some((v) => v.situacao === 'REVISAO_NOVA');
+  const { irParaEtapa, salvarVinculos, recarregarAgente } = useEditor();
+  const { sessao } = useSessao();
+  // "Adicionar resposta" (QA 19/12): o mesmo diálogo de pergunta e resposta da tela da base, sem sair do editor.
+  // Sem base vinculada, a base "Informações de <nome fantasia>" só é criada e vinculada quando a primeira resposta é salva; cancelar não cria nada.
+  const [alvo, setAlvo] = useState<CardBaseAgente | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const baseCriada = useRef<string | null>(null);
+
+  function abrirResposta(card: CardBaseAgente) {
+    setErro(null);
+    setAviso(null);
+    baseCriada.current = null;
+    setAlvo(card);
+  }
+
+  async function criarItem(corpo: { pergunta: string; resposta: string; cardId?: string }) {
+    let fantasia = '';
+    try {
+      fantasia = (await dadosEmpresaApi().obter()).rascunho.dados.nomeFantasia.trim();
+    } catch {
+      fantasia = '';
+    }
+    const nome = `Informações de ${fantasia || sessao.conta.nome}`.slice(0, 120);
+    const criada = await basesApi.criar({ nome, descricao: 'Criada pelo editor do agente para guardar as respostas dos cards.', tipo: 'FAQ' });
+    baseCriada.current = nome;
+    try {
+      const r = await basesApi.adicionarFaq(criada.id, corpo);
+      await salvarVinculos([...vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId })), { baseId: criada.id }]);
+      return r;
+    } catch (e) {
+      // A primeira resposta não foi salva: a base criada para ela não fica sobrando.
+      baseCriada.current = null;
+      await basesApi.arquivar(criada.id).catch(() => undefined);
+      throw e;
+    }
+  }
+
+  function aposSalvar() {
+    const criada = baseCriada.current;
+    setAlvo(null);
+    if (criada) setAviso(`Criamos a base "${criada}" para este agente.`); // PROPOSTA (texto para a Upp)
+    else recarregarAgente();
+  }
 
   return (
     <section aria-labelledby="cards-base">
@@ -29,14 +79,17 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
         Cada card diz o que colocar na base para este agente responder bem. Os obrigatórios precisam ter conteúdo pronto para publicar; você pode testar antes.
         {bases.length === 0 && ' Vincule uma base abaixo para começar a preencher.'}
       </p>
+      {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
+      {aviso && <Alerta tom="info" aoFechar={() => setAviso(null)}>{aviso}</Alerta>}
       {revisaoNova && (
         <p className="u-agente-base__aviso u-agente-cards__intro"><Icone nome="info" />Conteúdo novo só conta para os cards depois que você usar a revisão mais recente da base.</p>
       )}
       <ul className="u-agente-bases">
         {cards.map((c) => (
-          <CartaoCard key={c.id} card={c} agenteId={agenteId} bases={podeAdicionar ? bases : []} />
+          <CartaoCard key={c.id} card={c} agenteId={agenteId} bases={podeAdicionar ? bases : []} podeAdicionar={podeAdicionar} aoAdicionarResposta={() => abrirResposta(c)} aoEditarProdutos={() => irParaEtapa('empresa')} />
         ))}
       </ul>
+      {alvo && <ModalFaq aberto aoFechar={() => setAlvo(null)} baseId={bases[0]?.baseId ?? ''} {...(bases.length === 0 ? { criarItem } : {})} card={{ id: alvo.id, titulo: alvo.titulo }} aoSalvo={aposSalvar} />}
     </section>
   );
 }
@@ -46,7 +99,7 @@ function situacaoDoCard(c: CardBaseAgente): { status: 'concluido' | 'pendente' |
   return c.obrigatorio ? { status: 'pendente', rotulo: 'Falta preencher' } : { status: 'inativo', rotulo: 'Sem conteúdo' };
 }
 
-function CartaoCard({ card, agenteId, bases }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[] }) {
+function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void }) {
   const s = situacaoDoCard(card);
   const destino = (baseId: string) => `/bases/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
   return (
@@ -58,6 +111,7 @@ function CartaoCard({ card, agenteId, bases }: { card: CardBaseAgente; agenteId:
           <Selo status={s.status}>{s.rotulo}</Selo>
         </div>
         {card.paraQueServe && <p className="u-agente-base__meta">{card.paraQueServe}</p>}
+        {card.preenchidoPelaEmpresa && <p className="u-agente-base__aviso"><Icone nome="info" />Preenchido na etapa Produtos e serviços{/* PROPOSTA (texto para a Upp) */}</p>}
         <details className="u-agente-padrao">
           <summary>Como preencher</summary>
           <div className="u-agente-card__guia">
@@ -74,7 +128,17 @@ function CartaoCard({ card, agenteId, bases }: { card: CardBaseAgente; agenteId:
           </div>
         </details>
       </div>
-      {bases.length > 0 && (
+      {card.preenchidoPelaEmpresa && podeAdicionar && (
+        <div className="u-agente-base__acoes">
+          <Botao variante="ghost" tamanho="sm" icone="editar" aria-label={`Editar ${card.titulo} na etapa Produtos e serviços`} onClick={aoEditarProdutos}>Editar</Botao>
+        </div>
+      )}
+      {!card.preenchidoPelaEmpresa && card.obrigatorio && podeAdicionar && (
+        <div className="u-agente-base__acoes">
+          <Botao variante={card.preenchido ? 'ghost' : 'outline-primary'} tamanho="sm" icone="mais" aria-label={`Adicionar resposta ao card ${card.titulo}`} onClick={aoAdicionarResposta}>Adicionar resposta</Botao>
+        </div>
+      )}
+      {!card.preenchidoPelaEmpresa && bases.length > 0 && (
         <div className="u-agente-base__acoes">
           {bases.length === 1 ? (
             <BotaoLink href={destino(bases[0]!.baseId)} variante={card.preenchido ? 'ghost' : 'outline-primary'} tamanho="sm" icone="mais" aria-label={`Adicionar conteúdo ao card ${card.titulo}`}>Adicionar conteúdo</BotaoLink>
