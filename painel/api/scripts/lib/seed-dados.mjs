@@ -224,8 +224,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       chave: 'pre-vendas',
       nome: 'Pré-vendas',
       situacaoCatalogo: 'PUBLICADO',
-      // Frente P (PROPOSTA): objetivo só para abrir a pergunta de preço neste perfil comercial (decisão do João, 20/12/2026).
-      objetivos: [objetivo('pre-vendas', 'Qualificar e orientar interessados', 'Entende o interesse e orienta o contato a procurar a equipe comercial.', [PERGUNTA_PRECO])],
+      objetivos: [],
       descricao: 'Qualifica interessados, apresenta produtos e serviços e orienta o contato a procurar a equipe comercial.',
       funcao: 'Você é um assistente de pré-vendas. Entende o interesse do contato, apresenta produtos e serviços usando apenas a base de conhecimento e orienta o contato a procurar a equipe comercial pelos canais da empresa quando houver interesse real.',
       padroes: {
@@ -388,7 +387,7 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
-      objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', [texto('interessado-pronto', 'Que informações separam um interessado pronto para o comercial?'), texto('regioes-atendidas', 'Quais regiões ou unidades a empresa atende?'), PERGUNTA_PRECO]),
+      objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', [texto('interessado-pronto', 'Que informações separam um interessado pronto para o comercial?'), PERGUNTA_PRECO]),
       // A pergunta da etapa do CRM saiu (decisão do Claude, vetável pelo João): a configuração "Criar card no CRM" já pede o painel e a etapa.
       objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', [PERGUNTA_PRECO]),
     ],

@@ -104,11 +104,7 @@ describe('0002 sobre o banco do servidor (0001 + bootstrap de 794fc5c)', () => {
   });
 
   it('com o bootstrap da main, o catálogo inteiro (os 2 perfis padrão e os modelos) fica igual ao de uma instalação nova', async () => {
-    // Frente P: a instalação nova traz o objetivo "Qualificar e orientar interessados" (com a pergunta de preço) no Pré-vendas. O bootstrap
-    // de produção não altera perfil que já existe (ON CONFLICT DO NOTHING) e a 0005 não grava texto PROPOSTA no catálogo: no servidor esse
-    // objetivo é criado pela Upp na tela do catálogo. Fora essa lista, o resto do catálogo tem de ser igual.
-    const semObjetivoNovoDoPreVendas = (await catalogo(novo)).map((p) => (p.id === seed.idFixo('perfil:pre-vendas') ? { ...p, objetivos: [] } : p));
-    expect(await catalogo(atualizado)).toEqual(semObjetivoNovoDoPreVendas);
+    expect(await catalogo(atualizado)).toEqual(await catalogo(novo));
     for (const chave of PADRAO) {
       expect(await doPerfil(atualizado, chave)).toMatchObject({ situacao: 'PUBLICADO', objetivos: [], obrigatorios: OBRIGATORIOS_FIXOS, cards_base: [] });
     }

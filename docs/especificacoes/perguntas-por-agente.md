@@ -20,7 +20,7 @@ Trocar de objetivo leva as respostas das perguntas com o mesmo identificador e d
 
 ## Pergunta "O agente pode passar preço?"
 
-Sim ou não, id `passa-preco`, nos objetivos comerciais: SDR (qualificar e registrar no CRM), SDR consultivo (consultoria), Vendedor e Pré-vendas. Fora da triagem de setores do SDR consultivo, que não fala de produto.
+Sim ou não, id `passa-preco`, nos objetivos comerciais: SDR (qualificar e registrar no CRM), SDR consultivo (consultoria) e Vendedor. O SDR consultivo continua no catálogo com a pergunta de preço (decisão do João de 20/12: a SDR-1 da Ruda foi rejeitada). Fora da triagem de setores do SDR consultivo, que não fala de produto.
 
 - **Sim:** informa só preços que estão na base de conhecimento; se o preço pedido não estiver lá, não inventa e diz que a equipe comercial passa o valor.
 - **Não:** diz que a equipe comercial passa o valor e encaminha o contato.
@@ -28,7 +28,7 @@ Sim ou não, id `passa-preco`, nos objetivos comerciais: SDR (qualificar e regis
 
 ## Perguntas por objetivo (seed)
 
-Mantidas do catálogo anterior: Financeiro (3), SDR (regiões atendidas e interessado pronto), SDR consultivo (aplicação e setores), Recepcionista (setores e urgência). **Saíram** (decisão do Claude, vetável): "Em qual etapa do CRM o card deve nascer?" (as etapas são de cada empresa e a habilidade de CRM já pede) e "Quais categorias de produto a empresa vende?" (já vem de "Produtos e serviços"). **Ficou** a de regiões.
+Mantidas do catálogo anterior: Financeiro (3), SDR (interessado pronto), SDR consultivo (aplicação e setores), Recepcionista (setores e urgência). **Saíram** (decisão do Claude, vetável): "Em qual etapa do CRM o card deve nascer?" (as etapas são de cada empresa e a habilidade de CRM já pede) e "Quais categorias de produto a empresa vende?" (já vem de "Produtos e serviços"). **Saiu também** (decisão do João de 20/12): "Quais regiões ou unidades a empresa atende?" do SDR. Essa informação fica só no card "Regiões atendidas" (G3 e SDR-3).
 
 **PROPOSTA de texto, aguardando aprovação da Upp** (máximo de 3 por objetivo, linguagem de leigo):
 
@@ -46,7 +46,6 @@ Mantidas do catálogo anterior: Financeiro (3), SDR (regiões atendidas e intere
 | Gestor de Atendimento | Resumir a operação | Quais números você quer acompanhar? | Texto curto |
 | Gestor de Atendimento | Resumir a operação | Qual período o resumo costuma cobrir? | Escolha: Do dia, Da semana, Do mês |
 | Gestor de Atendimento | Resumir a operação | O que deve chamar a sua atenção? | Texto curto |
-| Pré-vendas (objetivo novo "Qualificar e orientar interessados") | | O agente pode passar preço? | Sim ou não |
 
 ## Dados que já existem
 
@@ -56,4 +55,5 @@ Ver a migração `0005_perguntas_por_agente` (só dados): o texto de "Detalhes d
 
 1. Aprovação da Upp dos textos PROPOSTA acima.
 2. Os catálogos que já estão no servidor não recebem as perguntas novas pelo seed (o seed não sobrescreve perfil existente) nem pela migração (não grava texto PROPOSTA). Depois da aprovação, a Upp as cadastra pela aba "Catálogo", ou o João pede uma migração de dados.
-3. "Atendimento geral" continua sem objetivos.
+3. "Pré-vendas" e "Atendimento geral" saem do catálogo do cliente (G17, opção a: a Upp os marca como rascunho no servidor). O seed deles fica sem objetivos e `perfisDeProducao()` não foi alterado (fase 2).
+4. Perguntas em tela própria (G4) e Modelo de IA em 3 faixas (G5) não fazem parte desta frente: vão para uma frente nova depois do #39 e do #40.
