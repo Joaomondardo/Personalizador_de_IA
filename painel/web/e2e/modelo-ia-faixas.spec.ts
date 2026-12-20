@@ -152,8 +152,10 @@ test.describe('Upp: tabela de faixas na tela do provedor', () => {
       // As três faixas aparecem, cada uma com um modelo e um raciocínio.
       for (const f of ['Econômica', 'Equilibrada', 'Avançada']) await expect(gaveta.getByRole('combobox', { name: `Modelo da faixa ${f}` })).toBeVisible();
       // Avançada: raciocínio Alto.
-      await gaveta.getByRole('combobox', { name: 'Raciocínio da faixa Avançada' }).click();
-      await page.getByRole('option', { name: /Alto/ }).click();
+      const raciocinio = gaveta.getByRole('combobox', { name: 'Raciocínio da faixa Avançada' });
+      await raciocinio.scrollIntoViewIfNeeded();
+      await raciocinio.click();
+      await page.getByRole('option', { name: 'Alto', exact: true }).click();
       await gaveta.getByRole('button', { name: 'Salvar' }).click();
       await expect(page.getByText('Provedor atualizado.')).toBeVisible();
 
@@ -183,7 +185,7 @@ test.describe('Upp: tabela de faixas na tela do provedor', () => {
     const gaveta = page.getByRole('dialog');
     await expect(gaveta.getByText('Faixas do Modelo de IA')).toBeVisible();
     // Desmarca o GPT-5: a faixa Avançada (que aponta para ele) deixa de fechar.
-    await gaveta.getByRole('checkbox', { name: /^GPT-5 Mais capaz/ }).first().uncheck();
+    await gaveta.getByText('Mais capaz, com raciocínio. Custo mais alto.').click();
     await gaveta.getByRole('button', { name: 'Salvar' }).click();
     await expect(gaveta.getByText('Escolha um dos modelos marcados acima.').first()).toBeVisible();
     expect(escritas).toBe(0);
