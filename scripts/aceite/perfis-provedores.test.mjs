@@ -95,7 +95,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.equal(r.status, 200);
       assert.ok(r.corpo.itens.length >= 1);
       for (const p of r.corpo.itens) {
-        assert.deepEqual(Object.keys(p).sort(), ['id', 'modelos', 'nome', 'temChave', 'tipo', 'urlPrecos']);
+        assert.deepEqual(Object.keys(p).sort(), ['faixas', 'id', 'modelos', 'nome', 'temChave', 'tipo', 'urlPrecos']);
       }
       assert.ok(r.corpo.itens.some((p) => p.tipo === 'openai'));
       assert.doesNotMatch(r.texto, /credencial|v1:/i);
