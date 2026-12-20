@@ -209,7 +209,7 @@ export function perfis({ provedorId, modelo, esforco }) {
         problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
       },
       permissoes: permissoes('edicao', {
-        'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto',
+        'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto', 'ia.envio': 'oculto', 'problemas.mensagem': 'edicao',
         'memoria.modo': 'leitura',
       }),
       habilidades: { consultar_base: 'edicao', consultar_contato: 'edicao', transferir_para_equipe: 'edicao', transferir_para_atendente: 'edicao', concluir_atendimento: 'edicao', interpretar_datas: 'leitura', atualizar_contato: 'edicao', criar_card_crm: 'edicao', alterar_card_crm: 'edicao', anotar_card: 'edicao', marcar_resultado_card: 'edicao' },
@@ -238,8 +238,7 @@ export function perfis({ provedorId, modelo, esforco }) {
         problemas: { mensagem: 'Não consegui responder agora. Tente novamente em instantes ou procure a equipe comercial pelos canais da empresa.' },
       },
       permissoes: permissoes('edicao', {
-        'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto',
-        'problemas.mensagem': 'oculto',
+        'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto', 'ia.envio': 'oculto', 'problemas.mensagem': 'edicao',
         'memoria.modo': 'leitura',
       }),
       habilidades: { consultar_base: 'leitura', consultar_contato: 'oculto', transferir_para_equipe: 'edicao', transferir_para_atendente: 'edicao', concluir_atendimento: 'oculto', interpretar_datas: 'oculto' },
@@ -424,7 +423,7 @@ const DEFINICOES_CATALOGO = [
     situacaoCatalogo: 'RASCUNHO',
     descricao: 'Acompanha o cliente depois da contratação: implantação, uso, dúvidas e riscos. Também cobre o pós-venda. Modelo em validação.',
     funcao: 'Você é o agente de Customer Success da empresa. Acompanha o cliente depois da contratação, orienta sobre o que foi contratado usando a base de conhecimento e registra feedback. Risco de cancelamento, insatisfação ou conflito vão para a equipe responsável. Não inventa métricas nem promete resultados.',
-    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card'],
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [objetivo('acompanhar', 'Acompanhar a implantação e o uso', 'Orienta e registra feedback depois da contratação.')],
     tom: 'proximo',
@@ -479,7 +478,7 @@ function modelosCatalogo(ia) {
       memoria: { modo: 'sessao' },
       problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
     },
-    permissoes: permissoes('edicao', { 'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto', 'memoria.modo': 'leitura' }),
+    permissoes: permissoes('edicao', { 'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto', 'ia.envio': 'oculto', 'problemas.mensagem': 'edicao', 'memoria.modo': 'leitura' }),
     habilidades: Object.fromEntries(m.habilidades.map((h) => [h, 'edicao'])),
     limites: {
       'identidade.nome': 60,
