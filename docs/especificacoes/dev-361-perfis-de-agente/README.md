@@ -16,6 +16,8 @@ Os `.docx` originais ficam em [`docs/referencia/dev-361-perfis-de-agente/`](../.
 | [E1.3](e1-3-validacao-frontend-cadastro-catalogo-agentes-upp.md) | Validação do frontend do cadastro e do catálogo de agentes |
 | [E1.4 (backend)](e1-4-backend-campos-obrigatorios-por-departamento.md) | Campos obrigatórios por departamento no backend |
 | [E1.4 (matriz)](e1-4-matriz-campos-permissoes-agentes-upp.md) | Matriz de campos e permissões dos agentes |
+| [Esteira por agente](esteira-por-agente.md) | Telas da criação de cada um dos 8 agentes: campos, obrigatórios, recomendados, opcionais, avisos "Estou ciente" e o que só a Upp vê (PROPOSTA, versão 2) |
+| [Pendências da esteira](pendencias-esteira-por-agente.md) | O que decidir com o João antes de programar a esteira, por agente, e as mudanças de comportamento para o Wesley |
 
 ## Fichas dos agentes
 
@@ -29,3 +31,4 @@ Os `.docx` originais ficam em [`docs/referencia/dev-361-perfis-de-agente/`](../.
 | [006](ficha-006-customer-success-upp.md) | Customer Success | Proposta da Upp (sem cliente) |
 | [007](ficha-007-suporte-upp.md) | Suporte | Proposta da Upp (sem cliente) |
 | [008](ficha-008-gestor-de-atendimento-upp.md) | Gestor de Atendimento | Proposta da Upp (sem cliente) |
+| [009](ficha-009-gestor-de-relatorios-upp.md) | Gestor de Relatórios | Proposta da Upp (sem cliente) |

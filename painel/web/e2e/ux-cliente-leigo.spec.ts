@@ -95,8 +95,8 @@ test.describe('consumo e webhook em um bloco só', () => {
     const bloco = page.locator('details.u-editor__resumo');
     await expect(bloco).toHaveCount(1);
     await expect(page.locator('.u-editor__miolo details.u-editor__resumo')).toHaveCount(1);
-    // "Quem é o agente" (DEV-364) e "Produtos e serviços" vêm antes da Identidade.
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    // "Quem é o agente" (DEV-364) vem antes da Identidade (esteira por agente, 20/12).
+    await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     // Espera a validacao chegar ("Publicar" libera, porque o agente novo nasce sem pendencia): so entao a altura da tela e a final.
