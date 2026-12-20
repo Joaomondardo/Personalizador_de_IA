@@ -8,7 +8,7 @@ import { configDeTeste } from './fixtures';
 
 const completa = () =>
   configDeTeste({
-    objetivo: { id: null, descricao: 'Qualificar quem chega pelo anúncio.' },
+    objetivo: { id: null, respostas: {} },
     regras: { cliente: ['Não falar de preço antes da visita.'], conduta: ['sem_promessas'] },
   });
 
@@ -27,8 +27,7 @@ const todas = (r: ReturnType<typeof validarPublicacao>): PendenciaPublicacao[] =
 
 describe('campoPreenchido', () => {
   it('texto conta depois do trim; lista conta com um item; base conta pelos vínculos', () => {
-    const c = configDeTeste({ objetivo: { id: null, descricao: '   ' }, regras: { cliente: [], conduta: ['x'] } });
-    expect(campoPreenchido(c, 'objetivo.descricao', { totalVinculos: 0 })).toBe(false);
+    const c = configDeTeste({ objetivo: { id: null, respostas: {} }, regras: { cliente: [], conduta: ['x'] } });
     expect(campoPreenchido(c, 'regras.cliente', { totalVinculos: 0 })).toBe(false);
     expect(campoPreenchido(c, 'regras.conduta', { totalVinculos: 0 })).toBe(true);
     expect(campoPreenchido(c, 'conhecimento.bases', { totalVinculos: 0 })).toBe(false);
@@ -56,7 +55,7 @@ describe('pendenciasDosObrigatorios', () => {
   });
 
   it('preenchido, ausente da configuração ou com regra própria não gera nada', () => {
-    const c = configDeTeste({ objetivo: { id: null, descricao: '' } });
+    const c = configDeTeste({ objetivo: { id: null, respostas: {} } });
     c.identidade.nome = '';
     c.identidade.saudacao = '';
     expect(pendenciasDosObrigatorios(['objetivo.id', 'identidade.nome', 'identidade.saudacao', 'horarios.faixas'], c, { totalVinculos: 1 })).toEqual([]);
@@ -79,12 +78,12 @@ describe('pendenciasDosObrigatorios', () => {
 
 describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
   it('sem obrigatórios no perfil: nenhuma pendência nova', () => {
-    const r = validarPublicacao(fatos({ config: configDeTeste({ objetivo: { id: null, descricao: '' } }) }));
+    const r = validarPublicacao(fatos({ config: configDeTeste({ objetivo: { id: null, respostas: {} } }) }));
     expect(todas(r).some((p) => p.codigo === 'CAMPO_OBRIGATORIO')).toBe(false);
   });
 
   it('obrigatório vazio: bloqueia a publicação mas deixa testar; a etapa do campo fica com ok=false', () => {
-    const r = validarPublicacao(fatos({ obrigatorios: ['regras.cliente'], config: configDeTeste({ objetivo: { id: null, descricao: 'ok' }, regras: { cliente: [], conduta: ['x'] } }) }));
+    const r = validarPublicacao(fatos({ obrigatorios: ['regras.cliente'], config: configDeTeste({ objetivo: { id: null, respostas: {} }, regras: { cliente: [], conduta: ['x'] } }) }));
     expect(r.podePublicar).toBe(false);
     expect(r.podeTestar).toBe(true);
     const regras = r.etapas.find((e) => e.id === 'regras')!;
@@ -102,7 +101,7 @@ describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
   });
 
   it('objetivo obrigatório tem regra própria em "Quem é o agente": OBJETIVO_OBRIGATORIO bloqueia só a publicação, sem CAMPO_OBRIGATORIO', () => {
-    const r = validarPublicacao(fatos({ obrigatorios: ['objetivo.id'], objetivosCatalogo: ['qualificar'], config: configDeTeste({ objetivo: { id: null, descricao: '' } }) }));
+    const r = validarPublicacao(fatos({ obrigatorios: ['objetivo.id'], objetivosCatalogo: ['qualificar'], config: configDeTeste({ objetivo: { id: null, respostas: {} } }) }));
     const pend = r.etapas.find((e) => e.id === 'quem')!.pendencias;
     expect(pend.map((p) => p.codigo)).toEqual(['OBJETIVO_OBRIGATORIO']);
     expect(pend[0]!.bloqueia).toBe('publicacao');
@@ -139,7 +138,7 @@ describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
   });
 
   it('aviso não tem o campo bloqueia e não impede nada', () => {
-    const r = validarPublicacao(fatos({ config: configDeTeste({ objetivo: { id: null, descricao: '' } }) }));
+    const r = validarPublicacao(fatos({ config: configDeTeste({ objetivo: { id: null, respostas: {} } }) }));
     const aviso = todas(r).find((p) => p.codigo === 'SEM_OBJETIVO')!;
     expect('bloqueia' in aviso).toBe(false);
     expect(bloqueiaPublicacao(aviso)).toBe(false);

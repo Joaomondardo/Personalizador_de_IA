@@ -35,10 +35,12 @@ export interface ConfigAgente {
   tom: { preset: PresetTom };
   /**
    * Objetivo do agente ("Quem é o agente", DEV-364 E4.1). `id`: o objetivo escolhido na lista do agente do catálogo (`null` = nenhum).
-   * `descricao`: texto curto opcional do cliente que completa o objetivo escolhido (até 300 caracteres após trim, fixo para todos).
+   * `respostas`: respostas do cliente às perguntas do objetivo escolhido (Frente P, 20/12/2026), por id da pergunta: texto curto, a opção
+   * escolhida ou verdadeiro/falso (sim ou não). Pergunta sem resposta não tem chave. O antigo `descricao` ("Detalhes do objetivo") saiu:
+   * o texto foi para o início de `regras.cliente` (`moverDetalhesDoObjetivo`).
    * O antigo `comportamento` saiu (P17): como conduzir a conversa vem do método da Upp no catálogo e das habilidades ligadas.
    */
-  objetivo: { id: string | null; descricao: string };
+  objetivo: { id: string | null; respostas: Record<string, string | boolean> };
   /**
    * Formatação da mensagem (segundo modelo, do MESMO provedor do agente). `modelo` é obrigatório para testar e publicar.
    * `instrucoes`: desligada (ou texto vazio) = instruções padrão do sistema. `limiteTokens`: teto técnico da resposta do agente.
@@ -81,7 +83,7 @@ export const CAMPOS_PERMISSAO = [
   'identidade.encerramento',
   'tom.preset',
   'objetivo.id',
-  'objetivo.descricao',
+  'objetivo.respostas',
   'formatacao.modelo',
   'formatacao.instrucoes',
   'formatacao.limiteTokens',
@@ -102,7 +104,7 @@ export const CAMPOS_PERMISSAO = [
 
 export type CampoPermissao = (typeof CAMPOS_PERMISSAO)[number];
 
-/** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. Saudação, encerramento e o texto curto do objetivo não entram: o limite deles é fixo. */
+/** Campos de texto com limite de caracteres no perfil (`limites`), além de `resposta.tamanhoMaximo`. Saudação e encerramento não entram: o limite deles é fixo. */
 export const CAMPOS_COM_LIMITE = [
   'identidade.nome',
   'ia.instrucoes',

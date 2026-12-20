@@ -5,8 +5,7 @@
   "empresa": "empresa-de-ensaio",
   "agente": {
     "tom": null,
-    "objetivo": "Quando o contato quiser negociar um pedido grande ou um desconto, transfira para a equipe Comercial.",
-    "regrasCliente": null,
+    "regrasCliente": "Quando o contato quiser negociar um pedido grande ou um desconto, transfira para a equipe Comercial.",
     "habilidades": [
       "transferir_para_equipe"
     ],

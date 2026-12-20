@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { IDS_CONDUTA } from '../../../compartilhado/domain/regras-conduta';
+import { moverDetalhesDoObjetivo } from './detalhes-do-objetivo';
 
 /** JSON com chaves ordenadas e sem `undefined`: a mesma configuração gera sempre os mesmos bytes. */
 export function jsonCanonico(valor: unknown): string {
@@ -34,15 +35,22 @@ export function configParaHash<T>(config: T): T {
   const ehRegistro = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
   if (!ehRegistro(config)) return config;
   const vazio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
-  const saida: Record<string, unknown> = { ...config };
+  // `objetivo.descricao` saiu (Frente P): config que ainda o traz tem o texto movido para as regras do cliente antes de entrar no hash.
+  const saida: Record<string, unknown> = { ...moverDetalhesDoObjetivo(config) };
 
-  // Objetivo sem escolha e sem texto conta como ausente; sem escolha, a chave `id` some (o hash de antes do `id` existir continua igual).
+  // Objetivo sem escolha e sem respostas conta como ausente; sem escolha, a chave `id` some; sem respostas, a chave `respostas` some (o hash de
+  // antes dessas chaves existirem continua igual).
   const objetivo = saida.objetivo;
   if (objetivo !== undefined) {
-    if (!ehRegistro(objetivo) || (vazio(objetivo.descricao) && vazio(objetivo.id))) delete saida.objetivo;
-    else if (vazio(objetivo.id)) {
-      const { id: _id, ...resto } = objetivo;
-      saida.objetivo = resto;
+    if (!ehRegistro(objetivo)) delete saida.objetivo;
+    else {
+      const { id, respostas, ...resto } = objetivo;
+      // Resposta em branco (texto só de espaços, nulo) é o mesmo que não responder: não entra no hash.
+      const preenchidas = ehRegistro(respostas) ? Object.fromEntries(Object.entries(respostas).filter(([, v]) => !vazio(v))) : {};
+      const comRespostas = Object.keys(preenchidas).length > 0;
+      const novo = { ...resto, ...(vazio(id) ? {} : { id }), ...(comRespostas ? { respostas: preenchidas } : {}) };
+      if (Object.keys(novo).length === 0) delete saida.objetivo;
+      else saida.objetivo = novo;
     }
   }
 

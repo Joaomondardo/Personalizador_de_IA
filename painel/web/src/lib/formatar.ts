@@ -43,7 +43,7 @@ export function milhar(v: number): string {
 }
 
 /**
- * Tamanho em code points (um emoji vale 1). A API só conta assim nos textos de limite fixo (`objetivo.descricao`, saudação e encerramento)
+ * Tamanho em code points (um emoji vale 1). A API só conta assim nos textos de limite fixo (saudação e encerramento)
  * (depois do `trim`); nos demais campos ela usa `String.length` (um emoji vale 2), então os outros contadores ficam com `.length`.
  */
 export function tamanhoTexto(texto: string): number {

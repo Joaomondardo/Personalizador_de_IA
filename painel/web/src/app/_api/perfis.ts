@@ -10,14 +10,33 @@ export interface RegraProtegida {
 
 export type SituacaoCatalogo = 'RASCUNHO' | 'PUBLICADO';
 
+export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha';
+
+/**
+ * Pergunta de um objetivo (Frente P). A Upp define o texto, o tipo, o limite do texto curto e as opções da escolha. `instrucaoSim` e
+ * `instrucaoNao` (só no sim ou não) são o que o agente passa a fazer em cada resposta: ficam só do lado da Upp, o cliente não as recebe.
+ */
+export interface PerguntaObjetivo {
+  id: string;
+  texto: string;
+  tipo: TipoPergunta;
+  limite?: number;
+  opcoes?: string[];
+  instrucaoSim?: string;
+  instrucaoNao?: string;
+}
+
 /** Objetivo que o cliente pode escolher (C1). */
 export interface ObjetivoCatalogo {
   id: string;
   titulo: string;
   descricao: string;
-  perguntasGuia: string[];
+  perguntas: PerguntaObjetivo[];
   exemplos: string[];
 }
+
+/** Limites das perguntas do objetivo (iguais aos da API, perfis/domain/catalogo.ts). */
+export const LIMITES_PERGUNTA = { porObjetivo: 10, texto: 300, opcoes: 10, opcao: 80, instrucao: 500, respostaPadrao: 300, respostaMaximo: 1000 } as const;
 
 /** GET /profiles e /profiles/:id para a Upp. */
 export interface PerfilCompleto {
@@ -103,8 +122,6 @@ export const SECOES_PERFIL: Array<{ chave: string; titulo: string }> = [
 /** Teto do limite de caracteres por folha; as demais aceitam ate 20.000. */
 export const TETO_LIMITE_PADRAO = 20000;
 export const TETO_LIMITE: Record<string, number> = { 'formatacao.instrucoes': 4000 };
-/** Detalhes do objetivo (DEV-364): limite fixo de 300 caracteres, igual para todos os agentes (não se ajusta por perfil). */
-export const LIMITE_DETALHES_OBJETIVO = 300;
 export const tetoDoLimite = (chave: string): number => TETO_LIMITE[chave] ?? TETO_LIMITE_PADRAO;
 
 export const ROTULO_CAMPO: Record<string, string> = {
@@ -114,7 +131,7 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.encerramento': 'Encerramento',
   'tom.preset': 'Estilo de tom',
   'objetivo.id': 'Objetivo do agente',
-  'objetivo.descricao': 'Detalhes do objetivo',
+  'objetivo.respostas': 'Respostas às perguntas do objetivo',
   'formatacao.modelo': 'Modelo de formatação',
   'formatacao.instrucoes': 'Instruções de formatação',
   'formatacao.limiteTokens': 'Limite de tokens por mensagem',

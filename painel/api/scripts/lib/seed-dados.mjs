@@ -165,7 +165,7 @@ const SUGESTAO_TOM = {
 export const CAMPOS_PERMISSAO = [
   'identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento',
   'tom.preset',
-  'objetivo.id', 'objetivo.descricao',
+  'objetivo.id', 'objetivo.respostas',
   'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens',
   'habilidades.ativas', 'regras.cliente', 'regras.conduta',
   'ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'ia.instrucoes', 'ia.tetoTokens', 'ia.envio',
@@ -200,7 +200,7 @@ export function perfis({ provedorId, modelo, esforco }) {
       padroes: {
         identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM.proximo },
         tom: { preset: 'proximo' },
-        objetivo: { id: null, descricao: '' },
+        objetivo: { id: null, respostas: {} },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base'] },
         regras: { cliente: [], conduta: [...IDS_CONDUTA] },
@@ -224,12 +224,14 @@ export function perfis({ provedorId, modelo, esforco }) {
       chave: 'pre-vendas',
       nome: 'Pré-vendas',
       situacaoCatalogo: 'PUBLICADO',
+      // Frente P (PROPOSTA): objetivo só para abrir a pergunta de preço neste perfil comercial (decisão do João, 20/12/2026).
+      objetivos: [objetivo('pre-vendas', 'Qualificar e orientar interessados', 'Entende o interesse e orienta o contato a procurar a equipe comercial.', [PERGUNTA_PRECO])],
       descricao: 'Qualifica interessados, apresenta produtos e serviços e orienta o contato a procurar a equipe comercial.',
       funcao: 'Você é um assistente de pré-vendas. Entende o interesse do contato, apresenta produtos e serviços usando apenas a base de conhecimento e orienta o contato a procurar a equipe comercial pelos canais da empresa quando houver interesse real.',
       padroes: {
         identidade: { nome: 'Consultor virtual', assinar: false, ...SUGESTAO_TOM.formal },
         tom: { preset: 'formal' },
-        objetivo: { id: null, descricao: '' },
+        objetivo: { id: null, respostas: {} },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base', 'consultar_contato'] },
         regras: { cliente: [], conduta: [...IDS_CONDUTA] },
@@ -262,7 +264,23 @@ export function perfis({ provedorId, modelo, esforco }) {
 /** Obrigatórios em todo agente (18/12): nome, saudação e horário. Mesma lista de `perfis/domain/catalogo.ts`. */
 export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 
-const objetivo = (id, titulo, descricao, perguntasGuia = [], exemplos = []) => ({ id, titulo, descricao, perguntasGuia, exemplos });
+// Perguntas do objetivo (Frente P, decisão do João em 20/12/2026): cada uma vira um campo da etapa "Quem é o agente"; nenhuma é obrigatória.
+// Tipos: 'texto' (limite padrão 300), 'sim_nao' e 'escolha' (opções da Upp). Os textos marcados PROPOSTA aguardam aprovação do João e da Upp
+// (lista em docs/especificacoes/perguntas-por-agente.md).
+const texto = (id, pergunta) => ({ id, texto: pergunta, tipo: 'texto' });
+const objetivo = (id, titulo, descricao, perguntas = [], exemplos = []) => ({ id, titulo, descricao, perguntas, exemplos });
+
+/**
+ * PROPOSTA (João, 20/12/2026): "O agente pode passar preço?", nos perfis SDR, SDR consultivo, Vendedor e Pré-vendas. Sem resposta vale o
+ * comportamento de antes (sem orientação nova). Nos dois casos inventar preço continua proibido (regra protegida "sem-invencao").
+ */
+const PERGUNTA_PRECO = {
+  id: 'passa-preco',
+  texto: 'O agente pode passar preço?',
+  tipo: 'sim_nao',
+  instrucaoSim: 'Pode informar preço, mas só os que estiverem na base de conhecimento. Se o preço pedido não estiver lá, não invente: diga que a equipe comercial passa o valor e encaminhe o contato.',
+  instrucaoNao: 'Não informe preço. Diga que a equipe comercial passa o valor e encaminhe o contato para ela. Nunca invente preço.',
+};
 
 const card = (id, titulo, paraQueServe, orientacoes, exemplo, obrigatorio) => ({ id, titulo, paraQueServe, exemplo, orientacoes, obrigatorio });
 
@@ -355,8 +373,8 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
-      objetivo('segunda-via', 'Enviar segunda via e tirar dúvidas de cobrança', 'Ajuda o contato a encontrar boletos, notas e títulos em aberto.', ['Quais documentos o contato costuma pedir?', 'Onde ficam as orientações oficiais de pagamento?']),
-      objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', ['Quem confere os comprovantes?']),
+      objetivo('segunda-via', 'Enviar segunda via e tirar dúvidas de cobrança', 'Ajuda o contato a encontrar boletos, notas e títulos em aberto.', [texto('documentos-pedidos', 'Quais documentos o contato costuma pedir?'), texto('orientacoes-pagamento', 'Onde ficam as orientações oficiais de pagamento?')]),
+      objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', [texto('quem-confere', 'Quem confere os comprovantes?')]),
     ],
     tom: 'profissional',
     cardsBase: CARDS_BASE.financeiro,
@@ -370,8 +388,9 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
-      objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', ['Que informações separam um interessado pronto para o comercial?', 'Quais regiões ou unidades a empresa atende?']),
-      objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', ['Em qual etapa do CRM o card deve nascer?']),
+      objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', [texto('interessado-pronto', 'Que informações separam um interessado pronto para o comercial?'), texto('regioes-atendidas', 'Quais regiões ou unidades a empresa atende?'), PERGUNTA_PRECO]),
+      // A pergunta da etapa do CRM saiu (decisão do Claude, vetável pelo João): a configuração "Criar card no CRM" já pede o painel e a etapa.
+      objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', [PERGUNTA_PRECO]),
     ],
     tom: 'proximo',
     cardsBase: CARDS_BASE.sdr,
@@ -385,8 +404,9 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
-      objetivo('consultoria', 'Entender a necessidade e indicar produtos', 'Pesquisa na base e apresenta opções antes de encaminhar ao vendedor.', ['Quais categorias de produto a empresa vende?', 'Que perguntas ajudam a entender a aplicação?']),
-      objetivo('triagem-setores', 'Fazer a triagem de outros assuntos', 'Encaminha financeiro, assistência e lojas para a equipe responsável.', ['Quais setores recebem atendimento?']),
+      // A pergunta "Quais categorias de produto a empresa vende?" saiu (decisão do Claude, vetável pelo João): repete "Produtos e serviços".
+      objetivo('consultoria', 'Entender a necessidade e indicar produtos', 'Pesquisa na base e apresenta opções antes de encaminhar ao vendedor.', [texto('perguntas-aplicacao', 'Que perguntas ajudam a entender a aplicação?'), PERGUNTA_PRECO]),
+      objetivo('triagem-setores', 'Fazer a triagem de outros assuntos', 'Encaminha financeiro, assistência e lojas para a equipe responsável.', [texto('setores-atendidos', 'Quais setores recebem atendimento?')]),
     ],
     tom: 'consultivo',
     cardsBase: CARDS_BASE.sdrConsultivo,
@@ -400,7 +420,7 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
-      objetivo('triagem', 'Entender a demanda e encaminhar ao setor certo', 'Identifica o assunto e transfere para a equipe responsável.', ['Quais setores recebem atendimento e o que cada um resolve?', 'O que conta como urgente?']),
+      objetivo('triagem', 'Entender a demanda e encaminhar ao setor certo', 'Identifica o assunto e transfere para a equipe responsável.', [texto('setores-e-assuntos', 'Quais setores recebem atendimento e o que cada um resolve?'), texto('o-que-e-urgente', 'O que conta como urgente?')]),
     ],
     tom: 'profissional',
     cardsBase: CARDS_BASE.recepcionista,
@@ -413,7 +433,15 @@ const DEFINICOES_CATALOGO = [
     funcao: 'Você é o vendedor da empresa. Entende a necessidade, apresenta produtos e condições usando só dados oficiais da base e envia o link de compra só depois de um aceite claro. Não cria desconto nem condição que não esteja na base. Pós-venda, rastreio e problemas de pedido vão para a equipe responsável.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
-    objetivos: [objetivo('vender', 'Conduzir até a compra', 'Descoberta, apresentação e oferta com condições oficiais.')],
+    // PROPOSTA (Frente P): até 3 perguntas por objetivo, em linguagem de cliente leigo, além da de preço.
+    objetivos: [
+      objetivo('vender', 'Conduzir até a compra', 'Descoberta, apresentação e oferta com condições oficiais.', [
+        texto('passo-apos-aceite', 'O que o agente deve fazer quando o contato aceita comprar?'),
+        texto('cliente-ideal', 'Que tipo de cliente a empresa mais quer atender?'),
+        texto('nunca-prometer', 'O que o agente nunca deve prometer ou conceder?'),
+        PERGUNTA_PRECO,
+      ]),
+    ],
     tom: 'consultivo',
     cardsBase: CARDS_BASE.vendedor,
   },
@@ -425,7 +453,14 @@ const DEFINICOES_CATALOGO = [
     funcao: 'Você é o agente de Customer Success da empresa. Acompanha o cliente depois da contratação, orienta sobre o que foi contratado usando a base de conhecimento e registra feedback. Risco de cancelamento, insatisfação ou conflito vão para a equipe responsável. Não inventa métricas nem promete resultados.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
-    objetivos: [objetivo('acompanhar', 'Acompanhar a implantação e o uso', 'Orienta e registra feedback depois da contratação.')],
+    // PROPOSTA (Frente P): inclui informações e cultura da empresa (pedido do Luciano).
+    objetivos: [
+      objetivo('acompanhar', 'Acompanhar a implantação e o uso', 'Orienta e registra feedback depois da contratação.', [
+        texto('informacoes-empresa', 'Que informações da empresa o cliente novo precisa conhecer?'),
+        texto('cultura-empresa', 'Como você descreve a cultura e o jeito de atender da empresa?'),
+        texto('quando-chamar-pessoa', 'Quando o agente deve chamar uma pessoa da equipe?'),
+      ]),
+    ],
     tom: 'proximo',
     cardsBase: CARDS_BASE.customerSuccess,
   },
@@ -437,7 +472,14 @@ const DEFINICOES_CATALOGO = [
     funcao: 'Você é o agente de Suporte da empresa. Entende o problema, coleta o contexto necessário e orienta só procedimentos da base de conhecimento. Nunca pede senha nem código de acesso. O que não estiver na base, ou depender de um técnico, vai para a equipe de suporte. Não promete prazo de solução.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
-    objetivos: [objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.')],
+    // PROPOSTA (Frente P).
+    objetivos: [
+      objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.', [
+        texto('problemas-comuns', 'Quais são os problemas que os clientes mais relatam?'),
+        { id: 'pedir-print', texto: 'O agente pode pedir foto ou print da tela ao cliente?', tipo: 'sim_nao' },
+        texto('quando-chamar-pessoa', 'Quando o problema deve ir para uma pessoa da equipe?'),
+      ]),
+    ],
     tom: 'tecnico',
     cardsBase: CARDS_BASE.suporte,
   },
@@ -449,7 +491,14 @@ const DEFINICOES_CATALOGO = [
     funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
     habilidades: ['consultar_base'],
     obrigatorios: ['conhecimento.bases'],
-    objetivos: [objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.')],
+    // PROPOSTA (Frente P).
+    objetivos: [
+      objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.', [
+        texto('indicadores', 'Quais números você quer acompanhar?'),
+        { id: 'periodo-resumo', texto: 'Qual período o resumo costuma cobrir?', tipo: 'escolha', opcoes: ['Do dia', 'Da semana', 'Do mês'] },
+        texto('pontos-atencao', 'O que deve chamar a sua atenção?'),
+      ]),
+    ],
     tom: 'formal',
     cardsBase: CARDS_BASE.gestor,
   },
@@ -470,7 +519,7 @@ function modelosCatalogo(ia) {
     padroes: {
       identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
       tom: { preset: m.tom },
-      objetivo: { id: null, descricao: '' },
+      objetivo: { id: null, respostas: {} },
       formatacao: FORMATACAO_PADRAO(),
       habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe') },
       regras: { cliente: [], conduta: [...IDS_CONDUTA] },

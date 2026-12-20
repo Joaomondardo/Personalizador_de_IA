@@ -102,16 +102,16 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
     expect(hashRascunho({ ...antigo, comportamento: { descricao: ' \n ' } }, vinculos)).toBe(esperado);
     // DEV-364: o comportamento saiu; um rascunho antigo que ainda o tenha não muda o hash.
     expect(hashRascunho({ ...antigo, comportamento: { descricao: 'Roteiro' } }, vinculos)).toBe(esperado);
-    expect(hashRascunho({ ...antigo, objetivo: { id: null, descricao: ' \n ' } }, vinculos)).toBe(esperado);
-    expect(hashRascunho({ ...antigo, objetivo: { id: null, descricao: 'Vender' } }, vinculos)).not.toBe(esperado);
-    expect(hashRascunho({ ...antigo, objetivo: { id: 'qualificar', descricao: '' } }, vinculos)).not.toBe(esperado);
+    expect(hashRascunho({ ...antigo, objetivo: { id: null, respostas: {} } }, vinculos)).toBe(esperado);
+    expect(hashRascunho({ ...antigo, objetivo: { id: null, respostas: { foco: '  ', 'passa-preco': null } } }, vinculos)).toBe(esperado);
+    expect(hashRascunho({ ...antigo, objetivo: { id: 'qualificar', respostas: {} } }, vinculos)).not.toBe(esperado);
   });
 
   it('editar e desfazer volta ao hash original; trocar e destrocar base também', () => {
     const original = hashRascunho(normalizarConfig(antigo), vinculos);
-    const editado = hashRascunho({ ...normalizarConfig(antigo), objetivo: { id: 'qualificar', descricao: '' } }, vinculos);
+    const editado = hashRascunho({ ...normalizarConfig(antigo), objetivo: { id: 'qualificar', respostas: {} } }, vinculos);
     expect(editado).not.toBe(original);
-    expect(hashRascunho({ ...normalizarConfig(antigo), objetivo: { id: null, descricao: '' } }, vinculos)).toBe(original);
+    expect(hashRascunho({ ...normalizarConfig(antigo), objetivo: { id: null, respostas: {} } }, vinculos)).toBe(original);
     const trocado = hashRascunho(normalizarConfig(antigo), [{ baseId: 'b1', revisaoId: 'r2' }]);
     expect(trocado).not.toBe(original);
     expect(hashRascunho(normalizarConfig(antigo), [{ baseId: 'b1', revisaoId: 'r1' }])).toBe(original);
@@ -184,7 +184,7 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
     const habilidades = { ativas: [...new Set(antigo.habilidades.ativas)].sort() };
     expect(hash).toBe(sha256(jsonCanonico({ prompt, execucao, config: { ...antigo, habilidades } })));
     expect(entrada(normalizarConfig({ ...antigo, comportamento: { descricao: 'Seja breve.' } })).hash).toBe(hash);
-    expect(entrada({ ...normalizarConfig(antigo), objetivo: { id: null, descricao: 'Seja breve.' } }).hash).not.toBe(hash);
+    expect(entrada({ ...normalizarConfig(antigo), objetivo: { id: 'qualificar', respostas: {} } }).hash).not.toBe(hash);
   });
 });
 
@@ -214,27 +214,27 @@ describe('validação de publicação', () => {
     expect(r.etapas.map((e) => e.id).slice(0, 5)).toEqual(['quem', 'identidade', 'tom', 'regras', 'conhecimento']);
     expect(r.etapas[0]).toMatchObject({ titulo: 'Quem é o agente' });
     expect(etapaDoCampo('objetivo.id')).toBe('quem');
-    expect(etapaDoCampo('objetivo.descricao')).toBe('quem');
+    expect(etapaDoCampo('objetivo.respostas')).toBe('quem');
   });
 
   it('objetivo: sem escolha avisa (ou bloqueia a publicação se o catálogo exige); id fora da lista bloqueia a publicação; catálogo sem lista não pede nada', () => {
-    const com = (objetivo: { id: string | null; descricao: string }, extra: Partial<FatosValidacao> = {}) =>
+    const com = (objetivo: { id: string | null; respostas: Record<string, string | boolean> }, extra: Partial<FatosValidacao> = {}) =>
       validarPublicacao(fatos({ config: configDeTeste({ objetivo }), objetivosCatalogo: ['qualificar', 'vender'], ...extra }));
     const quem = (r: ReturnType<typeof validarPublicacao>) => r.etapas.find((e) => e.id === 'quem')!;
 
-    const vazio = com({ id: null, descricao: '' });
+    const vazio = com({ id: null, respostas: {} });
     expect(quem(vazio).pendencias).toEqual([{ etapa: 'quem', campo: 'objetivo.id', codigo: 'SEM_OBJETIVO', mensagem: 'Escolha um objetivo para o agente saber o que priorizar.' }]);
     expect(vazio.podePublicar).toBe(true);
 
-    const exigido = com({ id: null, descricao: 'Só texto.' }, { obrigatorios: ['objetivo.id'] });
+    const exigido = com({ id: null, respostas: {} }, { obrigatorios: ['objetivo.id'] });
     expect(quem(exigido).pendencias).toEqual([expect.objectContaining({ codigo: 'OBJETIVO_OBRIGATORIO', bloqueia: 'publicacao' })]);
     expect(exigido).toMatchObject({ podePublicar: false, podeTestar: true });
 
-    const saiu = com({ id: 'antigo', descricao: '' });
+    const saiu = com({ id: 'antigo', respostas: {} });
     expect(quem(saiu).pendencias).toEqual([expect.objectContaining({ codigo: 'OBJETIVO_INDISPONIVEL', bloqueia: 'publicacao' })]);
 
-    expect(quem(com({ id: 'vender', descricao: '' })).pendencias).toEqual([]);
-    expect(quem(com({ id: null, descricao: '' }, { objetivosCatalogo: [] })).pendencias).toEqual([]);
+    expect(quem(com({ id: 'vender', respostas: {} })).pendencias).toEqual([]);
+    expect(quem(com({ id: null, respostas: {} }, { objetivosCatalogo: [] })).pendencias).toEqual([]);
   });
 
   it('etapa regras vem depois de comportamento, recebe regras.* e nunca bloqueia vazia', () => {

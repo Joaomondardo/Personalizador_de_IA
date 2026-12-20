@@ -128,6 +128,24 @@ describe('AtualizarPerfilUseCase: auditoria só com o nome do campo', () => {
     expect(t.eventos[0]!.mudancas).toEqual({ campos: ['funcao'], ativo: true });
   });
 
+  it('alterar só as perguntas de um objetivo (catálogo) grava: antes a lista de objetivos não entrava na comparação e a edição era descartada', async () => {
+    const t = montar('x');
+    const objetivo = { id: 'qualificar', titulo: 'Qualificar', descricao: '', exemplos: [], perguntas: [{ id: 'foco', texto: 'Quem priorizar?', tipo: 'texto' as const }] };
+    await t.uc.executar(ctx, 'p1', t.def({ objetivos: [objetivo] }));
+    expect(t.atual().objetivos).toEqual([objetivo]);
+    expect(t.eventos[0]!.mudancas).toEqual({ campos: ['objetivos'], ativo: true });
+    // Só a pergunta muda (tipo e opções): também grava.
+    const nova = { ...objetivo, perguntas: [{ id: 'foco', texto: 'Quem priorizar?', tipo: 'escolha' as const, opcoes: ['Novos', 'Antigos'] }] };
+    await t.uc.executar(ctx, 'p1', t.def({ objetivos: [nova] }));
+    expect(t.atual().objetivos).toEqual([nova]);
+    expect(t.eventos).toHaveLength(2);
+    // Definição sem a lista (cliente de API antigo) preserva o que está gravado e não conta como mudança.
+    const { objetivos: _o, ...semLista } = t.def({});
+    await t.uc.executar(ctx, 'p1', semLista as DefinicaoPerfil);
+    expect(t.atual().objetivos).toEqual([nova]);
+    expect(t.eventos).toHaveLength(2);
+  });
+
   it('enviar método vazio apaga o método e a auditoria registra só o nome do campo', async () => {
     const t = montar(SENTINELA);
     await t.uc.executar(ctx, 'p1', t.def({ metodo: '' }));

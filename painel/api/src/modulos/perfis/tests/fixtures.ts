@@ -14,7 +14,7 @@ export function configBase(): Record<string, unknown> {
   return {
     identidade: { nome: 'Ana', assinar: false, saudacao: sugerir('proximo').saudacao, encerramento: sugerir('proximo').encerramento },
     tom: { preset: 'proximo' },
-    objetivo: { id: null, descricao: '' },
+    objetivo: { id: null, respostas: {} },
     formatacao: { modelo: 'gpt-5-mini', instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: 800 } },
     habilidades: { ativas: ['consultar_base', 'consultar_contato', 'transferir_para_equipe'] },
     regras: { cliente: ['Seja gentil'], conduta: ['direta', 'foco', 'escopo', 'papel', 'linguagem', 'concorrentes'] },

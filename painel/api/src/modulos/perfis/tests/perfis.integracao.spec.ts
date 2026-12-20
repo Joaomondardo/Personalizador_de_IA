@@ -72,10 +72,10 @@ describe('perfis (Postgres real)', () => {
   it('atualizar substitui o conteúdo e desativar não apaga', async () => {
     await desfeita(async (t) => {
       const criado = await repo.criar(upp, definicao('atualizar'), t);
-      const nova = definicao('atualizado', { ativo: false, funcao: 'Nova função', permissoes: { ...criado.permissoes, 'objetivo.descricao': 'oculto' } });
+      const nova = definicao('atualizado', { ativo: false, funcao: 'Nova função', permissoes: { ...criado.permissoes, 'objetivo.respostas': 'oculto' } });
       const depois = (await repo.atualizar(upp, criado.id, nova, t))!;
       expect(depois).toMatchObject({ nome: nova.nome, ativo: false, funcao: 'Nova função' });
-      expect(depois.permissoes['objetivo.descricao']).toBe('oculto');
+      expect(depois.permissoes['objetivo.respostas']).toBe('oculto');
       expect(await repo.obterPorId(upp, criado.id, t)).not.toBeNull();
       expect(await repo.atualizar(upp, randomUUID(), nova, t)).toBeNull();
     });
@@ -135,7 +135,7 @@ describe('perfis (Postgres real)', () => {
       const criado = await repo.criar(upp, semCatalogo, t);
       // Nasce em rascunho, sem objetivos e só com os obrigatórios fixos.
       expect(criado).toMatchObject({ situacaoCatalogo: 'RASCUNHO', objetivos: [], obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'] });
-      const objetivos = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Fictício', perguntasGuia: ['Quem é o cliente ideal?'], exemplos: [] }];
+      const objetivos = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Fictício', perguntas: [{ id: 'cliente-ideal', texto: 'Quem é o cliente ideal?', tipo: 'texto' as const }], exemplos: [] }];
       const gravado = (await repo.atualizar(upp, criado.id, { ...semCatalogo, situacaoCatalogo: 'PUBLICADO', objetivos, obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas', 'conhecimento.bases'] }, t))!;
       expect(gravado).toMatchObject({ situacaoCatalogo: 'PUBLICADO', objetivos });
       expect(gravado.obrigatorios).toContain('conhecimento.bases');

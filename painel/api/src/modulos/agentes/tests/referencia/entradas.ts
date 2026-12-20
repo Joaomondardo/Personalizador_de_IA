@@ -24,7 +24,8 @@ export function entradaCompleta(): EntradaCompilador {
   const config = normalizarConfig({
     identidade: { nome: 'Assistente Exemplo', assinar: true },
     tom: { preset: 'consultivo' },
-    objetivo: { id: null, descricao: 'Qualificar quem procura a empresa fictícia e encaminhar ao time certo.' },
+    // Frente P: objetivo escolhido do catálogo, com uma resposta de cada tipo (e uma pergunta sem resposta, que não gera linha).
+    objetivo: { id: 'qualificar-fic', respostas: { 'foco-fic': 'Quem procura a empresa fictícia pelo anúncio.', 'passa-preco-fic': false, 'canal-fic': 'WhatsApp' } },
     comportamento: { descricao: '1. Cumprimente.\n2. Descubra o que a pessoa precisa.\n3. Encaminhe ou conclua.' },
     formatacao: {
       modelo: 'modelo-formatador-exemplo',
@@ -85,6 +86,25 @@ export function entradaCompleta(): EntradaCompilador {
         { id: 'extra-fic', texto: 'Nunca peça dados de pagamento.' },
       ],
       limiteResposta: 280,
+      objetivos: [
+        {
+          id: 'qualificar-fic',
+          titulo: 'Qualificar contatos fictícios',
+          descricao: 'Entende o interesse e encaminha ao time certo.',
+          perguntas: [
+            { id: 'foco-fic', texto: 'Quem deve ser atendido primeiro?', tipo: 'texto' },
+            {
+              id: 'passa-preco-fic',
+              texto: 'O agente pode passar preço fictício?',
+              tipo: 'sim_nao',
+              instrucaoSim: 'Pode informar preço, só os que estiverem na base.',
+              instrucaoNao: 'Não informe preço. Encaminhe o contato à equipe comercial.',
+            },
+            { id: 'canal-fic', texto: 'Qual canal a equipe prefere?', tipo: 'escolha', opcoes: ['WhatsApp', 'E-mail'] },
+            { id: 'sem-resposta-fic', texto: 'Pergunta fictícia sem resposta?', tipo: 'texto' },
+          ],
+        },
+      ],
     },
     config,
     habilidades: CATALOGO,

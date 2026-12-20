@@ -23,7 +23,9 @@ export type DefCampo =
   /** Lista de ids do catálogo de regras de conduta (ligadas), sem repetição. */
   | { tipo: 'conduta' }
   /** Número de 0 a 1 com uma casa decimal, ou `null` (padrão do modelo). */
-  | { tipo: 'temperatura' };
+  | { tipo: 'temperatura' }
+  /** Respostas do cliente às perguntas do objetivo escolhido (`{ idDaPergunta: texto | verdadeiro | falso }`). O formato é conferido aqui; a conferência contra as perguntas do objetivo é da PoliticaCampos. */
+  | { tipo: 'respostas' };
 
 const ESFORCOS = ['low', 'medium', 'high'] as const;
 /** Os 6 tons vêm da lista única (`compartilhado/domain/tons.ts`), a mesma do compilador. */
@@ -39,7 +41,7 @@ export const DEFINICAO_CAMPOS = {
   'tom.preset': { tipo: 'enum', valores: PRESETS_TOM },
   // Id do objetivo escolhido na lista do agente do catálogo (DEV-364). Formato de `ID_OBJETIVO` (catalogo.ts): até 40.
   'objetivo.id': { tipo: 'identificador', max: 40, anulavel: true },
-  'objetivo.descricao': { tipo: 'texto' },
+  'objetivo.respostas': { tipo: 'respostas' },
   'formatacao.modelo': ID_CURTO,
   'formatacao.instrucoes': { tipo: 'instrucoes' },
   'formatacao.limiteTokens': { tipo: 'limite-tokens' },
@@ -108,14 +110,14 @@ export const MAXIMO_CARACTERES_ENTRADA_CONFIG_ACOES = 40_000;
  * Conta o texto como escrito, sem trocar os marcadores (`{{nome}}` conta 8). Saudação e encerramento: 119 cada (SAU-2; João, 18/12;
  * respostas, seção 5.3, itens 9 e 20).
  */
-export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119, 'objetivo.descricao': 300 };
+export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119 };
 
 /**
  * Folhas que saíram da configuração: o que foi gravado antes delas saírem (permissões, limites e padrões de perfis antigos) é ignorado
- * na leitura, sem migração. `comportamento.descricao` saiu na DEV-364 (P17). O limite de `objetivo.descricao` passou a ser fixo (300).
+ * na leitura, sem migração. `comportamento.descricao` saiu na DEV-364 (P17). `objetivo.descricao` ("Detalhes do objetivo") saiu na Frente P (20/12/2026): o texto vira a primeira regra do cliente e as perguntas do objetivo ocupam o lugar (`objetivo.respostas`).
  * Os dois limites de consumo por mensagem saíram em 19/12/2026 (decisão do João): a estimativa é só informação.
  */
-export const CAMPOS_QUE_SAIRAM: readonly string[] = ['comportamento.descricao'];
+export const CAMPOS_QUE_SAIRAM: readonly string[] = ['comportamento.descricao', 'objetivo.descricao'];
 /** Chaves de `limites` gravadas em perfis antigos que não valem mais (o campo saiu ou o limite ficou fixo). */
 export const LIMITES_QUE_SAIRAM: readonly string[] = ['comportamento.descricao', 'objetivo.descricao', 'consumo.limitePorMensagem', 'consumo.maximoAbsoluto'];
 
@@ -135,6 +137,8 @@ export const LIMITE_TEXTO_PADRAO = 2000;
 export const LIMITE_ITEM_LISTA_PADRAO = 300;
 export const MAXIMO_ITENS_LISTA = 50;
 export const MAXIMO_BASES = 50;
+/** Respostas por agente: uma por pergunta do objetivo (no máximo `MAXIMO_PERGUNTAS_OBJETIVO` = 10). */
+export const MAXIMO_RESPOSTAS = 10;
 export const MAXIMO_TETO_TOKENS = 1_000_000;
 /** Atraso de digitação por mensagem: 30 s em gravações NOVAS. Valores antigos (até 3600) seguem gravados e a execução os limita a 30 s. */
 export const MAXIMO_ATRASO_SEGUNDOS = 30;

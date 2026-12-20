@@ -60,7 +60,9 @@ export type MotivoViolacao =
   | 'LIMITE_EXCEDIDO'
   | 'CAMPO_DESCONHECIDO'
   /** Adição ao Lote 0: valor com tipo ou formato incorreto. */
-  | 'TIPO_INVALIDO';
+  | 'TIPO_INVALIDO'
+  /** Frente P: resposta de pergunta de escolha fora das opções que a Upp definiu. */
+  | 'OPCAO_INVALIDA';
 
 export interface ViolacaoPatch {
   campo: string;
@@ -68,6 +70,8 @@ export interface ViolacaoPatch {
   limite?: number;
   /** Adição ao Lote 0: em `habilidades.ativas`, a habilidade que causou a violação. */
   habilidade?: string;
+  /** Frente P: em `objetivo.respostas`, o id da pergunta cuja resposta causou a violação. */
+  pergunta?: string;
 }
 
 export type ResultadoValidacaoPatch = { ok: true } | { ok: false; violacoes: ViolacaoPatch[] };

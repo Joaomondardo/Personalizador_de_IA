@@ -5,7 +5,6 @@
   "empresa": "empresa-de-ensaio",
   "agente": {
     "tom": null,
-    "objetivo": null,
     "regrasCliente": null,
     "habilidades": [],
     "base": null

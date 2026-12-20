@@ -15,7 +15,11 @@ export const AVISO_PUBLICACAO_PERFIL =
 
 const PARTES: Array<keyof DefinicaoPerfil> = [
   'nome', 'descricao', 'funcao', 'metodo', 'idioma', 'regrasProtegidas', 'padroes', 'permissoes', 'habilidades', 'limites', 'ativo',
+  // Catálogo (E1.1): sem eles, mudar só os objetivos e as perguntas deles era tratado como "nada mudou" e não gravava.
+  'situacaoCatalogo', 'objetivos', 'obrigatorios', 'cardsBase',
 ];
+/** Ausentes na definição = não mexe (o PUT preserva o que está gravado). */
+const OPCIONAIS: Array<keyof DefinicaoPerfil> = ['metodo', 'situacaoCatalogo', 'objetivos', 'obrigatorios', 'cardsBase'];
 
 export interface ResultadoAtualizarPerfil {
   perfil: PerfilCompleto;
@@ -38,7 +42,7 @@ export class AtualizarPerfilUseCase {
       const antes = await this.repositorio.obterPorId(ctx, id, t);
       if (!antes) throw new ErroNaoEncontrado('Perfil não encontrado.', 'PERFIL_NAO_ENCONTRADO');
       // `metodo` ausente na definição = não mexe. A auditoria guarda só o NOME do campo, nunca o texto.
-      const campos = PARTES.filter((p) => !(p === 'metodo' && def.metodo === undefined) && jsonEstavel(antes[p]) !== jsonEstavel(def[p]));
+      const campos = PARTES.filter((p) => !(OPCIONAIS.includes(p) && def[p] === undefined) && jsonEstavel(antes[p]) !== jsonEstavel(def[p]));
       if (!campos.length) return { perfil: antes, aviso: AVISO_PUBLICACAO_PERFIL };
 
       const depois = await this.repositorio.atualizar(ctx, id, def, t);

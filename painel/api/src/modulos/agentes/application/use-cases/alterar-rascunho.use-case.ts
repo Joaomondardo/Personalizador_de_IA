@@ -25,6 +25,7 @@ const MENSAGEM_VIOLACAO: Record<string, string> = {
   LIMITE_EXCEDIDO: 'O texto passa do limite de caracteres.',
   CAMPO_DESCONHECIDO: 'Campo não reconhecido.',
   TIPO_INVALIDO: 'Valor inválido para este campo.',
+  OPCAO_INVALIDA: 'Escolha uma das opções da lista.',
 };
 
 export function textoDaViolacao(v: ViolacaoPatch): string {

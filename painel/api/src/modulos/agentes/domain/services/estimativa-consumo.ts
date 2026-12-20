@@ -107,7 +107,8 @@ export interface EntradaEstimativa {
 /** Textos do cliente que entram no prompt e/ou têm contador no editor, por campo. Não inclui `problemas.mensagem` (não vai ao modelo). */
 export function textosDoCliente(config: ConfigAgente): Array<{ campo: string; texto: string; noPrompt: boolean }> {
   return [
-    { campo: 'objetivo.descricao', texto: config.objetivo?.descricao ?? '', noPrompt: true },
+    // As respostas do objetivo (Frente P): os textos digitados e as opções escolhidas; o sim e o não ficam de fora (o texto vem do catálogo).
+    { campo: 'objetivo.respostas', texto: Object.values(config.objetivo?.respostas ?? {}).filter((v): v is string => typeof v === 'string').join('\n'), noPrompt: true },
     { campo: 'regras.cliente', texto: (config.regras?.cliente ?? []).join('\n'), noPrompt: true },
     { campo: 'ia.instrucoes', texto: config.ia?.instrucoes?.texto ?? '', noPrompt: config.ia?.instrucoes?.ativas === true },
     { campo: 'formatacao.instrucoes', texto: config.formatacao?.instrucoes?.texto ?? '', noPrompt: false },
