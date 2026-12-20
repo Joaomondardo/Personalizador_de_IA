@@ -263,7 +263,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
   // "Estou ciente". Editando um agente já publicado, a navegação é livre e os avisos aparecem só na publicação ("Você seguiu sem").
   const modoCriacao = !agente.versaoPublicada && !arquivado && podeEditar;
-  const empresaCarga = useCarregar((s) => dadosEmpresaApi().obter(s).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
+  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresaApi().obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
   const itensAviso = useMemo(
     () =>
       itensDeAviso({
