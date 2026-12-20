@@ -3,7 +3,7 @@
 // Suba antes: API (WORKER_ATIVO=true), motor com GATEWAY_URL apontando para essa API, e exporte ACEITE_API_URL.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi } from './ajudantes.mjs';
+import { COMPANY, darNomeDeIdentidade, exigirApi } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const FATO = 'O plano Aurora é entregue em 3 dias úteis.';
@@ -52,6 +52,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
     const a = await gestor.post('/agents', { perfilId: perfil.id, nome: `Aceite teste ${sufixo}` });
     assert.equal(a.status, 201, JSON.stringify(a.corpo));
     agenteId = a.corpo.id;
+    await darNomeDeIdentidade(gestor, agenteId, `Aceite teste ${sufixo}`);
     const b = await gestor.post('/knowledge-bases', { nome: `Base aceite teste ${sufixo}`, tipo: 'FAQ', descricao: '' });
     assert.ok([200, 201].includes(b.status), JSON.stringify(b.corpo));
     baseId = b.corpo.id ?? b.corpo.base?.id;

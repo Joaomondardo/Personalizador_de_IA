@@ -139,7 +139,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     lista.push({ etapa: 'revisao', campo: null, codigo: 'AGENTE_ARQUIVADO', mensagem: 'Este agente está arquivado. Restaure-o para testar ou publicar.', bloqueia: 'teste_e_publicacao' });
   }
 
-  if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente.');
+  if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente. É assim que ele se apresenta.', undefined, 'publicacao'); // PROPOSTA (texto para a Upp)
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
   }

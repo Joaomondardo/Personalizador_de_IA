@@ -119,12 +119,23 @@ describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
 
   it('as bloqueantes de antes viram teste_e_publicacao e tiram também o podeTestar', () => {
     const c = completa();
-    c.identidade.nome = '';
+    c.ia.modelo = '';
     const r = validarPublicacao(fatos({ config: c }));
-    const nome = todas(r).find((p) => p.codigo === 'NOME_OBRIGATORIO')!;
-    expect(nome.bloqueia).toBe('teste_e_publicacao');
+    const modelo = todas(r).find((p) => p.codigo === 'MODELO_OBRIGATORIO')!;
+    expect(modelo.bloqueia).toBe('teste_e_publicacao');
     expect(r.podePublicar).toBe(false);
     expect(r.podeTestar).toBe(false);
+  });
+
+  it('nome de identidade vazio (QA 19/12) bloqueia só a publicação: aparece na etapa Identidade e o agente continua testável', () => {
+    const c = completa();
+    c.identidade.nome = '';
+    const r = validarPublicacao(fatos({ config: c }));
+    const nome = r.etapas.find((e) => e.id === 'identidade')!.pendencias.find((p) => p.codigo === 'NOME_OBRIGATORIO')!;
+    expect(nome.bloqueia).toBe('publicacao');
+    expect(nome.mensagem).toBe('Dê um nome ao agente. É assim que ele se apresenta.');
+    expect(r.podePublicar).toBe(false);
+    expect(r.podeTestar).toBe(true);
   });
 
   it('aviso não tem o campo bloqueia e não impede nada', () => {

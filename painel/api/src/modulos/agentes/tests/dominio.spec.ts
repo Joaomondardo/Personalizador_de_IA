@@ -260,6 +260,7 @@ describe('validação de publicação', () => {
     expect(r.podePublicar).toBe(false);
     const por = (id: string) => r.etapas.find((e) => e.id === id)!.pendencias.map((p) => p.codigo);
     expect(por('identidade')).toEqual(['NOME_OBRIGATORIO']);
+    expect(r.etapas.find((e) => e.id === 'identidade')!.pendencias[0]!.mensagem).toBe('Dê um nome ao agente. É assim que ele se apresenta.');
     expect(por('quem')).toEqual(['SEM_OBJETIVO']);
     expect(por('ia')).toEqual(['PROVEDOR_OBRIGATORIO', 'MODELO_OBRIGATORIO']);
   });

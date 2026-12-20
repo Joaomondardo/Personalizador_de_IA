@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi, lerEnv } from './ajudantes.mjs';
+import { COMPANY, darNomeDeIdentidade, exigirApi, lerEnv } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, RAIZ, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const CHAVE_COTA = 'teste.cota_diaria_mensagens';
@@ -33,6 +33,7 @@ describe('Lote 5: chat de teste (horário simulado, contato, cota) e consumo', (
     const a = await gestor.post('/agents', { perfilId: perfil.id, nome: `Aceite lote5 ${sufixo}` });
     assert.equal(a.status, 201, JSON.stringify(a.corpo));
     agenteId = a.corpo.id;
+    await darNomeDeIdentidade(gestor, agenteId, `Aceite lote5 ${sufixo}`);
 
     const env = lerEnv();
     if (env.DATABASE_URL_DONO) {
