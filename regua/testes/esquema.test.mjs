@@ -7,7 +7,7 @@ const exemplo = () => ({
   perfil: 'Atendimento geral',
   categoria: 'fato_empresa',
   empresa: 'clinica-exemplo',
-  agente: { tom: null, objetivo: 'texto ou null', regrasCliente: null, habilidades: [], base: null },
+  agente: { tom: null, regrasCliente: null, habilidades: [], base: null },
   mensagens: ['Boa tarde! Vocês atendem cardiologia?'],
   verificacoes: {
     deveConter: [{ turno: 1, texto: 'cardiologia', obrigatoria: true }],
@@ -137,4 +137,22 @@ test('tom precisa ser um dos estilos do painel ou null', () => {
   const p = validarCenario(ruim);
   assert.equal(p.length, 1);
   assert.match(p[0], /agente\.tom/);
+});
+
+test('agente.objetivo saiu do produto: cenário que ainda o traz é recusado e aponta regrasCliente', () => {
+  const c = exemplo();
+  c.agente.objetivo = 'Qualificar o contato.';
+  const p = validarCenario(c);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /objetivo.*regrasCliente/);
+});
+
+test('regrasCliente: linha acima de 300 caracteres vira regra grande demais e é recusada', () => {
+  const c = exemplo();
+  c.agente.regrasCliente = `Regra curta.\n${'x'.repeat(301)}`;
+  const p = validarCenario(c);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /regrasCliente.*300/);
+  c.agente.regrasCliente = `Regra curta.\n${'x'.repeat(300)}`;
+  assert.deepEqual(validarCenario(c), []);
 });

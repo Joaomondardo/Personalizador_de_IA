@@ -1,45 +1,59 @@
-# Perguntas por agente (PROPOSTA)
+# Perguntas por agente (Frente P)
 
-**Nada aqui está implementado.** Aguarda aprovação do João. Origem: retorno do Luciano de 19/12/2026 ([resumo](../retornos/luciano-2026-12-19.md)), itens 3 e 4.
+**Implementado na branch `feat/perguntas-por-agente`, aguardando revisão.** Origem: retorno do Luciano de 19/12/2026 ([resumo](../retornos/luciano-2026-12-19.md)), itens 3 e 4. Decisões do João de 20/12/2026.
 
-## A ideia
+## O que mudou
 
-Hoje, as perguntas-guia de cada objetivo aparecem só como dica, e o cliente responde em texto livre, em "Detalhes do objetivo". A proposta é que cada pergunta vire um campo próprio na etapa "Quem é o agente". O cliente responde só o que o agente escolhido precisa saber.
+Cada pergunta-guia de um objetivo virou um campo próprio na etapa "Quem é o agente". O cliente só vê as perguntas do objetivo que escolheu.
 
-- A **Upp** define as perguntas e o tipo de cada uma, no catálogo. O cliente só responde.
-- Três tipos: **texto curto**, **sim ou não** e **escolha** (opções definidas pela Upp).
-- Nenhuma pergunta é obrigatória até o João decidir.
+- A **Upp** define, no catálogo (aba "Catálogo" do perfil), as perguntas de cada objetivo: texto, tipo, limite do texto curto e opções da escolha. O cliente só responde.
+- Três tipos: **texto curto** (limite padrão de 300 caracteres, de 1 a 1000 se a Upp quiser), **sim ou não** e **escolha** (de 2 a 10 opções da Upp). Até 10 perguntas por objetivo.
+- **Nenhuma pergunta é obrigatória** para publicar. Sem resposta, vale o comportamento de antes.
+- No sim ou não, a Upp pode escrever o que o agente passa a fazer em cada resposta (`instrucaoSim` e `instrucaoNao`). Esse texto fica só do lado da Upp: a API não o entrega ao cliente.
+- **"Detalhes do objetivo" saiu do produto** (tela, API, compilador do prompt, régua).
 
-## Perguntas que o catálogo já tem
+## Como as respostas chegam ao agente
 
-O tipo é a parte proposta. O texto é o que está no catálogo hoje.
+O compilador ganhou a seção **"Respostas do cliente sobre o objetivo"**, logo depois do objetivo escolhido. Cada resposta vira uma linha `- {pergunta} Resposta: {valor}` dentro do delimitador de texto do cliente. As orientações da Upp para o sim ou não vão depois, fora do delimitador. Resposta vazia não gera linha. Resposta de pergunta que saiu do catálogo, de opção que a Upp tirou ou de outro objetivo é ignorada.
+
+Trocar de objetivo leva as respostas das perguntas com o mesmo identificador e descarta as outras.
+
+## Pergunta "O agente pode passar preço?"
+
+Sim ou não, id `passa-preco`, nos objetivos comerciais: SDR (qualificar e registrar no CRM), SDR consultivo (consultoria) e Vendedor. O SDR consultivo continua no catálogo com a pergunta de preço (decisão do João de 20/12: a SDR-1 da Ruda foi rejeitada). Fora da triagem de setores do SDR consultivo, que não fala de produto.
+
+- **Sim:** informa só preços que estão na base de conhecimento; se o preço pedido não estiver lá, não inventa e diz que a equipe comercial passa o valor.
+- **Não:** diz que a equipe comercial passa o valor e encaminha o contato.
+- Nos dois casos continua proibido inventar preço. Sem resposta, vale o comportamento de antes.
+
+## Perguntas por objetivo (seed)
+
+Mantidas do catálogo anterior: Financeiro (3), SDR (interessado pronto), SDR consultivo (aplicação e setores), Recepcionista (setores e urgência). **Saíram** (decisão do Claude, vetável): "Em qual etapa do CRM o card deve nascer?" (as etapas são de cada empresa e a habilidade de CRM já pede) e "Quais categorias de produto a empresa vende?" (já vem de "Produtos e serviços"). **Saiu também** (decisão do João de 20/12): "Quais regiões ou unidades a empresa atende?" do SDR. Essa informação fica só no card "Regiões atendidas" (G3 e SDR-3).
+
+**PROPOSTA de texto, aguardando aprovação da Upp** (máximo de 3 por objetivo, linguagem de leigo):
 
 | Agente | Objetivo | Pergunta | Tipo |
 |---|---|---|---|
-| Financeiro | Enviar segunda via e tirar dúvidas de cobrança | Quais documentos o contato costuma pedir? | Texto curto |
-| Financeiro | Enviar segunda via e tirar dúvidas de cobrança | Onde ficam as orientações oficiais de pagamento? | Texto curto |
-| Financeiro | Receber comprovantes e registrar solicitações | Quem confere os comprovantes? | Texto curto |
-| SDR | Qualificar e encaminhar interessados | Que informações separam um interessado pronto para o comercial? | Texto curto |
-| SDR | Qualificar e encaminhar interessados | Quais regiões ou unidades a empresa atende? | Texto curto |
-| SDR | Registrar o interessado no CRM | Em qual etapa do CRM o card deve nascer? | Escolha (ver PENDENTE 3) |
-| SDR consultivo | Entender a necessidade e indicar produtos | Quais categorias de produto a empresa vende? | Texto curto |
-| SDR consultivo | Entender a necessidade e indicar produtos | Que perguntas ajudam a entender a aplicação? | Texto curto |
-| SDR consultivo | Fazer a triagem de outros assuntos | Quais setores recebem atendimento? | Texto curto |
-| Recepcionista / Triagem | Entender a demanda e encaminhar ao setor certo | Quais setores recebem atendimento e o que cada um resolve? | Texto curto |
-| Recepcionista / Triagem | Entender a demanda e encaminhar ao setor certo | O que conta como urgente? | Texto curto |
+| Vendedor | Conduzir até a compra | O que o agente deve fazer quando o contato aceita comprar? | Texto curto |
+| Vendedor | Conduzir até a compra | Que tipo de cliente a empresa mais quer atender? | Texto curto |
+| Vendedor | Conduzir até a compra | O que o agente nunca deve prometer ou conceder? | Texto curto |
+| Customer Success | Acompanhar a implantação e o uso | Que informações da empresa o cliente novo precisa conhecer? | Texto curto |
+| Customer Success | Acompanhar a implantação e o uso | Como você descreve a cultura e o jeito de atender da empresa? | Texto curto |
+| Customer Success | Acompanhar a implantação e o uso | Quando o agente deve chamar uma pessoa da equipe? | Texto curto |
+| Suporte | Orientar e encaminhar problemas | Quais são os problemas que os clientes mais relatam? | Texto curto |
+| Suporte | Orientar e encaminhar problemas | O agente pode pedir foto ou print da tela ao cliente? | Sim ou não |
+| Suporte | Orientar e encaminhar problemas | Quando o problema deve ir para uma pessoa da equipe? | Texto curto |
+| Gestor de Atendimento | Resumir a operação | Quais números você quer acompanhar? | Texto curto |
+| Gestor de Atendimento | Resumir a operação | Qual período o resumo costuma cobrir? | Escolha: Do dia, Da semana, Do mês |
+| Gestor de Atendimento | Resumir a operação | O que deve chamar a sua atenção? | Texto curto |
 
-## Pergunta nova, pedida pelo João
+## Dados que já existem
 
-| Agentes | Pergunta | Tipo |
-|---|---|---|
-| Comerciais: SDR, SDR consultivo e Vendedor | O agente pode passar preço? | Sim ou não |
+Ver a migração `0005_perguntas_por_agente` (só dados): o texto de "Detalhes do objetivo" vai para o **início** das regras do cliente, sem perda; versões publicadas e testes gravados são imutáveis e não mudam (o prompt publicado continua com o texto onde estava); `perguntasGuia` vira perguntas de texto curto (`pergunta-1`, `pergunta-2`...); as permissões de `objetivo.descricao` passam para `objetivo.id` e `objetivo.respostas`. Detalhes no PR.
 
-O que cada resposta faria (PROPOSTA): **sim**, informa só preços que estejam na base de conhecimento; **não**, diz que a equipe comercial passa o valor e encaminha. Nos dois casos continua proibido inventar preço.
+## Em aberto
 
-## PENDENTE
-
-1. **Vendedor, Customer Success, Suporte e Gestor de Atendimento** têm objetivo, mas nenhuma pergunta no catálogo. A Upp precisa escrever. O Luciano citou, para o CS, informações e cultura da empresa.
-2. **"Atendimento geral" e "Pré-vendas"** não têm objetivos nem perguntas. Continuam só com o texto livre, ou ganham objetivos? O "Pré-vendas" também conta como comercial na pergunta de preço?
-3. **Etapa do CRM:** as opções são de cada empresa, então a Upp não tem como defini-las. Ou a lista vem do Uppchannel, ou a pergunta vira texto curto. A configuração de "Criar card no CRM" já pede o painel e a etapa: é melhor não perguntar duas vezes.
-4. **Repetição com "Sobre a empresa" e "Produtos e serviços":** produtos e regiões podem já estar lá. Decidir onde cada um fica.
-5. Quais perguntas são obrigatórias para publicar, o limite de caracteres do texto curto, e se "Detalhes do objetivo" continua existindo.
+1. Aprovação da Upp dos textos PROPOSTA acima.
+2. Os catálogos que já estão no servidor não recebem as perguntas novas pelo seed (o seed não sobrescreve perfil existente) nem pela migração (não grava texto PROPOSTA). Depois da aprovação, a Upp as cadastra pela aba "Catálogo", ou o João pede uma migração de dados.
+3. "Pré-vendas" e "Atendimento geral" saem do catálogo do cliente (G17, opção a: a Upp os marca como rascunho no servidor). O seed deles fica sem objetivos e `perfisDeProducao()` não foi alterado (fase 2).
+4. Perguntas em tela própria (G4) e Modelo de IA em 3 faixas (G5) não fazem parte desta frente: vão para uma frente nova depois do #39 e do #40.

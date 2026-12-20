@@ -7,7 +7,7 @@ import { provedoresApi, type ProvedorAdmin } from '../../../../_api/provedores';
 import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, Select } from '@/componentes';
 import { LIMITE_TOKENS_MAX, LIMITE_TOKENS_MIN, LIMITE_TOKENS_PADRAO, envioDeSegundos, opcoesAtraso, segundosDoEnvio, type EnvioConfig } from '../../../../_api/formatacao';
 import type { Habilidade } from '../../../../_api/habilidades';
-import { LIMITE_DETALHES_OBJETIVO, ROTULO_CAMPO, SECOES_PERFIL, type DefinicaoPerfil, type ModeloPerfil } from '../../../../_api/perfis';
+import { ROTULO_CAMPO, SECOES_PERFIL, type DefinicaoPerfil, type ModeloPerfil } from '../../../../_api/perfis';
 import type { Erros, Mudar } from './abas-simples';
 import { tamanhoTexto } from '@/lib/formatar';
 
@@ -117,10 +117,6 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
   }
   switch (tipo) {
     case 'texto': {
-      if (campo === 'objetivo.descricao') {
-        const texto = typeof valor === 'string' ? valor : '';
-        return <Campo rotulo={rotulo} erro={erro} contador={{ atual: tamanhoTexto(texto.trim()), max: LIMITE_DETALHES_OBJETIVO }}><AreaTexto rows={3} value={texto} onChange={(e) => aoMudar(e.target.value)} /></Campo>;
-      }
       return <Campo rotulo={rotulo} erro={erro}><AreaTexto rows={2} value={typeof valor === 'string' ? valor : ''} onChange={(e) => aoMudar(e.target.value)} /></Campo>;
     }
     case 'lista-texto': {
@@ -181,7 +177,7 @@ function CampoPadrao({ campo, tipo, valor, aoMudar, erro, habilidades, limite, c
 
 export function AbaPadroes({ def, mudar, modelo, habilidades, erros }: { def: DefinicaoPerfil; mudar: Mudar; modelo: ModeloPerfil; habilidades: Habilidade[]; erros: Erros }) {
   const provedores = useCarregar((s) => provedoresApi.listar(s), []);
-  const grupos = SECOES_PERFIL.map((s) => ({ ...s, campos: modelo.campos.filter((c) => c.campo.startsWith(`${s.chave}.`) && c.tipo !== 'bases') })).filter((g) => g.campos.length > 0);
+  const grupos = SECOES_PERFIL.map((s) => ({ ...s, campos: modelo.campos.filter((c) => c.campo.startsWith(`${s.chave}.`) && c.tipo !== 'bases' && c.tipo !== 'respostas') })).filter((g) => g.campos.length > 0);
   return (
     <div className="u-stack" style={{ maxWidth: '56rem' }}>
       <p className="u-apoio">Valores com que todo agente deste perfil começa. Precisam caber nos limites da aba Limites.</p>

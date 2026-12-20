@@ -364,7 +364,7 @@ describe('agentes (Postgres real)', () => {
     expect(leitura.status).toBe(403);
     const longo = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.nome': 'N'.repeat(40) } }));
     expect(longo.status).toBe(400);
-    const r = await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Olá, tudo bem?' }, revisaoBase: 1 });
+    const r = await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Olá, tudo bem?' }, revisaoBase: 1 });
     expect(r.revisao).toBe(2);
     expect(auditados).toContain('agente.rascunho_alterado');
     // Nada vazou: o cliente não vê campo oculto, nem a função do perfil, nem regra interna.
@@ -416,14 +416,20 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('lista: o resumo do agente é o início do objetivo (vazio = nulo); campos removidos da identidade (apresentação e apelido) são desconhecidos', async () => {
+  it('lista: o resumo do agente é o título do objetivo escolhido (vazio = nulo); campos removidos da identidade (apresentação e apelido) são desconhecidos', async () => {
     const a = await criarAgente(gestorA, 'Com resumo');
     const resumo = async () => (await listarUc.executar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 50 })).itens.find((i) => i.id === a.id)!.resumo;
     expect(await resumo()).toBeNull();
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': `  ${'Qualificar leads. '.repeat(15)}` } });
-    const r = (await resumo())!;
-    expect(r.startsWith('Qualificar leads.')).toBe(true);
-    expect(Array.from(r).length).toBe(160);
+    const objetivos = [{ id: 'qualificar', titulo: `${'Qualificar leads. '.repeat(15)}`, descricao: 'x', perguntas: [], exemplos: [] }];
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar' } });
+      const r = (await resumo())!;
+      expect(r.startsWith('Qualificar leads.')).toBe(true);
+      expect(Array.from(r).length).toBe(160);
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+    }
     for (const campo of ['identidade.apresentacao', 'identidade.apelido']) {
       const e = await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'x' } }));
       expect([400, 403]).toContain(e.status);
@@ -433,19 +439,47 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('objetivo: o texto curto percorre rascunho, prompt e versão publicada', async () => {
+  it('objetivo: as respostas às perguntas percorrem rascunho, prompt e versão publicada (Frente P)', async () => {
     const a = await criarAgente(gestorA, 'Com objetivo');
-    expect((await obter.executar(gestorA, a.id)).config.objetivo).toEqual({ id: null, descricao: '' });
-    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'x'.repeat(301) } }))).status).toBe(400);
-    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 5 } }))).status).toBe(400);
-    const r = await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': '  Qualificar leads.  ' } });
-    expect((r.config.objetivo as { descricao: string }).descricao).toBe('Qualificar leads.');
-    const snap = await api.compilarRascunho(gestorA, a.id);
-    expect(snap.promptCompilado).toContain('## Objetivo do agente');
-    expect(snap.promptCompilado).toContain('Qualificar leads.');
-    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Com objetivo' });
-    expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: null, descricao: 'Qualificar leads.' });
+    expect((await obter.executar(gestorA, a.id)).config.objetivo).toEqual({ id: null, respostas: {} });
+    const objetivos = [
+      {
+        id: 'qualificar',
+        titulo: 'Qualificar contatos',
+        descricao: 'Entende o interesse.',
+        perguntas: [
+          { id: 'foco', texto: 'Quem o agente deve priorizar?', tipo: 'texto' },
+          { id: 'passa-preco', texto: 'O agente pode passar preço?', tipo: 'sim_nao', instrucaoSim: 'Informe só preços da base.', instrucaoNao: 'Não informe preço.' },
+          { id: 'periodo', texto: 'Qual período?', tipo: 'escolha', opcoes: ['Dia', 'Semana'] },
+        ],
+        exemplos: [],
+      },
+    ];
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar' } });
+      const patch = (respostas: unknown) => rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': respostas } });
+      // Validação: limite do texto (300 por padrão), tipo errado, escolha fora da lista, pergunta que não existe.
+      expect((await falha(patch({ foco: 'x'.repeat(301) }))).status).toBe(400);
+      expect((await falha(patch({ 'passa-preco': 'sim' }))).status).toBe(400);
+      expect((await falha(patch({ periodo: 'Ano' }))).status).toBe(400);
+      expect((await falha(patch({ inventada: 'x' }))).status).toBe(400);
+      const r = await patch({ foco: '  Quem pede orçamento.  ', 'passa-preco': false, periodo: 'Dia' });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' });
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.promptCompilado).toContain('## Objetivo do agente');
+      expect(snap.promptCompilado).toContain('Resposta: Quem pede orçamento.');
+      expect(snap.promptCompilado).toContain('O agente pode passar preço? Resposta: Não');
+      expect(snap.promptCompilado).toContain('Não informe preço.');
+      expect(snap.promptCompilado).not.toContain('Informe só preços da base.');
+      await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+      await publicar.executar(gestorA, a.id, { nota: 'Com objetivo' });
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' } });
+      // O cliente não vê as orientações da Upp (instrucaoSim/Nao) no perfil que recebe.
+      expect(JSON.stringify((await obter.executar(gestorA, a.id)).perfil)).not.toContain('Informe só preços da base.');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+    }
     await limpar(gestorA);
   });
 
@@ -497,10 +531,10 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('quem é o agente: escolhe o objetivo da lista do catálogo, o texto curto tem 300 e o comportamento saiu (DEV-364)', async () => {
+  it('quem é o agente: escolhe o objetivo da lista do catálogo, as respostas seguem as perguntas e o comportamento saiu (DEV-364)', async () => {
     const a = await criarAgente(gestorA, 'Quem é o agente');
     const det = await obter.executar(gestorA, a.id);
-    expect(det.config.objetivo).toEqual({ id: null, descricao: '' });
+    expect(det.config.objetivo).toEqual({ id: null, respostas: {} });
     expect(det.config).not.toHaveProperty('comportamento');
     expect((await validacao.executar(gestorA, a.id)).etapas.map((e) => e.id).slice(0, 5)).toEqual(['quem', 'identidade', 'tom', 'regras', 'conhecimento']);
 
@@ -508,16 +542,17 @@ describe('agentes (Postgres real)', () => {
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'comportamento.descricao': 'x' } }))).status).toBe(400);
     // Perfil sem objetivos: nenhum id vale.
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualquer' } }))).codigo).toBe('OBJETIVO_INVALIDO');
-    // Texto curto: até 300, contado sem os espaços das pontas.
-    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'x'.repeat(301) } }))).status).toBe(400);
-    expect((await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': `  ${'x'.repeat(300)}  ` } })).alterado).toBe(true);
+    // O campo "Detalhes do objetivo" saiu: patch com ele é campo desconhecido.
+    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'x' } }))).status).toBe(400);
+    // Sem objetivo no perfil, nenhuma pergunta existe.
+    expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': { foco: 'x' } } }))).status).toBe(400);
 
     // Com a lista no catálogo: escolhe um id da lista; o título e a descrição do catálogo vão ao prompt sem o delimitador do cliente.
-    const objetivos = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Entende o interesse e passa para a equipe.', perguntasGuia: [], exemplos: [] }];
+    const objetivos = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Entende o interesse e passa para a equipe.', perguntas: [{ id: 'foco', texto: 'Quem priorizar?', tipo: 'texto', limite: 300 }], exemplos: [] }];
     await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
     try {
       expect((await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'quem')!.pendencias.map((p) => p.codigo)).toEqual(['SEM_OBJETIVO']);
-      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar', 'objetivo.descricao': 'Priorize quem já é cliente.' } });
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar', 'objetivo.respostas': { foco: 'Priorize quem já é cliente.' } } });
       const snap = await api.compilarRascunho(gestorA, a.id);
       expect(snap.promptCompilado).toContain('Objetivo escolhido: Qualificar contatos');
       expect(snap.promptCompilado).toContain('Priorize quem já é cliente.');
@@ -542,8 +577,9 @@ describe('agentes (Postgres real)', () => {
     expect((await api.compilarRascunho(gestorA, a.id)).promptCompilado).not.toContain('Roteiro antigo');
 
     // Editar e desfazer volta ao hash de antes: o comportamento antigo não entra no hash.
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Algo' } });
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': '' } });
+    const original = ((await obter.executar(gestorA, a.id)).config.identidade as { saudacao: string }).saudacao;
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Algo' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': original } });
     expect((await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash).toBe(hashAntes);
     await limpar(gestorA);
   });
@@ -606,25 +642,10 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('lista: com o texto do objetivo oculto pelo perfil, o resumo não mostra o texto curto', async () => {
-    const a = await criarAgente(gestorA, 'Resumo oculto');
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Texto que o perfil esconde.' } });
-    const resumo = async () => (await listarUc.executar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 50 })).itens.find((i) => i.id === a.id)!.resumo;
-    expect(await resumo()).toBe('Texto que o perfil esconde.');
-    const nivel = (n: string) => dono.query(`UPDATE agent_profiles SET permissoes = jsonb_set(permissoes, '{objetivo.descricao}', to_jsonb($1::text)) WHERE id = $2`, [n, perfilId]);
-    try {
-      await nivel('oculto');
-      expect(await resumo()).toBeNull();
-    } finally {
-      await nivel('edicao');
-    }
-    await limpar(gestorA);
-  });
-
   it('concorrência otimista: revisaoBase velha dá 409 RASCUNHO_DESATUALIZADO com a revisão atual', async () => {
     const a = await criarAgente();
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Um' }, revisaoBase: 1 });
-    const e = await falha(rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Dois' }, revisaoBase: 1 }));
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Um' }, revisaoBase: 1 });
+    const e = await falha(rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Dois' }, revisaoBase: 1 }));
     expect(e).toMatchObject({ status: 409, codigo: 'RASCUNHO_DESATUALIZADO', detalhes: { revisaoAtual: 2 } });
     await limpar(gestorA);
   });
@@ -806,7 +827,7 @@ describe('agentes (Postgres real)', () => {
   it('registrarTesteValido com a identidade de um rascunho que mudou durante o teste devolve false e não marca', async () => {
     const a = await criarAgente(gestorA, 'Mudou no teste');
     const snap = await api.compilarRascunho(gestorA, a.id);
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Mudou durante o teste' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Mudou durante o teste' } });
     expect(await api.registrarTesteValido(gestorA, a.id, snap.identidade)).toBe(false);
     expect((await obter.executar(gestorA, a.id)).testeValido).toBe(false);
     await limpar(gestorA);
@@ -939,7 +960,7 @@ describe('agentes (Postgres real)', () => {
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
       await publicar.executar(gestorA, a.id, { nota: 'Testada' });
       expect(ultimaPublicacao()?.mudancas).toMatchObject({ versao: 1, testada: true });
-      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Outra saudação' } });
+      await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Outra saudação' } });
       expect((await publicar.executar(gestorA, a.id, { nota: 'Editada sem testar' })).versao.numero).toBe(2);
       expect(ultimaPublicacao()?.mudancas).toMatchObject({ versao: 2, testada: false });
       await limpar(gestorA);
@@ -960,7 +981,7 @@ describe('agentes (Postgres real)', () => {
       const a = await criarAgente(gestorA, 'Restaurar sem teste');
       await publicar.executar(gestorA, a.id, { nota: 'V1 sem teste' });
       expect((await falha(publicar.executar(gestorA, a.id, { nota: 'De novo' }))).codigo).toBe('SEM_ALTERACOES');
-      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Mudou para a V2' } });
+      await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Mudou para a V2' } });
       expect((await publicar.executar(gestorA, a.id, { nota: 'V2 sem teste' })).versao.numero).toBe(2);
       await restaurar.executar(gestorA, a.id, 1, { confirmar: true });
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ testeValido: false, alteracoesPendentes: true });
@@ -1000,14 +1021,14 @@ describe('agentes (Postgres real)', () => {
     expect((await falha(publicar.executar(gestorA, a.id, { nota: 'De novo' }))).codigo).toBe('SEM_ALTERACOES');
 
     // O rascunho continua editável; mudar o hash invalida o teste e marca alterações pendentes.
-    await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.descricao': 'Nova saudação' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Nova saudação' } });
     const editado = await obter.executar(gestorA, a.id);
     expect(editado).toMatchObject({ estado: 'PUBLICADO_COM_ALTERACOES', alteracoesPendentes: true, testeValido: false });
 
     // A versão publicada não muda com a edição.
     const v1 = await api.obterVersaoPublicada(gestorA, a.id);
     expect(v1!.numero).toBe(1);
-    expect((v1!.config.objetivo as { descricao: string }).descricao).not.toBe('Nova saudação');
+    expect((v1!.config.identidade as { saudacao: string }).saudacao).not.toBe('Nova saudação');
 
     // Teste novo, segunda versão.
     const snap2 = await api.compilarRascunho(gestorA, a.id);
@@ -1054,20 +1075,20 @@ describe('agentes (Postgres real)', () => {
       await publicar.executar(gestorA, a.id, { nota });
     };
     await publicarAgora('Primeira');
-    await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal', 'objetivo.descricao': 'Agendar visitas.' } });
+    await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal', 'identidade.saudacao': 'Agendar visitas.' } });
     await publicarAgora('Segunda');
 
     const lista = await versoes.listar(gestorA, a.id);
     const v2 = lista.find((v) => v.numero === 2)!;
     for (const ctx of [gestorA, leitorA]) {
       const cmp = await versoes.comparar(ctx, a.id, 1, 2);
-      expect(cmp.etapas.map((e) => e.etapa)).toEqual(['quem', 'tom']);
-      expect(cmp.etapas[0]!.mudancas).toEqual([{ campo: 'objetivo.descricao', de: '', para: 'Agendar visitas.' }]);
+      expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade', 'tom']);
+      expect(cmp.etapas[0]!.mudancas).toEqual([{ campo: 'identidade.saudacao', de: expect.any(String), para: 'Agendar visitas.' }]);
       expect(cmp.etapas[1]!.mudancas).toEqual([{ campo: 'tom.preset', de: 'proximo', para: 'formal' }]);
       expect(cmp.versaoB).toEqual({ numero: 2, autorNome: v2.autorNome, criadoEm: v2.criadoEm });
       expect(cmp.versaoA.numero).toBe(1);
       // A lista plana continua (a tela atual a usa) e tem as mesmas mudanças.
-      expect(cmp.diferencas.map((d) => d.campo).sort()).toEqual(['objetivo.descricao', 'tom.preset']);
+      expect(cmp.diferencas.map((d) => d.campo).sort()).toEqual(['identidade.saudacao', 'tom.preset']);
     }
     expect((await versoes.comparar(gestorA, a.id, 2, 2)).etapas).toEqual([]);
     expect((await falha(versoes.comparar(gestorA, a.id, 1, 9))).codigo).toBe('VERSAO_NAO_ENCONTRADA');
@@ -1085,7 +1106,7 @@ describe('agentes (Postgres real)', () => {
     // são gravados direto no banco, porque nenhuma conta (nem a Upp) os altera pela API.
     const forcar = (instrucao: string, problema: string, saudacao: string) =>
       dono.query(
-        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{problemas,mensagem}', to_jsonb($2::text)), '{objetivo,descricao}', to_jsonb($3::text)) WHERE id = $4`,
+        `UPDATE agents SET rascunho = jsonb_set(jsonb_set(jsonb_set(rascunho, '{ia,instrucoes}', $1::jsonb), '{problemas,mensagem}', to_jsonb($2::text)), '{identidade,saudacao}', to_jsonb($3::text)) WHERE id = $4`,
         [JSON.stringify({ ativas: true, texto: instrucao }), problema, saudacao, a.id],
       );
     await forcar('instrucao A', 'problema A', 'Saudação A');
@@ -1099,7 +1120,7 @@ describe('agentes (Postgres real)', () => {
     // O nome do campo oculto não vaza na resposta do cliente.
     expect(JSON.stringify(r)).not.toMatch(/"ia":\{[^}]*"instrucoes"/);
     const raw = (await repo.obter(gestorA, a.id, {}))!.rascunho;
-    expect(raw.objetivo.descricao).toBe('Saudação A');
+    expect(raw.identidade.saudacao).toBe('Saudação A');
     expect(raw.problemas.mensagem).toBe('problema B');
     expect(raw.ia.instrucoes.texto).toBe('instrucao B');
     expect(r.versaoPublicada?.numero).toBe(2);

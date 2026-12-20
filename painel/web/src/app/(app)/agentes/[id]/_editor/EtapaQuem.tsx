@@ -1,8 +1,10 @@
 'use client';
 
-import { BloqueadoPelaUpp, CartaoRadio, GrupoRadio } from '@/componentes';
-import type { ObjetivoCatalogo } from '../../../../_api/agentes';
-import { CampoTexto, ValorLeitura, useApresentacao } from './Campos';
+import { useRef } from 'react';
+import { AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, GrupoRadio, Radio } from '@/componentes';
+import { tamanhoTexto } from '@/lib/formatar';
+import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
+import { ValorLeitura, useApresentacao } from './Campos';
 import { useEditor } from './contexto';
 
 // Textos [PROPOSTA] da parte 3, seção 2 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md), ainda sem aprovação da Upp.
@@ -11,15 +13,16 @@ const NOTA_SOBRE = 'Este agente é um modelo da Upp. Você ajusta os detalhes na
 const TITULO_OBJETIVO = 'Objetivo do agente';
 const TEXTO_OBJETIVO = 'Escolha o que este agente precisa conseguir nas conversas.';
 const ROTULO_ESCOLHIDO = 'Objetivo escolhido';
-const TITULO_GUIAS = 'Para completar, pense em:';
+const TITULO_PERGUNTAS = 'Perguntas sobre o objetivo';
+const TEXTO_PERGUNTAS = 'Responda o que fizer sentido para a sua empresa. Nenhuma pergunta é obrigatória: sem resposta, o agente segue o padrão.';
+const ROTULO_LIMPAR = 'Limpar resposta';
+const LIMITE_PADRAO_RESPOSTA = 300;
 const TITULO_EXEMPLOS = 'Exemplos:';
-const AJUDA_DETALHES = 'Se quiser, conte em poucas palavras o que é importante para a sua empresa neste objetivo.';
-const EXEMPLO_DETALHES = 'Ex.: priorizar quem pede orçamento para entrega na região';
 
 /**
  * Etapa "Quem é o agente" (DEV-364, seção 4.1): o agente do catálogo (só leitura), a escolha do objetivo na lista que a Upp
- * definiu e, depois de escolher, as perguntas-guia, os exemplos e o texto curto opcional. Sem objetivos no catálogo (ou com a
- * escolha oculta pelo perfil), sobra só o texto curto, se o perfil o mostrar (decisão de 18/12).
+ * definiu e, depois de escolher, os exemplos e as perguntas desse objetivo (Frente P, decisão de 20/12): cada pergunta é um campo
+ * (texto curto, sim ou não, ou escolha), nenhuma é obrigatória. O antigo campo "Detalhes do objetivo" saiu.
  */
 export function EtapaQuem() {
   const { agente, config } = useEditor();
@@ -40,8 +43,8 @@ export function EtapaQuem() {
         <p className="u-help">{NOTA_SOBRE}</p>
       </section>
       {comLista && <EscolhaDoObjetivo objetivos={objetivos} escolhido={escolhido} />}
-      {comLista && escolhido && <GuiasDoObjetivo objetivo={escolhido} />}
-      {(!comLista || escolhido) && <CampoTexto campo="objetivo.descricao" multilinha linhas={3} placeholder={EXEMPLO_DETALHES} ajuda={AJUDA_DETALHES} />}
+      {comLista && escolhido && <ExemplosDoObjetivo objetivo={escolhido} />}
+      {comLista && escolhido && escolhido.perguntas.length > 0 && <PerguntasDoObjetivo key={escolhido.id} objetivo={escolhido} />}
     </div>
   );
 }
@@ -75,34 +78,102 @@ function EscolhaDoObjetivo({ objetivos, escolhido }: { objetivos: ObjetivoCatalo
   );
 }
 
-function GuiasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
-  if (objetivo.perguntasGuia.length === 0 && objetivo.exemplos.length === 0) return null;
+function ExemplosDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
+  if (objetivo.exemplos.length === 0) return null;
   return (
     <div className="u-agente-exemplo">
-      {objetivo.perguntasGuia.length > 0 && (
-        <>
-          <p className="u-agente-exemplo__titulo" id="titulo-guias-objetivo">
-            {TITULO_GUIAS}
-          </p>
-          <ul className="u-agente-guias" aria-labelledby="titulo-guias-objetivo">
-            {objetivo.perguntasGuia.map((p, i) => (
-              <li key={i}>{p}</li>
-            ))}
-          </ul>
-        </>
-      )}
-      {objetivo.exemplos.length > 0 && (
-        <>
-          <p className="u-agente-exemplo__titulo" id="titulo-exemplos-objetivo">
-            {TITULO_EXEMPLOS}
-          </p>
-          <ul className="u-agente-guias" aria-labelledby="titulo-exemplos-objetivo">
-            {objetivo.exemplos.map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      <p className="u-agente-exemplo__titulo" id="titulo-exemplos-objetivo">
+        {TITULO_EXEMPLOS}
+      </p>
+      <ul className="u-agente-guias" aria-labelledby="titulo-exemplos-objetivo">
+        {objetivo.exemplos.map((e, i) => (
+          <li key={i}>{e}</li>
+        ))}
+      </ul>
     </div>
+  );
+}
+
+const limiteDe = (p: PerguntaObjetivo) => p.limite ?? LIMITE_PADRAO_RESPOSTA;
+/** Resposta que o servidor aceita: texto cheio ou sem as pontas, até o limite; sim/não; opção da lista. Fora disso, não vale. */
+function respostaValida(p: PerguntaObjetivo, v: unknown): v is string | boolean {
+  if (p.tipo === 'sim_nao') return typeof v === 'boolean';
+  if (typeof v !== 'string' || v.trim() === '') return false;
+  if (p.tipo === 'escolha') return (p.opcoes ?? []).includes(v.trim());
+  return tamanhoTexto(v.trim()) <= limiteDe(p);
+}
+const textoDaResposta = (p: PerguntaObjetivo, v: unknown): string => (p.tipo === 'sim_nao' ? (v === true ? 'Sim' : v === false ? 'Não' : '') : typeof v === 'string' ? v : '');
+
+/**
+ * As perguntas do objetivo escolhido, uma por campo. Todas as respostas vão juntas em `objetivo.respostas` (o servidor guarda o conjunto
+ * e descarta o que não pertence ao objetivo). Texto acima do limite fica na tela com o aviso e NÃO é enviado: o servidor segue com a última
+ * resposta que valia, e os outros campos continuam sendo salvos.
+ */
+function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
+  const { config, alterar, errosCampo, pendenciaDoCampo } = useEditor();
+  const modo = useApresentacao('objetivo.respostas');
+  const respostas: RespostasObjetivo = config.objetivo?.respostas ?? {};
+  // O que o servidor tem de cada pergunta: o que vale hoje, para um texto grande demais não apagar a resposta anterior.
+  const enviadas = useRef<RespostasObjetivo>(Object.fromEntries(objetivo.perguntas.filter((p) => respostaValida(p, respostas[p.id])).map((p) => [p.id, typeof respostas[p.id] === 'string' ? String(respostas[p.id]).trim() : respostas[p.id]!])));
+  if (modo === 'oculto') return null;
+  const problema = errosCampo['objetivo.respostas'] ?? pendenciaDoCampo('objetivo.respostas');
+
+  const mudar = (p: PerguntaObjetivo, valor: string | boolean | undefined) => {
+    const local: RespostasObjetivo = { ...respostas };
+    if (valor === undefined) delete local[p.id];
+    else local[p.id] = valor;
+    const enviar: RespostasObjetivo = {};
+    for (const q of objetivo.perguntas) {
+      const v = local[q.id];
+      if (respostaValida(q, v)) enviar[q.id] = typeof v === 'string' ? v.trim() : v;
+      else if (v !== undefined && q.id in enviadas.current) enviar[q.id] = enviadas.current[q.id]!;
+    }
+    enviadas.current = enviar;
+    alterar('objetivo.respostas', local, { enviar, imediato: p.tipo !== 'texto' });
+  };
+
+  return (
+    <section className="u-agente-grupo" aria-labelledby="titulo-perguntas-objetivo">
+      <h3 id="titulo-perguntas-objetivo" className="u-agente-grupo__titulo">
+        {TITULO_PERGUNTAS}
+      </h3>
+      <p className="u-agente-grupo__desc">{TEXTO_PERGUNTAS}</p>
+      {objetivo.perguntas.map((p) => {
+        const valor = respostas[p.id];
+        if (modo === 'bloqueado') return <BloqueadoPelaUpp key={p.id} rotulo={p.texto} valor={textoDaResposta(p, valor) || 'Não informado'} />;
+        if (modo === 'leitura') return <ValorLeitura key={p.id} rotulo={p.texto} valor={textoDaResposta(p, valor)} />;
+        if (p.tipo === 'texto') {
+          const texto = typeof valor === 'string' ? valor : '';
+          const tamanho = tamanhoTexto(texto.trim());
+          const max = limiteDe(p);
+          return (
+            <Campo key={p.id} rotulo={p.texto} opcional contador={{ atual: tamanho, max }} erro={tamanho > max ? `Use no máximo ${max} caracteres. Enquanto passar disso, este texto não é salvo.` : undefined}>
+              <AreaTexto value={texto} rows={2} onChange={(e) => mudar(p, e.target.value === '' ? undefined : e.target.value)} />
+            </Campo>
+          );
+        }
+        const opcoes = p.tipo === 'sim_nao' ? [{ v: 'sim', r: 'Sim' }, { v: 'nao', r: 'Não' }] : (p.opcoes ?? []).map((o) => ({ v: o, r: o }));
+        const atual = p.tipo === 'sim_nao' ? (valor === true ? 'sim' : valor === false ? 'nao' : null) : typeof valor === 'string' && opcoes.some((o) => o.v === valor) ? valor : null;
+        return (
+          <div key={p.id} className="u-agente-pergunta">
+            <GrupoRadio rotulo={p.texto} valor={atual} aoMudar={(v) => mudar(p, p.tipo === 'sim_nao' ? v === 'sim' : v)}>
+              {opcoes.map((o) => (
+                <Radio key={o.v} valor={o.v} rotulo={o.r} />
+              ))}
+            </GrupoRadio>
+            {atual !== null && (
+              <Botao variante="ghost" tamanho="sm" onClick={() => mudar(p, undefined)}>
+                {ROTULO_LIMPAR}
+              </Botao>
+            )}
+          </div>
+        );
+      })}
+      {problema && (
+        <p className="u-error" role="alert">
+          {problema}
+        </p>
+      )}
+    </section>
   );
 }

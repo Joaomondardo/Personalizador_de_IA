@@ -29,14 +29,12 @@ export class ListarAgentesUseCase {
       const proj = perfil ? this.perfis.projetarParaPapel(perfil, ctx.papel) : null;
       const alteracoesPendentes = versao ? (versao.rascunhoHash ?? '') !== agente.rascunhoHash : false;
       const tomVisivel = proj ? campoVisivel(proj, ctx.ehUpp, 'tom.preset') : false;
-      // A descrição na lista é o título do objetivo escolhido (DEV-364; respeita a visibilidade do campo); sem escolha, o início do texto curto.
-      // Cada parte respeita a visibilidade da sua folha: o título pela escolha (objetivo.id), o texto curto pela própria folha.
+      // A descrição na lista é o título do objetivo escolhido (DEV-364; respeita a visibilidade do campo).
       const idVisivel = proj ? campoVisivel(proj, ctx.ehUpp, 'objetivo.id') : false;
-      const textoVisivel = proj ? campoVisivel(proj, ctx.ehUpp, 'objetivo.descricao') : false;
       const idObjetivo = idVisivel ? (agente.rascunho.objetivo?.id ?? null) : null;
       const titulo = idObjetivo ? (perfil?.objetivos.find((o) => o.id === idObjetivo)?.titulo ?? '') : '';
-      const objetivo = (titulo || (textoVisivel ? agente.rascunho.objetivo?.descricao : '') || '').trim();
-      const objetivoVisivel = idVisivel || textoVisivel;
+      const objetivo = titulo.trim();
+      const objetivoVisivel = idVisivel;
       return {
         id: agente.id,
         nome: agente.nome,

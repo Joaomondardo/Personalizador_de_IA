@@ -39,12 +39,29 @@ export interface AcessoAgentes {
   acessoHabilitado: boolean;
 }
 
+/** Tipos de pergunta do objetivo (Frente P): texto curto, sim ou não, escolha entre opções que a Upp define. */
+export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha';
+
+/** Pergunta de um objetivo, como o cliente a recebe (as orientações da Upp para o sim e o não ficam só do lado da Upp). */
+export interface PerguntaObjetivo {
+  id: string;
+  texto: string;
+  tipo: TipoPergunta;
+  /** Texto curto: máximo de caracteres (padrão 300). */
+  limite?: number;
+  /** Escolha: as opções da lista. */
+  opcoes?: string[];
+}
+
+/** Resposta de cada pergunta, pelo id: texto, "sim"/"não" (true/false) ou a opção escolhida. Sem resposta = sem chave. */
+export type RespostasObjetivo = Record<string, string | boolean>;
+
 /** Objetivo que o cliente pode escolher (C1). A lista vem do agente do catalogo. */
 export interface ObjetivoCatalogo {
   id: string;
   titulo: string;
   descricao: string;
-  perguntasGuia: string[];
+  perguntas: PerguntaObjetivo[];
   exemplos: string[];
 }
 
@@ -90,8 +107,8 @@ export interface TomCatalogo {
 export interface ConfigAgente {
   identidade?: { nome?: string; assinar?: boolean; saudacao?: string; encerramento?: string };
   tom?: { preset?: string };
-  /** "Quem é o agente" (DEV-364): `id` é o objetivo escolhido na lista do catálogo; `descricao`, o texto curto opcional. */
-  objetivo?: { id?: string | null; descricao?: string };
+  /** "Quem é o agente": `id` é o objetivo escolhido na lista do catálogo; `respostas`, as respostas às perguntas desse objetivo (Frente P). */
+  objetivo?: { id?: string | null; respostas?: RespostasObjetivo };
   formatacao?: { modelo?: string | null; instrucoes?: { ativas: boolean; texto: string }; limiteTokens?: { ativo: boolean; valor: number } };
   habilidades?: {
     ativas?: string[];

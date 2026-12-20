@@ -98,7 +98,7 @@ test.describe('cadastro e edicao (rascunho)', () => {
 
     await etapa(page, /Quem é/).click();
     await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toBeVisible();
-    // Com objetivos no catálogo, o texto curto só aparece depois de escolher um.
+    // Com objetivos no catálogo, as perguntas do objetivo só aparecem depois de escolher um.
     const opcoes = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
     let escolhido: string | null = null;
     if ((await opcoes.count()) > 0) {
@@ -109,19 +109,17 @@ test.describe('cadastro e edicao (rascunho)', () => {
         await salvouEscolha;
       }
     }
-    const detalhes = 'Priorizar quem pede orçamento.';
-    const salvou2 = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
-    await page.getByRole('textbox', { name: /Detalhes do objetivo/ }).fill(detalhes);
-    await salvou2;
+    // "Detalhes do objetivo" saiu do produto (Frente P): nenhum campo de texto livre do objetivo.
+    await expect(page.getByRole('textbox', { name: /Detalhes do objetivo/ })).toHaveCount(0);
 
     await page.reload();
     await aguardarCasca(page);
     await expect(page.getByRole('heading', { level: 1, name: novoNome })).toBeVisible();
     await etapa(page, /Quem é/).click();
-    await expect(page.getByRole('textbox', { name: /Detalhes do objetivo/ })).toHaveValue(detalhes);
+    await expect(page.getByRole('textbox', { name: /Detalhes do objetivo/ })).toHaveCount(0);
     const detalhe = await api.get(`/agents/${id}`);
     expect(detalhe.corpo.config.identidade.nome).toBe(novoNome);
-    expect(detalhe.corpo.config.objetivo.descricao).toBe(detalhes);
+    expect(detalhe.corpo.config.objetivo).not.toHaveProperty('descricao');
     if (escolhido) expect(detalhe.corpo.config.objetivo.id).toBe(escolhido);
     expect(detalhe.corpo.config).not.toHaveProperty('comportamento');
     // Editar nao publica: continua rascunho.

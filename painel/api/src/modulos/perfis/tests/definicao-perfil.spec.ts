@@ -41,10 +41,10 @@ describe('validarDefinicaoPerfil', () => {
 
   it('permissoes precisa cobrir exatamente as folhas conhecidas', () => {
     const d = definicao();
-    delete d.permissoes['objetivo.descricao'];
+    delete d.permissoes['objetivo.respostas'];
     (d.permissoes as Record<string, string>)['identidade.inexistente'] = 'edicao';
     (d.permissoes as Record<string, string>)['tom.preset'] = 'admin';
-    expect(campos(d).sort()).toEqual(['permissoes.identidade.inexistente', 'permissoes.objetivo.descricao', 'permissoes.tom.preset']);
+    expect(campos(d).sort()).toEqual(['permissoes.identidade.inexistente', 'permissoes.objetivo.respostas', 'permissoes.tom.preset']);
   });
 
   it('habilidades: nível e chave válidos', () => {
@@ -84,10 +84,16 @@ describe('validarDefinicaoPerfil', () => {
   it('padroes: faltando folha, valor inválido e texto acima do limite do próprio perfil', () => {
     const d = definicao();
     const padroes = d.padroes as Record<string, Record<string, unknown>>;
-    delete padroes.objetivo!.descricao;
+    delete padroes.problemas!.mensagem;
     padroes.identidade!.nome = 'x'.repeat(21);
     padroes.tom!.preset = 'informal';
-    expect(validarDefinicaoPerfil(d).map((p) => p.campo).sort()).toEqual(['padroes.identidade.nome', 'padroes.objetivo.descricao', 'padroes.tom.preset']);
+    expect(validarDefinicaoPerfil(d).map((p) => p.campo).sort()).toEqual(['padroes.identidade.nome', 'padroes.problemas.mensagem', 'padroes.tom.preset']);
+  });
+
+  it('padroes sem as respostas do objetivo valem vazias (a folha nasce vazia, Frente P)', () => {
+    const d = definicao();
+    delete (d.padroes as Record<string, Record<string, unknown>>).objetivo!.respostas;
+    expect(campos(d)).toEqual([]);
   });
 
   it('padroes não precisa de conhecimento.bases (vínculos ficam fora da config)', () => {

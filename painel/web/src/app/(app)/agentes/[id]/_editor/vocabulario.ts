@@ -10,7 +10,7 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.encerramento': 'Encerramento',
   'tom.preset': 'Estilo de tom',
   'objetivo.id': 'Objetivo do agente',
-  'objetivo.descricao': 'Detalhes do objetivo (opcional)',
+  'objetivo.respostas': 'Perguntas sobre o objetivo',
   'formatacao.modelo': 'Modelo de formatação',
   'formatacao.instrucoes': 'Alterar instruções de formatação',
   'formatacao.limiteTokens': 'Limite de tokens por mensagem',
@@ -46,7 +46,7 @@ export interface DefinicaoEtapa {
 // do Luciano de 19/12): o agente, depois como ele se apresenta (identidade e tom), depois a empresa, regras, base e habilidades.
 export const ETAPAS: DefinicaoEtapa[] = [
   // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome, nome curto e descrição: [PROPOSTA] da parte 3, seção 2.1.
-  { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas.', campos: ['objetivo.id', 'objetivo.descricao'] },
+  { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas.', campos: ['objetivo.id', 'objetivo.respostas'] },
   { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
   { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
@@ -178,6 +178,10 @@ export function descreverValor(campo: string, valor: unknown, nomes?: { habilida
     if (campo === 'ia.tetoTokens') return o.ativo ? `Limite de ${String(o.valor)}` : 'Sem limite';
     if (campo === 'formatacao.limiteTokens') return o.ativo ? `Limite de ${String(o.valor)} tokens` : 'Sem limite';
     if (campo === 'ia.envio') return rotuloAtraso(segundosDoEnvio(o as unknown as EnvioConfig));
+    if (campo === 'objetivo.respostas') {
+      const n = Object.values(o).filter((v) => v !== null && v !== undefined && v !== '').length;
+      return n === 0 ? 'Não informado' : n === 1 ? '1 pergunta respondida' : `${n} perguntas respondidas`;
+    }
     return Object.values(o).map(String).join(', ');
   }
   return String(valor);

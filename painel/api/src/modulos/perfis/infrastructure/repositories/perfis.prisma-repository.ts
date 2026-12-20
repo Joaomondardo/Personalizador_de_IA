@@ -6,7 +6,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application/ports/perfis-repositorio.port';
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
-import { type ObjetivoCatalogo, lerCards, normalizarObrigatorios } from '../../domain/catalogo';
+import { type ObjetivoCatalogo, lerCards, lerPerguntas, normalizarObrigatorios } from '../../domain/catalogo';
 import { normalizarNivel } from '../../domain/services/politica-campos';
 import { CAMPOS_QUE_SAIRAM, LIMITES_QUE_SAIRAM } from '../../domain/campos';
 
@@ -31,9 +31,13 @@ function lerNiveis(json: Prisma.JsonValue): Record<string, NivelPermissao> {
 
 function lerPermissoes(json: Prisma.JsonValue): Record<string, NivelPermissao> {
   const niveis = lerNiveis(json);
+  // `objetivo.descricao` saiu (Frente P) e `lerNiveis` o descarta; o nível dele ainda vale para quem não tem a folha nova.
+  const antigo = ehRegistro(json) && 'objetivo.descricao' in json ? normalizarNivel((json as Record<string, unknown>)['objetivo.descricao']) : undefined;
   // Perfis gravados antes da DEV-364 não têm a folha `objetivo.id`: a escolha do objetivo herda o nível do texto do objetivo
   // (era a mesma pergunta). Sem isso, a escolha ficaria oculta em todos os perfis antigos.
-  if (!('objetivo.id' in niveis) && 'objetivo.descricao' in niveis) niveis['objetivo.id'] = niveis['objetivo.descricao']!;
+  if (!('objetivo.id' in niveis) && antigo !== undefined) niveis['objetivo.id'] = antigo;
+  // As respostas às perguntas do objetivo (Frente P) herdam o nível da escolha do objetivo nos perfis gravados antes da folha existir.
+  if (!('objetivo.respostas' in niveis) && 'objetivo.id' in niveis) niveis['objetivo.respostas'] = niveis['objetivo.id']!;
   return niveis;
 }
 
@@ -47,6 +51,11 @@ function lerLimites(json: Prisma.JsonValue): Record<string, number> {
 function lerPadroes(json: Prisma.JsonValue): Record<string, unknown> {
   if (!ehRegistro(json)) return {};
   const { comportamento: _saiu, ...resto } = json as Record<string, unknown>;
+  // `objetivo.descricao` saiu (Frente P): o padrão guardado, se vier, é ignorado (a migração 0005 move o texto para as regras do cliente).
+  if (ehRegistro(resto.objetivo)) {
+    const { descricao: _descricao, ...objetivo } = resto.objetivo as Record<string, unknown>;
+    resto.objetivo = objetivo;
+  }
   return resto;
 }
 
@@ -61,7 +70,7 @@ function lerObjetivos(json: Prisma.JsonValue): ObjetivoCatalogo[] {
   if (!Array.isArray(json)) return [];
   return json.flatMap((o) =>
     ehRegistro(o) && typeof o.id === 'string' && typeof o.titulo === 'string'
-      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntasGuia: textos(o.perguntasGuia), exemplos: textos(o.exemplos) }]
+      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntas: lerPerguntas(o.perguntas, o.perguntasGuia), exemplos: textos(o.exemplos) }]
       : [],
   );
 }

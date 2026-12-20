@@ -84,13 +84,14 @@ function validarListaTexto(lista, nome, totalMensagens) {
 }
 
 function validarAgente(a) {
-  if (!ehObjeto(a)) return ['agente: precisa ser um objeto { tom, objetivo, regrasCliente, habilidades, base }.'];
+  if (!ehObjeto(a)) return ['agente: precisa ser um objeto { tom, regrasCliente, habilidades, base }.'];
   const problemas = [];
-  for (const campo of ['objetivo', 'regrasCliente', 'base']) {
+  for (const campo of ['regrasCliente', 'base']) {
     if (a[campo] !== null && a[campo] !== undefined && !textoCheio(a[campo])) problemas.push(`agente.${campo}: use um texto ou null.`);
   }
-  if (textoCheio(a.objetivo) && a.objetivo.length > 300) problemas.push('agente.objetivo: no máximo 300 caracteres (limite do produto).');
-  if ('comportamento' in a) problemas.push('agente.comportamento: o campo saiu do produto; use objetivo (até 300 caracteres) e regrasCliente.');
+  if ('objetivo' in a) problemas.push('agente.objetivo: o campo "Detalhes do objetivo" saiu do produto; escreva o texto no início de regrasCliente (uma regra por linha).');
+  if (textoCheio(a.regrasCliente) && a.regrasCliente.split(/\r?\n/).some((l) => l.trim().length > 300)) problemas.push('agente.regrasCliente: cada linha vira uma regra e tem no máximo 300 caracteres (limite do produto).');
+  if ('comportamento' in a) problemas.push('agente.comportamento: o campo saiu do produto; use regrasCliente.');
   if (a.tom !== null && a.tom !== undefined && !TONS.includes(a.tom)) problemas.push(`agente.tom: use null ou um destes: ${TONS.join(', ')}.`);
   if (!Array.isArray(a.habilidades)) problemas.push('agente.habilidades: precisa ser uma lista (pode ser vazia).');
   else for (const h of a.habilidades) if (!HABILIDADES.includes(h)) problemas.push(`agente.habilidades: "${h}" não é uma habilidade conhecida.`);

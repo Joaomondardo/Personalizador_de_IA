@@ -13,7 +13,7 @@ const cards = [
 
 const fatos = (extra: Partial<FatosValidacao> = {}): FatosValidacao => ({
   status: 'RASCUNHO',
-  config: configDeTeste({ objetivo: { id: null, descricao: 'Qualificar quem chega pelo anúncio.' } }),
+  config: configDeTeste({ objetivo: { id: null, respostas: {} } }),
   pendenciasOpcao: [],
   basesSemItemPronto: [],
   totalVinculos: 1,

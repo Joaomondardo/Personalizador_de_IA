@@ -152,7 +152,6 @@ export async function prepararAgente(cliente, cenario, config, ids) {
       patch['formatacao.modelo'] = cfg.ia.modelo;
     }
     if (a.tom) patch['tom.preset'] = a.tom;
-    if (a.objetivo) patch['objetivo.descricao'] = a.objetivo;
     if (a.regrasCliente) patch['regras.cliente'] = a.regrasCliente.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
     const doPerfil = (cfg.habilidades?.ativas ?? []).filter((h) => !HABILIDADES_DA_REGUA.has(h));
