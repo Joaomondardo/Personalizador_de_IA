@@ -62,9 +62,13 @@ describe('perfis do seed seguem o formato do rascunho (tipos de agentes/domain)'
       const emLeitura = Object.entries(perfil.permissoes).filter(([, n]) => n === 'leitura').map(([c]) => c);
       expect(emLeitura).toEqual(['memoria.modo']);
     }
-    expect(Object.values(prevendas!.permissoes).filter((n) => n === 'oculto').length).toBeGreaterThan(
-      Object.values(geral!.permissoes).filter((n) => n === 'oculto').length,
-    );
+    // 19/12: `ia.envio` (oculto) e `problemas.mensagem` (edicao) valem para todos os perfis; o que diferencia o Pré-vendas são as habilidades ocultas.
+    const ocultos = (p: { permissoes: Record<string, string>; habilidades: Record<string, string> }) => [...Object.values(p.permissoes), ...Object.values(p.habilidades)].filter((n) => n === 'oculto').length;
+    expect(ocultos(prevendas!)).toBeGreaterThan(ocultos(geral!));
+    for (const perfil of [geral!, prevendas!]) {
+      expect(perfil.permissoes['ia.envio']).toBe('oculto');
+      expect(perfil.permissoes['problemas.mensagem']).toBe('edicao');
+    }
   });
 });
 
