@@ -12,6 +12,7 @@ import {
   linhasDosCanais,
   MENSAGENS_CANAIS,
   normalizarLink,
+  normalizarInstagram,
   normalizarTelefone,
 } from '../domain/canais-empresa';
 
@@ -38,7 +39,7 @@ describe('canais da empresa: conferir e normalizar', () => {
       email: 'contato@empresa.com.br',
       site: 'https://www.empresa.com.br',
       endereco: { rua: 'Rua das Flores', numero: '123', complemento: 'sala 4', bairro: 'Centro', cidade: 'São Paulo', uf: 'SP', cep: '01001000' },
-      instagram: 'https://instagram.com/empresa',
+      instagram: 'https://www.instagram.com/empresa',
       facebook: 'https://facebook.com/empresa',
       tiktok: '',
       linkedin: '',
@@ -66,7 +67,7 @@ describe('canais da empresa: conferir e normalizar', () => {
       { campo: 'canais.whatsapp', mensagem: MENSAGENS_CANAIS.telefone },
       { campo: 'canais.email', mensagem: MENSAGENS_CANAIS.email },
       { campo: 'canais.site', mensagem: MENSAGENS_CANAIS.link },
-      { campo: 'canais.instagram', mensagem: MENSAGENS_CANAIS.link },
+      { campo: 'canais.instagram', mensagem: MENSAGENS_CANAIS.instagram },
       { campo: 'canais.endereco.uf', mensagem: MENSAGENS_CANAIS.uf },
       { campo: 'canais.endereco.cep', mensagem: MENSAGENS_CANAIS.cep },
       { campo: 'canais.outras.0.link', mensagem: MENSAGENS_CANAIS.outraIncompleta },
@@ -96,6 +97,26 @@ describe('canais da empresa: conferir e normalizar', () => {
   });
 });
 
+describe('Instagram (QA 19/12)', () => {
+  it.each(['@boaobra', 'boaobra', 'instagram.com/boaobra', 'https://www.instagram.com/boaobra/', 'http://instagram.com/boaobra', 'www.instagram.com/boaobra?igsh=abc', '  @boaobra  '])('aceita %j e guarda https://www.instagram.com/boaobra', (entrada) => {
+    expect(normalizarInstagram(entrada)).toBe('https://www.instagram.com/boaobra');
+  });
+  it('aceita letras, números, ponto e _, até 30 caracteres', () => {
+    expect(normalizarInstagram('@boa.obra_2026')).toBe('https://www.instagram.com/boa.obra_2026');
+    expect(normalizarInstagram('a'.repeat(30))).toBe(`https://www.instagram.com/${'a'.repeat(30)}`);
+    expect(normalizarInstagram('a'.repeat(31))).toBeNull();
+  });
+  it.each(['boa obra', '@boa-obra', '@@boaobra', 'instagram.com/', 'instagram.com/a/b', 'https://facebook.com/boaobra', 'boa$obra', 'instagram.com/boa obra'])('recusa %j', (entrada) => {
+    expect(normalizarInstagram(entrada)).toBeNull();
+  });
+  it('vazio vale vazio; erro próprio no campo canais.instagram; o que já estava guardado continua legível', () => {
+    expect(normalizarInstagram('  ')).toBe('');
+    expect(conferirCanais({ instagram: 'boa obra' }).problemas).toEqual([{ campo: 'canais.instagram', mensagem: 'Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra' }]);
+    expect(conferirCanais({ instagram: '@boaobra' }).canais.instagram).toBe('https://www.instagram.com/boaobra');
+    expect(lerCanaisEmpresa({ instagram: 'https://instagram.com/a/b', site: 'empresa.com.br' })?.instagram).toBe('https://instagram.com/a/b');
+  });
+});
+
 describe('canais da empresa: leitura, comparação e texto', () => {
   const { canais } = conferirCanais(completos);
 
@@ -117,7 +138,7 @@ describe('canais da empresa: leitura, comparação e texto', () => {
       'E-mail: contato@empresa.com.br',
       'Site: https://www.empresa.com.br',
       'Endereço: Rua das Flores, 123, sala 4 - Centro, São Paulo/SP, CEP 01001-000',
-      'Instagram: https://instagram.com/empresa',
+      'Instagram: https://www.instagram.com/empresa',
       'Facebook: https://facebook.com/empresa',
       'YouTube: https://youtube.com/@empresa',
     ]);

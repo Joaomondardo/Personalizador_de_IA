@@ -1,9 +1,9 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Botao, Campo, Entrada } from '@/componentes';
 import type { CanaisEmpresa, EnderecoEmpresa } from '../../_api/empresas';
-import { canaisVaziosNaTela, linhasDosCanais, mascaraCep, mascaraTelefone, MAXIMO_OUTRAS_REDES } from './canais';
+import { canaisVaziosNaTela, linhasDosCanais, mascaraCep, mascaraTelefone, MAXIMO_OUTRAS_REDES, normalizarInstagram } from './canais';
 import { TEXTOS_CANAIS as T } from './textos';
 
 interface Props {
@@ -23,13 +23,19 @@ type CampoSimples = 'telefone' | 'whatsapp' | 'email' | 'site' | 'instagram' | '
  */
 export function CanaisContato({ valor, aoMudar, podeEditar, erros }: Props) {
   const tituloId = useId();
+  const [instagramTocado, setInstagramTocado] = useState(false);
   const c = valor ?? canaisVaziosNaTela();
   const mudar = (parcial: Partial<CanaisEmpresa>) => aoMudar({ ...c, ...parcial });
   const mudarEndereco = (campo: keyof EnderecoEmpresa, v: string) => mudar({ endereco: { ...c.endereco, [campo]: v } });
 
-  const simples = (campo: CampoSimples, rotulo: string, extra: { ajuda?: string; tipo?: string; modo?: 'tel' | 'email' | 'url'; mascara?: (v: string) => string; placeholder?: string } = {}) => (
-    <Campo rotulo={rotulo} opcional ajuda={extra.ajuda} erro={erros[`canais.${campo}`]}>
+  const simples = (campo: CampoSimples, rotulo: string, extra: { ajuda?: string; tipo?: string; modo?: 'tel' | 'email' | 'url'; mascara?: (v: string) => string; placeholder?: string; normalizar?: (v: string) => string | null; mensagemInvalido?: string; tocado?: boolean; aoSair?: () => void } = {}) => (
+    <Campo rotulo={rotulo} opcional ajuda={extra.ajuda} erro={erros[`canais.${campo}`] ?? (extra.normalizar && extra.tocado && extra.normalizar(c[campo]) === null ? extra.mensagemInvalido : undefined)}>
       <Entrada
+        onBlur={extra.normalizar ? () => {
+          extra.aoSair?.();
+          const n = extra.normalizar!(c[campo]);
+          if (n !== null && n !== c[campo]) mudar({ [campo]: n });
+        } : undefined}
         value={c[campo]}
         onChange={(e) => mudar({ [campo]: extra.mascara ? extra.mascara(e.target.value) : e.target.value })}
         readOnly={!podeEditar}
@@ -107,7 +113,7 @@ export function CanaisContato({ valor, aoMudar, podeEditar, erros }: Props) {
       <fieldset className="u-canais__grupo">
         <legend className="u-canais__legenda">{T.redes}</legend>
         <div className="u-canais__grade">
-          {simples('instagram', 'Instagram', { modo: 'url', placeholder: 'instagram.com/empresa' })}
+          {simples('instagram', 'Instagram', { modo: 'url', placeholder: 'instagram.com/empresa', normalizar: normalizarInstagram, mensagemInvalido: T.instagramInvalido, tocado: instagramTocado, aoSair: () => setInstagramTocado(true) })}
           {simples('facebook', 'Facebook', { modo: 'url', placeholder: 'facebook.com/empresa' })}
           {simples('tiktok', 'TikTok', { modo: 'url', placeholder: 'tiktok.com/@empresa' })}
           {simples('linkedin', 'LinkedIn', { modo: 'url', placeholder: 'linkedin.com/company/empresa' })}

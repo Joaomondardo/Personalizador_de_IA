@@ -4,6 +4,19 @@ import type { CanaisEmpresa } from '../../_api/empresas';
 
 export const MAXIMO_OUTRAS_REDES = 3;
 
+/**
+ * Perfil do Instagram (QA 19/12), a mesma regra da API: "@perfil", "perfil", "instagram.com/perfil" ou "https://www.instagram.com/perfil/"
+ * viram "https://www.instagram.com/perfil". Usuário: letras, números, ponto e _, de 1 a 30. `''` se vazio; `null` se inválido.
+ */
+export function normalizarInstagram(valor: string): string | null {
+  const v = valor.trim();
+  if (!v) return '';
+  const doLink = /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#\s]+)\/?(?:[?#].*)?$/i.exec(v);
+  if (!doLink && /instagram\.com/i.test(v)) return null;
+  const usuario = doLink ? doLink[1]! : v.replace(/^@/, '');
+  return /^[A-Za-z0-9._]{1,30}$/.test(usuario) ? `https://www.instagram.com/${usuario}` : null;
+}
+
 export const canaisVaziosNaTela = (): CanaisEmpresa => ({
   telefone: '',
   whatsapp: '',

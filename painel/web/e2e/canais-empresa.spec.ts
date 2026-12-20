@@ -77,7 +77,7 @@ test.describe('Frente H: canais de contato da empresa', () => {
       email: 'vendas@empresa.com.br',
       site: 'https://www.empresa.com.br',
       endereco: { rua: 'Rua das Flores', numero: '123', complemento: '', bairro: '', cidade: 'Campinas', uf: 'SP', cep: '13010000' },
-      instagram: 'https://instagram.com/empresa',
+      instagram: 'https://www.instagram.com/empresa',
       facebook: '',
       tiktok: '',
       linkedin: '',
@@ -100,5 +100,32 @@ test.describe('Frente H: canais de contato da empresa', () => {
     await page.getByRole('button', { name: 'Salvar alterações' }).click();
     await expect(page.getByText('Alterações salvas.')).toBeVisible();
     expect(await canaisNaApi(gestor)).toBeNull();
+  });
+
+  test('Instagram (QA 19/12): aceita @perfil, perfil e links; normaliza ao sair do campo; perfil inválido mostra o erro próprio', async ({ page, context }) => {
+    await entrarComoEmpresa(context, empresa.id);
+    await abrirTela(page);
+    const instagram = campo(page, 'Instagram');
+    for (const digitado of ['@boaobra', 'boaobra', 'instagram.com/boaobra', 'https://www.instagram.com/boaobra/']) {
+      await instagram.fill(digitado);
+      await instagram.blur();
+      await expect(instagram).toHaveValue('https://www.instagram.com/boaobra');
+    }
+    // PROPOSTA (texto para a Upp): erro próprio do Instagram.
+    const erro = secao(page).getByText('Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra');
+    await instagram.fill('boa obra');
+    await instagram.blur();
+    await expect(erro).toBeVisible();
+    await instagram.fill('@boaobra');
+    await instagram.blur();
+    await expect(erro).toBeHidden();
+    await instagram.fill('@boaobra');
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Alterações salvas.')).toBeVisible();
+    expect((await canaisNaApi(gestor) as { instagram: string }).instagram).toBe('https://www.instagram.com/boaobra');
+    await instagram.fill('');
+    await instagram.blur();
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Alterações salvas.')).toBeVisible();
   });
 });
