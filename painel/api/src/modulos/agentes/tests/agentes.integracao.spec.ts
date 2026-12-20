@@ -733,8 +733,9 @@ describe('agentes (Postgres real)', () => {
     // Sem mandar o provedor, vale o que o agente já usa.
     await rascunho.executar(gestorA, a.id, { patch: { 'ia.faixa': 'equilibrada' } });
     expect(await ia()).toMatchObject({ provedorId: 'prov-1', modelo: 'gpt-5-mini', esforco: 'medium' });
-    // O mesmo modelo sem passar pela faixa continua recusado (gpt-5-turbo não está marcado para oferecer).
-    const recusa = await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-5-turbo' } }));
+    // Fora da faixa, o modelo da tabela também vale (é a escolha por faixa); um modelo que nem a tabela nem a Upp oferecem segue recusado.
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-5-turbo' } });
+    const recusa = await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-5-nano' } }));
     expect(recusa).toMatchObject({ status: 400, codigo: 'MODELO_NAO_OFERECIDO' });
     await limpar(gestorA);
   });
