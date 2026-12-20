@@ -1,6 +1,7 @@
 import { ErroProcessamento } from '../../domain/erros-item';
 import { MODELO_OPENAI } from '../../domain/tipos';
 import type { EmbeddingStrategy } from '../../application/ports/embedding.port';
+import { erroChaveRecusada, type OrigemChave } from '../chave-recusada';
 
 const URL_EMBEDDINGS = 'https://api.openai.com/v1/embeddings';
 const TAMANHO_LOTE = 64;
@@ -16,6 +17,8 @@ export class EmbeddingOpenAiStrategy implements EmbeddingStrategy {
   constructor(
     private readonly chave: string,
     private readonly requisitar: Requisitor = (url, init) => fetch(url, init),
+    // Sem origem, trata como chave da Upp (o cliente não consegue agir).
+    private readonly origem: OrigemChave = { provedorId: null, chaveDaEmpresa: false },
   ) {}
 
   async gerar(textos: string[]): Promise<number[][]> {
@@ -38,9 +41,7 @@ export class EmbeddingOpenAiStrategy implements EmbeddingStrategy {
     } catch {
       throw new ErroProcessamento('Não foi possível falar com o provedor de IA agora. Vamos tentar de novo.', true);
     }
-    if (resposta.status === 401 || resposta.status === 403) {
-      throw new ErroProcessamento('O provedor de IA recusou a chave cadastrada. Revise a chave OpenAI da sua empresa em Provedores.', false);
-    }
+    if (resposta.status === 401 || resposta.status === 403) throw erroChaveRecusada(resposta.status, this.origem, 'embeddings');
     if (resposta.status === 429 || resposta.status >= 500) {
       throw new ErroProcessamento('O provedor de IA está sobrecarregado agora. Vamos tentar de novo.', true);
     }

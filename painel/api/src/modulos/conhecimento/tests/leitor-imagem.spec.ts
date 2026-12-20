@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao } from '../../../compartilhado/domain/erros';
@@ -107,6 +108,27 @@ describe('LeitorImagemOpenAi: erros do provedor', () => {
     expect(e.transitorio).toBe(false);
     expect(e.message).toMatch(/chave/i);
     expect(e.message).not.toContain(CHAVE);
+  });
+
+  it.each([
+    { status: 401, daEmpresa: true, texto: /Revise a chave OpenAI da sua empresa em Provedores/ },
+    { status: 403, daEmpresa: true, texto: /Revise a chave OpenAI da sua empresa em Provedores/ },
+    { status: 401, daEmpresa: false, texto: /^Não conseguimos processar este item agora\. A equipe da Upp já foi avisada\.$/ },
+    { status: 403, daEmpresa: false, texto: /^O provedor de IA não liberou este recurso para a chave cadastrada\. A equipe da Upp já foi avisada\.$/ },
+  ])('$status com chaveDaEmpresa=$daEmpresa: mensagem certa e aviso sem a chave', async ({ status, daEmpresa, texto }) => {
+    const aviso = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const { leitor } = montar(() => resposta(status), provedores(async () => ({ modelo: MODELO_OPENAI, chave: CHAVE, provedorId: 'prov-9', chaveDaEmpresa: daEmpresa })));
+      const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
+      expect(e.message).toMatch(texto);
+      expect(e.transitorio).toBe(false);
+      const linha = String(aviso.mock.calls[0]![0]);
+      expect(linha).toContain(`status=${status}`);
+      expect(linha).toContain('provedorId=prov-9');
+      expect(linha).not.toContain(CHAVE);
+    } finally {
+      aviso.mockRestore();
+    }
   });
 
   it.each([429, 500, 502, 503])('%i é transitório', async (status) => {

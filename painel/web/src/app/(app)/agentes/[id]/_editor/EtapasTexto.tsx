@@ -25,6 +25,7 @@ export function EtapaIdentidade() {
         <CampoTexto
           campo="identidade.nome"
           obrigatorio
+          placeholder="Ex.: Bia" // PROPOSTA (texto para a Upp)
           ajuda={assinar && nomeTemCaracteresRemovidos(nomeBruto) ? `${ajudaNome} Os caracteres * _ ~ \`, as quebras de linha e os caracteres invisíveis não aparecem na assinatura.` : ajudaNome}
         />
         {modoAssinar === 'edicao' && (

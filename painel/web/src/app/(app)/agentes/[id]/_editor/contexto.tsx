@@ -40,6 +40,8 @@ export interface ContextoEditor {
   salvarVinculos: (vinculos: Array<{ baseId: string; revisaoId?: string }>) => Promise<void>;
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
   irParaEtapa: (id: string) => void;
+  /** Busca o agente de novo (cards e vínculos), sem mexer no rascunho. */
+  recarregarAgente: () => void;
 }
 
 const Contexto = createContext<ContextoEditor | null>(null);

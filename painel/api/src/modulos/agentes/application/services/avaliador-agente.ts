@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao, ErroConflito } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
+import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
 import { ConhecimentoApi } from '../../../conhecimento/application/api/conhecimento.api';
 import { HabilidadesApi, type Habilidade } from '../../../habilidades/application/api/habilidades.api';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
@@ -11,6 +12,7 @@ import type { ConfigAgente, EsforcoRaciocinio } from '../../domain/config-agente
 import type { VinculoBaseAgente } from '../../domain/hash';
 import type { AgenteRegistro } from '../../domain/registros';
 import { CHAVE_LIMITE_RESPOSTA, habilidadesAtivas } from '../../domain/config-agente';
+import { CARD_PRODUTOS_SERVICOS, cardsPreenchidosComEmpresa } from '../../domain/services/cards-base-publicacao';
 import { compilarPrompt, type ResultadoCompilacao } from '../../domain/services/prompt-compiler';
 import { AGENTES_REPOSITORIO, type AgentesRepositorio, CONFIGURACAO_MOTOR, type ConfiguracaoMotor } from '../ports/agentes-repositorio.port';
 
@@ -41,6 +43,8 @@ export interface Avaliacao {
   basesSemItemPronto: Array<{ baseId: string; nome: string }>;
   /** Cards da base (E3) com item pronto nas bases vinculadas válidas. Só é consultado quando o perfil tem cards. */
   cardsPreenchidos?: string[];
+  /** `empresa.produtos` (etapa "Produtos e serviços") tem texto: o card `produtos-servicos` conta como preenchido sem item na base. */
+  produtosDaEmpresaPreenchidos?: boolean;
   compilacao: ResultadoCompilacao;
 }
 
@@ -61,6 +65,8 @@ export class AvaliadorAgente {
     @Inject(HabilidadesApi) private readonly habilidades: HabilidadesApi,
     @Inject(ProvedoresApi) private readonly provedores: ProvedoresApi,
     @Inject(ConhecimentoApi) private readonly conhecimento: ConhecimentoApi,
+    // Opcional só para quem monta o avaliador à mão; no Nest é sempre fornecido.
+    @Optional() @Inject(EmpresasApi) private readonly empresas?: EmpresasApi,
   ) {}
 
   async carregarCatalogos(ctx: ContextoAcesso): Promise<Catalogos> {
@@ -185,8 +191,16 @@ export class AvaliadorAgente {
 
     // Cards da base (E3): só as bases vinculadas e válidas contam. Recomendados também, para a tela mostrar o que já tem conteúdo.
     const validos = validados.filter((v) => v.valido).map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
-    const cardsPreenchidos = perfil.cardsBase.length && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
+    const preenchidosNaBase = perfil.cardsBase.length && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
+    // QA 19/12: o texto de `empresa.produtos` (etapa "Produtos e serviços") já responde ao card de mesmo nome; não pede de novo na base.
+    let produtosDaEmpresa = '';
+    if (this.empresas && ctx.tenantId && perfil.cardsBase.some((c) => c.id === CARD_PRODUTOS_SERVICOS)) {
+      const origem = await this.empresas.dadosParaInstrucoes(ctx, ctx.tenantId, 'rascunho', t);
+      produtosDaEmpresa = origem?.produtos ?? '';
+    }
+    const produtosDaEmpresaPreenchidos = produtosDaEmpresa.trim().length > 0;
+    const cardsPreenchidos = cardsPreenchidosComEmpresa(preenchidosNaBase, produtosDaEmpresa);
 
-    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, compilacao };
+    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, produtosDaEmpresaPreenchidos, compilacao };
   }
 }

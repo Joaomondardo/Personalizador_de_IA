@@ -53,6 +53,8 @@ export const MENSAGENS_CANAIS = {
   telefone: 'Informe o DDD e o número, com 10 ou 11 dígitos.',
   email: 'Confira o e-mail. Ex.: contato@empresa.com.br',
   link: 'Confira o endereço. Ex.: https://www.empresa.com.br',
+  // PROPOSTA (texto para a Upp): QA 19/12.
+  instagram: 'Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra',
   uf: 'Use a sigla do estado. Ex.: SP',
   cep: 'O CEP tem 8 dígitos.',
   longo: (maximo: number) => `Use no máximo ${maximo} caracteres.`,
@@ -84,6 +86,19 @@ export function normalizarLink(valor: string): string | null {
   }
 }
 
+/**
+ * Perfil do Instagram. Aceita "@perfil", "perfil", "instagram.com/perfil" e "https://www.instagram.com/perfil/" e guarda
+ * "https://www.instagram.com/perfil". Usuário: letras, números, ponto e _, de 1 a 30 caracteres. `''` se vazio; `null` se inválido.
+ */
+export function normalizarInstagram(valor: string): string | null {
+  const v = valor.trim();
+  if (!v) return '';
+  const doLink = /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#\s]+)\/?(?:[?#].*)?$/i.exec(v);
+  if (!doLink && /instagram\.com/i.test(v)) return null;
+  const usuario = doLink ? doLink[1]! : v.replace(/^@/, '');
+  return /^[A-Za-z0-9._]{1,30}$/.test(usuario) ? `https://www.instagram.com/${usuario}` : null;
+}
+
 /** Telefone brasileiro: 10 ou 11 dígitos com DDD; aceita +55 na frente (que sai). */
 export function normalizarTelefone(valor: string): string | null {
   let d = digitos(valor);
@@ -107,7 +122,7 @@ export const formatarCep = (d: string) => (d.length === 8 ? `${d.slice(0, 5)}-${
  * Confere e normaliza os canais. Devolve os problemas por campo (`canais.telefone`, `canais.endereco.cep`, `canais.outras.0.link`...) e a
  * forma guardada (só dígitos no telefone e no CEP, links com https, UF em maiúsculas, outras redes vazias descartadas).
  */
-export function conferirCanais(entrada: EntradaCanais): { canais: CanaisEmpresa; problemas: ProblemaCanal[] } {
+export function conferirCanais(entrada: EntradaCanais, opcoes: { lendoGuardado?: boolean } = {}): { canais: CanaisEmpresa; problemas: ProblemaCanal[] } {
   const problemas: ProblemaCanal[] = [];
   const erro = (campo: string, mensagem: string) => problemas.push({ campo: `canais.${campo}`, mensagem });
   const limite = (campo: string, v: string, max: number) => {
@@ -129,8 +144,9 @@ export function conferirCanais(entrada: EntradaCanais): { canais: CanaisEmpresa;
   const links: Array<[(typeof REDES)[number] | 'site', number]> = [['site', LIMITES_CANAIS.site], ...REDES.map((r) => [r, LIMITES_CANAIS.rede] as [(typeof REDES)[number], number])];
   for (const [campo, max] of links) {
     const bruto = texto(entrada[campo]);
-    const n = normalizarLink(bruto);
-    if (n === null) erro(campo, MENSAGENS_CANAIS.link);
+    // Instagram tem regra própria; o que já estava guardado antes dela (link qualquer) continua legível.
+    const n = campo === 'instagram' ? (normalizarInstagram(bruto) ?? (opcoes.lendoGuardado ? normalizarLink(bruto) : null)) : normalizarLink(bruto);
+    if (n === null) erro(campo, campo === 'instagram' ? MENSAGENS_CANAIS.instagram : MENSAGENS_CANAIS.link);
     else {
       limite(campo, n, max);
       canais[campo] = n;
@@ -171,7 +187,7 @@ export function canaisVazios(c: CanaisEmpresa | null): boolean {
 /** Lê os canais guardados (JSON do banco). Tolerante: o que não confere vira `null`, nunca erro. Sem nenhum canal também é `null`. */
 export function lerCanaisEmpresa(valor: unknown): CanaisEmpresa | null {
   if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) return null;
-  const { canais, problemas } = conferirCanais(valor as EntradaCanais);
+  const { canais, problemas } = conferirCanais(valor as EntradaCanais, { lendoGuardado: true });
   return problemas.length || canaisVazios(canais) ? null : canais;
 }
 

@@ -214,12 +214,12 @@ describe('leituras para outros módulos e para o editor do cliente', () => {
     const m = montar(false);
     await expect(m.consultas.chaveParaEmbedding(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
     const { id } = await m.criar.executar(ctx, entrada);
-    expect(await m.consultas.chaveParaEmbedding(ctx)).toEqual({ modelo: 'text-embedding-3-small', chave: SEGREDO });
+    expect(await m.consultas.chaveParaEmbedding(ctx)).toMatchObject({ modelo: 'text-embedding-3-small', chave: SEGREDO });
     await m.atualizar.executar(ctx, id, { ativo: false });
     await expect(m.consultas.chaveParaEmbedding(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
 
     const d = montar(true);
-    expect(await d.consultas.chaveParaEmbedding(ctx)).toEqual({ modelo: 'demo-hash-v1', chave: null });
+    expect(await d.consultas.chaveParaEmbedding(ctx)).toMatchObject({ modelo: 'demo-hash-v1', chave: null });
     await d.criar.executar(ctx, entrada);
     expect((await d.consultas.chaveParaEmbedding(ctx)).modelo).toBe('text-embedding-3-small');
   });
@@ -247,7 +247,7 @@ describe('chaveProprioParaVisao (só a chave OpenAI da própria empresa)', () =>
   it('openai ativo da própria empresa com credencial devolve a chave decifrada', async () => {
     const m = montar(false);
     semear(m, empresa);
-    expect(await m.consultas.chaveProprioParaVisao(ctx)).toEqual({ modelo: 'text-embedding-3-small', chave: SEGREDO });
+    expect(await m.consultas.chaveProprioParaVisao(ctx)).toMatchObject({ modelo: 'text-embedding-3-small', chave: SEGREDO });
   });
 
   it('chave global da Upp (tenantId null) NÃO serve, mesmo ativa e legível', async () => {

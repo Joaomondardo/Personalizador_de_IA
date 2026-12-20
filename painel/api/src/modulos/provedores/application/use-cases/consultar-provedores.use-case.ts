@@ -39,7 +39,7 @@ export class ConsultarProvedoresUseCase {
       throw new ErroConflito('Cadastre a chave OpenAI da sua empresa em Provedores para ler imagens e PDF escaneado.', 'PROVEDOR_SEM_CHAVE_PROPRIA');
     }
     try {
-      return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(propria.credencialCifrada) };
+      return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(propria.credencialCifrada), provedorId: propria.id, chaveDaEmpresa: true };
     } catch {
       throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
     }
@@ -51,12 +51,12 @@ export class ConsultarProvedoresUseCase {
     const openai = this.escolherOpenaiComChave(ativos);
     if (openai?.credencialCifrada) {
       try {
-        return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(openai.credencialCifrada) };
+        return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(openai.credencialCifrada), provedorId: openai.id, chaveDaEmpresa: openai.tenantId !== null };
       } catch {
         throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
       }
     }
-    if (this.ambiente.MODO_DEMONSTRACAO) return { modelo: 'demo-hash-v1', chave: null };
+    if (this.ambiente.MODO_DEMONSTRACAO) return { modelo: 'demo-hash-v1', chave: null, provedorId: null, chaveDaEmpresa: false };
     throw new ErroConflito('Cadastre a chave do provedor OpenAI em Provedores para processar bases de conhecimento.', 'PROVEDOR_SEM_CHAVE');
   }
 

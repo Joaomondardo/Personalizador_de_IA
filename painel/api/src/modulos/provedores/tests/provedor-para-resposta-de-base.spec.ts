@@ -40,7 +40,7 @@ describe('provedorParaRespostaDeBase (Testar base)', () => {
     expect((await uc.provedorParaRespostaDeBase(ctx))?.provedorId).toBe(empresa.id);
     expect((await montar([upp, semChave]).provedorParaRespostaDeBase(ctx))?.provedorId).toBe(upp.id);
     // chaveParaEmbedding continua igual: decifra a chave do provedor da empresa.
-    expect(await uc.chaveParaEmbedding(ctx)).toEqual({ modelo: 'text-embedding-3-small', chave: 'chave-de-v1:segredo-cifrado' });
+    expect(await uc.chaveParaEmbedding(ctx)).toMatchObject({ modelo: 'text-embedding-3-small', chave: 'chave-de-v1:segredo-cifrado' });
   });
 
   it('sem chave: null, ou o provedor de demonstração só com MODO_DEMONSTRACAO; catálogo vazio = sem provedor', async () => {

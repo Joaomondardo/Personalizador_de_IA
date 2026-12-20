@@ -185,6 +185,7 @@ export const TEXTOS_CANAIS = {
   titulo: 'Canais de contato',
   ajuda: 'Opcional. O agente passa estes canais quando o contato pede um telefone, o endereço ou quer falar com alguém da equipe. Preencha só o que a empresa usa.',
   nenhum: 'Nenhum canal informado.',
+  instagramInvalido: 'Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra', // PROPOSTA (texto para a Upp)
   telefone: 'Telefone',
   whatsapp: 'WhatsApp',
   email: 'E-mail',

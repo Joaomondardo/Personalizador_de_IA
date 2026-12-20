@@ -15,6 +15,7 @@ import { mensagemDaPendenciaOpcao } from '../../domain/services/validacao-public
 import { escopoDaEmpresa } from '../permissoes';
 import { type BaseVinculada, AvaliadorAgente } from '../services/avaliador-agente';
 import { ServicoAgente } from '../services/servico-agente';
+import { CARD_PRODUTOS_SERVICOS } from '../../domain/services/cards-base-publicacao';
 import { campoVisivel } from '../services/visibilidade';
 import { DadosEmpresaPromptUseCase } from './dados-empresa-prompt.use-case';
 import type { CardDoAgente, DetalheAgente, PendenciaOpcaoDto } from './dto';
@@ -71,7 +72,7 @@ export class ObterAgenteUseCase {
       vinculosBrutos.map((v) => ({ baseId: v.baseId, baseNome: '', revisaoId: v.revisaoId, numeroRevisao: null, revisaoAtualId: null, situacao: 'OK' as const }));
     const verBases = campoVisivel(perfilProj, ehUpp, 'conhecimento.bases');
     const preenchidos = new Set(avaliacao?.cardsPreenchidos ?? []);
-    const cards: CardDoAgente[] = perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id) }));
+    const cards: CardDoAgente[] = perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id), ...(c.id === CARD_PRODUTOS_SERVICOS && avaliacao?.produtosDaEmpresaPreenchidos ? { preenchidoPelaEmpresa: true } : {}) }));
     const conhecimento = verBases
       ? { permissao: (ehUpp ? 'edicao' : perfilProj.permissoes['conhecimento.bases'] ?? 'leitura') as 'edicao' | 'leitura', vinculos, cards }
       : null;

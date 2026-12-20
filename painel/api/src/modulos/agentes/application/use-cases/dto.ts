@@ -104,4 +104,6 @@ export interface CardDoAgente {
   orientacoes: string[];
   obrigatorio: boolean;
   preenchido: boolean;
+  /** O card `produtos-servicos` está preenchido pelo texto da etapa "Produtos e serviços" (a tela mostra "Editar" em vez de pedir conteúdo). */
+  preenchidoPelaEmpresa?: boolean;
 }

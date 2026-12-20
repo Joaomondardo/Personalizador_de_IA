@@ -3,7 +3,7 @@
 // O canal é o simulado da demonstração: nada chega ao Uppchannel. O agente criado é ARQUIVADO no fim.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
+import { COMPANY, darNomeDeIdentidade, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
 import { entrarAlfa, sufixoUnico } from './ajudantes-acesso.mjs';
 
 describe('CRM: resultado liberado em marcar_resultado_card', () => {
@@ -31,6 +31,7 @@ describe('CRM: resultado liberado em marcar_resultado_card', () => {
     const a = await gestor.post('/agents', { perfilId: perfil.id, nome: `Aceite resultado ${sufixo}` });
     assert.equal(a.status, 201, JSON.stringify(a.corpo));
     agenteId = a.corpo.id;
+    await darNomeDeIdentidade(gestor, agenteId, `Aceite resultado ${sufixo}`);
     const ativas = [...new Set([...(await rascunho()).config.habilidades.ativas, 'criar_card_crm', 'marcar_resultado_card'])];
     const r = await alterar({ 'habilidades.ativas': ativas });
     assert.equal(r.status, 200, JSON.stringify(r.corpo));

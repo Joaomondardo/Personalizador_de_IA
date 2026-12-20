@@ -42,7 +42,8 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(r.status, 201, JSON.stringify(r.corpo));
     assert.equal(r.corpo.estado, 'RASCUNHO');
     assert.equal(r.corpo.nome, nome('criar'));
-    assert.equal(r.corpo.config.identidade.nome, nome('criar'));
+    // QA 19/12: o nome de identidade não copia o nome da lista; nasce vazio e vira pendência da etapa Identidade.
+    assert.equal(r.corpo.config.identidade.nome, '');
     assert.equal(r.corpo.versaoPublicada, null);
   });
 

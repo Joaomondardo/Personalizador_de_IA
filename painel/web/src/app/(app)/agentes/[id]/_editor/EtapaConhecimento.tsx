@@ -133,9 +133,20 @@ function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v:
   );
 }
 
-function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base: ResumoBase; trabalhando: boolean; aoAdicionar: () => void }) {
-  const util = base.disponibilidade === 'disponivel';
-  const motivo = base.disponibilidade === 'processando' ? 'Ainda processando o conteúdo.' : base.disponibilidade === 'vazia' ? 'Sem itens prontos.' : '';
+/**
+ * Por que a base ainda não pode ser vinculada (`null` = pode). Ordem: erro pede ação do cliente, depois processamento (basta esperar), depois base vazia.
+ * PROPOSTA (texto para a Upp): os três textos abaixo.
+ */
+export function motivoBaseIndisponivel(base: Pick<ResumoBase, 'disponibilidade' | 'itensComErro' | 'itensProcessando'>): string | null {
+  if (base.disponibilidade === 'disponivel') return null;
+  if (base.itensComErro > 0) return 'Esta base tem itens com erro. Abra a base para ver o motivo.'; // PROPOSTA
+  if (base.itensProcessando > 0 || base.disponibilidade === 'processando') return 'Os itens ainda estão sendo processados. Aguarde alguns instantes.'; // PROPOSTA
+  return 'Adicione pelo menos um item à base antes de vinculá-la.'; // PROPOSTA
+}
+
+export function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base: ResumoBase; trabalhando: boolean; aoAdicionar: () => void }) {
+  const motivo = motivoBaseIndisponivel(base);
+  const idMotivo = `motivo-base-${base.id}`;
   return (
     <li className="u-agente-base">
       <div className="u-agente-base__corpo">
@@ -144,13 +155,16 @@ function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base: Resumo
           <Selo>{ROTULO_TIPO_BASE[base.tipo]}</Selo>
         </div>
         {base.descricao && <p className="u-agente-base__meta">{base.descricao}</p>}
-        <p className="u-agente-base__meta">
-          {base.quantidadeItens === 1 ? '1 item' : `${base.quantidadeItens} itens`}, {formatarBytes(base.tamanhoBytes)}
-          {motivo ? `. ${motivo}` : ''}
-        </p>
+        <p className="u-agente-base__meta">{base.quantidadeItens === 1 ? '1 item' : `${base.quantidadeItens} itens`}, {formatarBytes(base.tamanhoBytes)}</p>
+        {motivo && (
+          <p id={idMotivo} className="u-agente-base__aviso">
+            <Icone nome="info" />
+            <span>{motivo} <Link href={`/bases/${base.id}`} className="u-link">Abrir base</Link></span>
+          </p>
+        )}
       </div>
       <div className="u-agente-base__acoes">
-        <Botao variante="outline-primary" tamanho="sm" icone="mais" aria-label={`Adicionar a base ${base.nome}`} onClick={aoAdicionar} disabled={!util} carregando={trabalhando} textoCarregando="Adicionando...">Adicionar</Botao>
+        <Botao variante="outline-primary" tamanho="sm" icone="mais" aria-label={`Adicionar a base ${base.nome}`} aria-describedby={motivo ? idMotivo : undefined} onClick={aoAdicionar} disabled={motivo !== null} carregando={trabalhando} textoCarregando="Adicionando...">Adicionar</Botao>
       </div>
     </li>
   );

@@ -1,3 +1,5 @@
+import type { ConfigAgente } from '../domain/config-agente';
+import { hashRascunho } from '../domain/hash';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import pg from 'pg';
@@ -181,8 +183,22 @@ async function novoBase(tenantId: string, nome: string): Promise<BaseFalsa> {
 const gravarNoRascunho = (agenteId: string, caminho: string, valor: unknown) =>
   dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, $1::text[], $2::jsonb) WHERE id = $3`, [caminho.split('.'), JSON.stringify(valor), agenteId]);
 
-async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`) {
-  return criar.executar(ctx, { perfilId, nome });
+/**
+ * Cria o agente já com o nome de identidade preenchido (QA 19/12: o agente nasce com o nome de identidade vazio, e sem nome ele não publica).
+ * O nome entra direto no rascunho, sem gerar revisão nova, para as contagens de revisão dos testes seguirem as de antes.
+ * `semNomeDeIdentidade` devolve o agente exatamente como a criação o entrega.
+ */
+async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`, opcoes: { semNomeDeIdentidade?: boolean; perfil?: string } = {}) {
+  const criado = await criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
+  if (opcoes.semNomeDeIdentidade) return criado;
+  await new TransacaoPrisma(prisma).executar(ctx, async (t) => {
+    // Parte do rascunho guardado (a resposta da API é a visão do cliente e não traz todos os campos).
+    const guardado = (await repo.obter(ctx, criado.id, {}, t))!.rascunho as unknown as ConfigAgente;
+    const config = { ...guardado, identidade: { ...guardado.identidade, nome } } as ConfigAgente;
+    const vinculos = await repo.obterVinculos(ctx, criado.id, t);
+    await repo.atualizarRascunho(ctx, criado.id, { rascunho: config, rascunhoHash: hashRascunho(config, vinculos) }, t);
+  });
+  return obter.executar(ctx, criado.id);
 }
 
 /** Arquiva tudo que sobrou de testes anteriores no tenant. */
@@ -232,7 +248,7 @@ beforeAll(async () => {
   const perfis = new PerfisApiService(new ObterPerfilDisponivelUseCase(new PerfisPrismaRepository(prisma)));
   const servico = new ServicoAgente(repo, perfis, conhecimento);
   servicoAgente = servico;
-  const avaliador = new AvaliadorAgente(repo, repo, perfis, habilidades, provedores, conhecimento);
+  const avaliador = new AvaliadorAgente(repo, repo, perfis, habilidades, provedores, conhecimento, empresas);
   const controle = new ControleAcesso(empresas);
   obter = new ObterAgenteUseCase(servico, avaliador, perfis, new DadosEmpresaPromptUseCase(empresas));
   listarUc = new ListarAgentesUseCase(servico, perfis);
@@ -267,11 +283,12 @@ afterAll(async () => {
 });
 
 describe('agentes (Postgres real)', () => {
-  it('cria a partir do perfil: config inicial = padrões + nome, revisão 1, rascunho, sem canal', async () => {
-    const a = await criarAgente(gestorA, 'Lia Teste');
+  it('cria a partir do perfil: config inicial = padrões, nome de identidade vazio (QA 19/12), revisão 1, rascunho, sem canal', async () => {
+    const a = await criarAgente(gestorA, 'Lia Teste', { semNomeDeIdentidade: true });
     expect(a.estado).toBe('RASCUNHO');
     expect(a.nome).toBe('Lia Teste');
-    expect((a.config.identidade as { nome: string }).nome).toBe('Lia Teste');
+    // QA 19/12: o nome da lista não vira o nome de identidade; ele nasce vazio e vira pendência da etapa Identidade.
+    expect((a.config.identidade as { nome: string }).nome).toBe('');
     expect(a.revisaoRascunho).toBe(1);
     expect(a.versaoPublicada).toBeNull();
     expect(auditados).toContain('agente.criado');
@@ -1354,7 +1371,7 @@ describe('publicação sem limite de consumo (Postgres real)', () => {
   const TETO_DO_PERFIL = 1000;
 
   it('perfil com o limite antigo gravado e estimativa acima dele: sem aviso, publica direto, o teto do perfil fica igual e só a medida é auditada', async () => {
-    const a = await criar.executar(gestorB, { perfilId: perfilConsumoId, nome: 'Sem limite' });
+    const a = await criarAgente(gestorB, 'Sem limite', { perfil: perfilConsumoId });
     const codigos = (await validacao.executar(gestorB, a.id)).etapas.flatMap((e) => e.pendencias).map((p) => p.codigo);
     expect(codigos.filter((c) => c.startsWith('CONSUMO_'))).toEqual([]);
 

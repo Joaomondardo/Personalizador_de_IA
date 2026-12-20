@@ -117,4 +117,8 @@ export type ModeloEmbedding = 'text-embedding-3-small' | 'demo-hash-v1';
 export interface ChaveEmbedding {
   modelo: ModeloEmbedding;
   chave: string | null;
+  /** Provedor de onde a chave saiu (só para log e para escolher a mensagem de erro; `null` na demonstração). */
+  provedorId?: string | null;
+  /** `true` quando a chave é da própria empresa (tenantId não nulo): só nesse caso o cliente consegue revisá-la em Provedores. */
+  chaveDaEmpresa?: boolean;
 }

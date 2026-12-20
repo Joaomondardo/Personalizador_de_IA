@@ -210,7 +210,11 @@ export async function criarAgenteRascunho(api: ClienteApi, nome: string): Promis
   if (!perfil) throw new Error('Agente "Atendimento geral" do seed nao esta publicado no catalogo da conta.');
   const r = await api.post('/agents', { perfilId: perfil.id, nome });
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
-  return { id: r.corpo.id, nome, revisaoRascunho: r.corpo.revisaoRascunho };
+  // QA 19/12: o agente nasce com o nome de identidade vazio (pendência da etapa Identidade). Aqui já vai com nome, como um agente pronto para publicar.
+  const id = r.corpo.id as string;
+  const nomeado = await api.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': nome.slice(0, 60) }, revisaoBase: r.corpo.revisaoRascunho });
+  if (nomeado.status !== 200) throw new Error(`Nao foi possivel dar nome ao agente de teste (${nomeado.status}): ${JSON.stringify(nomeado.corpo)}`);
+  return { id, nome, revisaoRascunho: nomeado.corpo.revisao ?? r.corpo.revisaoRascunho + 1 };
 }
 
 /** Limpeza: arquiva (nunca apaga) o agente, devolvendo a vaga da empresa. Ignora falha para nao mascarar o resultado do teste. */

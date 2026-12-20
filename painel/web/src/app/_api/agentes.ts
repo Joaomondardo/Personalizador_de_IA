@@ -134,6 +134,8 @@ export interface CardBaseAgente {
   orientacoes: string[];
   obrigatorio: boolean;
   preenchido: boolean;
+  /** Preenchido pelo texto da etapa "Produtos e serviços" (só o card `produtos-servicos`): a tela mostra "Editar" em vez de pedir conteúdo. */
+  preenchidoPelaEmpresa?: boolean;
 }
 
 export interface PendenciaAgente {

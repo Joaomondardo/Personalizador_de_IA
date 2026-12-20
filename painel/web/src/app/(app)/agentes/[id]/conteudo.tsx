@@ -208,6 +208,10 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     conhecimento: agente.conhecimento,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
+    recarregarAgente: () => {
+      carga.recarregar();
+      recarregarValidacaoRef.current();
+    },
   };
 
   // ----- etapas -----
