@@ -1,4 +1,4 @@
--- 0005: tabela de faixas do Modelo de IA (Frente F, G5 do Ruda): Econômica, Equilibrada e Avançada.
+-- 0006: tabela de faixas do Modelo de IA (Frente F, G5 do Ruda): Econômica, Equilibrada e Avançada.
 -- Só acrescenta uma coluna opcional em `providers` (NULL = o provedor não tem faixas, e a conta cliente não vê a escolha por faixa).
 -- Formato: { economica: { modelo, esforco }, equilibrada: { modelo, esforco }, avancada: { modelo, esforco } } (esforco: low | medium | high | null).
 -- A Upp altera a tabela na tela do provedor, sem deploy. Nenhum agente é alterado: a faixa de um agente sai do modelo + raciocínio que ele já usa.

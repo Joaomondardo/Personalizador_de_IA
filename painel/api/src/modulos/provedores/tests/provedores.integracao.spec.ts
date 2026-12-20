@@ -77,7 +77,7 @@ describe('provedores (Postgres real)', () => {
     if (ambiente.MODO_DEMONSTRACAO) expect(lista.some((p) => p.tipo === 'demonstracao')).toBe(true);
   });
 
-  it('faixas do Modelo de IA: gravam como JSON, voltam iguais, a Upp troca e apaga a tabela, e o provedor sem tabela devolve null (migração 0005)', async () => {
+  it('faixas do Modelo de IA: gravam como JSON, voltam iguais, a Upp troca e apaga a tabela, e o provedor sem tabela devolve null (migração 0006)', async () => {
     await desfeita(async (t) => {
       const faixas = {
         economica: { modelo: 'gpt-5-mini', esforco: 'low' },

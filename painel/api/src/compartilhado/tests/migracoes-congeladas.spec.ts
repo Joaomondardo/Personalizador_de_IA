@@ -22,7 +22,7 @@ const CONGELADAS: Record<string, string> = {
   // Frente P: perguntas por agente (objetivo.descricao → regras do cliente; perguntasGuia → perguntas). Teste em migracao-0005.integracao.spec.ts.
   '0005_perguntas_por_agente': '9f30f109f053bb4e1cbdf18d8401ce5bfa6a410830914a4fffe75d985237fe90',
   // Frente F: coluna opcional `faixas` em `providers` (tabela das 3 faixas do Modelo de IA) e valores iniciais luna/sol (PR da Frente F).
-  '0005_faixas_do_provedor': 'd287e01c0fcc77f56af7a29e1e5a8ca3d514f84e225e052679830acb45fadcee',
+  '0006_faixas_do_provedor': 'cf3ad56d914ddeebc36f7403010bb79964ecc7d44861830ab03c6ee851a23265',
 };
 
 describe('migrações congeladas', () => {

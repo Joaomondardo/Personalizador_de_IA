@@ -65,7 +65,7 @@ try {
     await inserir('providers', `
       INSERT INTO providers (id, nome, tipo, ativo, modelos, faixas, url_precos, atualizado_em)
       VALUES ($1, $2, $3, true, $4::jsonb, $5::jsonb, $6, now())
-      -- Banco semeado antes da migração 0005: só completa a tabela de faixas (e os modelos dela) enquanto a Upp não tiver feito a sua.
+      -- Banco semeado antes da migração 0006: só completa a tabela de faixas (e os modelos dela) enquanto a Upp não tiver feito a sua.
       ON CONFLICT (id) DO UPDATE SET faixas = EXCLUDED.faixas, modelos = EXCLUDED.modelos, atualizado_em = now() WHERE providers.faixas IS NULL`,
       [idFixo(`provedor:${p.chave}`), p.nome, p.tipo, JSON.stringify(p.modelos), JSON.stringify(p.faixas), p.urlPrecos]);
   }

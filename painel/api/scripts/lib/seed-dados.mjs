@@ -153,7 +153,7 @@ export const PROVEDOR_OPENAI = {
     { id: 'gpt-5-mini', nome: 'GPT-5 mini', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: true },
     { id: 'gpt-5', nome: 'GPT-5', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false },
   ],
-  // Tabela de faixas (Frente F): a Upp muda na tela do provedor. Aqui, só com os modelos do seed; a migração 0005 preenche luna/sol no servidor.
+  // Tabela de faixas (Frente F): a Upp muda na tela do provedor. Aqui, só com os modelos do seed; a migração 0006 preenche luna/sol no servidor.
   faixas: {
     economica: { modelo: 'gpt-5-mini', esforco: 'low' },
     equilibrada: { modelo: 'gpt-5-mini', esforco: 'medium' },
