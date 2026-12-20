@@ -7,6 +7,7 @@ import type { LeitorImagem, LeituraImagem, MidiaLida } from '../../application/p
 import { ErroProcessamento } from '../../domain/erros-item';
 import { MARCA_SEM_CONTEUDO, PROMPT_LEITURA } from '../../domain/prompt-leitura';
 export { MARCA_SEM_CONTEUDO, PROMPT_LEITURA };
+import { erroChaveRecusada, type OrigemChave } from '../chave-recusada';
 import { MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_SEM_CHAVE_PROPRIA, MODELO_OPENAI } from '../../domain/tipos';
 
 const URL_CHAT = 'https://api.openai.com/v1/chat/completions';
@@ -30,7 +31,7 @@ export class LeitorImagemOpenAi implements LeitorImagem {
   private readonly requisitar: Requisitor;
 
   async lerTexto(ctx: ContextoAcesso, conteudo: Buffer, midia: MidiaLida): Promise<LeituraImagem> {
-    const chave = await this.chave(ctx);
+    const { chave, origem } = await this.chave(ctx);
     const dados = `data:${midia};base64,${conteudo.toString('base64')}`;
     const arquivo = midia === 'application/pdf' ? { type: 'file', file: { filename: 'documento.pdf', file_data: dados } } : { type: 'image_url', image_url: { url: dados, detail: 'high' } };
     let resposta: Response;
@@ -51,9 +52,7 @@ export class LeitorImagemOpenAi implements LeitorImagem {
     } catch {
       throw new ErroProcessamento('Não foi possível falar com o provedor de IA agora. Vamos tentar de novo.', true);
     }
-    if (resposta.status === 401 || resposta.status === 403) {
-      throw new ErroProcessamento('O provedor de IA recusou a chave cadastrada. Revise a chave OpenAI da sua empresa em Provedores.', false);
-    }
+    if (resposta.status === 401 || resposta.status === 403) throw erroChaveRecusada(resposta.status, origem, 'leitura de imagem');
     if (resposta.status === 429 || resposta.status >= 500) {
       throw new ErroProcessamento('O provedor de IA está sobrecarregado agora. Vamos tentar de novo.', true);
     }
@@ -75,11 +74,11 @@ export class LeitorImagemOpenAi implements LeitorImagem {
     };
   }
 
-  private async chave(ctx: ContextoAcesso): Promise<string> {
+  private async chave(ctx: ContextoAcesso): Promise<{ chave: string; origem: OrigemChave }> {
     try {
       // Só a chave OpenAI da própria empresa: a leitura por IA custa por arquivo e não usa a chave da Upp.
       const r = await this.provedores.chaveProprioParaVisao(ctx);
-      if (r.modelo === MODELO_OPENAI && r.chave) return r.chave;
+      if (r.modelo === MODELO_OPENAI && r.chave) return { chave: r.chave, origem: { provedorId: r.provedorId ?? null, chaveDaEmpresa: r.chaveDaEmpresa ?? true } };
     } catch (erro) {
       // Regra do provedor (sem chave, chave ilegível) é definitiva; banco e rede são transitórios.
       if (!(erro instanceof ErroAplicacao)) throw erro;

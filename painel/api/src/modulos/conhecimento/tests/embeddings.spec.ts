@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { ChaveEmbedding, ProvedoresApi } from '../../provedores/application/api/provedores.api';
@@ -86,6 +87,30 @@ describe('EmbeddingOpenAiStrategy (fetch simulado)', () => {
     expect((await com(async () => resposta({}, 502))).transitorio).toBe(true);
     expect((await com(async () => { throw new TypeError('fetch failed'); })).transitorio).toBe(true);
     expect((await com(async () => resposta({ data: [] }))).transitorio).toBe(true);
+  });
+
+  describe('401 e 403 do provedor (chave da Upp x chave da empresa)', () => {
+    const casos = [
+      { status: 401 as const, daEmpresa: false, texto: 'Não conseguimos processar este item agora. A equipe da Upp já foi avisada.' },
+      { status: 403 as const, daEmpresa: false, texto: 'O provedor de IA não liberou este recurso para a chave cadastrada. A equipe da Upp já foi avisada.' },
+      { status: 401 as const, daEmpresa: true, texto: 'O provedor de IA recusou a chave cadastrada. Revise a chave OpenAI da sua empresa em Provedores.' },
+      { status: 403 as const, daEmpresa: true, texto: 'O provedor de IA recusou a chave cadastrada. Revise a chave OpenAI da sua empresa em Provedores.' },
+    ];
+    it.each(casos)('$status, chave da empresa=$daEmpresa: mensagem certa, definitivo e aviso com status e provedorId, sem a chave', async ({ status, daEmpresa, texto }) => {
+      const aviso = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      try {
+        const e = (await new EmbeddingOpenAiStrategy('sk-segredo-123', async () => resposta({}, status), { provedorId: 'prov-1', chaveDaEmpresa: daEmpresa }).gerar(['a']).catch((x: unknown) => x)) as ErroProcessamento;
+        expect(e.message).toBe(texto);
+        expect(e.transitorio).toBe(false);
+        expect(aviso).toHaveBeenCalledTimes(1);
+        const linha = String(aviso.mock.calls[0]![0]);
+        expect(linha).toContain(`status=${status}`);
+        expect(linha).toContain('provedorId=prov-1');
+        expect(linha).not.toContain('sk-segredo-123');
+      } finally {
+        aviso.mockRestore();
+      }
+    });
   });
 
   it('a mensagem de erro nunca contém a chave', async () => {
