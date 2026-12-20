@@ -147,7 +147,7 @@ test('sem modelo liberado: a etapa diz que a Upp ainda não liberou, em vez de u
 });
 
 test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', () => {
-  /** Dois provedores simulados: um modelo oferecido pela Upp, outro não, e o que o agente já usa (o recomendado do perfil). */
+  /** Provedor simulado (sem faixas): um modelo oferecido pela Upp, outro não, e o que o agente já usa (o recomendado do perfil). */
   async function simularCatalogo(page: Page) {
     await page.route('**/api/providers/disponiveis', async (rota) => {
       const real = await (await rota.fetch()).json();
@@ -159,7 +159,8 @@ test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', (
         // O modelo que o agente já usa (e o recomendado do perfil) vem do catálogo real, aqui com níveis de raciocínio para a tela mostrá-los.
         ...prov.modelos.map((m: object) => ({ ...m, raciocinio: true, esforcos: ['low', 'medium', 'high'] })),
       ];
-      await rota.fulfill({ json: { itens: [{ ...prov, modelos }, ...real.itens.slice(1)] } });
+      // Sem tabela de faixas (Frente F): o provedor sem faixas continua com a escolha por cartões de modelo.
+      await rota.fulfill({ json: { itens: [{ ...prov, modelos, faixas: null }, ...real.itens.slice(1)] } });
     });
   }
 
