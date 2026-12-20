@@ -112,12 +112,13 @@ export function ConteudoEditorAgente() {
 /**
  * Pendências que travam o avanço na esteira de criação, por etapa da tela. Conta só as que a pessoa resolve: as de campo que o perfil
  * deixa oculto ou só de leitura não travam (senão a criação ficaria parada num item que só a Upp muda).
+ * O nome vazio (`NOME_OBRIGATORIO`) também não trava a navegação: o agente nasce sem nome e a pendência só impede a publicação (decisão do João, 20/12).
  */
 function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['perfil']): Map<IdEtapa, number> {
   const mapa = new Map<IdEtapa, number>();
   for (const e of validacao?.etapas ?? []) {
     const id = etapaDaTela(e.id);
-    const n = e.pendencias.filter((p) => p.bloqueia && !(p.campo && nivelDoCampo(perfil, p.campo) !== 'edicao')).length;
+    const n = e.pendencias.filter((p) => p.bloqueia && p.codigo !== 'NOME_OBRIGATORIO' && !(p.campo && nivelDoCampo(perfil, p.campo) !== 'edicao')).length;
     mapa.set(id, (mapa.get(id) ?? 0) + n);
   }
   return mapa;
