@@ -133,7 +133,17 @@ export const REGRAS_PROTEGIDAS = [
 
 export const PROVEDOR_DEMONSTRACAO = {
   chave: 'demonstracao', nome: 'Demonstração', tipo: 'demonstracao', urlPrecos: '',
-  modelos: [{ id: 'demo', nome: 'Modelo de demonstração', raciocinio: false, esforcos: [], formatacao: true }],
+  // Três modelos simulados, um por faixa (Frente F): o motor em demonstração não chama modelo nenhum, então o id só serve para a tabela de faixas.
+  modelos: [
+    { id: 'demo', nome: 'Modelo de demonstração', raciocinio: false, esforcos: [], formatacao: true },
+    { id: 'demo-economico', nome: 'Modelo de demonstração (econômico)', raciocinio: false, esforcos: [], formatacao: false },
+    { id: 'demo-avancado', nome: 'Modelo de demonstração (avançado)', raciocinio: false, esforcos: [], formatacao: false },
+  ],
+  faixas: {
+    economica: { modelo: 'demo-economico', esforco: null },
+    equilibrada: { modelo: 'demo', esforco: null },
+    avancada: { modelo: 'demo-avancado', esforco: null },
+  },
 };
 
 // Lista de modelos homologados: configuração da Upp (tela Provedores); estes são os iniciais.
@@ -143,6 +153,12 @@ export const PROVEDOR_OPENAI = {
     { id: 'gpt-5-mini', nome: 'GPT-5 mini', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: true },
     { id: 'gpt-5', nome: 'GPT-5', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false },
   ],
+  // Tabela de faixas (Frente F): a Upp muda na tela do provedor. Aqui, só com os modelos do seed; a migração 0005 preenche luna/sol no servidor.
+  faixas: {
+    economica: { modelo: 'gpt-5-mini', esforco: 'low' },
+    equilibrada: { modelo: 'gpt-5-mini', esforco: 'medium' },
+    avancada: { modelo: 'gpt-5', esforco: 'medium' },
+  },
 };
 
 // Catálogo de regras de conduta (ids): igual a `compartilhado/domain/regras-conduta.ts` (um teste compara os dois).
@@ -181,7 +197,7 @@ function permissoes(base, excecoes) {
 }
 
 /** Perfis de demonstração: o primeiro libera quase tudo; o segundo oculta mais campos (o cliente edita o que vê, a partir do texto padrão; a única exceção é `memoria.modo`, que fica só em leitura: quem muda é a Upp). */
-export function perfis({ provedorId, modelo, esforco }) {
+export function perfis({ provedorId, modelo, esforco, economico = { modelo, esforco } }) {
   const ia = (extra) => ({
     provedorId, modelo, esforco, temperatura: null,
     instrucoes: { ativas: false, texto: '' },
@@ -189,6 +205,8 @@ export function perfis({ provedorId, modelo, esforco }) {
     envio: { modo: 'imediato', atrasoSegundos: 0 },
     ...extra,
   });
+  // Faixa recomendada Econômica (esteira, seção 4): SDR e Recepcionista / Triagem começam no modelo e raciocínio da faixa mais barata.
+  const iaEconomica = (extra) => ia({ modelo: economico.modelo, esforco: economico.esforco, ...extra });
   return [
     {
       chave: 'atendimento-geral',
@@ -250,7 +268,7 @@ export function perfis({ provedorId, modelo, esforco }) {
         'resposta.tamanhoMaximo': 400,
       },
     },
-    ...modelosCatalogo(ia),
+    ...modelosCatalogo(ia, iaEconomica),
   ];
 }
 
@@ -503,8 +521,11 @@ const DEFINICOES_CATALOGO = [
   },
 ];
 
+/** Modelos do catálogo cuja faixa recomendada é Econômica (esteira por agente, seção 4). Os demais ficam em Equilibrada. */
+export const FAIXA_ECONOMICA_NO_CATALOGO = new Set(['catalogo-sdr', 'catalogo-recepcionista']);
+
 /** Os 8 modelos do catálogo no mesmo formato dos perfis do seed. Permissões e limites seguem o "Atendimento geral". */
-function modelosCatalogo(ia) {
+function modelosCatalogo(ia, iaEconomica) {
   return DEFINICOES_CATALOGO.map((m) => ({
     chave: m.chave,
     nome: m.nome,
@@ -522,7 +543,7 @@ function modelosCatalogo(ia) {
       formatacao: FORMATACAO_PADRAO(),
       habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe') },
       regras: { cliente: [], conduta: [...IDS_CONDUTA] },
-      ia: ia({}),
+      ia: FAIXA_ECONOMICA_NO_CATALOGO.has(m.chave) ? iaEconomica({}) : ia({}),
       memoria: { modo: 'sessao' },
       problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
     },

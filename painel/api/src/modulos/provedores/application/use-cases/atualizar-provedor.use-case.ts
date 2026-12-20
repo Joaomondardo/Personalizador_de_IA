@@ -6,7 +6,9 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { CifraCredenciais, ultimosQuatro } from '../../../../compartilhado/infrastructure/cifra';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import type { ProvedorAdmin } from '../../domain/provedor';
+import type { TabelaFaixas } from '../../domain/services/faixas';
 import { type ModeloEntrada, montarModelos, paraProvedorAdmin } from '../../domain/services/visoes-provedor';
+import { exigirTabelaValida } from './criar-provedor.use-case';
 import { RegistroConsultaUsoProvedor } from '../ports/consulta-uso-provedor.port';
 import {
   type AlteracaoProvedor,
@@ -19,6 +21,8 @@ export interface AtualizarProvedorEntrada {
   credencial?: string;
   ativo?: boolean;
   modelos?: ModeloEntrada[];
+  /** `null` apaga a tabela de faixas. Ausente = não altera. */
+  faixas?: TabelaFaixas | null;
   urlPrecos?: string;
 }
 
@@ -47,9 +51,16 @@ export class AtualizarProvedorUseCase {
       if (entrada.ativo === false && atual.ativo && (await this.consultaUso.obter().emUso(ctx, id))) {
         throw new ErroConflito('Este provedor está em uso por agentes. Desvincule os agentes antes de desativar.', 'PROVEDOR_EM_USO');
       }
-      if (atual.tipo === 'demonstracao' && (entrada.credencial !== undefined || entrada.modelos !== undefined)) {
+      // A tela do provedor reenvia a lista de modelos junto com as faixas: só conta como alteração se a lista mudou de fato.
+      const modelosMudaram = entrada.modelos !== undefined && JSON.stringify(montarModelos(entrada.modelos)) !== JSON.stringify(atual.modelos);
+      if (atual.tipo === 'demonstracao' && (entrada.credencial !== undefined || modelosMudaram)) {
         throw new ErroConflito('O provedor de demonstração não aceita chave nem lista de modelos.', 'PROVEDOR_DEMONSTRACAO');
       }
+
+      // As faixas apontam para modelos do provedor: ao trocar a lista de modelos ou a tabela, a tabela que valer tem de continuar fechando.
+      const modelosDepois = entrada.modelos !== undefined ? montarModelos(entrada.modelos) : atual.modelos;
+      const faixasDepois = entrada.faixas !== undefined ? entrada.faixas : atual.faixas;
+      if ((entrada.faixas !== undefined || entrada.modelos !== undefined) && faixasDepois) exigirTabelaValida(faixasDepois, modelosDepois);
 
       const alteracao: AlteracaoProvedor = {};
       const campos: string[] = [];
@@ -71,6 +82,10 @@ export class AtualizarProvedorUseCase {
           alteracao.modelos = modelos;
           campos.push('modelos');
         }
+      }
+      if (entrada.faixas !== undefined && JSON.stringify(entrada.faixas) !== JSON.stringify(atual.faixas)) {
+        alteracao.faixas = entrada.faixas;
+        campos.push('faixas');
       }
       const credencialAlterada = entrada.credencial !== undefined;
       if (entrada.credencial !== undefined) {

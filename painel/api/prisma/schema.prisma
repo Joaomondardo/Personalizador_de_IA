@@ -506,6 +506,8 @@ model Provider {
   credencialFinal   String?  @map("credencial_final")
   // [{ id, nome, raciocinio, esforcos: string[], formatacao }]
   modelos           Json
+  /// { economica, equilibrada, avancada: { modelo, esforco } } ou NULL (sem faixas). Migração 0005.
+  faixas            Json?
   urlPrecos         String   @default("") @map("url_precos")
   criadoEm          DateTime @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm      DateTime @updatedAt @map("atualizado_em") @db.Timestamptz

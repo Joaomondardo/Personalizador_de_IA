@@ -19,6 +19,14 @@ const modelosSchema = z
   .max(30)
   .refine((ms) => new Set(ms.map((m) => m.id)).size === ms.length, { message: 'Há modelos com o mesmo id.' });
 
+const faixaSchema = z.object({
+  modelo: z.string().trim().min(1).max(80),
+  esforco: z.enum(['low', 'medium', 'high']).nullable().default(null),
+});
+
+/** Tabela das 3 faixas (Econômica, Equilibrada, Avançada). `null` apaga a tabela. A conferência contra os modelos do provedor é no caso de uso. */
+const faixasSchema = z.object({ economica: faixaSchema, equilibrada: faixaSchema, avancada: faixaSchema }).nullable();
+
 const urlPrecosSchema = z
   .string()
   .trim()
@@ -33,6 +41,7 @@ export const criarProvedorSchema = z.object({
   tipo: z.enum(['openai']),
   credencial: credencialSchema,
   modelos: modelosSchema,
+  faixas: faixasSchema.optional(),
   urlPrecos: urlPrecosSchema.default(''),
 });
 
@@ -42,6 +51,7 @@ export const atualizarProvedorSchema = z
     credencial: credencialSchema.optional(),
     ativo: z.boolean().optional(),
     modelos: modelosSchema.optional(),
+    faixas: faixasSchema.optional(),
     urlPrecos: urlPrecosSchema.optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Informe ao menos um campo para alterar.' });
