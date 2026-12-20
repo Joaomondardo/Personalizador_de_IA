@@ -227,7 +227,7 @@ describe('F2: perfis, provedores e habilidades', () => {
   });
 
   describe('perfis (/profiles)', () => {
-    const textoProibidoParaCliente = ['"funcao"', 'sem-invencao', 'sem-falso-sucesso', 'consultar_contato', 'ia.instrucoes', 'problemas.mensagem', '"padroes"', 'oculto'];
+    const textoProibidoParaCliente = ['"funcao"', 'sem-invencao', 'sem-falso-sucesso', 'consultar_contato', 'ia.instrucoes', '"padroes"', 'oculto'];
 
     it('o cliente recebe o perfil projetado, sem nada do que está oculto', async () => {
       const r = await alfa.get('/profiles');
@@ -243,6 +243,8 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.equal(pre.permissoes['identidade.saudacao'], 'edicao');
       assert.equal(pre.permissoes['identidade.encerramento'], 'edicao');
       assert.ok(!('ia.instrucoes' in pre.permissoes));
+      // Decisão do João (19/12): o cliente edita a mensagem de problema em todos os perfis (seed 8bd0238).
+      assert.equal(pre.permissoes['problemas.mensagem'], 'edicao');
       assert.deepEqual(pre.regras.map((x) => x.id), ['idioma', 'objetividade']);
       // 'habilidades.ativas' está em edição: vale o nível de cada habilidade.
       // Habilidades separadas por ação (14/12): a transferência virou duas, cada uma com o próprio nível. As ocultas não chegam ao cliente.
