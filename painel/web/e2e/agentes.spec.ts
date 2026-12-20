@@ -132,7 +132,7 @@ test.describe('cadastro e edicao (rascunho)', () => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
     // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu.
-    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'Habilidades', 'IA e formatação'];
+    const titulos = ['Quem é', 'Produtos', 'Identidade', 'Tom', 'Regras', 'Conhecimento', 'Habilidades', 'Modelo de IA'];
     const menu = page.getByRole('navigation', { name: 'Etapas do agente' }).locator('.u-editor__etapa-nome');
     await expect(menu).toHaveText(titulos);
     const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
@@ -258,7 +258,7 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
     const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
     await expect(publicar).toBeVisible();
     // Agente novo nasce sem modelo de formatacao: abrir a etapa faz o editor pre-preencher o recomendado do provedor.
-    await etapa(page, /IA e formatação/).click();
+    await etapa(page, /Modelo de IA/).click();
     await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
     const bloqueado = await publicar.isDisabled();
     let motivo = '';

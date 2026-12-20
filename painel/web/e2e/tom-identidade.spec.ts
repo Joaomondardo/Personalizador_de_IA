@@ -213,7 +213,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     test.skip(!agenteId, 'sem agente');
     await abrir(page);
     // Agente novo nasce sem modelo de formatação: abrir a etapa faz o editor pré-preencher o recomendado do provedor.
-    await etapa(page, /IA e formatação/).click();
+    await etapa(page, /Modelo de IA/).click();
     const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
     await expect(publicar).toBeEnabled({ timeout: 10_000 }).catch(() => undefined);
     const bloqueado = await publicar.isDisabled();

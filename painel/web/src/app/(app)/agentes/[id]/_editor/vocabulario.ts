@@ -54,7 +54,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
   // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
-  { id: 'respostas', titulo: 'IA e formatação', curto: 'IA e formatação', descricao: 'O modelo de IA que responde, como a resposta é dividida e organizada em mensagens, o ritmo de envio e os limites de consumo.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
+  { id: 'respostas', titulo: 'Modelo de IA', curto: 'Modelo de IA', descricao: 'O modelo de IA que responde, como a resposta é dividida e organizada em mensagens, o ritmo de envio e os limites de consumo.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
 ];
 
 /**
