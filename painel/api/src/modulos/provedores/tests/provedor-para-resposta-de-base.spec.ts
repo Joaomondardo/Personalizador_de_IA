@@ -10,7 +10,7 @@ const tenant = randomUUID();
 const ctx = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'G', tenantId: tenant, papel: 'CLIENTE_GESTOR', requestId: 'r' });
 const modelo = (id: string, extra: Partial<ModeloProvedor> = {}): ModeloProvedor => ({ id, nome: id, raciocinio: false, esforcos: [], formatacao: false, ...extra });
 const prov = (nome: string, tenantId: string | null, modelos: ModeloProvedor[], credencial: string | null = 'v1:segredo-cifrado'): ProvedorArmazenado => ({
-  id: randomUUID(), nome, tipo: 'openai', ativo: true, modelos, urlPrecos: '', credencialCifrada: credencial, credencialFinal: credencial ? 'abcd' : null, tenantId, criadoEm: new Date(), atualizadoEm: new Date(),
+  id: randomUUID(), nome, tipo: 'openai', ativo: true, modelos, faixas: null, urlPrecos: '', credencialCifrada: credencial, credencialFinal: credencial ? 'abcd' : null, tenantId, criadoEm: new Date(), atualizadoEm: new Date(),
 });
 const montar = (ativos: ProvedorArmazenado[], demonstracao = false) =>
   new ConsultarProvedoresUseCase(

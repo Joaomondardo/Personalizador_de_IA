@@ -100,7 +100,9 @@ const habilidades = {
 } as unknown as HabilidadesApi;
 
 const provedores = {
-  listarDisponiveis: async () => [{ id: 'prov-1', nome: 'OpenAI', tipo: 'openai', temChave: true, urlPrecos: '', modelos: [{ id: 'gpt-5-mini', nome: 'GPT', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: true }, { id: 'gpt-4.1', nome: 'GPT 4.1', raciocinio: false, esforcos: [], formatacao: false, oferecer: true }, { id: 'gpt-5-nano', nome: 'GPT nano', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: false }] }],
+  listarDisponiveis: async () => [{ id: 'prov-1', nome: 'OpenAI', tipo: 'openai', temChave: true, urlPrecos: '', modelos: [{ id: 'gpt-5-mini', nome: 'GPT', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: true }, { id: 'gpt-4.1', nome: 'GPT 4.1', raciocinio: false, esforcos: [], formatacao: false, oferecer: true }, { id: 'gpt-5-nano', nome: 'GPT nano', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: false }, { id: 'gpt-5-turbo', nome: 'GPT turbo', raciocinio: true, esforcos: ['low', 'medium', 'high'], formatacao: false, oferecer: false }],
+    // Tabela de faixas (Frente F). O gpt-5-turbo só vale por ela: a Upp não o marcou para oferecer.
+    faixas: { economica: { modelo: 'gpt-4.1', esforco: null }, equilibrada: { modelo: 'gpt-5-mini', esforco: 'medium' }, avancada: { modelo: 'gpt-5-turbo', esforco: 'high' } } }],
   registrarConsultaUso: () => undefined,
 } as unknown as ProvedoresApi;
 
@@ -717,6 +719,51 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'ia.esforco': 'high' } });
     await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-nano' } });
     await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-5-mini' } });
+    await limpar(gestorA);
+  });
+
+  it('faixa do Modelo de IA: ia.faixa grava modelo e raciocínio da tabela do provedor, inclusive um modelo que a Upp não marcou para oferecer', async () => {
+    const a = await criarAgente(gestorA, 'Faixa do modelo');
+    const ia = async () => (await repo.obter(gestorA, a.id, {}))!.rascunho.ia;
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.faixa': 'avancada' } });
+    expect(await ia()).toMatchObject({ provedorId: 'prov-1', modelo: 'gpt-5-turbo', esforco: 'high' });
+    // Modelo sem raciocínio: o raciocínio e a temperatura saem.
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.faixa': 'economica' } });
+    expect(await ia()).toMatchObject({ modelo: 'gpt-4.1', esforco: null });
+    // Sem mandar o provedor, vale o que o agente já usa.
+    await rascunho.executar(gestorA, a.id, { patch: { 'ia.faixa': 'equilibrada' } });
+    expect(await ia()).toMatchObject({ provedorId: 'prov-1', modelo: 'gpt-5-mini', esforco: 'medium' });
+    // O mesmo modelo sem passar pela faixa continua recusado (gpt-5-turbo não está marcado para oferecer).
+    const recusa = await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.modelo': 'gpt-5-turbo' } }));
+    expect(recusa).toMatchObject({ status: 400, codigo: 'MODELO_NAO_OFERECIDO' });
+    await limpar(gestorA);
+  });
+
+  it('faixa do Modelo de IA: faixa que não existe é recusada, e o rascunho não muda', async () => {
+    const a = await criarAgente(gestorA, 'Faixa inválida');
+    for (const faixa of ['premium', null, 3]) {
+      expect(await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.faixa': faixa } }))).toMatchObject({ status: 400, codigo: 'FAIXA_INVALIDA' });
+    }
+    expect(await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-que-nao-existe', 'ia.faixa': 'economica' } }))).toMatchObject({ status: 400, codigo: 'FAIXA_INDISPONIVEL' });
+    expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.modelo).toBe('gpt-5-mini');
+    await limpar(gestorA);
+  });
+
+  it('faixa do Modelo de IA: vale mesmo se o perfil esconde o raciocínio do cliente, mas não se o perfil trava o modelo', async () => {
+    const a = await criarAgente(gestorA, 'Faixa e perfil');
+    const nivel = (campo: string, n: string) => dono.query(`UPDATE agent_profiles SET permissoes = jsonb_set(permissoes, ARRAY[$1::text], to_jsonb($2::text)) WHERE id = $3`, [campo, n, perfilId]);
+    try {
+      await nivel('ia.esforco', 'oculto');
+      await rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.faixa': 'avancada' } });
+      expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia).toMatchObject({ modelo: 'gpt-5-turbo', esforco: 'high' });
+      await nivel('ia.modelo', 'leitura');
+      const recusa = await falha(rascunho.executar(gestorA, a.id, { patch: { 'ia.provedorId': 'prov-1', 'ia.faixa': 'economica' } }));
+      expect(recusa).toMatchObject({ status: 403, codigo: 'CAMPO_BLOQUEADO' });
+      expect((await repo.obter(gestorA, a.id, {}))!.rascunho.ia.modelo).toBe('gpt-5-turbo');
+    } finally {
+      await nivel('ia.esforco', 'edicao');
+      await nivel('ia.modelo', 'edicao');
+    }
     await limpar(gestorA);
   });
 

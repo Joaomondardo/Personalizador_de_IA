@@ -186,6 +186,61 @@ describe('F2: perfis, provedores e habilidades', () => {
     });
   });
 
+  describe('faixas do Modelo de IA (Frente F)', () => {
+    const modelos = [
+      { id: 'gpt-6-luna', nome: 'GPT-6 Luna', esforcos: ['low', 'medium', 'high'] },
+      { id: 'gpt-6.2-sol', nome: 'GPT-6.2 Sol', esforcos: ['low', 'medium', 'high'] },
+    ];
+    const faixas = {
+      economica: { modelo: 'gpt-6-luna', esforco: 'low' },
+      equilibrada: { modelo: 'gpt-6-luna', esforco: 'medium' },
+      avancada: { modelo: 'gpt-6.2-sol', esforco: 'medium' },
+    };
+
+    it('a Upp cria o provedor com a tabela, a altera sem deploy e a apaga; o cliente a vê em /providers/disponiveis; valores fora do provedor são recusados', async () => {
+      const r = await upp.post('/providers', { nome: `ZZ Aceite faixas ${unico}`, tipo: 'openai', credencial: SEGREDO, modelos, faixas });
+      assert.equal(r.status, 201, r.texto);
+      const id = r.corpo.id;
+      criados.provedores.push(id);
+      try {
+        assert.deepEqual(r.corpo.faixas, faixas);
+        assert.ok(!r.texto.includes(SEGREDO));
+        // O cliente vê a tabela (só para escolher por faixa; o nome do modelo é da tela, que não o mostra) e nunca a chave.
+        const visivel = (await alfa.get('/providers/disponiveis')).corpo.itens.find((p) => p.id === id);
+        assert.deepEqual(visivel.faixas, faixas);
+        // A Upp muda a tabela: vale na hora para o cliente.
+        const trocada = { ...faixas, avancada: { modelo: 'gpt-6.2-sol', esforco: 'high' } };
+        const troca = await upp.patch(`/providers/${id}`, { faixas: trocada });
+        assert.equal(troca.status, 200, troca.texto);
+        assert.deepEqual((await alfa.get('/providers/disponiveis')).corpo.itens.find((p) => p.id === id).faixas, trocada);
+        // Validação: modelo que o provedor não tem, raciocínio que o modelo não aceita, faixa faltando.
+        const ruim = (corpo) => upp.patch(`/providers/${id}`, { faixas: corpo });
+        const fora = await ruim({ ...faixas, avancada: { modelo: 'gpt-9', esforco: 'medium' } });
+        assert.equal(fora.status, 400, fora.texto);
+        assert.equal(fora.corpo.codigo, 'FAIXAS_INVALIDAS');
+        assert.equal((await ruim({ ...faixas, economica: { modelo: 'gpt-6-luna', esforco: null } })).status, 400);
+        assert.equal((await ruim({ economica: faixas.economica })).status, 400);
+        assert.equal((await alfa.patch(`/providers/${id}`, { faixas })).status, 403);
+        // Tirar da lista um modelo que a tabela usa também é recusado.
+        assert.equal((await upp.patch(`/providers/${id}`, { modelos: [modelos[0]] })).status, 400);
+        // Nada disso mexeu na tabela; `null` apaga.
+        assert.deepEqual((await alfa.get('/providers/disponiveis')).corpo.itens.find((p) => p.id === id).faixas, trocada);
+        const apagada = await upp.patch(`/providers/${id}`, { faixas: null });
+        assert.equal(apagada.status, 200, apagada.texto);
+        assert.equal(apagada.corpo.faixas, null);
+      } finally {
+        await upp.patch(`/providers/${id}`, { ativo: false });
+      }
+    });
+
+    it('o provedor do seed já vem com a tabela de faixas, apontando para modelos dele', async () => {
+      const lista = (await upp.get('/providers')).corpo.itens;
+      const semeado = lista.find((p) => p.tipo === 'openai' && p.nome === 'OpenAI');
+      assert.ok(semeado?.faixas, 'o OpenAI do seed deveria ter a tabela de faixas');
+      for (const f of ['economica', 'equilibrada', 'avancada']) assert.ok(semeado.modelos.some((m) => m.id === semeado.faixas[f].modelo), `a faixa ${f} aponta para um modelo que o provedor não tem`);
+    });
+  });
+
   describe('escopo da conta: habilidades e provedores próprios', () => {
     it('a empresa liga e desliga habilidade só para ela; o bloqueio da Upp vence; não implementada é recusada', async () => {
       const lista = await alfa.get('/tenant/skills');
