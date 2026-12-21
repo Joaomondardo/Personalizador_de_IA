@@ -38,6 +38,9 @@ const CONGELADAS: Record<string, string> = {
   // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
   // Teste em migracao-0011.integracao.spec.ts.
   '0011_obrigatorio_se_do_catalogo': '238f919fd78c380a23625f4e7f56849d24ec3559e69058c9e95c1779397e71de',
+  // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e no Gestor de Relatórios (teste em
+  // migracao-0012.integracao.spec.ts).
+  '0012_gestores_leem_os_agentes': '1ecaa4520012cd3a22cb775457cec4f43d545aa5ae61fd95608ab38d63001b88',
 };
 
 describe('migrações congeladas', () => {

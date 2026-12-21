@@ -244,7 +244,7 @@ describe('chat de teste (Postgres real)', () => {
     const r = await m.enviar.executar(ctxA, agenteA, { mensagem: 'Oi' });
     const snapA = (await dono.query('SELECT id FROM test_snapshots WHERE tenant_id = $1 LIMIT 1', [tenantA])).rows[0]?.id as string;
     const consulta = new ConsultaSnapshotTesteImpl(m.repo);
-    expect(await consulta.obter(ctxA, snapA)).toMatchObject({ modo: 'teste', tenantId: tenantA });
+    expect(await consulta.obter(ctxA, snapA)).toMatchObject({ modo: 'teste', tenantId: tenantA, respostas: expect.any(Object) });
     // Contrato com o gateway: todo produtor de snapshot informa `assinatura` (string ou null), nunca omite.
     expect(Object.prototype.hasOwnProperty.call((await consulta.obter(ctxA, snapA))!, 'assinatura')).toBe(true);
     expect(await consulta.obter(ctxB, snapA)).toBeNull();

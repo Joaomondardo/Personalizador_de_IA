@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao } from '../../../../compartilhado/domain/erros';
 import type { ResultadoTrava } from '../../../../compartilhado/domain/trava-exclusiva';
@@ -15,12 +15,15 @@ import {
   type PlanoConcluir,
   type PlanoConsultarPainel,
   type PlanoCriarCard,
+  type PlanoLerAtividade,
   type PlanoListar,
   type PlanoResultadoCard,
   type PlanoTransferir,
   type RegraAcao,
 } from '../../domain/services/regras-acao';
+import { ATIVIDADE_AGENTES_REPOSITORIO, type AtividadeAgentesRepositorio } from '../ports/atividade-agentes-repositorio.port';
 import type { CardVinculado, CrmVinculoRepositorio } from '../ports/crm-vinculo-repositorio.port';
+import { type ContextoInterno, lerAtividade } from './ler-atividade.estrategia';
 
 /** Resultado da chamada ao canal. `incerta`: não se sabe se a ação aconteceu (vira "não confirmada"). */
 export interface ResultadoCanalAcao {
@@ -58,6 +61,11 @@ export interface EstrategiaAcao {
    * Sem ele, o gateway usa a simulação pura da regra (`regra.simular(plano)`).
    */
   simular?(pedido: PedidoAcao, plano: PlanoAcao, conversa: ContextoConversa): Promise<ResultadoCanalAcao>;
+  /**
+   * Opcional: consulta que só lê o banco do painel. Com ela o gateway não usa o canal nem as credenciais dele, e o modo teste lê os mesmos
+   * dados reais da empresa.
+   */
+  consultarInterno?(plano: PlanoAcao, contexto: ContextoInterno): Promise<ResultadoCanalAcao>;
 }
 
 /** CRM: o que as ações do card precisam saber da conversa. Ids do canal, nunca texto do contato. */
@@ -456,9 +464,27 @@ class ConsultarPainelEstrategia implements EstrategiaAcao {
   }
 }
 
+class LerAtividadeEstrategia implements EstrategiaAcao {
+  readonly regra = obterRegra('ler_atividade_agentes');
+  constructor(private readonly repositorio: AtividadeAgentesRepositorio) {}
+
+  consultarInterno(plano: PlanoAcao, contexto: ContextoInterno): Promise<ResultadoCanalAcao> {
+    return lerAtividade(this.repositorio, plano as PlanoLerAtividade, contexto);
+  }
+
+  executar(): Promise<ResultadoCanalAcao> {
+    return Promise.reject(new Error('Consulta interna: não usa o canal.'));
+  }
+}
+
 /** Factory das Strategies de ação: nenhum `if` por tipo de ação fora daqui. */
 @Injectable()
 export class EstrategiaAcaoFactory {
+  /** Sem repositório (só nos testes das outras ações) a leitura da atividade não existe. */
+  constructor(@Inject(ATIVIDADE_AGENTES_REPOSITORIO) atividade?: AtividadeAgentesRepositorio) {
+    if (atividade) this.estrategias.set('ler_atividade_agentes', new LerAtividadeEstrategia(atividade));
+  }
+
   /** `protected`: os testes registram aqui ações com efeito falsas (nomes de CRM, ainda não implementados) para cobrir a idempotência e as travas. */
   protected readonly estrategias: Map<AcaoGateway, EstrategiaAcao> = new Map<AcaoGateway, EstrategiaAcao>([
     ['consultar_contato', new ConsultarContatoEstrategia()],

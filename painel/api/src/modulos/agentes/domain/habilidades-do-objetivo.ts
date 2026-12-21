@@ -1,4 +1,4 @@
-import { HABILIDADE_CRIAR_CARD } from '../../../compartilhado/domain/config-acoes';
+import { HABILIDADE_CRIAR_CARD, HABILIDADE_LER_ATIVIDADE } from '../../../compartilhado/domain/config-acoes';
 
 type Nivel = 'oculto' | 'leitura' | 'edicao';
 
@@ -8,12 +8,24 @@ type Nivel = 'oculto' | 'leitura' | 'edicao';
  */
 const LIGA_AO_ESCOLHER: Readonly<Record<string, readonly string[]>> = {
   'registrar-crm': [HABILIDADE_CRIAR_CARD],
+  'relatorio-agentes': [HABILIDADE_LER_ATIVIDADE],
+  'relatorio-completo': [HABILIDADE_LER_ATIVIDADE],
+};
+
+/**
+ * Habilidades que, TRAVADAS no perfil (nível `leitura`), seguem o objetivo: o cliente as vê e não mexe, então quem liga e desliga é a
+ * troca de objetivo (Gestor de Relatórios; docs/especificacoes/gestores-leitura-dos-numeros.md, seção 1).
+ */
+const TRAVADAS_DO_OBJETIVO: ReadonlySet<string> = new Set([HABILIDADE_LER_ATIVIDADE]);
+/** Objetivos que não usam a habilidade travada. */
+const DESLIGA_TRAVADA: Readonly<Record<string, readonly string[]>> = {
+  'relatorio-atendimento': [HABILIDADE_LER_ATIVIDADE],
 };
 
 /**
  * Lista de ações ligadas depois da escolha do objetivo (QA de 21/12, achado 3). Só liga a ação que o perfil deixa o cliente ligar e
- * desligar (nível `edicao`) e que funciona para a empresa (`funcionais`): a que a Upp travou ou escondeu fica como está.
- * Nunca desliga nada: ao trocar para outro objetivo, o que estava ligado continua ligado (não dá para saber se foi o cliente que ligou).
+ * desligar (nível `edicao`) e que funciona para a empresa (`funcionais`): a que a Upp travou ou escondeu fica como está, fora as de
+ * `TRAVADAS_DO_OBJETIVO`. Nunca desliga ação editável: ao trocar para outro objetivo, o que estava ligado continua ligado (não dá para saber se foi o cliente que ligou).
  */
 export function ligarHabilidadesDoObjetivo(
   idObjetivo: string | null | undefined,
@@ -21,9 +33,12 @@ export function ligarHabilidadesDoObjetivo(
   nivelPorHabilidade: Readonly<Record<string, Nivel>>,
   funcionais: ReadonlySet<string>,
 ): string[] {
-  const saida = [...ativas];
+  const desligadas = (idObjetivo ? DESLIGA_TRAVADA[idObjetivo] : undefined) ?? [];
+  const saida = ativas.filter((chave) => !(desligadas.includes(chave) && nivelPorHabilidade[chave] === 'leitura'));
   for (const chave of (idObjetivo ? LIGA_AO_ESCOLHER[idObjetivo] : undefined) ?? []) {
-    if (nivelPorHabilidade[chave] !== 'edicao' || !funcionais.has(chave) || saida.includes(chave)) continue;
+    const nivel = nivelPorHabilidade[chave];
+    const podeLigar = nivel === 'edicao' || (nivel === 'leitura' && TRAVADAS_DO_OBJETIVO.has(chave));
+    if (!podeLigar || !funcionais.has(chave) || saida.includes(chave)) continue;
     saida.push(chave);
   }
   return saida;
