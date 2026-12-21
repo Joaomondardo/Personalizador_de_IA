@@ -4,8 +4,10 @@ import { useRef } from 'react';
 import { AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, GrupoRadio, Radio } from '@/componentes';
 import { tamanhoTexto } from '@/lib/formatar';
 import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
-import { ValorLeitura, useApresentacao } from './Campos';
+import { CampoTexto, ValorLeitura, useApresentacao } from './Campos';
 import { useEditor } from './contexto';
+import { dicaDoNome } from './esteira';
+import { nomeTemCaracteresRemovidos } from './vocabulario';
 
 // Textos [PROPOSTA] da parte 3, seção 2 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md), ainda sem aprovação da Upp.
 const TITULO_SOBRE = 'Sobre este agente';
@@ -20,18 +22,18 @@ const LIMITE_PADRAO_RESPOSTA = 300;
 const TITULO_EXEMPLOS = 'Exemplos:';
 
 /**
- * Etapa "Quem é o agente" (DEV-364, seção 4.1): o agente do catálogo (só leitura), a escolha do objetivo na lista que a Upp
- * definiu e, depois de escolher, os exemplos e as perguntas desse objetivo (Frente P, decisão de 20/12): cada pergunta é um campo
- * (texto curto, sim ou não, ou escolha), nenhuma é obrigatória. O antigo campo "Detalhes do objetivo" saiu.
+ * Passo 1, "Quem é o agente" (DEV-364, seção 4.1; G4, João, 21/12): o agente do catálogo (só leitura) e o nome do agente
+ * (`identidade.nome`, digitado na criação). O objetivo e as perguntas dele ficam na etapa seguinte (`EtapaObjetivo`).
+ * Quando a etapa do objetivo não aparece para este agente (`etapaObjetivoVisivel`), nada dele precisa de decisão e nada dele é mostrado aqui.
  */
 export function EtapaQuem() {
   const { agente, config } = useEditor();
   const perfil = agente.perfil;
-  const modo = useApresentacao('objetivo.id');
-  const objetivos = perfil.objetivos ?? [];
-  const idAtual = config.objetivo?.id ?? null;
-  const escolhido = objetivos.find((o) => o.id === idAtual) ?? null;
-  const comLista = modo !== 'oculto' && objetivos.length > 0;
+  const assinar = config.identidade?.assinar === true;
+  const nomeBruto = config.identidade?.nome ?? '';
+  // PROPOSTA de texto (G4, passo 1, esteira seção 2). Antes, na Identidade: "O nome que o agente usa ao se apresentar e que aparece na sua
+  // lista de agentes. Com a assinatura ligada, ele também assina as mensagens."
+  const ajudaNome = dicaDoNome(perfil);
   return (
     <div className="u-agente-etapa">
       <section className="u-agente-grupo u-agente-sobre" aria-labelledby="titulo-sobre-agente">
@@ -42,6 +44,31 @@ export function EtapaQuem() {
         {perfil.descricao && <p className="u-agente-grupo__desc">{perfil.descricao}</p>}
         <p className="u-help">{NOTA_SOBRE}</p>
       </section>
+      <CampoTexto
+        campo="identidade.nome"
+        obrigatorio
+        placeholder="Ex.: Bia" // PROPOSTA (texto para a Upp)
+        ajuda={assinar && nomeTemCaracteresRemovidos(nomeBruto) ? `${ajudaNome} Os caracteres * _ ~ \`, as quebras de linha e os caracteres invisíveis não aparecem na assinatura.` : ajudaNome}
+      />
+    </div>
+  );
+}
+
+/**
+ * Passo 2, a etapa do objetivo (G4, João, 20/12): a escolha do objetivo na lista que a Upp definiu e, depois de escolher, os exemplos e
+ * as perguntas desse objetivo (Frente P, decisão de 20/12): cada pergunta é um campo (texto curto, sim ou não, ou escolha), nenhuma é
+ * obrigatória. O antigo campo "Detalhes do objetivo" saiu. As perguntas aparecem como estão no catálogo (sem botões nem níveis novos).
+ */
+export function EtapaObjetivo() {
+  const { agente, config } = useEditor();
+  const perfil = agente.perfil;
+  const modo = useApresentacao('objetivo.id');
+  const objetivos = perfil.objetivos ?? [];
+  const idAtual = config.objetivo?.id ?? null;
+  const escolhido = objetivos.find((o) => o.id === idAtual) ?? null;
+  const comLista = modo !== 'oculto' && objetivos.length > 0;
+  return (
+    <div className="u-agente-etapa">
       {comLista && <EscolhaDoObjetivo objetivos={objetivos} escolhido={escolhido} />}
       {comLista && escolhido && <ExemplosDoObjetivo objetivo={escolhido} />}
       {comLista && escolhido && escolhido.perguntas.length > 0 && <PerguntasDoObjetivo key={escolhido.id} objetivo={escolhido} />}

@@ -84,20 +84,27 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByText('Nenhum agente encontrado')).toBeVisible();
   });
 
-  test('edita o nome em Identidade e o objetivo em "Quem é o agente" (DEV-364): salva sozinho e persiste ao recarregar', async ({ page }) => {
+  test('edita o nome em "Quem é o agente" (passo 1, G4) e o objetivo na etapa dele (DEV-364): salva sozinho e persiste ao recarregar', async ({ page }) => {
     const { id, nome } = await novoAgente();
     await abrirEditor(page, id);
     await etapa(page, /Identidade/).click();
-    // A Identidade não pergunta mais o objetivo.
+    // A Identidade não pergunta o objetivo nem o nome: o nome subiu para o passo 1.
     await expect(page.getByRole('textbox', { name: /objetivo/i })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: /Nome do agente/ })).toHaveCount(0);
+
+    await etapa(page, /Quem é/).click();
+    await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toBeVisible();
     const novoNome = `${nome} editado`;
     const campoNome = page.getByRole('textbox', { name: /Nome do agente/ });
+    // Nasce com o nome dado na criação: não se digita de novo.
+    await expect(campoNome).toHaveValue(nome);
     const salvou = page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
     await campoNome.fill(novoNome);
     await salvou;
 
-    await etapa(page, /Quem é/).click();
-    await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toBeVisible();
+    // Modelo com objetivos: a etapa do objetivo vem logo depois. O "Atendimento geral" do seed não tem objetivos, e a etapa não aparece.
+    const etapaObjetivo = etapa(page, /Objetivo/);
+    if ((await etapaObjetivo.count()) > 0) await etapaObjetivo.click();
     // Com objetivos no catálogo, as perguntas do objetivo só aparecem depois de escolher um.
     const opcoes = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
     let escolhido: string | null = null;

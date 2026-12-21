@@ -21,12 +21,45 @@ const TIPO_DO_OBJETIVO: Readonly<Record<string, TipoAgente>> = {
   resumir: 'gestor-atendimento',
 };
 
-export function tipoDoAgente(perfil: PerfilDoAgente): TipoAgente | null {
+export function tipoDoAgente(perfil: { objetivos?: ReadonlyArray<{ id: string }> }): TipoAgente | null {
   for (const o of perfil.objetivos ?? []) {
     const tipo = TIPO_DO_OBJETIVO[o.id];
     if (tipo) return tipo;
   }
   return null;
+}
+
+// ---------------------------------------------------------------- passos 1 e 2 (G4; João, 20/12 e 21/12)
+
+/**
+ * Título do passo 2 (a etapa do objetivo) de cada agente da esteira (seção 3, "Passo 2" de cada agente). PROPOSTA de regra: o agente da
+ * esteira usa o título dela; modelo fora da esteira (SDR consultivo, Pré-vendas, Atendimento geral) usa o genérico de `ETAPAS`.
+ * O Gestor de Relatórios ("Quais relatórios o seu Gestor entrega?") entra aqui quando o modelo dele existir no catálogo.
+ */
+const TITULO_DO_OBJETIVO: Readonly<Record<TipoAgente, string>> = {
+  sdr: 'O que o seu SDR precisa conseguir?',
+  vendedor: 'Como o seu Vendedor vende?',
+  recepcionista: 'Para onde a sua Recepcionista encaminha?',
+  financeiro: 'O que o seu Financeiro atende?',
+  suporte: 'Como o seu Suporte ajuda?',
+  cs: 'Como o seu CS acompanha os clientes?',
+  'gestor-atendimento': 'O que o seu Gestor acompanha?',
+};
+
+/** `null` = modelo fora da esteira: vale o título genérico da etapa. */
+export function tituloDoObjetivo(perfil: { objetivos?: ReadonlyArray<{ id: string }> }): string | null {
+  const tipo = tipoDoAgente(perfil);
+  return tipo ? TITULO_DO_OBJETIVO[tipo] : null;
+}
+
+/**
+ * Dica do campo "Nome do agente" no passo 1 (esteira, seção 2, passo 1). PROPOSTA de texto. O Gestor não fala com clientes: quem
+ * conversa com ele é a própria empresa. Sem modelo escolhido (o diálogo de criação antes da escolha), vale a dica dos demais.
+ */
+export const DICA_NOME = 'É o nome que o cliente vê no WhatsApp.';
+export const DICA_NOME_GESTOR = 'É o nome que aparece quando você conversa com ele.';
+export function dicaDoNome(perfil?: { objetivos?: ReadonlyArray<{ id: string }> } | null): string {
+  return perfil && tipoDoAgente(perfil) === 'gestor-atendimento' ? DICA_NOME_GESTOR : DICA_NOME;
 }
 
 /** Um campo vazio que gera aviso ao tentar avançar: o nome do campo e o risco, no formato "Campo: risco". */

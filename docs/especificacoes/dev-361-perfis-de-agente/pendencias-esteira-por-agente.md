@@ -65,7 +65,7 @@
 - **Opções:** (a) fazer tudo; (b) fazer só a ordem e manter as telas como estão.
 - **Sugestão:** (a).
 - **Quem decide:** João. Avisar o Wesley.
-- **Decisão:**
+- **Decisão:** em parte, decidido pelo João: as perguntas do agente ganham tela própria no passo 2 (20/12) e o nome do agente sobe para o passo 1 (21/12), digitado uma vez na criação. Continuam em aberto: identidade e tom na mesma tela (passo 3) e a empresa como passo 4.
 
 **G5. Inteligência em 3 faixas**
 - **O que é:** a etapa `respostas` ("Modelo de IA") vira 3 botões: Econômica, Equilibrada e Avançada. O modelo, o nível de raciocínio e os demais campos (formatação, envio, memória, teto) ficam com a Upp.

@@ -10,7 +10,7 @@ import { detalhesDe } from '../../../../_api/agentes-http';
 import { NOMES_ACAO, TEXTO_ENCERRAMENTO, testeApi, type AcaoSimulada, type ConsumoTeste, type EstadoTeste, type FonteConsultada, type MensagemTeste, type PendenciaTeste, type RespostaTeste } from '../../../../_api/teste';
 import { SimularSituacao, errosDaSimulacao, type ValoresSimulacao } from './SimularSituacao';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
-import { etapaDaTela } from '../_editor/vocabulario';
+import { etapaDaPendencia } from '../_editor/vocabulario';
 
 type ItemChat =
   | { tipo: 'mensagem'; m: MensagemTeste }
@@ -279,7 +279,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
   const errosSim = errosDaSimulacao(sim);
   const simInvalida = Object.keys(errosSim).length > 0;
   const simAlterada = simAplicada !== null && (sim.nome.trim() !== simAplicada.nome.trim() || sim.telefone.trim() !== simAplicada.telefone.trim());
-  const motivos: Array<{ mensagem: string; etapa?: string }> = motivosBloqueio.length ? motivosBloqueio : pendenciasServidor.map((p) => ({ mensagem: p.mensagem, etapa: p.etapa ? etapaDaTela(p.etapa) : undefined }));
+  const motivos: Array<{ mensagem: string; etapa?: string }> = motivosBloqueio.length ? motivosBloqueio : pendenciasServidor.map((p) => ({ mensagem: p.mensagem, etapa: p.etapa ? etapaDaPendencia(p.etapa, etapas) : undefined }));
 
   const enviar = useCallback(async () => {
     const mensagem = texto.trim();

@@ -190,19 +190,22 @@ export async function aguardarCasca(page: Page): Promise<void> {
 
 /**
  * Esteira de criação (DEV-361): num agente que nunca foi publicado as etapas abrem em ordem. Avança com o "Próxima etapa" até o título da
- * etapa pedida (escolhendo o primeiro objetivo, se o agente não tiver um), usando o "Estou ciente" quando o aviso de campo recomendado vazio aparece. O nome vazio não trava o avanço.
+ * etapa pedida, usando o "Estou ciente" quando o aviso de campo recomendado vazio aparece. Na etapa do objetivo (passo 2, G4), escolhe o
+ * primeiro objetivo se o agente não tiver um: é o que trava o avanço quando o modelo exige o objetivo. O nome vazio não trava o avanço.
  */
 export async function irParaEtapa(page: Page, titulo: string): Promise<void> {
   const alvo = page.getByRole('heading', { level: 2, name: titulo });
   const atual = page.locator('#titulo-etapa');
   const ciente = page.getByRole('button', { name: 'Estou ciente' });
-  // Escolher o objetivo é o que trava a etapa "Quem é": se o agente ainda não tem um, escolhe o primeiro da lista.
   const objetivos = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
   await expect(atual).toBeVisible();
-  if ((await atual.textContent())?.includes('Quem é')) await objetivos.first().waitFor({ timeout: 5_000 }).catch(() => undefined);
-  if ((await objetivos.count()) > 0 && (await objetivos.evaluateAll((r) => r.every((x) => !(x as HTMLInputElement).checked)))) await objetivos.first().check({ force: true });
-  for (let i = 0; i < 9 && !(await alvo.isVisible()); i++) {
+  for (let i = 0; i < 10 && !(await alvo.isVisible()); i++) {
     const antes = await atual.textContent();
+    // Etapa do objetivo sem nada escolhido: escolhe o primeiro. Tenta de novo se a tela se mexer no meio do clique (a lista desce quando
+    // chegam as pendências da etapa, e o clique forçado cairia fora do cartão).
+    if ((await objetivos.count()) > 0 && (await objetivos.evaluateAll((r) => r.every((x) => !(x as HTMLInputElement).checked)))) {
+      await expect(async () => objetivos.first().check({ force: true, timeout: 2_000 })).toPass({ timeout: 15_000 });
+    }
     await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect.poll(async () => (await ciente.isVisible()) || (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
     if (await ciente.isVisible()) {
@@ -236,11 +239,8 @@ export async function criarAgenteRascunho(api: ClienteApi, nome: string): Promis
   if (!perfil) throw new Error('Agente "Atendimento geral" do seed nao esta publicado no catalogo da conta.');
   const r = await api.post('/agents', { perfilId: perfil.id, nome });
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
-  // QA 19/12: o agente nasce com o nome de identidade vazio (pendência da etapa Identidade). Aqui já vai com nome, como um agente pronto para publicar.
-  const id = r.corpo.id as string;
-  const nomeado = await api.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': nome.slice(0, 60) }, revisaoBase: r.corpo.revisaoRascunho });
-  if (nomeado.status !== 200) throw new Error(`Nao foi possivel dar nome ao agente de teste (${nomeado.status}): ${JSON.stringify(nomeado.corpo)}`);
-  return { id, nome, revisaoRascunho: nomeado.corpo.revisao ?? r.corpo.revisaoRascunho + 1 };
+  // Passo 1 da esteira (G4, 21/12): o nome dado na criação já é o nome do agente (`identidade.nome`) e o nome da lista.
+  return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
 }
 
 /** Limpeza: arquiva (nunca apaga) o agente, devolvendo a vaga da empresa. Ignora falha para nao mascarar o resultado do teste. */
