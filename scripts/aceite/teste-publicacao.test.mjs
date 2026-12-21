@@ -3,7 +3,7 @@
 // Suba antes: API (WORKER_ATIVO=true), motor com GATEWAY_URL apontando para essa API, e exporte ACEITE_API_URL.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, definirHorarioEquipe, exigirApi, revisaoDoRascunho } from './ajudantes.mjs';
+import { COMPANY, definirHorarioEquipe, exigirApi, garantirEmpresaPublicada, revisaoDoRascunho } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const FATO = 'O plano Aurora é entregue em 3 dias úteis.';
@@ -45,6 +45,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
   before(async () => {
     await exigirApi();
     gestor = await entrarAlfa();
+    await garantirEmpresaPublicada(gestor);
     upp = await entrarUpp();
     const perfis = await gestor.get('/profiles');
     const perfil = perfis.corpo.itens.find((p) => p.nome === 'Atendimento geral');

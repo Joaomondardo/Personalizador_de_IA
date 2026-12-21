@@ -164,3 +164,14 @@ export async function definirHorarioEquipe(cliente, agenteId) {
   const r = await cliente.patch(`/agents/${agenteId}/draft`, { patch: { 'horarios.faixas': faixas }, revisaoBase: detalhe.revisaoRascunho });
   if (r.status !== 200) throw new Error(`não gravou o horário da equipe: ${r.status} ${JSON.stringify(r.corpo)}`);
 }
+
+/** Publicar um agente exige os dados da empresa publicados ao menos uma vez (EMP-5). Dados fictícios; não faz nada se já houver versão. */
+export async function garantirEmpresaPublicada(cliente) {
+  const empresa = (await cliente.get('/tenants/atual/empresa')).corpo;
+  if (empresa.publicada) return;
+  const nome = (await cliente.get('/auth/sessao')).corpo.conta.nome;
+  const g = await cliente.patch('/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, setor: 'Varejo', razaoSocial: `${nome} Ltda`, nomeFantasia: nome, cnpj: '11222333000181' });
+  if (g.status !== 200) throw new Error(`não gravou os dados da empresa: ${g.status} ${JSON.stringify(g.corpo)}`);
+  const p = await cliente.post('/tenants/atual/empresa/publish', { nota: 'Preparo do aceite' });
+  if (![200, 201].includes(p.status)) throw new Error(`não publicou a empresa: ${p.status} ${JSON.stringify(p.corpo)}`);
+}
