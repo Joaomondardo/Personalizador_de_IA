@@ -43,3 +43,12 @@ export function ligarHabilidadesDoObjetivo(
   }
   return saida;
 }
+
+/**
+ * Restaurar uma versão com outro objetivo: a habilidade travada que segue o objetivo volta como estava naquela versão. O cliente não a edita,
+ * então a conferência campo a campo a recusaria, e o objetivo voltaria sem a habilidade dele (ou com a do outro objetivo).
+ */
+export function travadasComoNaVersao(ativas: readonly string[], ativasDaVersao: readonly string[], nivelPorHabilidade: Readonly<Record<string, Nivel>>): string[] {
+  const seguem = [...TRAVADAS_DO_OBJETIVO].filter((chave) => nivelPorHabilidade[chave] === 'leitura');
+  return [...ativas.filter((chave) => !seguem.includes(chave)), ...seguem.filter((chave) => ativasDaVersao.includes(chave))];
+}
