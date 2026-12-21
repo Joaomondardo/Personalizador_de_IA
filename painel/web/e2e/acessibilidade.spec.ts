@@ -169,7 +169,8 @@ test.describe('axe: telas principais (conta de cliente)', () => {
     await expect(janela).toBeHidden();
 
     // A tela de versões precisa de uma versão publicada: publica pela API (a janela já foi auditada acima).
-    const pub = await api.post(`/agents/${agenteId}/publish`, { nota: 'Versão publicada pelo teste de acessibilidade.' });
+    const { revisaoRascunho } = (await api.get(`/agents/${agenteId}`)).corpo;
+    const pub = await api.post(`/agents/${agenteId}/publish`, { nota: 'Versão publicada pelo teste de acessibilidade.', revisaoBase: revisaoRascunho });
     expect(pub.status, JSON.stringify(pub.corpo)).toBe(200);
     await page.goto(`/agentes/${agenteId}/versoes`);
     await expect(page.getByRole('heading', { level: 1, name: 'Histórico de versões' })).toBeVisible();
