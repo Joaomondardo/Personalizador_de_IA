@@ -1,6 +1,7 @@
 import { CAMPOS_PERMISSAO } from '../config-agente';
 import { jsonCanonico } from '../hash';
-import { etapaDoCampo } from './validacao-publicacao';
+import { type ContextoResumo, type MudancasEtapa, diferenca } from './resumo-por-etapa';
+import { ETAPAS_DO_EDITOR } from './rotulos-campos';
 
 export interface DiferencaCampo {
   campo: string;
@@ -49,30 +50,13 @@ export function compararConfigs(a: Registro, b: Registro): DiferencaCampo[] {
   return diferencas;
 }
 
-/**
- * Etapas do editor do agente, na ordem da tela (`ETAPAS` do web). Na tela, a IA e a formatação são uma etapa só (`respostas`, "IA e
- * formatação"); a validação de publicação ainda separa `ia`. A revisão e a etapa da empresa não têm campos da config.
- */
-export const ETAPAS_DO_EDITOR = ['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento', 'habilidades', 'respostas'] as const;
-export type EtapaDoEditor = (typeof ETAPAS_DO_EDITOR)[number];
-
-/** Etapa do editor de um campo (id do C2): a da validação de publicação, com `ia` dentro de `respostas`, como na tela. */
-export function etapaDoEditor(campo: string): EtapaDoEditor {
-  const etapa = etapaDoCampo(campo);
-  return etapa === 'ia' || etapa === 'revisao' ? 'respostas' : etapa;
-}
-
-/** Mudanças de uma etapa do editor: os campos que mudaram, cada um com o antes (`de`) e o depois (`para`). */
-export interface MudancasDaEtapa<E extends string = EtapaDoEditor> {
-  etapa: E;
-  mudancas: DiferencaCampo[];
-}
+export { ETAPAS_DO_EDITOR, type EtapaDoEditor, etapaDoEditor } from './rotulos-campos';
 
 /**
- * HIS-1 (DEV-366), contrato C10 (João, 18/12, como dono da E5; respostas, seção 5.4, itens 45 e 57): a comparação é uma lista por etapa
- * do editor, na ordem da tela, só com as etapas que mudaram; dentro da etapa, os campos na ordem de `CAMPOS_PERMISSAO`. Os rótulos ficam
- * com quem mostra (os títulos das etapas e dos campos já estão no web). O mesmo formato serve à revisão final antes de publicar.
+ * HIS-1 (DEV-366), contrato C10: a comparação é uma lista por etapa do editor, na ordem da tela, só com as etapas que mudaram; dentro da
+ * etapa, os campos na ordem de `CAMPOS_PERMISSAO`. Cada mudança já vem com rótulo e texto legível. O mesmo formato serve à revisão final.
+ * Não usa `compararConfigs`: mudar só a ordem de uma lista, por exemplo, aparece na lista plana e não aqui (especificação, seção 4.3).
  */
-export function compararPorEtapa(diferencas: DiferencaCampo[]): MudancasDaEtapa[] {
-  return ETAPAS_DO_EDITOR.map((etapa) => ({ etapa, mudancas: diferencas.filter((d) => etapaDoEditor(d.campo) === etapa) })).filter((e) => e.mudancas.length > 0);
+export function compararPorEtapa(a: Registro, b: Registro, ctx: ContextoResumo): MudancasEtapa[] {
+  return ETAPAS_DO_EDITOR.map((etapa) => diferenca(etapa, a, b, ctx)).filter((e): e is MudancasEtapa => e !== null);
 }
