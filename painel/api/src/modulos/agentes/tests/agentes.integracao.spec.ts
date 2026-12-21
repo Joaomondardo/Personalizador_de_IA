@@ -693,6 +693,23 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('problemaPadraoDoModelo (chat de teste): texto ATUAL do modelo do agente, sem espaços nas pontas; nulo sem texto, sem agente ou de outra empresa', async () => {
+    const a = await criarAgente(gestorA, 'Padrão no teste');
+    const padraoOriginal = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    try {
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBe(padraoOriginal.trim());
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"  Outro padrão do modelo.  "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBe('Outro padrão do modelo.');
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"   "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBeNull();
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', to_jsonb($2::text)) WHERE id = $1`, [perfilId, padraoOriginal]);
+    }
+    expect(await api.problemaPadraoDoModelo(gestorA, randomUUID())).toBeNull();
+    expect(await api.problemaPadraoDoModelo(gestorB, a.id)).toBeNull();
+    await limpar(gestorA);
+  });
+
   it('tom (TOM-2): só tom.preset; preset válido grava, inválido e os campos removidos dão 400; publicar guarda o tom na versão e no hash', async () => {
     const a = await criarAgente(gestorA, 'Só o tom');
     expect((await obter.executar(gestorA, a.id)).config.tom).toEqual({ preset: 'proximo' });
