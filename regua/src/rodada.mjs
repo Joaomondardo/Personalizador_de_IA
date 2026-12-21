@@ -1,9 +1,11 @@
 // Rodada: grade x cenários x repetições, com paralelismo, retomada, novas tentativas e teto de execuções.
 // O executor é injetado (o real está em conversa.mjs; o dos testes é falso). Não lê disco nem rede por conta própria.
 import { validarCenario } from './esquema.mjs';
+import { cenarioComTom } from './tons.mjs';
 
 export const nomeDaConfig = (c) => `${c.modelo}/${c.esforco ?? 'sem'}`;
-const chaveDoItem = (config, cenario, repeticao) => `${config}|${cenario}|${repeticao}`;
+/** Identidade de um item da rodada. O tom só entra quando a rodada varia o tom: as rodadas antigas continuam com a mesma chave. */
+export const chaveDoItem = (config, cenario, repeticao, tom) => [config, cenario, repeticao, ...(tom ? [tom] : [])].join('|');
 const PROGRESSO_A_CADA = 25;
 const esperar = (ms) => (ms > 0 ? new Promise((ok) => setTimeout(ok, ms)) : Promise.resolve());
 
@@ -16,6 +18,8 @@ export async function executarRodada(opcoes) {
     nome,
     configs,
     cenarios,
+    /** Tons de voz a variar (`--tons`); null = cada cenário roda uma vez, com o tom que ele já traz. */
+    tons = null,
     repeticoes,
     paralelo = 1,
     maxExecucoes,
@@ -34,15 +38,18 @@ export async function executarRodada(opcoes) {
   for (const config of configs) {
     const nomeConfig = nomeDaConfig(config);
     for (const cenario of cenarios) {
-      for (let repeticao = 1; repeticao <= repeticoes; repeticao++) itens.push({ config: { ...config, nome: nomeConfig }, cenario, repeticao });
+      for (const tom of tons ?? [null]) {
+        const doItem = tom ? { cenario: cenarioComTom(cenario, tom), tom } : { cenario };
+        for (let repeticao = 1; repeticao <= repeticoes; repeticao++) itens.push({ config: { ...config, nome: nomeConfig }, ...doItem, repeticao });
+      }
     }
   }
 
   const feitos = new Set();
   if (retomar) {
-    for (const r of await ler()) if (!r.falhaInfra) feitos.add(chaveDoItem(r.config, r.cenario, r.repeticao));
+    for (const r of await ler()) if (!r.falhaInfra) feitos.add(chaveDoItem(r.config, r.cenario, r.repeticao, r.tom));
   }
-  const pendentes = itens.filter((it) => !feitos.has(chaveDoItem(it.config.nome, it.cenario.id, it.repeticao)));
+  const pendentes = itens.filter((it) => !feitos.has(chaveDoItem(it.config.nome, it.cenario.id, it.repeticao, it.tom)));
 
   let itensFeitos = itens.length - pendentes.length;
   let falhasInfra = 0;
@@ -76,7 +83,7 @@ export async function executarRodada(opcoes) {
       if (tentativa <= esperas.length && !tetoAtingido()) await esperar(esperas[tentativa - 1]);
       else break;
     }
-    await gravar({ ...ultimo, config: item.config.nome, cenario: item.cenario.id, repeticao: item.repeticao, falhaInfra: Boolean(ultimo.falhaInfra) });
+    await gravar({ ...ultimo, config: item.config.nome, cenario: item.cenario.id, ...(item.tom ? { tom: item.tom } : {}), repeticao: item.repeticao, falhaInfra: Boolean(ultimo.falhaInfra) });
     itensFeitos += 1;
     concluidosNestaRodada += 1;
     if (itensFeitos % PROGRESSO_A_CADA === 0) log(`progresso: ${itensFeitos} de ${itens.length} itens, ${falhasInfra} falhas de infraestrutura, ${execucoes} execuções`);

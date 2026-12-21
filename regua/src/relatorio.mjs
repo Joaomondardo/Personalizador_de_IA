@@ -37,6 +37,22 @@ function conclusao(rodada) {
   return `Padrão indicado: **${rec.escolhida}**${acerto}. ${rec.motivo}`;
 }
 
+/** Só em rodada com `--tons`: o acerto e o consumo de cada tom, e cada cenário em cada tom. */
+function secoesPorTom(porTom) {
+  if (!porTom) return [];
+  const celulaDoTom = (c) => (c === null || c === undefined ? SEM_DADO : c.certas === c.total ? `certo (${c.certas}/${c.total})` : `falhou (${c.certas}/${c.total})`);
+  return [
+    '## Por tom',
+    'O acerto deve ser igual em todos os tons: trocar o tom muda só o jeito de falar.',
+    tabela(
+      ['Configuração', 'Tom', 'Conversas', 'Acerto', 'Tokens por mensagem (mediana / p90)', 'Previsto na tela, por mensagem'],
+      porTom.linhas.map((l) => [l.config, l.tom, num(l.conversas), pct(l.acerto), par(l.tokensPorMensagem), num(l.previsto)]),
+    ),
+    '## Cada cenário em cada tom',
+    tabela(['Cenário', ...porTom.tons], porTom.cenarios.map((c) => [c.cenario, ...porTom.tons.map((t) => celulaDoTom(c.porTom[t]))])),
+  ];
+}
+
 export function gerarRelatorio(rodada) {
   const partes = [];
   partes.push(`# Régua do motor: rodada ${rodada.nome}`);
@@ -55,6 +71,8 @@ export function gerarRelatorio(rodada) {
       ]),
     ),
   );
+
+  partes.push(...secoesPorTom(rodada.porTom));
 
   partes.push('## Por categoria');
   const categorias = [...new Set(rodada.configs.flatMap((c) => Object.keys(c.acertoPorCategoria ?? {})))].sort();
@@ -80,8 +98,8 @@ export function gerarRelatorio(rodada) {
   partes.push(
     falhas.length
       ? tabela(
-          ['Configuração', 'Cenário', 'Repetição', 'Critério', 'Motivo', 'Trecho'],
-          falhas.map((f) => [f.config, f.cenario, num(f.repeticao), f.criterio, cortar(f.motivo, 300), cortar(mascararChaves(f.trecho))]),
+          ['Configuração', 'Cenário', ...(rodada.porTom ? ['Tom'] : []), 'Repetição', 'Critério', 'Motivo', 'Trecho'],
+          falhas.map((f) => [f.config, f.cenario, ...(rodada.porTom ? [f.tom ?? SEM_DADO] : []), num(f.repeticao), f.criterio, cortar(f.motivo, 300), cortar(mascararChaves(f.trecho))]),
         )
       : 'Nenhum.',
   );
