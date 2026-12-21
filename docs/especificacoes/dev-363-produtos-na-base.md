@@ -147,7 +147,7 @@ O que sobrar vira "bloqueio" na prévia, com o nome do agente e o que fazer ("vi
    - `PASSA_DO_LIMITE`: o texto tem mais de 5.000 caracteres;
    - `SEM_O_ITEM`: o texto copiado foi arquivado ou está vazio.
 
-   O que fazer nesses três casos (juntar os itens, escolher um, aumentar o campo) é **PENDENTE** (pergunta 9). Até lá, a saída é o gestor deixar na base só o texto, dentro do limite, e a Upp reverter de novo.
+   **Decidido (João, 21/12/2026, 19h46):** nesses três casos a reversão é recusada e explica o motivo. O sistema não junta itens, a Upp não escolhe o que vai e o campo não aumenta. A saída é o gestor deixar na base só o texto, dentro do limite, e a Upp reverter de novo.
 
 ### 4.7 Preço diferente no histórico da conversa (decisão de 21/12)
 
@@ -225,7 +225,7 @@ Nenhuma coluna nova em `tenants`, `knowledge_bases` ou `agent_knowledge_links`. 
 }
 ```
 
-Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesmo dado que já gera o `avisoBase`). Só agentes da empresa; agente arquivado aparece marcado (`arquivado: true`). Base de outra empresa: 404.
+Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesmo dado que já gera o `avisoBase`). Só agentes da empresa; agente arquivado aparece marcado (`arquivado: true`). Agente que já tirou a base do rascunho, mas ainda a tem na versão publicada, também aparece, com `revisaoFixada: null`: a conversa real dele ainda usa a base. Base de outra empresa: 404.
 
 ### 5.5 Mudanças em contratos existentes
 
@@ -394,4 +394,4 @@ A numeração é a original, para as referências continuarem valendo.
 6. **PENDENTE. Textos.** Os textos da seção 7 e o nome inicial da base: a Upp aprova. O aviso de preço mudado é aprovado em `feat/preco-atualizado`.
 7. **PENDENTE. Ficha estruturada de produto** (preço em centavos, unidade, disponibilidade): expansão futura, sem decisão nem prazo. Só citada.
 8. **"Revisão removida".** **Decidido (João, 21/12/2026):** fora desta entrega. Nenhum caminho apaga revisões e a chave estrangeira do vínculo fica. A regra 9 da seção 6 e o caso 9 tratam só da base arquivada.
-9. **Reverter com a base já editada.** **Decidido (João, 21/12/2026, 19h30):** o cadastro da empresa recebe o texto **atual** da base, com o que foi editado depois (seção 4.6). **PENDENTE:** o que fazer quando o conteúdo não cabe no campo antigo (mais de um item, mais de 5.000 caracteres ou o texto copiado arquivado): juntar os itens num texto só, a Upp escolher o que vai ou aumentar o campo? Até a decisão, a reversão é recusada e nada muda.
+9. **Reverter com a base já editada.** **Decidido (João, 21/12/2026, 19h30):** o cadastro da empresa recebe o texto **atual** da base, com o que foi editado depois (seção 4.6). **Decidido (João, 21/12/2026, 19h46):** quando o conteúdo não cabe no campo antigo (mais de um item, mais de 5.000 caracteres ou o texto copiado arquivado), a reversão é recusada, nada muda e o motivo é explicado. Sem junção de itens, sem escolha pela Upp e sem aumento do campo.
