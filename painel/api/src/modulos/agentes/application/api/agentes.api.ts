@@ -65,6 +65,11 @@ export interface AgentesApi {
    * não é mais a do rascunho da empresa. Sem `impressaoEmpresa`, vale o rascunho da empresa de agora.
    */
   registrarTesteValido(ctx: ContextoAcesso, agenteId: string, identidadeTestada: string, t?: TransacaoCtx, impressaoEmpresa?: string): Promise<boolean>;
+  /**
+   * Texto padrão ATUAL de mensagem de problema do modelo do agente (sem espaços nas pontas); `null` se o modelo não tem texto, não está
+   * disponível ou o agente não existe na empresa. O chat de teste usa quando a mensagem do rascunho está vazia (a mesma regra do atendimento).
+   */
+  problemaPadraoDoModelo(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<string | null>;
   /** Impressão do rascunho da empresa do contexto, como entra nas instruções do chat de teste (EMP-4). O chat lê antes de executar. */
   impressaoEmpresaDoTeste(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<string>;
   /**
