@@ -15,7 +15,7 @@ import { extrairTextoRtf } from '../../domain/extracao-rtf';
 import { extrairTextoSvg } from '../../domain/extracao-svg';
 import { ehPdf, extensaoDe, midiaDaImagem, TIPO_POR_EXTENSAO } from '../../domain/validacao-upload';
 import { type ItemParaProcessar, MENSAGEM_SEM_TEXTO, TENTATIVAS_MAXIMAS_JOB, type TipoItem } from '../../domain/tipos';
-import { LeituraVisaoService } from '../leitura-visao.service';
+import { type ArquivoParaLer, LeituraVisaoService } from '../leitura-visao.service';
 import { ARMAZENAMENTO_UPLOAD, type ArmazenamentoUpload } from '../ports/armazenamento-upload.port';
 import { BUSCADOR_LINK, type BuscadorLink } from '../ports/buscador-link.port';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
@@ -34,7 +34,9 @@ type Payload = z.infer<typeof payloadSchema>;
 /** Abaixo disto o PDF é tratado como escaneado (só imagem). */
 const TEXTO_MINIMO_PDF = 20;
 const MENSAGEM_GENERICA = 'Não foi possível processar este item agora. Tente reprocessar em alguns minutos.';
-const MENSAGEM_ARQUIVO_PERDIDO = 'O arquivo original não está mais disponível. Envie o documento novamente.';
+type SoPorIa = Omit<ArquivoParaLer, 'conteudo'>;
+
+export const MENSAGEM_ARQUIVO_PERDIDO = 'O arquivo original não está mais disponível. Envie o documento novamente.';
 
 interface Extracao {
   texto: string;
@@ -124,22 +126,28 @@ export class ProcessarItemUseCase {
   private async extrairDocumento(ctx: ContextoAcesso, item: ItemParaProcessar, payload: Payload): Promise<string> {
     if (!payload.arquivo) throw new ErroProcessamento(MENSAGEM_ARQUIVO_PERDIDO);
     this.leituraVisao.conferirVaga(item.id);
-    let conteudo: Buffer;
-    try {
-      conteudo = await this.armazenamento.ler(payload.arquivo);
-    } catch {
-      throw new ErroProcessamento(MENSAGEM_ARQUIVO_PERDIDO);
-    }
-    return limparTexto(await this.extrairBruto(ctx, conteudo, item));
+    const local = await this.extrairLocal(payload.arquivo, item);
+    if (typeof local === 'string') return limparTexto(local);
+    // Aqui o arquivo já saiu da memória: o envio à IA lê do disco aos poucos.
+    const conteudo = await this.doDisco(this.armazenamento.abrir(payload.arquivo));
+    return limparTexto(await this.leituraVisao.ler(ctx, item, { conteudo, ...local }));
   }
 
-  private async extrairBruto(ctx: ContextoAcesso, conteudo: Buffer, item: ItemParaProcessar): Promise<string> {
+  private doDisco<T>(leitura: Promise<T>): Promise<T> {
+    return leitura.catch(() => {
+      throw new ErroProcessamento(MENSAGEM_ARQUIVO_PERDIDO);
+    });
+  }
+
+  /** Texto lido aqui mesmo ou, se só a IA consegue ler o arquivo, o que a leitura por IA precisa saber dele. */
+  private async extrairLocal(arquivo: string, item: ItemParaProcessar): Promise<string | SoPorIa> {
+    const conteudo = await this.doDisco(this.armazenamento.ler(arquivo));
     const extensao = extensaoDe(item.origem ?? item.titulo);
-    if (ehPdf(conteudo)) return this.extrairPdf(ctx, conteudo, item);
+    if (ehPdf(conteudo)) return this.extrairPdf(conteudo);
     if (TIPO_POR_EXTENSAO[extensao] === 'IMAGEM') {
       const midia = midiaDaImagem(conteudo);
       if (!midia) throw new ErroProcessamento('Este arquivo não é uma imagem PNG ou JPG válida.');
-      return this.leituraVisao.ler(ctx, item, { conteudo, midia, paginas: 1 });
+      return { midia, paginas: 1 };
     }
     if (TIPO_POR_EXTENSAO[extensao] === 'ZIP') return this.extratorOffice.extrairTexto(conteudo, extensao);
     const texto = decodificarTexto(conteudo);
@@ -150,11 +158,10 @@ export class ProcessarItemUseCase {
   }
 
   /** PDF com texto usa o extrator local; PDF sem texto (escaneado) cai no modelo de visão, que é pago e conta no limite diário da empresa. */
-  private async extrairPdf(ctx: ContextoAcesso, conteudo: Buffer, item: ItemParaProcessar): Promise<string> {
+  private async extrairPdf(conteudo: Buffer): Promise<string | SoPorIa> {
     // PDF corrompido ou protegido vira erro definitivo do extrator, sem chamada paga; só o PDF válido sem texto vai ao modelo.
-    const texto = await this.extratorPdf.extrairTexto(conteudo);
-    if (texto.trim().length >= TEXTO_MINIMO_PDF) return texto;
-    return this.leituraVisao.ler(ctx, item, { conteudo, midia: 'application/pdf', paginas: await this.extratorPdf.contarPaginas(conteudo) });
+    const { texto, paginas } = await this.extratorPdf.extrairTexto(conteudo);
+    return texto.trim().length >= TEXTO_MINIMO_PDF ? texto : { midia: 'application/pdf', paginas };
   }
 
   private async extrairLink(item: ItemParaProcessar): Promise<string> {
