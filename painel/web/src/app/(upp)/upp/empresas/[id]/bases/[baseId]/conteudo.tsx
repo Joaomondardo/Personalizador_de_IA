@@ -8,7 +8,7 @@ import { ConteudoBase } from '../../../../../../(app)/bases/[id]/conteudo';
 import { AmbienteBasesDaEmpresa } from '../../../../../../(app)/bases/_componentes/ambiente';
 import { empresasApi } from '../../../../../../_api/empresas';
 
-/** A tela de base do cliente, aberta pela equipe Upp (DEV-361), com a faixa que diz de qual cliente ela é. Textos da faixa: PROPOSTA. */
+/** A tela de base do cliente, aberta pela equipe Upp (DEV-361), com a faixa que diz de qual cliente ela é. */
 export function ConteudoBaseDoCliente() {
   const { id } = useParams<{ id: string }>();
   const { dados: empresa, carregando, erro, recarregar } = useCarregar((s) => empresasApi.obter(id, s), [id]);

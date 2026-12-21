@@ -21,7 +21,7 @@ export async function carregarBaseParaEscrita(
   return base;
 }
 
-/** Textos PROPOSTA (especificação da DEV-361, seção 8.2). "Outra pessoa" nunca diz quem foi, nem se é da Upp. */
+/** Textos da especificação da DEV-361, seção 8.2. "Outra pessoa" nunca diz quem foi, nem se é da Upp. */
 const CONFLITOS_DO_ITEM = {
   EDITAR: {
     alterado: 'Esta pergunta foi alterada por outra pessoa enquanto você editava. Nada foi salvo. Copie o seu texto e atualize a tela para ver a versão atual.',
