@@ -5,7 +5,7 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
-import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/domain/services/faixas';
+import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/application/api/provedores.api';
 import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
 import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { ligarHabilidadesDoObjetivo } from '../../domain/habilidades-do-objetivo';
