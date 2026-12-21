@@ -260,6 +260,7 @@ Todos são sugestão, para a Upp aprovar. Marcados como "RASCUNHO PARA APROVAÇ�
 |---|---|
 | Etapa "Produtos e serviços" em `COPIADO` | "Estamos levando este texto para a base de conhecimento. Por enquanto, ele não pode ser editado aqui." |
 | Prévia antes de salvar na base (com agentes) | "Esta base é usada por {n} agentes. Eles continuam na revisão que escolheram até você trocar. Nada muda sozinho." |
+| A mesma prévia, com um agente | "Esta base é usada por 1 agente. Ele continua na revisão que escolheu até você trocar. Nada muda sozinho." |
 | Prévia antes de salvar na base (sem agentes) | "Nenhum agente usa esta base ainda." |
 | Ação no agente | "Usar a revisão {n}" e, depois de escolher, "O teste já usa a revisão {n}. Publique para valer nas conversas." |
 | Erro `REVISAO_DA_BASE_OBRIGATORIA` | "Escolha a revisão que o agente vai usar." |
@@ -275,6 +276,11 @@ Todos são sugestão, para a Upp aprovar. Marcados como "RASCUNHO PARA APROVAÇ�
 | Aviso `AGENTE_SEM_O_CARD` na prévia do corte | "Este agente não tem o card Produtos e serviços. Depois da mudança, ele deixa de receber os produtos do cadastro da empresa." |
 | Autor da cópia, para o cliente | "Equipe Upp" |
 | Pendência após restaurar | "Uma base desta versão foi arquivada. Troque ou remova a base para publicar." (a pendência `BASE_INDISPONIVEL` já tem texto em `validacao-publicacao.ts:105`; o texto acima só reforça o caso da restauração) |
+| Card "Produtos e serviços" em `COPIADO` | "Estamos levando este texto para a base de conhecimento. Por enquanto, ele não pode ser editado." |
+| Card em `CORTADO` | "O texto de produtos e serviços fica na base de conhecimento." Se o agente não tem a base: "O texto de produtos e serviços fica na base de conhecimento. Adicione essa base a este agente, abaixo." Botão: "Editar na base" |
+| Tela "Sobre a empresa" | `COPIADO`: "Estamos levando os produtos e serviços para a base de conhecimento. Por enquanto, esse texto não pode ser editado." `CORTADO`: "Os produtos e serviços agora ficam na base de conhecimento. Abrir a base" |
+| Item copiado, na tela da base, em `COPIADO` | "Este texto está sendo levado para a base. Por enquanto, ele não pode ser editado nem arquivado." |
+| Área da Upp, aba "Produtos e serviços" | Situações, botões e confirmações em `painel/web/src/app/(upp)/upp/empresas/_componentes/AbaProdutos.tsx` |
 | Instrução fixa de preço mudado (seção 4.7) | O texto está em `feat/preco-atualizado` e é aprovado lá |
 
 ## 8. Migração e reversão
@@ -369,9 +375,10 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API, motor e banco. **Fren
 | B | (a) | `web/.../agentes/[id]/_editor/CardsDaBase.tsx` | aviso e botão conforme o estado |
 | B | (a) | `web/.../agentes/[id]/_editor/EtapaConhecimento.tsx` | "Usar a revisão N" |
 | B | (a) | **`web/.../agentes/[id]/_editor/vocabulario.ts`** | etapa `empresa` some em `CORTADO` |
-| B | (a) | `web/_componentes/FormularioDadosEmpresa.tsx` | campo `produtos` só leitura |
-| B | (a) | tela da base (`web/.../conhecimento/...`) | prévia de impacto antes de salvar |
-| B | (a) | Área da Upp (`web/.../(upp)/upp/empresas/[id]/…`) | botões copiar, prévia, cortar, reverter, descartar |
+| B | (a) | `web/.../_editor/SobreAEmpresa.tsx` | campo `produtos` só leitura, com aviso (`FormularioDadosEmpresa.tsx` já tinha o modo de leitura) |
+| B | (c) | `web/.../bases/_componentes/ImpactoDaBase.tsx`, `GavetaTexto.tsx` | prévia de impacto antes de salvar; edição do texto copiado |
+| B | (c) | `web/.../(upp)/upp/empresas/_componentes/AbaProdutos.tsx` | copiar, prévia, cortar, reverter e descartar, com confirmação |
+| B | (a) | `web/.../agentes/[id]/versoes/conteudo.tsx` | aviso da base arquivada ao restaurar |
 | B | (c) | `painel/web/e2e/produtos-na-base.spec.ts` | casos de tela |
 | B | (a) | `docs/contratos/contratos-joao-com-outras-tasks.md`, `docs/contratos/c2-lista-de-ids.md` | C5, C6 e C7 atualizados |
 

@@ -510,8 +510,16 @@ Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em
 - **"Regiões atendidas" (SDR)** fica na base só como informação: cidades e o link de cada unidade. Passar o contato para a unidade certa continua da Upp e do catálogo.
 - **C6:** o card "Produtos e serviços" do SDR é o lugar novo do conteúdo. `Tenant.produtos` pode sair da empresa (E4.11) depois que a tela da E3 estiver no ar.
 - **C5 e C7 continuam em aberto.** O card não muda a revisão: a versão do agente segue guardando só base e revisão.
-- **Tela (E3.1, PR seguinte):** a etapa "Conhecimento" do agente mostra os cards no topo ("O que o agente precisa saber"), com obrigatório ou recomendado, a situação (com conteúdo, falta preencher, sem conteúdo), o "Como preencher" e quantos obrigatórios já têm conteúdo. "Adicionar conteúdo" abre a base vinculada com `?agente=...&card=...`. Lá, um cartão mostra o card, os modais de documento, link e pergunta avisam para qual card vai o conteúdo e mandam o `cardId`, e a tabela de itens mostra o card de cada item. O detalhe do agente (`GET /agents/:id`) ganhou `conhecimento.cards`, com `preenchido` por card. Conteúdo novo só conta depois de usar a revisão mais recente da base, e a tela avisa isso.
+- **Tela (E3.1, PR seguinte):** a etapa "Conhecimento" do agente mostra os cards no topo ("O que o agente precisa saber"), com obrigatório ou recomendado, a situação (com conteúdo, falta preencher, sem conteúdo), o "Como preencher" e quantos obrigatórios já têm conteúdo. "Adicionar conteúdo" abre a base vinculada com `?agente=...&card=...`. Lá, um cartão mostra o card, os modais de documento, link e pergunta avisam para qual card vai o conteúdo e mandam o `cardId`, e a tabela de itens mostra o card de cada item. O detalhe do agente (`GET /agents/:id`) ganhou `conhecimento.cards`, com `preenchido` por card. Conteúdo novo só conta depois de usar a revisão nova da base ("Usar a revisão N"), e a tela avisa isso.
 - **Fica para depois:** os cards dos 4 modelos em rascunho, a edição dos cards na tela da Upp e a API de conhecimento do cliente (E3.4, depois da v2).
+
+### Como ficou nos produtos dentro da base (DEV-363, 21/12)
+
+Especificação: `docs/especificacoes/dev-363-produtos-na-base.md`.
+
+- **C6:** o lugar novo existe. A Upp leva o texto do cadastro para um item da base da empresa, no card `produtos-servicos`, em dois passos (copiar e passar a usar a base), empresa a empresa. Depois disso, os agentes consultam a base, o texto do cadastro não vai mais nas instruções e a etapa "Produtos e serviços" sai do editor. `Tenant.produtos` continua no banco; quando apagar está **PENDENTE** (pergunta 5 da especificação).
+- **C5 e C7 continuam em aberto.** A tela mostra quem usa a base e em que revisão (`GET /knowledge-bases/:id/uso`), mas não a diferença de conteúdo entre duas revisões.
+- **Restaurar uma versão do agente** traz de volta os vínculos com a revisão que ela usava. Base arquivada vem em `vinculosIndisponiveis`, e a tela de versões avisa.
 
 ---
 
@@ -530,5 +538,5 @@ Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em
 | C10: resumo por parte | E5.1 | mesma função `resumo(parte, config)` para revisão e histórico; formato por parte | decidido (João, 18/12, como dono da E5; item 58): por etapa do editor, com antes e depois, também na revisão final; rótulos da API ou do web em aberto |
 | C1 e E1.1: horário igual para todos | E1.1 | horário e saudação sempre obrigatórios no mapa de campos (encerramento opcional); obrigatoriedade por agente; departamento fora do agente do catálogo (rodada 6) | horário igual decidido (2ª rodada); decisão 1 respondida, sem departamento fixo no catálogo (João, 18/12); por qual campo o nome da equipe chega ao painel, em aberto |
 | C5: diferença da base | E3 | `descreverMudancas` para o histórico | proposta; aguarda a E3 |
-| C6: produtos e serviços | E3 | lugar novo antes de tirar o campo da empresa | aguarda a E3 (T8) |
+| C6: produtos e serviços | E3 | lugar novo antes de tirar o campo da empresa | feito (DEV-363): a Upp leva cada empresa para a base; apagar `Tenant.produtos` está pendente |
 | C7: resumo da parte "base" | E3 | resumo no formato do C10 | proposta; aguarda a E3 |
