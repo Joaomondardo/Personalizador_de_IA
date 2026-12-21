@@ -118,6 +118,7 @@ export const NOMES_ACAO: Record<string, string> = {
   listar_etiquetas: 'Consultar etiquetas',
   listar_paineis_crm: 'Consultar painéis do CRM',
   consultar_painel_crm: 'Consultar etapas do painel',
+  ler_atividade_agentes: 'Ler o que os agentes de IA fizeram',
 };
 
 export const TEXTO_ENCERRAMENTO: Record<Encerramento, string> = {
