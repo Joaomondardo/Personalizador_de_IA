@@ -114,7 +114,8 @@ test.describe('teste bloqueado', () => {
   test('não manda escrever, desabilita a caixa e cada pendência tem "Ir para a etapa"', async ({ page }) => {
     await bloquearTeste(page);
     await abrirEditor(page);
-    await etapa(page, /Regras/).click();
+    // Fica no passo 1, fora da Identidade: assim que a pendência simulada chega, as etapas depois dela travam.
+    await expect(page.getByRole('heading', { level: 2, name: 'Quem é o agente' })).toBeVisible();
     const teste = page.getByRole('complementary', { name: 'Teste do agente' });
     await expect(teste.getByText('O teste está bloqueado')).toBeVisible();
     await expect(teste.getByText('Pendência simulada pelo teste na Identidade.')).toBeVisible();
