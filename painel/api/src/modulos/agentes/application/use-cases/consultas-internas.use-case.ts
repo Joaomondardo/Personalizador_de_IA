@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
 import { configAcoesDe } from '../../../../compartilhado/domain/config-acoes';
@@ -9,6 +9,7 @@ import { identidadeDoTeste } from '../../domain/services/identidade-do-teste';
 import type { VersaoRegistro } from '../../domain/registros';
 import { escopoDaEmpresa } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
+import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { DadosEmpresaPromptUseCase } from './dados-empresa-prompt.use-case';
 
 const paraVersaoPublicada = (v: VersaoRegistro): VersaoPublicada => ({
@@ -28,6 +29,7 @@ export class ConsultasInternasUseCase {
   constructor(
     private readonly servico: ServicoAgente,
     private readonly dadosEmpresa: DadosEmpresaPromptUseCase,
+    @Inject(PerfisApi) private readonly perfis: PerfisApi,
   ) {}
 
   async versaoPublicada(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<VersaoPublicada | null> {
@@ -36,7 +38,23 @@ export class ConsultasInternasUseCase {
     const agente = await repo.obter(ctx, agenteId, {}, t);
     if (!agente || agente.status === 'ARQUIVADO' || !agente.versaoPublicadaId) return null;
     const versao = await repo.obterVersaoPorId(ctx, agente.versaoPublicadaId, t);
-    return versao ? paraVersaoPublicada(versao) : null;
+    if (!versao) return null;
+    return { ...paraVersaoPublicada(versao), problemaPadraoDoModelo: await this.problemaPadrao(ctx, agente.profileId, t) };
+  }
+
+  /**
+   * Mensagem de problema padrão ATUAL do modelo do agente (agentes publicados antes do PR #50 têm a mensagem vazia na versão). Uma falha ao
+   * ler o perfil não derruba o atendimento: sem o padrão, o atendimento usa o texto fixo.
+   */
+  private async problemaPadrao(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx): Promise<string | null> {
+    try {
+      const perfil = await this.perfis.obterPerfil(ctx, perfilId, t);
+      const problemas = perfil?.padroes?.problemas;
+      const texto = problemas && typeof problemas === 'object' ? (problemas as Record<string, unknown>).mensagem : null;
+      return typeof texto === 'string' && texto.trim() ? texto.trim() : null;
+    } catch {
+      return null;
+    }
   }
 
   async resumos(ctx0: ContextoAcesso, agenteIds: string[], t?: TransacaoCtx): Promise<ResumoAgente[]> {

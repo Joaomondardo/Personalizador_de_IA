@@ -42,7 +42,7 @@ let prisma: PrismaService;
 let travas: TravaPostgres;
 let dono: pg.Client;
 
-function versao(tenantId: string, agenteId: string, versaoId: string, mudar: { horariosLegados?: unknown; identidade?: { nome: string; assinar: boolean } } = {}): VersaoPublicada {
+function versao(tenantId: string, agenteId: string, versaoId: string, mudar: { horariosLegados?: unknown; identidade?: { nome: string; assinar: boolean }; mensagemProblema?: string; problemaPadraoDoModelo?: string | null } = {}): VersaoPublicada {
   return {
     versaoId, numero: 1, agenteId, tenantId, hash: 'h', promptCompilado: 'p',
     execucao: { versao_contrato: 1, provedor_id: null, provedor_tipo: 'demonstracao', modelo: 'm', esforco: null, formatacao: null, teto_tokens: null, tempo_limite_s: 60, habilidades: [], revisoes_base: [], fuso: 'America/Sao_Paulo' },
@@ -50,8 +50,9 @@ function versao(tenantId: string, agenteId: string, versaoId: string, mudar: { h
       ...(mudar.identidade ? { identidade: mudar.identidade } : {}),
       ...(mudar.horariosLegados ? { horarios: mudar.horariosLegados } : {}),
       ia: { envio: { modo: 'imediato', atrasoSegundos: 0 } },
-      problemas: { mensagem: 'Tivemos um problema.' },
+      problemas: { mensagem: mudar.mensagemProblema ?? 'Tivemos um problema.' },
     },
+    ...(mudar.problemaPadraoDoModelo !== undefined ? { problemaPadraoDoModelo: mudar.problemaPadraoDoModelo } : {}),
   } as unknown as VersaoPublicada;
 }
 
@@ -105,7 +106,7 @@ function montar() {
   const processar = new ProcessarMensagemUseCase(agentes as unknown as AgentesApi, execucao as never, fila, auditoria as never, travas, falhas as never, guardaEmMemoria(repoGuarda).guarda, { registrar: async () => undefined } as never);
   const responder = new ResponderMensagemUseCase(canais as never);
   const receber = new ReceberWebhookUseCase(agentes as never, empresas as never, canais as never, fila, auditoria as never, ambiente, tetoPadrao(), guardaEmMemoria(repoGuarda).guarda);
-  return { repoGuarda, fila, falhas, agentes, execucao, enviar, enviarSequencia, acoes, auditoria, processar, responder, receber, canais, empresas };
+  return { publicadas, repoGuarda, fila, falhas, agentes, execucao, enviar, enviarSequencia, acoes, auditoria, processar, responder, receber, canais, empresas };
 }
 
 /** `ref` escolhe o agente do evento (A ou B); qualquer outro vira um agente que não existe. */
@@ -304,6 +305,32 @@ describe('processamento (Postgres real, dublês de motor e canal)', () => {
     await m.responder.executar(ctxJob(tenantA), p);
     await m.responder.executar(ctxJob(tenantA), p);
     expect(m.acoes.executar).not.toHaveBeenCalled();
+  });
+
+  it('versão publicada com mensagem de problema vazia: o contato recebe o texto padrão do modelo e a auditoria diz de onde veio o texto (sem dados do contato)', async () => {
+    const m = montar();
+    m.publicadas.set(agenteA, { agenteId: agenteA, versao: versao(tenantA, agenteA, versaoA, { mensagemProblema: '   ', problemaPadraoDoModelo: 'Padrão do modelo para problemas.' }), webhookId: webhookA });
+    m.execucao.executar.mockResolvedValueOnce(saida({ status: 'falha', resposta: '', codigoFalha: 'tempo_esgotado' }));
+    const e = evento(`m-${sufixo}-padrao`, 'ref-a', 'conv-falha-padrao');
+    await m.processar.executar(ctxJob(tenantA), { ...e, recebidoEm: e.recebidoEm.toISOString(), canalTipo: 'simulado' });
+    const rows = (await dono.query('SELECT payload FROM jobs WHERE tenant_id = $1 AND chave_idempotencia = $2', [tenantA, `ent:${e.agenteId}:simulado:${e.mensagem.id}`])).rows;
+    expect(rows[0]?.payload).toMatchObject({ categoria: 'falha', texto: 'Padrão do modelo para problemas.' });
+    const auditado = (m.auditoria.registrar.mock.calls as unknown as Array<[unknown, { tipo: string; mudancas: Record<string, unknown> }]>).map((c) => c[1]).find((ev) => ev.tipo === 'atendimento.falha');
+    expect(auditado?.mudancas).toMatchObject({ origemProblema: 'padrao_do_modelo' });
+    expect(JSON.stringify(auditado)).not.toContain('Ana');
+    expect(JSON.stringify(auditado)).not.toContain('Padrão do modelo para problemas.');
+  });
+
+  it('versão publicada com mensagem de problema preenchida: vale a da versão, mesmo com o padrão do modelo disponível', async () => {
+    const m = montar();
+    m.publicadas.set(agenteA, { agenteId: agenteA, versao: versao(tenantA, agenteA, versaoA, { problemaPadraoDoModelo: 'Padrão do modelo para problemas.' }), webhookId: webhookA });
+    m.execucao.executar.mockResolvedValueOnce(saida({ status: 'falha', resposta: '', codigoFalha: 'tempo_esgotado' }));
+    const e = evento(`m-${sufixo}-propria`, 'ref-a', 'conv-falha-propria');
+    await m.processar.executar(ctxJob(tenantA), { ...e, recebidoEm: e.recebidoEm.toISOString(), canalTipo: 'simulado' });
+    const rows = (await dono.query('SELECT payload FROM jobs WHERE tenant_id = $1 AND chave_idempotencia = $2', [tenantA, `ent:${e.agenteId}:simulado:${e.mensagem.id}`])).rows;
+    expect(rows[0]?.payload).toMatchObject({ categoria: 'falha', texto: 'Tivemos um problema.' });
+    const auditado = (m.auditoria.registrar.mock.calls as unknown as Array<[unknown, { tipo: string; mudancas: Record<string, unknown> }]>).map((c) => c[1]).find((ev) => ev.tipo === 'atendimento.falha');
+    expect(auditado?.mudancas).toMatchObject({ origemProblema: 'agente' });
   });
 
   it('resposta formatada em várias mensagens: o job guarda `partes` (sensível) e o envio vira sequência com a assinatura só na 1ª', async () => {

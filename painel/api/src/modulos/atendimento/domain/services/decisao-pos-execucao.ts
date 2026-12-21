@@ -12,7 +12,21 @@ export interface SaidaParaDecidir {
 export interface ConfigParaDecidir {
   problemas: { mensagem: string };
   envio: { modo: 'imediato' | 'atraso'; atrasoSegundos: number };
+  /**
+   * Texto padrão ATUAL de mensagem de problema do modelo (perfil) do agente. Só é usado quando a mensagem da versão publicada está vazia
+   * (agentes publicados antes do PR #50). Nulo ou ausente: o modelo não tem texto padrão e vale MENSAGEM_PROBLEMA_FIXA.
+   */
+  problemaPadraoDoModelo?: string | null;
 }
+
+/** De onde veio o texto da mensagem de problemas: da versão publicada, do modelo do agente ou o texto fixo. */
+export type OrigemTextoProblema = 'agente' | 'padrao_do_modelo' | 'texto_fixo';
+
+/**
+ * PROPOSTA (texto para a Upp ajustar): último recurso quando a versão publicada e o modelo do agente não têm mensagem de problema.
+ * Curto e neutro: não promete retorno de uma pessoa nem prazo, porque nada garante que haverá.
+ */
+export const MENSAGEM_PROBLEMA_FIXA = 'Desculpe, não consegui responder agora. Pode tentar de novo em alguns minutos?';
 
 /** O que enviar ao contato e o que fazer depois (spec 6.7). `texto = null` não envia nada. */
 export interface DecisaoEnvio {
@@ -21,6 +35,8 @@ export interface DecisaoEnvio {
   atrasoSegundos: number;
   /** Só `respondido` e `encerrado` com mais de uma mensagem formatada; ausente = uma mensagem só (`texto`). */
   partes?: string[];
+  /** Só quando o texto é a mensagem de problemas: de onde ele veio (vai para a auditoria do atendimento, sem o texto). */
+  origemTextoProblema?: OrigemTextoProblema;
 }
 
 /** Teto do atraso de digitação por mensagem; valores antigos maiores, já gravados, são limitados aqui. */
@@ -28,8 +44,17 @@ export const ATRASO_MAXIMO_POR_MENSAGEM_S = 30;
 
 const textoOuNulo = (t: string): string | null => (t.trim() ? t : null);
 
+/**
+ * Mensagem de problemas (PROPOSTA de regra, a Upp ajusta). A mensagem da versão publicada vale exatamente como está. Vazia ou só com espaços
+ * (agente publicado antes do PR #50), vale o texto padrão atual do modelo do agente; sem ele, o texto fixo. Nunca fica sem nada: antes, a
+ * mensagem vazia fazia o contato não receber resposta nenhuma quando o agente falhava. A versão publicada não muda.
+ */
 function problema(categoria: CategoriaAtendimento, c: ConfigParaDecidir): DecisaoEnvio {
-  return { categoria, texto: textoOuNulo(c.problemas.mensagem), atrasoSegundos: 0 };
+  const propria = textoOuNulo(c.problemas.mensagem);
+  if (propria) return { categoria, texto: propria, atrasoSegundos: 0, origemTextoProblema: 'agente' };
+  const padrao = (c.problemaPadraoDoModelo ?? '').trim();
+  if (padrao) return { categoria, texto: padrao, atrasoSegundos: 0, origemTextoProblema: 'padrao_do_modelo' };
+  return { categoria, texto: MENSAGEM_PROBLEMA_FIXA, atrasoSegundos: 0, origemTextoProblema: 'texto_fixo' };
 }
 
 /**
