@@ -29,12 +29,12 @@ export class ListarAgentesUseCase {
       const proj = perfil ? this.perfis.projetarParaPapel(perfil, ctx.papel) : null;
       const alteracoesPendentes = versao ? (versao.rascunhoHash ?? '') !== agente.rascunhoHash : false;
       const tomVisivel = proj ? campoVisivel(proj, ctx.ehUpp, 'tom.preset') : false;
-      // A descrição na lista é o título do objetivo escolhido (DEV-364; respeita a visibilidade do campo).
+      // A descrição na lista é o título do objetivo escolhido (DEV-364; respeita a visibilidade do campo). Sem objetivo escolhido, é a
+      // descrição do modelo do catálogo, a mesma que o cliente lê na etapa "Quem é o agente" (QA de 21/12, achado 14).
       const idVisivel = proj ? campoVisivel(proj, ctx.ehUpp, 'objetivo.id') : false;
       const idObjetivo = idVisivel ? (agente.rascunho.objetivo?.id ?? null) : null;
       const titulo = idObjetivo ? (perfil?.objetivos.find((o) => o.id === idObjetivo)?.titulo ?? '') : '';
-      const objetivo = titulo.trim();
-      const objetivoVisivel = idVisivel;
+      const objetivo = titulo.trim() || (proj?.descricao ?? '').trim();
       return {
         id: agente.id,
         nome: agente.nome,
@@ -45,7 +45,7 @@ export class ListarAgentesUseCase {
         alteracoesPendentes,
         tom: tomVisivel ? agente.rascunho.tom.preset : null,
         tomRotulo: tomVisivel ? tomOuPadrao(agente.rascunho.tom.preset).rotulo : null,
-        resumo: objetivoVisivel && objetivo ? Array.from(objetivo).slice(0, RESUMO_MAX).join('') : null,
+        resumo: objetivo ? Array.from(objetivo).slice(0, RESUMO_MAX).join('') : null,
         canal: { tipo: agente.canalTipo, configurado: agente.webhookId !== null },
         arquivadoEm: agente.arquivadoEm,
         criadoEm: agente.criadoEm,

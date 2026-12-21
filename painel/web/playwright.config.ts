@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 /**
- * Testes de interface (E2E) do painel web. Rodam contra o painel JA em execucao (npm run web, API e motor em modo demonstracao,
- * banco local com seed): nao sobem nem derrubam nada. Usam o Chrome instalado (nenhum navegador e baixado).
+ * Testes de interface (E2E) do painel web. Rodam contra o painel JA em execucao (API e motor em modo demonstracao, banco local
+ * com seed): nao sobem nem derrubam nada. Usam o Chrome instalado (nenhum navegador e baixado).
+ * O painel tem de ser o build de producao (`next build` e depois `next start` na porta do E2E_WEB_URL), nao o `npm run web`:
+ * navegacao-nao-trava.spec.ts procura os arquivos page-<hash>.js, que so existem no build.
  * Variaveis: E2E_WEB_URL (padrao http://localhost:3100, igual a WEB_URL da API), E2E_NAVEGADOR (chrome | msedge),
  * E2E_EVIDENCIAS (pasta dos screenshots, fora do repositorio), E2E_RELATORIO (pasta do relatorio HTML).
  * Por padrao, tudo o que os testes gravam vai para Downloads/etapa4-capturas, fora do repositorio.

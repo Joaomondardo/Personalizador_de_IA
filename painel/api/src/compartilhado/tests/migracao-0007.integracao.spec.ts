@@ -169,9 +169,12 @@ async function comoNoServidor(): Promise<pg.Client> {
   const c = await conectar((await fabrica.vazio()).urlDono);
   abertos.push(c);
   for (const m of ['0001_inicial', '0002_catalogo_e_cards_da_base', '0003_cards_dos_modelos_em_rascunho', '0004_horario_e_canais_da_empresa']) await c.query(sql(m));
+  // O Financeiro tinha dois objetivos até a migração 0009 (QA de 21/12); o seed de hoje tem um só.
+  const daEpoca = (p: Perfil): Objetivo[] =>
+    p.chave === 'catalogo-financeiro' ? ['segunda-via', 'comprovantes'].map((id) => ({ ...(p.objetivos ?? [])[0]!, id })) : (p.objetivos ?? []);
   const antigos = seed.perfisDeProducao().map((p) => ({
     ...p,
-    objetivos: (p.objetivos ?? []).map(({ perguntas: _novas, ...o }) => ({ ...o, perguntasGuia: GUIAS[p.chave]?.[o.id] ?? [] })),
+    objetivos: daEpoca(p).map(({ perguntas: _novas, ...o }) => ({ ...o, perguntasGuia: GUIAS[p.chave]?.[o.id] ?? [] })),
   }));
   await seed.inserirPerfis(c, antigos, { todasEmpresas: false });
   await c.query(sql('0005_perguntas_por_agente'));

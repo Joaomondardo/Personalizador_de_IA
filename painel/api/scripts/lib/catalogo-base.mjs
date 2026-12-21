@@ -21,8 +21,12 @@ export async function inserirPerfis(cliente, lista, { todasEmpresas }) {
   return novas;
 }
 
+/** Modelo do catálogo do cliente (chave `catalogo-...`); os demais são os perfis de demonstração. */
+export const ehModeloDoCatalogo = (p) => p.chave.startsWith('catalogo-');
+
 /**
- * Em produção (`apenasImplementadas`) cria também os perfis padrão, sem vínculo com empresa.
+ * Em produção (`apenasImplementadas`) cria também os perfis padrão: os modelos do catálogo para todas as empresas e os de demonstração
+ * sem vínculo com empresa.
  * @param cliente cliente pg conectado como dono do esquema
  * @param opcoes.apenasImplementadas só as habilidades com código (produção)
  * @returns linhas novas por tabela
@@ -44,6 +48,14 @@ export async function aplicarCatalogoBase(cliente, { apenasImplementadas = false
     );
     inseridos.settings += r.rowCount ?? 0;
   }
-  if (apenasImplementadas) inseridos.agent_profiles = await inserirPerfis(cliente, perfisDeProducao(), { todasEmpresas: false });
+  if (apenasImplementadas) {
+    // QA de 21/12, achado 1: os modelos do catálogo nascem liberados para TODAS as empresas (o Gestor de Relatórios nasceu sem empresa
+    // nenhuma e nenhum cliente o via). O que o cliente vê é decidido pela situação no catálogo (PUBLICADO ou RASCUNHO). Os perfis de
+    // demonstração continuam sem vínculo com empresa. Perfil que já existe não muda (ON CONFLICT DO NOTHING).
+    const lista = perfisDeProducao();
+    inseridos.agent_profiles =
+      (await inserirPerfis(cliente, lista.filter((p) => !ehModeloDoCatalogo(p)), { todasEmpresas: false })) +
+      (await inserirPerfis(cliente, lista.filter(ehModeloDoCatalogo), { todasEmpresas: true }));
+  }
   return inseridos;
 }

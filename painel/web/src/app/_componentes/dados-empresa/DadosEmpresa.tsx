@@ -7,6 +7,7 @@ import { ErroApi } from '@/lib/api';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { formatarDataHora } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
+import { useGuardaNavegacao } from '@/lib/usarGuardaNavegacao';
 import { CAMPOS_DADOS_EMPRESA, LIMITES_DADOS_EMPRESA, NOTA_MAXIMA_EMPRESA, dadosEmpresaApi, type CampoDadosEmpresa, type DadosEmpresa, type DetalheVersaoEmpresa } from '../../_api/empresas';
 import { useSessao } from '../../_sessao/ProvedorSessao';
 import { formatarCnpj } from './cnpj';
@@ -160,12 +161,9 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
     if (erroForm !== null) erroFormRef.current?.scrollIntoView({ block: 'center' });
   }, [erroForm]);
 
-  useEffect(() => {
-    if (!sujo) return;
-    const aviso = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', aviso);
-    return () => window.removeEventListener('beforeunload', aviso);
-  }, [sujo]);
+  // QA de 21/12, achado 15: alem do aviso do navegador ao fechar a aba, o clique em um link do painel (menu, voltar) pede
+  // confirmacao enquanto ha alteracoes nao salvas.
+  const guarda = useGuardaNavegacao(sujo);
 
   /** Erro de escrita: sessao vencida, dados mudados (aviso com recarregar) ou validacao (nos campos). */
   function tratarFalha(e: unknown) {
@@ -307,6 +305,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
   const erros = errosPorCampo(erroForm);
   const lista = versoes.dados ?? [];
   const mostrarDescartar = podeEditar && publicada !== null && (temAlteracoes || sujo);
+  /** "Publicar" fica desativado so quando nao ha nada novo: a tela diz isso em vez de deixar o botao mudo (QA de 21/12, achado 15). */
+  const semOQuePublicar = !(sujo || temAlteracoes);
 
   return (
     <div className="u-empresa">
@@ -347,9 +347,12 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
                 <Botao type="submit" variante="secondary" disabled={!sujo} carregando={salvando} textoCarregando={T.salvando}>
                   {T.salvar}
                 </Botao>
-                <Botao disabled={!(sujo || temAlteracoes) || salvando} onClick={() => void abrirPublicar()}>
+                <Botao disabled={!(sujo || temAlteracoes) || salvando} aria-describedby={semOQuePublicar ? 'empresa-publicar-motivo' : undefined} onClick={() => void abrirPublicar()}>
                   {T.publicar}
                 </Botao>
+                {semOQuePublicar && (
+                  <p id="empresa-publicar-motivo" className="u-apoio u-empresa__motivo">{publicada ? T.publicarSemAlteracoes : T.publicarSemDados}</p>
+                )}
               </div>
             ) : undefined
           }
@@ -421,6 +424,16 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
       </Cartao>
 
       <VerVersao tenantId={tenantId} numero={vendo} aoFechar={() => setVendo(null)} />
+
+      <ModalConfirmacao
+        aberto={guarda.pendente !== null}
+        aoFechar={guarda.cancelar}
+        aoConfirmar={guarda.confirmar}
+        destrutivo
+        titulo={T.sairTitulo}
+        rotuloConfirmar={T.sairConfirmar}
+        descricao={<p>{T.sairTexto}</p>}
+      />
 
       <Modal
         aberto={publicarAberto}
