@@ -78,14 +78,14 @@ export interface FatosValidacao {
    * Perguntas obrigatórias do objetivo escolhido que estão sem resposta válida (esteira por agente, 20/12). Cada uma bloqueia só a
    * publicação, na etapa do objetivo (passo 2 da esteira, G4). Ausente: nenhuma pendência de pergunta.
    */
-  perguntasSemResposta?: ReadonlyArray<{ id: string; texto: string }>;
+  perguntasSemResposta?: ReadonlyArray<{ id: string; texto: string; motivo?: string }>;
   /**
    * Exigências do objetivo escolhido que valem agora e que o agente ainda não atende (PR T2): base de conhecimento, site da empresa ou
    * uma habilidade ligada. `rotulo` é o nome da habilidade. Ausente: nenhuma. Bloqueiam só a publicação.
    */
   exigencias?: ReadonlyArray<{ campo: string; rotulo?: string }>;
   /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
-  cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean }>;
+  cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean; motivo?: string }>;
   /** Ids dos cards com item pronto nas bases vinculadas (E3). */
   cardsPreenchidos?: readonly string[];
   /** Tamanho do prompt compilado (já calculado pelo avaliador). Ausente: o aviso de teto baixo não é avaliado. */
@@ -169,7 +169,9 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     else aviso('objetivo', 'objetivo.id', 'SEM_OBJETIVO', 'Escolha um objetivo para o agente saber o que priorizar.');
   }
   for (const p of f.perguntasSemResposta ?? []) {
-    bloqueio('objetivo.respostas', 'PERGUNTA_OBRIGATORIA', `Responda "${p.texto}" antes de continuar. É uma informação obrigatória para este agente.`, p.id, 'publicacao');
+    // PR T2: a pergunta obrigatória pela condição diz o motivo (texto PROPOSTA).
+    const porque = p.motivo ? `É obrigatória porque ${p.motivo}.` : 'É uma informação obrigatória para este agente.';
+    bloqueio('objetivo.respostas', 'PERGUNTA_OBRIGATORIA', `Responda "${p.texto}" antes de continuar. ${porque}`, p.id, 'publicacao');
   }
 
 

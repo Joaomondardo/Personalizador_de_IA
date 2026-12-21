@@ -64,7 +64,7 @@ test('Financeiro: "Sim" no juros deixa o card obrigatório e trava a publicaçã
   await etapa(page, 'Objetivo').click();
   await responder(page, id, JUROS, 'Sim');
   await expect.poll(async () => (await pendencias(id, 'CARD_BASE_OBRIGATORIO')).filter((p) => p.referencia === 'cobranca-negociacao')).toEqual([
-    expect.objectContaining({ referencia: 'cobranca-negociacao', bloqueia: 'publicacao' }),
+    expect.objectContaining({ referencia: 'cobranca-negociacao', bloqueia: 'publicacao', mensagem: expect.stringContaining(`porque a resposta de "${JUROS}" é "Sim"`) }),
   ]);
   expect((await api.get(`/agents/${id}/validation`)).corpo.podePublicar).toBe(false);
   await etapa(page, 'Conhecimento').click();

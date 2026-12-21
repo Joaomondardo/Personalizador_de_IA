@@ -313,6 +313,20 @@ export function condicaoVale(c: CondicaoObrigatorio, objetivos: readonly Objetiv
   return typeof valor === 'string' && idDaOpcao(p, valor) === c.resposta;
 }
 
+/**
+ * Por que a condição vale, para a mensagem da pendência (texto PROPOSTA, PR T2): "a resposta de "<pergunta>" é "<resposta>"" ou "o
+ * objetivo escolhido é "<título>"". Condição que não vale: sem motivo.
+ */
+export function motivoDaCondicao(c: CondicaoObrigatorio, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): string | undefined {
+  if (!condicaoVale(c, objetivos, escolha)) return undefined;
+  if ('objetivos' in c) return `o objetivo escolhido é "${objetivos.find((o) => o.id === escolha?.id)?.titulo ?? escolha?.id}"`;
+  const p = objetivos.find((o) => o.id === escolha?.id)?.perguntas?.find((x) => x.id === c.pergunta);
+  if (!p) return undefined;
+  if (p.tipo === 'sim_nao') return `a resposta de "${p.texto}" é "${c.resposta === true ? 'Sim' : 'Não'}"`;
+  const texto = (p.opcoes ?? []).find((o) => o.id === c.resposta)?.texto ?? String(c.resposta);
+  return `a resposta de "${p.texto}" ${p.tipo === 'multipla' ? 'inclui' : 'é'} "${texto}"`;
+}
+
 /** O nível de hoje do card: obrigatório de base, ou obrigatório porque a condição vale (PR T2). */
 export function cardObrigatorioAgora(card: Pick<CardBase, 'obrigatorio' | 'obrigatorioSe'>, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): boolean {
   return card.obrigatorio || (card.obrigatorioSe !== undefined && condicaoVale(card.obrigatorioSe, objetivos, escolha));

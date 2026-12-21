@@ -37,4 +37,19 @@ describe('exigências do objetivo', () => {
     const com = validarPublicacao({ ...base, cardsBase: [{ ...cards[0]!, obrigatorio: false }], cardsPreenchidos: [] }).etapas.flatMap((e) => e.pendencias).filter((p) => p.codigo === 'CARD_BASE_OBRIGATORIO');
     expect(com).toEqual([]);
   });
+
+  it('a mensagem diz o motivo quando o card ou a pergunta é obrigatória pela condição', () => {
+    const r = validarPublicacao({
+      ...base,
+      cardsBase: [{ id: 'juros-multa', titulo: 'Juros', obrigatorio: true, motivo: 'a resposta de "Pode informar?" é "Sim"' }],
+      cardsPreenchidos: [],
+      perguntasSemResposta: [{ id: 'p1', texto: 'Qual o prazo?', motivo: 'a resposta de "Tem prazo?" é "Sim"' }],
+    }).etapas.flatMap((e) => e.pendencias);
+    expect(r.find((p) => p.codigo === 'CARD_BASE_OBRIGATORIO')?.mensagem).toBe(
+      'Preencha o card "Juros" da base antes de publicar. Ele é obrigatório porque a resposta de "Pode informar?" é "Sim".',
+    );
+    expect(r.find((p) => p.codigo === 'PERGUNTA_OBRIGATORIA')?.mensagem).toBe(
+      'Responda "Qual o prazo?" antes de continuar. É obrigatória porque a resposta de "Tem prazo?" é "Sim".',
+    );
+  });
 });

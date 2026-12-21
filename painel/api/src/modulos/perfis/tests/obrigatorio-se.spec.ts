@@ -6,6 +6,7 @@ import {
   condicaoVale,
   exigenciasNaoAtendidas,
   lerCards,
+  motivoDaCondicao,
   perguntaObrigatoriaAgora,
   validarCards,
   validarCatalogo,
@@ -108,6 +109,22 @@ describe('pergunta obrigatória se', () => {
     expect(perguntaObrigatoriaAgora(p, OBJETIVOS, escolhido({ juros: true }))).toBe(true);
     expect(perguntaObrigatoriaAgora(p, OBJETIVOS, escolhido({ juros: false }))).toBe(false);
     expect(perguntaObrigatoriaAgora({ ...p, obrigatoria: true }, OBJETIVOS, escolhido({ juros: false }))).toBe(true);
+  });
+});
+
+describe('motivoDaCondicao (texto da pendência)', () => {
+  it('diz qual resposta ou qual objetivo tornou o item obrigatório', () => {
+    expect(motivoDaCondicao({ pergunta: 'juros', resposta: true }, OBJETIVOS, escolhido({ juros: true }))).toBe('a resposta de "Pode informar as regras de juros?" é "Sim"');
+    expect(motivoDaCondicao({ pergunta: 'fora-da-area', resposta: 'op-2' }, OBJETIVOS, escolhido({ 'fora-da-area': 'op-2' }))).toBe(
+      'a resposta de "E quem é de fora da área?" é "Indicar o site ou a loja online"',
+    );
+    expect(motivoDaCondicao({ pergunta: 'pedidos', resposta: 'op-2' }, OBJETIVOS, escolhido({ pedidos: ['op-1', 'op-2'] }))).toBe('a resposta de "Quais pedidos?" inclui "Nota"');
+    expect(motivoDaCondicao({ objetivos: ['segunda-via'] }, OBJETIVOS, escolhido({}))).toBe('o objetivo escolhido é "Segunda via"');
+  });
+
+  it('condição que não vale: sem motivo', () => {
+    expect(motivoDaCondicao({ pergunta: 'juros', resposta: true }, OBJETIVOS, escolhido({ juros: false }))).toBeUndefined();
+    expect(motivoDaCondicao({ objetivos: ['outro'] }, OBJETIVOS, escolhido({}))).toBeUndefined();
   });
 });
 

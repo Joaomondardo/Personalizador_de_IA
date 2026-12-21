@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi, type PerfilProjetado, cardObrigatorioAgora, exigenciasNaoAtendidas, perguntaObrigatoriaAgora, respondida } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi, type PerfilProjetado, cardObrigatorioAgora, exigenciasNaoAtendidas, motivoDaCondicao, perguntaObrigatoriaAgora, respondida } from '../../../perfis/application/api/perfis.api';
 import type { PendenciaDestino } from '../../domain/services/conferir-destinos';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { type FatosValidacao, type ResultadoValidacao, type PendenciaPublicacao, validarPublicacao } from '../../domain/services/validacao-publicacao';
@@ -28,12 +28,18 @@ export function mascararValidacao(r: ResultadoValidacao, perfil: PerfilProjetado
 }
 
 /** Perguntas obrigatórias do objetivo escolhido sem resposta válida (esteira por agente, 20/12). Sem objetivo escolhido: nenhuma. */
-function perguntasObrigatoriasSemResposta(avaliacao: Avaliacao): Array<{ id: string; texto: string }> {
+function perguntasObrigatoriasSemResposta(avaliacao: Avaliacao): Array<{ id: string; texto: string; motivo?: string }> {
   const objetivo = avaliacao.config.objetivo;
   const perguntas = objetivo?.id ? (avaliacao.perfil.objetivos.find((o) => o.id === objetivo.id)?.perguntas ?? []) : [];
   const respostas: Record<string, unknown> = objetivo?.respostas ?? {};
   // "Obrigatória se" (PR T2): a pergunta pode ser obrigatória só quando outra resposta pede.
-  return perguntas.filter((p) => perguntaObrigatoriaAgora(p, avaliacao.perfil.objetivos, objetivo) && !respondida(p, respostas[p.id])).map((p) => ({ id: p.id, texto: p.texto }));
+  const { objetivos } = avaliacao.perfil;
+  return perguntas
+    .filter((p) => perguntaObrigatoriaAgora(p, objetivos, objetivo) && !respondida(p, respostas[p.id]))
+    .map((p) => {
+      const motivo = p.obrigatoria !== true && p.obrigatoriaSe ? motivoDaCondicao(p.obrigatoriaSe, objetivos, objetivo) : undefined;
+      return { id: p.id, texto: p.texto, ...(motivo ? { motivo } : {}) };
+    });
 }
 
 /** Exigências do objetivo escolhido (base, site da empresa, habilidade) que valem agora e ainda não foram atendidas (PR T2). */
@@ -65,7 +71,12 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impr
     objetivosCatalogo: avaliacao.perfil.objetivos.map((o) => o.id),
     perguntasSemResposta: perguntasObrigatoriasSemResposta(avaliacao),
     exigencias: exigenciasDoObjetivo(avaliacao, nomeDaHabilidade),
-    cardsBase: avaliacao.perfil.cardsBase.map((c) => ({ ...c, obrigatorio: cardObrigatorioAgora(c, avaliacao.perfil.objetivos, avaliacao.config.objetivo) })),
+    cardsBase: avaliacao.perfil.cardsBase.map((c) => {
+      const { objetivos } = avaliacao.perfil;
+      const escolha = avaliacao.config.objetivo;
+      const motivo = !c.obrigatorio && c.obrigatorioSe ? motivoDaCondicao(c.obrigatorioSe, objetivos, escolha) : undefined;
+      return { ...c, obrigatorio: cardObrigatorioAgora(c, objetivos, escolha), ...(motivo ? { motivo } : {}) };
+    }),
     cardsPreenchidos: avaliacao.cardsPreenchidos ?? [],
     canalConfigurado: agente.webhookId !== null,
     promptCaracteres: avaliacao.compilacao.prompt.length,
