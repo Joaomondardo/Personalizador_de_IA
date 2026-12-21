@@ -100,3 +100,33 @@ test('SDR: "Indicar o site" com a empresa sem site trava a publicação e diz o 
   await etapa(page, 'Conhecimento').click();
   await expect(aviso).toHaveCount(0);
 });
+
+test('Área da Upp: tirar a pergunta que um card usa abre a aba Catálogo, onde o erro aparece', async ({ context, page }) => {
+  const upp = await clienteApi('upp');
+  const modelo = (await upp.get('/profiles')).corpo.itens.find((p: { nome: string }) => p.nome === 'Financeiro');
+  const { id: _id, todasEmpresas: _t, tenantIds: _e, criadoEm: _c, atualizadoEm: _a, ...base } = modelo;
+  const copia = { ...base, nome: `ZZ E2E card com condição ${sufixo()}`, situacaoCatalogo: 'RASCUNHO' };
+  const criado = await upp.post('/profiles', copia);
+  expect(criado.status, JSON.stringify(criado.corpo)).toBe(201);
+  try {
+    await entrarComo(context, 'upp');
+    await page.goto(`/upp/perfis/${criado.corpo.id}`);
+    await aguardarCasca(page);
+    const catalogo = page.getByRole('tab', { name: /^Catálogo/ });
+    await catalogo.click();
+    const n = (copia.objetivos[0].perguntas as Array<{ texto: string }>).findIndex((p) => p.texto === JUROS) + 1;
+    await page.getByRole('button', { name: `Remover pergunta ${n}`, exact: true }).first().click();
+    await page.getByRole('tab', { name: /^Geral/ }).click();
+    const resposta = page.waitForResponse((r) => r.url().endsWith(`/profiles/${criado.corpo.id}`) && r.request().method() === 'PUT');
+    await page.getByRole('button', { name: 'Salvar perfil' }).click();
+    const recusa = await resposta;
+    expect(recusa.status()).toBe(400);
+    const campo = ((await recusa.json()).campos as Array<{ campo: string; mensagem: string }>).find((c) => c.campo.startsWith('cardsBase'));
+    expect(campo).toBeTruthy();
+    await expect(catalogo).toHaveAttribute('aria-selected', 'true');
+    await expect(catalogo).toContainText('1');
+    await expect(page.getByRole('tabpanel').getByText(campo!.mensagem)).toBeVisible();
+  } finally {
+    await upp.put(`/profiles/${criado.corpo.id}`, { ...copia, ativo: false });
+  }
+});
