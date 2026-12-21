@@ -1,7 +1,7 @@
 // Resposta que não vale (link errado, "Outro" vazio ou longo) nas perguntas do objetivo (#54): fica na tela com o erro e nunca impede salvar
 // as outras, nem ao trocar de objetivo (#52), nem depois de sair da etapa e voltar. Antes, a API recusava a gravação inteira (400) e o editor
 // mostrava "Erro ao salvar". O valor antigo que o servidor já tem e que hoje não vale fica como está até a pessoa trocar.
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, entrarComo, sufixo, type ClienteApi } from './ajudantes';
 
@@ -107,6 +107,12 @@ async function gravar(page: Page, id: string, agir: () => Promise<void>): Promis
   return (await gravacao).status();
 }
 
+/** A pergunta do tipo link grava quando a pessoa sai do campo. */
+async function preencherESair(campo: Locator, valor: string): Promise<void> {
+  await campo.fill(valor);
+  await campo.blur();
+}
+
 const marcarExtra = (page: Page) => page.getByRole('group', { name: EXTRA }).getByRole('radio', { name: 'Sim' }).check({ force: true });
 
 for (const caso of ['link inválido', '"Outro" longo demais'] as const) {
@@ -150,7 +156,7 @@ test('resposta antiga que hoje não vale: nem voltar à etapa, nem trocar de obj
   expect(await objetivoNaApi(id)).toEqual({ id: 'b', respostas: { status: 'olhar no site', multi: ['op-1'] } });
 
   // Uma resposta que vale entra no lugar dela.
-  expect(await gravar(page, id, () => link.fill(STATUS))).toBe(200);
+  expect(await gravar(page, id, () => preencherESair(link, STATUS))).toBe(200);
   expect(await objetivoNaApi(id)).toEqual({ id: 'b', respostas: { status: STATUS, multi: ['op-1'] } });
   await expect(page.getByText('Erro ao salvar')).toHaveCount(0);
 });
@@ -163,7 +169,7 @@ test('a resposta que vale e ainda está sendo gravada não volta à anterior qua
   await page.route(`**/agents/${id}/draft`, async (rota) => { await presa; await rota.continue(); }, { times: 1 });
   const link = page.getByRole('textbox', { name: LINK });
   const saiu = page.waitForRequest((x) => x.url().includes(`/agents/${id}/draft`) && x.method() === 'PATCH');
-  await link.fill(STATUS);
+  await preencherESair(link, STATUS);
   await saiu;
   await link.fill(`${STATUS} ou no site`);
   await marcarExtra(page);
@@ -178,13 +184,12 @@ test('apagar o link aos poucos até sobrar "https://": o servidor fica com o lin
   await expect(link).toHaveValue(STATUS);
   await link.press('End');
   // Como quem segura a tecla: no caminho, "https://status.e" ainda vale como link.
-  const gravado = await gravar(page, id, async () => {
-    for (let i = STATUS.length; i > 'https://'.length; i--) await page.keyboard.press('Backspace');
-  });
-  expect(gravado).toBe(200);
+  for (let i = STATUS.length; i > 'https://'.length; i--) await page.keyboard.press('Backspace');
   await expect(link).toHaveValue('https://');
+  // Outra resposta vai para o servidor: o link que segue junto é o inteiro.
+  expect(await gravar(page, id, () => marcarExtra(page))).toBe(200);
   await expect(page.getByText(ERRO_LINK)).toBeVisible();
-  expect((await objetivoNaApi(id)).respostas).toEqual({ status: STATUS });
+  expect((await objetivoNaApi(id)).respostas).toEqual({ status: STATUS, extra: true });
 });
 
 test('link novo que não foi gravado por falta de rede não se perde quando o texto seguinte não vale', async ({ context, page }) => {
@@ -193,10 +198,145 @@ test('link novo que não foi gravado por falta de rede não se perde quando o te
   await page.route(`**/agents/${id}/draft`, (rota) => rota.abort('connectionfailed'), { times: 1 });
   const link = page.getByRole('textbox', { name: LINK });
   const caiu = page.waitForEvent('requestfailed', (x) => x.url().includes(`/agents/${id}/draft`));
-  await link.fill(STATUS);
+  await preencherESair(link, STATUS);
   await caiu;
   await expect(page.getByText('Erro ao salvar')).toBeVisible();
   await link.fill(`${STATUS} ou no site`);
   expect(await gravar(page, id, () => marcarExtra(page))).toBe(200);
   expect((await objetivoNaApi(id)).respostas).toEqual({ status: STATUS, extra: true });
+});
+
+// O link só vai para o servidor quando a pessoa sai do campo ou cola o link inteiro: parar no meio não grava um pedaço dele.
+test.describe('link: grava ao sair do campo', () => {
+  const PEDACO = 'https://status.e';
+  /** Mais que a espera da gravação automática (800 ms) somada à gravação. */
+  const PAUSA = 2_000;
+  const salvoAs = (page: Page) => page.getByText(/^Salvo às/);
+  const naoSalvo = (page: Page) => page.getByText('Link ainda não salvo'); // PROPOSTA (texto da tela)
+  const statusNaApi = async (id: string) => (await objetivoNaApi(id)).respostas.status;
+
+  async function abrir(context: BrowserContext, page: Page, respostas: Record<string, unknown> = {}) {
+    const id = await criarComRespostas(respostas);
+    await abrirNoObjetivo(context, page, id);
+    return { id, link: page.getByRole('textbox', { name: LINK }) };
+  }
+
+  test('apagar com pausa no meio: o servidor fica com o link inteiro, e a tela não diz "Salvo"', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page, { status: STATUS });
+    expect(await gravar(page, id, () => marcarExtra(page))).toBe(200);
+    await expect(salvoAs(page)).toBeVisible();
+    await link.press('End');
+    for (let i = STATUS.length; i > PEDACO.length; i--) await page.keyboard.press('Backspace');
+    await expect(link).toHaveValue(PEDACO);
+    await page.waitForTimeout(PAUSA);
+    expect(await statusNaApi(id)).toBe(STATUS);
+    await expect(salvoAs(page)).toHaveCount(0);
+    await expect(naoSalvo(page)).toBeVisible();
+
+    for (let i = PEDACO.length; i > 'https://'.length; i--) await page.keyboard.press('Backspace');
+    await link.blur();
+    await page.waitForTimeout(PAUSA);
+    expect(await statusNaApi(id)).toBe(STATUS);
+    await expect(page.getByText(ERRO_LINK)).toBeVisible();
+    await expect(salvoAs(page)).toHaveCount(0);
+  });
+
+  test('digitar com pausa no meio: nada vai antes da hora; ao sair do campo vai o link inteiro', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    await link.pressSequentially(PEDACO);
+    await page.waitForTimeout(PAUSA);
+    expect(await statusNaApi(id)).toBeUndefined();
+    await expect(naoSalvo(page)).toBeVisible();
+    await link.pressSequentially(STATUS.slice(PEDACO.length));
+    expect(await gravar(page, id, () => link.blur())).toBe(200);
+    expect(await statusNaApi(id)).toBe(STATUS);
+    await expect(salvoAs(page)).toBeVisible();
+    await expect(naoSalvo(page)).toHaveCount(0);
+  });
+
+  test('colar o link inteiro grava na hora, sem sair do campo', async ({ context, page }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { id, link } = await abrir(context, page);
+    await page.evaluate((v) => navigator.clipboard.writeText(v), STATUS);
+    await link.focus();
+    expect(await gravar(page, id, () => page.keyboard.press('Control+V'))).toBe(200);
+    await expect(link).toBeFocused();
+    expect(await statusNaApi(id)).toBe(STATUS);
+    await expect(salvoAs(page)).toBeVisible();
+  });
+
+  test('direto do campo para outra etapa: o link é gravado', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    await link.pressSequentially(STATUS);
+    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button').first().click();
+    await expect(link).toHaveCount(0);
+    await expect.poll(() => statusNaApi(id)).toBe(STATUS);
+    await expect(salvoAs(page)).toBeVisible();
+  });
+
+  test('direto do campo para "Testar": o link é gravado', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    await link.pressSequentially(STATUS);
+    await page.getByRole('button', { name: /^(Testar|Ocultar teste)$/ }).click();
+    await expect.poll(() => statusNaApi(id)).toBe(STATUS);
+  });
+
+  test('direto do campo para "Publicar": um clique só, e a versão publicada tem o link', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
+    await expect(publicar).toBeEnabled();
+    await link.pressSequentially(STATUS);
+    await publicar.click();
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    const publicada = page.waitForResponse((x) => x.url().endsWith(`/agents/${id}/publish`));
+    await modal.getByRole('button', { name: /^Publicar/ }).last().click();
+    expect((await publicada).ok()).toBe(true);
+    const detalhe = (await api.get(`/agents/${id}`)).corpo;
+    expect(detalhe.config.objetivo.respostas.status).toBe(STATUS);
+    expect(detalhe.alteracoesPendentes).toBe(false);
+  });
+
+  test('"Publicar" com o link que não conseguiu ser gravado não publica a versão sem ele', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    let publicou = false;
+    await page.route(`**/agents/${id}/draft`, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ codigo: 'ERRO_INTERNO', mensagem: 'Falha simulada.' }) }));
+    page.on('request', (r) => {
+      if (r.url().endsWith(`/agents/${id}/publish`)) publicou = true;
+    });
+    await link.pressSequentially(STATUS);
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    const modal = page.getByRole('dialog');
+    await modal.getByRole('button', { name: /^Publicar/ }).last().click();
+    await expect(modal.getByText(/As últimas alterações não foram salvas/)).toBeVisible(); // PROPOSTA (texto da tela)
+    expect(publicou).toBe(false);
+    await expect(link).toHaveValue(STATUS);
+  });
+
+  test('trocar de janela no meio da digitação não conta como sair do campo', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    await link.pressSequentially(PEDACO);
+    // O que o navegador faz ao perder a janela: avisa a saída, mas o campo continua sendo o ativo.
+    await link.evaluate((el) => el.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await page.waitForTimeout(PAUSA);
+    expect(await statusNaApi(id)).toBeUndefined();
+    expect(await gravar(page, id, () => link.blur())).toBe(200);
+    expect(await statusNaApi(id)).toBe(PEDACO);
+  });
+
+  test('fechar a página direto do campo: o link é gravado; o inválido, não', async ({ context, page }) => {
+    const { id, link } = await abrir(context, page);
+    page.on('dialog', (d) => void d.accept());
+    await link.pressSequentially(STATUS);
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(() => statusNaApi(id)).toBe(STATUS);
+
+    const outra = await context.newPage();
+    outra.on('dialog', (d) => void d.accept());
+    await abrirNoObjetivo(context, outra, id);
+    await outra.getByRole('textbox', { name: LINK }).fill('https://');
+    await outra.close({ runBeforeUnload: true });
+    await new Promise((r) => setTimeout(r, PAUSA));
+    expect(await statusNaApi(id)).toBe(STATUS);
+  });
 });

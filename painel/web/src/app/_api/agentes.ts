@@ -385,7 +385,8 @@ export const agentesApi = {
     await gravacoesDeSaida.get(id);
     return http.get<DetalheAgente>(`/agents/${id}`, sinal);
   },
-  alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }),
+  /** `aoFechar`: a página está fechando, e o envio precisa terminar mesmo assim. */
+  alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number, aoFechar?: boolean) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }, aoFechar),
   alterarConhecimento: (id: string, vinculos: Array<{ baseId: string; revisaoId?: string }>, revisaoBase: number) =>
     http.put<{ revisao: number; agente: DetalheAgente }>(`/agents/${id}/knowledge`, { vinculos, revisaoBase }),
   validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`/agents/${id}/validation`, sinal),

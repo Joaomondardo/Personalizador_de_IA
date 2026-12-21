@@ -53,6 +53,7 @@ function horaCurta(d: Date): string {
 function IndicadorSalvamento({ estado, salvoEm, aoTentarDeNovo, mostrarTentar, ativo }: { estado: EstadoSalvamento; salvoEm: Date | null; aoTentarDeNovo: () => void; mostrarTentar: boolean; ativo: boolean }) {
   let conteudo: React.ReactNode = null;
   if (!ativo) conteudo = null;
+  else if (estado === 'link') conteudo = <>Link ainda não salvo</>; // PROPOSTA (texto para a Upp)
   else if (estado === 'pendente') conteudo = <>Alterações a salvar...</>;
   else if (estado === 'salvando') conteudo = <><span className="u-spinner" aria-hidden="true" />Salvando...</>;
   else if (estado === 'salvo' && salvoEm) conteudo = <><Icone nome="sucesso" />Salvo às {horaCurta(salvoEm)}</>;
@@ -230,6 +231,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     alterar: rascunho.alterar,
     alterarVarios: rascunho.alterarVarios,
     alterarRespostas: rascunho.alterarRespostas,
+    confirmarLinks: rascunho.confirmarLinks,
     errosCampo: rascunho.errosCampo,
     podeEditar,
     nivel: (campo) => nivelDoCampo(perfil, campo),
@@ -431,10 +433,10 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
   else if (Object.keys(rascunho.errosCampo).length > 0) motivoPublicar = 'Corrija os campos destacados no formulário.';
-  else if (rascunho.haNaoSalvo) motivoPublicar = 'Aguarde o salvamento terminar.';
+  else if (rascunho.publicarEspera) motivoPublicar = 'Aguarde o salvamento terminar.';
   else if (!v) motivoPublicar = 'Conferindo o agente...';
   else if (!v.podePublicar) motivoPublicar = etapasComPendencia.length > 0 ? `Resolva as pendências antes de publicar (${etapasComPendencia.map((e) => e.curto).join(', ')}).` : 'Resolva as pendências antes de publicar.';
-  else if (agente.estado === 'PUBLICADO' && !agente.alteracoesPendentes && !agente.promptDesatualizado) motivoPublicar = 'Não há alterações para publicar.';
+  else if (agente.estado === 'PUBLICADO' && !agente.alteracoesPendentes && !agente.promptDesatualizado && !rascunho.linkVaiSerGravado) motivoPublicar = 'Não há alterações para publicar.';
 
   async function alternarArquivamento() {
     setAcaoCarregando(true);
@@ -696,7 +698,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       <ModalPublicar
         aberto={publicando}
         aoFechar={() => setPublicando(false)}
-        aoAguardarSalvamento={rascunho.descarregar}
+        aoAguardarSalvamento={rascunho.descarregarOuFalhar}
         revisaoAtual={rascunho.revisaoAtual}
         seguiuSem={itensAviso}
         aoIrParaEtapa={(id) => {
