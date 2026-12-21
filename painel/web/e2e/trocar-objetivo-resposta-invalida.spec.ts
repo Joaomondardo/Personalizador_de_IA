@@ -1,10 +1,15 @@
-// Combinação do "trocar de objetivo" (#52) com as respostas pelo id (#54): uma pergunta repetida com "Outro" vazio ou link inválido não
-// pode ir junto na troca. Antes, a API recusava a gravação (400) e o editor mostrava "Erro ao salvar".
+// Resposta que não vale (link errado, "Outro" vazio ou longo) nas perguntas do objetivo (#54): fica na tela com o erro e nunca impede salvar
+// as outras, nem ao trocar de objetivo (#52), nem depois de sair da etapa e voltar. Antes, a API recusava a gravação inteira (400) e o editor
+// mostrava "Erro ao salvar". O valor antigo que o servidor já tem e que hoje não vale fica como está até a pessoa trocar.
+import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, entrarComo, sufixo, type ClienteApi } from './ajudantes';
 
 const MULTIPLA = 'O que ele pergunta antes?';
 const LINK = 'Página de status (link)';
+const EXTRA = 'Só do Alfa?';
+const ERRO_LINK = 'Informe um link completo, começando com http:// ou https://.';
+const STATUS = 'https://status.exemplo.com.br';
 const REPETIDAS = [
   { id: 'multi', texto: MULTIPLA, tipo: 'multipla', opcoes: ['Quando', 'Onde'], maximo: 2, permiteOutro: true },
   { id: 'status', texto: LINK, tipo: 'link' },
@@ -28,7 +33,7 @@ test.beforeAll(async () => {
     ativo: true,
     situacaoCatalogo: 'PUBLICADO',
     objetivos: [
-      { id: 'a', titulo: 'Objetivo Alfa', descricao: 'x', exemplos: [], perguntas: [...REPETIDAS, { id: 'extra', texto: 'Só do Alfa?', tipo: 'sim_nao' }] },
+      { id: 'a', titulo: 'Objetivo Alfa', descricao: 'x', exemplos: [], perguntas: [...REPETIDAS, { id: 'extra', texto: EXTRA, tipo: 'sim_nao' }] },
       { id: 'b', titulo: 'Objetivo Bravo', descricao: 'x', exemplos: [], perguntas: REPETIDAS },
     ],
     permissoes: { ...permissoes, 'objetivo.id': 'edicao', 'objetivo.respostas': 'edicao' },
@@ -67,3 +72,101 @@ for (const caso of ['"Outro" vazio', 'link inválido'] as const) {
     expect((await api.get(`/agents/${id}`)).corpo.config.objetivo).toEqual({ id: 'b', respostas: { multi: ['op-1'] } });
   });
 }
+
+const objetivoNaApi = async (id: string) => (await api.get(`/agents/${id}`)).corpo.config.objetivo as { id: string; respostas: Record<string, unknown> };
+
+/** Agente novo com o objetivo Alfa e estas respostas. */
+async function criarComRespostas(respostas: Record<string, unknown>): Promise<string> {
+  const r = await api.post('/agents', { perfilId, nome: `E2E resposta inválida ${sufixo()}` });
+  expect(r.status, JSON.stringify(r.corpo)).toBe(201);
+  criados.push(r.corpo.id);
+  const gravado = await api.patch(`/agents/${r.corpo.id}/draft`, { patch: { 'objetivo.id': 'a', 'objetivo.respostas': respostas }, revisaoBase: r.corpo.revisaoRascunho });
+  expect(gravado.status, JSON.stringify(gravado.corpo)).toBe(200);
+  return r.corpo.id;
+}
+
+async function abrirNoObjetivo(context: BrowserContext, page: Page, id: string): Promise<void> {
+  await entrarComo(context, 'alfa');
+  await page.goto(`/agentes/${id}`);
+  await aguardarCasca(page);
+  await page.getByRole('button', { name: 'Próxima etapa' }).click();
+}
+
+/** Sai para o passo 1 pelo menu de etapas e volta: as perguntas são montadas de novo. */
+async function sairDaEtapaEVoltar(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button').first().click();
+  await expect(page.getByRole('group', { name: MULTIPLA })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Próxima etapa' }).click();
+  await expect(page.getByRole('group', { name: MULTIPLA })).toBeVisible();
+}
+
+/** Marca algo na tela e devolve a situação da gravação que saiu disso. */
+async function gravar(page: Page, id: string, agir: () => Promise<void>): Promise<number> {
+  const gravacao = page.waitForResponse((x) => x.url().includes(`/agents/${id}/draft`) && x.request().method() === 'PATCH');
+  await agir();
+  return (await gravacao).status();
+}
+
+const marcarExtra = (page: Page) => page.getByRole('group', { name: EXTRA }).getByRole('radio', { name: 'Sim' }).check({ force: true });
+
+for (const caso of ['link inválido', '"Outro" longo demais'] as const) {
+  test(`${caso}: depois de sair da etapa e voltar, as outras respostas continuam sendo salvas`, async ({ context, page }) => {
+    const id = await criarComRespostas({ status: STATUS, multi: ['op-1'] });
+    await abrirNoObjetivo(context, page, id);
+    const grupo = page.getByRole('group', { name: MULTIPLA });
+    const errada = caso === 'link inválido' ? page.getByRole('textbox', { name: LINK }) : grupo.getByRole('textbox', { name: 'Qual?' });
+    if (caso !== 'link inválido') await grupo.getByRole('checkbox', { name: 'Outro', exact: true }).check({ force: true });
+    await errada.fill('x'.repeat(61));
+
+    await sairDaEtapaEVoltar(page);
+    await expect(errada).toHaveValue('x'.repeat(61));
+    expect(await gravar(page, id, () => marcarExtra(page))).toBe(200);
+    await expect(page.getByText('Erro ao salvar')).toHaveCount(0);
+    expect(await objetivoNaApi(id)).toEqual({ id: 'a', respostas: { status: STATUS, multi: ['op-1'], extra: true } });
+  });
+}
+
+test('resposta antiga que hoje não vale: nem voltar à etapa, nem trocar de objetivo mexem nela; só a pessoa troca', async ({ context, page }) => {
+  // Gravada quando a pergunta ainda era de texto: a Upp troca o tipo depois.
+  const objetivos = definicao.objetivos as Array<{ perguntas: Array<{ id: string }> }>;
+  const comTexto = objetivos.map((o) => ({ ...o, perguntas: o.perguntas.map((p) => (p.id === 'status' ? { ...p, tipo: 'texto' } : p)) }));
+  expect((await upp.put(`/profiles/${perfilId}`, { ...definicao, objetivos: comTexto })).status).toBe(200);
+  const id = await criarComRespostas({ status: 'olhar no site', multi: ['op-1'] });
+  expect((await upp.put(`/profiles/${perfilId}`, definicao)).status).toBe(200);
+
+  await abrirNoObjetivo(context, page, id);
+  const link = page.getByRole('textbox', { name: LINK });
+  await expect(link).toHaveValue('olhar no site');
+  await expect(page.getByText(ERRO_LINK)).toBeVisible();
+
+  // Troca por outra que também não vale, sai da etapa e volta: a antiga segue no servidor e as outras são salvas.
+  await link.fill('olhar no blog');
+  await sairDaEtapaEVoltar(page);
+  expect(await gravar(page, id, () => marcarExtra(page))).toBe(200);
+  expect(await objetivoNaApi(id)).toEqual({ id: 'a', respostas: { status: 'olhar no site', multi: ['op-1'], extra: true } });
+
+  // Trocar de objetivo tira só o que não é do objetivo novo.
+  expect(await gravar(page, id, () => page.getByRole('radio', { name: /Objetivo Bravo/ }).check({ force: true }))).toBe(200);
+  expect(await objetivoNaApi(id)).toEqual({ id: 'b', respostas: { status: 'olhar no site', multi: ['op-1'] } });
+
+  // Uma resposta que vale entra no lugar dela.
+  expect(await gravar(page, id, () => link.fill(STATUS))).toBe(200);
+  expect(await objetivoNaApi(id)).toEqual({ id: 'b', respostas: { status: STATUS, multi: ['op-1'] } });
+  await expect(page.getByText('Erro ao salvar')).toHaveCount(0);
+});
+
+test('a resposta que vale e ainda está sendo gravada não volta à anterior quando a seguinte não vale', async ({ context, page }) => {
+  const id = await criarComRespostas({ status: 'https://antigo.exemplo.com.br' });
+  await abrirNoObjetivo(context, page, id);
+  let soltar = () => {};
+  const presa = new Promise<void>((r) => { soltar = r; });
+  await page.route(`**/agents/${id}/draft`, async (rota) => { await presa; await rota.continue(); }, { times: 1 });
+  const link = page.getByRole('textbox', { name: LINK });
+  const saiu = page.waitForRequest((x) => x.url().includes(`/agents/${id}/draft`) && x.method() === 'PATCH');
+  await link.fill(STATUS);
+  await saiu;
+  await link.fill(`${STATUS} ou no site`);
+  await marcarExtra(page);
+  soltar();
+  await expect.poll(async () => (await objetivoNaApi(id)).respostas).toEqual({ status: STATUS, extra: true });
+});
