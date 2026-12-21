@@ -48,7 +48,7 @@ export function ConteudoEmpresas() {
             <EstadoVazio
               nivel="tabela"
               titulo={atrasada ? 'Nenhuma empresa encontrada para a busca' : 'Nenhuma empresa cadastrada'}
-              descricao={!atrasada ? 'Crie a primeira empresa para começar.' : undefined}
+              descricao={!atrasada && podeCriar ? 'Crie a primeira empresa para começar.' : undefined}
             />
           }
           colunas={[

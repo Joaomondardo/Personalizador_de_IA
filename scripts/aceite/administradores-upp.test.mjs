@@ -54,6 +54,8 @@ describe('P9: papel MASTER só por concessão', () => {
     }
     assert.equal((await c.post('/upp-admins', { pessoaId: 'qualquer', pessoaRotulo: 'Qualquer', motivo: 'tentativa' })).status, 403);
     assert.equal((await c.post('/upp-admins/revoke', { pessoaId: 'aceite-upp', motivo: 'tentativa' })).status, 403);
+    assert.equal((await c.post('/upp-admins/team', { pessoaId: 'aceite-upp-sem-master', pessoaRotulo: 'Sem Master', motivo: 'tentativa' })).status, 403);
+    assert.equal((await c.post('/upp-admins/team/revoke', { pessoaId: 'aceite-upp', motivo: 'tentativa' })).status, 403);
   });
 
   it('F4: entrada sem assinatura é recusada (401) na conta Upp, mesmo com a pessoaId de um MASTER, e na conta cliente', async () => {
@@ -68,6 +70,8 @@ describe('P9: papel MASTER só por concessão', () => {
     assert.equal((await alfa.get('/upp-admins')).status, 403);
     assert.equal((await alfa.get('/upp-admins/history')).status, 403);
     assert.equal((await alfa.post('/upp-admins/revoke', { pessoaId: 'aceite-upp', motivo: 'tentativa' })).status, 403);
+    assert.equal((await alfa.post('/upp-admins/team', { pessoaId: 'aceite-alfa', pessoaRotulo: 'Pessoa da Alfa', motivo: 'tentativa' })).status, 403);
+    assert.equal((await alfa.post('/upp-admins/team/revoke', { pessoaId: 'aceite-upp', motivo: 'tentativa' })).status, 403);
   });
 
   it('A5: cookie no formato anterior (assinado de verdade, sem o claim `ass`) nunca dá MASTER', async () => {

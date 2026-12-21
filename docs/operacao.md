@@ -46,6 +46,8 @@ Atualizar depois: `enviar-codigo.sh` e `./implantar.sh --pull`, com as imagens q
 
 **Atualização com a `0003_cards_dos_modelos_em_rascunho`** (só dados): o bootstrap gravou Vendedor, Customer Success, Suporte e Gestor de Atendimento com a lista de cards da base vazia e não atualiza perfil que já existe. A 0003 grava nesses 4 modelos os cards aprovados em 18/12 (`docs/especificacoes/cards-base-modelos-em-rascunho.md`), os mesmos de uma instalação nova. Só mexe no modelo que ainda está sem nenhum card; se a Upp já pôs card em algum deles pela tela, esse fica como está. Os 4 continuam em rascunho.
 
+**Atualização com a `0018_acesso_de_equipe_upp`** (DEV-361, P13): o livro de administradores passa a aceitar o acesso de equipe (papel `UPP`). Nenhuma linha muda: quem é administrador continua sendo. **Antes de voltar a API para uma versão anterior a esta, tire todos os acessos de equipe em "Administradores da Upp".** A versão anterior não lê o papel e trataria a equipe como administradora.
+
 ## 3. Travas da fase 2
 
 Rodam só leitura, como `upp_dono`, entre as migrações e a subida dos serviços. Qualquer recusa termina com erro e **nenhum serviço é tocado** (a versão anterior segue no ar):

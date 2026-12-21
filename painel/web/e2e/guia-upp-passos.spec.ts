@@ -94,10 +94,14 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await expect(page.getByRole('button', { name: /^Revogar o acesso de/ }).first()).toHaveText('Revogar');
     vistos.add('revogar');
     await clicar(page, 'Conceder acesso');
-    const modal = page.getByRole('dialog', { name: 'Conceder acesso de administrador' });
+    const modal = page.getByRole('dialog', { name: 'Conceder acesso' });
     for (const campo of ['Identificador da pessoa', 'Nome da pessoa', 'Motivo da concessão']) {
       await expect(modal.getByLabel(campo)).toBeVisible();
       vistos.add(dobrar(campo));
+    }
+    for (const acesso of ['Equipe', 'Administrador']) {
+      await expect(modal.getByRole('radio', { name: new RegExp(`^${acesso}`) })).toBeAttached();
+      vistos.add(dobrar(acesso));
     }
     // Não concede de verdade: o livro de concessões é permanente. O envio é coberto por administradores.spec.ts.
     await expect(modal.getByRole('button', { name: 'Conceder acesso' })).toBeVisible();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { Alerta, Botao, Campo, Entrada, Modal } from '@/componentes';
+import { Alerta, Botao, Campo, CartaoRadio, Entrada, GrupoRadio, Icone, Modal } from '@/componentes';
 import {
   administradoresUppApi,
   MOTIVO_MAX,
@@ -10,6 +10,8 @@ import {
   ROTULO_MAX,
   ROTULO_MIN,
   TEM_CONTROLE,
+  ROTULO_ACESSO_UPP,
+  type AcessoUpp,
   type AdministradorConcedido,
 } from '../../../../_api/administradores-upp';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
@@ -24,7 +26,13 @@ interface Props {
   aoListaDesatualizada: () => void;
 }
 
-/** Conceder MASTER. Monte so quando abrir (campos limpos a cada abertura). O identificador vem de quem vai receber o acesso: confira quem e antes de enviar. */
+/** O que cada acesso permite. Quem recusa de verdade e a API; aqui e so para quem concede escolher certo. */
+const OPCOES: Array<{ acesso: AcessoUpp; descricao: string }> = [
+  { acesso: 'UPP', descricao: 'Trabalha nas empresas clientes: agentes, bases e dados da empresa. Não mexe em chaves de IA, webhooks, perfis, liberação de empresas nem nos acessos da Upp.' },
+  { acesso: 'MASTER', descricao: 'Vê e altera tudo na área da Upp, inclusive conceder e revogar acessos.' },
+];
+
+/** Conceder o acesso de administrador ou de equipe. Monte so quando abrir (campos limpos a cada abertura). O identificador vem de quem vai receber o acesso: confira quem e antes de enviar. */
 export function ModalConceder({ aoFechar, aoConceder, aoListaDesatualizada }: Props) {
   const { tratarErro } = useSessao();
   const idForm = useId();
@@ -32,6 +40,7 @@ export function ModalConceder({ aoFechar, aoConceder, aoListaDesatualizada }: Pr
   const formulario = useRef<HTMLFormElement>(null);
   const [pessoaId, setPessoaId] = useState('');
   const [rotulo, setRotulo] = useState('');
+  const [acesso, setAcesso] = useState<AcessoUpp | null>(null); // nada vem marcado: dar o acesso maior sem querer e o erro mais caro
   const [motivo, setMotivo] = useState('');
   const [tentou, setTentou] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -57,7 +66,7 @@ export function ModalConceder({ aoFechar, aoConceder, aoListaDesatualizada }: Pr
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setTentou(true);
-    if (erroId || erroNome || erroMotivo) {
+    if (erroId || erroNome || !acesso || erroMotivo) {
       focarFalha(formulario.current);
       return;
     }
@@ -65,7 +74,7 @@ export function ModalConceder({ aoFechar, aoConceder, aoListaDesatualizada }: Pr
     setEnviando(true);
     setFalha(null);
     try {
-      const item = await administradoresUppApi.conceder({ pessoaId: id, pessoaRotulo: nome, motivo: mot });
+      const item = await administradoresUppApi.conceder(acesso, { pessoaId: id, pessoaRotulo: nome, motivo: mot });
       aoConceder(item);
     } catch (err) {
       if (tratarErro(err)) {
@@ -87,8 +96,8 @@ export function ModalConceder({ aoFechar, aoConceder, aoListaDesatualizada }: Pr
       aberto
       aoFechar={aoFechar}
       bloqueado={enviando}
-      titulo="Conceder acesso de administrador"
-      descricao="A pessoa passa a ver e alterar tudo na área da Upp, inclusive conceder e revogar este acesso."
+      titulo="Conceder acesso"
+      descricao="A pessoa passa a entrar na área da Upp com o acesso que você escolher."
       tamanho="md"
       rodape={
         <>
@@ -116,6 +125,31 @@ export function ModalConceder({ aoFechar, aoConceder, aoListaDesatualizada }: Pr
           <Campo rotulo="Nome da pessoa" obrigatorio ajuda="Como ela aparece nos registros. Não pode começar com “operador:” nem “quebra de vidro:”." erro={(tentou && erroNome) || falha?.campos.pessoaRotulo} contador={{ atual: nome.length, max: ROTULO_MAX }}>
             <Entrada value={rotulo} onChange={(e) => setRotulo(e.target.value)} autoComplete="off" disabled={enviando} />
           </Campo>
+          <div data-invalido={(tentou && !acesso) || undefined}>
+            <GrupoRadio
+              rotulo={
+                <>
+                  Acesso
+                  <span className="u-label__req" aria-hidden="true">
+                    *
+                  </span>
+                </>
+              }
+              valor={acesso}
+              aoMudar={(v) => setAcesso(v as AcessoUpp)}
+              desabilitado={enviando}
+            >
+              {OPCOES.map((o) => (
+                <CartaoRadio key={o.acesso} valor={o.acesso} rotulo={ROTULO_ACESSO_UPP[o.acesso]} descricao={o.descricao} />
+              ))}
+              {tentou && !acesso && (
+                <p className="u-error" role="alert">
+                  <Icone nome="erro" tamanho={16} />
+                  <span>Escolha o acesso que a pessoa vai ter.</span>
+                </p>
+              )}
+            </GrupoRadio>
+          </div>
           <AvisoMotivo id={idAviso} />
           <Campo rotulo="Motivo da concessão" obrigatorio erro={(tentou && erroMotivo) || falha?.campos.motivo} contador={{ atual: mot.length, max: MOTIVO_MAX }}>
             <AreaMotivo avisoId={idAviso} rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} disabled={enviando} />
