@@ -2,7 +2,7 @@
 
 > Especificação. Só documentação, nenhum código. Ponto de partida: a `main` em b893015 (21/12/2026). Linhas conferidas nesse commit; onde a base ainda pode mudar, confira de novo.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.1; seção 5.3, itens 13 e 53; seção 5.4, itens 42, 43 e 53), `docs/contratos/contratos-joao-com-outras-tasks.md` (seção 7, C5, C6 e C7) e as decisões do João de 21/12 listadas na seção 2.
-> O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**, com a pergunta objetiva na seção 12.
+> O que foi fechado em 21/12/2026 está marcado **decidido**, com a data. O que ainda é sugestão está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**, com a pergunta objetiva na seção 12.
 > A grafia padrão é "Uppchannel". Nenhum dado real de cliente: todos os exemplos são inventados.
 
 ## 1. Objetivo
@@ -19,6 +19,9 @@ A ficha estruturada de produto (preço em centavos, unidade, disponibilidade etc
 |---|---|
 | Cada mensagem usa a **versão publicada daquela hora** do agente | João, 21/12 |
 | Se o histórico da conversa mostrar outro preço para o mesmo produto, o agente **avisa que o valor mudou** e **oferece a equipe comercial**. **Não há registro de ofertas** | João, 21/12 |
+| **Uma base de produtos por empresa**, vinculada aos agentes que precisarem | João, 21/12 |
+| O agente informa o **preço só pela consulta à base**; o conteúdo do card não entra nas instruções | João, 21/12 |
+| **Só a Upp** passa a empresa para o modelo novo | João, 21/12 |
 | Publicar sem teste continua permitido (P14) | Luciano, 17/12 (respostas, seção 4); João, 21/12 |
 | `revisaoBase` é **obrigatório** na publicação e na restauração do agente | João, 21/12 |
 | A base é feita de **cards com campos**; arquivo é só complemento, nunca obrigatório | João, 18/12 (respostas, seção 5.4, item 42) |
@@ -60,14 +63,14 @@ Caminhos a partir de `painel/api/src/modulos` (API) e `painel/web/src/app` (web)
 
 ### 4.1 Os produtos viram um card da base com revisão
 
-- O conteúdo passa a viver em **uma base da empresa chamada "Produtos e serviços"** [PROPOSTA: o nome inicial; o gestor pode renomear], com os itens marcados `cardId = 'produtos-servicos'`. É uma base comum: tem revisões imutáveis, pode ser vinculada a vários agentes, e cada agente fixa a revisão que usa.
+- O conteúdo passa a viver em **uma base por empresa** (decidido, João, 21/12/2026), com o nome inicial "Produtos e serviços" [PROPOSTA: o nome inicial; o gestor pode renomear], com os itens marcados `cardId = 'produtos-servicos'`. É uma base comum: tem revisões imutáveis, pode ser vinculada a vários agentes, e cada agente fixa a revisão que usa.
 - O card `produtos-servicos` continua sendo do **agente do catálogo** (`cardsBase`). O que muda é de onde vem o "preenchido": da base vinculada, e não mais do texto da empresa (seção 4.4).
 - Um item de texto (documento de texto) basta para o card; pergunta e resposta, PDF, imagem e link continuam opcionais, como no restante da E3 (contratos, seção 7).
 - Mudar o texto de produtos passa a ser **editar o item na base**. Isso cria uma revisão nova (R2, R3…). Os agentes não mudam sozinhos.
 
 ### 4.2 Estado do corte, por empresa
 
-**[PROPOSTA]** Uma tabela pequena guarda onde cada empresa está (seção 5.3). Estados:
+Uma tabela pequena guarda onde cada empresa está (seção 5.3; decidido, 21/12/2026). Estados:
 
 | Estado | Fonte dos produtos nas instruções | O que o gestor vê |
 |---|---|---|
@@ -81,12 +84,12 @@ Transições: `ORIGEM → COPIADO` (copiar), `COPIADO → CORTADO` (cortar, depo
 
 Regras da cópia (`copiar`), em ordem:
 
-1. **Quem roda:** só a Upp (por empresa), pela Área da Upp **[PROPOSTA]**. O cliente nunca roda a cópia. Cada execução é auditada (`empresa.produtos_copiados`, sem o texto).
+1. **Quem roda:** só a Upp (por empresa), pela Área da Upp (decidido, João, 21/12/2026). O cliente nunca roda a cópia. Cada execução é auditada (`empresa.produtos_copiados`, sem o texto).
 2. **Chave de repetição:** o `sha256` do texto de `Tenant.produtos` já aparado nas pontas (o mesmo recorte que a base usa). Fica na tabela como `hash_origem`.
 3. **Primeira execução:** cria a base (se a tabela ainda não aponta uma), cria **um** item de texto com `cardId = 'produtos-servicos'` e `origem = 'copia-produtos:<hash curto>'`, gera a revisão R1 e enfileira o processamento (os trechos e os vetores, como qualquer item). Grava `COPIADO` com `base_id`, `item_logico_id`, `revisao_id` e `hash_origem`.
 4. **Segunda execução com o mesmo texto:** **não faz nada** e devolve `acao: 'nenhuma'`. Não cria base, item nem revisão. É o caso do botão apertado duas vezes ou do script rodado de novo.
 5. **Segunda execução com texto diferente** (o cliente editou a origem antes do corte; só possível se a empresa ainda não estava em `COPIADO`, porque depois a origem fica congelada): **edita o mesmo item** (mesmo `itemLogicoId`), o que cria R2, e atualiza `hash_origem`. Nunca cria segundo item nem segunda base.
-6. **Texto vazio:** não cria nada e devolve `acao: 'sem_texto'`. A empresa vai para `COPIADO` sem item? **Não**: fica em `ORIGEM`, e o corte fica indisponível até haver texto ou até o gestor preencher o card à mão (PENDENTE, pergunta 3).
+6. **Texto vazio:** não cria nada e devolve `acao: 'sem_texto'`. A empresa vai para `COPIADO` sem item? **Não**: fica em `ORIGEM`, e o corte fica indisponível até haver texto ou até o gestor preencher o card à mão (decidido, 21/12/2026).
 7. **Item marcado pelo gestor:** se alguém apagar ou arquivar o item copiado, a próxima execução recria **uma única vez** (continua sem duplicar, porque a tabela guarda `item_logico_id` e o item arquivado é reaproveitado desarquivando-o).
 8. **Origem preservada:** a cópia nunca altera `Tenant.produtos`. Ele só deixa de ser lido pelas instruções no estado `CORTADO`.
 9. **Em `CORTADO`:** a cópia recusa com 409 `PRODUTOS_JA_NA_BASE` (reverter primeiro).
@@ -97,7 +100,7 @@ Regras da cópia (`copiar`), em ordem:
 "Instruções" aqui é o texto que o motor recebe: o prompt compilado da versão **mais** o bloco "Dados da empresa" montado a cada mensagem.
 
 - **Regra:** a linha `Produtos e serviços: …` do bloco "Dados da empresa" entra **se e somente se** o estado da empresa **não** é `CORTADO`. Em `CORTADO` ela nunca entra.
-- A base **não** entra nas instruções: o agente a consulta pela ferramenta de consulta da base, com a revisão fixada (`revisoes_base`). Esta entrega **não** injeta o conteúdo do card nas instruções (PENDENTE, pergunta 1). Assim, em nenhum estado o mesmo conteúdo aparece duas vezes no que o modelo lê.
+- A base **não** entra nas instruções: o agente a consulta pela ferramenta de consulta da base, com a revisão fixada (`revisoes_base`). O conteúdo do card **não** é injetado nas instruções, e o preço vem **só pela consulta à base** (decidido, João, 21/12/2026). Assim, em nenhum estado o mesmo conteúdo aparece duas vezes no que o modelo lê.
 - **Enquanto `COPIADO`:** origem e cópia são idênticas e **as duas ficam congeladas** (a origem fica só leitura e o item da base não pode ser editado, 409 `PRODUTOS_EM_MIGRACAO`). Assim, mesmo que o agente consulte a base e também leia a linha, os dois dizem o mesmo.
 - O "preenchido" do card passa a depender do estado: em `ORIGEM` e `COPIADO`, vale o atalho de hoje (`cardsPreenchidosComEmpresa`); em `CORTADO`, **só a base** conta. O atalho é desligado no corte. Com o card obrigatório sem item pronto, vale a pendência de hoje, `CARD_BASE_OBRIGATORIO` (`bloqueia: "publicacao"`).
 - Teste de aceite próprio (seção 9, caso 11): para cada estado, conta quantas vezes o texto dos produtos aparece nas instruções compiladas de uma mensagem. `ORIGEM` e `COPIADO`: uma. `CORTADO`: zero.
@@ -112,11 +115,13 @@ Regras da cópia (`copiar`), em ordem:
 
 **Para um agente passar a usar R2** o gestor faz uma ação explícita no agente ("Usar a revisão 2"), que manda o par `{ baseId, revisaoId }` para `PUT /agents/:id/knowledge`.
 
-- **[PROPOSTA]** Quando já existe vínculo com **outra** revisão, omitir `revisaoId` passa a ser recusado (400 `REVISAO_OBRIGATORIA`). Hoje, omitir significa "a atual da base" (`alterar-conhecimento.use-case.ts:27`), o que pode trocar a revisão sem o gestor perceber. Vínculo **novo** continua podendo omitir (vale a atual).
+- Quando já existe vínculo com **outra** revisão, omitir `revisaoId` passa a ser recusado com 400 (decidido, 21/12/2026). O código `REVISAO_OBRIGATORIA` é **[PROPOSTA]**: o #57 já usa esse código para a falta de `revisaoBase`, e aqui ele precisa de outro nome. Hoje, omitir significa "a atual da base" (`alterar-conhecimento.use-case.ts:27`), o que pode trocar a revisão sem o gestor perceber. Vínculo **novo** continua podendo omitir (vale a atual).
 - O teste do agente usa o **rascunho**: depois de escolher R2, a conversa de teste de A consulta R2. O agente B, que não escolheu, continua em R1.
 - Só **publicar** A leva R2 para as conversas reais de A. B segue em R1 (a versão publicada de B é um retrato).
 
 ### 4.6 O que acontece com o corte, agente por agente
+
+**Só a Upp passa a empresa para o modelo novo** (decidido, João, 21/12/2026): copiar, cortar e reverter são ações da Upp, empresa a empresa.
 
 O corte muda a fonte **de todos os agentes da empresa de uma vez** (a linha sai de "Dados da empresa", que é montado a cada mensagem). Para ninguém perder os produtos, o corte só é permitido quando:
 
@@ -138,7 +143,7 @@ Como cada mensagem usa a versão publicada daquela hora, uma conversa em andamen
 
 ### 5.1 Leitura do estado (gestor e Upp)
 
-`GET /tenants/atual/produtos-na-base` (CLIENTE_GESTOR, CLIENTE_LEITOR) e `GET /tenants/:id/produtos-na-base` (MASTER e UPP). **[PROPOSTA]** Nomes de rota de exemplo.
+`GET /tenants/atual/produtos-na-base` (CLIENTE_GESTOR, CLIENTE_LEITOR) e `GET /tenants/:id/produtos-na-base` (MASTER e UPP). (Decidido, 21/12/2026.)
 
 ```json
 {
@@ -153,7 +158,7 @@ Como cada mensagem usa a versão publicada daquela hora, uma conversa em andamen
 
 Sem linha na tabela: `{ "estado": "ORIGEM", "origemPreservada": true }`.
 
-### 5.2 Ações (só Upp)
+### 5.2 Ações (só Upp; decidido, João, 21/12/2026)
 
 | Rota | Efeito | Erros |
 |---|---|---|
@@ -166,7 +171,7 @@ Sem linha na tabela: `{ "estado": "ORIGEM", "origemPreservada": true }`.
 
 ### 5.3 Dados
 
-**[PROPOSTA]** Tabela `produtos_na_base` (uma linha por empresa; RLS por `tenant_id`, como `empresa_rascunhos`):
+Tabela `produtos_na_base` (decidido, 21/12/2026; uma linha por empresa; RLS por `tenant_id`, como `empresa_rascunhos`):
 
 | Coluna | Tipo | Observação |
 |---|---|---|
@@ -183,7 +188,7 @@ Nenhuma coluna nova em `tenants`, `knowledge_bases` ou `agent_knowledge_links`.
 
 ### 5.4 Prévia de impacto da base (gestor, leitura)
 
-`GET /knowledge/:id/uso` **[PROPOSTA]**:
+`GET /knowledge/:id/uso` (decidido, 21/12/2026):
 
 ```json
 {
@@ -203,7 +208,7 @@ Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesm
 - `AgentesApi.dadosEmpresaParaExecucao` passa a saber o estado do corte (lido da tabela) e omite a linha de produtos em `CORTADO`. O motor **não muda** (continua recebendo texto pronto).
 - `PATCH /tenants/atual/dados`: o campo `produtos` é recusado com 409 `PRODUTOS_NA_BASE` quando o estado não é `ORIGEM` (`CAMPOS_DADOS_CLIENTE` deixa de aceitá-lo nesse caso). O texto do erro fala em levar o cliente ao card.
 - `GET /agents/:id`: `cards[].preenchidoPelaEmpresa` só é `true` em `ORIGEM` e `COPIADO`.
-- `ResultadoRestauracao` (`restaurar-versao.use-case.ts:16-21`) ganha `vinculosIndisponiveis: [{ baseId, baseNome, motivo }]` **[PROPOSTA]** (seção 6, regra 9).
+- `ResultadoRestauracao` (`restaurar-versao.use-case.ts:16-21`) ganha `vinculosIndisponiveis: [{ baseId, baseNome, motivo }]` (decidido, 21/12/2026; seção 6, regra 9).
 
 ## 6. Regras
 
@@ -213,11 +218,12 @@ Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesm
 4. O teste do agente usa a revisão do **rascunho**; a conversa real usa a da **versão publicada** daquela hora.
 5. Publicar um agente não mexe nos outros que usam a mesma base.
 6. A linha de produtos de "Dados da empresa" entra se e somente se o estado não é `CORTADO` (seção 4.4).
-7. A cópia é repetível e nunca duplica (seção 4.3). O corte é por empresa, com prévia e assinatura. A reversão é sempre possível enquanto `Tenant.produtos` existir (esta entrega não o apaga).
+7. A cópia é repetível e nunca duplica (seção 4.3). O corte é por empresa, só pela Upp, com prévia e assinatura. A reversão é sempre possível enquanto `Tenant.produtos` existir (esta entrega não o apaga).
 8. Em `COPIADO`, origem e item copiado ficam congelados (editar em qualquer um dos dois: 409).
 9. **Restaurar uma versão cuja revisão não existe mais** (ou cuja base foi arquivada) **não troca para a revisão atual** e **não falha em silêncio**: o vínculo vem como estava na versão, o agente fica com a pendência `BASE_INDISPONIVEL` (que bloqueia a publicação, como hoje) e a resposta da restauração lista o vínculo em `vinculosIndisponiveis`. Quem restaura vê o que precisa remover ou trocar. **A conferir:** hoje não há caminho que remova uma revisão (a tabela tem chaves estrangeiras) e `substituirVinculos` insere o vínculo com `revisao_id` apontando para a revisão da versão; se a revisão não existir, a inserção pode falhar com erro de banco em vez de pendência. O teste do caso 9 prova qual dos dois acontece e a implementação trata o caso.
 10. `revisaoBase` é obrigatório em `POST /agents/:id/publish` e em `POST /agents/:id/versions/:n/restore` (decisão de 21/12; trabalho da sessão dona desses arquivos, listada na seção 10).
-11. Auditoria dos novos eventos: nunca grava o texto dos produtos. Só ids, contagens e a assinatura.
+11. Uma base de produtos por empresa. O preço vem só pela consulta a ela, nunca do texto das instruções.
+12. Auditoria dos novos eventos: nunca grava o texto dos produtos. Só ids, contagens e a assinatura.
 
 ## 7. Textos [PROPOSTA]
 
@@ -333,7 +339,7 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API, motor e banco. **Fren
 
 ## 11. Riscos
 
-1. **Consulta não é injeção.** O agente acha o preço **consultando a base**; se a busca não trouxer o trecho, ele diz que não sabe. Antes, o texto estava sempre nas instruções. Mitigação: o card é pequeno e o item de texto é indexado inteiro quando cabe; o corte só acontece depois de a Upp conferir as respostas de uma lista de perguntas de produtos, empresa a empresa. Alternativa, PENDENTE (pergunta 1): injetar o conteúdo do card nas instruções da **versão publicada**, o que dá exatidão e versão fixa, ao custo de o texto entrar no prompt compilado e em cada hash.
+1. **Consulta não é injeção.** O agente acha o preço **consultando a base**; se a busca não trouxer o trecho, ele diz que não sabe. Antes, o texto estava sempre nas instruções. Mitigação: o card é pequeno e o item de texto é indexado inteiro quando cabe; o corte só acontece depois de a Upp conferir as respostas de uma lista de perguntas de produtos, empresa a empresa. Injetar o conteúdo do card nas instruções foi **descartado**: o preço vem só pela consulta à base (decidido, João, 21/12/2026).
 2. **O corte é global na empresa.** A linha sai de todos os agentes de uma vez. Mitigação: o corte só vale com todos os agentes publicados já vinculados à base na versão publicada, com prévia e assinatura.
 3. **Restaurar com revisão inexistente** pode falhar no banco (regra 9). Mitigação: teste do caso 9 antes de implementar.
 4. **Custo de vetores** na cópia (chamada paga com chave da empresa). Mitigação: cópia por empresa, só a Upp, e vetor de demonstração fora de produção.
@@ -342,13 +348,15 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API, motor e banco. **Fren
 7. **Arquivos em disputa** (seção 10): `prompt-compiler.ts`, `restaurar-versao.use-case.ts`, `publicar-agente.use-case.ts` e `vocabulario.ts` estão com outras sessões. A ordem de merge precisa ser combinada com o João.
 8. **Reuso do vocabulário "revisão":** na base, "revisão" é a da base (R1, R2); no agente, `revisaoBase` é a revisão do **rascunho** do agente (concorrência otimista). São coisas diferentes; as telas e os erros precisam dizer qual.
 
-## 12. PENDENTES
+## 12. Perguntas: decididas e PENDENTES
 
-1. **Instruções ou consulta?** O conteúdo do card "Produtos e serviços" entra só por consulta da base (esta especificação) ou também é injetado nas instruções da versão publicada, para dar o preço sempre certo? (Recomendação: começar por consulta e medir; injetar só se a conferência de produtos falhar.)
-2. **Uma base por empresa ou por agente?** A especificação propõe **uma base "Produtos e serviços" por empresa**, vinculada aos agentes que precisarem. O João aceita, ou cada agente deve ter a sua?
-3. **Empresa sem texto de produtos.** Quando `Tenant.produtos` está vazio, a empresa fica em `ORIGEM` e o corte fica indisponível até o gestor preencher o card na base. Está certo, ou o corte pode acontecer sem item (e o card obrigatório vira pendência)?
-4. **Quem corta.** Só a Upp, empresa a empresa (proposta). O gestor do cliente também pode pedir o corte pela tela da empresa?
-5. **Apagar a origem.** Quando `Tenant.produtos` pode sair do banco: depois de quanto tempo com todas as empresas em `CORTADO`? (Esta entrega não apaga.)
-6. **Texto do aviso de preço mudado** (seção 7) e o nome inicial da base: a Upp aprova.
-7. **Ficha estruturada de produto** (preço em centavos, unidade, disponibilidade): expansão futura, sem decisão nem prazo. Só citada.
-8. **"Revisão removida":** hoje nenhum código remove revisões. O João quer manter o caso como proteção (retenção ou limpeza futura), ou o caso 9 vira só "base arquivada"?
+A numeração é a original, para as referências continuarem valendo.
+
+1. **Instruções ou consulta?** **Decidido (João, 21/12/2026):** preço só pela consulta à base. O conteúdo do card não é injetado nas instruções (seção 4.4).
+2. **Uma base por empresa ou por agente?** **Decidido (João, 21/12/2026):** uma base de produtos por empresa (seção 4.1).
+3. **Empresa sem texto de produtos.** **Decidido (21/12/2026), conforme a proposta deste documento:** fica em `ORIGEM`, e o corte fica indisponível até haver conteúdo (seção 4.3, item 6).
+4. **Quem corta.** **Decidido (João, 21/12/2026):** só a Upp passa a empresa para o modelo novo (seções 4.6 e 5.2).
+5. **PENDENTE. Apagar a origem.** Quando `Tenant.produtos` pode sair do banco: depois de quanto tempo com todas as empresas em `CORTADO`? (Esta entrega não apaga.)
+6. **PENDENTE. Textos.** O aviso de preço mudado (seção 7) e o nome inicial da base: a Upp aprova.
+7. **PENDENTE. Ficha estruturada de produto** (preço em centavos, unidade, disponibilidade): expansão futura, sem decisão nem prazo. Só citada.
+8. **"Revisão removida".** **Decidido (21/12/2026), conforme a proposta deste documento:** o caso fica como proteção, com a regra 9 da seção 6 e o caso de teste 9, mesmo sem código que remova revisões hoje.
