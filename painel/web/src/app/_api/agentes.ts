@@ -92,6 +92,8 @@ export interface PerfilDisponivel {
   habilidades: Array<{ chave: string; nome: string; descricao: string; tipo: string; nivel: NivelCampo }> | Record<string, NivelCampo>;
   limites: Record<string, number>;
   objetivos: ObjetivoCatalogo[];
+  /** Selos do cartão no catálogo (até 3, texto curto). */
+  selos: string[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar. */
   obrigatorios: string[];
 }

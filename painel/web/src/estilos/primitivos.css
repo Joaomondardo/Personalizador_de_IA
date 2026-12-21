@@ -300,6 +300,7 @@ textarea.u-input { height: auto; min-height: 5.5rem; padding: var(--up-space-3);
 .u-radiocard:has(input:focus-visible) { outline: 2px solid var(--up-border-focus); outline-offset: 2px; }
 .u-radiocard:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
 .u-radiocard__titulo { display: block; font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
+.u-radiocard__selos { display: flex; flex-wrap: wrap; gap: var(--up-space-2); margin-top: var(--up-space-2); }
 .u-radiocard__desc { display: block; margin-top: var(--up-space-1); font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); color: var(--up-text-secondary-strong); }
 
 /* ===== Segmentado ===== */
