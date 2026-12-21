@@ -70,9 +70,12 @@ export function EtapaObjetivo() {
   const idAtual = config.objetivo?.id ?? null;
   const escolhido = objetivos.find((o) => o.id === idAtual) ?? null;
   const comLista = modo !== 'oculto' && objetivos.length > 0;
+  // Um objetivo só e já marcado (a criação marca): não há o que escolher, a etapa mostra direto os exemplos e as perguntas. Agente antigo
+  // sem objetivo continua vendo a lista com a opção única para marcar (como diz a migração 0009).
+  const semEscolha = objetivos.length === 1 && escolhido !== null;
   return (
     <div className="u-agente-etapa">
-      {comLista && <EscolhaDoObjetivo objetivos={objetivos} escolhido={escolhido} />}
+      {comLista && !semEscolha && <EscolhaDoObjetivo objetivos={objetivos} escolhido={escolhido} />}
       {comLista && escolhido && <ExemplosDoObjetivo objetivo={escolhido} />}
       {comLista && escolhido && escolhido.perguntas.length > 0 && <PerguntasDoObjetivo key={escolhido.id} objetivo={escolhido} />}
     </div>
