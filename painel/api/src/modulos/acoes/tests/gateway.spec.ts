@@ -485,7 +485,7 @@ describe('snapshot da ação: produção e chat de teste produzem o mesmo format
     const versao = { id: snapshotId, agentId: agenteId, tenantId, execucao: { habilidades: ['consultar_base'] }, config: congelarConfig(config as never, [], { perfilId: 'p', perfilNome: 'P', rascunhoHash: 'h' }) };
     const servico = { repositorio: { obterVersaoPorId: async () => versao, obter: async () => ({ id: agenteId, canalTipo: 'uppchannel' }) } };
     const ctxT = ctxSistema.paraTenant(tenantId);
-    const producao = await new ConsultasInternasUseCase(servico as never, {} as never).snapshotParaAcao(ctxT, snapshotId, 'producao');
+    const producao = await new ConsultasInternasUseCase(servico as never, {} as never, {} as never).snapshotParaAcao(ctxT, snapshotId, 'producao');
     const teste = await new ConsultaSnapshotTesteImpl({ obterSnapshot: async () => ({ id: snapshotId, tenantId, agenteId, config, execucao: { habilidades: ['consultar_base'] } }) } as never).obter(ctxT, snapshotId);
     return { producao, teste };
   }

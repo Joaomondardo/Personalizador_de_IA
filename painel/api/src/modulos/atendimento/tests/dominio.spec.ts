@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ConfigParaDecidir, decidirInterrompida, decidirNaoTextual, decidirPosExecucao, type SaidaParaDecidir } from '../domain/services/decisao-pos-execucao';
+import { type ConfigParaDecidir, decidirInterrompida, decidirNaoTextual, decidirPosExecucao, MENSAGEM_PROBLEMA_FIXA, type SaidaParaDecidir } from '../domain/services/decisao-pos-execucao';
 import { JanelaDeAvisos } from '../domain/services/janela-avisos';
 
 const cfg = (mudar: Partial<ConfigParaDecidir['problemas']> = {}, envio: ConfigParaDecidir['envio'] = { modo: 'imediato', atrasoSegundos: 0 }): ConfigParaDecidir => ({
@@ -21,7 +21,6 @@ describe('decisão pós-execução (spec 6.7)', () => {
     ['falhou DEPOIS da despedida (ok): silêncio total, sem texto nem mensagem de problemas', saida({ encerramento: 'falhou_apos_despedida', resposta: 'Desculpe, tive um erro.' }), cfg({}, { modo: 'atraso', atrasoSegundos: 7 }), { categoria: 'acao_nao_confirmada', texto: null, atraso: 0 }],
     ['falhou DEPOIS da despedida e a execução também falhou: continua em silêncio', saida({ status: 'falha', resposta: '', encerramento: 'falhou_apos_despedida', codigoFalha: 'tempo_esgotado' }), cfg(), { categoria: 'acao_nao_confirmada', texto: null }],
     ['não confirmado (ok) também só envia a mensagem de problemas', saida({ encerramento: 'nao_confirmado' }), cfg(), { categoria: 'acao_nao_confirmada', texto: 'Tivemos um problema.' }],
-    ['mensagem de problemas vazia não envia nada', saida({ status: 'falha', resposta: '', codigoFalha: 'erro_interno' }), cfg({ mensagem: '' }), { categoria: 'falha', texto: null }],
   ];
   it.each(casos)('%s', (_n, s, c, esperado) => {
     const d = decidirPosExecucao(s, c);
@@ -68,6 +67,50 @@ describe('decisão pós-execução (spec 6.7)', () => {
   it('não textual e interrompida', () => {
     expect(decidirNaoTextual(cfg())).toMatchObject({ categoria: 'nao_textual', texto: 'Tivemos um problema.' });
     expect(decidirInterrompida(cfg())).toMatchObject({ categoria: 'execucao_interrompida' });
+  });
+});
+
+describe('mensagem de problema vazia na versão publicada: texto padrão do modelo ou texto fixo (PROPOSTA, Upp ajusta)', () => {
+  const falha = saida({ status: 'falha', resposta: '', codigoFalha: 'erro_interno' });
+  const comPadrao = (mensagem: string, padrao: string | null): ConfigParaDecidir => ({ ...cfg({ mensagem }), problemaPadraoDoModelo: padrao });
+
+  it('vazia: usa o texto padrão do modelo e diz de onde veio o texto', () => {
+    expect(decidirPosExecucao(falha, comPadrao('', 'Padrão do modelo.'))).toMatchObject({ categoria: 'falha', texto: 'Padrão do modelo.', origemTextoProblema: 'padrao_do_modelo' });
+  });
+
+  it('preenchida: vale exatamente como está, mesmo com o padrão do modelo disponível', () => {
+    const d = decidirPosExecucao(falha, comPadrao('  Tivemos um problema.  Já voltamos.', 'Padrão do modelo.'));
+    expect(d).toMatchObject({ texto: '  Tivemos um problema.  Já voltamos.', origemTextoProblema: 'agente' });
+  });
+
+  it('só com espaços conta como vazia', () => {
+    expect(decidirPosExecucao(falha, comPadrao(' \n\t ', 'Padrão do modelo.'))).toMatchObject({ texto: 'Padrão do modelo.', origemTextoProblema: 'padrao_do_modelo' });
+  });
+
+  it('modelo sem texto padrão (ausente, vazio ou só espaços): usa o texto fixo', () => {
+    for (const padrao of [null, '', '   ']) {
+      expect(decidirPosExecucao(falha, comPadrao('', padrao))).toMatchObject({ texto: MENSAGEM_PROBLEMA_FIXA, origemTextoProblema: 'texto_fixo' });
+    }
+    expect(decidirPosExecucao(falha, cfg({ mensagem: '' }))).toMatchObject({ texto: MENSAGEM_PROBLEMA_FIXA, origemTextoProblema: 'texto_fixo' });
+    expect(MENSAGEM_PROBLEMA_FIXA.trim()).not.toBe('');
+  });
+
+  it('vale em todos os caminhos da mensagem de problemas: falha, resposta vazia, ação não confirmada, não textual e interrompida', () => {
+    const c = comPadrao('', 'Padrão do modelo.');
+    for (const d of [
+      decidirPosExecucao(falha, c),
+      decidirPosExecucao(saida({ resposta: ' ' }), c),
+      decidirPosExecucao(saida({ encerramento: 'nao_confirmado' }), c),
+      decidirNaoTextual(c),
+      decidirInterrompida(c),
+    ]) expect(d.texto).toBe('Padrão do modelo.');
+  });
+
+  it('o que não é mensagem de problemas não muda: resposta, encerramento e silêncio depois da despedida não têm origem de texto', () => {
+    const c = comPadrao('', 'Padrão do modelo.');
+    expect(decidirPosExecucao(saida({}), c)).not.toHaveProperty('origemTextoProblema');
+    expect(decidirPosExecucao(saida({ encerramento: 'transferido' }), c)).toMatchObject({ texto: null });
+    expect(decidirPosExecucao(saida({ encerramento: 'falhou_apos_despedida' }), c)).toMatchObject({ texto: null });
   });
 });
 

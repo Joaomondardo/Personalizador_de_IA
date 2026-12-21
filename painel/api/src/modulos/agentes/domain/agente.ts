@@ -44,6 +44,11 @@ export interface VersaoPublicada {
   config: ConfigAgente;
   promptCompilado: string;
   execucao: ManifestoExecucao;
+  /**
+   * Texto padrão ATUAL de mensagem de problema do modelo (perfil) do agente, sem espaços nas pontas; nulo se o modelo não tem texto ou não
+   * está disponível para a empresa. Não faz parte da versão (que não muda): o atendimento usa só quando a mensagem da versão está vazia.
+   */
+  problemaPadraoDoModelo?: string | null;
 }
 
 /** Resultado da resolução do webhook por agente (`POST /webhooks/agent/:webhookId`). */

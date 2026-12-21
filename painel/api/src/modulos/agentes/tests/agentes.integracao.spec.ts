@@ -261,7 +261,7 @@ beforeAll(async () => {
   webhooks = criarWebhooks({ ...carregarAmbiente(), MODO_DEMONSTRACAO: false });
   consultaWebhook = new ConsultarWebhookAgenteUseCase(servico, auditoria);
   baseRevisada = new ProcessarBaseRevisadaUseCase(servico, transacao, bus, auditoria);
-  api = new AgentesApiService(new CompilarRascunhoUseCase(servico, avaliador), new ConsultasInternasUseCase(servico, new DadosEmpresaPromptUseCase(empresas)), new RegistrarTesteValidoUseCase(servico, avaliador, transacao, new DadosEmpresaPromptUseCase(empresas)), new DadosEmpresaPromptUseCase(empresas));
+  api = new AgentesApiService(new CompilarRascunhoUseCase(servico, avaliador), new ConsultasInternasUseCase(servico, new DadosEmpresaPromptUseCase(empresas), perfis), new RegistrarTesteValidoUseCase(servico, avaliador, transacao, new DadosEmpresaPromptUseCase(empresas)), new DadosEmpresaPromptUseCase(empresas));
 });
 
 afterAll(async () => {
@@ -537,6 +537,44 @@ describe('agentes (Postgres real)', () => {
     } finally {
       await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
     }
+    await limpar(gestorA);
+  });
+
+  it('versão publicada com mensagem de problema vazia: a leitura traz o texto padrão ATUAL do modelo, sem mudar versões, snapshots nem revisões', async () => {
+    const a = await criarAgente(gestorA, 'Versão antiga');
+    // Agente publicado antes do PR #50: a versão guardou a mensagem vazia. Hoje o editor não deixa salvar vazio; aqui o rascunho é esvaziado
+    // direto no banco, antes de publicar, como estava nos agentes antigos (agent_versions é imutável e não é tocada).
+    await dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, '{problemas,mensagem}', '"  "'::jsonb) WHERE id = $1`, [a.id]);
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicar.executar(gestorA, a.id, { nota: 'Sem mensagem de problema' });
+    const marca = async () => {
+      const r = await dono.query(
+        `SELECT (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.id), '')) FROM agent_versions v WHERE v.agent_id = $1) AS versoes,
+                (SELECT md5(coalesce(string_agg(s::text, '|' ORDER BY s.id), '')) FROM test_snapshots s WHERE s.agent_id = $1) AS snapshots,
+                (SELECT md5(coalesce(string_agg(d::text, '|' ORDER BY d.id), '')) FROM draft_revisions d WHERE d.agent_id = $1) AS revisoes,
+                (SELECT count(*)::int FROM agent_versions v WHERE v.agent_id = $1) AS n`,
+        [a.id],
+      );
+      return r.rows[0];
+    };
+    const antes = await marca();
+    expect(antes.n).toBe(1);
+    const padraoOriginal = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    try {
+      const v = (await api.obterVersaoPublicada(gestorA, a.id))!;
+      expect(v.config.problemas.mensagem.trim()).toBe('');
+      expect(v.problemaPadraoDoModelo).toBe(padraoOriginal.trim());
+      // O texto é o padrão ATUAL do modelo: a Upp muda o perfil e o próximo atendimento já usa o novo, sem republicar.
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"  Outro padrão do modelo.  "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.problemaPadraoDoModelo).toBe('Outro padrão do modelo.');
+      // Modelo sem texto padrão: nulo (o atendimento usa o texto fixo).
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"   "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.problemaPadraoDoModelo).toBeNull();
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', to_jsonb($2::text)) WHERE id = $1`, [perfilId, padraoOriginal]);
+    }
+    expect(await marca()).toEqual(antes);
     await limpar(gestorA);
   });
 
