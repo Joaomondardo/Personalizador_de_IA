@@ -29,6 +29,9 @@ const CONGELADAS: Record<string, string> = {
   // Esteira por agente (Ruda, 21/12): só dados. Catálogo do servidor igual ao seed (perguntas obrigatórias e de várias opções, cards,
   // situação), ações do Customer Success e demonstração fora do catálogo. Teste em migracao-0008.integracao.spec.ts.
   '0008_catalogo_da_esteira_por_agente': '0535c985043cc39cff30e6c53ad7970f2b6749d4d4b3b776620513b52a1bcc2c',
+  // QA de 21/12 (achado 2): só dados. O Financeiro do catálogo fica com um objetivo só (sai "comprovantes"; os agentes que o tinham passam
+  // para "segunda-via", com as respostas). Teste em migracao-0009.integracao.spec.ts.
+  '0009_financeiro_com_um_objetivo': '753f8bd5e9cad477edb176feeb15b1b7ad7cc319d9c073f627dccf5c4a18bb19',
 };
 
 describe('migrações congeladas', () => {

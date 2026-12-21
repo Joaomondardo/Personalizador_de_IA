@@ -73,7 +73,7 @@ export function HabilidadesEmpresa() {
                       marcado={h.habilitadaNaEmpresa}
                       aoMudar={(v) => void alternar(h, v)}
                       desabilitado={Boolean(motivo) || ocupado === h.chave}
-                      rotulo={<><span className="u-sr-only">Ligar </span>{h.nome}</>}
+                      rotulo={h.nome}
                       descricao={motivo ? `${h.descricao} ${motivo}` : h.descricao}
                     />
                     <div className="u-habilidades-empresa__selos">
@@ -105,7 +105,7 @@ export function HabilidadesEmpresa() {
                     marcado={h.habilitadaNaEmpresa}
                     aoMudar={(v) => void alternar(h, v)}
                     desabilitado={Boolean(motivo) || ocupado === h.chave}
-                    rotulo={<span className="u-sr-only">{`Ligar ${h.nome}`}</span>}
+                    rotulo={<span className="u-sr-only">{h.nome}</span>}
                     descricao={motivo}
                   />
                 );

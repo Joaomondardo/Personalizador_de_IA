@@ -43,6 +43,7 @@ import { tituloDoObjetivo } from './_editor/esteira';
 import { gravarCiencia, itensDeAviso, lerCiencia } from './_editor/esteira';
 import { AvisoEstouCiente } from './_editor/AvisoEstouCiente';
 import { ProvedorEditor, type ContextoEditor } from './_editor/contexto';
+import { useNomesHabilidades } from './_editor/nomesHabilidades';
 import { useRascunho, type EstadoSalvamento } from './_editor/useRascunho';
 
 function horaCurta(d: Date): string {
@@ -192,13 +193,18 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // ----- permissoes e contexto -----
   const arquivado = agente.estado === 'ARQUIVADO';
   const podeEditar = agente.permissoes.editar && !arquivado;
+  // QA de 21/12, achado 6: na criação (agente nunca publicado, editável) o erro das perguntas obrigatórias espera a tentativa de avançar.
+  const [tentouAvancar, setTentouAvancar] = useState(false);
+  const mostrarObrigatorias = tentouAvancar || Boolean(agente.versaoPublicada) || !podeEditar;
   const perfil = agente.perfil;
+  // Nomes da tela Habilidades (QA de 21/12, achado 4): valem também quando o modelo do agente não está mais no catálogo do cliente.
+  const nomesHabilidades = useNomesHabilidades();
   const catalogoHabilidades = useMemo(() => {
     const doPerfil = perfisCarga.dados?.itens.find((p) => p.id === perfil.id);
     // A conta cliente recebe a lista de habilidades liberadas, com nome e descricao.
-    if (Array.isArray(doPerfil?.habilidades)) return Object.fromEntries(doPerfil.habilidades.map((h) => [h.chave, { nome: h.nome, descricao: h.descricao, tipo: h.tipo }]));
-    return {} as Record<string, { nome: string; descricao: string; tipo: string }>;
-  }, [perfisCarga.dados, perfil.id]);
+    if (Array.isArray(doPerfil?.habilidades)) return { ...nomesHabilidades, ...Object.fromEntries(doPerfil.habilidades.map((h) => [h.chave, { nome: h.nome, descricao: h.descricao, tipo: h.tipo }])) };
+    return nomesHabilidades;
+  }, [perfisCarga.dados, perfil.id, nomesHabilidades]);
 
   const salvarVinculos = useCallback(
     async (vinculos: Array<{ baseId: string; revisaoId?: string }>) => {
@@ -229,6 +235,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     conhecimento: agente.conhecimento,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
+    mostrarObrigatorias,
     recarregarAgente: () => {
       carga.recarregar();
       recarregarValidacaoRef.current();
@@ -324,6 +331,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     }
     if (travas > 0) {
       setTravaVisivel(etapa.id);
+      setTentouAvancar(true);
       window.setTimeout(() => travaRef.current?.scrollIntoView({ block: 'center' }), 50);
       return;
     }
@@ -426,12 +434,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       if (arquivado) {
         const novo = await agentesApi.restaurar(agenteId);
         carga.setDados(novo);
-        toast.sucesso('Agente restaurado. Ele voltou a ocupar uma vaga.');
+        toast.sucesso('Agente restaurado.');
       } else {
         await rascunho.descarregar();
         const novo = await agentesApi.arquivar(agenteId);
         carga.setDados(novo);
-        toast.sucesso('Agente arquivado. O histórico foi preservado e a vaga foi liberada.');
+        toast.sucesso('Agente arquivado. O histórico foi preservado.');
       }
       setArquivando(false);
       recarregarValidacaoRef.current();
@@ -717,7 +725,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         destrutivo={!arquivado}
         titulo={arquivado ? 'Restaurar este agente?' : 'Arquivar este agente?'}
         rotuloConfirmar={arquivado ? 'Restaurar agente' : 'Arquivar agente'}
-        descricao={arquivado ? <p>O agente volta para a lista e ocupa uma vaga. O histórico e a última versão publicada são preservados.</p> : <p><strong>{agente.nome}</strong> deixa de atender novas conversas e libera uma vaga. O histórico e as versões publicadas ficam guardados, e você pode restaurá-lo quando houver vaga.</p>}
+        descricao={arquivado ? <p>O agente volta para a lista. O histórico e a última versão publicada são preservados.</p> : <p><strong>{agente.nome}</strong> deixa de atender novas conversas. O histórico e as versões publicadas ficam guardados, e você pode restaurá-lo depois.</p>}
       />
     </ProvedorEditor>
   );

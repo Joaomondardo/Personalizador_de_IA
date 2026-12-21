@@ -63,7 +63,8 @@ export const ETAPAS: DefinicaoEtapa[] = [
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
   // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
-  { id: 'respostas', titulo: 'Modelo de IA', curto: 'Modelo de IA', descricao: 'O modelo de IA que responde, como a resposta é dividida e organizada em mensagens, o ritmo de envio e os limites de consumo.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
+  // QA de 21/12, achado 12: a descrição citava divisão em mensagens, ritmo de envio e limites, que a conta cliente não vê nesta etapa. PROPOSTA de texto.
+  { id: 'respostas', titulo: 'Modelo de IA', curto: 'Modelo de IA', descricao: 'Quem gera as respostas do agente e o que ele diz quando não consegue responder.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
 ];
 
 /**

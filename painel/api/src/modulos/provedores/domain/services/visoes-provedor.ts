@@ -102,6 +102,7 @@ export function paraProvedorDisponivel(p: ProvedorArmazenado): ProvedorDisponive
     modelos: p.modelos,
     faixas: p.faixas,
     temChave: p.credencialCifrada !== null,
+    origem: p.tenantId === null ? 'UPP' : 'EMPRESA',
     urlPrecos: /^https:\/\/\S+$/i.test(p.urlPrecos.trim()) ? p.urlPrecos.trim() : null,
   };
 }

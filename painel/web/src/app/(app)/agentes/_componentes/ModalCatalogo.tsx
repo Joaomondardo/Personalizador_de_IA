@@ -128,7 +128,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
             )}
             <div className="u-agente-espaco-topo">
               <Campo rotulo="Nome do agente" obrigatorio erro={erroNome} contador={escolhido ? { atual: nome.length, max: limite } : undefined} ajuda={`${dicaDoNome(escolhido)} Pode mudar depois.`} /* PROPOSTA (G4). Antes: "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois." */>
-                <Entrada value={nome} onChange={(e) => { setNome(e.target.value); setErroNome(null); }} placeholder="Ex.: Atendimento da loja" autoComplete="off" />
+                <Entrada value={nome} onChange={(e) => { setNome(e.target.value); setErroNome(null); }} placeholder="Ex.: Bia" autoComplete="off" />
               </Campo>
             </div>
           </>
