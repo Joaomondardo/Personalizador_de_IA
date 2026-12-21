@@ -38,6 +38,8 @@ export const publicarSchema = z
   .object({
     nota: z.string().max(2000),
     revisaoBase: z.number().int().min(0),
+    /** Checagem de conflito (DEV-364): `confirmar` só vale com a `assinatura` que o 409 `REGRAS_EM_CONFLITO` devolveu. Nunca contorna pendência. */
+    conflitos: z.object({ confirmar: z.boolean(), assinatura: z.string().min(1).max(100) }).strict().optional(),
   })
   .strict();
 export type PublicarEntrada = z.infer<typeof publicarSchema>;

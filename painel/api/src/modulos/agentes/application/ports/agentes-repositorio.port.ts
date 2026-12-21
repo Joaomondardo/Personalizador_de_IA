@@ -66,6 +66,8 @@ export interface ResumoVersao {
   nota: string;
   origem: string;
   hash: string;
+  /** Alguém publicou esta versão mesmo com o aviso de regras em conflito (marca em `config.meta`, DEV-364). */
+  publicadaComConflito?: boolean;
 }
 
 /**

@@ -45,6 +45,7 @@ import { DuplicarAgenteUseCase } from '../application/use-cases/duplicar-agente.
 import { ListarAgentesUseCase } from '../application/use-cases/listar-agentes.use-case';
 import { ObterAgenteUseCase } from '../application/use-cases/obter-agente.use-case';
 import { ObterAcessoUseCase } from '../application/use-cases/obter-acesso.use-case';
+import { ChecagemConflitoService } from '../application/services/checagem-conflito.service';
 import { ConferidorDestinos } from '../application/services/conferidor-destinos';
 import { ObterValidacaoUseCase } from '../application/use-cases/obter-validacao.use-case';
 import { ProcessarBaseRevisadaUseCase } from '../application/use-cases/processar-base-revisada.use-case';
@@ -52,7 +53,9 @@ import { PublicarAgenteUseCase } from '../application/use-cases/publicar-agente.
 import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empresa-prompt.use-case';
 import { RegistrarTesteValidoUseCase } from '../application/use-cases/registrar-teste-valido.use-case';
 import { RestaurarVersaoUseCase } from '../application/use-cases/restaurar-versao.use-case';
+import { VerificadorConflitosDemonstracao } from '../infrastructure/adapters/verificador-conflitos.demonstracao';
 import { AgentesPrismaRepository } from '../infrastructure/repositories/agentes.prisma-repository';
+import { ChecagensConflitoPrismaRepository } from '../infrastructure/repositories/checagens-conflito.prisma-repository';
 import { REGRAS_PROTEGIDAS_PADRAO } from '../../perfis/domain/campos';
 const sufixo = randomUUID().slice(0, 8);
 const tenantA = randomUUID();
@@ -257,7 +260,7 @@ beforeAll(async () => {
   const estimador = new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas));
   const conferidor = new ConferidorDestinos({ listarCatalogo: async () => ({ itens: [] }) } as never);
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
-  publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor);
+  publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor, new ChecagemConflitoService(new VerificadorConflitosDemonstracao(), new ChecagensConflitoPrismaRepository(prisma), carregarAmbiente()));
   versoes = new ConsultarVersoesUseCase(servico, perfis);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
   const filaRepo = new FilaPrismaRepository(prisma);
@@ -1231,11 +1234,11 @@ describe('agentes (Postgres real)', () => {
       const ev = ultimaPublicacao()!;
       // O bloco `consumo` é só medida (números e códigos; nunca texto).
       expect(ev.mudancas).toMatchObject({ versao: 1, nota: 'Direto', testada: false });
-      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
+      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['checagem', 'conflitoConfirmado', 'consumo', 'nota', 'testada', 'versao']);
       expect(JSON.stringify((ev.mudancas as { consumo: unknown }).consumo)).not.toMatch(/[A-Za-zÀ-ú]{25,}/);
       const prompt = (await api.obterVersaoPublicada(gestorA, a.id))!.promptCompilado;
       expect(JSON.stringify(ev)).not.toContain(prompt.slice(0, 80));
-      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
+      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['checagem', 'conflitoConfirmado', 'consumo', 'nota', 'testada', 'versao']);
       await limpar(gestorA);
     });
 

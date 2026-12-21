@@ -20,6 +20,12 @@ export interface MetaVersao {
   formatoVersao?: number;
   /** Identidade de comportamento na publicação (`ResultadoCompilacao.identidade`). Ausente (versão antiga) = desconhecida. */
   identidade?: string | null;
+  /**
+   * Marca da checagem de conflito (DEV-364): alguém publicou esta versão mesmo com o aviso de que regras podem se contradizer. Só existe quando
+   * é `true` (versão sem conflito confirmado não leva a marca). `checagemId` aponta a linha de `checagens_conflito`, que some em 90 dias: a marca fica.
+   */
+  conflitoConfirmado?: true;
+  checagemId?: string;
 }
 
 /**
@@ -83,6 +89,8 @@ export function descongelarConfig(bruto: unknown): VersaoDescongelada {
         rascunhoHash: meta.rascunhoHash,
         formatoVersao: typeof meta.formatoVersao === 'number' && Number.isInteger(meta.formatoVersao) ? meta.formatoVersao : 0,
         identidade: typeof meta.identidade === 'string' ? meta.identidade : null,
+        ...(meta.conflitoConfirmado === true ? { conflitoConfirmado: true as const } : {}),
+        ...(meta.conflitoConfirmado === true && typeof meta.checagemId === 'string' ? { checagemId: meta.checagemId } : {}),
       }
     : null;
   return {

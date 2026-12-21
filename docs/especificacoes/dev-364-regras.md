@@ -1,11 +1,11 @@
-# DEV-364: Respostas padrão e regras conflitantes (E4.4 e E4.5)
+# DEV-364: Etapa "Regras" e regras conflitantes (E4.4 e E4.5)
 
 > Especificação. Só documentação. Ponto de partida: a base na `main` (API em `painel/api`, motor em `motor/`, web em `painel/web`; linhas conferidas em 4f9eae9). **A confirmar quando a base mudar** onde a linha ainda puder andar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.3, itens 13, 15, 23, 32 e 34; seção 5.4, item 40) e `docs/perguntas-prioritarias.md` (P8 e P9, aprovadas pelo João em 18/12). Ids: `docs/contratos/c2-lista-de-ids.md`. Textos: `docs/rascunhos/textos-para-aprovacao-upp-parte-3.md`, seção 1, **RASCUNHO PARA APROVAÇÃO DA UPP**.
 > O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**.
 
 > **Decisões de 18/12, rodada 7 (vale sobre o texto abaixo).** Fonte: João, 18/12 (`docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 69). Respondem às perguntas abertas da seção 9 onde tocam nelas.
-> - Etapa "Respostas padrão", id `regras`. Ids novos: `regras.temasEvitar` e `regras.informacoesMencionar` (C2 atualizado; neste texto os ids já foram trocados).
+> - Etapa de regras, id `regras` (o nome na tela continua "Regras": João, 21/12). Ids novos: `regras.temasEvitar` e `regras.informacoesMencionar` (C2 atualizado; neste texto os ids já foram trocados).
 > - Itens: o mecanismo atual, 300 caracteres por item, até 50 itens.
 > - "Transferência liberada" = permitida no agente do catálogo **e** ligada pelo cliente. Todos os temas vão para o destino do catálogo.
 > - Transferência desligada com temas cadastrados: pendência que bloqueia **só a publicação** (`bloqueia: "publicacao"`).
@@ -16,6 +16,13 @@
 > - A Upp também pode "publicar mesmo assim", com auditoria de quem confirmou. A auditoria sem o texto das regras basta.
 > - A versão guarda a marca "publicada com conflito confirmado".
 > - O resultado da checagem fica guardado numa tabela.
+
+> **Decisões de 21/12 (valem sobre o texto abaixo).** Fonte: João, 21/12.
+> - A etapa continua com o id `regras` e com o nome "Regras".
+> - A checagem de conflito ao publicar (seções 3.2 e 4.2, perguntas 7 a 14) está detalhada em `docs/especificacoes/dev-364-checagem-conflito.md`. Onde as duas divergem, vale aquela.
+> - Chave da checagem real: a mesma regra de `chaveParaEmbedding` (na v2, a da Upp, porque a empresa não tem onde cadastrar chave).
+> - Fora da demonstração, a checagem real nasce desligada (`CHECAGEM_CONFLITO_ATIVA=false`) até o João aprovar a instrução da IA.
+> - Quem publica e confirma o conflito é o gestor do cliente (`CLIENTE_GESTOR`), como hoje. A equipe Upp fica para outra sessão.
 
 ## 1. Objetivo e decisões que valem
 
@@ -74,6 +81,8 @@ Validações ao salvar:
 Pendência **[PROPOSTA]**: se o cliente desligar a transferência depois de cadastrar temas, aparece a pendência `TEMAS_SEM_TRANSFERENCIA` na etapa `regras`, campo `regras.temasEvitar`, que bloqueia **só a publicação** (formato `bloqueia` do contrato C3, ainda com a E5). Isso não é "conflito com IA": é uma regra fixa, que não custa nada. **Decidido (João, 21/12):** a pendência existe (`bloqueia = "publicacao"`; o teste fica liberado). Transferência válida = permitida no catálogo E ligada no agente E com destino válido (`transferencia-valida.ts`); religar resolve. Enquanto a transferência não vale, o compilador também não escreve os temas nas instruções (`temasEvitarValem`). A checagem de conflito, depois, nunca pode contornar esta pendência. Agentes já publicados não mudam: a pendência só aparece no próximo publicar.
 
 ### 3.2 Publicar com a checagem de conflito (E4.5)
+
+> Refinada em 21/12 por `docs/especificacoes/dev-364-checagem-conflito.md`: onde as duas divergem, vale aquela.
 
 Rota existente: `POST /agents/:id/publish` (`agentes.controller.ts`; corpo em `agentes.schema.ts:38-45`). Papéis: os que publicam hoje.
 
@@ -145,11 +154,11 @@ Resposta 409 **[PROPOSTA]**:
 
 ## 4. Telas
 
-### 4.1 Etapa "Respostas padrão"
+### 4.1 Etapa "Regras"
 
 Hoje: etapa `regras`, título "Regras" (`_editor/vocabulario.ts:199`), componente `EtapaRegras` (`_editor/EtapaRegras.tsx:36-69`), com "Regras de conduta" (l.8-34), "Outras regras" (`CampoLista`, l.44) e o botão "Regras já implementadas no agente" (l.45-66).
 
-**[PROPOSTA]** A etapa continua com o id `regras` e passa a se chamar "Respostas padrão" (nome da P9). **PENDENTE:** o nome final (a E7.2 revisa a linguagem).
+A etapa continua com o id `regras` e com o título "Regras" (decidido, João, 21/12).
 
 Ordem dos blocos **[PROPOSTA]**:
 1. Regras de conduta (como hoje).
@@ -172,7 +181,7 @@ Ordem dos blocos **[PROPOSTA]**:
 No modal de publicar (`agentes/[id]/_componentes/ModalPublicar.tsx`), quando a API devolve `REGRAS_EM_CONFLITO`:
 - título e texto de abertura (parte 3, seção 1.7);
 - um cartão por conflito: a explicação e os itens envolvidos, cada um com o nome do bloco ("Outras regras", "Sempre mencionar"...) e o texto;
-- botões: "Voltar e ajustar" (fecha e leva à etapa "Respostas padrão") e "Publicar mesmo assim";
+- botões: "Voltar e ajustar" (fecha e leva à etapa "Regras") e "Publicar mesmo assim";
 - "Publicar mesmo assim" reenvia a publicação com a confirmação e a `assinatura`;
 - quem não pode publicar não vê o modal (como hoje);
 - enquanto a checagem roda, o botão de publicar mostra que está conferindo as regras (parte 3, seção 1.8).
@@ -240,7 +249,7 @@ Legenda: **(a)** existe hoje (linha conferida em 4f9eae9); **(c)** novo.
 ## 8. Perguntas abertas
 
 1. ~~Os ids ficam `respostas.*` ou mudam para `regras.*`?~~ Respondida (item 69): `regras.temasEvitar` e `regras.informacoesMencionar`.
-2. A etapa mantém o id `regras` e passa a se chamar "Respostas padrão"? Qual o nome final na tela?
+2. ~~A etapa mantém o id `regras`? Qual o nome final na tela?~~ Respondida (João, 21/12): id `regras`, nome "Regras".
 3. "Itens curtos": vale o limite por item do perfil (padrão 300), ou um limite fixo menor para todos os agentes? Quantos itens por lista (hoje 50)?
 4. "Transferência liberada" é a habilidade permitida no agente do catálogo, ou permitida **e** ligada pelo cliente? (E1.1)
 5. Cada tema a evitar pode ter destino próprio, ou todos vão para o destino da transferência definido no catálogo? (E1.1, C1)

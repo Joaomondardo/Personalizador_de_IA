@@ -6,14 +6,14 @@
 /** Chave do setting global (`settings`) com os prazos em dias. Muda por SQL, sem reiniciar: é lido a cada varredura. */
 export const CHAVE_RETENCAO_DIAS = 'retencao.dias';
 
-export type CategoriaRetencao = 'rastro' | 'testeMensagens' | 'consumo' | 'consumoVisao' | 'acoes' | 'auditoria';
+export type CategoriaRetencao = 'rastro' | 'testeMensagens' | 'consumo' | 'consumoVisao' | 'acoes' | 'auditoria' | 'checagensConflito';
 
-export type TabelaExpurgo = 'execution_traces' | 'test_messages' | 'token_audits' | 'vision_usages' | 'action_logs' | 'audit_logs';
+export type TabelaExpurgo = 'execution_traces' | 'test_messages' | 'token_audits' | 'vision_usages' | 'action_logs' | 'audit_logs' | 'checagens_conflito';
 
 export type PrazosRetencao = Readonly<Record<CategoriaRetencao, number>>;
 
 /** Ordem da varredura: o dado pessoal (rastro, mensagens de teste) primeiro. */
-export const CATEGORIAS_RETENCAO: readonly CategoriaRetencao[] = ['rastro', 'testeMensagens', 'consumo', 'consumoVisao', 'acoes', 'auditoria'];
+export const CATEGORIAS_RETENCAO: readonly CategoriaRetencao[] = ['rastro', 'testeMensagens', 'consumo', 'consumoVisao', 'acoes', 'auditoria', 'checagensConflito'];
 
 /** Padrão do produto; vale sem a linha no banco e para valor inválido. Igual ao valor semeado pela migração 0035. */
 export const PRAZOS_PADRAO: PrazosRetencao = Object.freeze({
@@ -23,6 +23,8 @@ export const PRAZOS_PADRAO: PrazosRetencao = Object.freeze({
   consumoVisao: 365,
   acoes: 365,
   auditoria: 365,
+  // Checagem de conflito das regras (DEV-364, decisão do João, 21/12): a frase da IA sai junto, em 90 dias. Migração 0014.
+  checagensConflito: 90,
 });
 
 export const TABELA_DA_CATEGORIA: Readonly<Record<CategoriaRetencao, TabelaExpurgo>> = Object.freeze({
@@ -32,6 +34,7 @@ export const TABELA_DA_CATEGORIA: Readonly<Record<CategoriaRetencao, TabelaExpur
   consumoVisao: 'vision_usages',
   acoes: 'action_logs',
   auditoria: 'audit_logs',
+  checagensConflito: 'checagens_conflito',
 });
 
 /**
@@ -45,6 +48,7 @@ export const PISO_DIAS: Readonly<Record<TabelaExpurgo, number>> = Object.freeze(
   vision_usages: 90,
   action_logs: 90,
   audit_logs: 180,
+  checagens_conflito: 90,
 });
 
 export const PRAZO_MINIMO_DIAS = 1;

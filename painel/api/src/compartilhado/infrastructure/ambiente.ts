@@ -74,6 +74,15 @@ const esquema = z
     VISAO_TIMEOUT_MS: inteiro(90_000, 5_000, 180_000),
     LINK_FETCH_MAX_BYTES: inteiro(2_000_000, 1024),
     LINK_FETCH_TIMEOUT_MS: inteiro(10_000, 500),
+    /**
+     * Checagem de conflito entre as regras ao publicar (DEV-364). Ausente: ligada só em demonstração (a decisão do João, 21/12: fora dela nasce
+     * desligada até ele aprovar a instrução da IA). Um valor explícito vale nos dois sentidos. O padrão é aplicado depois do `superRefine`.
+     */
+    CHECAGEM_CONFLITO_ATIVA: booleano.optional(),
+    /** PENDENTE: confirmar o id do modelo e os parâmetros que ele aceita. */
+    CHECAGEM_CONFLITO_MODELO: z.string().min(1).default('gpt-6-luna'),
+    /** Prazo da chamada à IA. O teto é 15 s: a transação de publicar tem limite de 15 s e a chamada fica fora dela, mas o proxy não espera mais que isso. */
+    CHECAGEM_CONFLITO_TIMEOUT_MS: inteiro(15_000, 1_000, 15_000),
   })
   .superRefine((v, ctx) => {
     if (v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR !== undefined && v.UPPCHANNEL_SEGREDO_ENTRADA_ANTERIOR === v.UPPCHANNEL_SEGREDO_ENTRADA) {
@@ -114,7 +123,8 @@ const esquema = z
     if (v.NODE_ENV === 'production' && !v.UPPCHANNEL_API_URL.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['UPPCHANNEL_API_URL'], message: 'precisa usar https em produção (o token do Uppchannel viaja nesse endereço)' });
     }
-  });
+  })
+  .transform((v) => ({ ...v, CHECAGEM_CONFLITO_ATIVA: v.CHECAGEM_CONFLITO_ATIVA ?? v.MODO_DEMONSTRACAO }));
 
 export type Ambiente = z.infer<typeof esquema>;
 
@@ -170,7 +180,7 @@ let memoizado: Ambiente | undefined;
  * O docker-compose repassa `${VAR:-}`: variável que não está no `.env` chega como texto vazio. Para estas, vazio vale como ausente
  * (o esquema aplica o padrão).
  */
-const VAZIO_VALE_AUSENTE = ['UPPCHANNEL_API_URL', 'UPPCHANNEL_RPS', 'ENTRADA_SEM_ASSINATURA'] as const;
+const VAZIO_VALE_AUSENTE = ['UPPCHANNEL_API_URL', 'UPPCHANNEL_RPS', 'ENTRADA_SEM_ASSINATURA', 'CHECAGEM_CONFLITO_ATIVA'] as const;
 
 function semVazios(fonte: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const resultado: NodeJS.ProcessEnv = { ...fonte };

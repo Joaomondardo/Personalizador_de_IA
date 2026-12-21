@@ -6,7 +6,7 @@ import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { agentesApi, type IdEtapa } from '../../../../_api/agentes';
+import { agentesApi, type DetalhesRegrasEmConflito, type IdEtapa } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { ROTULO_CAMPO, descreverValor, diferencasLocais } from '../_editor/vocabulario';
 import { useEditor } from '../_editor/contexto';
@@ -14,6 +14,18 @@ import type { ItemAviso } from '../_editor/esteira';
 import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 const NOTA_MAX = 280;
+
+// [PROPOSTA] DEV-364, textos novos da checagem de conflito entre as regras (aguardam aprovação do João; especificação, seção 7).
+const TEXTOS_CONFLITO = {
+  titulo: 'Revise estas regras antes de publicar',
+  abertura: 'Encontramos regras que podem se contradizer.',
+  bloco: 'O que pode estar em conflito',
+  voltar: 'Voltar e ajustar',
+  mesmoAssim: 'Publicar mesmo assim',
+  rodape: 'Ao publicar mesmo assim, o agente pode responder de forma contraditória. A confirmação fica registrada.',
+  conferindo: 'Conferindo as regras…',
+  naoRodou: 'Publicado. Não conseguimos conferir as regras desta vez.',
+} as const;
 
 interface Props {
   aberto: boolean;
@@ -35,6 +47,8 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
   const [nota, setNota] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<{ texto: string; lista?: string[]; campo?: string } | null>(null);
+  // Resposta 409 REGRAS_EM_CONFLITO: troca o conteúdo do modal pelo aviso. Só ela libera "Publicar mesmo assim" (nunca o erro de pendência).
+  const [conflito, setConflito] = useState<DetalhesRegrasEmConflito | null>(null);
   const vigente = agente.versaoPublicada;
   // Sem o token do Uppchannel a resposta não é enviada. É só aviso: a publicação segue liberada (mesma leitura da etapa Habilidades).
   const semToken = useSemTokenUppchannel(agente.id);
@@ -47,6 +61,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
       // Primeira publicação: a nota já vem preenchida (a pessoa pode trocar). PROPOSTA de texto (aguarda aprovação do João).
       setNota(vigente ? '' : 'Primeira publicação');
       setErro(null);
+      setConflito(null);
     }
   }, [aberto]);
 
@@ -84,8 +99,23 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
       ? 'Esta é a primeira publicação. O agente só passa a atender clientes reais depois que o webhook for gerado.'
       : 'Esta é a primeira publicação. Depois dela o agente passa a atender clientes reais.';
 
-  async function publicar(e: React.FormEvent) {
+  // Com regra do cliente nas listas a API confere as regras antes de publicar: o botão avisa o que está acontecendo.
+  const confereRegras = [config.regras?.cliente, config.regras?.temasEvitar, config.regras?.informacoesMencionar].some((l) => (l ?? []).some((x) => x.trim() !== ''));
+
+  /** Texto da regra apontada, quando a posição ainda existe no rascunho que a tela mostra. */
+  const textoDoItem = (lista: string, indice?: number): string | null => {
+    if (indice === undefined) return null;
+    const chave = lista.replace('regras.', '') as 'cliente' | 'temasEvitar' | 'informacoesMencionar';
+    const texto = config.regras?.[chave]?.[indice];
+    return typeof texto === 'string' && texto.trim() ? texto.trim() : null;
+  };
+
+  function publicarSemRevisar(e: React.FormEvent) {
     e.preventDefault();
+    void publicar(false);
+  }
+
+  async function publicar(confirmarConflito: boolean) {
     const texto = nota.trim();
     if (!texto) {
       setErro({ texto: 'Escreva uma nota curta sobre esta publicação.', campo: 'nota' });
@@ -99,12 +129,15 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     setErro(null);
     try {
       await aoAguardarSalvamento();
-      const r = await agentesApi.publicar(agente.id, texto, revisaoAtual());
-      toast.sucesso(`Versão ${r.versao.numero} publicada. O agente já usa esta versão nas próximas mensagens.`);
+      const r = await agentesApi.publicar(agente.id, texto, revisaoAtual(), confirmarConflito && conflito ? { confirmar: true, assinatura: conflito.assinatura } : undefined);
+      if (r.checagem === 'nao_rodou') toast.info(TEXTOS_CONFLITO.naoRodou);
+      else toast.sucesso(`Versão ${r.versao.numero} publicada. O agente já usa esta versão nas próximas mensagens.`);
       aoPublicado(r.versao.numero);
     } catch (err) {
       if (tratarErro(err)) return;
-      if (err instanceof ErroApi && err.codigo === 'PUBLICACAO_BLOQUEADA') {
+      if (err instanceof ErroApi && err.codigo === 'REGRAS_EM_CONFLITO' && detalhesDe<DetalhesRegrasEmConflito>(err)?.assinatura) {
+        setConflito(detalhesDe<DetalhesRegrasEmConflito>(err) ?? null);
+      } else if (err instanceof ErroApi && err.codigo === 'PUBLICACAO_BLOQUEADA') {
         const lista = (detalhesDe<{ pendencias?: Array<{ mensagem?: string }> }>(err)?.pendencias ?? []).map((p) => p.mensagem ?? '').filter(Boolean);
         setErro({ texto: err.message, lista });
       } else if (err instanceof ErroApi && err.codigo === 'DADOS_INVALIDOS') {
@@ -123,18 +156,65 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
       aoFechar={aoFechar}
       bloqueado={salvando}
       tamanho="md"
-      titulo="Publicar o agente"
-      descricao={descricaoModal}
+      titulo={conflito ? TEXTOS_CONFLITO.titulo : 'Publicar o agente'}
+      descricao={conflito ? TEXTOS_CONFLITO.abertura : descricaoModal}
       rodape={
-        <>
-          <Botao variante="secondary" onClick={aoFechar} disabled={salvando}>Cancelar</Botao>
-          <Botao type="submit" form="form-publicar" carregando={salvando} textoCarregando="Publicando...">
-            Publicar
-          </Botao>
-        </>
+        conflito ? (
+          // Troca os botões (não soma): "Publicar mesmo assim" só existe depois do 409 e nunca aparece com pendência bloqueante.
+          <>
+            <Botao
+              variante="secondary"
+              onClick={() => {
+                aoFechar();
+                aoIrParaEtapa?.('regras');
+              }}
+              disabled={salvando}
+            >
+              {TEXTOS_CONFLITO.voltar}
+            </Botao>
+            <Botao variante="destructive" onClick={() => void publicar(true)} carregando={salvando} textoCarregando="Publicando...">
+              {TEXTOS_CONFLITO.mesmoAssim}
+            </Botao>
+          </>
+        ) : (
+          <>
+            <Botao variante="secondary" onClick={aoFechar} disabled={salvando}>Cancelar</Botao>
+            <Botao type="submit" form="form-publicar" carregando={salvando} textoCarregando={confereRegras ? TEXTOS_CONFLITO.conferindo : 'Publicando...'}>
+              Publicar
+            </Botao>
+          </>
+        )
       }
     >
-      <form id="form-publicar" ref={formRef} onSubmit={publicar} noValidate className="u-stack">
+      {conflito && (
+        <div className="u-stack">
+          {erro && !erro.campo && <Alerta tom="danger" titulo="Não foi possível publicar">{erro.texto}</Alerta>}
+          <section aria-labelledby="pub-conflito">
+            <h3 id="pub-conflito" className="u-agente-grupo__titulo">{TEXTOS_CONFLITO.bloco}</h3>
+            <ul className="u-agente-resumo__lista">
+              {conflito.conflitos.map((c, i) => (
+                <li key={i}>
+                  {/* A frase da IA é texto puro: nunca vira HTML. */}
+                  <p>{c.frase}</p>
+                  <ul className="u-agente-resumo__lista">
+                    {c.itens.map((item, j) => {
+                      const texto = textoDoItem(item.lista, item.indice);
+                      return (
+                        <li key={j}>
+                          <strong>{item.rotulo}</strong>
+                          {texto ? `: ${texto}` : item.indice !== undefined ? ` (item ${item.indice + 1})` : ''}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <p className="u-apoio">{TEXTOS_CONFLITO.rodape}</p>
+        </div>
+      )}
+      <form id="form-publicar" ref={formRef} onSubmit={publicarSemRevisar} noValidate className="u-stack" hidden={conflito !== null}>
         {erro && !erro.campo && (
           <Alerta tom="danger" titulo="Não foi possível publicar">
             {erro.texto}

@@ -61,6 +61,24 @@ export class ConsultarProvedoresUseCase {
   }
 
   /**
+   * Chave para a checagem de conflito das regras (DEV-364; decisão do João, 21/12: a chave é a da Upp, porque a empresa não tem onde cadastrar
+   * a dela). Mesma escolha de `chaveParaEmbedding` (`escolherOpenaiComChave`: a da empresa, se houver, senão a da Upp), mas SEM o `demo-hash-v1`
+   * de demonstração: em demonstração a checagem nem pede chave (o adaptador de demonstração não a usa). Sem chave: PROVEDOR_SEM_CHAVE.
+   */
+  async chaveParaChecagem(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
+    const ativos = await this.repositorio.listarAtivos(ctx, t);
+    const openai = this.escolherOpenaiComChave(ativos);
+    if (!openai?.credencialCifrada) {
+      throw new ErroConflito('Não há chave do provedor OpenAI para conferir as regras.', 'PROVEDOR_SEM_CHAVE');
+    }
+    try {
+      return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(openai.credencialCifrada), provedorId: openai.id, chaveDaEmpresa: openai.tenantId !== null };
+    } catch {
+      throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
+    }
+  }
+
+  /**
    * Provedor e modelo da resposta do "Testar base": o MESMO provedor de `chaveParaEmbedding` (escolha única, `escolherOpenaiComChave`) e o
    * modelo marcado como recomendado (`formatacao`) ou o primeiro do catálogo. Sem chave e com MODO_DEMONSTRACAO, o de demonstração. `null` se
    * não há provedor utilizável (sem chave, ou sem modelo no catálogo). Não decifra a chave: ela só é lida pelo motor.

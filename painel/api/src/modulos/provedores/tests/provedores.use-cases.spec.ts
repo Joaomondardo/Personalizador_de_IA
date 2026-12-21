@@ -387,3 +387,50 @@ describe('faixas do Modelo de IA na tela do provedor', () => {
     expect((await m.atualizar.executar(ctx, id, { faixas: null })).faixas).toBeNull();
   });
 });
+
+describe('chaveParaChecagem (mesma regra de chaveParaEmbedding; decisão do João, 21/12: a chave é a da Upp)', () => {
+  const empresa = ctx.exigirTenant();
+
+  function semear(m: ReturnType<typeof montar>, tenantId: string | null, extra: Partial<ProvedorArmazenado> = {}) {
+    const p: ProvedorArmazenado = {
+      id: randomUUID(), nome: 'p', tipo: 'openai', ativo: true, modelos: [], faixas: null, urlPrecos: '', tenantId,
+      credencialCifrada: m.cifra.cifrar(SEGREDO), credencialFinal: '9876', criadoEm: new Date(), atualizadoEm: new Date(), ...extra,
+    };
+    m.repo.linhas.set(p.id, p);
+    return p;
+  }
+
+  it('sem a chave da empresa, usa a global da Upp', async () => {
+    const m = montar(false);
+    const upp = semear(m, null, { credencialCifrada: m.cifra.cifrar('sk-da-upp') });
+    expect(await m.consultas.chaveParaChecagem(ctx)).toMatchObject({ chave: 'sk-da-upp', provedorId: upp.id, chaveDaEmpresa: false });
+  });
+
+  it('com as duas, vale a mesma escolha de chaveParaEmbedding (a da empresa primeiro)', async () => {
+    const m = montar(false);
+    semear(m, null, { credencialCifrada: m.cifra.cifrar('sk-da-upp') });
+    semear(m, empresa);
+    const checagem = await m.consultas.chaveParaChecagem(ctx);
+    const embedding = await m.consultas.chaveParaEmbedding(ctx);
+    expect(checagem.chave).toBe(embedding.chave);
+    expect(checagem.provedorId).toBe(embedding.provedorId);
+  });
+
+  it('sem nenhuma chave: erro de regra PROVEDOR_SEM_CHAVE, também em demonstração (a demonstração nem chama este método)', async () => {
+    await expect(montar(false).consultas.chaveParaChecagem(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
+    await expect(montar(true).consultas.chaveParaChecagem(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
+  });
+
+  it('provedor inativo, sem credencial ou de outro tipo não serve; chave ilegível dá PROVEDOR_CHAVE_ILEGIVEL sem vazar', async () => {
+    const m = montar(false);
+    semear(m, null, { ativo: false });
+    semear(m, null, { credencialCifrada: null, credencialFinal: null });
+    semear(m, null, { tipo: 'demonstracao' });
+    await expect(m.consultas.chaveParaChecagem(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
+    const q = montar(false);
+    semear(q, null, { credencialCifrada: 'v1:a:b:c' });
+    const erro = await q.consultas.chaveParaChecagem(ctx).catch((e: unknown) => e);
+    expect(erro).toMatchObject({ codigo: 'PROVEDOR_CHAVE_ILEGIVEL' });
+    expect(String((erro as Error).message)).not.toContain('v1:a:b:c');
+  });
+});

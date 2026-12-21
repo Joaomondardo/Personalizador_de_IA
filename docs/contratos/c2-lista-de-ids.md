@@ -2,7 +2,7 @@
 
 > **Dono:** o João (fonte: João, 18/12; respostas, seção 5.4, item 40; fecha a T2 do plano). Vale o padrão desta lista, não os ids em inglês da E1.4 do Ruda.
 > Só documentação, nada implementado. Base conferida na `main` (a5d62f2). Web: na `main` depois da etapa 4 (linhas conferidas em 870dd44).
-> Atualizado com as decisões do João de 18/12, rodada 5 (`docs/respostas-luciano-2026-12-17.md`, seção 5.3, itens 1 a 23), e rodada 7 (seção 5.4, itens 69 e 70: ids da etapa "Respostas padrão" e de "Quem é o agente").
+> Atualizado com as decisões do João de 18/12, rodada 5 (`docs/respostas-luciano-2026-12-17.md`, seção 5.3, itens 1 a 23), e rodada 7 (seção 5.4, itens 69 e 70: ids da etapa "Regras" e de "Quem é o agente"). A etapa de regras continua com o nome "Regras" (decisão do João, 21/12). A checagem de conflito ao publicar está em `docs/especificacoes/dev-364-checagem-conflito.md`.
 > Fontes:
 > - `docs/plano-v2-joao.md` ("plano"): seção 1 (registro único de partes), seção 3 (C2) e seção 6 (T2);
 > - `docs/contratos/contratos-joao-com-outras-tasks.md` ("contratos"), seção 1;
@@ -93,8 +93,8 @@ Colunas:
 | `comportamento.descricao` | comportamento | texto | não | E4.1 (João) | sim | não | sim | **sai** (P17 aprovada, João, 18/12: "O campo 'Comportamento' de hoje some") | base |
 | `horarios.faixas` | `horarios` (etapa nova, **[PROPOSTA]**) | `faixas` (tipo novo) | sim (`HORARIO_NAO_DEFINIDO`) | E4.6 e E4.7 (João) | sim | sim | sim | **novo** | especificação (`dev-364-horarios.md`) e plano C2 |
 | `horarios.mensagemFora` | `horarios` (**[PROPOSTA]**) | texto | não **[PROPOSTA]** (tem texto padrão) | E4.6 (João) | sim | não | sim | **novo** | especificação e plano C2 |
-| `regras.conduta` | regras | `conduta` (ids do catálogo) | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada, João, 18/12: fica na etapa "Respostas padrão", id `regras`, item 69) | base |
-| `regras.cliente` | regras | lista de textos | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada pela estrutura, João, 18/12: "Outras regras" vira lista de itens curtos, na etapa "Respostas padrão"; o cliente adiciona por conta própria e o conflito é checado com IA ao publicar, decisão 9; se a IA apontar conflito, a publicação para e mostra o conflito, mas o gestor pode confirmar e "publicar mesmo assim"; a confirmação fica registrada na auditoria, item 34) | base |
+| `regras.conduta` | regras | `conduta` (ids do catálogo) | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada, João, 18/12: fica na etapa "Regras", id `regras`, item 69) | base |
+| `regras.cliente` | regras | lista de textos | não | E4.4 (João, plano C2) | sim | não | sim | existe (P9 aprovada pela estrutura, João, 18/12: "Outras regras" vira lista de itens curtos, na etapa "Regras"; o cliente adiciona por conta própria e o conflito é checado com IA ao publicar, decisão 9 (especificação: `dev-364-checagem-conflito.md`); se a IA apontar conflito, a publicação para e mostra o conflito, mas o gestor pode confirmar e "publicar mesmo assim"; a confirmação fica registrada na auditoria, item 34) | base |
 | `regras.temasEvitar` | regras | lista de textos (mecanismo atual: 300 por item, até 50) | não. Transferência desligada com temas cadastrados gera pendência que bloqueia só a publicação | E4.4 (João) | sim (o catálogo diz se a transferência é permitida) | sim | sim | **novo** (item 69, João, 18/12; o plano chamava de `respostas.temasEvitar`). Só existe com a transferência liberada: permitida no catálogo **e** ligada pelo cliente; todos os temas vão para o destino do catálogo | especificação (`dev-364-regras.md`) |
 | `regras.informacoesMencionar` | regras | lista de textos (mecanismo atual: 300 por item, até 50) | não | E4.4 (João) | sim | não | sim | **novo** (item 69, João, 18/12; o plano chamava de `respostas.informacoesMencionar`). "Sempre mencionar"; vale quando o assunto for relacionado (P8) | especificação (`dev-364-regras.md`) |
 | `habilidades.ativas` | habilidades | `habilidades` | não (pendência de opção quando a habilidade não está disponível) | E4.8 (João) | sim | sim | sim | existe | base |
@@ -114,7 +114,7 @@ Colunas:
 | `conhecimento.bases` | conhecimento | bases (vínculos fora da config) | condicional (`BASE_SEM_ITEM_PRONTO`, l.141-143) | **PENDENTE** (E3?) | sim | sim | sim (só base e revisão, l.34) | existe | base |
 
 - **"E5.2?" e "E5.4?":** o plano só liga "IA" e "formatação" a essas tasks na pergunta C11. Não há confirmação de quem é dono desses ids.
-- **`regras.temasEvitar` e `regras.informacoesMencionar`:** no plano (C2) apareciam como `respostas.*`. O item 69 (João, 18/12) fixou a seção `regras`, a mesma de `regras.conduta` e `regras.cliente`, e a etapa "Respostas padrão" com id `regras`.
+- **`regras.temasEvitar` e `regras.informacoesMencionar`:** no plano (C2) apareciam como `respostas.*`. O item 69 (João, 18/12) fixou a seção `regras`, a mesma de `regras.conduta` e `regras.cliente`, e a etapa com id `regras`, que continua com o nome "Regras" (João, 21/12).
 - **Partes novas:** `horarios` e `empresa` hoje cairiam na etapa `ia`, porque `etapaDoCampo` manda seção desconhecida para lá (l.111-112). A etapa nova está no contrato C3 (contratos, seção 2).
 
 ### 2.2 Dados da empresa (fora da configuração do agente)

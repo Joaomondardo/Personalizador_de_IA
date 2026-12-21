@@ -46,6 +46,13 @@ async function recusada(chamada: () => ReturnType<typeof post>) {
 beforeAll(async () => {
   a = await subirApp({ masters: [], quantidadeDeClientes: 1 });
   cookie = cookieDeCliente(a, a.clientes[0] as string);
+  // Desde o PR #57 publicar um agente exige os dados da empresa publicados (EMPRESA_NAO_PUBLICADA): o spec prepara a empresa como o e2e faz.
+  const empresa = (await chamar(a, cookie, 'GET', '/tenants/atual/empresa')).corpo as any;
+  const nomeDaConta = ((await chamar(a, cookie, 'GET', '/auth/sessao')).corpo as any)?.conta?.nome as string;
+  const gravou = await chamar(a, cookie, 'PATCH', '/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, setor: 'Varejo', razaoSocial: `${nomeDaConta} Ltda`, nomeFantasia: nomeDaConta, cnpj: '11222333000181' });
+  expect(gravou.status, JSON.stringify(gravou.corpo)).toBe(200);
+  const publicou = await chamar(a, cookie, 'POST', '/tenants/atual/empresa/publish', { nota: 'Preparo do teste' });
+  expect([200, 201], JSON.stringify(publicou.corpo)).toContain(publicou.status);
   await a.dono.query(`INSERT INTO providers (id, nome, tipo, ativo, modelos, atualizado_em) VALUES ($1, 'Demonstração', 'demonstracao', true, $2::jsonb, now())`, [
     provedorId,
     JSON.stringify([{ id: 'demo', nome: 'Demonstração', raciocinio: false, esforcos: [], formatacao: true }]),

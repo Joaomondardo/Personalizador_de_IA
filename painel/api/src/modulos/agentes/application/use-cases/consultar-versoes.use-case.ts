@@ -18,6 +18,8 @@ export interface ItemVersao {
   nota: string;
   origem: string;
   vigente: boolean;
+  /** Publicada mesmo com o aviso de regras em conflito (DEV-364). Marca congelada na versão. */
+  publicadaComConflito: boolean;
 }
 
 export interface DetalheVersao extends ItemVersao {
@@ -58,7 +60,7 @@ export class ConsultarVersoesUseCase {
     const ctx = escopoDaEmpresa(ctx0);
     const agente = await this.servico.exigirAgente(ctx, agenteId, {});
     const versoes = await this.servico.repositorio.listarVersoes(ctx, agenteId);
-    return versoes.map((v) => ({ id: v.id, numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm, nota: v.nota, origem: v.origem, vigente: v.id === agente.versaoPublicadaId }));
+    return versoes.map((v) => ({ id: v.id, numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm, nota: v.nota, origem: v.origem, vigente: v.id === agente.versaoPublicadaId, publicadaComConflito: v.publicadaComConflito === true }));
   }
 
   async obter(ctx0: ContextoAcesso, agenteId: string, numero: number): Promise<DetalheVersao> {
@@ -75,6 +77,7 @@ export class ConsultarVersoesUseCase {
       nota: versao.nota,
       origem: versao.origem,
       vigente: versao.id === agente.versaoPublicadaId,
+      publicadaComConflito: descongelarConfig(versao.config).meta?.conflitoConfirmado === true,
       config: this.configDaVersao(ctx, perfil, versao.config),
       promptCompilado: ctx.ehUpp ? versao.promptCompilado : null,
       execucao: ctx.ehUpp ? versao.execucao : null,

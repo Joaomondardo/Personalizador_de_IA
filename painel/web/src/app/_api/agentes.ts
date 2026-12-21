@@ -287,7 +287,27 @@ export interface VersaoAgente {
   nota: string;
   origem: string;
   vigente: boolean;
+  /** Publicada mesmo com o aviso de regras em conflito (DEV-364). Marca congelada na versão. */
+  publicadaComConflito: boolean;
 }
+
+/** Um item de regra apontado no 409 `REGRAS_EM_CONFLITO`: lista e posição (ou id), nunca o texto. `rotulo` é o nome da lista na tela. */
+export interface ItemEmConflito {
+  lista: string;
+  indice?: number;
+  id?: string;
+  rotulo: string;
+}
+
+/** Detalhes do 409 `REGRAS_EM_CONFLITO` (DEV-364). `assinatura` volta na confirmação de "Publicar mesmo assim". */
+export interface DetalhesRegrasEmConflito {
+  checagemId: string | null;
+  assinatura: string;
+  conflitos: Array<{ frase: string; itens: ItemEmConflito[] }>;
+}
+
+/** Como a checagem de conflito terminou na publicação. `nao_rodou` pede o aviso discreto. */
+export type ChecagemDaPublicacao = 'dispensada' | 'desligada' | 'sem_conflito' | 'com_conflito_confirmado' | 'nao_rodou';
 
 export interface DetalheVersao extends VersaoAgente {
   config: ConfigAgente;
@@ -391,9 +411,9 @@ export const agentesApi = {
   validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`/agents/${id}/validation`, sinal),
   /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
   estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`/agents/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
-  /** `revisaoBase`: revisão do rascunho que a tela mostra. */
-  publicar: (id: string, nota: string, revisaoBase: number) =>
-    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, revisaoBase }),
+  /** `revisaoBase`: revisão do rascunho que a tela mostra. `conflitos`: só depois do 409 `REGRAS_EM_CONFLITO`, com a assinatura que ele devolveu. */
+  publicar: (id: string, nota: string, revisaoBase: number, conflitos?: { confirmar: boolean; assinatura: string }) =>
+    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string }; checagem?: ChecagemDaPublicacao }>(`/agents/${id}/publish`, { nota, revisaoBase, ...(conflitos ? { conflitos } : {}) }),
   duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`/agents/${id}/duplicate`, nome ? { nome } : {}),
   arquivar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/archive`),
   restaurar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/restore`),

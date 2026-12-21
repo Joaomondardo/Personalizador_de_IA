@@ -38,6 +38,9 @@ const CONGELADAS: Record<string, string> = {
   // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
   // Teste em migracao-0011.integracao.spec.ts.
   '0011_obrigatorio_se_do_catalogo': '238f919fd78c380a23625f4e7f56849d24ec3559e69058c9e95c1779397e71de',
+  // Frente T (DEV-364): tabela `checagens_conflito` (checagem de conflito entre regras ao publicar), com RLS, e `expurgar_vencidos` com o prazo dela.
+  // A 0012 e a 0013 são de outras frentes. Teste em checagem-conflito.integracao.spec.ts.
+  '0014_checagens_conflito': 'c15bd9da2684fac88606b8e4dc053faa562b787e1541270009a49cf9bfb645cb',
 };
 
 describe('migrações congeladas', () => {

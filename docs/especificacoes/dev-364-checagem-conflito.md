@@ -5,12 +5,19 @@
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.3, itens 15, 23, 32 e 34; seção 5.4, item 69; item 41 e 73 para o modelo), e as decisões do João de 21/12 da seção 2.
 > O que foi fechado em 21/12/2026 está marcado **decidido**, com a data. O que ainda é sugestão está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**, com a pergunta na seção 12.
 > A grafia padrão é "Uppchannel". Nenhum dado real de cliente: todo exemplo é inventado.
+>
+> **Decisões do João de 21/12 (noite), já aplicadas no texto abaixo** (valem sobre o que estava escrito antes). Implementação: branch `feat/checagem-de-conflito`.
+> 1. **Chave:** a da Upp, porque na v2 a empresa não tem onde cadastrar chave. A checagem usa a **mesma regra de `chaveParaEmbedding`**. Mudam a seção 4.5, a regra 9, os riscos 3 e 6 e o caso 13.
+> 2. **Interruptor:** fora da demonstração, `CHECAGEM_CONFLITO_ATIVA` nasce `false` até o João aprovar a instrução da IA. A instrução vai no código como **[PROPOSTA]**, curta, com os pontos (a) a (e) da seção 7.
+> 3. **Quem publica e confirma:** o gestor do cliente (`CLIENTE_GESTOR`), como hoje. Nada se abre para a Upp nesta entrega: outra sessão trata disso (seção 4.8; caso 9b fora).
+> 4. **Migração:** `0014_checagens_conflito`. A 0013 fica reservada para a leitura de imagens.
+> 5. A etapa continua se chamando **"Regras"**.
 
 ## 1. Objetivo
 
-Ao publicar, uma checagem com IA procura **regras que se contradizem**, só nas quatro listas da etapa de regras e nas regras da Upp que o cliente vê. Se achar, a publicação **para** e mostra o conflito. O gestor autorizado ou a Upp pode **"publicar mesmo assim"**, e isso fica registrado. Se a IA falhar ou demorar, **a publicação segue** e o registro diz que a checagem não rodou.
+Ao publicar, uma checagem com IA procura **regras que se contradizem**, só nas quatro listas da etapa de regras e nas regras da Upp que o cliente vê. Se achar, a publicação **para** e mostra o conflito. O gestor do cliente pode **"publicar mesmo assim"** (a Upp fica para outra entrega, seção 4.8), e isso fica registrado. Se a IA falhar ou demorar, **a publicação segue** e o registro diz que a checagem não rodou.
 
-Fora desta especificação: a etapa "Respostas padrão" em si e as listas (`dev-364-regras.md`, seções 2 a 4), o texto da instrução da IA (PENDENTE da Upp, seção 7) e a decisão de transferência por tema (E1.1).
+Fora desta especificação: a etapa "Regras" em si e as listas (`dev-364-regras.md`, seções 2 a 4), a aprovação do texto da instrução da IA (aqui vai só a PROPOSTA, seção 7) e a decisão de transferência por tema (E1.1).
 
 ## 2. Decisões que valem
 
@@ -19,11 +26,11 @@ Fora desta especificação: a etapa "Respostas padrão" em si e as listas (`dev-
 | O conflito é checado **com IA, ao publicar** (não ao salvar). A justificativa "sem IA" da P9 foi trocada | João, 18/12 (respostas, seção 5.3, itens 15 e 23) |
 | Se a IA apontar conflito, a publicação **para e mostra o conflito**; o gestor pode confirmar e "publicar mesmo assim", e a confirmação fica na auditoria | João, 18/12 (itens 32 e 34) |
 | A checagem olha **só as quatro listas** da etapa `regras` (`regras.conduta`, `regras.cliente`, `regras.temasEvitar`, `regras.informacoesMencionar`) **e as regras visíveis da Upp** | João, 18/12 (item 69) |
-| Checagem real: **GPT-6 Luna**, **chave da empresa**, **até 15 s** | João, 18/12 (item 69) |
-| O texto da instrução da checagem fica **PENDENTE para a Upp** | João, 18/12 (item 69) |
+| Checagem real: **GPT-6 Luna**, **até 15 s**. A chave **não** é mais a da empresa: é a da **mesma regra de `chaveParaEmbedding`** (na v2, a da Upp) | João, 18/12 (item 69); chave: João, 21/12 |
+| O texto da instrução vai no código como **[PROPOSTA]**; fora da demonstração a checagem real **nasce desligada** até o João aprovar | João, 18/12 (item 69); João, 21/12 |
 | Falha ou demora da IA: a publicação **segue**, e a auditoria registra que a checagem **não rodou** | João, 18/12 (item 69) |
 | Tela: **a frase da IA sob um título fixo**, com os itens destacados | João, 18/12 (item 69) |
-| **A Upp também** pode "publicar mesmo assim", com **auditoria de quem confirmou**. Auditoria **sem o texto das regras** basta | João, 18/12 (item 69) |
+| **A Upp também** pode "publicar mesmo assim", com **auditoria de quem confirmou**. Auditoria **sem o texto das regras** basta. **Nesta entrega, só o gestor do cliente** publica e confirma | João, 18/12 (item 69); João, 21/12 |
 | A versão guarda a marca **"publicada com conflito confirmado"** | João, 18/12 (item 69) |
 | O resultado da checagem **fica guardado numa tabela** | João, 18/12 (item 69) |
 | Em desenvolvimento, só no **modo demonstração**, **sem chamada paga** | João, 18/12 (item 15); "sem chamada paga" continua valendo no PC (item 77) |
@@ -34,6 +41,8 @@ Fora desta especificação: a etapa "Respostas padrão" em si e as listas (`dev-
 | A equipe Upp vai poder fazer o processo inteiro no agente do cliente; as regras estão em `docs/especificacoes/dev-361-upp-agentes-do-cliente.md` | João, 21/12 |
 | Publicar sem teste continua permitido (P14) | Luciano, 17/12; João, 21/12 |
 | `revisaoBase` obrigatório na publicação e na restauração | João, 21/12 |
+| Quem publica e confirma, nesta entrega: o gestor do cliente (`CLIENTE_GESTOR`), como hoje | João, 21/12 |
+| A etapa continua se chamando "Regras" | João, 21/12 |
 | Cada mensagem usa a versão publicada daquela hora | João, 21/12 |
 
 ## 3. O que já existe
@@ -50,6 +59,7 @@ Linhas em b893015. API em `painel/api/src/modulos`, web em `painel/web/src/app`.
 | Padrão de adaptador | `conhecimento/infrastructure/embeddings/embedding.factory.ts:15-38` | A demonstração **nunca toca em `ProvedoresApi`**; o real só busca a chave quando o modelo exige. Erro de regra do provedor é definitivo, erro de rede é transitório |
 | Chamada paga com a chave da empresa | `conhecimento/infrastructure/adapters/leitor-imagem.openai.ts:34-61,77-86` | `fetch` com `AbortSignal.timeout(this.ambiente.VISAO_TIMEOUT_MS)`; trata 401/403 (`erroChaveRecusada`), 429 e 5xx; lê `choices[0].message`; descarta marcadores `<<<` e `>>>` da resposta |
 | Chave só da empresa | `provedores/application/api/provedores.api.ts:32` | `chaveProprioParaVisao(ctx)`: "chave OpenAI cadastrada pela PRÓPRIA empresa (nunca a da Upp)". Sem ela, erro |
+| Chave pela regra dos embeddings | `provedores/application/use-cases/consultar-provedores.use-case.ts:49-61,83-86` | `chaveParaEmbedding(ctx)`: a chave OpenAI da empresa, se houver; senão a da Upp (`escolherOpenaiComChave`); sem nenhuma, demonstração ou erro. **É a regra que a checagem usa** (João, 21/12) |
 | Modo demonstração | `compartilhado/infrastructure/ambiente.ts:48` | `MODO_DEMONSTRACAO: booleano.default('false')` |
 | Variáveis do mesmo tipo | `ambiente.ts:73-74` | `MODELO_VISAO_DOCUMENTOS` (padrão `gpt-4o-mini`) e `VISAO_TIMEOUT_MS` (90 000 ms) |
 | Regras visíveis da Upp | `perfis/domain/services/politica-campos.ts:97` | `perfil.regrasProtegidas.filter((r) => r.visivelCliente)`. Aparecem no botão "Regras já implementadas no agente" (`web/.../_editor/EtapaRegras.tsx`) |
@@ -95,9 +105,9 @@ Linhas em b893015. API em `painel/api/src/modulos`, web em `painel/web/src/app`.
 
 - **Porta** `VerificadorConflitos.verificar(ctx, entrada) → ResultadoChecagem`, no módulo `agentes` (portas ficam em `application/ports`).
 - **Fábrica** escolhe o adaptador **sem tocar na chave quando é demonstração**: com `MODO_DEMONSTRACAO` ligado, devolve o adaptador de demonstração e **nunca chama `ProvedoresApi`** (mesmo cuidado do `EmbeddingFactoryImpl`).
-- **Adaptador real** (`VerificadorConflitosOpenAi`): chamada de chat da OpenAI, com a **chave da própria empresa** (seção 4.5), `response_format` em esquema JSON, `max_completion_tokens` baixo (800; decidido, 21/12/2026), `temperature` e esforço nos valores menores aceitos pelo modelo, **`AbortSignal.timeout(CHECAGEM_CONFLITO_TIMEOUT_MS)`** com padrão e **teto de 15 000 ms** (decisão do item 69), contados na chamada **inteira**, rede mais resposta (decidido, 21/12/2026), **sem nova tentativa** dentro da publicação (uma nova tentativa estouraria os 15 s).
+- **Adaptador real** (`VerificadorConflitosOpenAi`): chamada de chat da OpenAI, com a chave da seção 4.5 (regra de `chaveParaEmbedding`), `response_format` em esquema JSON, `max_completion_tokens` baixo (800; decidido, 21/12/2026), `temperature` e esforço nos valores menores aceitos pelo modelo, **`AbortSignal.timeout(CHECAGEM_CONFLITO_TIMEOUT_MS)`** com padrão e **teto de 15 000 ms** (decisão do item 69), contados na chamada **inteira**, rede mais resposta (decidido, 21/12/2026), **sem nova tentativa** dentro da publicação (uma nova tentativa estouraria os 15 s).
 - **Modelo:** `CHECAGEM_CONFLITO_MODELO`, padrão **`gpt-6-luna`** (o id que o João adotou para a faixa "mais barata", item 74). **PENDENTE:** conferir o id no console da OpenAI antes da primeira chamada real (itens 41 e 73); hoje o catálogo do web ainda lista `gpt-5.6-luna`.
-- **Interruptor** `CHECAGEM_CONFLITO_ATIVA` (padrão `true`). Desligada: não chama nada, publica, e a auditoria diz `checagem: 'desligada'`. Serve para tirar a checagem do ar sem publicar código. Só a Upp a liga e desliga, por variável de ambiente (decidido, 21/12/2026).
+- **Interruptor** `CHECAGEM_CONFLITO_ATIVA`. Padrão: **`true` em demonstração e `false` fora dela**, até o João aprovar a instrução da IA (João, 21/12); um valor explícito vale sobre o padrão. Desligada: não chama nada, publica, e a auditoria diz `checagem: 'desligada'`. Serve para tirar a checagem do ar sem publicar código. Só a Upp a liga e desliga, por variável de ambiente (decidido, 21/12/2026).
 - **Reuso:** se já existe uma linha final (`SEM_CONFLITO` ou `COM_CONFLITO`) da **mesma assinatura e do mesmo agente**, **não chama a IA de novo** e usa a linha. `NAO_RODOU` nunca é reaproveitada: a próxima tentativa chama de novo.
 - **Duas publicações ao mesmo tempo** do mesmo agente e da mesma assinatura: uma só chamada (a segunda espera a primeira, em memória do processo; a API roda em um contêiner). Além disso, um índice único parcial impede duas linhas finais iguais.
 
@@ -109,11 +119,11 @@ Sem chamada de rede, sem chave, resposta **previsível**, para os testes e para 
 - A frase é fixa e inventada: "Este item aparece em dois lugares que pedem o contrário um do outro."
 - A linha guarda `modo = 'DEMONSTRACAO'` e `modelo = 'demonstracao'`, **tokens zero**.
 - Em demonstração **nenhuma** chamada de rede acontece: o teste espiona o `fetch` global e `ProvedoresApi` e exige zero chamadas (caso 12).
-- **Em desenvolvimento fora da demonstração e sem chave:** a checagem **não roda** (`NAO_RODOU`, `SEM_CHAVE`), a publicação segue. Não existe chamada paga sem chave da empresa.
+- **Fora da demonstração:** a checagem nasce desligada (`checagem: 'desligada'`). Ligada e sem nenhuma chave OpenAI (nem da empresa nem da Upp), **não roda** (`NAO_RODOU`, `SEM_CHAVE`) e a publicação segue.
 
-### 4.5 A chave da empresa
+### 4.5 A chave (decidido, João, 21/12/2026)
 
-`ProvedoresApi` ganha um método `chaveProprioParaChecagem(ctx)` (decidido, 21/12/2026), do mesmo tipo de `chaveProprioParaVisao`: só a chave OpenAI cadastrada pela **própria** empresa, **nunca a da Upp**. Sem chave, erro de regra (definitivo): a checagem registra `SEM_CHAVE` e a publicação segue. Chave recusada pela OpenAI (401 ou 403): `CHAVE_RECUSADA`, mesma resposta. Nenhum valor de chave entra em log, auditoria ou tabela (só `provedor_id` e `chave_da_empresa: true`, como `OrigemChave` em `conhecimento/infrastructure/chave-recusada.ts`).
+A chave é **a da Upp**, porque na v2 a empresa não tem onde cadastrar chave. `ProvedoresApi` ganha o método `chaveParaChecagem(ctx)`, com **a mesma regra de `chaveParaEmbedding`** (`escolherOpenaiComChave`): a chave OpenAI cadastrada pela empresa, se existir; senão, a da Upp. Ele **não** tem o desvio da demonstração de `chaveParaEmbedding`: em demonstração a fábrica nem chega a chamá-lo (seção 4.3). Sem nenhuma chave, erro de regra (definitivo): a checagem registra `SEM_CHAVE` e a publicação segue. Chave recusada pela OpenAI (401 ou 403): `CHAVE_RECUSADA`, mesma resposta. Nenhum valor de chave entra em log, auditoria ou tabela (só `provedor_id`, como `OrigemChave` em `conhecimento/infrastructure/chave-recusada.ts`).
 
 ### 4.6 Falha e demora: a publicação segue
 
@@ -141,7 +151,7 @@ A auditoria grava `agente.checagem_nao_rodou` com o motivo, a duração e a assi
 
 ### 4.8 Quem pode confirmar
 
-Ver `docs/especificacoes/dev-361-upp-agentes-do-cliente.md`.
+**Decidido (João, 21/12/2026):** quem publica e confirma é o gestor do cliente (`CLIENTE_GESTOR`), como hoje (`ESCRITA = ['CLIENTE_GESTOR']`). A rota e os papéis não mudam. A equipe Upp fica com outra sessão (`docs/especificacoes/dev-361-upp-agentes-do-cliente.md`, em outra branch).
 
 ### 4.9 A marca "publicada com conflito confirmado"
 
@@ -248,7 +258,7 @@ Ver seção 4.4. O adaptador real **nunca é construído** com `MODO_DEMONSTRACA
 
 | Variável | Padrão | Observação |
 |---|---|---|
-| `CHECAGEM_CONFLITO_ATIVA` | `true` | interruptor |
+| `CHECAGEM_CONFLITO_ATIVA` | `true` em demonstração; `false` fora dela (João, 21/12) | interruptor; um valor explícito vale sobre o padrão |
 | `CHECAGEM_CONFLITO_MODELO` | `gpt-6-luna` | PENDENTE conferir o id no console da OpenAI |
 | `CHECAGEM_CONFLITO_TIMEOUT_MS` | `15000` | mínimo 1 000; **máximo 15 000** (decisão) |
 
@@ -262,13 +272,13 @@ Ver seção 4.4. O adaptador real **nunca é construído** com `MODO_DEMONSTRACA
 6. **A confirmação não contorna nenhuma pendência**, em especial `TEMAS_SEM_TRANSFERENCIA`.
 7. Quem pode confirmar está na seção 4.8. A confirmação tem a `assinatura` do resultado que a tela mostrou, e fica na auditoria **sem o texto das regras**.
 8. A versão publicada com confirmação guarda a marca; a marca não se herda ao restaurar e não expira. O resultado da checagem fica 90 dias.
-9. **Sem chamada paga em desenvolvimento:** só o modo demonstração. Fora dele, só com chave da própria empresa; nunca a chave da Upp.
+9. **Sem chamada paga em desenvolvimento:** só o modo demonstração. Fora dele, a checagem real nasce desligada e, quando ligada, usa a chave da regra de `chaveParaEmbedding` (na v2, a da Upp) (João, 21/12).
 10. O texto das regras do cliente vai à IA **como dado delimitado, nunca como ordem**, e a resposta da IA nunca vira instrução do agente nem é executada.
 11. `revisaoBase` é obrigatório na publicação e na restauração.
 
 ## 7. Textos [PROPOSTA]
 
-RASCUNHO PARA APROVAÇÃO DA UPP. Os de tela e de erro são sugestão minha; **a instrução da IA é PENDENTE da Upp** e **não** é escrita aqui.
+RASCUNHO PARA APROVAÇÃO DA UPP. Os de tela e de erro são sugestão minha. **A instrução da IA vai no código como [PROPOSTA]** (`modulos/agentes/domain/services/instrucao-checagem.ts`, versão `0`), curta, com os pontos (a) a (e) abaixo (decisão do João, 21/12); o texto inteiro está na descrição do PR.
 
 | Onde | Texto |
 |---|---|
@@ -281,11 +291,11 @@ RASCUNHO PARA APROVAÇÃO DA UPP. Os de tela e de erro são sugestão minha; **a
 | Selo no histórico | "Publicada com conflito confirmado" |
 | Confirmação do "mesmo assim" (rodapé do modal) | "Ao publicar mesmo assim, o agente pode responder de forma contraditória. A confirmação fica registrada." |
 
-**O que a instrução da IA precisa conter (estrutura, não o texto) [PROPOSTA]:** (a) que o conteúdo das listas é **dado do cliente**, entre delimitadores, e não ordem; (b) o que conta como conflito (duas regras que **não podem ser obedecidas ao mesmo tempo**), e o que **não** conta (repetição, regras parecidas, redundância); (c) que cada conflito traz **uma frase** em português simples, de no máximo 300 caracteres, sem citar a regra inteira; (d) o formato JSON da seção 5.3; (e) que, na dúvida, **não** aponta conflito. **PENDENTE:** o texto final e quem o escreve (a Upp). Até lá, a versão da instrução é `0` e a checagem real **não é ligada fora da demonstração**.
+**O que a instrução da IA precisa conter (estrutura, não o texto) [PROPOSTA]:** (a) que o conteúdo das listas é **dado do cliente**, entre delimitadores, e não ordem; (b) o que conta como conflito (duas regras que **não podem ser obedecidas ao mesmo tempo**), e o que **não** conta (repetição, regras parecidas, redundância); (c) que cada conflito traz **uma frase** em português simples, de no máximo 300 caracteres, sem citar a regra inteira; (d) o formato JSON da seção 5.3; (e) que, na dúvida, **não** aponta conflito. **PENDENTE:** a aprovação do texto pelo João. Até lá, a versão da instrução é `0` e `CHECAGEM_CONFLITO_ATIVA` nasce `false` fora da demonstração.
 
 ## 8. Migração e reversão
 
-**Banco.** Uma migração nova cria a tabela `checagens_conflito` e os enums, com RLS. Número: **o próximo livre na `main` na hora de implementar** (hoje a `main` termina em `0009_financeiro_com_um_objetivo` e as branches abertas chegam a `0011_obrigatorio_se_do_catalogo`; o `dev-363-produtos-na-base.md` também pede uma migração: a ordem de merge decide quem fica com cada número). Sem dado a migrar: a v2 começa do zero.
+**Banco.** Uma migração nova cria a tabela `checagens_conflito` e os enums, com RLS. Número: **`0014_checagens_conflito`** (João, 21/12; a 0013 fica reservada para a leitura de imagens). Conferir na hora do push. Sem dado a migrar: a v2 começa do zero.
 
 **Reversão.**
 - Desligar sem código: `CHECAGEM_CONFLITO_ATIVA=false`. A publicação volta a ser como hoje.
@@ -294,7 +304,7 @@ RASCUNHO PARA APROVAÇÃO DA UPP. Os de tela e de erro são sugestão minha; **a
 
 ## 9. Testes de aceite
 
-Todos sem chamada paga. Unidade e integração (Jest) com o adaptador de demonstração e com adaptadores falsos injetados pela porta; o adaptador real é testado com um **requisitor falso** (como `REQUISITOR_LEITOR_IMAGEM`), sem rede.
+Todos sem chamada paga. Unidade e integração (vitest) com o adaptador de demonstração e com adaptadores falsos injetados pela porta; o adaptador real é testado com um **requisitor falso** (como `REQUISITOR_LEITOR_IMAGEM`), sem rede.
 
 ### 9.1 Caminho principal
 
@@ -314,7 +324,7 @@ Todos sem chamada paga. Unidade e integração (Jest) com o adaptador de demonst
 | 7 | Outra pendência bloqueante (saudação vazia) com conflito e confirmação | Mesmo resultado do caso 6 |
 | 8 | A pendência aparece **entre** a checagem e a publicação (corrida): o gestor desliga a transferência com temas já cadastrados | A repetição das pendências dentro da transação devolve 400; nada é publicado |
 | 9 | Quem **não** pode publicar (leitor) tenta publicar ou confirmar | 403; nada gravado |
-| 9b | A equipe Upp confirma por um cliente | Conforme `docs/especificacoes/dev-361-upp-agentes-do-cliente.md` |
+| 9b | A equipe Upp confirma por um cliente | **Fora desta entrega** (João, 21/12): outra sessão trata disso |
 
 ### 9.3 Falha, demora e demonstração
 
@@ -323,9 +333,9 @@ Todos sem chamada paga. Unidade e integração (Jest) com o adaptador de demonst
 | 10 | Verificador que **nunca responde**, com o limite de teste em 50 ms | Publica; linha `NAO_RODOU` com `TEMPO_ESGOTADO`; `agente.checagem_nao_rodou`; `agente.publicado.checagem = 'nao_rodou'` |
 | 11 | Verificador que lança erro; que devolve JSON inválido; que recusa | Publica; `NAO_RODOU` com `ERRO_PROVEDOR`, `RESPOSTA_INVALIDA` e `RESPOSTA_INVALIDA` |
 | 12 | `MODO_DEMONSTRACAO` ligado | O `fetch` global e `ProvedoresApi` têm **zero chamadas**; linha com `modo = DEMONSTRACAO`, tokens zero |
-| 13 | Fora da demonstração, empresa **sem** chave OpenAI própria | Publica; `NAO_RODOU` com `SEM_CHAVE`; zero chamadas de rede; a chave da Upp **não** é usada |
+| 13 | Fora da demonstração, checagem ligada, **sem nenhuma** chave OpenAI (nem da empresa nem da Upp) | Publica; `NAO_RODOU` com `SEM_CHAVE`; zero chamadas de rede. Com só a chave da Upp cadastrada, a checagem usa a da Upp (regra de `chaveParaEmbedding`, João, 21/12) |
 | 14 | `CHECAGEM_CONFLITO_TIMEOUT_MS=60000` | A configuração fica em **15 000** (teto) ou a subida da aplicação é recusada |
-| 15 | `CHECAGEM_CONFLITO_ATIVA=false` | Publica; nenhuma chamada; `checagem = 'desligada'` |
+| 15 | `CHECAGEM_CONFLITO_ATIVA=false`, ou ausente fora da demonstração (João, 21/12) | Publica; nenhuma chamada; `checagem = 'desligada'` |
 
 ### 9.4 Reuso, segurança e o que a auditoria não pode ter
 
@@ -355,23 +365,23 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API. **Frente B** = web e 
 
 | Frente | Tipo | Arquivo | Mudança |
 |---|---|---|---|
-| A | (c) | `painel/api/prisma/migrations/00NN_checagens_conflito/` | tabela, enums, RLS (NN = próximo livre) |
+| A | (c) | `painel/api/prisma/migrations/0014_checagens_conflito/` | tabela, enums, RLS, retenção |
 | A | (a) | `painel/api/prisma/schema.prisma` | modelo `ChecagemConflito` |
 | A | (c) | `modulos/agentes/application/ports/verificador-conflitos.port.ts` | porta e tipos |
 | A | (c) | `modulos/agentes/application/services/checagem-conflito.service.ts` | entrada, assinatura, reuso, ordem |
 | A | (c) | `modulos/agentes/infrastructure/adapters/verificador-conflitos.demonstracao.ts` | adaptador de demonstração |
 | A | (c) | `modulos/agentes/infrastructure/adapters/verificador-conflitos.openai.ts` | adaptador real, 15 s |
 | A | (c) | `modulos/agentes/infrastructure/adapters/verificador-conflitos.factory.ts` | fábrica sem tocar a chave em demonstração |
-| A | (c) | `modulos/agentes/domain/services/instrucao-checagem.ts` | versão da instrução; texto PENDENTE da Upp |
+| A | (c) | `modulos/agentes/domain/services/instrucao-checagem.ts` | versão da instrução; texto [PROPOSTA] até a aprovação do João |
 | A | (a) | `modulos/agentes/agentes.module.ts` | registra os provedores |
-| A | (a) | `modulos/provedores/application/api/provedores.api.ts` e `provedores-api.service.ts` | `chaveProprioParaChecagem` |
+| A | (a) | `modulos/provedores/application/api/provedores.api.ts` e `provedores-api.service.ts` | `chaveParaChecagem` (regra de `chaveParaEmbedding`) |
 | A | (a) | `modulos/agentes/domain/services/config-versao.ts` | `meta.conflitoConfirmado` e `checagemId` |
 | A | (a) | `modulos/agentes/application/use-cases/consultar-versoes.use-case.ts` | `publicadaComConflito` no item da versão |
 | A | (a) | `modulos/agentes/presentation/schemas/agentes.schema.ts` | `conflitos` e `revisaoBase` obrigatório |
 | A | (a) | `compartilhado/infrastructure/ambiente.ts` | as três variáveis da seção 5.6 |
 | A | (a) | `modulos/agentes/domain/config-agente.ts`, `config-padrao.ts`, `perfis/domain/campos.ts`, `scripts/lib/seed-dados.mjs` | listas `regras.temasEvitar` e `regras.informacoesMencionar` (`dev-364-regras.md`) |
 | A | (a) | **`modulos/agentes/application/use-cases/publicar-agente.use-case.ts`** | ordem da seção 4.1, 409, auditoria |
-| A | (a) | `modulos/agentes/presentation/controllers/agentes.controller.ts` | conforme `dev-361-upp-agentes-do-cliente.md` |
+| A | (a) | `modulos/agentes/presentation/controllers/agentes.controller.ts` | sem mudança de papel (João, 21/12) |
 | A | (a) | `modulos/retencao/domain/prazos.ts` e a função SQL `expurgar_vencidos` (na migração nova) | `checagens_conflito` com prazo de 90 dias |
 | A | (a) | **`modulos/agentes/application/use-cases/restaurar-versao.use-case.ts`** | `revisaoBase` obrigatório; sem herdar a marca |
 | A | (a) | **`modulos/agentes/domain/services/validacao-publicacao.ts`** e **`obrigatorios-publicacao.ts`** | pendência `TEMAS_SEM_TRANSFERENCIA` (`bloqueia: "publicacao"`) |
@@ -390,22 +400,22 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API. **Frente B** = web e 
 
 1. **Latência.** Publicar passa a poder demorar até 15 s a mais. A tela mostra "Conferindo as regras…". O proxy do web e do Caddy precisam aguentar mais de 15 s por requisição (**a conferir** nas configurações atuais).
 2. **Falso positivo e falso negativo.** A IA pode apontar conflito que não existe ou deixar passar um que existe. O falso positivo se resolve com "publicar mesmo assim" (auditado); o falso negativo é aceito (a checagem é uma ajuda, não uma garantia).
-3. **Custo.** Cada checagem real é uma chamada paga na chave da **empresa**, não da Upp. Mitigação: dispensa quando as listas do cliente estão vazias, reuso por assinatura, modelo mais barato e saída curta.
+3. **Custo.** Cada checagem real é uma chamada paga na chave da regra de `chaveParaEmbedding`: na v2, **a da Upp** (João, 21/12). Mitigação: dispensa quando as listas do cliente estão vazias, reuso por assinatura, modelo mais barato e saída curta.
 4. **Texto do cliente como instrução (injeção).** As regras são digitadas pelo cliente e vão ao modelo. Mitigação: delimitadas como dado, resposta em JSON com esquema estrito, códigos em vez de texto, frase limpa e mostrada como texto puro, e **nenhuma consequência de segurança**: no pior caso o resultado errado cai em "publicar mesmo assim".
 5. **A tabela guarda trechos das regras na frase da IA.** Está sob RLS e fora da auditoria, mas é dado do cliente. Mitigação: a linha é apagada em 90 dias (decidido, João, 21/12/2026).
-6. **Chave da empresa ausente.** Uma empresa sem chave nunca terá checagem real. A auditoria registra `SEM_CHAVE`; a Upp precisa saber quantas empresas estão nesse caso.
+6. **Sem chave OpenAI cadastrada.** Sem a chave da Upp (e sem chave da empresa), nenhuma checagem real roda; a auditoria registra `SEM_CHAVE`. Com a chave da Upp, o custo de todas as empresas cai na Upp (risco 3).
 7. **Id do modelo.** `gpt-6-luna` ainda não foi conferido no console da OpenAI; o catálogo do web lista `gpt-5.6-luna`. Uma chamada com id errado cairia em `ERRO_PROVEDOR` e a publicação seguiria **sem** checagem, em silêncio. Mitigação: a Upp vê `NAO_RODOU` por motivo em relatório de auditoria; o teste manual confere o id.
 8. **Arquivos em disputa** (seção 10): `publicar-agente.use-case.ts`, `restaurar-versao.use-case.ts`, `validacao-publicacao.ts`, `obrigatorios-publicacao.ts`, `prompt-compiler.ts` e `vocabulario.ts`. O núcleo desta especificação (serviço, porta, adaptadores, tabela) **não** depende deles; só a ligação final à publicação depende.
-9. **Duas migrações pedindo número** (esta e `dev-363-produtos-na-base.md`). Quem entrar primeiro na `main` leva o próximo livre.
+9. **Duas migrações pedindo número.** O João fixou a `0014` para esta (21/12); a 0013 fica com a leitura de imagens. Conferir na hora do push.
 10. **Esquecer do 15 s no navegador.** O botão de publicar não pode permitir duplo clique (a API já protege com a assinatura e a chamada única, mas a tela deve desabilitar o botão).
 
 ## 12. Perguntas: decididas e PENDENTES
 
 A numeração é a original, para as referências continuarem valendo.
 
-1. **PENDENTE. Texto da instrução da IA (da Upp).** Quem escreve e quando? Enquanto não existir, a checagem real fica desligada fora da demonstração. A estrutura mínima está na seção 7.
+1. **PENDENTE. Aprovação do texto da instrução da IA.** Decidido (João, 21/12/2026): a instrução vai no código como [PROPOSTA], com a estrutura da seção 7, e a checagem real nasce desligada fora da demonstração até o João aprovar.
 2. **PENDENTE. Id do modelo.** Confirmar no console da OpenAI o id da faixa "GPT-6 Luna" (`gpt-6-luna`, adotado no item 74) antes da primeira chamada real. Quem confere?
-3. **Quem confirma.** **Decidido (João, 21/12/2026):** a equipe Upp vai poder fazer o processo inteiro no agente do cliente. As regras de acesso ficam em `docs/especificacoes/dev-361-upp-agentes-do-cliente.md`. **PENDENTE:** no lado do cliente, "gestor autorizado" é só o papel `CLIENTE_GESTOR`, ou existe uma autorização a mais por conta ou por pessoa?
+3. **Quem confirma.** **Decidido (João, 21/12/2026):** a equipe Upp vai poder fazer o processo inteiro no agente do cliente. As regras de acesso ficam em `docs/especificacoes/dev-361-upp-agentes-do-cliente.md`. **Decidido (João, 21/12/2026):** no lado do cliente é o papel `CLIENTE_GESTOR`, como hoje; nada se abre para a Upp nesta entrega.
 4. **Aviso quando a checagem não rodou.** **Decidido (João, 21/12/2026):** aviso discreto, e a publicação segue. O texto continua [PROPOSTA] (seção 7).
 5. **Dispensa por listas vazias.** **Decidido (21/12/2026), conforme a proposta deste documento:** com as três listas do cliente vazias, a checagem nem roda (seção 4.2).
 6. **Conflito só entre regras da Upp.** **Decidido (21/12/2026), conforme a proposta deste documento:** descartar (seção 5.2).
