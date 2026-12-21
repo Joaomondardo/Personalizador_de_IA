@@ -95,6 +95,14 @@ export class FilaPrismaRepository implements FilaRepositorio {
     return n > 0;
   }
 
+  async adiar(ctx: ContextoAcesso, jobId: string, tentativa: number, executarApos: Date): Promise<boolean> {
+    const n = await this.prisma.comContexto(ctx, (tx) => tx.$executeRaw`
+      UPDATE jobs SET status = 'PENDENTE', tentativas = tentativas - 1, executar_apos = ${executarApos}::timestamptz, bloqueado_ate = NULL,
+                      atualizado_em = now()
+      WHERE id = ${jobId}::uuid AND status = 'EXECUTANDO' AND tentativas = ${tentativa}::int`);
+    return n > 0;
+  }
+
   async falhar(ctx: ContextoAcesso, jobId: string, tentativa: number, erro: string): Promise<boolean> {
     const n = await this.prisma.comContexto(ctx, (tx) => tx.$executeRaw`
       UPDATE jobs SET status = 'FALHOU', bloqueado_ate = NULL, erro = ${erro},

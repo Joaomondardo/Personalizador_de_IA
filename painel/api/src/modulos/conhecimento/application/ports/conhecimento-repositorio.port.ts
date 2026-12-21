@@ -58,6 +58,15 @@ export interface ConhecimentoRepositorio {
   inserirItem(ctx: ContextoAcesso, item: NovoItem, t?: TransacaoCtx): Promise<ItemConhecimento>;
   /** Consumo de uma leitura por IA (só inserção; sem texto nem nome de arquivo). */
   registrarUsoVisao(ctx: ContextoAcesso, uso: NovoUsoVisao, t?: TransacaoCtx): Promise<void>;
+  /**
+   * Soma `paginas` à conta do dia de Brasília da empresa do contexto, só se couber em `limite`. Atômica: leituras simultâneas não passam do
+   * limite. Devolve o dia reservado (AAAA-MM-DD) ou `null` se não couber.
+   */
+  reservarPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; limite: number; agora: Date }, t?: TransacaoCtx): Promise<string | null>;
+  /** Páginas já reservadas no dia de Brasília de `agora`. Só para escolher o texto da recusa: quem garante o limite é a reserva. */
+  paginasVisaoDoDia(ctx: ContextoAcesso, agora: Date, t?: TransacaoCtx): Promise<number>;
+  /** Desfaz uma reserva, no dia em que ela foi feita. */
+  devolverPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; dia: string }, t?: TransacaoCtx): Promise<void>;
   /** Totais da empresa no intervalo `[de, ate)`. */
   resumirUsoVisao(ctx: ContextoAcesso, de: Date, ate: Date): Promise<ResumoUsoVisao>;
   obterItem(ctx: ContextoAcesso, baseId: string, itemId: string, t?: TransacaoCtx): Promise<ItemConhecimento | null>;
@@ -96,6 +105,8 @@ export interface NovoUsoVisao {
   tokensEntrada: number;
   tokensSaida: number;
   duracaoMs: number;
+  /** Imagem = 1; PDF = páginas do arquivo. */
+  paginas: number;
 }
 
 export interface ResumoUsoVisao {

@@ -55,16 +55,8 @@ export class ExtratorPdfUnpdf implements ExtratorPdf {
     this.carregar = opcoes?.carregarModulo ?? (() => importarEsm('unpdf'));
   }
 
-  async extrairTexto(conteudo: Buffer): Promise<string> {
-    this.modulo ??= this.carregar() as Promise<ModuloUnpdf>;
-    let documento: DocumentoPdf | undefined;
-    try {
-      const { getDocumentProxy } = await this.modulo.catch((erro: unknown) => {
-        this.modulo = undefined; // não guarda a falha de carregamento
-        throw erro;
-      });
-      const limite = Date.now() + this.tempoMaximoMs;
-      documento = await this.comPrazo(getDocumentProxy(new Uint8Array(conteudo)), limite);
+  extrairTexto(conteudo: Buffer): Promise<string> {
+    return this.comDocumento(conteudo, async (documento, limite) => {
       if (documento.numPages > this.maxPaginas) {
         throw new ErroProcessamento(`Este PDF tem páginas demais (${documento.numPages}). O máximo é ${this.maxPaginas}. Divida o arquivo em partes menores.`);
       }
@@ -82,6 +74,28 @@ export class ExtratorPdfUnpdf implements ExtratorPdf {
         paginas.push(texto);
       }
       return paginas.join('\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n');
+    });
+  }
+
+  contarPaginas(conteudo: Buffer): Promise<number> {
+    return this.comDocumento(conteudo, async (documento) => {
+      if (!(documento.numPages >= 1)) throw new ErroProcessamento(MENSAGEM_PDF_ILEGIVEL);
+      return documento.numPages;
+    });
+  }
+
+  /** Abre o PDF dentro do prazo, entrega a `usar` e sempre fecha. Falha desconhecida vira "PDF ilegível". */
+  private async comDocumento<T>(conteudo: Buffer, usar: (documento: DocumentoPdf, limite: number) => Promise<T>): Promise<T> {
+    this.modulo ??= this.carregar() as Promise<ModuloUnpdf>;
+    let documento: DocumentoPdf | undefined;
+    try {
+      const { getDocumentProxy } = await this.modulo.catch((erro: unknown) => {
+        this.modulo = undefined; // não guarda a falha de carregamento
+        throw erro;
+      });
+      const limite = Date.now() + this.tempoMaximoMs;
+      documento = await this.comPrazo(getDocumentProxy(new Uint8Array(conteudo)), limite);
+      return await usar(documento, limite);
     } catch (erro) {
       if (erro instanceof ErroProcessamento) throw erro;
       throw new ErroProcessamento(MENSAGEM_PDF_ILEGIVEL);

@@ -21,6 +21,8 @@ export interface PatchEmpresa {
   nome?: string;
   produtos?: string;
   acessoHabilitado?: boolean;
+  /** Só o MASTER altera. */
+  limitePaginasVisao?: number;
 }
 
 export interface NovaIntegracao {
