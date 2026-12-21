@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPANY, exigirApi, lerEnv, URL_API } from './aceite/ajudantes.mjs';
+import { COMPANY, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './aceite/ajudantes.mjs';
 import { entrarAlfa, entrarUpp } from './aceite/ajudantes-acesso.mjs';
 
 const env = lerEnv();
@@ -87,7 +87,7 @@ async function main() {
     }
     const t = await alfa.post(`/agents/${agenteId}/test/messages`, { mensagem: FAQ[0].pergunta });
     assert.equal(t.status, 200, `chat de teste: ${JSON.stringify(t.corpo)}`);
-    const p = await alfa.post(`/agents/${agenteId}/publish`, { nota: 'Conversa simulada de ponta a ponta' });
+    const p = await alfa.post(`/agents/${agenteId}/publish`, { nota: 'Conversa simulada de ponta a ponta', revisaoBase: await revisaoDoRascunho(alfa, agenteId) });
     assert.ok([200, 201].includes(p.status), `publicar: ${JSON.stringify(p.corpo)}`);
     passo(`agente ${agenteId} publicado com a base ${baseId} (${FAQ.length} perguntas)`);
 
