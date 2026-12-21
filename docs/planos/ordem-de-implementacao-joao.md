@@ -534,7 +534,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 
 ## 6. DEV-368: Guia (E8.1)
 
-Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem banco, sem API e sem motor.
+Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem banco, sem API e sem motor. Exceção desde 21/12: o texto do guia da equipe Upp fica na API (`GET /upp-guide`) e só sai para contas da Upp.
 
 ### GUI-1. Web: tipo `Tarefa` e busca
 

@@ -177,15 +177,23 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     carga.recarregar();
   }
 
-  // Alerta de base (SSE): a base do agente mudou ou foi arquivada.
+  // Tempo real (SSE): a base do agente mudou ou foi arquivada; um item de base vinculada terminou de processar (os cards da base contam so
+  // item pronto). So relê o agente: a revisao vinculada continua a que a pessoa fixou. Item que fica pronto enquanto o vinculo ainda esta
+  // sendo salvo nao se perde: salvar o vinculo tambem relê o agente logo depois. Conexao que caiu e voltou: relê, porque pode ter perdido aviso.
+  const basesVinculadas = useRef<ReadonlySet<string>>(new Set());
+  basesVinculadas.current = new Set(agente.conhecimento?.vinculos.map((v) => v.baseId));
   useEffect(() => {
     const fechar = abrirTempoRealSeguro(
       {
         'agente.alerta_base': (d) => {
           if (d.agenteId === agenteId) atualizarEstado();
         },
+        'item.status': (d) => {
+          if (d.status !== 'PROCESSANDO' && basesVinculadas.current.has(String(d.baseId))) atualizarEstado();
+        },
       },
       marcarExpirada,
+      { aoReconectar: atualizarEstado },
     );
     return fechar;
   }, [agenteId, atualizarEstado, marcarExpirada]);

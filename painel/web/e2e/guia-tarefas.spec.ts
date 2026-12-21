@@ -7,9 +7,8 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { TAREFAS_UPP } from '../src/app/_guias/tarefas';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, guiaDaUpp, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'gui2-guia');
 let passo = 0;
@@ -222,17 +221,19 @@ test.describe('GUI-2: guia por tarefa', () => {
       });
       for (const titulo of await titulos.allTextContents()) expect(TODAS).toContain(titulo);
     }
-    for (const t of TAREFAS_UPP) await expect(page.getByText(t.titulo, { exact: true })).toHaveCount(0);
+    for (const t of (await guiaDaUpp()).tarefas) await expect(page.getByText(t.titulo, { exact: true })).toHaveCount(0);
   });
 
-  test('guia da Upp separado: as tarefas dela, na ordem, sem etapa nem "Ir para", e nenhuma do cliente', async ({ page, context }) => {
+  test('guia da Upp separado: as 19 tarefas dela, na ordem, sem etapa nem "Ir para", e nenhuma do cliente', async ({ page, context }) => {
+    const { tarefas } = await guiaDaUpp();
+    expect(tarefas).toHaveLength(19);
     await entrarComo(context, 'upp');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/upp/guias');
     await aguardarCasca(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guias');
     const cartoes = page.locator('article.u-guia');
-    await expect(cartoes.locator('h2')).toHaveText(TAREFAS_UPP.map((t) => t.titulo));
+    await expect(cartoes.locator('h2')).toHaveText(tarefas.map((t) => t.titulo));
     await expect(cartoes.getByText(/^Etapas?:/)).toHaveCount(0);
     await expect(cartoes.getByText(/^Tarefa \d/)).toHaveCount(0);
     await expect(cartoes.getByRole('button', { name: /^Ir para/ })).toHaveCount(0);
@@ -247,9 +248,24 @@ test.describe('GUI-2: guia por tarefa', () => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/upp/guias');
     await aguardarCasca(page);
-    await expect(cartoes).toHaveCount(TAREFAS_UPP.length);
+    await expect(cartoes).toHaveCount(tarefas.length);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await foto(page, 'upp-390px');
+  });
+
+  test('guia da Upp: se a API falhar, a tela avisa, e "Tentar de novo" traz as tarefas', async ({ page, context }) => {
+    await entrarComo(context, 'upp');
+    let falhar = true;
+    await page.route('**/api/upp-guide', (route) =>
+      falhar ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ codigo: 'INDISPONIVEL', mensagem: 'Serviço indisponível.' }) }) : route.fallback(),
+    );
+    await page.goto('/upp/guias');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guias');
+    await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível carregar' })).toBeVisible();
+    await expect(page.locator('article.u-guia')).toHaveCount(0);
+    falhar = false;
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.locator('article.u-guia')).toHaveCount(19);
   });
 
   test.describe('Guia rápido no editor', () => {
