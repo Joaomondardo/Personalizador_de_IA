@@ -35,6 +35,13 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/knowledge-bases': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
+  // Levar os produtos e serviços do cadastro para a base (DEV-363): só a Upp age.
+  'GET /tenants/:id/produtos-na-base': 'MU',
+  'GET /tenants/:id/produtos-na-base/previa-corte': 'MU',
+  'POST /tenants/:id/produtos-na-base/copiar': 'MU',
+  'POST /tenants/:id/produtos-na-base/cortar': 'MU',
+  'POST /tenants/:id/produtos-na-base/descartar': 'MU',
+  'POST /tenants/:id/produtos-na-base/reverter': 'MU',
   'GET /tenants/:id/profiles': 'MU',
   'GET /tenants/:id/skills': 'MU',
   // Qualquer papel com acesso.
@@ -119,6 +126,7 @@ const TABELA: Record<string, string> = {
   'GET /agents': 'GL',
   'GET /agents/:id': 'GL',
   'GET /agents/:id/draft-revisions': 'GL',
+  'GET /agents/:id/review': 'GL',
   'POST /agents/:id/token-estimate': 'GL',
   'GET /agents/:id/validation': 'GL',
   'GET /agents/:id/versions': 'GL',
@@ -127,7 +135,9 @@ const TABELA: Record<string, string> = {
   'GET /agents/acesso': 'GL',
   'GET /knowledge-bases': 'GL',
   'GET /knowledge-bases/:id': 'GL',
+  'GET /knowledge-bases/:id/items/:itemId/texto': 'GL',
   'GET /knowledge-bases/:id/revisions': 'GL',
+  'GET /knowledge-bases/:id/uso': 'GL',
   'GET /providers/disponiveis': 'GL',
   'GET /tenant/integration': 'GL',
   'GET /tenant/skills': 'GL',
@@ -136,6 +146,7 @@ const TABELA: Record<string, string> = {
   'GET /tenants/atual/empresa/versions': 'GL',
   'GET /tenants/atual/empresa/versions/:numero': 'GL',
   'GET /tenants/atual/empresa/versions/compare': 'GL',
+  'GET /tenants/atual/produtos-na-base': 'GL',
   'GET /upp-guide': 'MU',
 };
 /** `@SessaoBasica`: a própria sessão, também para quem não tem acesso. */

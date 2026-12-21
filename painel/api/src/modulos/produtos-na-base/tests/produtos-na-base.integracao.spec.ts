@@ -86,7 +86,7 @@ describe('copiar', () => {
     expect(revisoes[0].autor.nome).toBe('Equipe Upp');
     expect(JSON.stringify([revisoes, await estado(t)])).not.toContain(PESSOA_UPP.rotulo);
     const linha = (await c.a.dono.query('SELECT atualizado_por_nome FROM produtos_na_base WHERE tenant_id = $1', [t])).rows[0];
-    expect(linha.atualizado_por_nome).toContain(PESSOA_UPP.rotulo);
+    expect(linha.atualizado_por_nome).toBe('Equipe Upp');
   });
 
   it('dois cliques ao mesmo tempo não criam duas bases', async () => {

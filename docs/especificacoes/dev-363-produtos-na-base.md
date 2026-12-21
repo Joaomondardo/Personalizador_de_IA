@@ -100,7 +100,7 @@ Regras da cópia (`copiar`), em ordem:
     - **item e revisões:** ficam dentro da base arquivada, como estavam;
     - **linha da tabela:** fica, com o estado interno `DESCARTADO` e com `base_id` e `item_logico_id` guardados. É ela que faz a cópia seguinte reaproveitar tudo (regra 5). Para fora, o estado é `ORIGEM`;
     - **origem:** `Tenant.produtos` volta a ser editável.
-12. **Autor da revisão criada pela cópia:** o cliente vê **"Equipe Upp"** no histórico da base, nunca o nome da pessoa. O nome da pessoa fica só na auditoria e na linha da tabela, que o cliente não recebe.
+12. **Autor da revisão criada pela cópia:** o cliente vê **"Equipe Upp"** no histórico da base, nunca o nome da pessoa. O nome da pessoa fica só na auditoria: a linha da tabela também guarda "Equipe Upp", porque a empresa consegue lê-la no banco.
 
 ### 4.4 Nunca as duas fontes ao mesmo tempo nas instruções
 
