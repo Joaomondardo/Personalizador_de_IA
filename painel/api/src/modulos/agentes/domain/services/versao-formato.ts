@@ -21,5 +21,9 @@ export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
   { numero: 3, data: '2026-12-19', motivo: 'Consultar a base não impede mais responder com os dados da empresa: a linha de uso da habilidade passa a citar "Dados da empresa" como fonte válida.' },
 ];
 
+// EXCEÇÃO À REGRA (decisão do João, 21/12): a instrução de preço atualizado (`INSTRUCAO_PRECO_ATUALIZADO` no prompt-compiler) muda o
+// comportamento, mas NÃO sobe o formato, para o aviso "Publique de novo" não aparecer nos agentes já publicados. Cada agente recebe a regra
+// na próxima publicação. Teste: `tests/preco-atualizado.spec.ts` (agente publicado antes continua sem o aviso).
+
 /** Derivada do registro: nunca desalinha dele. */
 export const VERSAO_FORMATO = REGISTRO_VERSOES_FORMATO[REGISTRO_VERSOES_FORMATO.length - 1]!.numero;

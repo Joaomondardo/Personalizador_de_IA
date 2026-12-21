@@ -19,8 +19,8 @@ function lerEnv(): Record<string, string> {
   return { ...env, ...(process.env as Record<string, string>) };
 }
 
-export default async function preparar(): Promise<void> {
-  if (process.env.E2E_COMPANY_UPP) return;
+/** Conexão como dono, só com o banco local de desenvolvimento. */
+export async function comBancoLocal<T>(usar: (cliente: { query: (sql: string, valores?: unknown[]) => Promise<{ rows: Array<Record<string, string>> }> }) => Promise<T>): Promise<T> {
   const env = lerEnv();
   const url = env.DATABASE_URL_DONO;
   if (!url) throw new Error('DATABASE_URL_DONO ausente no .env: os testes de navegador precisam dele para achar a conta Upp.');
@@ -32,10 +32,17 @@ export default async function preparar(): Promise<void> {
   const cliente = new pg.Client({ connectionString: url });
   await cliente.connect();
   try {
-    const { rows } = await cliente.query('SELECT id FROM tenants WHERE master');
-    if (rows.length !== 1) throw new Error('A conta Upp ainda não existe neste banco (rode npm run banco:preparar).');
-    process.env.E2E_COMPANY_UPP = rows[0].id;
+    return await usar(cliente);
   } finally {
     await cliente.end();
   }
+}
+
+export default async function preparar(): Promise<void> {
+  if (process.env.E2E_COMPANY_UPP) return;
+  await comBancoLocal(async (cliente) => {
+    const { rows } = await cliente.query('SELECT id FROM tenants WHERE master');
+    if (rows.length !== 1) throw new Error('A conta Upp ainda não existe neste banco (rode npm run banco:preparar).');
+    process.env.E2E_COMPANY_UPP = rows[0].id;
+  });
 }

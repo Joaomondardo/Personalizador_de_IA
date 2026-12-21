@@ -1,9 +1,10 @@
 import {
-  Body, Controller, Get, HttpCode, Param, type PipeTransform, Post, Patch, Put, Query, Req, UseInterceptors,
+  Body, Controller, Get, HttpCode, Param, Post, Patch, Put, Query, Req, UseInterceptors,
 } from '@nestjs/common';
+import type { PipeTransform } from '@nestjs/common';
 import type { Request } from 'express';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroValidacao, ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
+import { ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Ctx, Papeis, SomenteCliente } from '../../../../compartilhado/http/decorators';
 import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { AdicionarDocumentoUseCase } from '../../application/use-cases/adicionar-documento.use-case';
@@ -21,21 +22,12 @@ import { ObterBaseUseCase } from '../../application/use-cases/obter-base.use-cas
 import { ReprocessarItemUseCase } from '../../application/use-cases/reprocessar-item.use-case';
 import { MENSAGEM_CARD_INVALIDO, normalizarCardId } from '../../domain/card-do-item';
 import { UploadDocumentoInterceptor } from '../interceptors/upload-documento.interceptor';
+import { PipeUuid } from '../pipes';
 import {
   type AtualizarBaseEntrada, atualizarBaseSchema, type ConsultaBasesEntrada, consultaBasesSchema, type CriarBaseEntrada,
   criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema, type TextoCopiadoEntrada, textoCopiadoSchema,
 } from '../schemas/conhecimento.schema';
 import { serializarBase, serializarDetalhe, serializarItem, serializarRevisao } from '../schemas/serializadores';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Id malformado é tratado como "não encontrado": não vaza nada e não chega ao banco. */
-class PipeUuid implements PipeTransform<string, string> {
-  transform(valor: string): string {
-    if (!UUID.test(valor)) throw new ErroNaoEncontrado('Não encontramos o que você procura.');
-    return valor.toLowerCase();
-  }
-}
 
 /** `PUT` do item: `{ texto }` para o texto copiado do cadastro; pergunta e resposta para os demais. */
 class PipeEdicaoDeItem implements PipeTransform<unknown, FaqEntrada | TextoCopiadoEntrada> {

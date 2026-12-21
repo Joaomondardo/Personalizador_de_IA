@@ -3,7 +3,7 @@
 // Cria uma empresa e um perfil próprios (o perfil fica inativo no fim). Nada é enviado para fora: canal simulado e motor em demonstração.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { aguardarCasca, clienteApi, clienteApiDaEmpresa, entrarComo, entrarComoEmpresa, guiaDaUpp, irParaEtapa, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
+import { abrirLinkDeEntrada, aguardarCasca, clienteApi, clienteApiDaEmpresa, entrarComo, entrarComoEmpresa, guiaDaUpp, irParaEtapa, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';
 
 /** O guia escreve o nome do canal com C maiúsculo no meio (regra do João para os textos do guia); as telas, não. Compara sem caixa. */
@@ -42,22 +42,6 @@ async function menuDaConta(page: Page, nome: string) {
 
 test.describe.configure({ mode: 'serial' });
 
-/**
- * Entrada de verdade pela tela. A API aceita 10 entradas por minuto por IP, e na suite completa os testes anteriores (mesmo IP) podem ter
- * gastado o limite: só nesse caso (429) espera a janela e tenta com um link novo. Qualquer outra recusa falha na hora.
- */
-async function entrarPelaTela(page: Page, link: () => string) {
-  for (let tentativa = 1; ; tentativa++) {
-    const resposta = page.waitForResponse((r) => r.url().endsWith('/auth/entrar') && r.request().method() === 'POST');
-    await page.goto(link());
-    const status = (await resposta).status();
-    if (status !== 429 || tentativa === 8) return expect(status, 'POST /auth/entrar').toBe(200);
-    test.info().annotations.push({ type: 'limite de entradas', description: `429 na tentativa ${tentativa}` });
-    console.log(`UPP-02: 429 na tentativa ${tentativa}, aguardando a janela do limite`);
-    await page.waitForTimeout(10_000);
-  }
-}
-
 test.describe('guia da Upp: os passos batem com a tela', () => {
   const s = sufixo();
   const empresa = { id: randomUUID(), nome: `E2E Guia Upp ${s}` };
@@ -83,7 +67,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
 
   test('UPP-02: pessoa sem acesso, administradores e concessão', async ({ page, context }) => {
     test.setTimeout(150_000);
-    await entrarPelaTela(page, () => linkDeEntrada('upp', { pessoaId: `sem-acesso-${s}`, pessoaNome: 'Pessoa sem acesso' }));
+    expect(await abrirLinkDeEntrada(page, () => linkDeEntrada('upp', { pessoaId: `sem-acesso-${s}`, pessoaNome: 'Pessoa sem acesso' })), 'POST /auth/entrar').toBe(200);
     await ver(page, 'Sem acesso administrativo');
     await expect(page.getByText(`sem-acesso-${s}`)).toBeVisible();
     await context.clearCookies();
@@ -94,10 +78,14 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await expect(page.getByRole('button', { name: /^Revogar o acesso de/ }).first()).toHaveText('Revogar');
     vistos.add('revogar');
     await clicar(page, 'Conceder acesso');
-    const modal = page.getByRole('dialog', { name: 'Conceder acesso de administrador' });
+    const modal = page.getByRole('dialog', { name: 'Conceder acesso' });
     for (const campo of ['Identificador da pessoa', 'Nome da pessoa', 'Motivo da concessão']) {
       await expect(modal.getByLabel(campo)).toBeVisible();
       vistos.add(dobrar(campo));
+    }
+    for (const acesso of ['Equipe', 'Administrador']) {
+      await expect(modal.getByRole('radio', { name: new RegExp(`^${acesso}`) })).toBeAttached();
+      vistos.add(dobrar(acesso));
     }
     // Não concede de verdade: o livro de concessões é permanente. O envio é coberto por administradores.spec.ts.
     await expect(modal.getByRole('button', { name: 'Conceder acesso' })).toBeVisible();

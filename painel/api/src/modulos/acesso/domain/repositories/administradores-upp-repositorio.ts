@@ -1,6 +1,6 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { ConcessaoDaPessoa } from '../services/papel-da-sessao';
+import type { ConcessaoDaPessoa, PapelConcedido } from '../services/papel-da-sessao';
 
 export type AcaoLivro = 'CONCEDER' | 'REVOGAR';
 
@@ -10,6 +10,7 @@ export interface NovaLinhaLivro {
   /** Obrigatório na concessão; nulo na revogação. */
   pessoaRotulo: string | null;
   acao: AcaoLivro;
+  papel: PapelConcedido;
   /** Ator do MASTER responsável (uuid). Sempre preenchido pela API: linha sem responsável é só do bootstrap e da quebra de vidro. */
   responsavelId: string;
   /** `pessoaId` do responsável, da sessão assinada validada. */
@@ -19,9 +20,11 @@ export interface NovaLinhaLivro {
   motivo: string;
 }
 
+/** Quem tem acesso hoje à conta Upp: administrador ou equipe, no mesmo cadastro. */
 export interface AdministradorVigente {
   pessoaId: string;
   pessoaRotulo: string;
+  papel: PapelConcedido;
   concedidoEm: Date;
   concedidoPorNome: string;
   /** R-B5: decidido só por `responsavel_pessoa_id IS NULL` (operador = bootstrap ou quebra de vidro), nunca pelo texto. */
@@ -30,6 +33,7 @@ export interface AdministradorVigente {
 
 export interface LinhaHistorico {
   acao: AcaoLivro;
+  papel: PapelConcedido;
   pessoaId: string;
   pessoaRotulo: string | null;
   responsavelNome: string;
@@ -54,13 +58,13 @@ export interface AdministradoresUppRepositorio {
    * lança `ErroIndisponivel('SESSAO_INDISPONIVEL')`: "zero linhas" nunca vira "sem concessão" (R-B1).
    */
   estadoDaPessoa(ctx: ContextoAcesso, pessoaId: string): Promise<ConcessaoDaPessoa>;
-  /** MASTERs vigentes efetivos (`upp_masters_vigentes_efetivos()`), do mais antigo ao mais novo. */
+  /** Acessos vigentes efetivos (`upp_acessos_vigentes_efetivos()`): administradores e depois a equipe, do mais antigo ao mais novo. */
   listarVigentes(ctx: ContextoAcesso): Promise<AdministradorVigente[]>;
   /** Mais novo primeiro. */
   historico(ctx: ContextoAcesso, limite: number, cursor?: string): Promise<PaginaHistorico>;
   /**
    * Insere uma linha. Define `lock_timeout` e `statement_timeout` da transação (R-B2). Traduz o gatilho (R-B3):
-   * `ErroConflito` para `MASTER_JA_CONCEDIDO`, `MASTER_NAO_CONCEDIDO`, `ULTIMO_MASTER`; `ErroProibido` para `RESPONSAVEL_NAO_MASTER`,
+   * `ErroConflito` para `MASTER_JA_CONCEDIDO`, `MASTER_NAO_CONCEDIDO`, `EQUIPE_JA_CONCEDIDA`, `EQUIPE_NAO_CONCEDIDA`, `ULTIMO_MASTER`; `ErroProibido` para `RESPONSAVEL_NAO_MASTER`,
    * `RESPONSAVEL_RESERVADO` e `QUEBRA_DE_VIDRO_OPERADOR_INVALIDO`; `ErroIndisponivel` para `UPP_ROLE_GRANTS_ISOLAMENTO` e tempo esgotado.
    */
   registrar(ctx: ContextoAcesso, linha: NovaLinhaLivro, t: TransacaoCtx): Promise<void>;

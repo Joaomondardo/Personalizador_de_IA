@@ -23,10 +23,7 @@ export class CortarProdutosUseCase {
 
   previa(ctxUpp: ContextoAcesso, tenantId: string): Promise<PreviaCorte> {
     const ctx = ctxUpp.paraTenant(tenantId);
-    return this.transacao.executar(ctx, async (t) => {
-      await this.produtos.exigirEmpresa(ctx, tenantId, t);
-      return this.montar(ctx, this.exigirCopiado(await this.produtos.obter(ctx, tenantId, t)), false, t);
-    });
+    return this.transacao.executar(ctx, async (t) => this.montar(ctx, this.exigirCopiado(await this.produtos.obter(ctx, tenantId, t)), false, t));
   }
 
   cortar(ctxUpp: ContextoAcesso, tenantId: string, assinatura: string): Promise<EstadoDosProdutos> {

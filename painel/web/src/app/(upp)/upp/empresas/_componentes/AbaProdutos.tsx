@@ -158,7 +158,7 @@ export function AbaProdutos({ empresaId }: { empresaId: string }) {
           <div className="u-stack">
             <p>{confirmacao?.texto}</p>
             {confirmando === 'cortar' && semProdutos > 0 && (
-              <p><strong>{semProdutos === 1 ? '1 agente deixa de receber os produtos' : `${semProdutos} agentes deixam de receber os produtos`}</strong>, porque não tem o card Produtos e serviços: {previa?.avisos.map((a) => a.agenteNome).join(', ')}.</p>
+              <p><strong>{semProdutos === 1 ? '1 agente deixa de receber os produtos' : `${semProdutos} agentes deixam de receber os produtos`}</strong>, porque {semProdutos === 1 ? 'não tem' : 'não têm'} o card Produtos e serviços: {previa?.avisos.map((a) => a.agenteNome).join(', ')}.</p>
             )}
           </div>
         }

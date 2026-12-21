@@ -19,7 +19,6 @@ export class ConsultarProdutosNaBaseUseCase {
   /** `ctx` já no escopo da empresa. */
   async executar(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<EstadoDosProdutos> {
     const tenantId = ctx.exigirTenant();
-    await this.produtos.exigirEmpresa(ctx, tenantId, t);
     const linha = await this.produtos.obter(ctx, tenantId, t);
     if (!linha || linha.estado === 'DESCARTADO') return { estado: 'ORIGEM', origemPreservada: true };
     const revisoes = await this.base.revisoes(ctx, linha.itemLogicoId, [linha.revisaoId], t);

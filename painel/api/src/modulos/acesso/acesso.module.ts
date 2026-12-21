@@ -3,9 +3,11 @@ import { ContextoAcesso } from '../../compartilhado/domain/contexto-acesso';
 import { RegistroValidadorSessao } from '../../compartilhado/http/sessao.service';
 import { AMBIENTE, type Ambiente } from '../../compartilhado/infrastructure/ambiente';
 import { ConcederMasterUseCase } from './application/use-cases/conceder-master.use-case';
+import { ConcederEquipeUseCase } from './application/use-cases/conceder-equipe.use-case';
 import { ConsultarHistoricoAdministradoresUseCase } from './application/use-cases/consultar-historico-administradores.use-case';
 import { ListarAdministradoresUppUseCase } from './application/use-cases/listar-administradores-upp.use-case';
 import { RevogarMasterUseCase } from './application/use-cases/revogar-master.use-case';
+import { RevogarEquipeUseCase } from './application/use-cases/revogar-equipe.use-case';
 import { ADMINISTRADORES_UPP_REPOSITORIO, type AdministradoresUppRepositorio } from './domain/repositories/administradores-upp-repositorio';
 import { AdministradoresUppPrismaRepository } from './infrastructure/repositories/administradores-upp.prisma-repository';
 import { AdministradoresUppController } from './presentation/controllers/administradores-upp.controller';
@@ -34,6 +36,8 @@ import { SessoesController } from './presentation/controllers/sessoes.controller
     EntradaPrismaRepository,
     ConcederMasterUseCase,
     RevogarMasterUseCase,
+    ConcederEquipeUseCase,
+    RevogarEquipeUseCase,
     ListarAdministradoresUppUseCase,
     ConsultarHistoricoAdministradoresUseCase,
     AdministradoresUppPrismaRepository,

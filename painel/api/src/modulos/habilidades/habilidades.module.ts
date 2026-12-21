@@ -9,12 +9,13 @@ import { ListarHabilidadesUseCase } from './application/use-cases/listar-habilid
 import { ValidarChavesUseCase } from './application/use-cases/validar-chaves.use-case';
 import { HabilidadesPrismaRepository } from './infrastructure/repositories/habilidades.prisma-repository';
 import { HabilidadesController } from './presentation/controllers/habilidades.controller';
+import { HabilidadesUppController } from './presentation/controllers/habilidades-upp.controller';
 import { TenantHabilidadesController } from './presentation/controllers/tenant-habilidades.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [HabilidadesController, TenantHabilidadesController],
+  controllers: [HabilidadesController, TenantHabilidadesController, HabilidadesUppController],
   providers: [
     ListarHabilidadesUseCase,
     ListarCatalogoHabilidadesUseCase,

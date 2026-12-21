@@ -271,7 +271,8 @@ describe('Bases de conhecimento (F4)', () => {
     assert.equal(revisoes[0].numero, depois.numeroRevisao);
     assert.equal(revisoes[0].modeloEmbedding, 'demo-hash-v1');
     assert.ok(revisoes[0].resumo.length > 0);
-    assert.ok(revisoes[0].autor.id, 'autor presente');
+    assert.deepEqual(Object.keys(revisoes[0].autor), ['nome'], 'só o nome do autor, sem o id da pessoa');
+    assert.ok(revisoes[0].autor.nome, 'autor presente');
     assert.equal(revisoes[revisoes.length - 1].numero, 1);
   });
 

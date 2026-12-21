@@ -27,21 +27,23 @@ test('Ver, Comparar e a janela de publicar mostram os dias e as faixas', async (
   ];
   const r = await api.patch(`/agents/${id}/draft`, { patch: { 'horarios.faixas': faixas }, revisaoBase: (await api.get(`/agents/${id}`)).corpo.revisaoRascunho });
   expect(r.status, JSON.stringify(r.corpo)).toBe(200);
-  const texto = 'Segunda-feira: 08:00 às 12:00 e 13:00 às 18:00; Sábado: 08:00 às 12:00';
+  // O que cada tela diz (resumo por etapa da API, DEV-366): na versão, o dia inteiro; na comparação, só os dias que mudaram.
+  const resumo = ['Segunda: 08:00 às 12:00 e 13:00 às 18:00', 'Sábado: 08:00 às 12:00'];
+  const mudancas = ['Segunda: 08:00 às 18:00 → 08:00 às 12:00 e 13:00 às 18:00', 'Terça: 08:00 às 18:00 → Sem atendimento', 'Sábado: 08:00 às 12:00'];
 
   await entrarComo(context, 'alfa');
   await page.goto(`/agentes/${id}`);
   await aguardarCasca(page);
   await page.getByRole('button', { name: 'Publicar', exact: true }).click();
   const janela = page.getByRole('dialog', { name: 'Publicar o agente' });
-  await expect(janela).toContainText(texto);
+  for (const t of mudancas) await expect(janela).toContainText(t);
   await expect(janela).not.toContainText('[object');
 
   await publicar('Versão 2');
   await page.goto(`/agentes/${id}/versoes`);
   await page.getByRole('button', { name: /^Ver/ }).first().click();
   const gaveta = page.getByRole('dialog').first();
-  await expect(gaveta).toContainText(texto);
+  for (const t of resumo) await expect(gaveta).toContainText(t);
   await expect(gaveta).not.toContainText('[object');
   await page.keyboard.press('Escape');
 
@@ -50,6 +52,6 @@ test('Ver, Comparar e a janela de publicar mostram os dias e as faixas', async (
   await marcar.nth(1).check({ force: true });
   await page.getByRole('button', { name: /Comparar/ }).click();
   const comparar = page.getByRole('dialog', { name: /comparada com a versão/ });
-  await expect(comparar).toContainText(texto);
+  for (const t of mudancas) await expect(comparar).toContainText(t);
   await expect(comparar).not.toContainText('[object');
 });

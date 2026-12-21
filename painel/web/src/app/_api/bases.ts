@@ -51,7 +51,7 @@ export interface RevisaoBase {
   id: string;
   numero: number;
   resumo: string;
-  autor: { id: string | null; nome: string | null };
+  autor: { nome: string | null };
   modeloEmbedding: string | null;
   quantidadeItens: number;
   atual: boolean;

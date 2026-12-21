@@ -19,7 +19,7 @@ const sessaoUppAssinada = (pessoaId: string, mudar: Partial<DadosSessao> = {}) =
   sessao({ tipo: 'UPP', ator: atorDaEntrada(TENANT, pessoaId), pessoa: { id: pessoaId }, assinada: true, nome: 'do link', ...mudar });
 const sessaoUppSemAssinatura = (mudar: Partial<DadosSessao> = {}) => sessao({ tipo: 'UPP', ator: TENANT, nome: 'Conta Upp', ...mudar });
 
-const vigente = (rotulo = 'Ana do livro'): ConcessaoDaPessoa => ({ vigente: true, ultimaRevogacaoEmMs: null, rotulo });
+const vigente = (rotulo = 'Ana do livro'): ConcessaoDaPessoa => ({ papel: 'MASTER', ultimaRevogacaoEmMs: null, rotulo });
 const ambienteDev = { NODE_ENV: 'development', WEB_URL: 'http://localhost:3100', DATABASE_URL: 'postgresql://x@127.0.0.1:5452/d' } as Ambiente;
 
 function montar(estado: (id: string) => Promise<ConcessaoDaPessoa> = async () => vigente(), ambiente: Ambiente = ambienteDev) {
@@ -127,11 +127,17 @@ describe('ValidarSessaoService: conta Upp (P9)', () => {
     expect(await svc.resolver(dados)).toEqual({ papel: 'MASTER', usuarioId: dados.ator, usuarioNome: 'Ana do livro' });
   });
 
+  it('acesso de equipe: UPP, com o nome do LIVRO (não o do link)', async () => {
+    const { svc } = montar(async () => ({ papel: 'UPP', ultimaRevogacaoEmMs: null, rotulo: 'Eva do livro' }));
+    const dados = sessaoUppAssinada('upp-1');
+    expect(await svc.resolver(dados)).toEqual({ papel: 'UPP', usuarioId: dados.ator, usuarioNome: 'Eva do livro' });
+  });
+
   it('assinada sem concessão: UPP_SEM_ACESSO; cookie anterior à última revogação (+30 s): inválido, mesmo reconcedida', async () => {
-    const semConcessao = montar(async () => ({ vigente: false, ultimaRevogacaoEmMs: null, rotulo: null }));
+    const semConcessao = montar(async () => ({ papel: null, ultimaRevogacaoEmMs: null, rotulo: null }));
     expect((await semConcessao.svc.resolver(sessaoUppAssinada('upp-1')))?.papel).toBe('UPP_SEM_ACESSO');
     const revogada = Date.now() - 10_000;
-    const reconcedida = montar(async () => ({ vigente: true, ultimaRevogacaoEmMs: revogada, rotulo: 'Ana' }));
+    const reconcedida = montar(async () => ({ papel: 'MASTER', ultimaRevogacaoEmMs: revogada, rotulo: 'Ana' }));
     expect(await reconcedida.svc.resolver(sessaoUppAssinada('upp-1', { emitidaEmMs: revogada - 1000 }))).toBeNull();
     expect(await reconcedida.svc.resolver(sessaoUppAssinada('upp-1', { emitidaEmMs: revogada + 5_000 }))).toBeNull();
     expect((await reconcedida.svc.resolver(sessaoUppAssinada('upp-1', { emitidaEmMs: revogada + 30_000 })))?.papel).toBe('MASTER');
@@ -157,7 +163,7 @@ describe('ValidarSessaoService: conta Upp (P9)', () => {
         primeira = false;
         return new Promise<ConcessaoDaPessoa>((r) => (liberar = r));
       }
-      return Promise.resolve({ vigente: false, ultimaRevogacaoEmMs: Date.now(), rotulo: 'Ana' });
+      return Promise.resolve({ papel: null, ultimaRevogacaoEmMs: Date.now(), rotulo: 'Ana' });
     });
     const emAndamento = svc.resolver(sessaoUppAssinada('upp-1'));
     await vi.advanceTimersByTimeAsync(0);

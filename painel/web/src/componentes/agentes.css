@@ -144,10 +144,23 @@
 /* Revisao e resumo */
 .u-agente-resumo__lista { display: grid; gap: var(--up-space-1); padding-left: var(--up-space-5); overflow-wrap: anywhere; }
 .u-agente-diferencas { display: grid; gap: var(--up-space-3); list-style: none; padding: 0; margin: 0; }
-.u-agente-diferencas li { display: grid; gap: var(--up-space-1); padding: var(--up-space-3); border: 1px solid var(--up-border-default); border-radius: var(--up-radius-lg); overflow-wrap: anywhere; }
+.u-agente-diferencas > li { display: grid; gap: var(--up-space-1); padding: var(--up-space-3); border: 1px solid var(--up-border-default); border-radius: var(--up-radius-lg); overflow-wrap: anywhere; }
 .u-agente-diferencas__campo { font-weight: var(--up-font-weight-medium); color: var(--up-text-heading); }
 .u-agente-diferencas__de { color: var(--up-text-secondary-strong); text-decoration: line-through; }
 .u-agente-diferencas__para { color: var(--up-text-body); }
+.u-agente-diferencas__de, .u-agente-diferencas__para { white-space: pre-wrap; }
+.u-agente-mudanca__linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--up-space-1) var(--up-space-2); }
+.u-agente-mudanca__linha > .u-agente-diferencas__para { flex: 1 1 12rem; min-width: 0; }
+.u-agente-mudanca__itens { display: grid; gap: var(--up-space-2); list-style: none; padding: 0; margin: 0; }
+.u-agente-resumo-etapa { display: grid; gap: var(--up-space-2); margin: 0; }
+.u-agente-resumo-etapa dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Revisao final e comparacao de versoes: um bloco por etapa */
+.u-revisao { display: grid; gap: var(--up-space-4); list-style: none; padding: 0; margin: 0; }
+.u-revisao__etapa { display: grid; gap: var(--up-space-2); padding-top: var(--up-space-3); border-top: 1px solid var(--up-border-subtle); }
+.u-revisao__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--up-space-3); }
+.u-revisao__pendencia { font-weight: var(--up-font-weight-medium); color: var(--up-text-heading); }
+.u-revisao__igual > summary { cursor: pointer; font-size: var(--up-font-size-sm); color: var(--up-text-secondary-strong); }
+.u-revisao__igual[open] > summary { margin-bottom: var(--up-space-2); }
 
 /* ===== Bolhas de conversa (padrao inbox) ===== */
 .u-bolhas { display: flex; flex-direction: column; gap: var(--up-space-3); }

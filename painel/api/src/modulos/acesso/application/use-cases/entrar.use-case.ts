@@ -135,7 +135,7 @@ export class EntrarUseCase {
 
     const ator = atorDaEntrada(conta.id, pessoaDoCookie?.id);
     const nome = rotuloDoAtor(conta.nome, pessoaDoCookie?.nome ?? '');
-    const ctxConta = ContextoAcesso.deUsuario({ usuarioId: ator, usuarioNome: papel === 'MASTER' && rotuloDoLivro ? rotuloDoLivro : nome, tenantId: conta.id, papel, requestId: ctx.requestId });
+    const ctxConta = ContextoAcesso.deUsuario({ usuarioId: ator, usuarioNome: (papel === 'MASTER' || papel === 'UPP') && rotuloDoLivro ? rotuloDoLivro : nome, tenantId: conta.id, papel, requestId: ctx.requestId });
     // O nonce já foi consumido: uma falha de auditoria não pode derrubar a entrada nem exigir novo link. Fica o log (sem dados).
     try {
       await this.transacao.executar(ctxConta, async (t) => {

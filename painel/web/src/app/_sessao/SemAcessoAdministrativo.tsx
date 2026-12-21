@@ -18,7 +18,7 @@ export function SemAcessoAdministrativo({ sessao, aoSair, saindo }: { sessao: Se
   return (
     <CascaAutenticacao
       titulo="Sem acesso administrativo"
-      apoio={`Você entrou como ${nomeExibido(sessao)}, mas esta pessoa ainda não é administradora da Upp. Por isso o painel da Upp não mostra empresas, perfis nem nenhum outro dado.`}
+      apoio={`Você entrou como ${nomeExibido(sessao)}, mas esta pessoa ainda não tem acesso à área da Upp. Por isso o painel da Upp não mostra empresas, perfis nem nenhum outro dado.`}
       acoes={
         <Botao variante="outline-primary" onClick={aoSair} carregando={saindo}>
           Sair

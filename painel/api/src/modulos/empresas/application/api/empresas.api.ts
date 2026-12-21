@@ -23,6 +23,11 @@ export interface EmpresasApi {
   /** Encerra as sessões da conta (`sessoes_validas_desde = agora`). Só a conta Upp (escopo global). */
   revogarSessoes(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<void>;
   obterTenant(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<Empresa | null>;
+  /**
+   * Para as rotas da Upp em `/tenants/:id/...`: confere que a empresa existe e não é a conta Upp (404) e devolve o contexto fechado nela, com a
+   * mesma pessoa e o mesmo papel. Sem isso, o caso de uso leria a própria conta Upp, em escopo global. Só MASTER e UPP (403).
+   */
+  contextoDaEmpresa(ctx: ContextoAcesso, tenantId: string): Promise<ContextoAcesso>;
   /** Dados da empresa para as instruções do agente, da fonte pedida. `null` se a empresa não existe neste contexto. Nunca vai a log. */
   dadosParaInstrucoes(ctx: ContextoAcesso, tenantId: string, fonte: FonteDadosEmpresa, t?: TransacaoCtx): Promise<DadosEmpresaParaInstrucoes | null>;
   /** Equipe da empresa (destino de transferência). `null` se de outro tenant ou inativa. */

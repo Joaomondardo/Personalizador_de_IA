@@ -15,7 +15,7 @@ export function temAcessoUpp(sessao: { papel?: Papel | string | null }): boolean
 }
 
 /** Destinos da navegacao Upp cuja tela depende de rota exclusiva do MASTER. Rota que nao esta aqui vale para MASTER e UPP. */
-const ROTAS_SO_MASTER: readonly string[] = ['/upp/administradores', '/habilidades', '/provedores'];
+const ROTAS_SO_MASTER: readonly string[] = ['/upp/administradores', '/upp/perfis', '/habilidades', '/provedores'];
 
 /** Filtra itens de menu (por `href`) conforme o papel. Sem acesso administrativo nao sobra nenhum item. */
 export function filtrarPorPapel<T extends { href: string }>(itens: readonly T[], sessao: { papel?: Papel | string | null }): T[] {
@@ -37,12 +37,11 @@ export function podeEditarDadosEmpresa(sessao: { papel?: Papel | string | null }
 export type AbaEmpresa = 'acesso' | 'dados' | 'produtos' | 'webhooks' | 'falhas';
 
 /**
- * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa) e produtos na base (/tenants/:id/produtos-na-base): MASTER e UPP, so em empresa cliente (a conta Upp nao tem
- * agentes de cliente). Webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages): so MASTER.
+ * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa) e produtos (/tenants/:id/produtos-na-base): MASTER e UPP, so em empresa cliente (a conta Upp nao tem
+ * agentes de cliente). Acesso (liberar e desligar), webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages):
+ * so MASTER. A primeira da lista e a que abre; para a equipe (UPP) a conta Upp nao tem aba nenhuma.
  */
 export function abasDaEmpresa(empresaMaster: boolean, sessao: { papel?: Papel | string | null }): AbaEmpresa[] {
-  if (empresaMaster) return ['acesso'];
-  const abas: AbaEmpresa[] = temAcessoUpp(sessao) ? ['acesso', 'dados', 'produtos'] : ['acesso'];
-  if (!ehMaster(sessao)) return abas;
-  return [...abas, 'webhooks', 'falhas'];
+  if (ehMaster(sessao)) return empresaMaster ? ['acesso'] : ['acesso', 'dados', 'produtos', 'webhooks', 'falhas'];
+  return temAcessoUpp(sessao) && !empresaMaster ? ['dados', 'produtos'] : [];
 }
