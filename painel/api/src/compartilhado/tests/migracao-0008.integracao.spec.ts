@@ -160,6 +160,14 @@ describe('0008 sobre o banco do servidor', () => {
     expect((await servidor.query(`SELECT config, prompt_compilado, hash FROM agent_versions WHERE id = $1`, [VERSAO])).rows[0]).toEqual(versaoAntes);
   });
 
+  // Antes do bootstrap: o bootstrap de hoje cria o Gestor de Relatórios com as opções com id (0010), e a 0008 o regravaria no formato
+  // da época. No servidor a ordem foi 0008, bootstrap com o seed daquele dia, e só depois a 0010.
+  it('aplicada de novo, não muda nada', async () => {
+    const agora = await catalogo(servidor);
+    await servidor.query(sql(M0008));
+    expect(await catalogo(servidor)).toEqual(agora);
+  });
+
   it('o bootstrap que roda depois cria o Gestor de Relatórios publicado, sem mexer no resto', async () => {
     expect(linhaDe(depois, 'catalogo-gestor-relatorios')).toBeUndefined();
     await seed.aplicarCatalogoBase(servidor, { apenasImplementadas: true });
@@ -168,11 +176,5 @@ describe('0008 sobre o banco do servidor', () => {
     expect(gr.nome).toBe('Gestor de Relatórios');
     expect(gr.situacao).toBe('PUBLICADO');
     expect(comBootstrap.filter((l) => l.id !== gr.id)).toEqual(depois);
-  });
-
-  it('aplicada de novo, não muda nada', async () => {
-    const agora = await catalogo(servidor);
-    await servidor.query(sql(M0008));
-    expect(await catalogo(servidor)).toEqual(agora);
   });
 });
