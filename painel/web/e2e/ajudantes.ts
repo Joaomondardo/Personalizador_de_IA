@@ -69,6 +69,21 @@ export function linkDeEntrada(conta: Conta, extras: Extras = {}): string {
   return `/entrar?${parametrosDeEntrada(COMPANY[conta], extras).toString()}`;
 }
 
+/**
+ * Abre o link na tela e devolve a situacao do POST /auth/entrar. A API aceita 10 entradas por minuto por IP, e na suite completa os testes
+ * anteriores (mesmo IP) podem ter gastado o limite: so nesse caso (429) espera a janela e abre de novo. Quem usa da ao teste mais tempo.
+ */
+export async function abrirLinkDeEntrada(page: Page, link: () => string): Promise<number> {
+  for (let tentativa = 1; ; tentativa++) {
+    const resposta = page.waitForResponse((r) => r.url().endsWith('/auth/entrar') && r.request().method() === 'POST');
+    await page.goto(link());
+    const status = (await resposta).status();
+    if (status !== 429 || tentativa === 8) return status;
+    console.log(`limite de entradas: 429 na tentativa ${tentativa}, aguardando a janela`);
+    await page.waitForTimeout(10_000);
+  }
+}
+
 /** A conta Upp so entra por link COM pessoa (SEC-006); `e2e-upp` e MASTER ficticio concedido pelo seed (P9). */
 const PESSOA_UPP: Extras = { pessoaId: 'e2e-upp', pessoaNome: 'Teste E2E Upp' };
 
