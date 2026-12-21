@@ -10,6 +10,7 @@ import { ConhecimentoModule } from './modulos/conhecimento/conhecimento.module';
 import { EmpresasModule } from './modulos/empresas/empresas.module';
 import { ExecucaoModule } from './modulos/execucao/execucao.module';
 import { FilaModule } from './modulos/fila/fila.module';
+import { GuiasModule } from './modulos/guias/guias.module';
 import { HabilidadesModule } from './modulos/habilidades/habilidades.module';
 import { PerfisModule } from './modulos/perfis/perfis.module';
 import { ProvedoresModule } from './modulos/provedores/provedores.module';
@@ -38,6 +39,7 @@ import { TesteModule } from './modulos/teste/teste.module';
     TesteModule,
     AtendimentoModule,
     RetencaoModule,
+    GuiasModule,
   ],
 })
 export class AppModule {}

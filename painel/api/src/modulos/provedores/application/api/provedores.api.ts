@@ -12,6 +12,8 @@ export type {
   ProvedorParaRespostaDeBase,
   TipoProvedor,
 } from '../../domain/provedor';
+/** Leitura da tabela de faixas do Modelo de IA (`ProvedorDisponivel.faixas`): o agente resolve a faixa escolhida em modelo e raciocínio. */
+export { configDaFaixa, ehFaixa, modelosDaTabela } from '../../domain/services/faixas';
 export type { ConsultaUsoProvedor } from '../ports/consulta-uso-provedor.port';
 
 export interface ProvedoresApi {
@@ -28,8 +30,11 @@ export interface ProvedoresApi {
    * provedor utilizável. Nunca devolve nem decifra a chave: quem a lê é o motor.
    */
   provedorParaRespostaDeBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ProvedorParaRespostaDeBase | null>;
-  /** Chave OpenAI cadastrada pela PRÓPRIA empresa (nunca a da Upp), para a leitura de imagens por IA. Sem ela, erro. */
-  chaveProprioParaVisao(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding>;
+  /**
+   * Chave OpenAI para a leitura de imagens e PDF escaneado por IA: a da empresa, se houver; senão, a da Upp; nunca a de outra empresa
+   * (decisão do João, 21/12/2026). Com MODO_DEMONSTRACAO=true devolve `chave: null` mesmo com chave cadastrada. Sem nenhuma, erro.
+   */
+  chaveParaVisao(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding>;
   /** Adição: provedores ativos para o editor do cliente (o de demonstração só com MODO_DEMONSTRACAO=true). */
   listarDisponiveis(ctx: ContextoAcesso): Promise<ProvedorDisponivel[]>;
   /**

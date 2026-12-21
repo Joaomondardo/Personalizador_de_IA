@@ -6,7 +6,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, definirHorarioEquipe, entrarComo, garantirEmpresaPublicada, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 /** WCAG 2.0, 2.1 e 2.2 níveis A e AA, mais as boas práticas do axe (estas só entram no relatório: o impacto delas é "moderate" ou "minor"). */
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -108,6 +108,7 @@ test.describe('axe: telas principais (conta de cliente)', () => {
   test.beforeAll(async () => {
     api = await clienteApi('alfa');
     await limparSobrasE2E(api);
+    await garantirEmpresaPublicada(api); // publicar o agente exige a empresa publicada (EMP-5)
     temAcesso = await acessoLiberado(api);
   });
   test.afterAll(async () => {
@@ -275,6 +276,7 @@ test.describe('teclado: criar um agente e chegar à janela de publicar só com T
   test.beforeAll(async () => {
     api2 = await clienteApi('alfa');
     await limparSobrasE2E(api2);
+    await garantirEmpresaPublicada(api2);
   });
   test.afterAll(async () => {
     await arquivarAgente(api2, criado);
@@ -315,6 +317,10 @@ test.describe('teclado: criar um agente e chegar à janela de publicar só com T
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/agentes\/[0-9a-f-]{36}$/);
       criado = page.url().split('/').pop();
+      await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
+      // O horário da equipe (obrigatório para publicar) tem teste próprio em horario-equipe.spec.ts: aqui entra pela API.
+      await definirHorarioEquipe(api2, criado!);
+      await page.reload();
       await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
     });
 

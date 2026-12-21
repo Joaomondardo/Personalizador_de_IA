@@ -43,6 +43,8 @@ export interface IntegracaoEmpresa {
 }
 
 export interface EmpresaDetalhada extends Empresa {
+  /** Páginas de imagem e PDF escaneado que a IA pode ler por dia. Zero desliga. Só o administrador da Upp altera. */
+  limitePaginasVisao: number;
   integracao: IntegracaoEmpresa;
   criadoEm: Date;
   atualizadoEm: Date;

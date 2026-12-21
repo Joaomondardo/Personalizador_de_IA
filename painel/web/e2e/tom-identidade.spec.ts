@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'tom4-sau5');
 const PERGUNTA_EXEMPLO = 'Oi, vocês podem me ajudar com uma dúvida?';
@@ -72,6 +72,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     mkdirSync(PASTA, { recursive: true });
     api = await clienteApi('alfa');
     await limparSobrasE2E(api);
+    await garantirEmpresaPublicada(api); // publicar o agente exige a empresa publicada (EMP-5)
   });
 
   test.afterAll(async () => {

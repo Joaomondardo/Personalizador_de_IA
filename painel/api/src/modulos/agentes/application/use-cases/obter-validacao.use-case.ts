@@ -3,6 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, type PerfilProjetado, cardObrigatorioAgora, exigenciasNaoAtendidas, motivoDaCondicao, perguntaObrigatoriaAgora, respondida } from '../../../perfis/application/api/perfis.api';
 import type { PendenciaDestino } from '../../domain/services/conferir-destinos';
+import { transferenciaValida } from '../../domain/services/transferencia-valida';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { type FatosValidacao, type ResultadoValidacao, type PendenciaPublicacao, validarPublicacao } from '../../domain/services/validacao-publicacao';
 import { escopoDaEmpresa } from '../permissoes';
@@ -67,9 +68,13 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impr
     pendenciasOpcao: avaliacao.pendencias,
     basesSemItemPronto: avaliacao.basesSemItemPronto,
     totalVinculos: avaliacao.vinculos.length,
+    ...(avaliacao.empresaPublicada === undefined ? {} : { empresaPublicada: avaliacao.empresaPublicada }),
     obrigatorios: avaliacao.perfil.obrigatorios,
     objetivosCatalogo: avaliacao.perfil.objetivos.map((o) => o.id),
     perguntasSemResposta: perguntasObrigatoriasSemResposta(avaliacao),
+    // Respostas padrão (Passo 2): temas cadastrados e se a transferência é válida (permitida, ligada e com destino válido).
+    temasEvitar: (avaliacao.config.regras.temasEvitar ?? []).filter((t) => t.trim()).length,
+    transferenciaValida: transferenciaValida(avaliacao.config.habilidades.ativas, avaliacao.perfil, destinosCanal),
     exigencias: exigenciasDoObjetivo(avaliacao, nomeDaHabilidade),
     cardsBase: avaliacao.perfil.cardsBase.map((c) => {
       const { objetivos } = avaliacao.perfil;

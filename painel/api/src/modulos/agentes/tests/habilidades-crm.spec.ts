@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatoConfigAcaoValido, pendenciaDeConfigAcao, resultadosLiberados } from '../../../compartilhado/domain/config-acoes';
 import { validarPublicacao, type FatosValidacao } from '../domain/services/validacao-publicacao';
 import { compilarPrompt } from '../domain/services/prompt-compiler';
-import { configDeTeste, entradaDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste, entradaDeTeste } from './fixtures';
 
 const ETAPAS = [
   { chave: 'novo', id: 'et-1', nome: 'Novo' },

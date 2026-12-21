@@ -38,8 +38,14 @@ const CONGELADAS: Record<string, string> = {
   // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
   // Teste em migracao-0011.integracao.spec.ts.
   '0011_obrigatorio_se_do_catalogo': '454221c8a8ae4a1ecfd8af41b00aa163257cd1f8529fa3ef5a85c72dbce35ebd',
+  // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e no Gestor de Relatórios (teste em
+  // migracao-0012.integracao.spec.ts).
+  '0012_gestores_leem_os_agentes': '1ecaa4520012cd3a22cb775457cec4f43d545aa5ae61fd95608ab38d63001b88',
+  // Leitura de imagem com a chave da Upp (João, 21/12): limite diário de páginas por empresa e páginas no consumo. Teste em
+  // migracao-0013.integracao.spec.ts.
+  '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',
   // Frente D (PR D5, item I1): coluna `selos` em `agent_profiles` e, só dados, o Cartão e os selos da esteira nos 8 modelos publicados do catálogo (só
-  // onde a descrição ainda é a da 0008). Teste em migracao-0017.integracao.spec.ts. Confira o número na hora do push: 0013 a 0016 têm dono.
+  // onde a descrição ainda é a da 0008). Teste em migracao-0017.integracao.spec.ts. Confira o número na hora do push: 0014 a 0016 têm dono.
   '0017_cartao_e_selos_do_catalogo': 'fc2b3ff7202fb376f1df50f58dc3a5743fc80c6769c73d67b73a082f74a1168b',
 };
 

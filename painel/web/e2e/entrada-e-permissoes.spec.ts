@@ -60,6 +60,27 @@ test.describe('entrada no painel', () => {
     await segundo.close();
   });
 
+  test('limite de entradas (429): pede para aguardar, sem dizer que o link e invalido; as outras recusas continuam iguais', async ({ page }) => {
+    // PROPOSTA (texto para a Upp).
+    const recusar = (status: number, codigo: string) => page.route(/\/api\/auth\/entrar$/, (rota) => rota.fulfill({ status, json: { codigo, mensagem: 'Recusado pelo teste.' } }));
+    await recusar(429, 'MUITAS_REQUISICOES');
+    await page.goto(linkDeEntrada('alfa'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Muitas entradas seguidas' })).toBeVisible();
+    await expect(page.getByText('Aguarde um minuto e abra o painel de novo pelo Uppchannel.')).toBeVisible();
+    await expect(page.getByText('Acesso indisponível')).toHaveCount(0);
+    expect(page.url()).not.toMatch(/company=|sig=|nonce=/);
+    // O aviso nao fica colado no titulo: esta tela nao tem o texto de apoio, que da o espaco nas outras.
+    const titulo = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    const aviso = (await page.getByRole('status').filter({ hasText: 'Aguarde um minuto' }).boundingBox())!;
+    expect(aviso.y - (titulo.y + titulo.height), 'espaco entre o titulo e o aviso').toBeGreaterThanOrEqual(16);
+
+    await page.unroute(/\/api\/auth\/entrar$/);
+    await recusar(401, 'ACESSO_INDISPONIVEL');
+    await page.goto(linkDeEntrada('alfa'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Acesso indisponível' })).toBeVisible();
+    await expect(page.getByText('Muitas entradas seguidas')).toHaveCount(0);
+  });
+
   test('quem ja tem sessao e abre /entrar sem parametros vai direto ao painel; sair encerra a sessao', async ({ page, context }) => {
     await entrarComo(context, 'alfa');
     await page.goto('/entrar');

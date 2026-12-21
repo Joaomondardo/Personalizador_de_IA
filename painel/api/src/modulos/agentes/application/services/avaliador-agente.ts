@@ -47,6 +47,8 @@ export interface Avaliacao {
   produtosDaEmpresaPreenchidos?: boolean;
   /** Site do rascunho de "Sobre a empresa" (`canais.site`); `''` sem site. Só é lido quando o perfil tem objetivo que exige o site (PR T2). */
   siteDaEmpresa?: string;
+  /** Os dados da empresa já foram publicados alguma vez (EMP-5). Ausente: sem porta de empresas ou sem empresa no contexto. */
+  empresaPublicada?: boolean;
   compilacao: ResultadoCompilacao;
 }
 
@@ -206,6 +208,10 @@ export class AvaliadorAgente {
     const produtosDaEmpresaPreenchidos = produtosDaEmpresa.trim().length > 0;
     const cardsPreenchidos = cardsPreenchidosComEmpresa(preenchidosNaBase, produtosDaEmpresa);
 
-    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, produtosDaEmpresaPreenchidos, siteDaEmpresa, compilacao };
+    // EMP-5: nunca publicada = a fonte 'publicado' não tem versão (`dados` nulo).
+    const publicada = this.empresas && ctx.tenantId ? await this.empresas.dadosParaInstrucoes(ctx, ctx.tenantId, 'publicado', t) : undefined;
+    const empresaPublicada = publicada ? publicada.dados !== null : undefined;
+
+    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, produtosDaEmpresaPreenchidos, siteDaEmpresa, ...(empresaPublicada === undefined ? {} : { empresaPublicada }), compilacao };
   }
 }

@@ -5,6 +5,7 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, respostasPeloId } from '../../../perfis/application/api/perfis.api';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { normalizarConfig } from '../../domain/config-padrao';
+import { travadasComoNaVersao } from '../../domain/habilidades-do-objetivo';
 import { hashRascunho, ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
 import { compararConfigs } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
@@ -73,11 +74,20 @@ export class RestaurarVersaoUseCase {
         const perfil = await this.servico.exigirPerfil(ctx, agente, t);
         const atuais = await repo.obterVinculos(ctx, agente.id, t);
         const plano = (c: unknown, v: VinculoBaseAgente[]) => ({ ...(c as Record<string, unknown>), conhecimento: { bases: v } });
-        const atual = plano(normalizarConfig(agente.rascunho), atuais);
+        let atual = plano(normalizarConfig(agente.rascunho), atuais);
         const dif = compararConfigs(atual, plano(config, ordenados));
+        // O objetivo volta (o cliente pode mudá-lo): a habilidade travada que o segue volta junto, antes de conferir o resto das ações.
+        const comObjetivo = dif.some((d) => d.campo === 'objetivo.id' && this.perfis.validarPatch(perfil, ctx.papel, { [d.campo]: d.para }, atual).ok);
+        let rascunho = agente.rascunho as unknown as Record<string, unknown>;
+        if (comObjetivo) {
+          const base = normalizarConfig(agente.rascunho);
+          const ativas = travadasComoNaVersao(base.habilidades.ativas, config.habilidades.ativas, perfil.habilidades);
+          rascunho = { ...base, habilidades: { ...base.habilidades, ativas } };
+          atual = plano(rascunho, atuais);
+        }
         const permitido: Record<string, unknown> = {};
         let restauraBases = false;
-        for (const d of dif) {
+        for (const d of compararConfigs(atual, plano(config, ordenados))) {
           const r = this.perfis.validarPatch(perfil, ctx.papel, { [d.campo]: d.para }, atual);
           if (r.ok) {
             if (d.campo === 'conhecimento.bases') restauraBases = true;
@@ -88,7 +98,7 @@ export class RestaurarVersaoUseCase {
             naoRestaurados.push({ campo: d.campo, motivo: r.violacoes[0]?.motivo === 'LIMITE_EXCEDIDO' ? 'LIMITE_EXCEDIDO' : 'SOMENTE_LEITURA' });
           }
         }
-        config = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, agente.rascunho as unknown as Record<string, unknown>, permitido));
+        config = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, rascunho, permitido));
         ordenados = restauraBases ? ordenados : ordenarVinculos(atuais);
       }
       // Versão gravada antes de 21/12 guarda a opção escolhida pelo texto: ao voltar para o rascunho, passa a guardar o id (o hash não muda).

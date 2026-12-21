@@ -5,7 +5,7 @@ import type { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-e
 import { compilarPrompt } from '../domain/services/prompt-compiler';
 import { validarPublicacao } from '../domain/services/validacao-publicacao';
 import { CodificadorTokensGpt } from '../infrastructure/adapters/codificador-tokens';
-import { configDeTeste, entradaDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste, entradaDeTeste } from './fixtures';
 
 const dados = { executar: async () => ({ dados: 'Dados da empresa: ACME', publicoAlvo: 'Público: todos' }) } as unknown as DadosEmpresaPromptUseCase;
 const dadosQuebrado = { executar: async () => { throw new Error('banco fora'); } } as unknown as DadosEmpresaPromptUseCase;

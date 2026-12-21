@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { campoPreenchido, pendenciasDosObrigatorios, REGRA_DO_OBRIGATORIO } from '../domain/services/obrigatorios-publicacao';
 import { bloqueiaPublicacao, bloqueiaTeste, validarPublicacao, type FatosValidacao, type PendenciaPublicacao } from '../domain/services/validacao-publicacao';
 import { IDS_OBRIGAVEIS, OBRIGATORIOS_FIXOS } from '../../perfis/domain/catalogo';
-import { configDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste } from './fixtures';
 
 // E1.4: os obrigatórios do agente do catálogo viram pendência de publicação, e o campo `bloqueia` (contrato C3) substitui `bloqueante`.
 
@@ -49,7 +49,8 @@ describe('campoPreenchido', () => {
   });
 
   it('campo que ainda não existe na configuração dá undefined (quem cria o campo cria a regra dele)', () => {
-    expect(campoPreenchido(completa(), 'horarios.faixas', { totalVinculos: 0 })).toBeUndefined();
+    expect(campoPreenchido(completa(), 'horarios.faixas', { totalVinculos: 0 })).toBe(true);
+    expect(campoPreenchido(configDeTeste({ horarios: { faixas: [], mensagemFora: '' } }), 'horarios.faixas', { totalVinculos: 0 })).toBe(false);
     expect(campoPreenchido(completa(), 'nao.existe', { totalVinculos: 0 })).toBeUndefined();
   });
 
