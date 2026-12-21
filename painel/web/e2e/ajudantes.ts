@@ -276,9 +276,15 @@ export async function criarAgenteRascunho(api: ClienteApi, nome: string, opcoes:
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
   // Passo 1 da esteira (G4, 21/12): o nome dado na criação já é o nome do agente (`identidade.nome`) e o nome da lista.
   if (opcoes.semHorario) return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
-  const h = await api.patch(`/agents/${r.corpo.id}/draft`, { patch: { 'horarios.faixas': HORARIO_EQUIPE_E2E }, revisaoBase: r.corpo.revisaoRascunho });
+  return { id: r.corpo.id as string, nome, revisaoRascunho: await definirHorarioEquipe(api, r.corpo.id) };
+}
+
+/** Grava o horário da equipe (publicar exige) no agente que já existe, como o criado pela tela. Devolve a revisão nova do rascunho. */
+export async function definirHorarioEquipe(api: ClienteApi, id: string): Promise<number> {
+  const revisaoBase = (await api.get(`/agents/${id}`)).corpo?.revisaoRascunho;
+  const h = await api.patch(`/agents/${id}/draft`, { patch: { 'horarios.faixas': HORARIO_EQUIPE_E2E }, revisaoBase });
   if (h.status !== 200) throw new Error(`Nao foi possivel gravar o horario da equipe do agente de teste (${h.status}): ${JSON.stringify(h.corpo)}`);
-  return { id: r.corpo.id as string, nome, revisaoRascunho: h.corpo.revisao };
+  return h.corpo.revisao;
 }
 
 /**
