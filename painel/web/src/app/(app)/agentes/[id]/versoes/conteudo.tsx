@@ -10,7 +10,8 @@ import { formatarDataHora } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
 import { agentesApi, type CampoNaoRestaurado, type Comparacao, type DetalheVersao, type VersaoAgente } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
-import { ETAPAS, ROTULO_CAMPO, descreverValor, lerCampo } from '../_editor/vocabulario';
+import { ListaDeMudancas, ListaDoResumo, tituloComContagem } from '../_componentes/ResumoPorEtapa';
+import { ROTULO_CAMPO } from '../_editor/vocabulario';
 
 function juntar(itens: string[]): string {
   if (itens.length <= 1) return itens[0] ?? '';
@@ -33,10 +34,7 @@ export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number): 
   return frases;
 }
 
-/** Rótulos dos tons da API (TOM-4), para mostrar o tom pelo nome. */
-type NomesTons = Record<string, string>;
-
-function VerVersao({ id, numero, aoFechar, tons }: { id: string; numero: number | null; aoFechar: () => void; tons: NomesTons }) {
+function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null; aoFechar: () => void }) {
   const carga = useCarregar((s) => (numero ? agentesApi.versao(id, numero, s) : Promise.resolve(null as DetalheVersao | null)), [id, numero]);
   const v = carga.dados;
   return (
@@ -48,17 +46,10 @@ function VerVersao({ id, numero, aoFechar, tons }: { id: string; numero: number 
       ) : v ? (
         <div className="u-stack">
           <p className="u-versao__nota"><strong>Nota:</strong> {v.nota || 'Sem nota.'}</p>
-          {ETAPAS.filter((e) => e.campos.some((c) => lerCampo(v.config, c) !== undefined)).map((e) => (
-            <section key={e.id} className="u-agente-grupo">
+          {v.resumo.map((e) => (
+            <section key={e.etapa} className="u-agente-grupo">
               <h3 className="u-agente-grupo__titulo">{e.titulo}</h3>
-              <dl>
-                {e.campos.filter((c) => lerCampo(v.config, c) !== undefined).map((c) => (
-                  <div key={c} className="u-meta">
-                    <dt>{ROTULO_CAMPO[c] ?? c}</dt>
-                    <dd style={{ whiteSpace: 'pre-wrap' }}>{descreverValor(c, lerCampo(v.config, c), { tons })}</dd>
-                  </div>
-                ))}
-              </dl>
+              <ListaDoResumo itens={e.itens} />
             </section>
           ))}
         </div>
@@ -67,7 +58,7 @@ function VerVersao({ id, numero, aoFechar, tons }: { id: string; numero: number 
   );
 }
 
-function ModalComparar({ id, par, aoFechar, tons }: { id: string; par: [number, number] | null; aoFechar: () => void; tons: NomesTons }) {
+function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number] | null; aoFechar: () => void }) {
   const carga = useCarregar((s) => (par ? agentesApi.comparar(id, par[0], par[1], s) : Promise.resolve(null as Comparacao | null)), [id, par?.[0], par?.[1]]);
   return (
     <Modal aberto={par !== null} aoFechar={aoFechar} tamanho="lg" titulo={par ? `Versão ${par[0]} comparada com a versão ${par[1]}` : 'Comparar versões'} descricao="Só aparecem os campos que mudaram." rodape={<Botao onClick={aoFechar}>Fechar</Botao>}>
@@ -75,15 +66,14 @@ function ModalComparar({ id, par, aoFechar, tons }: { id: string; par: [number, 
         <p role="status">Comparando...</p>
       ) : carga.erro ? (
         <EstadoErro mensagem="Não foi possível comparar as versões." aoTentarDeNovo={carga.recarregar} />
-      ) : carga.dados && carga.dados.diferencas.length === 0 ? (
+      ) : carga.dados && carga.dados.etapas.length === 0 ? (
         <p>As duas versões são iguais nos campos que você pode ver.</p>
       ) : (
-        <ul className="u-agente-diferencas">
-          {carga.dados?.diferencas.map((d) => (
-            <li key={d.campo}>
-              <span className="u-agente-diferencas__campo">{ROTULO_CAMPO[d.campo] ?? d.campo}</span>
-              <span className="u-agente-diferencas__de"><span className="u-sr-only">Na versão {par?.[0]}: </span>{descreverValor(d.campo, d.de, { tons })}</span>
-              <span className="u-agente-diferencas__para"><span className="u-sr-only">Na versão {par?.[1]}: </span>{descreverValor(d.campo, d.para, { tons })}</span>
+        <ul className="u-revisao">
+          {carga.dados?.etapas.map((e) => (
+            <li key={e.etapa} className="u-revisao__etapa">
+              <h3 className="u-agente-grupo__titulo">{tituloComContagem(e.titulo, e.mudancas.length)}</h3>
+              <ListaDeMudancas mudancas={e.mudancas} antes={`Na versão ${par?.[0]}`} depois={`Na versão ${par?.[1]}`} />
             </li>
           ))}
         </ul>
@@ -99,7 +89,6 @@ export function ConteudoVersoes() {
   const { sessao, tratarErro } = useSessao();
   const empresaId = sessao.conta.id;
   const agente = useCarregar((s) => agentesApi.obter(id, s), [id, empresaId]);
-  const nomesTons: NomesTons = Object.fromEntries((agente.dados?.catalogoTons ?? []).map((t) => [t.chave, t.rotulo]));
   const versoes = useCarregar((s) => agentesApi.versoes(id, s), [id, empresaId]);
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const [vendo, setVendo] = useState<number | null>(null);
@@ -178,7 +167,7 @@ export function ConteudoVersoes() {
       <CabecalhoPagina
         titulo="Histórico de versões"
         descricao="Cada publicação cria uma versão que não muda mais. Restaurar copia uma versão para o rascunho e não publica nada."
-        acoesSecundarias={marcadas.length === 2 ? <Button2 onClick={() => setComparando([marcadas[0], marcadas[1]].sort((x, y) => x - y) as [number, number])} /> : undefined}
+        acoesSecundarias={marcadas.length === 2 ? <Button2 onClick={() => setComparando([marcadas[0], marcadas[1]].sort((x, y) => x - y) as [number, number])} /> : lista.length === 1 ? <Botao icone="busca" disabled aria-describedby="versao-unica">Comparar versões</Botao> : undefined}
         aoRecarregar={atualizarTela}
         recarregando={versoes.recarregando || agente.recarregando}
       />
@@ -208,6 +197,8 @@ export function ConteudoVersoes() {
         </div>
       )}
       {lista.length > 1 && marcadas.length < 2 && <p className="u-apoio u-agente-espaco">Marque duas versões para compará-las.</p>}
+      {/* PROPOSTA de textos (DEV-366, seção 7). */}
+      {lista.length === 1 && <p id="versao-unica" className="u-apoio u-agente-espaco">Esta é a primeira versão. Não há uma anterior para comparar. Publique uma segunda versão para comparar.</p>}
       {lista.length === 0 ? (
         <EstadoVazio icone="relogio" titulo="Nenhuma versão publicada ainda" descricao="Quando você publicar o agente, a primeira versão aparece aqui." acao={<BotaoLink href={`/agentes/${id}`} variante="outline-primary">Voltar ao editor</BotaoLink>} />
       ) : (
@@ -235,8 +226,8 @@ export function ConteudoVersoes() {
         </ul>
       )}
 
-      <VerVersao id={id} numero={vendo} aoFechar={() => setVendo(null)} tons={nomesTons} />
-      <ModalComparar id={id} par={comparando} aoFechar={() => setComparando(null)} tons={nomesTons} />
+      <VerVersao id={id} numero={vendo} aoFechar={() => setVendo(null)} />
+      <ModalComparar id={id} par={comparando} aoFechar={() => setComparando(null)} />
       <ModalConfirmacao
         aberto={restaurar !== null}
         aoFechar={() => setRestaurar(null)}

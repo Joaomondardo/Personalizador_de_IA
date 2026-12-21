@@ -244,38 +244,10 @@ export function descreverValor(campo: string, valor: unknown, nomes?: { habilida
   return String(valor);
 }
 
-function igual(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-}
-
 export function lerCampo(config: ConfigAgente, campo: string): unknown {
   const [secao, nome] = campo.split('.');
   const s = (config as Record<string, Record<string, unknown> | undefined>)[secao];
   return s ? s[nome] : undefined;
-}
-
-/** Diferencas entre duas configs projetadas, na ordem das etapas. Usado no resumo da publicacao. */
-export function diferencasLocais(base: ConfigAgente, atual: ConfigAgente): Array<{ campo: string; de: unknown; para: unknown }> {
-  const saida: Array<{ campo: string; de: unknown; para: unknown }> = [];
-  for (const e of ETAPAS) {
-    for (const campo of e.campos) {
-      if (campo === 'conhecimento.bases') continue;
-      let de = lerCampo(base, campo);
-      let para = lerCampo(atual, campo);
-      if (de === undefined && para === undefined) continue;
-      // Versão antiga sem a seção de memória vale "sessao": não é uma mudança.
-      if (campo === 'memoria.modo') {
-        de ??= 'sessao';
-        para ??= 'sessao';
-      }
-      if (!igual(de, para)) saida.push({ campo, de: de ?? null, para: para ?? null });
-    }
-  }
-  // A config das acoes nao e uma folha do perfil: entra no resumo junto das habilidades.
-  const acoesBase = lerCampo(base, 'habilidades.acoes');
-  const acoesAtual = lerCampo(atual, 'habilidades.acoes');
-  if (!(acoesBase === undefined && acoesAtual === undefined) && !igual(acoesBase, acoesAtual)) saida.push({ campo: 'habilidades.acoes', de: acoesBase ?? null, para: acoesAtual ?? null });
-  return saida;
 }
 
 /** Espelha a limpeza que a API faz no nome usado na assinatura: sem * _ ~ crase, quebras de linha e caracteres invisiveis. */
