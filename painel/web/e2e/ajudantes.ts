@@ -263,6 +263,22 @@ export async function criarAgenteRascunho(api: ClienteApi, nome: string): Promis
   return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
 }
 
+/**
+ * EMP-5: empresa nunca publicada bloqueia a publicação dos agentes. Os testes que precisam de "Publicar" liberado publicam os dados da empresa
+ * antes (dados fictícios; nada sai da máquina). Não faz nada se a empresa já tem versão publicada.
+ */
+export async function garantirEmpresaPublicada(api: ClienteApi): Promise<void> {
+  const atual = await api.get('/tenants/atual/empresa');
+  if (atual.corpo?.publicada) return;
+  // O nome fantasia é o nome que a conta já tem: a lista de empresas da Upp e a sessão continuam mostrando o mesmo nome.
+  const nome = (await api.get('/auth/sessao')).corpo?.conta?.nome as string | undefined;
+  if (!nome) throw new Error('Nao foi possivel ler o nome da conta para preparar a empresa de teste.');
+  const gravou = await api.patch('/tenants/atual/empresa', { revisaoBase: atual.corpo.rascunho.revisao, setor: 'Varejo', razaoSocial: `${nome} Ltda`, nomeFantasia: nome, cnpj: '11222333000181' });
+  if (gravou.status !== 200) throw new Error(`Nao foi possivel preparar a empresa de teste (${gravou.status}): ${JSON.stringify(gravou.corpo)}`);
+  const pub = await api.post('/tenants/atual/empresa/publish', { nota: 'Preparo dos testes' });
+  if (![200, 201].includes(pub.status)) throw new Error(`Nao foi possivel publicar a empresa de teste (${pub.status}): ${JSON.stringify(pub.corpo)}`);
+}
+
 /** Limpeza: arquiva (nunca apaga) o agente, devolvendo a vaga da empresa. Ignora falha para nao mascarar o resultado do teste. */
 export async function arquivarAgente(api: ClienteApi, id: string | undefined): Promise<void> {
   if (!id) return;

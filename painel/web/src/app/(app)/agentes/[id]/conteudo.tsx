@@ -545,7 +545,16 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
             {bloqueantesGerais.length > 0 && (
               <ul className="u-agente-resumo__lista u-help">
                 {bloqueantesGerais.map((p, i) => (
-                  <li key={i}>{p.mensagem}</li>
+                  <li key={i}>
+                    {p.mensagem}
+                    {/* EMP-5: a pendência de empresa nunca publicada leva a "Sobre a empresa". Rótulo PROPOSTA (para a Upp). */}
+                    {p.referencia === 'empresa' && (
+                      <>
+                        {' '}
+                        <Link href="/empresa">Abrir os dados da empresa</Link>
+                      </>
+                    )}
+                  </li>
                 ))}
               </ul>
             )}

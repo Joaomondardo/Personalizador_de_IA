@@ -87,7 +87,8 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
   const antigo = (() => {
     const { objetivo: _o, formatacao: _fm, memoria: _mem, identidade, tom, regras, ia, ...resto } = configDeTeste();
     const { assinar: _s, ...identidadeAntiga } = identidade;
-    const { conduta: _k, ...regrasAntigas } = regras;
+    // As listas das Respostas padrão (Passo 2) não existiam no rascunho de antes: o `antigo` não as traz, mesmo que a fixture de hoje as crie vazias.
+    const { conduta: _k, temasEvitar: _te, informacoesMencionar: _im, ...regrasAntigas } = regras;
     const { temperatura: _t, ...iaAntiga } = ia;
     // Antes da formatação, o rascunho tinha `respostas` (temas a evitar e informações a mencionar) e nenhuma `formatacao`.
     const respostas = { temasEvitar: ['Política'], informacoesMencionar: ['Horário de atendimento'] };

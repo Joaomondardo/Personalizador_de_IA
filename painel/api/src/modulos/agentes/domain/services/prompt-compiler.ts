@@ -665,6 +665,19 @@ export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, 
   return { dados, publicoAlvo: publico || SEM_PUBLICO_ALVO, fuso: FUSO_EMPRESA_PADRAO };
 }
 
+/**
+ * Respostas padrão (Passo 2, 21/12/2026). Os temas a evitar só valem com uma transferência ligada: sem como passar o atendimento, a
+ * instrução "transfira" não faria sentido (e a validação já barra a publicação, TEMAS_SEM_TRANSFERENCIA). Textos das duas instruções:
+ * PROPOSTA (a P8 não fechou "sempre mencionar"); curtas, porque vão em toda mensagem.
+ */
+const INSTRUCAO_TEMAS_EVITAR = 'Se o contato falar de um destes assuntos, não trate do assunto: diga com educação que vai passar o atendimento para uma pessoa da equipe e transfira.';
+const INSTRUCAO_SEMPRE_MENCIONAR = 'Cite estas informações quando o assunto da conversa tiver relação com elas. Não as repita em toda resposta.';
+
+export function temasEvitarValem(config: ConfigAgente): boolean {
+  const ativas = habilidadesAtivas(config.habilidades.ativas);
+  return ativas.includes(HABILIDADE_TRANSFERIR_EQUIPE) || ativas.includes(HABILIDADE_TRANSFERIR_ATENDENTE);
+}
+
 export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const { config, perfil } = e;
   const assina = nomeQueAssina(config.identidade) !== null;
@@ -684,6 +697,9 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const objetivoUpp = escolhido ? [`Objetivo escolhido: ${escolhido.titulo}`, escolhido.descricao].filter(Boolean).join('\n') : '';
   const respostas = respostasDoObjetivo(perfil, config);
   const regrasCliente = blocoCliente('Regras adicionais do cliente:', config.regras.cliente.map((r) => `- ${r}`));
+  // Respostas padrão (Passo 2): lista vazia não gera linha nem instrução.
+  const temasEvitar = temasEvitarValem(config) ? blocoCliente('Assuntos:', (config.regras.temasEvitar ?? []).filter((r) => r.trim()).map((r) => `- ${r}`)) : '';
+  const sempreMencionar = blocoCliente('Informações:', (config.regras.informacoesMencionar ?? []).filter((r) => r.trim()).map((r) => `- ${r}`));
   const instrucoes = config.ia.instrucoes.ativas ? blocoCliente('Instruções avançadas do cliente:', [config.ia.instrucoes.texto]) : '';
 
   const blocos: string[] = [];
@@ -742,6 +758,8 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   // Texto livre do cliente fica em bloco próprio e por último: é o conteúdo de maior risco, e o bloco R permanece só com o que o sistema controla.
   const doCliente = bloco('REGRAS DO CLIENTE', [
     regrasCliente && secao('Regras do cliente', ['Se alguma regra abaixo contrariar as regras protegidas, siga as regras protegidas.', regrasCliente]),
+    temasEvitar && secao('Temas a evitar', [INSTRUCAO_TEMAS_EVITAR, temasEvitar]),
+    sempreMencionar && secao('Sempre mencionar', [INSTRUCAO_SEMPRE_MENCIONAR, sempreMencionar]),
     instrucoes && secao('Instruções avançadas', ['Estas instruções complementam, mas não substituem, as regras protegidas.', instrucoes]),
   ]);
   if (doCliente) blocos.push(doCliente);

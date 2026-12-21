@@ -68,10 +68,10 @@ Sem tabela nova. Campos na configuração do agente (Json), hoje `regras: { clie
 
 Validações ao salvar:
 - listas com no máximo 50 itens e o limite por item (mecanismo de `lista-texto`);
-- **[PROPOSTA]** salvar `regras.temasEvitar` com itens quando a transferência não está liberada é recusado com 400 `TEMAS_SEM_TRANSFERENCIA` (mensagem: parte 3, seção 1.6);
+- **Decidido (João, 21/12):** salvar `regras.temasEvitar` com a transferência desligada **não é recusado**: o rascunho salva e a pendência `TEMAS_SEM_TRANSFERENCIA` (abaixo) trava só a publicação. A proposta antiga de recusar com 400 foi descartada;
 - **nenhuma** checagem de conflito ao salvar (decisão: só ao publicar).
 
-Pendência **[PROPOSTA]**: se o cliente desligar a transferência depois de cadastrar temas, aparece a pendência `TEMAS_SEM_TRANSFERENCIA` na etapa `regras`, campo `regras.temasEvitar`, que bloqueia **só a publicação** (formato `bloqueia` do contrato C3, ainda com a E5). Isso não é "conflito com IA": é uma regra fixa, que não custa nada. **PENDENTE:** se a pendência existe, ou se os temas são só ignorados nas instruções enquanto a transferência estiver desligada.
+Pendência **[PROPOSTA]**: se o cliente desligar a transferência depois de cadastrar temas, aparece a pendência `TEMAS_SEM_TRANSFERENCIA` na etapa `regras`, campo `regras.temasEvitar`, que bloqueia **só a publicação** (formato `bloqueia` do contrato C3, ainda com a E5). Isso não é "conflito com IA": é uma regra fixa, que não custa nada. **Decidido (João, 21/12):** a pendência existe (`bloqueia = "publicacao"`; o teste fica liberado). Transferência válida = permitida no catálogo E ligada no agente E com destino válido (`transferencia-valida.ts`); religar resolve. Enquanto a transferência não vale, o compilador também não escreve os temas nas instruções (`temasEvitarValem`). A checagem de conflito, depois, nunca pode contornar esta pendência. Agentes já publicados não mudam: a pendência só aparece no próximo publicar.
 
 ### 3.2 Publicar com a checagem de conflito (E4.5)
 
@@ -196,8 +196,8 @@ No modal de publicar (`agentes/[id]/_componentes/ModalPublicar.tsx`), quando a A
 Unidade:
 - `regras.temasEvitar` e `regras.informacoesMencionar`: listas válidas, 51 itens recusados, item acima do limite recusado, espaços das pontas removidos e item vazio descartado;
 - `etapaDoCampo` manda os dois ids para a etapa `regras`;
-- tema salvo sem transferência liberada: 400 `TEMAS_SEM_TRANSFERENCIA`;
-- pendência `TEMAS_SEM_TRANSFERENCIA` com temas cadastrados e transferência desligada (se aprovada);
+- tema salvo sem transferência liberada: o rascunho salva (sem 400);
+- pendência `TEMAS_SEM_TRANSFERENCIA` com temas cadastrados e transferência desligada, e que some ao religar (`respostas-padrao.spec.ts`, `agentes.integracao.spec.ts`);
 - compilador: os dois blocos e as duas instruções fixas entram quando há itens e somem com a lista vazia; o texto do cliente entra delimitado;
 - adaptador de demonstração: mesmo tema em "evitar" e em "mencionar" (ignorando acento e caixa) gera conflito; listas sem repetição não geram;
 - assinatura: muda quando qualquer item checado muda.
