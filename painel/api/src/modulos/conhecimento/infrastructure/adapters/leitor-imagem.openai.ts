@@ -8,7 +8,7 @@ import { ErroLeituraCobrada, ErroProcessamento } from '../../domain/erros-item';
 import { MARCA_SEM_CONTEUDO, PROMPT_LEITURA } from '../../domain/prompt-leitura';
 export { MARCA_SEM_CONTEUDO, PROMPT_LEITURA };
 import { erroChaveRecusada, type OrigemChave } from '../chave-recusada';
-import { MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_INDISPONIVEL, MODELO_OPENAI } from '../../domain/tipos';
+import { MENSAGEM_LEITURA_CORTADA, MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_INDISPONIVEL, MODELO_OPENAI } from '../../domain/tipos';
 
 const URL_CHAT = 'https://api.openai.com/v1/chat/completions';
 const MAX_TOKENS_SAIDA = 8000;
@@ -70,7 +70,7 @@ export class LeitorImagemOpenAi implements LeitorImagem {
     if (!resposta.ok) {
       throw new ErroProcessamento('O provedor de IA não conseguiu ler este arquivo. Ele pode estar corrompido, ter páginas demais (o limite é 100) ou ser grande demais.', false);
     }
-    const corpo = (await resposta.json().catch(() => null)) as { choices?: Array<{ message?: { content?: unknown; refusal?: unknown } }>; usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null;
+    const corpo = (await resposta.json().catch(() => null)) as { choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } }>; usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null;
     const consumo = corpo && {
       modelo: this.ambiente.MODELO_VISAO_DOCUMENTOS,
       tokensEntrada: inteiro(corpo.usage?.prompt_tokens),
@@ -78,6 +78,8 @@ export class LeitorImagemOpenAi implements LeitorImagem {
     };
     const mensagem = corpo?.choices?.[0]?.message;
     if (mensagem?.refusal) throw new ErroLeituraCobrada('O provedor de IA recusou ler este arquivo.', false, consumo);
+    // Parou em MAX_TOKENS_SAIDA: o texto está incompleto, e repetir daria no mesmo.
+    if (corpo?.choices?.[0]?.finish_reason === 'length') throw new ErroLeituraCobrada(MENSAGEM_LEITURA_CORTADA, false, consumo);
     const texto = typeof mensagem?.content === 'string' ? mensagem.content.trim() : '';
     if (!consumo || !texto || texto === MARCA_SEM_CONTEUDO) throw new ErroLeituraCobrada(MENSAGEM_SEM_TEXTO, false, consumo);
     // O texto lido vira trecho do agente: o motor delimita como dado externo, e aqui os marcadores não passam.

@@ -297,6 +297,24 @@ describe('o que gasta e o que é registrado', () => {
     expect(await consumo()).toEqual([{ paginas: 1, tokens_entrada: 9, midia: 'image/png' }]);
   });
 
+  it.each([['com texto parcial', 'Começo do documento'], ['sem texto nenhum', '']])('leitura cortada no tamanho máximo %s: erro definitivo, sem guardar o pedaço, e as páginas contam', async (_caso, content) => {
+    responder = async () => new Response(JSON.stringify({ choices: [{ finish_reason: 'length', message: { content } }], usage: { prompt_tokens: 900, completion_tokens: 8000 } }));
+    // Primeira tentativa: já termina em erro, sem repetir uma leitura paga que seria cortada de novo.
+    expect(await ler(pdfComPaginas(30, false), { tentativa: 1 })).toEqual({
+      status: 'ERRO',
+      erro: 'Este arquivo tem texto demais e a IA não conseguiu ler tudo. Divida o arquivo em partes menores e envie de novo.',
+    });
+    expect((await dono.query('SELECT conteudo FROM knowledge_items WHERE base_id = $1', [base])).rows).toEqual([{ conteudo: '' }]);
+    expect(await usadas()).toBe(30);
+    expect(await consumo()).toEqual([{ paginas: 30, tokens_entrada: 900, midia: 'application/pdf' }]);
+    expect(auditados).toEqual([]);
+  });
+
+  it('leitura que terminou normalmente (finish_reason "stop") segue pronta', async () => {
+    responder = async () => new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'Documento inteiro' } }] }));
+    expect(await ler(pdfComPaginas(2, false))).toEqual(PRONTO);
+  });
+
   it.each([400, 401, 429, 500])('erro %i do provedor não foi pago: as páginas voltam', async (status) => {
     responder = async () => resposta('', status);
     expect((await ler(pdfComPaginas(3, false))).status).toBe('ERRO');

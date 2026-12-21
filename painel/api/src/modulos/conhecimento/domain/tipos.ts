@@ -24,6 +24,8 @@ export const mensagemPdfMaiorQueOLimite = (paginas: number, limite: number): str
 /** Ainda restam páginas hoje, mas menos do que o PDF tem. */
 export const mensagemPdfNaoCabeHoje = (paginas: number): string =>
   `Este PDF escaneado tem ${paginas} páginas e não cabe no que resta do limite de hoje. Divida o arquivo em partes menores ou envie de novo amanhã.`;
+/** Decisão do João (21/12/2026): leitura cortada é erro, para o agente não responder com documento incompleto. */
+export const MENSAGEM_LEITURA_CORTADA = 'Este arquivo tem texto demais e a IA não conseguiu ler tudo. Divida o arquivo em partes menores e envie de novo.';
 export const MENSAGEM_PDF_ILEGIVEL = 'Não foi possível ler este PDF. Ele pode estar corrompido ou protegido por senha.';
 export const MENSAGEM_SEM_TEXTO = 'Não foi possível extrair texto deste arquivo.';
 export const MENSAGEM_SEM_CHAVE = 'A Upp ainda não configurou a chave do provedor para processar documentos.';
