@@ -399,7 +399,7 @@
 - **Por que importa:** sem controle de acesso, qualquer pessoa que chegar ao canal recebe números da operação.
 - **Opções:** (a) WhatsApp, com lista de telefones autorizados; (b) dentro do painel, com permissão de login; (c) os dois.
 - **Quem decide:** João e Luciano. Vale também para o Gestor de Relatórios.
-- **Decisão:**
+- **Decisão:** (a), pelo João em 21/12. Os Gestores atendem pelo WhatsApp e só os telefones autorizados em "Quem pode conversar com o Gestor?" recebem números. A regra detalhada está em `docs/especificacoes/gestores-leitura-dos-numeros.md`, seção 7.
 
 **GA-2. Números por atendente**
 - **O que é:** o item 88 decidiu mostrar sempre.
@@ -432,7 +432,7 @@
   - se busca na hora da pergunta ou de tempos em tempos;
   - quanto tempo guardar os números.
 - **Quem decide:** João.
-- **Decisão:**
+- **Decisão:** pelo João em 21/12, os números são coletados de tempos em tempos e guardados, não buscados na hora da pergunta. O nome na tela vem da esteira ("Ler os números do atendimento"); a chave, o intervalo e o tempo de guarda são PROPOSTA em `docs/especificacoes/gestores-leitura-dos-numeros.md`, seções 1, 3 e 4.
 
 **GA-7. Alertas ativos**
 - **O que é:** o agente avisar sem o gestor perguntar. "Quem recebe os alertas?" saiu da tela por isso.
@@ -444,7 +444,7 @@
 - **O que é:** tempo de primeira resposta, satisfação (CSAT), transferências e reaberturas. As perguntas abertas estão na seção 6 de `docs/especificacoes/gestor-de-atendimento-dados.md`.
 - **Sugestão:** nova sondagem só de leitura na homologação. Enquanto isso, o agente diz que o dado não existe.
 - **Quem decide:** João.
-- **Decisão:**
+- **Decisão:** pelo João em 21/12, está autorizada uma sondagem só de leitura (só GET) na homologação do Uppchannel. Enquanto ela não responder, o agente diz que o dado não existe.
 
 **GA-9. Ficha 008 aponta para a 009**
 - **O que é:** ajustar a ficha 008 nas seções 3 ("Gerar relatórios operacionais") e 12 ("Formatos de entrega") para apontar para o Gestor de Relatórios.
