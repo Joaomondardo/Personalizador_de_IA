@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { expect, test } from './fixtures';
-import { aguardarCasca, COMPANY, entrarComo } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, entrarComo, sufixo } from './ajudantes';
 
 const AGENTE_QUALQUER = '00000000-0000-4000-8000-000000000000';
 
@@ -52,6 +52,26 @@ test.describe('nenhum link para rota cortada', () => {
   }
 });
 
+test('Upp: a aba "Agentes e webhooks" da empresa não tem link para a tela de conversas, que saiu', async ({ page, context }) => {
+  // O link "Ver conversas" apontava para /upp/empresas/:id/agentes/:id/conversas, rota cortada na v2 (dá 404).
+  const api = await clienteApi('alfa');
+  const agente = await criarAgenteRascunho(api, `E2E Rotas cortadas ${sufixo()}`);
+  try {
+    await entrarComo(context, 'upp');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/upp/empresas/${COMPANY.alfa}`);
+    await aguardarCasca(page);
+    await page.getByRole('tab', { name: /^Agentes e webhooks/ }).click();
+    const linha = page.getByRole('row').filter({ hasText: agente.nome });
+    await expect(linha).toBeVisible();
+    await expect(linha.getByRole('link', { name: /conversas/i })).toHaveCount(0);
+    const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    expect(hrefs.filter((h) => PADRAO_CORTADO.test(h.split(/[?#]/)[0]))).toEqual([]);
+  } finally {
+    await arquivarAgente(api, agente.id);
+  }
+});
+
 test.describe('grafia do Uppchannel', () => {
   test('nenhum arquivo do web escreve "UppChannel", "Upp Channel" ou usa o canal "helena"', () => {
     const raiz = join(__dirname, '..');
@@ -62,8 +82,6 @@ test.describe('grafia do Uppchannel', () => {
         if (statSync(caminho).isDirectory()) varrer(caminho);
         else if (/\.(tsx?|css|md|json)$/.test(nome)) {
           if (caminho === __filename) continue; // este arquivo cita as grafias erradas de proposito
-          // Excecao pedida pelo Joao (21/12): nos textos do guia da equipe Upp o nome e escrito "UppChannel". So neste arquivo.
-          if (relative(raiz, caminho) === join('src', 'app', '_guias', 'tarefas.ts')) continue;
           readFileSync(caminho, 'utf8').split('\n').forEach((linha, i) => {
             if (/UppChannel|Upp [Cc]hannel|[Hh]elena/.test(linha)) achados.push(`${relative(raiz, caminho)}:${i + 1}`);
           });

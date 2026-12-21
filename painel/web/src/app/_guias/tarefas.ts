@@ -56,10 +56,10 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     titulo: 'Qual é o caminho de uma mensagem até a resposta do agente?',
     sinonimos: ['como funciona', 'arquitetura', 'motor', 'fluxo', 'UppIA'],
     passos: [
-      'O contato escreve, e o UppChannel entrega a mensagem no endereço do agente. Esse endereço aparece em "Empresas", na aba "Agentes e webhooks" da empresa.',
+      'O contato escreve, e o Uppchannel entrega a mensagem no endereço do agente. Esse endereço aparece em "Empresas", na aba "Agentes e webhooks" da empresa.',
       'O painel espera alguns segundos, para juntar mensagens seguidas do mesmo contato.',
       'O motor escreve a resposta com a versão publicada do agente e as bases ligadas a ela. O rascunho não vale para clientes.',
-      'O painel envia a resposta pelo UppChannel com o token da empresa. Sem o token, a resposta não chega ao contato.',
+      'O painel envia a resposta pelo Uppchannel com o token da empresa. Sem o token, a resposta não chega ao contato.',
     ],
   }),
   // UPP-02: perfis de acesso e permissões
@@ -93,7 +93,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     sinonimos: ['implantação', 'cliente novo', 'onboarding', 'conta', 'habilitar'],
     passos: [
       'Abra "Empresas" e clique em "Nova empresa".',
-      'Cole o "Identificador da conta no UppChannel" e escreva o "Nome da empresa". O identificador não muda depois.',
+      'Cole o "Identificador da conta no Uppchannel" e escreva o "Nome da empresa". O identificador não muda depois.',
       'Clique em "Criar empresa". Ela nasce com o acesso desligado.',
       'Quando estiver tudo pronto, abra a aba "Acesso" da empresa e ligue "Acesso liberado".',
       'Confira o selo "Acesso liberado" no topo da página da empresa.',
@@ -168,23 +168,23 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     titulo: 'Como saber se a chave do provedor está funcionando?',
     sinonimos: ['testar chave', 'chave inválida', 'agente não responde', 'trocar chave', 'erro 429'],
     passos: [
-      'Entre no painel pela conta de uma empresa de teste no UppChannel. A tela de provedores não testa a chave.',
+      'Entre no painel pela conta de uma empresa de teste no Uppchannel. A tela de provedores não testa a chave.',
       'Abra um agente que use o provedor e clique em "Testar".',
       'Envie uma mensagem. Se o agente responder, a chave funciona. Esta conversa gasta créditos do provedor.',
       'Se aparecer "O agente não conseguiu responder", volte a "Provedores de IA (catálogo global)" e edite o provedor.',
       'Preencha "Trocar chave da API", clique em "Salvar" e teste de novo.',
     ],
   }),
-  // UPP-06: integração com o UppChannel
+  // UPP-06: integração com o Uppchannel
   daUpp({
     id: 'upp-token-da-empresa',
-    titulo: 'Como guardar o token do UppChannel de uma empresa e conferir a conexão?',
+    titulo: 'Como guardar o token do Uppchannel de uma empresa e conferir a conexão?',
     sinonimos: ['integração', 'sem token', 'resposta não chega', 'conectar', 'credencial'],
     passos: [
-      'Entre no painel pela conta da empresa no UppChannel. A Área da Upp mostra a situação do token, mas não o cadastra.',
-      'Abra "Integração" e cole o token em "Token do UppChannel".',
+      'Entre no painel pela conta da empresa no Uppchannel. A Área da Upp mostra a situação do token, mas não o cadastra.',
+      'Abra "Integração" e cole o token em "Token do Uppchannel".',
       'Clique em "Guardar token". Depois disso, só os 4 últimos caracteres aparecem.',
-      'Na Área da Upp, em "Empresas", confira o selo "UppChannel configurado" na coluna "Integração".',
+      'Na Área da Upp, em "Empresas", confira o selo "Uppchannel configurado" na coluna "Integração".',
       'Envie uma mensagem real para um agente publicado. O painel só descobre se o token vale quando o agente responde.',
     ],
   }),
@@ -196,7 +196,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     passos: [
       'Em "Empresas", abra a empresa e vá para a aba "Agentes e webhooks".',
       'Na linha do agente, clique em "Gerar webhook" e confirme.',
-      'Copie o "Endereço do webhook" e cadastre no canal, no UppChannel. Quem tem esse endereço consegue enviar conversas ao agente.',
+      'Copie o "Endereço do webhook" e cadastre no canal, no Uppchannel. Quem tem esse endereço consegue enviar conversas ao agente.',
       'Confira o selo "Configurado" na linha do agente.',
     ],
   }),
@@ -231,7 +231,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     titulo: 'Como ligar a transferência em um agente, conferir o destino e simular?',
     sinonimos: ['equipe', 'atendente', 'passar para humano', 'encaminhar', 'testar ação'],
     passos: [
-      'Entre no painel pela conta da empresa no UppChannel e abra o agente na etapa "Habilidades".',
+      'Entre no painel pela conta da empresa no Uppchannel e abra o agente na etapa "Habilidades".',
       'Ligue "Transferir para equipe".',
       'Para limitar os destinos, abra "Limitar o que o agente pode usar (opcional)" e adicione as equipes.',
       'Na etapa "Regras", escreva quando e para quem transferir. Sem isso, o agente não transfere.',
@@ -244,7 +244,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     titulo: 'Como conferir se o conteúdo de uma base foi processado?',
     sinonimos: ['documento com erro', 'processando', 'PDF', 'item', 'revisão'],
     passos: [
-      'Entre no painel pela conta da empresa no UppChannel e abra "Base de conhecimento".',
+      'Entre no painel pela conta da empresa no Uppchannel e abra "Base de conhecimento".',
       'Abra a base e veja a coluna "Status" de cada item: "Processando", "Pronto" ou "Com erro".',
       'Em um item "Com erro", leia o motivo e use "Tentar de novo".',
       'Veja a aba "Histórico de revisões": cada mudança no conteúdo cria uma revisão nova.',
@@ -256,7 +256,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     titulo: 'Como saber qual revisão da base cada agente usa?',
     sinonimos: ['resposta desatualizada', 'base antiga', 'atualizar base', 'versão da base', 'conteúdo velho'],
     passos: [
-      'Entre no painel pela conta da empresa no UppChannel e abra o agente na etapa "Conhecimento".',
+      'Entre no painel pela conta da empresa no Uppchannel e abra o agente na etapa "Conhecimento".',
       'Em "Bases do agente", leia o número em "Usando a revisão".',
       'Se aparecer "Revisão nova disponível", clique em "Usar a revisão mais recente".',
       'Clique em "Testar" e faça uma pergunta sobre o que mudou.',
@@ -282,7 +282,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
     titulo: 'O que conferir antes de colocar uma empresa em produção?',
     sinonimos: ['checklist', 'go live', 'entrar no ar', 'antes de liberar', 'homologação'],
     passos: [
-      'Em "Empresas", abra a empresa e confira os selos "Acesso liberado" e "Token UppChannel configurado".',
+      'Em "Empresas", abra a empresa e confira os selos "Acesso liberado" e "Token Uppchannel configurado".',
       'Na aba "Dados da empresa", confira se há uma versão "Vigente" e nenhuma alteração por publicar.',
       'Na aba "Agentes e webhooks", confira se o agente está publicado e com o webhook "Configurado".',
       'Entre pela conta da empresa e teste no agente as perguntas mais comuns, uma pergunta sem resposta na base e um pedido de transferência.',
