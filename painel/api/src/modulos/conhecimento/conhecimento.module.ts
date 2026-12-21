@@ -2,6 +2,8 @@ import { Global, Module } from '@nestjs/common';
 import { AMBIENTE, type Ambiente } from '../../compartilhado/infrastructure/ambiente';
 import { ConhecimentoApiService } from './application/api/conhecimento-api.service';
 import { ConhecimentoApi } from './application/api/conhecimento.api';
+import { BaseDeProdutosApiService } from './application/api/base-de-produtos-api.service';
+import { BaseDeProdutosApi } from './application/api/base-de-produtos.api';
 import { ARMAZENAMENTO_UPLOAD } from './application/ports/armazenamento-upload.port';
 import { BUSCADOR_LINK } from './application/ports/buscador-link.port';
 import { CONHECIMENTO_REPOSITORIO } from './application/ports/conhecimento-repositorio.port';
@@ -18,6 +20,7 @@ import { ArquivarItemUseCase } from './application/use-cases/arquivar-item.use-c
 import { AtualizarBaseUseCase } from './application/use-cases/atualizar-base.use-case';
 import { ConsultarEstadoParaTesteUseCase } from './application/use-cases/consultar-estado-para-teste.use-case';
 import { ConsultarVinculosUseCase } from './application/use-cases/consultar-vinculos.use-case';
+import { CopiarProdutosParaBaseUseCase } from './application/use-cases/copiar-produtos-para-base.use-case';
 import { CriarBaseUseCase } from './application/use-cases/criar-base.use-case';
 import { EditarItemUseCase } from './application/use-cases/editar-item.use-case';
 import { EnfileirarProcessamento } from './application/use-cases/enfileirar-processamento';
@@ -28,6 +31,7 @@ import { ConsultarUsoVisaoUseCase } from './application/use-cases/consultar-uso-
 import { ObterBaseUseCase } from './application/use-cases/obter-base.use-case';
 import { ProcessarItemUseCase } from './application/use-cases/processar-item.use-case';
 import { ReprocessarItemUseCase } from './application/use-cases/reprocessar-item.use-case';
+import { TravaProdutosNaBase } from './application/trava-produtos-na-base';
 import { ArmazenamentoUploadFs } from './infrastructure/adapters/armazenamento-upload.fs';
 import { BuscadorLinkSeguro, resolvedorDns, transporteHttp } from './infrastructure/adapters/buscador-link.seguro';
 import { LeitorImagemOpenAi } from './infrastructure/adapters/leitor-imagem.openai';
@@ -63,6 +67,8 @@ import { UploadDocumentoInterceptor } from './presentation/interceptors/upload-d
     LimparJobFalhadoUseCase,
     ConsultarVinculosUseCase,
     ConsultarEstadoParaTesteUseCase,
+    CopiarProdutosParaBaseUseCase,
+    TravaProdutosNaBase,
     RevisaoService,
     EnfileirarProcessamento,
     // infraestrutura
@@ -89,7 +95,9 @@ import { UploadDocumentoInterceptor } from './presentation/interceptors/upload-d
     // Api pública
     ConhecimentoApiService,
     { provide: ConhecimentoApi, useExisting: ConhecimentoApiService },
+    BaseDeProdutosApiService,
+    { provide: BaseDeProdutosApi, useExisting: BaseDeProdutosApiService },
   ],
-  exports: [ConhecimentoApi],
+  exports: [ConhecimentoApi, BaseDeProdutosApi],
 })
 export class ConhecimentoModule {}

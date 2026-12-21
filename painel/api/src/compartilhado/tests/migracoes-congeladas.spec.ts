@@ -41,6 +41,8 @@ const CONGELADAS: Record<string, string> = {
   // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e no Gestor de Relatórios (teste em
   // migracao-0012.integracao.spec.ts).
   '0012_gestores_leem_os_agentes': '1ecaa4520012cd3a22cb775457cec4f43d545aa5ae61fd95608ab38d63001b88',
+  // DEV-363: tabela `produtos_na_base` (onde ficam os produtos de cada empresa), vazia. Teste em rls-produtos-na-base.integracao.spec.ts.
+  '0016_produtos_na_base': 'a7c49d164e0914285fd8e037ee37b88e8d4a650f5949cf269b749ab2619b13a0',
 };
 
 describe('migrações congeladas', () => {

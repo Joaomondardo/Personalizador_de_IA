@@ -51,7 +51,7 @@ export class ConsultarUsoDaBaseUseCase {
         agenteId: u.agenteId,
         nome: u.nome,
         revisaoFixada: revisao(u.revisaoNoRascunho),
-        publicada: u.temVersaoPublicada && u.status !== 'ARQUIVADO',
+        publicada: u.versaoPublicadaId !== null && u.status !== 'ARQUIVADO',
         publicadaNaRevisao: revisao(u.revisaoPublicada)?.numero ?? null,
         desatualizado: (u.revisaoNoRascunho ?? u.revisaoPublicada) !== revisaoAtualId,
         ...(u.status === 'ARQUIVADO' ? { arquivado: true as const } : {}),

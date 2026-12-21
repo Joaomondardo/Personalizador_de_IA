@@ -249,9 +249,9 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
   async usoDaBase(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<UsoDaBase[]> {
     const tenantId = ctx.exigirTenant();
     const linhas = await this.prisma.executar(ctx, t, (tx) => tx.$queryRaw<
-      Array<{ id: string; nome: string; profile_id: string; status: string; tem_versao: boolean; no_rascunho: string | null; publicada: string | null }>
+      Array<{ id: string; nome: string; profile_id: string; status: string; versao_id: string | null; no_rascunho: string | null; publicada: string | null }>
     >`
-      SELECT a.id::text AS id, a.nome, a.profile_id::text AS profile_id, a.status::text AS status, (v.id IS NOT NULL) AS tem_versao,
+      SELECT a.id::text AS id, a.nome, a.profile_id::text AS profile_id, a.status::text AS status, v.id::text AS versao_id,
              l.revisao_id::text AS no_rascunho,
              (SELECT b ->> 'revisaoId' FROM jsonb_array_elements(coalesce(v.config #> '{conhecimento,bases}', '[]'::jsonb)) b WHERE b ->> 'baseId' = ${baseId} LIMIT 1) AS publicada
       FROM agents a
@@ -264,10 +264,15 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
       nome: l.nome,
       profileId: l.profile_id,
       status: l.status as StatusAgente,
-      temVersaoPublicada: l.tem_versao,
+      versaoPublicadaId: l.versao_id,
       revisaoNoRascunho: l.no_rascunho,
       revisaoPublicada: l.publicada,
     }));
+  }
+
+  async travarAgentes(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void> {
+    const tenantId = ctx.exigirTenant();
+    await this.prisma.executar(ctx, t, (tx) => tx.$queryRaw`SELECT id FROM agents WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`);
   }
 
   // ---------- Revisões do rascunho ----------

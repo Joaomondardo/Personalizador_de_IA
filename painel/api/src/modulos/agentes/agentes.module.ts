@@ -14,6 +14,8 @@ import { AlterarArquivamentoUseCase } from './application/use-cases/alterar-arqu
 import { AlterarConhecimentoUseCase } from './application/use-cases/alterar-conhecimento.use-case';
 import { AlterarRascunhoUseCase } from './application/use-cases/alterar-rascunho.use-case';
 import { CompilarRascunhoUseCase } from './application/use-cases/compilar-rascunho.use-case';
+import { UsoDaBaseApi } from './application/api/uso-da-base.api';
+import { UsoDaBaseApiService } from './application/api/uso-da-base-api.service';
 import { ConsultarUsoDaBaseUseCase } from './application/use-cases/consultar-uso-da-base.use-case';
 import { ConsultarVersoesUseCase } from './application/use-cases/consultar-versoes.use-case';
 import { ConsultasInternasUseCase } from './application/use-cases/consultas-internas.use-case';
@@ -71,6 +73,8 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     PublicarAgenteUseCase,
     ConsultarVersoesUseCase,
     ConsultarUsoDaBaseUseCase,
+    UsoDaBaseApiService,
+    { provide: UsoDaBaseApi, useExisting: UsoDaBaseApiService },
     RestaurarVersaoUseCase,
     WebhooksAgenteUseCase,
     ConsultarWebhookAgenteUseCase,
@@ -83,7 +87,7 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     AgentesApiService,
     { provide: AgentesApi, useExisting: AgentesApiService },
   ],
-  exports: [AgentesApi],
+  exports: [AgentesApi, UsoDaBaseApi],
 })
 export class AgentesModule implements OnModuleInit {
   constructor(

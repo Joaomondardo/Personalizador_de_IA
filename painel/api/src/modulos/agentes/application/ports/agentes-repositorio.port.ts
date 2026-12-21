@@ -78,7 +78,7 @@ export interface UsoDaBase {
   nome: string;
   profileId: string;
   status: StatusAgente;
-  temVersaoPublicada: boolean;
+  versaoPublicadaId: string | null;
   revisaoNoRascunho: string | null;
   revisaoPublicada: string | null;
 }
@@ -116,6 +116,9 @@ export interface AgentesRepositorio {
 
   /** Todos os agentes do tenant (arquivados também), por nome, com o uso que cada um faz da base no rascunho e na versão publicada. */
   usoDaBase(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<UsoDaBase[]>;
+
+  /** Trava (`FOR UPDATE`) as linhas dos agentes do tenant, em ordem fixa: vincular e publicar esperam quem corta ou descarta a cópia dos produtos. */
+  travarAgentes(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void>;
 
   inserirRevisaoRascunho(ctx: ContextoAcesso, agenteId: string, dados: NovaRevisaoRascunho, t: TransacaoCtx): Promise<void>;
   contarRevisoesRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<number>;

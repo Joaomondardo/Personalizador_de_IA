@@ -7,6 +7,7 @@ import { carregarBaseParaEscrita, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-p
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 import { exigirEscrita } from '../permissoes';
 import { RevisaoService } from '../revisao.service';
+import { TravaProdutosNaBase } from '../trava-produtos-na-base';
 import type { ResultadoItem } from './dto';
 import { EnfileirarProcessamento } from './enfileirar-processamento';
 
@@ -19,6 +20,7 @@ export class EditarItemUseCase {
     private readonly revisoes: RevisaoService,
     private readonly processamento: EnfileirarProcessamento,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
+    private readonly trava?: TravaProdutosNaBase,
   ) {}
 
   async executar(ctx: ContextoAcesso, baseId: string, itemId: string, dados: { pergunta: string; resposta: string; cardId?: string | null }): Promise<ResultadoItem> {
@@ -29,6 +31,7 @@ export class EditarItemUseCase {
       const atual = await this.repositorio.obterItem(ctx, baseId, itemId, t);
       const refs = base.revisaoAtualId ? await this.repositorio.referenciasDaRevisao(ctx, base.revisaoAtualId, t) : [];
       if (!atual || !refs.some((r) => r.itemId === itemId)) throw new ErroNaoEncontrado(MENSAGEM_ITEM_NAO_ENCONTRADO, 'ITEM_NAO_ENCONTRADO');
+      await this.trava?.exigirItemLivre(ctx, baseId, atual.itemLogicoId, t);
       if (atual.tipo !== 'FAQ') {
         throw new ErroAplicacao('ITEM_NAO_EDITAVEL', 'Só é possível editar perguntas e respostas. Para um documento ou link, adicione o novo e arquive o antigo.', 400);
       }
