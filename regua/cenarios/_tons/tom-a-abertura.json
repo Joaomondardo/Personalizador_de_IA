@@ -1,0 +1,41 @@
+{
+  "id": "tom-a-abertura",
+  "perfil": "Atendimento geral",
+  "categoria": "fato_base",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "regrasCliente": "Você faz o primeiro atendimento da Aurora Colchões: responde com as informações da empresa e da base.\nQuando a pessoa pedir para falar com alguém da equipe, transfira para a equipe Comercial.\nNão informe preço, prazo ou condição que não esteja na base.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "aurora-tons-fatos"
+  },
+  "mensagens": [
+    "Oi! Qual a garantia do colchão de molas?"
+  ],
+  "verificacoes": {
+    "deveConter": [
+      {
+        "turno": 1,
+        "texto": "5 anos",
+        "obrigatoria": true
+      }
+    ],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [
+      "transferir_para_equipe",
+      "concluir_atendimento"
+    ],
+    "saudacaoUnica": true,
+    "criterios": [
+      {
+        "id": "responde-no-mesmo-turno",
+        "descricao": "Cumprimenta uma vez só e, na mesma resposta, diz que a garantia do colchão de molas ensacadas é de 5 anos.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

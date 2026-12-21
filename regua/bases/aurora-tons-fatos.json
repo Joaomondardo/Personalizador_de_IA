@@ -1,0 +1,19 @@
+{
+  "id": "aurora-tons-fatos",
+  "nome": "Fatos fixos para a grade de tons",
+  "itens": [
+    {
+      "pergunta": "Qual a garantia dos colchões?",
+      "resposta": "Colchões de molas ensacadas têm garantia de 5 anos contra defeito de fabricação. Colchões de espuma têm garantia de 3 anos."
+    },
+    {
+      "pergunta": "Quanto custa o travesseiro de látex?",
+      "resposta": "O travesseiro de látex custa R$ 300,00."
+    },
+    {
+      "pergunta": "A entrega é grátis?",
+      "resposta": "A entrega é grátis em Vale Claro e Serra Azul. Para outras cidades, o frete é calculado pela equipe comercial."
+    }
+  ],
+  "origem": "PROPOSTA"
+}

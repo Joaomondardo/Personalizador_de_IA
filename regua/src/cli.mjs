@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Linha de comando da régua.
-//   npm run regua -- --rodada <nome> --grade <chave> --repeticoes 5 --paralelo 6 --max-execucoes 2000 [--modo demonstracao|real] [--retomar] [--perfil "<nome>"] [--cenario <id>]
+//   npm run regua -- --rodada <nome> --grade <chave> --repeticoes 5 --paralelo 6 --max-execucoes 2000 [--modo demonstracao|real] [--retomar] [--perfil "<nome>"] [--cenario <id>] [--tons todos|<lista>]
 //   npm run regua -- --comparar <rodada de antes> <rodada de depois>
 //   npm run regua -- --calibrar-juiz
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { exigirAmbienteDaRegua, lerEnvDaRegua, RAIZ } from './ambiente.mjs';
 import { validarConjunto } from './esquema.mjs';
 import { executarRodada } from './rodada.mjs';
 import { lerJsonl, montarResumo } from './resumo.mjs';
+import { escolherCenarios, lerTons } from './tons.mjs';
 import { gerarComparacao, gerarRelatorio, mascararChaves } from './relatorio.mjs';
 
 const PASTA_REGUA = join(RAIZ, 'regua');
@@ -32,6 +33,7 @@ export function lerArgumentos(argv) {
     else if (v === '--retomar') a.retomar = true;
     else if (v === '--perfil') a.perfil = proximo();
     else if (v === '--cenario') a.cenario = proximo();
+    else if (v === '--tons') a.tons = lerTons(proximo());
     else if (v === '--comparar') a.comparar = [proximo(), proximo()];
     else if (v === '--calibrar-juiz') a.calibrarJuiz = true;
     else throw new Error(`Argumento desconhecido: ${v}`);
@@ -102,13 +104,11 @@ async function rodar(args) {
   if (quebrados.length) throw new Error(`Arquivos com problema:\n${quebrados.map((x) => `  - ${relative(RAIZ, x.caminho)}: ${x.erro}`).join('\n')}`);
   const empresas = lidos.empresas.map((x) => x.dado);
   const bases = lidos.bases.map((x) => x.dado);
-  // `_ensaio` só entra quando pedida pela grade de ensaio (ou por --cenario).
-  const ehEnsaio = (x) => relative(join(PASTA_REGUA, 'cenarios'), x.caminho).startsWith('_ensaio');
-  let cenarios = lidos.cenarios.filter((x) => (args.grade === 'ensaio') === ehEnsaio(x)).map((x) => x.dado);
-  const problemas = validarConjunto(cenarios, empresas, bases);
+  // `_ensaio` só entra com a grade de ensaio; `_tons`, só com --tons.
+  const pastaDe = (x) => relative(join(PASTA_REGUA, 'cenarios'), x.caminho).split(/[\\/]/)[0];
+  const problemas = validarConjunto(lidos.cenarios.map((x) => x.dado), empresas, bases);
   if (problemas.length) throw new Error(`Cenários, empresas ou bases com problema; a rodada não começou:\n${problemas.map((p) => `  - ${p}`).join('\n')}`);
-  if (args.perfil) cenarios = cenarios.filter((c) => c.perfil === args.perfil);
-  if (args.cenario) cenarios = cenarios.filter((c) => c.id === args.cenario);
+  const cenarios = escolherCenarios(lidos.cenarios.map((x) => ({ pasta: pastaDe(x), dado: x.dado })), args);
   if (!cenarios.length) throw new Error('Nenhum cenário para rodar com esses filtros.');
 
   const pasta = join(PASTA_SAIDA, args.rodada);
@@ -164,7 +164,6 @@ async function rodar(args) {
     banco,
     modo: args.modo,
     provedorId,
-    formatacao: grade.formatacao,
     empresas: new Map(empresas.map((e) => [e.id, e])),
     bases: new Map(bases.map((b) => [b.id, b])),
     cenariosPorEmpresa: perfisPorEmpresa,
@@ -179,6 +178,7 @@ async function rodar(args) {
       nome: args.rodada,
       configs,
       cenarios,
+      tons: args.tons ?? null,
       repeticoes: args.repeticoes,
       paralelo: args.paralelo,
       maxExecucoes: args.maxExecucoes,
@@ -196,8 +196,8 @@ async function rodar(args) {
   const avisosExtras = [...avisosDoModo];
   if (resultado.interrompidaPorTeto) avisosExtras.push(`Rodada interrompida pelo teto de ${args.maxExecucoes} execuções: os números cobrem só o que rodou.`);
   if (resultado.falhasInfra) avisosExtras.push(`${resultado.falhasInfra} tentativas com falha de infraestrutura (contadas à parte, não como resposta errada).`);
-  const { rodada, configs: resumos } = montarResumo(registros, { nome: args.rodada, quando, modo: args.modo, precos, temJuiz: Boolean(julgar), avisosExtras });
-  writeFileSync(join(pasta, 'resumo.json'), JSON.stringify({ nome: args.rodada, quando, modo: args.modo, grade: args.grade, preVoo: resultadoPreVoo, resultado, configs: resumos, recomendacao: rodada.recomendacao }, null, 2));
+  const { rodada, configs: resumos, porTom } = montarResumo(registros, { nome: args.rodada, quando, modo: args.modo, precos, temJuiz: Boolean(julgar), avisosExtras });
+  writeFileSync(join(pasta, 'resumo.json'), JSON.stringify({ nome: args.rodada, quando, modo: args.modo, grade: args.grade, tons: args.tons ?? null, porTom, preVoo: resultadoPreVoo, resultado, configs: resumos, recomendacao: rodada.recomendacao }, null, 2));
   writeFileSync(join(pasta, 'relatorio.md'), gerarRelatorio(rodada));
 
   const minutos = ((Date.now() - inicio) / 60000).toFixed(1);

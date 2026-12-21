@@ -7,6 +7,7 @@ import { configAcoesDe } from '../../../../compartilhado/domain/config-acoes';
 import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-repositorio.port';
 
 interface ConfigDoSnapshot {
+  objetivo?: { respostas?: Record<string, unknown> };
   identidade?: { nome?: unknown; assinar?: unknown };
 }
 
@@ -28,6 +29,7 @@ export class ConsultaSnapshotTesteImpl implements ConsultaSnapshotTeste {
       habilidades: execucao.habilidades ?? [],
       assinatura: nomeQueAssina(config.identidade),
       configAcoes: configAcoesDe(config),
+      respostas: config.objetivo?.respostas ?? {},
     };
   }
 }

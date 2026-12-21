@@ -12,6 +12,8 @@ export type {
   ProvedorParaRespostaDeBase,
   TipoProvedor,
 } from '../../domain/provedor';
+/** Leitura da tabela de faixas do Modelo de IA (`ProvedorDisponivel.faixas`): o agente resolve a faixa escolhida em modelo e raciocínio. */
+export { configDaFaixa, ehFaixa, modelosDaTabela } from '../../domain/services/faixas';
 export type { ConsultaUsoProvedor } from '../ports/consulta-uso-provedor.port';
 
 export interface ProvedoresApi {

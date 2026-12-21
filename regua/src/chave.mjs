@@ -41,6 +41,8 @@ export function modelosDaGrade(grade) {
     id,
     nome: id,
     esforcos: ordem.filter((e) => esforcos.has(e) || (esforcos.size > 0 && e === 'medium')),
+    // A conta cliente só pode escolher modelo "oferecido" (escolha simples do modelo, 19/12): sem isto a API recusa o rascunho da régua.
+    oferecer: true,
     ...(id === grade.formatacao ? { formatacao: true } : {}),
   }));
 }

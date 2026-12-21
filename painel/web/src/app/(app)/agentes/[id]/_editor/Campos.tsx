@@ -70,10 +70,13 @@ interface PropsLista {
   rotuloAdicionar: string;
   placeholderItem?: string;
   rotuloItem: string;
+  /** Sem o botão de adicionar (os itens já escritos seguem editáveis e removíveis). `aviso` diz por quê. */
+  semAdicionar?: boolean;
+  aviso?: ReactNode;
 }
 
 /** Lista de textos curtos (temas a evitar, regras): uma linha por item, com adicionar e remover. */
-export function CampoLista({ campo, ajuda, rotuloAdicionar, placeholderItem, rotuloItem }: PropsLista) {
+export function CampoLista({ campo, ajuda, rotuloAdicionar, placeholderItem, rotuloItem, semAdicionar, aviso }: PropsLista) {
   const { config, alterar, errosCampo, pendenciaDoCampo } = useEditor();
   const modo = useApresentacao(campo);
   const itens = (lerCampo(config, campo) as string[] | undefined) ?? [];
@@ -135,9 +138,12 @@ export function CampoLista({ campo, ajuda, rotuloAdicionar, placeholderItem, rot
           {erro}
         </p>
       )}
-      <Botao variante="outline-primary" tamanho="sm" icone="mais" data-adicionar="" onClick={() => { foco.current = 'novo'; alterar(campo, [...itens, ''], enviar(itens)); }}>
-        {rotuloAdicionar}
-      </Botao>
+      {semAdicionar && aviso && <p className="u-help u-agente-lista__ajuda">{aviso}</p>}
+      {!semAdicionar && (
+        <Botao variante="outline-primary" tamanho="sm" icone="mais" data-adicionar="" onClick={() => { foco.current = 'novo'; alterar(campo, [...itens, ''], enviar(itens)); }}>
+          {rotuloAdicionar}
+        </Botao>
+      )}
     </fieldset>
   );
 }

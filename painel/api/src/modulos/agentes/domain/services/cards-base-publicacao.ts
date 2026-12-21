@@ -8,6 +8,8 @@ export interface CardParaValidar {
   id: string;
   titulo: string;
   obrigatorio: boolean;
+  /** Por que o card é obrigatório agora, quando é pela condição do catálogo ("obrigatório se", PR T2). */
+  motivo?: string;
 }
 
 export interface PendenciaCard {
@@ -30,8 +32,10 @@ export function cardsPreenchidosComEmpresa(preenchidosNaBase: readonly string[],
 }
 
 /** Texto PENDENTE de aprovação (docs/rascunhos/textos-para-aprovacao-upp-parte-2.md, 10.4). */
-export const mensagemCardObrigatorio = (titulo: string) =>
-  titulo.trim() ? `Preencha o card "${titulo.trim()}" da base antes de publicar.` : 'Falta preencher um card obrigatório da base antes de publicar.';
+export const mensagemCardObrigatorio = (titulo: string, motivo?: string) =>
+  (titulo.trim() ? `Preencha o card "${titulo.trim()}" da base antes de publicar.` : 'Falta preencher um card obrigatório da base antes de publicar.') +
+  // PR T2: o card obrigatório pela condição diz o motivo (texto PROPOSTA).
+  (motivo ? ` Ele é obrigatório porque ${motivo}.` : '');
 
 /**
  * Um card obrigatório conta como preenchido quando ao menos um item PRONTO dele está numa base vinculada e válida (E3, versão enxuta:
@@ -44,7 +48,7 @@ export function pendenciasDosCards(cards: readonly CardParaValidar[], preenchido
   for (const card of cards) {
     if (!card.obrigatorio || prontos.has(card.id) || vistos.has(card.id)) continue;
     vistos.add(card.id);
-    lista.push({ campo: 'conhecimento.bases', codigo: 'CARD_BASE_OBRIGATORIO', referencia: card.id, mensagem: mensagemCardObrigatorio(card.titulo), bloqueia: 'publicacao' });
+    lista.push({ campo: 'conhecimento.bases', codigo: 'CARD_BASE_OBRIGATORIO', referencia: card.id, mensagem: mensagemCardObrigatorio(card.titulo, card.motivo), bloqueia: 'publicacao' });
   }
   return lista;
 }

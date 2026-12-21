@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, ProvedorDisponivel, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
+import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, PerguntaObjetivo, ProvedorDisponivel, RespostasObjetivo, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
 
 export type Nivel = 'oculto' | 'leitura' | 'edicao';
 
@@ -17,6 +17,8 @@ export interface ContextoEditor {
   config: ConfigAgente;
   alterar: (campo: string, valor: unknown, opcoes?: { imediato?: boolean; enviar?: unknown }) => void;
   alterarVarios: (campos: Record<string, unknown>, opcoes?: { imediato?: boolean }) => void;
+  /** Respostas às perguntas do objetivo: a que não vale fica na tela, com o erro, e não impede salvar as outras. */
+  alterarRespostas: (perguntas: readonly PerguntaObjetivo[], respostas: RespostasObjetivo, imediato: boolean) => void;
   errosCampo: Record<string, string>;
   /** Quem nao pode editar o agente (arquivado) ve tudo em leitura. */
   podeEditar: boolean;
@@ -43,6 +45,8 @@ export interface ContextoEditor {
    * (na criação). Em agente já publicado não há trava de avanço: o erro aparece direto.
    */
   mostrarObrigatorias: boolean;
+  /** Dias (0 a 6) em que o servidor juntou faixas do horário da equipe no último salvamento. */
+  diasComFaixasJuntadas: number[];
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
   irParaEtapa: (id: string) => void;
   /** Busca o agente de novo (cards e vínculos), sem mexer no rascunho. */

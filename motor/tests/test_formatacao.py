@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from typing import Any, Callable
 
@@ -480,14 +481,21 @@ def test_excecao_do_formatador_nao_perde_a_resposta_e_o_uso_da_chamada_conta(cri
 
 
 def test_formatador_lento_estoura_o_prazo_proprio_sem_retentativa(criar_motor: Any, cenario: Cenario, corpo: Corpo) -> None:
+    # O formatador fica PRESO até o teste soltá-lo: o motor tem de responder com ele ainda preso (sem esperar a thread). Sem cronômetro: o que
+    # vale é a ordem dos fatos, então a carga da máquina não muda o resultado. Se o motor esperasse, a espera de 30 s acabaria e a resposta viria
+    # formatada (status "aplicada"), reprovando as asserções abaixo.
+    solto = threading.Event()
+
     def lento(r: str) -> ResultadoFormatador:
-        time.sleep(1.5)
+        solto.wait(30)
         return ResultadoFormatador(mensagens=[r], chamou_modelo=True)
 
     falso = FormatadorFalso(lento)
-    inicio = time.monotonic()
-    saida = _rodar(criar_motor, cenario, corpo, falso, prazo=0.3)
-    assert time.monotonic() - inicio < 1.4
+    try:
+        saida = _rodar(criar_motor, cenario, corpo, falso, prazo=0.3)
+        assert not solto.is_set(), "o motor respondeu com o formatador ainda preso"
+    finally:
+        solto.set()
     assert saida["status"] == "ok" and saida["resposta"].endswith(TEXTO_FORMATAVEL)
     assert saida["formatacao"] == {"status": "falhou", "motivo": "tempo_esgotado"}
     assert len(falso.chamadas) == 1
@@ -681,13 +689,19 @@ def test_resposta_cortada_sem_nenhuma_frase_completa_e_falha_do_provedor(criar_m
 
 
 def test_formatador_abandonado_por_prazo_registra_o_consumo_tardio_no_log(criar_motor: Any, cenario: Cenario, corpo: Corpo, log_capturado: Any) -> None:
+    # Preso até o teste soltar (e não "dorme 0,6 s"): com a máquina carregada o formatador poderia terminar antes de o motor medir o prazo.
+    solto = threading.Event()
+
     def lento(r: str) -> ResultadoFormatador:
-        time.sleep(0.6)
+        solto.wait(30)
         return ResultadoFormatador(mensagens=[r], tokens_entrada=77, tokens_saida=9, chamou_modelo=True)
 
-    saida = _rodar(criar_motor, cenario, corpo, FormatadorFalso(lento), prazo=0.2)
+    try:
+        saida = _rodar(criar_motor, cenario, corpo, FormatadorFalso(lento), prazo=0.2)
+    finally:
+        solto.set()
     assert saida["formatacao"] == {"status": "falhou", "motivo": "tempo_esgotado"}
-    for _ in range(40):
+    for _ in range(100):  # espera folgada (até 10 s) só pela thread abandonada escrever no log; não mede velocidade
         # Outro teste pode ter deixado uma thread abandonada que termina agora: só interessa a deste (77 tokens).
         tardias = [l for l in _linhas(log_capturado) if l.get("evento") == "formatacao_tardia" and l.get("tokens_entrada") == 77]
         if tardias:

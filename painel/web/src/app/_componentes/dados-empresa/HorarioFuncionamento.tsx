@@ -53,9 +53,9 @@ export function HorarioFuncionamento({ valor, aoMudar, podeEditar, erros }: Prop
     <section className="u-horario" aria-labelledby={tituloId}>
       <div className="u-horario__topo">
         <div>
-          <h3 id={tituloId} className="u-horario__titulo">
+          <h2 id={tituloId} className="u-horario__titulo">
             {T.titulo}
-          </h3>
+          </h2>
           <p className="u-apoio">{T.ajuda}</p>
         </div>
         {podeEditar && valor && (

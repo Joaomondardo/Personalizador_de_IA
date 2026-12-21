@@ -100,7 +100,7 @@ export function entradaCompleta(): EntradaCompilador {
               instrucaoSim: 'Pode informar preço, só os que estiverem na base.',
               instrucaoNao: 'Não informe preço. Encaminhe o contato à equipe comercial.',
             },
-            { id: 'canal-fic', texto: 'Qual canal a equipe prefere?', tipo: 'escolha', opcoes: ['WhatsApp', 'E-mail'] },
+            { id: 'canal-fic', texto: 'Qual canal a equipe prefere?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'WhatsApp' }, { id: 'op-2', texto: 'E-mail' }] },
             { id: 'sem-resposta-fic', texto: 'Pergunta fictícia sem resposta?', tipo: 'texto' },
           ],
         },

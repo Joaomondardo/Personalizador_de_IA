@@ -19,7 +19,7 @@ import { ObterValidacaoUseCase } from '../../application/use-cases/obter-validac
 import { ObterAcessoUseCase } from '../../application/use-cases/obter-acesso.use-case';
 import { PublicarAgenteUseCase } from '../../application/use-cases/publicar-agente.use-case';
 import { RestaurarVersaoUseCase } from '../../application/use-cases/restaurar-versao.use-case';
-import { PipeNumeroVersao, PipeUuid } from '../pipes';
+import { PipeComRevisao, PipeNumeroVersao, PipeUuid } from '../pipes';
 import { gerarWebhookSchema } from './webhooks-agente.controller';
 import {
   type AlterarRascunhoEntrada, alterarRascunhoSchema, type CompararEntrada, compararSchema,
@@ -156,7 +156,7 @@ export class AgentesController {
   @Post(':id/publish')
   @HttpCode(200)
   @Papeis(...ESCRITA)
-  async publicarAgente(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string, @Body(new PipeZod(publicarSchema)) corpo: PublicarEntrada) {
+  async publicarAgente(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string, @Body(new PipeComRevisao(publicarSchema)) corpo: PublicarEntrada) {
     return this.publicar.executar(ctx, id, corpo);
   }
 
@@ -183,7 +183,7 @@ export class AgentesController {
     @Ctx() ctx: ContextoAcesso,
     @Param('id', PipeUuid) id: string,
     @Param('n', PipeNumeroVersao) n: number,
-    @Body(new PipeZod(restaurarVersaoSchema)) corpo: RestaurarVersaoEntrada,
+    @Body(new PipeComRevisao(restaurarVersaoSchema)) corpo: RestaurarVersaoEntrada,
   ) {
     return this.restaurarVersao.executar(ctx, id, n, corpo);
   }

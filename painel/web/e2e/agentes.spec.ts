@@ -4,7 +4,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { join } from 'node:path';
-import { aguardarCasca, arquivarAgente, PASTA_EVIDENCIAS, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, observarHosts, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, PASTA_EVIDENCIAS, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, limparSobrasE2E, observarHosts, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 
@@ -14,6 +14,7 @@ const criados: string[] = [];
 test.beforeAll(async () => {
   api = await clienteApi('alfa');
   await limparSobrasE2E(api);
+  await garantirEmpresaPublicada(api); // publicar o agente exige a empresa publicada (EMP-5)
 });
 
 // Limpeza apos CADA teste (tambem em falha/timeout): arquiva tudo o que e "E2E ...".
@@ -133,12 +134,12 @@ test.describe('cadastro e edicao (rascunho)', () => {
     expect(detalhe.corpo.estado).toBe('RASCUNHO');
   });
 
-  test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
+  test('as nove etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
     // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu. Esteira por agente (DEV-361, 20/12): identidade e tom
     // vêm antes de "Produtos e serviços".
-    const titulos = ['Quem é', 'Identidade', 'Tom', 'Produtos', 'Regras', 'Conhecimento', 'Habilidades', 'Modelo de IA'];
+    const titulos = ['Quem é', 'Identidade', 'Tom', 'Produtos', 'Regras', 'Conhecimento', 'Horário', 'Habilidades', 'Modelo de IA'];
     const menu = page.getByRole('navigation', { name: 'Etapas do agente' }).locator('.u-editor__etapa-nome');
     await expect(menu).toHaveText(titulos);
     const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
