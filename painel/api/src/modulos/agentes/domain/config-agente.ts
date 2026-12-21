@@ -1,6 +1,7 @@
 // Formato do rascunho/config do agente (docs/architecture.md e tarefa do Lote 0).
 // É o mesmo JSON do rascunho, de agent_versions.config e dos `padroes` do perfil.
 // Os vínculos de base NÃO ficam aqui: vivem em agent_knowledge_links e a versão os congela.
+import type { FaixaHorario } from '../../../compartilhado/domain/horario';
 
 /** As chaves 'formal', 'proximo' e 'tecnico' são as originais (dados já gravados); as outras três vieram depois. */
 export type PresetTom = 'profissional' | 'proximo' | 'formal' | 'consultivo' | 'tecnico' | 'descontraido';
@@ -70,6 +71,13 @@ export interface ConfigAgente {
   problemas: { mensagem: string };
   /** Memória da conversa. Sem a seção vale `sessao` (ver `normalizarConfig`). */
   memoria: { modo: ModoMemoria };
+  /**
+   * Horário da EQUIPE humana (DEV-364, dev-364-horarios.md). O agente atende 24 horas sempre: o horário só orienta a transferência e o que
+   * o agente diz sobre a equipe. `faixas`: por dia (0 = domingo), várias por dia, fuso de Brasília, sem feriados, já juntadas ao salvar.
+   * `mensagemFora`: orientação do cliente ao agente para quando a equipe está fora (não é texto fixo ao contato). Independe do horário da
+   * empresa ("Sobre a empresa"), que só informa o funcionamento.
+   */
+  horarios: { faixas: FaixaHorario[]; mensagemFora: string };
 }
 
 /**
@@ -141,6 +149,11 @@ export interface ManifestoExecucao {
    * teste de todo agente por sessão, não muda com a chegada do campo. O motor trata ausente ou inválido como `sessao`.
    */
   memoria?: { modo: ModoMemoria };
+  /**
+   * Só presente quando o agente tem horário da equipe cadastrado (`horarios.faixas` não vazio): as faixas, em horário de Brasília. O
+   * motor usa para a regra da transferência fora do horário; ausente = sem horário, nada muda. A `versao_contrato` não sobe (contrato/README.md).
+   */
+  horario?: { faixas: FaixaHorario[] };
   /**
    * Só presente quando alguma habilidade de ação está ativa (transferir, atualizar contato, CRM): os nomes das ferramentas de
    * CONSULTA ao catálogo do canal que o motor monta (`listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`,

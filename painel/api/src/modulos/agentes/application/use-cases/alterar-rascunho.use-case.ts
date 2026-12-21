@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao, ErroValidacao, type ProblemaCampo } from '../../../../compartilhado/domain/erros';
+import { diasComFaixasJuntadas } from '../../../../compartilhado/domain/horario';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
@@ -20,6 +21,8 @@ export interface ResultadoRascunho {
   alterado: boolean;
   /** Config já projetada para o papel. */
   config: Record<string, unknown>;
+  /** Dias (0 = domingo) cujas faixas do horário da equipe se encontravam e foram juntadas por este pedido; vazio quando não houve junção. */
+  diasComFaixasJuntadas: number[];
 }
 
 const MENSAGEM_VIOLACAO: Record<string, string> = {
@@ -35,6 +38,8 @@ const MENSAGEM_VIOLACAO: Record<string, string> = {
 export function textoDaViolacao(v: ViolacaoPatch): string {
   const base = MENSAGEM_VIOLACAO[v.motivo] ?? 'Valor inválido.';
   if (v.motivo === 'OPCOES_DEMAIS' && v.limite) return v.limite === 1 ? 'Marque só 1 opção.' : `Marque no máximo ${v.limite} opções.`;
+  // Horário da equipe: o limite de faixas é em faixas, não em caracteres (PROPOSTA de texto).
+  if (v.motivo === 'LIMITE_EXCEDIDO' && v.campo === 'horarios.faixas') return `Use no máximo ${v.limite} faixas de horário.`;
   return v.motivo === 'LIMITE_EXCEDIDO' && v.limite ? `Use no máximo ${v.limite} caracteres.` : base;
 }
 
@@ -108,6 +113,7 @@ export class AlterarRascunhoUseCase {
         throw new ErroValidacao('Escolha um objetivo da lista deste agente.', [{ campo: 'objetivo.id', mensagem: 'Objetivo desconhecido.' }], 'OBJETIVO_INVALIDO');
       }
 
+      const juntadas = diasComFaixasJuntadas(patch['horarios.faixas']);
       const revisaoAtual = await repo.contarRevisoesRascunho(ctx, agente.id, t);
       if (entrada.revisaoBase !== undefined && entrada.revisaoBase !== revisaoAtual) {
         throw new ErroAplicacao('RASCUNHO_DESATUALIZADO', 'Este agente foi alterado por outra pessoa. Atualize a tela para ver a versão mais recente.', 409, { revisaoAtual });
@@ -139,7 +145,7 @@ export class AlterarRascunhoUseCase {
       const projetar = (c: unknown) => this.perfis.projetarConfig(perfil, ctx.papel, c as Record<string, unknown>);
       // Rascunho antigo sem folha nova (ex.: o id do objetivo) equivale ao valor neutro: não conta como alteração.
       if (jsonCanonico(nova) === jsonCanonico(normalizarConfig(agente.rascunho))) {
-        return { revisao: revisaoAtual, atualizadoEm: agente.rascunhoAtualizadoEm, alterado: false, config: projetar(normalizarConfig(agente.rascunho)) };
+        return { revisao: revisaoAtual, atualizadoEm: agente.rascunhoAtualizadoEm, alterado: false, config: projetar(normalizarConfig(agente.rascunho)), diasComFaixasJuntadas: juntadas };
       }
 
       const vinculos = await repo.obterVinculos(ctx, agente.id, t);
@@ -151,7 +157,7 @@ export class AlterarRascunhoUseCase {
         { tipo: 'agente.rascunho_alterado', entidade: 'agent', entidadeId: agente.id, resumo: `Rascunho do agente alterado: ${campos.length} campo(s)`, mudancas: { campos, revisao } },
         t,
       );
-      return { revisao, atualizadoEm: new Date(), alterado: true, config: projetar(nova) };
+      return { revisao, atualizadoEm: new Date(), alterado: true, config: projetar(nova), diasComFaixasJuntadas: juntadas };
     });
   }
 

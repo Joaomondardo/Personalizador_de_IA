@@ -27,6 +27,7 @@ import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
 import { EtapaHabilidades } from './_editor/EtapaHabilidades';
+import { EtapaHorarioEquipe } from './_editor/EtapaHorarioEquipe';
 import { irParaBloco } from './_editor/AcoesHabilidades';
 import { lerTodosDestinos } from './_editor/acoes';
 import { EtapaRegras } from './_editor/EtapaRegras';
@@ -236,6 +237,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
     mostrarObrigatorias,
+    diasComFaixasJuntadas: rascunho.diasComFaixasJuntadas,
     recarregarAgente: () => {
       carga.recarregar();
       recarregarValidacaoRef.current();
@@ -393,6 +395,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
+      faixasEquipe={rascunho.config.horarios?.faixas ?? []}
       etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
       aoIrParaEtapa={(id) => {
         // Na tela estreita o teste cobre o editor: fecha para a etapa aparecer.
@@ -795,6 +798,8 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return <EtapaFormatacao />;
     case 'habilidades':
       return <EtapaHabilidades />;
+    case 'horario':
+      return <EtapaHorarioEquipe />;
     case 'ia': // etapa antiga: o conteudo vive em 'respostas'
       return null;
     case 'revisao':

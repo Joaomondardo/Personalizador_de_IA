@@ -1,4 +1,5 @@
 import { CAMPOS_PERMISSAO } from '../config-agente';
+import { CAMPOS_HORARIO } from '../../../../compartilhado/domain/horario';
 import { jsonCanonico } from '../hash';
 import { etapaDoCampo } from './validacao-publicacao';
 
@@ -23,7 +24,8 @@ function ler(config: Registro, campo: string): unknown {
  */
 export function compararConfigs(a: Registro, b: Registro): DiferencaCampo[] {
   const diferencas: DiferencaCampo[] = [];
-  for (const campo of CAMPOS_PERMISSAO) {
+  // O horário da equipe não tem folha de permissão (regra fixa, vale para todo perfil): entra na comparação depois das folhas do perfil.
+  for (const campo of [...CAMPOS_PERMISSAO, ...CAMPOS_HORARIO]) {
     let de = ler(a, campo);
     let para = ler(b, campo);
     if (de === undefined && para === undefined) continue;
@@ -53,7 +55,7 @@ export function compararConfigs(a: Registro, b: Registro): DiferencaCampo[] {
  * Etapas do editor do agente, na ordem da tela (`ETAPAS` do web). Na tela, a IA e a formatação são uma etapa só (`respostas`, "IA e
  * formatação"); a validação de publicação ainda separa `ia`. A revisão e a etapa da empresa não têm campos da config.
  */
-export const ETAPAS_DO_EDITOR = ['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento', 'habilidades', 'respostas'] as const;
+export const ETAPAS_DO_EDITOR = ['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento', 'habilidades', 'horario', 'respostas'] as const;
 export type EtapaDoEditor = (typeof ETAPAS_DO_EDITOR)[number];
 
 /** Etapa do editor de um campo (id do C2): a da validação de publicação, com `ia` dentro de `respostas`, como na tela. */
