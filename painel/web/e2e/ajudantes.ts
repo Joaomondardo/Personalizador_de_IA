@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import type { GuiaUpp } from '../src/app/_api/guia-upp';
 
 const RAIZ = join(__dirname, '..', '..', '..');
 
@@ -179,6 +180,16 @@ async function clienteApiComSessao({ cookie }: { cookie: { name: string; value: 
   };
 }
 export type ClienteApi = Awaited<ReturnType<typeof clienteApi>>;
+
+/**
+ * Guia da equipe Upp, como a API o entrega a uma conta da Upp. O texto nao esta no codigo do painel (guia-separado.spec.ts): os testes que
+ * comparam a tela com o guia o leem daqui.
+ */
+export async function guiaDaUpp(): Promise<GuiaUpp> {
+  const r = await (await clienteApi('upp')).get<GuiaUpp>('/upp-guide');
+  expect(r.status, 'GET /upp-guide com a conta da Upp').toBe(200);
+  return r.corpo;
+}
 
 /** Sufixo unico por execucao: os dados criados pelos testes nunca colidem com os do seed nem entre execucoes. */
 export const sufixo = () => `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;

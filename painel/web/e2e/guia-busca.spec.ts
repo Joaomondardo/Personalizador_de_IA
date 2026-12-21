@@ -3,12 +3,14 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buscarTarefas, conferirTarefas, dobrar, semMarcacao, trechosDaTarefa } from '../src/app/_guias/busca';
 import { montarGuia } from '../src/app/_guias/guia';
-import { TAREFAS_CLIENTE, TAREFAS_UPP } from '../src/app/_guias/tarefas';
+import { TAREFAS_CLIENTE } from '../src/app/_guias/tarefas';
 import { ETAPAS as ETAPAS_EDITOR } from '../src/app/(app)/agentes/[id]/_editor/vocabulario';
 import type { BlocoGuia, Tarefa } from '../src/app/_guias/tipos';
+import { guiaDaUpp } from './ajudantes';
 
-// GUI-1 (DEV-368): tipo Tarefa e busca pura do guia. Sem tela e sem servidor: o web nao tem outro executor de testes,
-// entao estes testes de unidade rodam junto com a suite de navegador. As tarefas abaixo sao de TESTE, nao conteudo do guia.
+// GUI-1 (DEV-368): tipo Tarefa e busca pura do guia. Sem tela: o web nao tem outro executor de testes, entao estes testes de unidade
+// rodam junto com a suite de navegador. As tarefas abaixo sao de TESTE, nao conteudo do guia. So os "dados do guia", no fim, pedem a API:
+// o guia da Upp nao esta no codigo do painel.
 // 21/12: a tarefa passou a ter blocos (texto, captura, passos, tabela, destaque, sumario), como no guia do Mateus.
 
 const ETAPAS = ['empresa', 'identidade', 'tom', 'conhecimento'];
@@ -259,6 +261,10 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
   const idsEtapas = ETAPAS_EDITOR.map((e) => e.id);
   const pastaImagens = join(__dirname, '..', 'src', 'app', '_guias', 'imagens');
   const capturas = readdirSync(pastaImagens).filter((f) => f.endsWith('.jpg')).map((f) => f.replace(/\.jpg$/, ''));
+  let TAREFAS_UPP: readonly Tarefa[];
+  test.beforeAll(async () => {
+    TAREFAS_UPP = (await guiaDaUpp()).tarefas;
+  });
 
   test('as tarefas do cliente e da Upp passam na conferencia, com as etapas do editor e as capturas da pasta', () => {
     expect(conferirTarefas(TAREFAS_CLIENTE, idsEtapas, capturas)).toEqual([]);
