@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { AreaTexto, BloqueadoPelaUpp, Botao, CaixaSelecao, Campo, CartaoRadio, Entrada, GrupoRadio, Icone, Radio } from '@/componentes';
 import { tamanhoTexto } from '@/lib/formatar';
 import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
@@ -183,7 +184,8 @@ function RotuloPergunta({ p }: { p: PerguntaObjetivo }) {
  * validação voltar.
  */
 function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
-  const { config, alterarRespostas, errosCampo, pendenciaDoCampo, validacao, mostrarObrigatorias } = useEditor();
+  const { config, alterarRespostas, confirmarLinks, errosCampo, pendenciaDoCampo, validacao, mostrarObrigatorias } = useEditor();
+  const colado = useRef('');
   const modo = useApresentacao('objetivo.respostas');
   const respostas: RespostasObjetivo = config.objetivo?.respostas ?? {};
   if (modo === 'oculto') return null;
@@ -195,11 +197,12 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
   // QA de 21/12, achado 6: na criação, o erro só aparece depois da tentativa de avançar; antes disso o * já diz que é obrigatória.
   const erroDe = (p: PerguntaObjetivo) => (mostrarObrigatorias && p.obrigatoria && faltando.has(p.id) && !perguntaRespondida(p, respostas[p.id]) ? ERRO_OBRIGATORIA : undefined);
 
-  const mudar = (p: PerguntaObjetivo, valor: Resposta | undefined, imediato = p.tipo !== 'texto' && p.tipo !== 'link') => {
+  const mudar = (p: PerguntaObjetivo, valor: Resposta | undefined, imediato = p.tipo !== 'texto') => {
     const local: RespostasObjetivo = { ...respostas };
     if (valor === undefined) delete local[p.id];
     else local[p.id] = valor;
-    alterarRespostas(objetivo.perguntas, local, imediato);
+    // O link que está sendo digitado fica só na tela até a pessoa sair do campo: um pedaço dele também vale como link.
+    alterarRespostas(objetivo.perguntas, local, imediato, p.tipo === 'link' ? p.id : undefined);
   };
 
   return (
@@ -241,7 +244,20 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
                 inputMode="url"
                 value={texto}
                 placeholder="https://" // PROPOSTA (texto para a Upp)
-                onChange={(e) => mudar(p, e.target.value === '' ? undefined : e.target.value)}
+                onPaste={(e) => {
+                  colado.current = e.clipboardData.getData('text').trim();
+                }}
+                onChange={(e) => {
+                  const novo = e.target.value;
+                  mudar(p, novo === '' ? undefined : novo);
+                  // Colou o link inteiro, ou o navegador preencheu sem a pessoa entrar no campo: não há o que esperar.
+                  if ((colado.current !== '' && novo.trim() === colado.current) || document.activeElement !== e.target) confirmarLinks();
+                  colado.current = '';
+                }}
+                onBlur={(e) => {
+                  // Trocar de aba ou de janela (copiar o resto do link) não é sair do campo: ele continua com o foco.
+                  if (document.activeElement !== e.target) confirmarLinks();
+                }}
               />
             </Campo>
           );

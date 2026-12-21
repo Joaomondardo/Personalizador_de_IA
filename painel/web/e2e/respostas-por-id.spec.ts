@@ -118,6 +118,7 @@ test('link: o inválido mostra o erro no campo e não é salvo; o válido é sal
   await irAoObjetivo(page);
   const s = salvou(page, id);
   await page.getByRole('textbox', { name: LINK }).fill('https://status.exemplo.com.br');
+  await page.getByRole('textbox', { name: LINK }).blur(); // o link grava ao sair do campo
   await s;
   await expect(page.getByText(ERRO_LINK)).toHaveCount(0);
   await expect.poll(async () => (await respostasNaApi(id))['pagina-status']).toBe('https://status.exemplo.com.br');

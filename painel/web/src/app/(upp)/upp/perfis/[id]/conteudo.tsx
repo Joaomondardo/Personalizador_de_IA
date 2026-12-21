@@ -26,7 +26,7 @@ function abaDoCampo(campo: string): Aba {
   if (p === 'habilidades') return 'habilidades';
   if (p === 'regrasProtegidas') return 'regras';
   if (p === 'padroes') return 'padroes';
-  if (p === 'objetivos' || p === 'obrigatorios' || p === 'situacaoCatalogo') return 'catalogo';
+  if (p === 'objetivos' || p === 'obrigatorios' || p === 'cardsBase' || p === 'situacaoCatalogo') return 'catalogo';
   return 'geral';
 }
 

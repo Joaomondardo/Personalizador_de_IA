@@ -118,6 +118,7 @@ test.describe('teste bloqueado', () => {
     await abrirEditor(page);
     // Fica na primeira etapa: na criação, o bloqueio simulado na Identidade trava as etapas depois dela (clicar em "Regras" só dava
     // certo quando o clique chegava antes da validação).
+    await expect(page.getByRole('heading', { level: 2, name: 'Quem é o agente' })).toBeVisible();
     const teste = page.getByRole('complementary', { name: 'Teste do agente' });
     await expect(teste.getByText('O teste está bloqueado')).toBeVisible();
     await expect(teste.getByText('Pendência simulada pelo teste na Identidade.')).toBeVisible();
