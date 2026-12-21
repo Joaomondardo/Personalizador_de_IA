@@ -16,7 +16,7 @@ export function configVazia(): ConfigAgente {
     objetivo: { id: null, respostas: {} },
     formatacao: { modelo: null, instrucoes: { ativas: false, texto: '' }, limiteTokens: { ativo: false, valor: LIMITE_TOKENS_RESPOSTA_PADRAO } },
     habilidades: { ativas: [] },
-    regras: { cliente: [], conduta: condutaPadrao() },
+    regras: { cliente: [], conduta: condutaPadrao(), temasEvitar: [], informacoesMencionar: [] },
     ia: {
       provedorId: null,
       modelo: '',

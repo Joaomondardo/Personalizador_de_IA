@@ -40,6 +40,8 @@ describe('comparação por etapa do editor (HIS-1)', () => {
     expect(etapaDoEditor('conhecimento.bases')).toBe('conhecimento');
     expect(etapaDoEditor('habilidades.ativas')).toBe('habilidades');
     expect(etapaDoEditor('regras.cliente')).toBe('regras');
+    expect(etapaDoEditor('regras.temasEvitar')).toBe('regras');
+    expect(etapaDoEditor('regras.informacoesMencionar')).toBe('regras');
   });
 
   it('campo oculto ao papel (ausente das duas configs) não aparece', () => {

@@ -180,6 +180,8 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'habilidades.ativas': 'Habilidades ativas',
   'regras.conduta': 'Regras de conduta',
   'regras.cliente': 'Outras regras ou restrições',
+  'regras.temasEvitar': 'Temas a evitar',
+  'regras.informacoesMencionar': 'Sempre mencionar',
   'ia.provedorId': 'Provedor de IA',
   'ia.modelo': 'Modelo de linguagem',
   'ia.esforco': 'Esforço de raciocínio',

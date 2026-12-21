@@ -77,6 +77,14 @@ async function main() {
     const rascunho = (await alfa.get(`/agents/${agenteId}`)).corpo;
     const v = await alfa.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId }], revisaoBase: rascunho.revisaoRascunho });
     assert.equal(v.status, 200, `vincular base: ${JSON.stringify(v.corpo)}`);
+    // EMP-5: publicar o agente exige os dados da empresa publicados ao menos uma vez (dados fictícios).
+    const empresa = (await alfa.get('/tenants/atual/empresa')).corpo;
+    if (!empresa.publicada) {
+      const g = await alfa.patch('/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, razaoSocial: 'Demo Alfa Comércio Ltda', nomeFantasia: 'Demo Alfa Comércio', cnpj: '11222333000181' });
+      assert.equal(g.status, 200, `dados da empresa: ${JSON.stringify(g.corpo)}`);
+      const pe = await alfa.post('/tenants/atual/empresa/publish', { nota: 'Conversa simulada de ponta a ponta' });
+      assert.ok([200, 201].includes(pe.status), `publicar a empresa: ${JSON.stringify(pe.corpo)}`);
+    }
     const t = await alfa.post(`/agents/${agenteId}/test/messages`, { mensagem: FAQ[0].pergunta });
     assert.equal(t.status, 200, `chat de teste: ${JSON.stringify(t.corpo)}`);
     const p = await alfa.post(`/agents/${agenteId}/publish`, { nota: 'Conversa simulada de ponta a ponta' });

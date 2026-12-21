@@ -133,7 +133,7 @@ export interface ConfigAgente {
     /** Configuracao de cada habilidade de atendimento (transferir, concluir, atualizar contato), por chave de habilidade. */
     acoes?: Record<string, Record<string, unknown>>;
   };
-  regras?: { cliente?: string[]; conduta?: string[] };
+  regras?: { cliente?: string[]; conduta?: string[]; temasEvitar?: string[]; informacoesMencionar?: string[] };
   ia?: {
     provedorId?: string | null;
     modelo?: string;

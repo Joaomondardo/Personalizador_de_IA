@@ -600,6 +600,73 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('Passo 2: temas a evitar salvam sempre; sem transferência válida a pendência TEMAS_SEM_TRANSFERENCIA trava só a publicação', async () => {
+    const a = await criarAgente(gestorA, 'Respostas padrão');
+    const antes = (await dono.query(`SELECT habilidades FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].habilidades;
+    const patch = (p: Record<string, unknown>) => rascunho.executar(gestorA, a.id, { patch: p });
+    const ativas = async () => ((await obter.executar(gestorA, a.id)).config.habilidades as { ativas: string[] }).ativas;
+    const achar = async () => {
+      const v = await validacao.executar(gestorA, a.id);
+      return { v, p: v.etapas.flatMap((e) => e.pendencias.map((x) => ({ ...x }))).filter((x) => x.codigo === 'TEMAS_SEM_TRANSFERENCIA') };
+    };
+    habilidadesExtras.push('transferir_para_equipe');
+    await dono.query(`UPDATE agent_profiles SET habilidades = habilidades || '{"transferir_para_equipe":"edicao"}'::jsonb WHERE id = $1`, [perfilId]);
+    try {
+      // Sem temas: nada.
+      expect((await achar()).p).toEqual([]);
+      // Temas com a transferência desligada: o rascunho SALVA e a pendência aparece só na publicação.
+      const r = await patch({ 'regras.temasEvitar': ['Negociação de dívida', 'Cancelamento'], 'regras.informacoesMencionar': ['Frete grátis acima de R$ 200'] });
+      expect((r.config.regras as { temasEvitar: string[] }).temasEvitar).toEqual(['Negociação de dívida', 'Cancelamento']);
+      const sem = await achar();
+      expect(sem.p).toEqual([expect.objectContaining({ etapa: 'regras', campo: 'regras.temasEvitar', bloqueia: 'publicacao' })]);
+      expect(sem.v.podePublicar).toBe(false);
+      expect(sem.v.podeTestar).toBe(true);
+      // Religar a transferência resolve.
+      await patch({ 'habilidades.ativas': [...(await ativas()), 'transferir_para_equipe'] });
+      expect((await achar()).p).toEqual([]);
+      // Desligar de novo traz a pendência de volta; apagar os temas também a resolve.
+      await patch({ 'habilidades.ativas': (await ativas()).filter((h) => h !== 'transferir_para_equipe') });
+      expect((await achar()).p).toHaveLength(1);
+      await patch({ 'regras.temasEvitar': [] });
+      expect((await achar()).p).toEqual([]);
+      // Limites: 50 itens e 300 caracteres por item.
+      expect((await patch({ 'regras.temasEvitar': Array.from({ length: 50 }, (_, i) => `Tema ${i}`) })).config.regras).toBeDefined();
+      expect((await falha(patch({ 'regras.temasEvitar': Array.from({ length: 51 }, (_, i) => `Tema ${i}`) }))).status).toBe(400);
+      expect((await falha(patch({ 'regras.informacoesMencionar': ['x'.repeat(301)] }))).status).toBe(400);
+      expect((await patch({ 'regras.informacoesMencionar': ['x'.repeat(300)] })).config.regras).toBeDefined();
+    } finally {
+      habilidadesExtras.length = 0;
+      await dono.query(`UPDATE agent_profiles SET habilidades = $2 WHERE id = $1`, [perfilId, JSON.stringify(antes)]);
+    }
+    await limpar(gestorA);
+  });
+
+  it('Passo 2: o campo "Temas a evitar" some ou fica só de leitura para o cliente conforme o perfil, e herda o nível de "regras.cliente" sem migração', async () => {
+    const a = await criarAgente(gestorA, 'Temas e permissão');
+    const antes = (await dono.query(`SELECT permissoes FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].permissoes;
+    const com = (nivel: string | null) => {
+      const p = { ...antes } as Record<string, string>;
+      delete p['regras.temasEvitar'];
+      delete p['regras.informacoesMencionar'];
+      if (nivel) { p['regras.temasEvitar'] = nivel; p['regras.informacoesMencionar'] = nivel; }
+      return JSON.stringify(p);
+    };
+    const patch = (p: Record<string, unknown>) => rascunho.executar(gestorA, a.id, { patch: p });
+    try {
+      // Perfil antigo, sem as chaves novas: vale o nível de "regras.cliente" (edição no perfil de teste).
+      await dono.query(`UPDATE agent_profiles SET permissoes = $2 WHERE id = $1`, [perfilId, com(null)]);
+      expect((await patch({ 'regras.informacoesMencionar': ['Garantia de 12 meses'] })).config.regras).toBeDefined();
+      for (const nivel of ['leitura', 'oculto']) {
+        await dono.query(`UPDATE agent_profiles SET permissoes = $2 WHERE id = $1`, [perfilId, com(nivel)]);
+        const e = await falha(patch({ 'regras.temasEvitar': ['Política'] }));
+        expect([400, 403]).toContain(e.status);
+      }
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET permissoes = $2 WHERE id = $1`, [perfilId, JSON.stringify(antes)]);
+    }
+    await limpar(gestorA);
+  });
+
   it('PR T1: link, id de opção e "Outro" são conferidos ao gravar o rascunho; a resposta segue valendo com o texto novo da opção', async () => {
     const a = await criarAgente(gestorA, 'Respostas por id');
     const pergunta = (opcaoTexto: string) => [

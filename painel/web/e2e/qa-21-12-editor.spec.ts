@@ -89,7 +89,8 @@ for (const caso of [
     });
     await abrirEditor(page, a.id);
     const bloco = page.locator('details.u-editor__resumo').first();
-    await bloco.locator('summary').click();
+    // Só o resumo do próprio bloco: dentro dele há outro ("Ver de onde vem esse total") quando a estimativa já carregou.
+    await bloco.locator('> summary').click();
     await expect(bloco.getByText(caso.texto)).toBeVisible();
     await expect(bloco.getByText(caso.fora)).toHaveCount(0);
   });

@@ -302,6 +302,27 @@ describe('validarPatch: limites e tipos', () => {
     expect(violacoes(validarPatch(perfil, 'CLIENTE_GESTOR', { 'regras.cliente': Array(51).fill('a') }))[0]?.motivo).toBe('TIPO_INVALIDO');
   });
 
+  it('Respostas padrão: temas a evitar e sempre mencionar têm até 50 itens e 300 caracteres por item, ou o limite do perfil', () => {
+    for (const campo of ['regras.temasEvitar', 'regras.informacoesMencionar']) {
+      expect(validarPatch(perfil, 'CLIENTE_GESTOR', { [campo]: ['a'.repeat(300)] })).toEqual({ ok: true });
+      expect(validarPatch(perfil, 'CLIENTE_GESTOR', { [campo]: Array(50).fill('a') })).toEqual({ ok: true });
+      expect(violacoes(validarPatch(perfil, 'CLIENTE_GESTOR', { [campo]: ['a'.repeat(301)] }))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 300 }]);
+      expect(violacoes(validarPatch(perfil, 'CLIENTE_GESTOR', { [campo]: Array(51).fill('a') }))[0]?.motivo).toBe('TIPO_INVALIDO');
+      const comLimite = perfilBase({}, {}, { limites: { ...perfil.limites, [campo]: 20 } });
+      expect(violacoes(validarPatch(comLimite, 'CLIENTE_GESTOR', { [campo]: ['a'.repeat(21)] }))).toEqual([{ campo, motivo: 'LIMITE_EXCEDIDO', limite: 20 }]);
+    }
+  });
+
+  it('Respostas padrão: campo oculto ou somente leitura no perfil não deixa o cliente gravar', () => {
+    for (const campo of ['regras.temasEvitar', 'regras.informacoesMencionar']) {
+      const oculto = perfilBase({ [campo]: 'oculto' });
+      const leitura = perfilBase({ [campo]: 'leitura' });
+      expect(violacoes(validarPatch(oculto, 'CLIENTE_GESTOR', { [campo]: ['x'] }))[0]?.motivo).toBeDefined();
+      expect(violacoes(validarPatch(leitura, 'CLIENTE_GESTOR', { [campo]: ['x'] }))[0]?.motivo).toBeDefined();
+      expect(validarPatch(oculto, 'UPP', { [campo]: ['x'] })).toEqual({ ok: true });
+    }
+  });
+
   it('texto sem limite configurado usa o padrão do domínio', () => {
     const p = perfilBase();
     delete p.limites['problemas.mensagem'];

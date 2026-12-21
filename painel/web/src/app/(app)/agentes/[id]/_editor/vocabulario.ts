@@ -18,6 +18,9 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'habilidades.acoes': 'Configuração das habilidades de atendimento',
   'regras.conduta': 'Regras de conduta',
   'regras.cliente': 'Outras regras ou restrições',
+  // Respostas padrão (Passo 2, 21/12/2026). PROPOSTA: rótulos para a Upp aprovar (parte 3, seções 1.3 e 1.5).
+  'regras.temasEvitar': 'Temas a evitar',
+  'regras.informacoesMencionar': 'Sempre mencionar',
   'ia.provedorId': 'Provedor de IA',
   'ia.modelo': 'Modelo',
   'ia.esforco': 'Nível de raciocínio',
@@ -59,7 +62,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
-  { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
+  { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente', 'regras.temasEvitar', 'regras.informacoesMencionar'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
   // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
