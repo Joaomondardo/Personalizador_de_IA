@@ -248,20 +248,38 @@ function opcaoDeHoje(p: PerguntaParaCompilar, valor: string): { id: string; text
  * Respostas do cliente às perguntas do objetivo escolhido (Frente P), já em linhas de texto, na ordem das perguntas do catálogo. Só entra
  * o que tem resposta válida para a pergunta de hoje: resposta vazia, de pergunta que saiu do catálogo, de outro objetivo, de opção que
  * a Upp tirou, ou texto que não é link numa pergunta de link não gera linha. A opção entra com o texto de HOJE (a resposta guarda o id); o
- * "Outro" entra com o texto digitado, como resposta de texto livre. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. Único ponto de leitura: o prompt e a
- * identidade de comportamento usam o mesmo resultado.
+ * "Outro" entra com o texto digitado, como resposta de texto livre. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. A identidade de comportamento lê pela
+ * mesma função, com as duas diferenças de `respostasParaIdentidade`.
  *
  * "Quem pode conversar com o Gestor?" (`quem-pode`) nunca entra: tem telefones e só serve para a conferência do gateway (João, 21/12). A
  * resposta continua na configuração, que faz parte da identidade: mudar a lista ainda pede novo teste e nova publicação.
  */
-export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAgente): { linhas: string[]; orientacoes: string[] } {
+export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAgente): RespostasCompiladas {
+  return lerRespostas(perfil, config, false);
+}
+
+/**
+ * As mesmas respostas para a identidade de comportamento, lidas como nas versões publicadas até 21/12: "quem-pode" conta, e a pergunta de link
+ * vale como texto. Tirar essas linhas do prompt não muda a escolha de ninguém, então agente já publicado não passa a mostrar "Publique de novo"
+ * só pela atualização do painel. Mudar a resposta continua mudando a identidade.
+ */
+export function respostasParaIdentidade(perfil: PerfilParaCompilar, config: ConfigAgente): RespostasCompiladas {
+  return lerRespostas(perfil, config, true);
+}
+
+interface RespostasCompiladas {
+  linhas: string[];
+  orientacoes: string[];
+}
+
+function lerRespostas(perfil: PerfilParaCompilar, config: ConfigAgente, paraIdentidade: boolean): RespostasCompiladas {
   const id = config.objetivo?.id;
   const perguntas = (id ? perfil.objetivos?.find((o) => o.id === id)?.perguntas : undefined) ?? [];
   const respostas = config.objetivo?.respostas ?? {};
   const linhas: string[] = [];
   const orientacoes: string[] = [];
   for (const p of perguntas) {
-    if (p.id === 'quem-pode') continue;
+    if (p.id === 'quem-pode' && !paraIdentidade) continue;
     const v = Object.prototype.hasOwnProperty.call(respostas, p.id) ? respostas[p.id] : undefined;
     let texto: string | null = null;
     if (p.tipo === 'sim_nao') {
@@ -281,7 +299,7 @@ export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAg
         if (validas.length > 0) texto = validas.join(', ');
       }
     } else if (typeof v === 'string') {
-      if (p.tipo === 'texto') texto = umaLinha(v) || null;
+      if (p.tipo === 'texto' || (p.tipo === 'link' && paraIdentidade)) texto = umaLinha(v) || null;
       else if (p.tipo === 'link') texto = Array.from(v.trim()).length <= LIMITE_LINK && linkHttpValido(v) ? umaLinha(v) : null;
       else texto = umaLinha(opcaoDeHoje(p, v)?.texto ?? '') || null;
     }
@@ -826,6 +844,7 @@ function configNormalizadaParaHash(config: ConfigAgente, objetivos: PerfilParaCo
  */
 export function identidadeDeComportamento(e: EntradaCompilador, versaoFormato: number = VERSAO_FORMATO): string {
   const { config, perfil } = e;
+  const respostas = respostasParaIdentidade(perfil, config);
   const porChave = new Map(e.habilidades.map((h) => [h.chave, h]));
   const execucao = manifesto(e);
   const formatacao = execucao.formatacao;
@@ -843,7 +862,7 @@ export function identidadeDeComportamento(e: EntradaCompilador, versaoFormato: n
         // Só o objetivo escolhido (chave ausente sem escolha): a Upp mudar outro objetivo da lista não mexe neste agente.
         ...(objetivoEscolhido(perfil, config) ? { objetivo: objetivoEscolhido(perfil, config) } : {}),
         // O que as respostas viram no prompt (chave ausente sem resposta: a identidade de quem não respondeu nada não muda).
-        ...(respostasDoObjetivo(perfil, config).linhas.length > 0 ? { respostasDoObjetivo: respostasDoObjetivo(perfil, config) } : {}),
+        ...(respostas.linhas.length > 0 ? { respostasDoObjetivo: respostas } : {}),
       },
       habilidades: [...habilidadesAtivas(config.habilidades.ativas)]
         .sort()

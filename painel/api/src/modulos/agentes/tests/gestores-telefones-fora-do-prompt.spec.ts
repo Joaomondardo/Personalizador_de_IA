@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PerguntaObjetivo } from '../../perfis/domain/catalogo';
-import { compilarPrompt, respostasDoObjetivo } from '../domain/services/prompt-compiler';
+import { compilarPrompt, identidadeDeComportamento, respostasDoObjetivo, respostasParaIdentidade } from '../domain/services/prompt-compiler';
 import { configDeTeste, entradaDeTeste } from './fixtures';
 
 type Resposta = string | boolean | string[];
@@ -79,4 +79,25 @@ it('mudar a lista muda a identidade: o painel continua pedindo para testar e pub
   expect(outro.prompt).toBe(um.prompt);
   expect(outro.identidade).not.toBe(um.identidade);
   expect(outro.hash).not.toBe(um.hash);
+});
+
+// Ensaio da 2ª leva (21/12): agente publicado antes do #54 e do #68 não pode passar a mostrar "Publique de novo". As duas regras só mudam
+// quais respostas viram linha no prompt; a identidade guardada na versão foi calculada com a pergunta como "texto", que fazia a mesma linha.
+it.each([
+  ['Gestor: a lista de quem pode conversar', 'catalogo-gestor', 'quem-pode', LISTA],
+  ['Suporte: resposta antiga que não é link', 'catalogo-suporte', 'pagina-status', 'Veja no nosso site'],
+  ['Suporte: resposta que já era link', 'catalogo-suporte', 'pagina-status', 'https://exemplo.com.br/status'],
+])('a identidade de comportamento é a de quando a pergunta era texto comum: %s', (_nome, chave, perguntaId, resposta) => {
+  const { m, o } = casos((x) => x.chave === chave).find((c) => c.perguntas.some((p) => p.id === perguntaId))!;
+  const { entrada } = compilar(m, o.id, { [perguntaId]: resposta });
+  // Mesmo texto de pergunta com outro id e tipo "texto": é como a versão publicada foi calculada (o id da pergunta não entra nas linhas).
+  const comoAntes = { ...entrada.perfil, objetivos: entrada.perfil.objetivos!.map((x) => ({ ...x, perguntas: x.perguntas!.map((p) => (p.id === perguntaId ? { ...p, id: 'antes', tipo: 'texto' as const } : p)) })) };
+  const linhasDeAntes = respostasDoObjetivo(comoAntes, { ...entrada.config, objetivo: { id: o.id, respostas: { antes: resposta } } });
+  expect(linhasDeAntes.linhas).toHaveLength(1);
+  expect(respostasParaIdentidade(entrada.perfil, entrada.config)).toEqual(linhasDeAntes);
+  // A identidade usa essas linhas: com a pergunta fora do catálogo (sem linha nenhuma) ela é outra; com a mesma pergunta em "texto", é a mesma.
+  const trocar = (troca: (p: PerguntaObjetivo) => PerguntaObjetivo[]) =>
+    identidadeDeComportamento({ ...entrada, perfil: { ...entrada.perfil, objetivos: entrada.perfil.objetivos!.map((x) => ({ ...x, perguntas: x.perguntas!.flatMap((p) => (p.id === perguntaId ? troca(p) : [p])) })) } });
+  expect(identidadeDeComportamento(entrada)).not.toBe(trocar(() => []));
+  expect(identidadeDeComportamento(entrada)).toBe(trocar((p) => [{ ...p, tipo: 'texto' }]));
 });
