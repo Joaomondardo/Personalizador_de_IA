@@ -138,7 +138,7 @@ Um modelo sem etapa X **não gera linha** para ela, nem na revisão nem no hist�
 - **Mudanças no código atual:** `ETAPAS_DO_EDITOR` ganha `'horarios'` entre `conhecimento` e `habilidades`; `etapaDoCampo` passa a mandar a seção `horarios` para a etapa `horarios` (hoje cairia em `ia`, l.111-112); `CAMPOS_PERMISSAO` ganha os dois ids (já previsto em `dev-364-horarios.md`).
 - **Resumo das faixas:** uma linha por dia com faixa, na ordem da semana (segunda a domingo), faixas do dia em ordem de início: "Segunda: 08:00 às 12:00 e 13:00 às 18:00". Dia sem faixa: "Sem atendimento" (como o modelo `EtapaHorarios` do 5d5ef71). `24:00` aparece como "24:00".
 - **Diferença das faixas, por dia:** dia que ganhou faixa = adicionado; dia que perdeu todas = removido; dia com faixas diferentes = editado ("Segunda: 08:00 às 18:00 → 08:00 às 17:00"). Faixas que o salvamento juntou já chegam juntadas.
-- **`regras.temasEvitar`** ("Temas a evitar") e **`regras.informacoesMencionar`** ("Sempre mencionar") entram na etapa `regras` (id mantido; título "Respostas padrão" **PENDENTE**, `dev-364-regras.md`). São listas de texto: itens adicionados e removidos, sem ordem. `temasEvitar` só aparece quando a transferência está liberada; sem ela, o campo está oculto ou vazio e **não** é mostrado como removido.
+- **`regras.temasEvitar`** ("Temas a evitar") e **`regras.informacoesMencionar`** ("Sempre mencionar") entram na etapa `regras` (id mantido; o título continua "Regras": decidido, João, 21/12/2026). São listas de texto: itens adicionados e removidos, sem ordem. `temasEvitar` só aparece quando a transferência está liberada; sem ela, o campo está oculto ou vazio e **não** é mostrado como removido.
 - **Marca "publicada com conflito confirmado":** a versão guarda a marca (`dev-364-checagem-conflito.md`). O histórico mostra o selo na linha da versão; **não** é uma mudança de campo e não entra na diferença.
 
 ### 4.7 A base de conhecimento (revisão usada)
@@ -400,7 +400,7 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API. **Frente B** = web e 
 
 A numeração é a original, para as referências continuarem valendo.
 
-1. **PENDENTE. Nome da etapa de regras.** A etapa `regras` continua "Regras" no código (`vocabulario.ts:62`) e a P9 chama de "Respostas padrão". Qual é o título que o comparador mostra?
+1. **Nome da etapa de regras.** **Decidido (João, 21/12/2026):** a etapa `regras` continua se chamando "Regras", como já está no código (`vocabulario.ts:62`), e é esse o título que o comparador mostra. "Respostas padrão" (P9) não é usado como título (seção 4.6).
 2. **Posição de "Horário da equipe".** **Decidido (João, 21/12/2026):** entre Conhecimento e Habilidades (seção 4.6).
 3. **Item de lista reescrito.** **Decidido (João, 21/12/2026):** aparece como removido e adicionado (seção 4.3).
 4. **Ordem de lista de texto.** **Decidido (21/12/2026), conforme a proposta deste documento:** não conta como mudança; a revisão final mostra a linha neutra quando o comportamento mudou (seção 4.3, regras 1 e 3). O texto da linha continua [PROPOSTA].
