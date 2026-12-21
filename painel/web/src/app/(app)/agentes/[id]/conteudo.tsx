@@ -12,7 +12,8 @@ import { formatarData } from '@/lib/formatar';
 import { abrirTempoRealSeguro } from '@/lib/tempoRealSeguro';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useLarguraConteudo, useMedia } from '@/lib/usarMedia';
-import { agentesApi, type DetalheAgente, type IdEtapa } from '../../../_api/agentes';
+import { agentesApi, type DetalheAgente, type IdEtapa, type Validacao } from '../../../_api/agentes';
+import { dadosEmpresaApi } from '../../../_api/empresas';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { GuiaRapido } from '../../../_componentes/Guias';
 import { etapasDoGuia } from '../../../_guias/etapas';
@@ -37,7 +38,9 @@ import { EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
 import { segundosDoEnvio } from '../../../_api/formatacao';
-import { ETAPAS, LIMITE_PADRAO, etapaDaTela, etapaVisivel, nivelDoCampo } from './_editor/vocabulario';
+import { ETAPAS, LIMITE_PADRAO, TEXTO_HABILIDADE_ACAO, etapaDaTela, etapaVisivel, nivelDoCampo } from './_editor/vocabulario';
+import { gravarCiencia, itensDeAviso, lerCiencia } from './_editor/esteira';
+import { AvisoEstouCiente } from './_editor/AvisoEstouCiente';
 import { ProvedorEditor, type ContextoEditor } from './_editor/contexto';
 import { useRascunho, type EstadoSalvamento } from './_editor/useRascunho';
 
@@ -104,6 +107,21 @@ export function ConteudoEditorAgente() {
     );
   }
   return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} />;
+}
+
+/**
+ * Pendências que travam o avanço na esteira de criação, por etapa da tela. Conta só as que a pessoa resolve: as de campo que o perfil
+ * deixa oculto ou só de leitura não travam (senão a criação ficaria parada num item que só a Upp muda).
+ * O nome vazio (`NOME_OBRIGATORIO`) também não trava a navegação: o agente nasce sem nome e a pendência só impede a publicação (decisão do João, 20/12).
+ */
+function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['perfil']): Map<IdEtapa, number> {
+  const mapa = new Map<IdEtapa, number>();
+  for (const e of validacao?.etapas ?? []) {
+    const id = etapaDaTela(e.id);
+    const n = e.pendencias.filter((p) => p.bloqueia && p.codigo !== 'NOME_OBRIGATORIO' && !(p.campo && nivelDoCampo(perfil, p.campo) !== 'edicao')).length;
+    mapa.set(id, (mapa.get(id) ?? 0) + n);
+  }
+  return mapa;
 }
 
 function Editor({ agenteId, agente, carga }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>> }) {
@@ -240,6 +258,83 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     }
     return mapa;
   }, [validacaoCarga.dados]);
+
+  // ----- esteira de criação (DEV-361, esteira-por-agente.md, seções 1.3 e 1.4; PROPOSTA, fase 1 só na tela) -----
+  // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
+  // "Estou ciente". Editando um agente já publicado, a navegação é livre e os avisos aparecem só na publicação ("Você seguiu sem").
+  const modoCriacao = !agente.versaoPublicada && !arquivado && podeEditar;
+  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresaApi().obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
+  const itensAviso = useMemo(
+    () =>
+      itensDeAviso({
+        perfil,
+        config: rascunho.config,
+        cards: agente.conhecimento?.cards ?? [],
+        empresa: empresaCarga.dados?.rascunho.dados ?? null,
+        nomeHabilidade: (chave) => TEXTO_HABILIDADE_ACAO[chave]?.nome ?? catalogoHabilidades[chave]?.nome ?? chave,
+      }),
+    [perfil, rascunho.config, agente.conhecimento, empresaCarga.dados, catalogoHabilidades],
+  );
+  const [ciencia, setCiencia] = useState<string[]>([]);
+  useEffect(() => setCiencia(lerCiencia(agenteId)), [agenteId]);
+  const avisoDaEtapa = (id: IdEtapa) => itensAviso.filter((i) => i.etapa === id && !ciencia.includes(i.chave));
+  const bloqueios = useMemo(() => bloqueiosPorEtapa(validacaoCarga.dados, perfil), [validacaoCarga.dados, perfil]);
+  const primeiraAberta = modoCriacao ? etapas.findIndex((e) => (bloqueios.get(e.id) ?? 0) > 0 || avisoDaEtapa(e.id).length > 0) : -1;
+  const etapaLiberada = (i: number) => primeiraAberta === -1 || i <= primeiraAberta;
+  const [avisoAberto, setAvisoAberto] = useState<IdEtapa | null>(null);
+  const [travaVisivel, setTravaVisivel] = useState<IdEtapa | null>(null);
+  const [avancando, setAvancando] = useState(false);
+  const avisoRef = useRef<HTMLDivElement>(null);
+  const travaRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    setAvisoAberto(null);
+    setTravaVisivel(null);
+  }, [etapaId]);
+
+  async function avancar() {
+    const proxima = etapas[indice + 1];
+    if (!proxima) return;
+    if (!modoCriacao) {
+      setEtapaId(proxima.id);
+      return;
+    }
+    let travas = bloqueios.get(etapa.id) ?? 0;
+    setAvancando(true);
+    try {
+      // Confere com o servidor depois de salvar o que foi digitado: a pendência pode ter acabado de sumir (ou de aparecer).
+      await rascunho.descarregar();
+      const nova = await agentesApi.validacao(agenteId);
+      validacaoCarga.setDados(nova);
+      travas = bloqueiosPorEtapa(nova, perfil).get(etapa.id) ?? 0;
+    } catch (e) {
+      // Sem a conferência, vale o que a tela já sabe.
+      if (tratarErro(e)) return;
+    } finally {
+      setAvancando(false);
+    }
+    if (travas > 0) {
+      setTravaVisivel(etapa.id);
+      window.setTimeout(() => travaRef.current?.scrollIntoView({ block: 'center' }), 50);
+      return;
+    }
+    if (avisoDaEtapa(etapa.id).length > 0) {
+      setAvisoAberto(etapa.id);
+      window.setTimeout(() => {
+        avisoRef.current?.scrollIntoView({ block: 'center' });
+        avisoRef.current?.focus({ preventScroll: true });
+      }, 50);
+      return;
+    }
+    setEtapaId(proxima.id);
+  }
+
+  function marcarCiente() {
+    const novas = [...new Set([...ciencia, ...avisoDaEtapa(etapa.id).map((i) => i.chave)])];
+    setCiencia(novas);
+    gravarCiencia(agenteId, novas);
+    setAvisoAberto(null);
+    window.setTimeout(() => document.getElementById('editor-proxima-etapa')?.focus(), 50);
+  }
 
   // ----- teste -----
   // Agente arquivado e somente leitura: sem botao nem painel de teste.
@@ -490,12 +585,25 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
             <ol>
               {etapas.map((e, i) => {
                 const pend = pendenciasPorEtapa.get(e.id) ?? 0;
+                const liberada = etapaLiberada(i);
                 return (
                   <li key={e.id}>
-                    <button type="button" className="u-editor__etapa" aria-current={e.id === etapa.id ? 'step' : undefined} onClick={() => setEtapaId(e.id)}>
+                    <button
+                      type="button"
+                      className="u-editor__etapa"
+                      aria-current={e.id === etapa.id ? 'step' : undefined}
+                      aria-disabled={liberada ? undefined : true}
+                      aria-describedby={liberada ? undefined : 'editor-etapa-trava'}
+                      onClick={() => liberada && setEtapaId(e.id)}
+                    >
                       <span className="u-editor__etapa-num" aria-hidden="true">{i + 1}</span>
                       <span className="u-editor__etapa-nome">{e.curto}</span>
-                      {pend > 0 && (
+                      {!liberada && (
+                        <span className="u-editor__etapa-trava">
+                          <Icone nome="cadeado" />
+                        </span>
+                      )}
+                      {liberada && pend > 0 && (
                         <span className="u-editor__etapa-pend">
                           <Icone nome="alerta" />
                           <span className="u-sr-only">{pend === 1 ? '1 pendência' : `${pend} pendências`}</span>
@@ -506,12 +614,16 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
                 );
               })}
             </ol>
+            {primeiraAberta >= 0 && primeiraAberta < etapas.length - 1 && (
+              // PROPOSTA de texto (esteira, seção 1.3).
+              <p id="editor-etapa-trava" className="u-help">Na criação do agente, as etapas abrem em ordem. Conclua &ldquo;{etapas[primeiraAberta].curto}&rdquo; para seguir.</p>
+            )}
           </nav>
 
           <div className="u-editor__miolo">
             <div className="u-editor__seletor">
               <Campo rotulo={`Etapa ${indice + 1} de ${etapas.length}`}>
-                <Select valor={etapa.id} opcoes={etapas.map((e, i) => ({ valor: e.id, rotulo: `${i + 1}. ${e.titulo}${(pendenciasPorEtapa.get(e.id) ?? 0) > 0 ? ' (com pendências)' : ''}` }))} aoMudar={(x) => x && setEtapaId(x as IdEtapa)} />
+                <Select valor={etapa.id} opcoes={etapas.map((e, i) => ({ valor: e.id, desabilitada: !etapaLiberada(i), rotulo: `${i + 1}. ${e.titulo}${!etapaLiberada(i) ? ' (bloqueada)' : (pendenciasPorEtapa.get(e.id) ?? 0) > 0 ? ' (com pendências)' : ''}` }))} aoMudar={(x) => x && setEtapaId(x as IdEtapa)} />
               </Campo>
             </div>
             <section className="u-card u-editor__cartao" aria-labelledby="titulo-etapa">
@@ -526,6 +638,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
                 {/* Fica montado para nao perder o que foi digitado ao trocar de etapa (este formulario salva por botao). */}
                 <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} /></div>
                 <ConteudoEtapa id={etapa.id} />
+                {avisoAberto === etapa.id && <AvisoEstouCiente ref={avisoRef} itens={avisoDaEtapa(etapa.id)} aoCiente={marcarCiente} />}
               </div>
               <footer className="u-card__foot u-editor__rodape">
                 <Botao variante="secondary" icone="chevron-esquerda" disabled={indice === 0} onClick={() => setEtapaId(etapas[indice - 1].id)}>Etapa anterior</Botao>
@@ -533,7 +646,13 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
                   // Ultima etapa: o passo seguinte e testar. PROPOSTA de texto (aguarda aprovacao do Joao).
                   <Botao icone="enviar" onClick={abrirTeste}>Testar o agente</Botao>
                 ) : (
-                  <Botao variante={indice === etapas.length - 1 ? 'secondary' : 'primary'} iconeFinal="chevron-direita" disabled={indice === etapas.length - 1} onClick={() => setEtapaId(etapas[indice + 1].id)}>Próxima etapa</Botao>
+                  <Botao id="editor-proxima-etapa" variante={indice === etapas.length - 1 ? 'secondary' : 'primary'} iconeFinal="chevron-direita" disabled={indice === etapas.length - 1} carregando={avancando} textoCarregando="Conferindo..." onClick={avancar}>Próxima etapa</Botao>
+                )}
+                {travaVisivel === etapa.id && (bloqueios.get(etapa.id) ?? 0) > 0 && (
+                  // PROPOSTA de texto (esteira, seção 1.3).
+                  <p ref={travaRef} className="u-esteira-motivo" role="alert">
+                    {(bloqueios.get(etapa.id) ?? 0) === 1 ? 'Para continuar, resolva o item que falta nesta etapa. Ele está marcado acima.' : `Para continuar, resolva os ${bloqueios.get(etapa.id)} itens que faltam nesta etapa. Eles estão marcados acima.`}
+                  </p>
                 )}
               </footer>
             </section>
@@ -551,6 +670,11 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         aoFechar={() => setPublicando(false)}
         aoAguardarSalvamento={rascunho.descarregar}
         revisaoAtual={rascunho.revisaoAtual}
+        seguiuSem={itensAviso}
+        aoIrParaEtapa={(id) => {
+          setPublicando(false);
+          setEtapaId(id);
+        }}
         aoPublicado={() => {
           setPublicando(false);
           recarregarDetalheRef.current();

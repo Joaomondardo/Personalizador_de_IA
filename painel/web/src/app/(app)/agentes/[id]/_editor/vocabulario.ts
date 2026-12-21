@@ -42,14 +42,16 @@ export interface DefinicaoEtapa {
   campos: string[];
 }
 
+// Ordem da esteira por agente (DEV-361, esteira-por-agente.md, seção 1.1; PROPOSTA do Ruda, 20/12, sobre os itens 2 e 5 do retorno
+// do Luciano de 19/12): o agente, depois como ele se apresenta (identidade e tom), depois a empresa, regras, base e habilidades.
 export const ETAPAS: DefinicaoEtapa[] = [
   // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome, nome curto e descrição: [PROPOSTA] da parte 3, seção 2.1.
   { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas.', campos: ['objetivo.id', 'objetivo.respostas'] },
+  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
+  { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
-  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
-  { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },

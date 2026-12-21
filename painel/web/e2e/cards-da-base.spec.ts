@@ -3,7 +3,7 @@
 // a pergunta nova fica marcada no card e, com a revisão nova vinculada, o card passa a "Com conteúdo".
 import { join } from 'node:path';
 import { expect, test } from './fixtures';
-import { acessoLiberado, aguardarCasca, arquivarAgente, clienteApi, limparSobrasE2E, linkDeEntrada, PASTA_EVIDENCIAS, sufixo, type ClienteApi } from './ajudantes';
+import { acessoLiberado, aguardarCasca, irParaEtapa, arquivarAgente, clienteApi, limparSobrasE2E, linkDeEntrada, PASTA_EVIDENCIAS, sufixo, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'cards-base');
 const CARD = 'Como atender cada pedido';
@@ -63,7 +63,7 @@ test.describe('E3.1: cards da base', () => {
     await aguardarCasca(page);
     await page.goto(`/agentes/${agenteId}`);
     await aguardarCasca(page);
-    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Conhecimento/ }).click();
+    await irParaEtapa(page, 'Conhecimento');
     const cards = page.getByRole('region', { name: 'O que o agente precisa saber' });
     await expect(cards).toBeVisible();
     const cartao = cards.getByRole('listitem').filter({ hasText: CARD });
@@ -93,7 +93,7 @@ test.describe('E3.1: cards da base', () => {
     expect((await api.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId }], revisaoBase: atual.corpo.revisaoRascunho })).status).toBe(200);
     await page.goto(`/agentes/${agenteId}`);
     await aguardarCasca(page);
-    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Conhecimento/ }).click();
+    await irParaEtapa(page, 'Conhecimento');
     await expect(page.getByRole('region', { name: 'O que o agente precisa saber' }).getByRole('listitem').filter({ hasText: CARD }).getByText('Com conteúdo')).toBeVisible();
     await page.screenshot({ path: join(PASTA, 'etapa-conhecimento-card-preenchido.png'), fullPage: true });
   });
