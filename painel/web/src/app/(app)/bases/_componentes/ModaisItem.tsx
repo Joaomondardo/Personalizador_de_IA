@@ -7,6 +7,7 @@ import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { formatarBytes } from '@/lib/formatar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { basesApi, type ItemBase } from '../../../_api/bases';
+import { ImpactoDaBase } from './ImpactoDaBase';
 
 /** Limite padrao do servidor (UPLOAD_MAX_MB). Se o servidor tiver outro valor, a mensagem dele aparece no erro 413. */
 const EXTENSOES = ['.pdf', '.txt', '.md', '.csv', '.json', '.xml', '.yaml', '.yml', '.log', '.rtf', '.svg', '.docx', '.pptx', '.xlsx', '.ods', '.epub', '.png', '.jpg', '.jpeg'];
@@ -117,6 +118,7 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado, card }:
     >
       <div className="u-stack">
         <AvisoCard card={card} />
+        <ImpactoDaBase baseId={baseId} />
         <Alerta tom="info">Imagens e PDF escaneado são lidos por IA. Evite enviar dados pessoais sensíveis.</Alerta>
         {erro && <Alerta tom="danger">{erro}</Alerta>}
         <div
@@ -213,6 +215,7 @@ export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado, card }: Prop
     >
       <form id="form-link" onSubmit={enviar} noValidate>
         {card && <div style={{ marginBottom: 'var(--up-space-4)' }}><AvisoCard card={card} /></div>}
+        <ImpactoDaBase baseId={baseId} />
         {geral && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alerta tom="danger">{geral}</Alerta></div>}
         <Campo rotulo="Endereço do link" obrigatorio erro={msgUrl}>
           <Entrada type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.suaempresa.com.br/ajuda" autoComplete="off" />
@@ -284,6 +287,8 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: Pr
   const corpo = (
     <form id="form-faq" onSubmit={salvar} noValidate>
       {!item && card && <div style={{ marginBottom: 'var(--up-space-4)' }}><AvisoCard card={card} /></div>}
+      {/* Sem `baseId`, a base ainda vai ser criada: não há agente para conferir. */}
+      {baseId && <ImpactoDaBase baseId={baseId} />}
       {geral && <div style={{ marginBottom: 'var(--up-space-4)' }}><Alerta tom="danger">{geral}</Alerta></div>}
       <Campo rotulo="Pergunta" obrigatorio erro={campos.pergunta} contador={{ atual: pergunta.length, max: 500 }}>
         <AreaTexto value={pergunta} onChange={(e) => { setPergunta(e.target.value); setLocal((l) => ({ ...l, pergunta: '' })); }} rows={2} placeholder="Ex.: Qual é o prazo de entrega?" />
@@ -297,7 +302,7 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: Pr
 }
 
 /** Fechar (Esc, X ou Cancelar) com texto digitado pede confirmacao: nao se perde pergunta e resposta por um toque errado. */
-function fecharComConfirmacao(sujo: boolean, salvando: boolean, aoFechar: () => void) {
+export function fecharComConfirmacao(sujo: boolean, salvando: boolean, aoFechar: () => void) {
   return () => {
     if (!salvando && sujo && !window.confirm('Descartar o que você escreveu?')) return;
     aoFechar();
