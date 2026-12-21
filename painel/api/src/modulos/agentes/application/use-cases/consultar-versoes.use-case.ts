@@ -121,6 +121,7 @@ export class ConsultarVersoesUseCase {
     const { permissoes, objetivos } = this.perfis.projetarParaPapel(perfil, ctx.papel);
     return {
       permissoes,
+      somenteLeitura: ctx.papel === 'CLIENTE_LEITOR',
       objetivos,
       nomesHabilidades: Object.fromEntries(habilidades.map((h) => [h.chave, h.nome])),
       nomesProvedores: Object.fromEntries(provedores.map((p) => [p.id, p.nome])),

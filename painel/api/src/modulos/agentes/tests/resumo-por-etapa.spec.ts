@@ -408,3 +408,10 @@ describe('resumo da versão', () => {
     expect(itemDoResumo(copia(), 'horarios.faixas')!.valor).toEqual({ texto: 'Não informado', itens: [] });
   });
 });
+
+it('horário da equipe para quem só lê (CLIENTE_LEITOR): aparece, sem dizer que é editável', () => {
+  const config = { horarios: { faixas: [{ dia: 1, inicio: '08:00', fim: '18:00' }], mensagemFora: '' } };
+  const editavel = (somenteLeitura: boolean) => resumo('horarios', config, contexto({ somenteLeitura }))?.itens.map((i) => i.editavel);
+  expect(editavel(true)).toEqual([false, false]);
+  expect(editavel(false)).toEqual([true, true]);
+});
