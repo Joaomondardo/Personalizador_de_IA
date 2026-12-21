@@ -2,9 +2,17 @@ import type { ContextoAcesso } from '../../../compartilhado/domain/contexto-aces
 import { ErroProibido } from '../../../compartilhado/domain/erros';
 import { ehPapelGestor } from '../../../compartilhado/domain/papeis';
 
-/** Só CLIENTE_GESTOR escreve (a conta Upp nem chega aqui: `@SomenteCliente`). O controller já filtra; esta é a segunda trava. */
+/**
+ * Quem escreve nos agentes: o gestor da empresa e, desde a DEV-361, a equipe Upp, só com o contexto já fechado em UMA empresa
+ * (`EmpresasApi.contextoDaEmpresa`). Em escopo global a escrita iria para a própria conta Upp, sem a proteção do RLS.
+ */
+export function podeEscrever(ctx: ContextoAcesso): boolean {
+  return ehPapelGestor(ctx.papel) || (ctx.ehUpp && !ctx.ehGlobal);
+}
+
+/** Segunda trava: o controller já filtra o papel. */
 export function exigirEscrita(ctx: ContextoAcesso): void {
-  if (!ehPapelGestor(ctx.papel)) throw new ErroProibido('Seu perfil só permite consultar os agentes.');
+  if (!podeEscrever(ctx)) throw new ErroProibido('Seu perfil só permite consultar os agentes.');
 }
 
 /** Sempre age dentro da empresa da conta, em escopo de tenant (o RLS vale). */

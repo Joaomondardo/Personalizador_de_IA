@@ -36,6 +36,15 @@ const MAX_CARACTERES = 5_000_000;
 const importarEsm = new Function('modulo', 'return import(modulo)') as (modulo: string) => Promise<unknown>;
 
 /**
+ * O leitor de PDF fica com a memória que recebe. Copiar 20 MB por PDF derrubava a API de 384 MB, então ele recebe o próprio arquivo.
+ * Só um pedaço de memória compartilhada (buffer pequeno do Node) é copiado, para não levar junto o que é de outros.
+ */
+function semCopiar(conteudo: Buffer): Uint8Array {
+  const { buffer, byteLength } = conteudo;
+  return buffer instanceof ArrayBuffer && buffer.byteLength === byteLength ? new Uint8Array(buffer) : new Uint8Array(conteudo);
+}
+
+/**
  * Extrai o texto página a página, com teto de páginas, de caracteres e de tempo. O prazo é conferido entre as
  * páginas e cada operação corre contra ele; um trecho síncrono e longo dentro de uma única página não é
  * interrompível no mesmo processo (a recomendação em docs/architecture.md é isolar o worker de PDF).
@@ -55,8 +64,9 @@ export class ExtratorPdfUnpdf implements ExtratorPdf {
     this.carregar = opcoes?.carregarModulo ?? (() => importarEsm('unpdf'));
   }
 
-  extrairTexto(conteudo: Buffer): Promise<string> {
+  extrairTexto(conteudo: Buffer): Promise<{ texto: string; paginas: number }> {
     return this.comDocumento(conteudo, async (documento, limite) => {
+      if (!(documento.numPages >= 1)) throw new ErroProcessamento(MENSAGEM_PDF_ILEGIVEL);
       if (documento.numPages > this.maxPaginas) {
         throw new ErroProcessamento(`Este PDF tem páginas demais (${documento.numPages}). O máximo é ${this.maxPaginas}. Divida o arquivo em partes menores.`);
       }
@@ -73,14 +83,8 @@ export class ExtratorPdfUnpdf implements ExtratorPdf {
         if (total > this.maxCaracteres) throw new ErroProcessamento('O texto deste PDF é grande demais para ser processado. Divida o arquivo em partes menores.');
         paginas.push(texto);
       }
-      return paginas.join('\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n');
-    });
-  }
-
-  contarPaginas(conteudo: Buffer): Promise<number> {
-    return this.comDocumento(conteudo, async (documento) => {
-      if (!(documento.numPages >= 1)) throw new ErroProcessamento(MENSAGEM_PDF_ILEGIVEL);
-      return documento.numPages;
+      const texto = paginas.join('\n').replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n');
+      return { texto, paginas: documento.numPages };
     });
   }
 
@@ -94,7 +98,7 @@ export class ExtratorPdfUnpdf implements ExtratorPdf {
         throw erro;
       });
       const limite = Date.now() + this.tempoMaximoMs;
-      documento = await this.comPrazo(getDocumentProxy(new Uint8Array(conteudo)), limite);
+      documento = await this.comPrazo(getDocumentProxy(semCopiar(conteudo)), limite);
       return await usar(documento, limite);
     } catch (erro) {
       if (erro instanceof ErroProcessamento) throw erro;

@@ -34,6 +34,13 @@ const ROTAS = [
 ] as const;
 /** A equipe (UPP) não vê provedores (P13): esta é só do administrador. */
 const SO_DO_MASTER = 'GET /tenants/:id/providers/disponiveis';
+/** Escritas de outras entregas, no mesmo controller: os cenários delas ficam em `upp-ciclo-dos-agentes.integracao.spec.ts`. */
+const ESCRITAS = [
+  'POST /tenants/:id/agents',
+  'POST /tenants/:id/agents/:agentId/archive',
+  'POST /tenants/:id/agents/:agentId/duplicate',
+  'POST /tenants/:id/agents/:agentId/restore',
+] as const;
 const DO_AGENTE = ROTAS.filter((r) => r.includes(':agentId'));
 const DA_BASE = ROTAS.filter((r) => r.includes(':baseId'));
 
@@ -184,9 +191,9 @@ async function negadosDe(autorId: string, pedidas: readonly string[]): Promise<R
   );
 }
 
-it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); a única que não é GET é a estimativa, que só calcula', () => {
+it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
   const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'));
-  expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS].sort());
+  expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS, ...ESCRITAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: r.rotulo === SO_DO_MASTER ? ['MASTER'] : ['MASTER', 'UPP'] });
 });
 
@@ -251,7 +258,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(revisoes.map((r: Json) => [r.id, r.autor])).toEqual([[A.outrosDaBase.revisão, { nome: 'Gestora MARCA-A' }]]);
   });
 
-  it('no agente, vê o que é só da Upp (campos, prompt e consumo) e nenhuma permissão de escrita', async () => {
+  it('no agente, vê o que é só da Upp (campos, prompt e consumo) e, por enquanto, só a permissão de arquivar', async () => {
     const [agente, versao, consumo] = [
       await ler('GET /tenants/:id/agents/:agentId', A),
       await ler('GET /tenants/:id/agents/:agentId/versions/:n', A),
@@ -264,7 +271,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(await doGestor('GET', '/versions/2')).not.toHaveProperty('promptCompilado');
     expect(consumo.porCampo).toHaveProperty(['ia.instrucoes']);
     expect((await doGestor('POST', '/token-estimate')).porCampo).not.toHaveProperty(['ia.instrucoes']);
-    expect(agente.permissoes).toEqual({ editar: false, publicar: false, arquivar: false, restaurar: false });
+    expect(agente.permissoes).toEqual({ editar: false, publicar: false, arquivar: true, restaurar: false });
     expect(agente.conhecimento.vinculos).toEqual([expect.objectContaining({ baseId: A.base, baseNome: 'Base MARCA-A' })]);
     expect((await ler('GET /tenants/:id/agents/:agentId/validation', A)).podePublicar).toBe(false);
   });
