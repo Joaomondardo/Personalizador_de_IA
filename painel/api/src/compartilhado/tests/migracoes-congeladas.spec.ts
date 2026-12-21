@@ -23,6 +23,9 @@ const CONGELADAS: Record<string, string> = {
   '0005_perguntas_por_agente': '9f30f109f053bb4e1cbdf18d8401ce5bfa6a410830914a4fffe75d985237fe90',
   // Frente F: coluna opcional `faixas` em `providers` (tabela das 3 faixas do Modelo de IA) e valores iniciais luna/sol (PR da Frente F).
   '0006_faixas_do_provedor': 'cf3ad56d914ddeebc36f7403010bb79964ecc7d44861830ab03c6ee851a23265',
+  // Frente C: só dados. Perguntas do catálogo do servidor iguais às do seed (só em perfil que a Upp não editou), respostas levadas para os
+  // ids novos e raciocínio padrão baixo em SDR e Recepcionista / Triagem. Teste em migracao-0007.integracao.spec.ts.
+  '0007_perguntas_do_catalogo_no_servidor': '4e1f332c697b8e453a7102ae49ccc01bde2f8683bbec6f5383700e91574a8633',
 };
 
 describe('migrações congeladas', () => {
