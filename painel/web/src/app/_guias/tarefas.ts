@@ -229,7 +229,7 @@ export const TAREFAS_UPP: readonly Tarefa[] = [
   daUpp({
     id: 'upp-ligar-e-simular-habilidade',
     titulo: 'Como ligar a transferência em um agente, conferir o destino e simular?',
-    sinonimos: ['equipe', 'atendente', 'passar para humano', 'destino', 'testar ação'],
+    sinonimos: ['equipe', 'atendente', 'passar para humano', 'encaminhar', 'testar ação'],
     passos: [
       'Entre no painel pela conta da empresa no UppChannel e abra o agente na etapa "Habilidades".',
       'Ligue "Transferir para equipe".',
