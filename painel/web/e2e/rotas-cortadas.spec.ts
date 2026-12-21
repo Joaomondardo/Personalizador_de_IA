@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { expect, test } from './fixtures';
-import { aguardarCasca, COMPANY, entrarComo } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, entrarComo, sufixo } from './ajudantes';
 
 const AGENTE_QUALQUER = '00000000-0000-4000-8000-000000000000';
 
@@ -49,6 +49,26 @@ test.describe('nenhum link para rota cortada', () => {
         expect(ruins, `links para rotas cortadas em ${tela}`).toEqual([]);
       }
     });
+  }
+});
+
+test('Upp: a aba "Agentes e webhooks" da empresa não tem link para a tela de conversas, que saiu', async ({ page, context }) => {
+  // O link "Ver conversas" apontava para /upp/empresas/:id/agentes/:id/conversas, rota cortada na v2 (dá 404).
+  const api = await clienteApi('alfa');
+  const agente = await criarAgenteRascunho(api, `E2E Rotas cortadas ${sufixo()}`);
+  try {
+    await entrarComo(context, 'upp');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/upp/empresas/${COMPANY.alfa}`);
+    await aguardarCasca(page);
+    await page.getByRole('tab', { name: /^Agentes e webhooks/ }).click();
+    const linha = page.getByRole('row').filter({ hasText: agente.nome });
+    await expect(linha).toBeVisible();
+    await expect(linha.getByRole('link', { name: /conversas/i })).toHaveCount(0);
+    const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    expect(hrefs.filter((h) => PADRAO_CORTADO.test(h.split(/[?#]/)[0]))).toEqual([]);
+  } finally {
+    await arquivarAgente(api, agente.id);
   }
 });
 
