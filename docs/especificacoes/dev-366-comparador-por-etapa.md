@@ -2,7 +2,7 @@
 
 > Especificação. Só documentação, nenhum código. Ponto de partida: a `main` em b893015 (21/12/2026). Linhas conferidas nesse commit.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5.3, item 7; seção 5.4, itens 45, 54 a 58 e 69 a 71), `docs/contratos/contratos-joao-com-outras-tasks.md` (seção 4, C10; seção 7, C5 e C7), `docs/especificacoes/dev-366-historico.md` e `docs/especificacoes/dev-365-teste-antes-de-publicar.md` (seção 3.1, E5.1).
-> O que é sugestão deste documento está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**, com a pergunta na seção 12.
+> O que foi fechado em 21/12/2026 está marcado **decidido**, com a data. O que ainda é sugestão está marcado **[PROPOSTA]**. O que não está decidido está marcado **PENDENTE**, com a pergunta na seção 12.
 > A grafia padrão é "Uppchannel". Nenhum dado real de cliente.
 
 ## 1. Objetivo
@@ -28,6 +28,12 @@ Este documento diz o que cada função devolve, como trata adição, remoção, 
 | Publicar sem teste continua permitido (P14), com aviso | Luciano, 17/12 (seção 4); João, 21/12 |
 | `revisaoBase` obrigatório na publicação e na restauração | João, 21/12 |
 | Manter os rótulos "Modelo de IA" e "Nível de raciocínio" | João, 21/12 |
+| Regra **reescrita** aparece como **removida e adicionada** | João, 21/12 |
+| Comparar uma versão **com ela mesma** devolve **200 sem mudanças**; a tela impede a escolha | João, 21/12 |
+| "Horário da equipe" fica **entre Conhecimento e Habilidades** | João, 21/12 |
+| O horário da **equipe** (do agente) e o da **empresa** são **independentes** | João, 21/12 |
+| O título da etapa do objetivo é **igual ao da esteira** | João, 21/12 |
+| Os **textos da API** do comparador estão aprovados (seção 7) | João, 21/12 |
 | Ids novos: `regras.temasEvitar` e `regras.informacoesMencionar` (etapa `regras`); `horarios.faixas` e `horarios.mensagemFora` (etapa `horarios`) | João, 18/12 (item 69; `docs/contratos/c2-lista-de-ids.md:94-99`) |
 | Restaurar versão gera rascunho, não publica | Luciano, 17/12 (4ª rodada, resposta 6); base, `restaurar-versao.use-case.ts:24-27` |
 | A parte "base" depende da E3 (C5 e C7) | Contratos, seção 7 |
@@ -59,13 +65,13 @@ Linhas em b893015. API em `painel/api/src/modulos`, web em `painel/web/src/app`.
 
 ### 4.1 Uma função só, na API
 
-**[PROPOSTA] A função fica na API**, em um módulo novo `agentes/domain/services/resumo-por-etapa.ts`. Motivos:
+**A função fica na API** (decidido, 21/12/2026), em um módulo novo `agentes/domain/services/resumo-por-etapa.ts`. Motivos:
 
 1. **O papel é decidido na API.** A projeção por papel (`projetarConfig`) acontece lá. Se a função ficasse no web, ela receberia a config já projetada e funcionaria, mas o "oculto" dependeria de o web nunca pedir o que não deve; na API ele **nunca sai** do servidor.
 2. **Duas fontes, uma regra.** O histórico compara duas versões gravadas; a revisão final compara o rascunho com a versão vigente. As duas leituras já estão na API (`obterVersaoPorNumero`, rascunho). No web só existiria o rascunho em memória.
 3. **Os nomes vêm de lá.** O texto legível de uma habilidade, de um provedor ou de um tom precisa do catálogo (`nomesHabilidades`, provedores, tons). A API tem os catálogos; o web hoje os recebe à parte (`NomesTons`, `versoes/conteudo.tsx:217`).
 4. **Um teste só.** Os casos desta especificação (seção 9) rodam em Jest, sem navegador.
-5. **O C10 já propõe isto** (contratos, seção 4: "os rótulos e o texto legível passam a vir da API"). Aqui a pergunta que estava aberta (item 323 dos contratos) é respondida com **[PROPOSTA]**.
+5. **O C10 já propõe isto** (contratos, seção 4: "os rótulos e o texto legível passam a vir da API"). Aqui a pergunta que estava aberta (item 323 dos contratos) está respondida: vêm da API (decidido, 21/12/2026).
 
 **O que fica no web:** só o desenho (cartão da etapa, "Editar", cores de adição e remoção, estados). O web **deixa de ter** `diferencasLocais` e deixa de usar `ROTULO_CAMPO` e `descreverValor` nas duas telas. O dicionário do web continua servindo aos formulários do editor.
 
@@ -88,15 +94,15 @@ Cada campo tem um **tipo de valor**, que decide como se compara:
 |---|---|---|---|
 | Escalar | `identidade.nome`, `identidade.assinar`, `identidade.saudacao`, `identidade.encerramento`, `tom.preset`, `objetivo.id`, `horarios.mensagemFora`, `ia.*`, `formatacao.*`, `memoria.modo`, `problemas.mensagem` | igualdade do valor normalizado (texto aparado) | **editado**; **adicionado** (vazio → preenchido); **removido** (preenchido → vazio) |
 | Conjunto (a ordem não importa) | `regras.conduta` (ids ligados), `habilidades.ativas` | comparação como conjunto | **adicionado** (item novo), **removido** (item que saiu). Não existe "editado" |
-| Lista de itens de texto (a ordem não importa) | `regras.cliente`, `regras.temasEvitar`, `regras.informacoesMencionar` | cada item é comparado pelo texto aparado, sem diferenciar maiúsculas e minúsculas e espaços repetidos | **adicionado**, **removido**. Um item reescrito aparece como um removido e um adicionado (ver PENDENTE 3) |
+| Lista de itens de texto (a ordem não importa) | `regras.cliente`, `regras.temasEvitar`, `regras.informacoesMencionar` | cada item é comparado pelo texto aparado, sem diferenciar maiúsculas e minúsculas e espaços repetidos | **adicionado**, **removido**. Um item reescrito aparece como um removido e um adicionado (decidido, João, 21/12/2026) |
 | Lista com chave | `horarios.faixas` (chave: dia da semana), `habilidades.acoes` (chave: habilidade), `conhecimento.bases` (chave: `baseId`), `objetivo.respostas` (chave: id da pergunta) | cada elemento é casado pela chave | **adicionado** (chave nova), **removido** (chave que saiu), **editado** (mesma chave, conteúdo diferente) |
 
 Regras:
 
-1. **Mudar só a ordem não é mudança.** Os conjuntos e as listas de texto são comparados sem ordem. As faixas de um mesmo dia são comparadas **depois de juntadas** (o salvamento já junta as que se sobrepõem ou encostam, `dev-364-horarios.md`).
+1. **Mudar só a ordem não é mudança** (decidido, 21/12/2026). Os conjuntos e as listas de texto são comparados sem ordem. As faixas de um mesmo dia são comparadas **depois de juntadas** (o salvamento já junta as que se sobrepõem ou encostam, `dev-364-horarios.md`).
 2. **Normalização antes de comparar:** espaços das pontas e repetidos saem; textos vazios valem "não preenchido"; `memoria.modo` ausente vale `sessao` (como hoje); `horarios.faixas` ausente vale lista vazia; campo ausente em versão antiga vale "não informado". **Ausente e vazio contam como o mesmo estado**, para uma versão antiga não parecer ter "removido" o que nunca teve.
-3. **Quando a ordem muda e o hash também.** A ordem de uma lista de texto pode alterar o texto compilado e, por isso, o hash do comportamento (`publicar-agente.use-case.ts:96`). Se o resumo não tem nenhuma mudança mas o comportamento mudou, a revisão final mostra uma linha neutra "A ordem de alguns itens mudou" (**[PROPOSTA]**), sem contar como mudança e sem listar itens. Se o comportamento não mudou, vale o 409 `SEM_ALTERACOES` que já existe.
-4. **Valor longo:** o antes e o depois são mostrados inteiros no formato de dados (`de` e `para`); a tela decide o corte. O texto do resumo traz no máximo 200 caracteres por valor, com reticências **[PROPOSTA]**.
+3. **Quando a ordem muda e o hash também.** A ordem de uma lista de texto pode alterar o texto compilado e, por isso, o hash do comportamento (`publicar-agente.use-case.ts:96`). Se o resumo não tem nenhuma mudança mas o comportamento mudou, a revisão final mostra uma linha neutra (decidido, 21/12/2026; o texto "A ordem de alguns itens mudou." é **[PROPOSTA]**, seção 7), sem contar como mudança e sem listar itens. Se o comportamento não mudou, vale o 409 `SEM_ALTERACOES` que já existe.
+4. **Valor longo:** o antes e o depois são mostrados inteiros no formato de dados (`de` e `para`); a tela decide o corte. O texto do resumo traz no máximo 200 caracteres por valor, com reticências (decidido, 21/12/2026).
 5. **Remoção de um campo inteiro** (por exemplo `identidade.encerramento` esvaziado): vira "removido", com o valor antigo em `de`.
 
 ### 4.4 O que o papel não pode ver
@@ -121,11 +127,14 @@ Regras:
 | `habilidades` | há campo visível ou o perfil tem habilidades |
 | `empresa` | **não é etapa da config.** Fica fora da diferença do agente. Na revisão final, aparece como **uma linha de estado** (publicada ou com alterações não publicadas, com link para quem edita) |
 
+**Título da etapa do objetivo** (decidido, João, 21/12/2026): igual ao da esteira, que muda conforme o agente (`tituloDoObjetivo`, `web/(app)/agentes/[id]/_editor/esteira.ts:55`). Ex.: SDR, "O que o seu SDR precisa conseguir?"; Vendedor, "Como o seu Vendedor vende?". Modelo fora da esteira usa o título genérico da tela, "O que o seu agente precisa conseguir?". A API devolve o título já resolvido em `titulo`.
+
 Um modelo sem etapa X **não gera linha** para ela, nem na revisão nem no histórico. A resposta traz só as etapas que existem para aquele agente e papel.
 
 ### 4.6 A etapa nova "Horário da equipe" e os campos novos
 
-- **Etapa `horarios`**, título "Horário da equipe" (nome da tela, do João, 21/12). Campos: `horarios.faixas` (lista com chave: dia) e `horarios.mensagemFora` (escalar). Ordem na esteira: passo 7, **depois de "Conhecimento" e antes de "Habilidades"** (`esteira-por-agente.md`, seção 1.1, tela 7). Hoje a esteira marca "a conferir" (G15): a etapa ainda não aparece na tela.
+- **Etapa `horarios`**, título "Horário da equipe" (nome da tela, do João, 21/12). Campos: `horarios.faixas` (lista com chave: dia) e `horarios.mensagemFora` (escalar). Ordem, no editor, na revisão e no histórico: **depois de "Conhecimento" e antes de "Habilidades"** (decidido, João, 21/12/2026; `esteira-por-agente.md`, seção 1.1, tela 7). Hoje a esteira marca "a conferir" (G15): a etapa ainda não aparece na tela.
+- **Horário da equipe e horário da empresa são independentes** (decidido, João, 21/12/2026). O da equipe é do agente (`horarios.*`) e entra aqui. O da empresa (`EmpresaRascunho.horario`) continua em "Sobre a empresa" e só aparece no histórico da empresa (seção 5.4). Mudar um não muda o outro, e nenhum é copiado para o outro.
 - **Mudanças no código atual:** `ETAPAS_DO_EDITOR` ganha `'horarios'` entre `conhecimento` e `habilidades`; `etapaDoCampo` passa a mandar a seção `horarios` para a etapa `horarios` (hoje cairia em `ia`, l.111-112); `CAMPOS_PERMISSAO` ganha os dois ids (já previsto em `dev-364-horarios.md`).
 - **Resumo das faixas:** uma linha por dia com faixa, na ordem da semana (segunda a domingo), faixas do dia em ordem de início: "Segunda: 08:00 às 12:00 e 13:00 às 18:00". Dia sem faixa: "Sem atendimento" (como o modelo `EtapaHorarios` do 5d5ef71). `24:00` aparece como "24:00".
 - **Diferença das faixas, por dia:** dia que ganhou faixa = adicionado; dia que perdeu todas = removido; dia com faixas diferentes = editado ("Segunda: 08:00 às 18:00 → 08:00 às 17:00"). Faixas que o salvamento juntou já chegam juntadas.
@@ -145,7 +154,7 @@ O que a versão guarda é só o par **base e revisão** (`consultar-versoes.use-
 
 ### 5.1 Tipos
 
-**[PROPOSTA]** Nomes de exemplo. Os ids de campo e de etapa são os do C2.
+Formato decidido em 21/12/2026. Os ids de campo e de etapa são os do C2.
 
 ```json
 // ValorResumido: o valor legível de um campo
@@ -155,7 +164,7 @@ O que a versão guarda é só o par **base e revisão** (`consultar-versoes.use-
 
 ```json
 // ItemDeResumo (função resumo)
-{ "campo": "tom.preset", "rotulo": "Estilo", "valor": { "texto": "Natural e Próximo" }, "editavel": true }
+{ "campo": "tom.preset", "rotulo": "Estilo de tom", "valor": { "texto": "Natural e Próximo" }, "editavel": true }
 ```
 
 ```json
@@ -192,14 +201,15 @@ O que a versão guarda é só o par **base e revisão** (`consultar-versoes.use-
 ```
 
 - `etapas` só traz as etapas **visíveis ao papel e que mudaram**, na ordem da tela.
-- **[PROPOSTA]** A lista plana `diferencas`, que hoje a tela de versões ainda usa, **sai** quando o `ModalComparar` passar a ler `etapas`. Os dois campos convivem até essa troca, em dois PRs.
+- **Comparar uma versão com ela mesma** (`a` igual a `b`) devolve **200** com `etapas: []`: não é erro. A **tela** é que impede escolher a mesma versão dos dois lados. (Decidido, João, 21/12/2026.)
+- A lista plana `diferencas`, que hoje a tela de versões ainda usa, **sai** (decidido, 21/12/2026) quando o `ModalComparar` passar a ler `etapas`. Os dois campos convivem até essa troca, em dois PRs.
 - Nada de contagem de campos ocultos.
 
 ### 5.3 Versão e revisão final
 
 `GET /agents/:id/versions/:n` (existe) ganha `resumo: [{ etapa, titulo, itens: ItemDeResumo[] }]`, o `resumo` de cada etapa daquela versão (para a tela "ver a versão" e para o estado de versão única).
 
-`GET /agents/:id/review` **[PROPOSTA]** (papéis: quem lê; só quem escreve vê o botão de publicar):
+`GET /agents/:id/review` (decidido, 21/12/2026; papéis: quem lê; só quem escreve vê o botão de publicar):
 
 ```json
 {
@@ -241,11 +251,15 @@ O histórico da empresa usa o mesmo formato, com `etapa: "empresa"` e os ids `em
 7. Restaurar gera rascunho. Depois de restaurar, a revisão final compara o rascunho com a vigente e mostra o que a restauração traria.
 8. Publicar sem teste é permitido; o aviso recomendando testar é da E5 e não depende desta função.
 9. A marca "publicada com conflito confirmado" e a nota da versão são da linha da versão, não da diferença.
-10. Rótulos usam os nomes da tela: "Modelo de IA" (etapa), "Nível de raciocínio" (campo `ia.esforco`), "Horário da equipe" (etapa nova).
+10. Rótulos usam os nomes da tela: "Modelo de IA" (etapa), "Nível de raciocínio" (campo `ia.esforco`), "Horário da equipe" (etapa nova). O título da etapa do objetivo é o da esteira (seção 4.5).
+11. Comparar uma versão com ela mesma não é erro: 200 sem mudanças. A tela impede a escolha.
+12. O horário da equipe e o da empresa são independentes; o comparador do agente só mostra o da equipe.
 
-## 7. Textos [PROPOSTA]
+## 7. Textos
 
-RASCUNHO PARA APROVAÇÃO DA UPP. Só os textos que esta especificação cria; os rótulos de campo vêm de `ROTULO_CAMPO`.
+**Textos da API: aprovados (decidido, João, 21/12/2026).** São os do arquivo `agentes/domain/services/rotulos-campos.ts` (PR #67): "Não informado", "Sem atendimento", "Habilidade indisponível", "Regra indisponível", "Objetivo indisponível", "Pergunta do objetivo", "Opção indisponível", "resposta alterada", "Base" (base sem nome) e "configuração alterada". Os rótulos dos campos que já existem são os da tela (`ROTULO_CAMPO`).
+
+**Textos de tela: [PROPOSTA].** RASCUNHO PARA APROVAÇÃO DA UPP. Os da tabela abaixo ainda não foram aprovados.
 
 | Onde | Texto |
 |---|---|
@@ -285,7 +299,7 @@ Todos com dados inventados. Unidade (Jest) na API, tela com Playwright (`painel/
 | 2 | `regras.cliente`: de `["A","B"]` para `["B","A"]` | **Nenhuma mudança** (só ordem) |
 | 3 | `regras.cliente`: de `["A","B"]` para `["A","B","C"]` | Um item **adicionado**: "C" |
 | 4 | `regras.temasEvitar`: de `["Política"]` para `[]` | Um item **removido**: "Política" |
-| 5 | `regras.informacoesMencionar`: "Frete grátis acima de R$ 200" → "… R$ 250" | Um item removido e um adicionado (PENDENTE 3) |
+| 5 | `regras.informacoesMencionar`: "Frete grátis acima de R$ 200" → "… R$ 250" | Um item removido e um adicionado (decidido, João, 21/12/2026) |
 | 6 | `habilidades.ativas`: `[consultar_base]` → `[consultar_base, transferir_para_equipe]` | Uma habilidade adicionada, com o **nome** da habilidade (não a chave) |
 | 7 | `regras.conduta` ligadas `[a,b]` → `[b,a]` | Nenhuma mudança |
 | 8 | `identidade.encerramento` preenchido → vazio | **removido**, com o texto antigo em `antes` |
@@ -340,9 +354,11 @@ Todos com dados inventados. Unidade (Jest) na API, tela com Playwright (`painel/
 | 37 | Publicar sem `revisaoBase` | 400 (decisão de 21/12) |
 | 38 | Empresa com alterações não publicadas | Linha de estado com link para quem edita; sem link para o leitor |
 | 39 | **Versão única no histórico**: o agente tem só a versão 1 | Lista com uma linha; botão de comparar desligado com o texto da seção 7; "ver a versão" mostra o `resumo` completo da versão 1, sem diferença |
-| 40 | Histórico com duas versões | Comparar 1 e 2 mostra as etapas alteradas; comparar a mesma versão com ela mesma é recusado (400) |
+| 40 | Histórico com duas versões | Comparar 1 e 2 mostra as etapas alteradas; comparar uma versão com ela mesma devolve **200**, com `etapas: []` e sem mudanças; a tela não deixa escolher a mesma versão dos dois lados |
 | 41 | Restaurar a versão 1 | Gera rascunho; a revisão final mostra o que a restauração mudaria em relação à vigente |
 | 42 | Empresa: histórico com 1 e com 2 versões | Mesmos comportamentos dos casos 39 e 40 |
+| 43 | Título da etapa do objetivo | SDR: "O que o seu SDR precisa conseguir?"; modelo fora da esteira: "O que o seu agente precisa conseguir?". Igual ao da tela em todos os modelos |
+| 44 | Só o horário da **empresa** muda | Nenhuma mudança na comparação do agente; a mudança aparece no histórico da empresa |
 
 ## 10. Arquivos que serão tocados
 
@@ -374,19 +390,21 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API. **Frente B** = web e 
 
 1. **Sobreposição de arquivos.** `vocabulario.ts`, `validacao-publicacao.ts`, `publicar-agente.use-case.ts` e `restaurar-versao.use-case.ts` estão com outras sessões. A ordem dos PRs precisa ser combinada; o PR 1 (API) não depende deles, a não ser pelo `etapaDoCampo`.
 2. **Dois dicionários de rótulos** (web e API) podem divergir. Mitigação: o caso 24 e o plano de tirar `ROTULO_CAMPO` das duas telas.
-3. **Itens reescritos** em listas de texto aparecem como um removido mais um adicionado, sem casamento. Pode parecer ruidoso. Alternativa na pergunta 3.
+3. **Itens reescritos** em listas de texto aparecem como um removido mais um adicionado, sem casamento. Pode parecer ruidoso; foi aceito (decidido, João, 21/12/2026).
 4. **Etapa `horarios` ainda não existe na tela.** A especificação a trata como entrada; se a tela atrasar, o comparador devolve a etapa vazia e nada quebra.
 5. **A diferença não explica o motivo** de uma mudança no comportamento que não vem da config (por exemplo, um texto fixo do sistema que mudou entre versões). Mitigação: a versão guarda `formatoVersao`; fora do escopo.
 6. **Valor longo e dado sensível:** o resumo corta em 200 caracteres, mas o `antes` e o `depois` completos vão na resposta. O que o papel vê na tela do editor é o que ele vê aqui; nenhum campo novo de leitura é exposto.
 7. **Desempenho:** o histórico compara duas versões sob demanda (sem paginação, decisão do João); a revisão final roda a cada abertura. Ambas são cálculos em memória sobre duas configs.
 
-## 12. PENDENTES
+## 12. Perguntas: decididas e PENDENTES
 
-1. **Nome da etapa de regras.** A etapa `regras` continua "Regras" no código (`vocabulario.ts:62`) e a P9 chama de "Respostas padrão". Qual é o título que o comparador mostra?
-2. **Posição de "Horário da equipe".** A esteira a coloca no passo 7 (depois de Conhecimento, antes de Habilidades). O João confirma essa ordem no editor e na revisão?
-3. **Item de lista reescrito.** Mostrar como "removido + adicionado" (proposta) ou tentar casar e mostrar "alterado" quando os textos são parecidos? (Casar exige uma regra de semelhança que pode errar.)
-4. **Ordem de lista de texto.** A ordem de `regras.cliente`, `temasEvitar` e `informacoesMencionar` muda o texto que o modelo lê. Mesmo assim ela não conta como mudança (instrução de 21/12). O João confirma, com a linha neutra "A ordem de alguns itens mudou"?
-5. **Detalhe da base (C5).** Quando a E3 entregar `descreverMudancas`, o histórico mostra o que mudou **dentro** da base na troca de revisão. A E3 entrega esse resumo? (Contratos, C5 e C7, ainda em aberto.)
-6. **Lista plana `diferencas`.** Pode sair no PR 3, ou algum cliente de API externo ainda a usa?
-7. **Corte de 200 caracteres** no texto do resumo: o limite serve?
-8. **Horário hoje na empresa.** `EmpresaRascunho.horario` e `canais` existem no banco (`schema.prisma:112-134`, migração 0004, "Frente H"), enquanto a decisão de 17/12 diz que o horário mora **no agente** (`horarios.faixas`). Esta especificação segue a decisão (etapa do agente). A tela de empresa e a do agente não devem mostrar o mesmo horário duas vezes. Qual vale, e o que acontece com o campo da empresa?
+A numeração é a original, para as referências continuarem valendo.
+
+1. **PENDENTE. Nome da etapa de regras.** A etapa `regras` continua "Regras" no código (`vocabulario.ts:62`) e a P9 chama de "Respostas padrão". Qual é o título que o comparador mostra?
+2. **Posição de "Horário da equipe".** **Decidido (João, 21/12/2026):** entre Conhecimento e Habilidades (seção 4.6).
+3. **Item de lista reescrito.** **Decidido (João, 21/12/2026):** aparece como removido e adicionado (seção 4.3).
+4. **Ordem de lista de texto.** **Decidido (21/12/2026), conforme a proposta deste documento:** não conta como mudança; a revisão final mostra a linha neutra quando o comportamento mudou (seção 4.3, regras 1 e 3). O texto da linha continua [PROPOSTA].
+5. **PENDENTE. Detalhe da base (C5).** Quando a E3 entregar `descreverMudancas`, o histórico mostra o que mudou **dentro** da base na troca de revisão. A E3 entrega esse resumo? (Contratos, C5 e C7, ainda em aberto.)
+6. **Lista plana `diferencas`.** **Decidido (21/12/2026), conforme a proposta deste documento:** sai no PR 3 (seções 5.2 e 8).
+7. **Corte de 200 caracteres** no texto do resumo. **Decidido (21/12/2026), conforme a proposta deste documento:** o limite é 200 (seção 4.3, regra 4).
+8. **Horário da equipe e da empresa.** **Decidido (João, 21/12/2026):** são independentes; os dois existem (seção 4.6).
