@@ -46,7 +46,7 @@ export type PublicarEntrada = z.infer<typeof publicarSchema>;
 export const estimarConsumoSchema = z.object({ rascunho: z.record(z.string(), z.unknown()).optional() }).strict();
 export type EstimarConsumoEntrada = z.infer<typeof estimarConsumoSchema>;
 
-export const restaurarVersaoSchema = z.object({ confirmar: z.boolean().optional() }).strict();
+export const restaurarVersaoSchema = z.object({ confirmar: z.boolean().optional(), revisaoBase: z.number().int().min(0).optional() }).strict();
 export type RestaurarVersaoEntrada = z.infer<typeof restaurarVersaoSchema>;
 
 export const compararSchema = z.object({ a: z.coerce.number().int().min(1), b: z.coerce.number().int().min(1) }).strict();

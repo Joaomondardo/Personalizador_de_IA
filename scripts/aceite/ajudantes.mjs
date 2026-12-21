@@ -146,3 +146,10 @@ export function criarCliente(baseUrl = URL_API) {
     },
   };
 }
+
+/** Revisão atual do rascunho do agente: vai em `revisaoBase` ao publicar e ao restaurar uma versão (a API recusa sem ela). */
+export async function revisaoDoRascunho(cliente, agenteId) {
+  const r = await cliente.get(`/agents/${agenteId}`);
+  if (r.status !== 200) throw new Error(`Não foi possível ler a revisão do rascunho (${r.status}): ${JSON.stringify(r.corpo)}`);
+  return r.corpo.revisaoRascunho;
+}

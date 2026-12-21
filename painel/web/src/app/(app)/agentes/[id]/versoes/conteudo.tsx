@@ -134,11 +134,13 @@ export function ConteudoVersoes() {
   }
 
   async function confirmarRestauracao(confirmar: boolean) {
-    if (!restaurar) return;
+    if (!restaurar || !agente.dados) return;
     setCarregando(true);
     setErro(null);
     try {
-      const r = await agentesApi.restaurarVersao(id, restaurar.numero, confirmar);
+      const r = await agentesApi.restaurarVersao(id, restaurar.numero, agente.dados.revisaoRascunho, confirmar);
+      // O rascunho mudou: a tela passa a mostrar (e a enviar) a revisão nova. Sem isso, restaurar outra versão em seguida seria recusado.
+      agente.setDados(r);
       const frases = frasesRestauracao(r.camposNaoRestaurados ?? [], r.camposInternosNaoRestaurados ?? 0);
       setRestaurar(null);
       if (frases.length > 0) {

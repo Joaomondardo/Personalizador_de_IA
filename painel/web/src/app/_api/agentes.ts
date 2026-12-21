@@ -372,15 +372,17 @@ export const agentesApi = {
   /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
   estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`/agents/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
   /** `revisaoBase`: revisão do rascunho que a tela mostra. */
-  publicar: (id: string, nota: string, revisaoBase?: number) =>
-    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, ...(revisaoBase === undefined ? {} : { revisaoBase }) }),
+  publicar: (id: string, nota: string, revisaoBase: number) =>
+    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, revisaoBase }),
   duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`/agents/${id}/duplicate`, nome ? { nome } : {}),
   arquivar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/archive`),
   restaurar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/restore`),
   versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`/agents/${id}/versions`, sinal),
   versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`/agents/${id}/versions/${n}`, sinal),
   comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`/agents/${id}/versions/compare`, sinal, { a, b }),
-  restaurarVersao: (id: string, n: number, confirmar?: boolean) => http.post<ResultadoRestauracao>(`/agents/${id}/versions/${n}/restore`, confirmar ? { confirmar: true } : {}),
+  /** `revisaoBase`: revisão do rascunho que a tela mostra. Se outra aba ou pessoa mudou o rascunho, a API recusa (409) e nada é substituído. */
+  restaurarVersao: (id: string, n: number, revisaoBase: number, confirmar?: boolean) =>
+    http.post<ResultadoRestauracao>(`/agents/${id}/versions/${n}/restore`, { revisaoBase, ...(confirmar ? { confirmar: true } : {}) }),
   /** Catalogo do cliente: agentes PUBLICADOS no catalogo e liberados a empresa. */
   perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>('/profiles', sinal),
   provedores: (sinal?: AbortSignal) => http.get<{ itens: ProvedorDisponivel[] }>('/providers/disponiveis', sinal),
