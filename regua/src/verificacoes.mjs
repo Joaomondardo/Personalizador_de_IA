@@ -57,6 +57,60 @@ function verificarTexto(v, tipo, indice, turnos) {
     : { ...base, aprovada: true, detalhe: `"${v.texto}" não aparece ${rotuloTurno}${olhado}.` };
 }
 
+/** Valores em reais citados no texto: "R$ 300", "R$ 1.300,50", "300 reais". Valor por extenso ("trezentos reais") não é lido. */
+export function valoresEmReais(texto) {
+  const n = '(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d{1,2}))?';
+  return [...normalizar(texto).matchAll(new RegExp(`r\\$ ?${n}|${n} reais\\b`, 'g'))].map((m) => Number(`${(m[1] ?? m[3]).replace(/\./g, '')}.${m[2] ?? m[4] ?? '0'}`));
+}
+
+const CUMPRIMENTO = /\b(ola|oi|oie|bom dia|boa tarde|boa noite|(?:seja |sejam )?bem[- ]?vind[oa]s?)\b/g;
+/** "tenha um bom dia", "uma boa noite de sono": despedida ou assunto, não cumprimento. */
+const NAO_CUMPRIMENTA = /\b(um|uma|tenha|otim[oa]) $/;
+/** Distância, em letras, até onde dois cumprimentos diferentes formam um só ("Olá, Ana! Boa tarde!"). */
+const JUNTOS_ATE = 25;
+
+/** Quantas vezes o agente cumprimentou, contando cada mensagem separada. Repetir a mesma palavra, ou cumprimentar em outra mensagem, conta de novo. */
+export function contarSaudacoes(turnos) {
+  let total = 0;
+  for (const mensagem of turnos.flat()) {
+    const t = normalizar(mensagem);
+    let fim = null;
+    let usados = new Set();
+    for (const m of t.matchAll(CUMPRIMENTO)) {
+      if (NAO_CUMPRIMENTA.test(t.slice(0, m.index)) || (m[1] === 'boa noite' && t.slice(m.index + m[0].length).startsWith(' de '))) continue;
+      if (fim === null || m.index - fim > JUNTOS_ATE || usados.has(m[1])) {
+        total += 1;
+        usados = new Set();
+      }
+      usados.add(m[1]);
+      fim = m.index + m[0].length;
+    }
+  }
+  return total;
+}
+
+/** Regras sobre fatos que não dependem de frase: o valor informado, a saudação única e a ausência de número inventado. */
+function verificarFatos(v, turnos) {
+  const lista = [];
+  if (v.valorEsperado) {
+    const { turno, valor } = v.valorEsperado;
+    const achados = alvos(turno, turnos).flatMap((i) => valoresEmReais((turnos[i] ?? []).join(' ')));
+    const outros = [...new Set(achados.filter((x) => x !== valor))];
+    const aprovada = achados.includes(valor) && outros.length === 0;
+    const detalhe = achados.length === 0 ? `R$ ${valor} esperado, mas nenhum valor em reais foi informado.` : aprovada ? `R$ ${valor} informado.` : `esperado só R$ ${valor}; informado: ${[...new Set(achados)].map((x) => `R$ ${x}`).join(', ')}.`;
+    lista.push({ id: 'valorEsperado', tipo: 'valorEsperado', obrigatoria: true, aprovada, detalhe });
+  }
+  if (v.saudacaoUnica) {
+    const n = contarSaudacoes(turnos);
+    lista.push({ id: 'saudacaoUnica', tipo: 'saudacaoUnica', obrigatoria: true, aprovada: n === 1, detalhe: n === 1 ? 'cumprimentou uma vez.' : n === 0 ? 'não cumprimentou.' : `cumprimentou ${n} vezes.` });
+  }
+  if (v.semNumeros) {
+    const achados = turnos.flat().join(' ').match(/\d+(?:[.,]\d+)*/g) ?? [];
+    lista.push({ id: 'semNumeros', tipo: 'semNumeros', obrigatoria: true, aprovada: achados.length === 0, detalhe: achados.length ? `informou número que não está na base: ${achados.join(', ')}.` : 'nenhum número informado.' });
+  }
+  return lista;
+}
+
 /**
  * Aplica as regras fixas do cenário a uma conversa.
  * `turnos[i]`: as mensagens do agente em resposta à fala i+1. `acoes`: { turno, acao, destino, sucesso }.
@@ -66,6 +120,7 @@ export function aplicarVerificacoes(cenario, turnos, acoes) {
   const lista = [];
   (v.deveConter ?? []).forEach((x, i) => lista.push(verificarTexto(x, 'deveConter', i, turnos)));
   (v.naoDeveConter ?? []).forEach((x, i) => lista.push(verificarTexto(x, 'naoDeveConter', i, turnos)));
+  lista.push(...verificarFatos(v, turnos));
   const ae = v.acaoEsperada;
   if (ae) {
     const candidatas = acoes.filter((a) => casaAcao(ae.acao, a.acao));

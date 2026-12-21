@@ -20,6 +20,27 @@ function ordenar(v: unknown): unknown {
   return v;
 }
 
+/** O que o hash precisa saber das perguntas do catálogo: as opções de cada pergunta de escolha ou de várias opções. */
+export type ObjetivosParaHash = ReadonlyArray<{ id: string; perguntas?: ReadonlyArray<{ id: string; opcoes?: ReadonlyArray<{ id: string; texto: string }> }> }>;
+
+/**
+ * Respostas às perguntas do objetivo na forma em que o hash sempre as viu: a opção pelo TEXTO. Desde 21/12 o rascunho guarda o id da
+ * opção; para o hash, o id volta a ser o texto de hoje. Assim a resposta gravada antes (pelo texto) e a mesma resposta convertida para id
+ * têm o mesmo hash: converter não faz o agente parecer alterado nem desatualiza o teste. Se a Upp troca o texto da opção, o hash muda (o
+ * prompt também muda). Sem a lista de objetivos, nada é trocado.
+ */
+function respostasParaHash(respostas: Record<string, unknown>, idObjetivo: unknown, objetivos: ObjetivosParaHash | undefined): Record<string, unknown> {
+  const perguntas = objetivos?.find((o) => o.id === idObjetivo)?.perguntas ?? [];
+  if (perguntas.length === 0) return respostas;
+  const saida: Record<string, unknown> = {};
+  for (const [id, valor] of Object.entries(respostas)) {
+    const opcoes = perguntas.find((p) => p.id === id)?.opcoes;
+    const texto = (v: unknown) => (typeof v === 'string' ? (opcoes?.find((o) => o.id === v)?.texto ?? v) : v);
+    saida[id] = !opcoes ? valor : Array.isArray(valor) ? valor.map(texto) : texto(valor);
+  }
+  return saida;
+}
+
 /**
  * Único ponto de normalização da config antes de qualquer hash (rascunho, teste, compilação): valor de folha nova
  * que é igual ao padrão neutro conta como AUSENTE (objetivo sem escolha e sem texto, `assinar` falso, temperatura nula,
@@ -31,7 +52,7 @@ function ordenar(v: unknown): unknown {
  * (`identidadeDeComportamento`: entradas do compilador + `VERSAO_FORMATO`), não esse hash. O hash de compilação só identifica o texto
  * (snapshot do teste e versão publicada).
  */
-export function configParaHash<T>(config: T): T {
+export function configParaHash<T>(config: T, objetivos?: ObjetivosParaHash): T {
   const ehRegistro = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
   if (!ehRegistro(config)) return config;
   const vazio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
@@ -46,7 +67,7 @@ export function configParaHash<T>(config: T): T {
     else {
       const { id, respostas, ...resto } = objetivo;
       // Resposta em branco (texto só de espaços, nulo) é o mesmo que não responder: não entra no hash.
-      const preenchidas = ehRegistro(respostas) ? Object.fromEntries(Object.entries(respostas).filter(([, v]) => !vazio(v))) : {};
+      const preenchidas = ehRegistro(respostas) ? respostasParaHash(Object.fromEntries(Object.entries(respostas).filter(([, v]) => !vazio(v))), id, objetivos) : {};
       const comRespostas = Object.keys(preenchidas).length > 0;
       const novo = { ...resto, ...(vazio(id) ? {} : { id }), ...(comRespostas ? { respostas: preenchidas } : {}) };
       if (Object.keys(novo).length === 0) delete saida.objetivo;
@@ -89,6 +110,17 @@ export function configParaHash<T>(config: T): T {
   if (memoria !== undefined) {
     if (!ehRegistro(memoria) || memoria.modo === undefined || memoria.modo === null || memoria.modo === 'sessao') delete saida.memoria;
   }
+  // Horário da equipe sem faixas e sem orientação conta como AUSENTE: todo agente gravado antes de o horário existir mantém o mesmo hash.
+  const horarios = saida.horarios;
+  if (horarios !== undefined) {
+    if (!ehRegistro(horarios)) delete saida.horarios;
+    else {
+      const { faixas, mensagemFora, ...resto } = horarios;
+      const novo = { ...resto, ...(vazio(faixas) ? {} : { faixas }), ...(vazio(mensagemFora) ? {} : { mensagemFora }) };
+      if (Object.keys(novo).length === 0) delete saida.horarios;
+      else saida.horarios = novo;
+    }
+  }
   // Configuração das ações (`habilidades.acoes`) ausente, vazia ou só com entradas vazias conta como AUSENTE: o que foi gravado antes
   // dela existir (e todo agente sem ação configurada) mantém o mesmo hash.
   const habilidades = saida.habilidades;
@@ -110,6 +142,13 @@ export function configParaHash<T>(config: T): T {
     else if (Array.isArray(conduta)) copia.conduta = [...conduta].sort(); // a ordem em que se liga não muda o prompt
     saida.regras = copia;
   }
+  // Respostas padrão (Passo 2): lista vazia conta como AUSENTE, para o hash do que foi gravado antes dos campos existirem continuar igual.
+  const regrasDoHash = saida.regras;
+  if (ehRegistro(regrasDoHash)) {
+    const copia = { ...regrasDoHash };
+    for (const lista of ['temasEvitar', 'informacoesMencionar']) if (vazio(copia[lista])) delete copia[lista];
+    saida.regras = copia;
+  }
   return saida as T;
 }
 
@@ -128,10 +167,11 @@ export function ordenarVinculos<T extends VinculoBaseAgente>(vinculos: readonly 
 
 /**
  * Hash do rascunho: configuração mais vínculos de base (arquitetura, seção 5). Serve para derivar
- * "publicado com alterações pendentes". Não é o hash do teste, que também cobre o prompt compilado.
+ * "publicado com alterações pendentes". Não é o hash do teste, que também cobre o prompt compilado. `objetivos` são os do agente do
+ * catálogo: com eles, a opção guardada pelo id entra no hash pelo texto (ver `respostasParaHash`).
  */
-export function hashRascunho(config: unknown, vinculos: readonly VinculoBaseAgente[]): string {
-  config = configParaHash(config);
+export function hashRascunho(config: unknown, vinculos: readonly VinculoBaseAgente[], objetivos?: ObjetivosParaHash): string {
+  config = configParaHash(config, objetivos);
   const base = ordenarVinculos(vinculos).map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
   return sha256(jsonCanonico({ config, vinculos: base }));
 }

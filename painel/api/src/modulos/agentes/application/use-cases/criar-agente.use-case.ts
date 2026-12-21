@@ -65,7 +65,7 @@ export class CriarAgenteUseCase {
       config.habilidades.ativas = ligarHabilidadesDoObjetivo(config.objetivo.id, config.habilidades.ativas, perfil.habilidades, funcionais);
       const agente = await repo.criar(
         ctx,
-        { profileId: perfil.id, nome, rascunho: config, rascunhoHash: hashRascunho(config, []), criadoPorId: autor.autorId },
+        { profileId: perfil.id, nome, rascunho: config, rascunhoHash: hashRascunho(config, [], perfil.objetivos), criadoPorId: autor.autorId },
         t,
       );
       await this.servico.registrarRevisao(ctx, agente.id, config, [], 'CRIACAO', t);

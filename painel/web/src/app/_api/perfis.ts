@@ -10,7 +10,36 @@ export interface RegraProtegida {
 
 export type SituacaoCatalogo = 'RASCUNHO' | 'PUBLICADO';
 
-export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha' | 'multipla';
+export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha' | 'multipla' | 'link';
+
+/** Opção de uma pergunta de escolha: o id fica quando a Upp troca o texto; as respostas dos agentes guardam o id (PR T1). */
+export interface OpcaoPergunta {
+  id: string;
+  texto: string;
+}
+
+/**
+ * Condição simples do "obrigatório se" (PR T2): a resposta de uma pergunta (id da opção; `true` ou `false` no sim ou não) ou o objetivo
+ * escolhido ser um dos da lista. Sem E/OU.
+ */
+export type CondicaoObrigatorio = { pergunta: string; resposta: string | boolean } | { objetivos: string[] };
+
+/** O que um objetivo exige para publicar (PR T2): a base, o site da empresa ou `habilidade:<chave>`; `se` = só quando a resposta é essa. */
+export interface ExigenciaDoObjetivo {
+  campo: string;
+  se?: { pergunta: string; resposta: string | boolean };
+}
+
+/** Card da base do agente do catálogo. A tela da Upp só edita a condição ("obrigatório se"); o resto do card segue como está. */
+export interface CardBaseCatalogo {
+  id: string;
+  titulo: string;
+  paraQueServe: string;
+  exemplo: string;
+  orientacoes: string[];
+  obrigatorio: boolean;
+  obrigatorioSe?: CondicaoObrigatorio;
+}
 
 /**
  * Pergunta de um objetivo (Frente P). A Upp define o texto, o tipo, o limite do texto curto e as opções da escolha. `instrucaoSim` e
@@ -21,13 +50,17 @@ export interface PerguntaObjetivo {
   texto: string;
   tipo: TipoPergunta;
   limite?: number;
-  opcoes?: string[];
+  opcoes?: OpcaoPergunta[];
   instrucaoSim?: string;
   instrucaoNao?: string;
-  /** Várias opções: quantas o cliente pode marcar (ausente = todas). */
+  /** Várias opções: quantas o cliente pode marcar (ausente = todas). O "Outro" conta. */
   maximo?: number;
+  /** Várias opções: a última é "Outro", com um texto de até 60 caracteres (PR T1). */
+  permiteOutro?: boolean;
   /** Esteira por agente: sem resposta, o agente não publica e a criação não passa da etapa do objetivo (passo 2). */
   obrigatoria?: boolean;
+  /** Obrigatória se (PR T2): vira obrigatória quando outra pergunta do mesmo objetivo tem a resposta da condição. */
+  obrigatoriaSe?: CondicaoObrigatorio;
   /** Só na opcional: o risco de deixar sem resposta, mostrado ao cliente no aviso "Estou ciente" (nunca vai ao prompt). */
   aviso?: string;
 }
@@ -39,6 +72,7 @@ export interface ObjetivoCatalogo {
   descricao: string;
   perguntas: PerguntaObjetivo[];
   exemplos: string[];
+  exige?: ExigenciaDoObjetivo[];
 }
 
 /** Limites das perguntas do objetivo (iguais aos da API, perfis/domain/catalogo.ts). */
@@ -65,6 +99,8 @@ export interface PerfilCompleto {
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2, ja com os obrigatorios fixos. */
   obrigatorios: string[];
+  /** Cards da base do agente do catálogo; a aba Catálogo só mexe na condição de cada um. */
+  cardsBase?: CardBaseCatalogo[];
   tenantIds: string[];
   criadoEm: string;
   atualizadoEm: string;
@@ -72,7 +108,7 @@ export interface PerfilCompleto {
 
 export type DefinicaoPerfil = Pick<
   PerfilCompleto,
-  'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo' | 'situacaoCatalogo' | 'objetivos' | 'obrigatorios'
+  'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo' | 'situacaoCatalogo' | 'objetivos' | 'obrigatorios' | 'cardsBase'
 >;
 
 export interface ModeloPerfil {
@@ -94,7 +130,7 @@ export interface ModeloPerfil {
 }
 
 export function definicaoDe(p: PerfilCompleto): DefinicaoPerfil {
-  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo, situacaoCatalogo: p.situacaoCatalogo ?? 'RASCUNHO', objetivos: p.objetivos ?? [], obrigatorios: p.obrigatorios ?? [] };
+  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo, situacaoCatalogo: p.situacaoCatalogo ?? 'RASCUNHO', objetivos: p.objetivos ?? [], obrigatorios: p.obrigatorios ?? [], ...(p.cardsBase ? { cardsBase: p.cardsBase } : {}) };
 }
 
 /** Teto do metodo do perfil, em caracteres apos o trim (igual ao da API). */
@@ -144,6 +180,8 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'habilidades.ativas': 'Habilidades ativas',
   'regras.conduta': 'Regras de conduta',
   'regras.cliente': 'Outras regras ou restrições',
+  'regras.temasEvitar': 'Temas a evitar',
+  'regras.informacoesMencionar': 'Sempre mencionar',
   'ia.provedorId': 'Provedor de IA',
   'ia.modelo': 'Modelo de linguagem',
   'ia.esforco': 'Esforço de raciocínio',

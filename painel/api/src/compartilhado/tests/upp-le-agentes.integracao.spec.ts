@@ -330,8 +330,9 @@ describe.each(PESSOAS)('$papel', ({ pessoaId }) => {
       catalogo: [`Modelo ${marca}`, 'Modelo de todas as empresas'],
       habilidadesLigadas,
     });
-    expect(await nomes(A)).toEqual(esperado('MARCA-A', ['consultar_base', 'consultar_contato']));
-    expect(await nomes(B)).toEqual(esperado('MARCA-B', ['consultar_base']));
+    // `ler_atividade_agentes` é do catálogo de todas as empresas: vem da migração 0012.
+    expect(await nomes(A)).toEqual(esperado('MARCA-A', ['consultar_base', 'consultar_contato', 'ler_atividade_agentes']));
+    expect(await nomes(B)).toEqual(esperado('MARCA-B', ['consultar_base', 'ler_atividade_agentes']));
 
     const achados: string[] = [];
     for (const [e, outra] of [[A, B], [B, A]] as const) {
@@ -412,5 +413,90 @@ describe('`EmpresasApi.contextoDaEmpresa`: a conferência única das rotas novas
 
   it('recusa o cliente, até na própria empresa: segunda trava, para o caso de uma rota nova esquecer o `@Papeis`', async () => {
     for (const e of [A, B]) await expect(a.app.get<EmpresasApi>(EmpresasApi).contextoDaEmpresa(contexto('CLIENTE_GESTOR', A.id), e.id)).rejects.toMatchObject({ status: 403, codigo: 'ACESSO_NEGADO' });
+  });
+});
+
+describe('campos novos dos agentes: horário da equipe, temas a evitar e resumo por etapa', () => {
+  const FAIXAS = [{ dia: 1, inicio: '08:00', fim: '12:00' }, { dia: 1, inicio: '13:00', fim: '18:00' }, { dia: 2, inicio: '09:00', fim: '17:00' }];
+  const FORA = 'Avise que a equipe volta no próximo dia útil.';
+  let agente: string;
+
+  beforeAll(async () => {
+    await a.dono.query(
+      `INSERT INTO skills (chave, nome, descricao, tipo, fase, implementada, habilitada, ordem, atualizado_em) VALUES ('transferir_para_equipe', 'Transferir para uma equipe', '', 'acao', 1, true, true, 9, now())`,
+    );
+    const perfil = { id: await inserirPerfil(a.dono, { nome: 'Modelo dos campos novos', tenantIds: [A.id] }), nome: 'Modelo dos campos novos' };
+    await a.dono.query(
+      `UPDATE agent_profiles SET permissoes = permissoes || '{"habilidades.ativas":"edicao","regras.temasEvitar":"edicao","regras.informacoesMencionar":"edicao"}'::jsonb WHERE id = $1`,
+      [perfil.id],
+    );
+    const criado = await comoGestor(A.gestor, 'POST', '/agents', { perfilId: perfil.id, nome: 'Campos novos' });
+    agente = criado.id;
+    const ctx = ContextoAcesso.deUsuario({ usuarioId: A.id, usuarioNome: 'Gestora MARCA-A', tenantId: A.id, papel: 'CLIENTE_GESTOR', requestId: 'teste-campos-novos' });
+    await gravarVersoes(a.app, ctx, agente, perfil, ['Antes dos campos novos']);
+    await comoGestor(A.gestor, 'PATCH', `/agents/${agente}/draft`, {
+      patch: {
+        'habilidades.ativas': ['transferir_para_equipe'],
+        'regras.temasEvitar': ['Negociação de dívida', 'Cancelamento'],
+        'regras.informacoesMencionar': ['Frete grátis acima de R$ 200'],
+        'horarios.faixas': FAIXAS,
+        'horarios.mensagemFora': FORA,
+      },
+      revisaoBase: criado.revisaoRascunho,
+    });
+    await gravarVersoes(a.app, ctx, agente, perfil, ['Com os campos novos'], 2);
+  });
+
+  const campos = (etapas: Json[], lista: 'itens' | 'mudancas') => Object.fromEntries(etapas.flatMap((e: Json) => e[lista].map((i: Json) => [i.campo, { etapa: e.etapa, ...i }])));
+
+  describe.each(PESSOAS)('$papel', ({ pessoaId }) => {
+    const ler = async (caminho: string): Promise<Json> => {
+      const r = await chamar(a, cookieDaPessoa(a, pessoaId), 'GET', `/tenants/${A.id}/agents/${agente}${caminho}`);
+      expect(r.status, `${caminho}: ${JSON.stringify(r.corpo)}`).toBe(200);
+      return r.corpo;
+    };
+
+    it('o agente e a versão trazem os valores que o gestor gravou', async () => {
+      for (const { config } of [await ler(''), await ler('/versions/2')]) {
+        expect(config.horarios).toEqual({ faixas: FAIXAS, mensagemFora: FORA });
+        expect(config.regras).toMatchObject({ temasEvitar: ['Negociação de dívida', 'Cancelamento'], informacoesMencionar: ['Frete grátis acima de R$ 200'] });
+      }
+    });
+
+    it('o resumo da versão diz cada campo na etapa dele, e nada como editável: aqui a Upp só lê', async () => {
+      const { resumo: etapas } = await ler('/versions/2');
+      const doResumo = campos(etapas, 'itens');
+      expect(doResumo['horarios.faixas']).toMatchObject({
+        etapa: 'horarios', rotulo: 'Horário da equipe',
+        valor: { texto: '2 dias com atendimento', itens: expect.arrayContaining(['Segunda: 08:00 às 12:00 e 13:00 às 18:00', 'Terça: 09:00 às 17:00', 'Domingo: Sem atendimento']) },
+      });
+      expect(doResumo['horarios.mensagemFora']).toMatchObject({ etapa: 'horarios', valor: { texto: FORA } });
+      expect(doResumo['regras.temasEvitar']).toMatchObject({ etapa: 'regras', rotulo: 'Temas a evitar', valor: { itens: ['Negociação de dívida', 'Cancelamento'] } });
+      expect(doResumo['regras.informacoesMencionar']).toMatchObject({ etapa: 'regras', valor: { itens: ['Frete grátis acima de R$ 200'] } });
+      expect(Object.values(doResumo).filter((i: Json) => i.editavel).map((i: Json) => i.campo)).toEqual([]);
+      // O campo que só a Upp vê também está no resumo dela, e não no do gestor, que continua podendo editar o que é dele.
+      const doGestor = campos((await chamar(a, A.gestor, 'GET', `/agents/${agente}/versions/2`)).corpo.resumo as Json[], 'itens');
+      expect(doResumo).toHaveProperty(['ia.instrucoes']);
+      expect(doGestor).not.toHaveProperty(['ia.instrucoes']);
+      expect(doGestor['horarios.faixas'].editavel).toBe(true);
+    });
+
+    it('a comparação mostra os campos novos por etapa', async () => {
+      const mudancas = campos((await ler('/versions/compare?a=1&b=2')).etapas, 'mudancas');
+      expect(mudancas['horarios.faixas']).toMatchObject({ etapa: 'horarios', tipo: 'adicionado', para: FAIXAS });
+      expect(mudancas['regras.temasEvitar']).toMatchObject({ etapa: 'regras', tipo: 'adicionado', para: ['Negociação de dívida', 'Cancelamento'] });
+      expect(mudancas).toHaveProperty(['horarios.mensagemFora']);
+      expect(mudancas).toHaveProperty(['regras.informacoesMencionar']);
+    });
+
+    it('a validação e a estimativa contam os campos novos', async () => {
+      const pendencias = (await ler('/validation')).etapas.flatMap((e: Json) => e.pendencias.map((p: Json) => p.codigo));
+      expect(pendencias).not.toContain('HORARIO_NAO_DEFINIDO');
+      const deA = await chamar(a, cookieDaPessoa(a, pessoaId), 'GET', `/tenants/${A.id}/agents/${A.agente}/validation`);
+      expect(JSON.stringify(deA.corpo)).toContain('HORARIO_NAO_DEFINIDO');
+      const estimar = async (rascunho: Json) => ((await chamar(a, cookieDaPessoa(a, pessoaId), 'POST', `/tenants/${A.id}/agents/${agente}/token-estimate`, { rascunho })).corpo as Json).porCampo;
+      const [com, sem] = [await estimar({}), await estimar({ 'regras.temasEvitar': [], 'horarios.faixas': [] })];
+      expect(com['regras.temasEvitar']).toBeGreaterThan(sem['regras.temasEvitar'] ?? 0);
+    });
   });
 });

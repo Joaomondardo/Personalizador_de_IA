@@ -23,13 +23,13 @@ async function dadosSeed(): Promise<DadosSeed> {
   return import(pathToFileURL(caminho).href);
 }
 
-describe('tabela das 23 folhas: as TRÊS cópias (perfis, agentes e seed) são idênticas', () => {
+describe('tabela das 25 folhas: as TRÊS cópias (perfis, agentes e seed) são idênticas', () => {
   // `agentes/domain` usa a tabela em funções puras (comparar-configs, compilador); importá-la de `perfis` pela Api
   // criaria dependência domínio -> outro módulo. Por isso a cópia fica, e este teste a guarda.
   it('mesmas folhas, mesmos campos com limite e mesma chave do limite de resposta', async () => {
     const seed = await dadosSeed();
     const perfis = [...PERMISSAO_PERFIS].sort();
-    expect(perfis).toHaveLength(23);
+    expect(perfis).toHaveLength(25);
     expect([...CAMPOS_PERMISSAO].sort()).toEqual(perfis);
     expect([...seed.CAMPOS_PERMISSAO].sort()).toEqual(perfis);
     expect([...CAMPOS_COM_LIMITE].sort()).toEqual([...COM_LIMITE_PERFIS].sort());

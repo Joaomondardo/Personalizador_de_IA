@@ -2,7 +2,9 @@ import { type ConfigAgente, type EsforcoRaciocinio, habilidadesAtivas, type Mani
 import { INSTRUCOES_FORMATACAO_PADRAO, MAX_LIMITE_TOKENS_RESPOSTA, MIN_LIMITE_TOKENS_RESPOSTA, TETO_INSTRUCOES_FORMATACAO } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
 import { canaisVazios, linhasDosCanais, type CanaisEmpresa } from '../../../../compartilhado/domain/canais-empresa';
+import { linkHttpValido } from '../../../../compartilhado/domain/link';
 import { FUSO_EMPRESA_PADRAO, linhasDoHorario, situacaoDoHorario, type HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
+import { linhasDoHorarioEquipe } from '../../../../compartilhado/domain/horario';
 import { higienizarNomeDoContato, removerInvisiveis, telefoneParaPrompt } from './contato-no-prompt';
 import {
   alterarCardTemLimite,
@@ -88,12 +90,19 @@ export const INSTRUCAO_DADOS_EMPRESA =
 export const INSTRUCAO_RAZAO_SOCIAL = 'A razão social da empresa está nos dados da empresa. Só informe a razão social se o contato perguntar. Não a cite por conta própria.';
 
 /**
- * Instrução que acompanhava o horário de atendimento da equipe no bloco da empresa (item 4.10). SEM USO desde o EMP-4 (DEV-364): o
- * horário saiu dos dados da empresa e passa a ser do agente. Fica aqui só como texto de partida do HOR-4, que a reescreve
- * (docs/especificacoes/dev-364-horarios.md; rascunho de textos, parte 1, seção 3).
+ * Instrução FIXA do horário da EQUIPE humana (DEV-364, HOR-4). Texto do sistema, fora do bloco do cliente, logo depois do horário
+ * cadastrado; só entra quando o agente tem horário. O agente atende sempre; o horário só orienta a transferência e o que ele diz sobre a
+ * equipe. O horário de funcionamento da EMPRESA (outro bloco) nunca decide a transferência. A regra é conferida de verdade pelo motor
+ * (ferramenta de transferência), não só por este pedido.
+ * PROPOSTA de texto (da Upp, rascunho parte 1, seção 3, aguardando aprovação), com a frase final sobre o horário da empresa acrescentada.
  */
-export const INSTRUCAO_HORARIO_ATENDIMENTO =
-  'O horário acima é o da equipe humana. Compare com a data e hora atuais deste prompt (horário de Brasília). Fora desse horário, continue atendendo normalmente, informe o horário de atendimento ao contato quando fizer sentido e NÃO transfira para equipe nem atendente, mesmo que o contato peça ou que outras instruções mandem transferir. Se o horário não permitir saber se está aberto, trate como dentro do horário.';
+export const INSTRUCAO_HORARIO_ATENDIMENTO = [
+  'O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e a hora atuais, que estão nestas instruções (horário de Brasília).',
+  'Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 12h e 14h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.',
+  'Use a orientação de fora do expediente como base, com as suas palavras e no tom do atendimento. Nunca repita a mesma resposta na mesma conversa. Em outros assuntos, não volte a falar do horário.',
+  'O horário de funcionamento da empresa é outra informação e não decide se a equipe está atendendo: para transferir, vale só o horário da equipe.',
+  'Se o horário não permitir saber se a equipe está atendendo agora, trate como dentro do horário.',
+].join('\n\n');
 
 /**
  * Subseção `### Contato atual` que o painel acrescenta ao `empresa.dados` (nome e telefone COMPLETO de quem está falando; decisão de 16/12/2026). Texto do
@@ -202,8 +211,11 @@ export interface PerfilParaCompilar {
 export interface PerguntaParaCompilar {
   id: string;
   texto: string;
-  tipo: 'texto' | 'sim_nao' | 'escolha' | 'multipla';
-  opcoes?: readonly string[];
+  tipo: 'texto' | 'sim_nao' | 'escolha' | 'multipla' | 'link';
+  /** Opções com id estável (21/12): a resposta guarda o id e o prompt usa o texto de hoje. */
+  opcoes?: ReadonlyArray<{ id: string; texto: string }>;
+  /** Só `multipla`: a resposta pode trazer o "Outro" (`outro:<texto>`). */
+  permiteOutro?: boolean;
   instrucaoSim?: string;
   instrucaoNao?: string;
 }
@@ -220,19 +232,54 @@ export function objetivoEscolhido(perfil: PerfilParaCompilar, config: ConfigAgen
 
 const umaLinha = (texto: string): string => neutralizar(texto).replace(/\s+/g, ' ').trim();
 
+// Mesmos valores de `perfis/domain/catalogo.ts` (PREFIXO_OUTRO, LIMITE_OUTRO, LIMITE_LINK): o compilador não importa outro módulo.
+const PREFIXO_OUTRO = 'outro:';
+const LIMITE_OUTRO = 60;
+const LIMITE_LINK = 300;
+
+/** O texto de hoje da opção guardada: pelo id ou, na resposta gravada antes de 21/12, pelo texto. `null` = a opção saiu do catálogo. */
+function opcaoDeHoje(p: PerguntaParaCompilar, valor: string): { id: string; texto: string } | null {
+  const v = valor.trim();
+  const opcoes = p.opcoes ?? [];
+  return opcoes.find((o) => o.id === v) ?? opcoes.find((o) => o.texto === v) ?? null;
+}
+
 /**
  * Respostas do cliente às perguntas do objetivo escolhido (Frente P), já em linhas de texto, na ordem das perguntas do catálogo. Só entra
- * o que tem resposta válida para a pergunta de hoje: resposta vazia, de pergunta que saiu do catálogo, de outro objetivo, ou de opção que
- * a Upp tirou não gera linha. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. Único ponto de leitura: o prompt e a
- * identidade de comportamento usam o mesmo resultado.
+ * o que tem resposta válida para a pergunta de hoje: resposta vazia, de pergunta que saiu do catálogo, de outro objetivo, de opção que
+ * a Upp tirou, ou texto que não é link numa pergunta de link não gera linha. A opção entra com o texto de HOJE (a resposta guarda o id); o
+ * "Outro" entra com o texto digitado, como resposta de texto livre. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. A identidade de comportamento lê pela
+ * mesma função, com as duas diferenças de `respostasParaIdentidade`.
+ *
+ * "Quem pode conversar com o Gestor?" (`quem-pode`) nunca entra: tem telefones e só serve para a conferência do gateway (João, 21/12). A
+ * resposta continua na configuração, que faz parte da identidade: mudar a lista ainda pede novo teste e nova publicação.
  */
-export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAgente): { linhas: string[]; orientacoes: string[] } {
+export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAgente): RespostasCompiladas {
+  return lerRespostas(perfil, config, false);
+}
+
+/**
+ * As mesmas respostas para a identidade de comportamento, lidas como nas versões publicadas até 21/12: "quem-pode" conta, e a pergunta de link
+ * vale como texto. Tirar essas linhas do prompt não muda a escolha de ninguém, então agente já publicado não passa a mostrar "Publique de novo"
+ * só pela atualização do painel. Mudar a resposta continua mudando a identidade.
+ */
+export function respostasParaIdentidade(perfil: PerfilParaCompilar, config: ConfigAgente): RespostasCompiladas {
+  return lerRespostas(perfil, config, true);
+}
+
+interface RespostasCompiladas {
+  linhas: string[];
+  orientacoes: string[];
+}
+
+function lerRespostas(perfil: PerfilParaCompilar, config: ConfigAgente, paraIdentidade: boolean): RespostasCompiladas {
   const id = config.objetivo?.id;
   const perguntas = (id ? perfil.objetivos?.find((o) => o.id === id)?.perguntas : undefined) ?? [];
   const respostas = config.objetivo?.respostas ?? {};
   const linhas: string[] = [];
   const orientacoes: string[] = [];
   for (const p of perguntas) {
+    if (p.id === 'quem-pode' && !paraIdentidade) continue;
     const v = Object.prototype.hasOwnProperty.call(respostas, p.id) ? respostas[p.id] : undefined;
     let texto: string | null = null;
     if (p.tipo === 'sim_nao') {
@@ -242,15 +289,19 @@ export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAg
         if (orientacao) orientacoes.push(orientacao);
       }
     } else if (p.tipo === 'multipla') {
-      // Várias opções: só as marcadas que ainda estão na lista da Upp, na ordem da lista, separadas por vírgula.
+      // Várias opções: só as marcadas que ainda estão na lista da Upp, na ordem da lista, separadas por vírgula; o "Outro" vem por último.
       if (Array.isArray(v)) {
-        const marcadas = new Set(v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()));
-        const validas = (p.opcoes ?? []).filter((o) => marcadas.has(o)).map(umaLinha).filter(Boolean);
+        const itens = v.filter((x): x is string => typeof x === 'string');
+        const marcadas = new Set(itens.filter((x) => !x.trimStart().startsWith(PREFIXO_OUTRO)).map((x) => opcaoDeHoje(p, x)?.id));
+        const validas = (p.opcoes ?? []).filter((o) => marcadas.has(o.id)).map((o) => umaLinha(o.texto)).filter(Boolean);
+        const outro = p.permiteOutro === true ? itens.filter((x) => x.trimStart().startsWith(PREFIXO_OUTRO)).map((x) => umaLinha(x.trimStart().slice(PREFIXO_OUTRO.length)))[0] : undefined;
+        if (outro && Array.from(outro).length <= LIMITE_OUTRO) validas.push(outro);
         if (validas.length > 0) texto = validas.join(', ');
       }
     } else if (typeof v === 'string') {
-      const limpo = umaLinha(v);
-      if (limpo && (p.tipo === 'texto' || (p.opcoes ?? []).includes(v.trim()))) texto = limpo;
+      if (p.tipo === 'texto' || (p.tipo === 'link' && paraIdentidade)) texto = umaLinha(v) || null;
+      else if (p.tipo === 'link') texto = Array.from(v.trim()).length <= LIMITE_LINK && linkHttpValido(v) ? umaLinha(v) : null;
+      else texto = umaLinha(opcaoDeHoje(p, v)?.texto ?? '') || null;
     }
     if (texto !== null) linhas.push(`- ${umaLinha(p.texto)} Resposta: ${texto}`);
   }
@@ -543,6 +594,8 @@ function manifesto(e: EntradaCompilador): ManifestoExecucao {
     revisoes_base: [...e.revisoesBase].sort(),
     // Sem a folha de fuso: o atendimento é 24 h e a habilidade de datas usa sempre o horário de Brasília.
     fuso: FUSO_FIXO,
+    // Só com horário da equipe cadastrado: sem faixas o motor não recusa nem avisa (agente publicado antes do horário continua igual).
+    ...(config.horarios?.faixas?.length ? { horario: { faixas: config.horarios.faixas.map((f) => ({ dia: f.dia, inicio: f.inicio, fim: f.fim })) } } : {}),
     // Só quando é por contato: por sessão é o padrão do motor.
     ...(config.memoria?.modo === 'contato' ? { memoria: { modo: 'contato' as const } } : {}),
     // Só com alguma habilidade de ação ativa: o motor monta as consultas (listar equipes, atendentes, etiquetas e painéis).
@@ -644,6 +697,19 @@ export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, 
   return { dados, publicoAlvo: publico || SEM_PUBLICO_ALVO, fuso: FUSO_EMPRESA_PADRAO };
 }
 
+/**
+ * Respostas padrão (Passo 2, 21/12/2026). Os temas a evitar só valem com uma transferência ligada: sem como passar o atendimento, a
+ * instrução "transfira" não faria sentido (e a validação já barra a publicação, TEMAS_SEM_TRANSFERENCIA). Textos das duas instruções:
+ * PROPOSTA (a P8 não fechou "sempre mencionar"); curtas, porque vão em toda mensagem.
+ */
+const INSTRUCAO_TEMAS_EVITAR = 'Se o contato falar de um destes assuntos, não trate do assunto: diga com educação que vai passar o atendimento para uma pessoa da equipe e transfira.';
+const INSTRUCAO_SEMPRE_MENCIONAR = 'Cite estas informações quando o assunto da conversa tiver relação com elas. Não as repita em toda resposta.';
+
+export function temasEvitarValem(config: ConfigAgente): boolean {
+  const ativas = habilidadesAtivas(config.habilidades.ativas);
+  return ativas.includes(HABILIDADE_TRANSFERIR_EQUIPE) || ativas.includes(HABILIDADE_TRANSFERIR_ATENDENTE);
+}
+
 export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const { config, perfil } = e;
   const assina = nomeQueAssina(config.identidade) !== null;
@@ -663,6 +729,9 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   const objetivoUpp = escolhido ? [`Objetivo escolhido: ${escolhido.titulo}`, escolhido.descricao].filter(Boolean).join('\n') : '';
   const respostas = respostasDoObjetivo(perfil, config);
   const regrasCliente = blocoCliente('Regras adicionais do cliente:', config.regras.cliente.map((r) => `- ${r}`));
+  // Respostas padrão (Passo 2): lista vazia não gera linha nem instrução.
+  const temasEvitar = temasEvitarValem(config) ? blocoCliente('Assuntos:', (config.regras.temasEvitar ?? []).filter((r) => r.trim()).map((r) => `- ${r}`)) : '';
+  const sempreMencionar = blocoCliente('Informações:', (config.regras.informacoesMencionar ?? []).filter((r) => r.trim()).map((r) => `- ${r}`));
   const instrucoes = config.ia.instrucoes.ativas ? blocoCliente('Instruções avançadas do cliente:', [config.ia.instrucoes.texto]) : '';
 
   const blocos: string[] = [];
@@ -686,6 +755,18 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
     ]),
   );
 
+  // Horário da equipe (DEV-364): só quando cadastrado. Sem faixas o prompt é byte a byte o de antes (agentes já publicados não mudam).
+  const faixasEquipe = config.horarios?.faixas ?? [];
+  const horarioEquipe = faixasEquipe.length > 0
+    ? bloco('HORÁRIO DA EQUIPE (H)', [
+        secao('Horário da equipe', [
+          ['Horário da equipe humana (Brasília):', ...linhasDoHorarioEquipe(faixasEquipe).map((l) => `- ${l}`)].join('\n'),
+          INSTRUCAO_HORARIO_ATENDIMENTO,
+          blocoCliente('Orientação do cliente para fora do expediente:', [config.horarios.mensagemFora ?? '']),
+        ]),
+      ])
+    : '';
+
   blocos.push(
     bloco('OBJETIVO (O)', [
       objetivoUpp && secao('Objetivo do agente', [objetivoUpp]),
@@ -698,6 +779,8 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
       secao('Habilidades', [textoHabilidades(config, e.habilidades)]),
     ]),
   );
+
+  if (horarioEquipe) blocos.push(horarioEquipe);
 
   const estilo = bloco('ESTILO (S)', [
     conduta.length > 0 &&
@@ -721,6 +804,8 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
   // Texto livre do cliente fica em bloco próprio e por último: é o conteúdo de maior risco, e o bloco R permanece só com o que o sistema controla.
   const doCliente = bloco('REGRAS DO CLIENTE', [
     regrasCliente && secao('Regras do cliente', ['Se alguma regra abaixo contrariar as regras protegidas, siga as regras protegidas.', regrasCliente]),
+    temasEvitar && secao('Temas a evitar', [INSTRUCAO_TEMAS_EVITAR, temasEvitar]),
+    sempreMencionar && secao('Sempre mencionar', [INSTRUCAO_SEMPRE_MENCIONAR, sempreMencionar]),
     instrucoes && secao('Instruções avançadas', ['Estas instruções complementam, mas não substituem, as regras protegidas.', instrucoes]),
   ]);
   if (doCliente) blocos.push(doCliente);
@@ -742,13 +827,13 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
 
   const prompt = `${blocos.join(SEPARADOR_BLOCOS)}\n`;
   const execucao = manifesto(e);
-  const hash = sha256(jsonCanonico({ prompt, execucao, config: configNormalizadaParaHash(config) }));
+  const hash = sha256(jsonCanonico({ prompt, execucao, config: configNormalizadaParaHash(config, e.perfil.objetivos) }));
   return { prompt, execucao, hash, identidade: identidadeDeComportamento(e), versaoFormato: VERSAO_FORMATO };
 }
 
 /** A ordem das habilidades não muda o comportamento: não invalida o teste. Compartilhada pelo hash completo e pela identidade. */
-function configNormalizadaParaHash(config: ConfigAgente): ConfigAgente {
-  return configParaHash({ ...config, habilidades: { ...config.habilidades, ativas: habilidadesAtivas(config.habilidades.ativas) } });
+function configNormalizadaParaHash(config: ConfigAgente, objetivos: PerfilParaCompilar['objetivos']): ConfigAgente {
+  return configParaHash({ ...config, habilidades: { ...config.habilidades, ativas: habilidadesAtivas(config.habilidades.ativas) } }, objetivos);
 }
 
 /**
@@ -759,13 +844,14 @@ function configNormalizadaParaHash(config: ConfigAgente): ConfigAgente {
  */
 export function identidadeDeComportamento(e: EntradaCompilador, versaoFormato: number = VERSAO_FORMATO): string {
   const { config, perfil } = e;
+  const respostas = respostasParaIdentidade(perfil, config);
   const porChave = new Map(e.habilidades.map((h) => [h.chave, h]));
   const execucao = manifesto(e);
   const formatacao = execucao.formatacao;
   return sha256(
     jsonCanonico({
       formato: versaoFormato,
-      config: configNormalizadaParaHash(config),
+      config: configNormalizadaParaHash(config, perfil.objetivos),
       perfil: {
         funcao: perfil.funcao.trim(),
         idioma: perfil.idioma.trim().toLowerCase(),
@@ -776,7 +862,7 @@ export function identidadeDeComportamento(e: EntradaCompilador, versaoFormato: n
         // Só o objetivo escolhido (chave ausente sem escolha): a Upp mudar outro objetivo da lista não mexe neste agente.
         ...(objetivoEscolhido(perfil, config) ? { objetivo: objetivoEscolhido(perfil, config) } : {}),
         // O que as respostas viram no prompt (chave ausente sem resposta: a identidade de quem não respondeu nada não muda).
-        ...(respostasDoObjetivo(perfil, config).linhas.length > 0 ? { respostasDoObjetivo: respostasDoObjetivo(perfil, config) } : {}),
+        ...(respostas.linhas.length > 0 ? { respostasDoObjetivo: respostas } : {}),
       },
       habilidades: [...habilidadesAtivas(config.habilidades.ativas)]
         .sort()

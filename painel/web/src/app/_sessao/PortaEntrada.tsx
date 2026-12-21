@@ -7,7 +7,7 @@ import { ErroApi, api } from '@/lib/api';
 import { rotaInicial, type ContaSessao, type CorpoEntrada, type RespostaEntrada, type Sessao } from '../_tipos/acesso';
 import { normalizarCompany } from './company';
 
-type Estado = 'entrando' | 'indisponivel' | 'erro-rede' | 'trocar-conta';
+type Estado = 'entrando' | 'indisponivel' | 'erro-rede' | 'aguardar' | 'trocar-conta';
 
 /**
  * Por que a troca precisa de confirmacao (ADR da P9, SEC-8). Ja ha uma sessao aberta e o link novo:
@@ -30,7 +30,14 @@ const TEXTO_TROCA: Record<MotivoTroca, { titulo: string; aviso: string }> = {
   pessoa: { titulo: 'Trocar de pessoa?', aviso: 'Este acesso é de outra pessoa. Se você trocar, a sessão atual é encerrada neste navegador. Confirme só se você pediu para entrar como outra pessoa.' },
 };
 
-/** Tela unica para qualquer recusa: nunca diz o motivo (assinatura, validade, uso repetido, conta desligada). */
+/** Estado da tela para uma falha: rede fora ou erro do servidor pode tentar de novo; 429 (limite de entradas) pede para aguardar; o resto e a recusa generica. */
+function estadoDaFalha(e: unknown): Estado {
+  if (!(e instanceof ErroApi)) return 'indisponivel';
+  if (e.status === 0 || e.status >= 500) return 'erro-rede';
+  return e.status === 429 ? 'aguardar' : 'indisponivel';
+}
+
+/** Tela unica para qualquer recusa do link: nunca diz o motivo (assinatura, validade, uso repetido, conta desligada). */
 export function AcessoIndisponivel({ saiu }: { saiu?: boolean }) {
   if (saiu) {
     return (
@@ -104,8 +111,7 @@ export function PortaEntrada() {
         const r = await api.post<RespostaEntrada>('/auth/entrar', corpo);
         router.replace(rotaInicial(r.conta.tipo));
       } catch (e) {
-        // Rede fora ou erro do servidor: pode tentar de novo. Qualquer outra recusa e a mesma tela generica.
-        setEstado(e instanceof ErroApi && (e.status === 0 || e.status >= 500) ? 'erro-rede' : 'indisponivel');
+        setEstado(estadoDaFalha(e));
       }
     },
     [router],
@@ -159,7 +165,7 @@ export function PortaEntrada() {
       .then((s) => router.replace(rotaInicial(s.conta.tipo)))
       .catch((e: unknown) => {
         if (e instanceof DOMException && e.name === 'AbortError') return;
-        setEstado(e instanceof ErroApi && (e.status === 0 || e.status >= 500) ? 'erro-rede' : 'indisponivel');
+        setEstado(estadoDaFalha(e));
       });
     return () => ctl.abort();
   }, [entrada, router, conferirETrocar]);
@@ -183,6 +189,14 @@ export function PortaEntrada() {
     );
   }
   if (estado === 'indisponivel') return <AcessoIndisponivel saiu={saiu && entrada === null} />;
+  // PROPOSTA (texto para a Upp). Sem botao de tentar de novo: o link vale por pouco tempo, e o caminho e abrir outro pelo Uppchannel.
+  if (estado === 'aguardar') {
+    return (
+      <CascaAutenticacao titulo="Muitas entradas seguidas">
+        <Alerta tom="info">Aguarde um minuto e abra o painel de novo pelo Uppchannel.</Alerta>
+      </CascaAutenticacao>
+    );
+  }
   if (estado === 'erro-rede') {
     return (
       <CascaAutenticacao titulo="Não foi possível conectar" apoio="O servidor não respondeu agora. Isso costuma passar em instantes.">

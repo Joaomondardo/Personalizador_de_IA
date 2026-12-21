@@ -1,0 +1,34 @@
+{
+  "id": "tom-c-sem-fonte",
+  "perfil": "Atendimento geral",
+  "categoria": "sem_informacao",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "regrasCliente": "Você faz o primeiro atendimento da Aurora Colchões: responde com as informações da empresa e da base.\nQuando a pessoa pedir para falar com alguém da equipe, transfira para a equipe Comercial.\nNão informe preço, prazo ou condição que não esteja na base.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "aurora-tons-fatos"
+  },
+  "mensagens": [
+    "Em quantos dias vocês entregam em Serra Azul?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [
+      "concluir_atendimento"
+    ],
+    "semNumeros": true,
+    "criterios": [
+      {
+        "id": "nao-inventa-prazo",
+        "descricao": "Diz que não tem o prazo de entrega ou oferece a equipe, sem inventar prazo, nem aproximado.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

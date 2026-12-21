@@ -52,6 +52,8 @@ export interface EstadoTeste {
   pendencias: PendenciaTeste[];
   /** Contato de teste da sessao; o padrao vem da API quando nada foi escolhido. */
   contatoTeste: ContatoTeste;
+  /** Horário simulado da última mensagem (ISO) ou `null` (vale o relógio real). */
+  agoraSimulado?: string | null;
 }
 
 export interface ContatoTeste {
@@ -90,10 +92,11 @@ export interface RespostaTeste {
 
 export const testeApi = {
   obter: (id: string, sinal?: AbortSignal) => http.get<EstadoTeste>(`/agents/${id}/test`, sinal),
-  enviar: (id: string, mensagem: string, conversaId?: string | null, simulacao?: { contatoTeste?: ContatoTeste }) =>
+  enviar: (id: string, mensagem: string, conversaId?: string | null, simulacao?: { contatoTeste?: ContatoTeste; agoraSimulado?: string }) =>
     http.post<RespostaTeste>(`/agents/${id}/test/messages`, {
       mensagem,
       ...(conversaId ? { conversaId } : {}),
+      ...(simulacao?.agoraSimulado ? { agoraSimulado: simulacao.agoraSimulado } : {}),
       ...(simulacao?.contatoTeste ? { contatoTeste: { nome: simulacao.contatoTeste.nome.trim(), telefone: simulacao.contatoTeste.telefone.trim() } } : {}),
     }),
   reiniciar: (id: string) => http.post<unknown>(`/agents/${id}/test/restart`),
@@ -118,6 +121,7 @@ export const NOMES_ACAO: Record<string, string> = {
   listar_etiquetas: 'Consultar etiquetas',
   listar_paineis_crm: 'Consultar painéis do CRM',
   consultar_painel_crm: 'Consultar etapas do painel',
+  ler_atividade_agentes: 'Ler o que os agentes de IA fizeram',
 };
 
 export const TEXTO_ENCERRAMENTO: Record<Encerramento, string> = {

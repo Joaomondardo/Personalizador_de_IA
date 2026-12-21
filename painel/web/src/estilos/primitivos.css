@@ -648,6 +648,7 @@ textarea.u-input { height: auto; min-height: 5.5rem; padding: var(--up-space-3);
 .auth-shell__promo-lista li { display: flex; gap: var(--up-space-3); align-items: flex-start; }
 .auth-shell__promo-decor { position: absolute; right: var(--up-space-8); top: var(--up-space-8); width: 8rem; height: 8rem; color: var(--up-bg-auth-promo-decor); opacity: 0.9; }
 .auth-shell .u-alert { margin-bottom: var(--up-space-4); }
+.auth-shell__titulo + .u-alert { margin-top: var(--up-space-6); } /* tela sem texto de apoio: e ele que da o espaco nas outras */
 
 /* ===== Responsivo e toque ===== */
 @media (max-width: 599px) {

@@ -32,6 +32,15 @@ const CONGELADAS: Record<string, string> = {
   // QA de 21/12 (achado 2): só dados. O Financeiro do catálogo fica com um objetivo só (sai "comprovantes"; os agentes que o tinham passam
   // para "segunda-via", com as respostas). Teste em migracao-0009.integracao.spec.ts.
   '0009_financeiro_com_um_objetivo': '753f8bd5e9cad477edb176feeb15b1b7ad7cc319d9c073f627dccf5c4a18bb19',
+  // Frente T (PR T1): só dados. Opções do catálogo com id, "Outro" nas 4 perguntas da esteira, página de status do Suporte como link e
+  // respostas guardadas pelo texto levadas para o id. Teste em migracao-0010.integracao.spec.ts.
+  '0010_respostas_pelo_id_da_opcao': '5e409c43cb974810fba0178da5c186aa47b2f974ab8d0d6f7f4164996c9eaed4',
+  // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
+  // Teste em migracao-0011.integracao.spec.ts.
+  '0011_obrigatorio_se_do_catalogo': '454221c8a8ae4a1ecfd8af41b00aa163257cd1f8529fa3ef5a85c72dbce35ebd',
+  // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e no Gestor de Relatórios (teste em
+  // migracao-0012.integracao.spec.ts).
+  '0012_gestores_leem_os_agentes': '1ecaa4520012cd3a22cb775457cec4f43d545aa5ae61fd95608ab38d63001b88',
 };
 
 describe('migrações congeladas', () => {

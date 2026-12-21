@@ -30,6 +30,7 @@ import {
   decidirInterrompida,
   decidirNaoTextual,
   decidirPosExecucao,
+  type OrigemTextoProblema,
 } from '../../domain/services/decisao-pos-execucao';
 import { JanelaDeAvisos } from '../../domain/services/janela-avisos';
 import { GuardaConversaEncerrada } from '../services/guarda-conversa-encerrada';
@@ -147,6 +148,7 @@ export class ProcessarMensagemUseCase {
     const cfg: ConfigParaDecidir = {
       problemas: versao.config.problemas,
       envio: versao.config.ia.envio,
+      problemaPadraoDoModelo: versao.problemaPadraoDoModelo ?? null,
     };
     const chaveMsg = `${d.agenteId}:${d.canalTipo}:${d.mensagem.id}${sufixoReprocesso(d.tentativaReprocesso)}`;
 
@@ -286,7 +288,11 @@ export class ProcessarMensagemUseCase {
     if (!criado) return; // já decidido por uma tentativa anterior: nada a auditar nem a rastrear de novo
     // Rastro da conversa (tela Conversas): o mesmo requestId do motor liga a token_audits e action_logs; sem motor, vazio. Nunca lança.
     await this.rastro.registrar(ctx, d, versao, decisao, saida, saida?.requestId ?? '');
-    await this.auditarAtendimento(ctx, d, versao, decisao.categoria, saida, Date.now() - inicio);
+    if (decisao.origemTextoProblema && decisao.origemTextoProblema !== 'agente' && decisao.texto) {
+      // Só ids e a origem do texto: nada do contato nem o texto enviado.
+      this.logger.log(`Mensagem de problema vazia na versão publicada: usado o ${decisao.origemTextoProblema === 'padrao_do_modelo' ? 'texto padrão do modelo' : 'texto fixo'} (empresa ${ctx.tenantId}, agente ${versao.agenteId}, versão ${versao.numero}).`);
+    }
+    await this.auditarAtendimento(ctx, d, versao, decisao.categoria, saida, Date.now() - inicio, decisao.texto ? decisao.origemTextoProblema : undefined);
   }
 
   private async semAgente(ctx: ContextoAcesso, d: PayloadProcessar, motivo: 'AGENTE_AUSENTE' | 'AGENTE_NAO_PUBLICADO'): Promise<void> {
@@ -300,7 +306,7 @@ export class ProcessarMensagemUseCase {
     });
   }
 
-  private async auditarAtendimento(ctx: ContextoAcesso, d: PayloadProcessar, versao: VersaoPublicada, categoria: CategoriaAtendimento, saida: SaidaExecucao | null, duracaoMs: number): Promise<void> {
+  private async auditarAtendimento(ctx: ContextoAcesso, d: PayloadProcessar, versao: VersaoPublicada, categoria: CategoriaAtendimento, saida: SaidaExecucao | null, duracaoMs: number, origemProblema?: OrigemTextoProblema): Promise<void> {
     await this.registrar(ctx, {
       tipo: `atendimento.${categoria}`,
       entidade: 'agent',
@@ -315,6 +321,8 @@ export class ProcessarMensagemUseCase {
         codigoFalha: saida?.codigoFalha ?? null,
         encerramento: saida?.encerramento ?? null,
         duracaoMs,
+        // De onde veio a mensagem de problemas (da versão, padrão do modelo ou texto fixo); sem o texto.
+        ...(origemProblema ? { origemProblema } : {}),
       },
     });
   }

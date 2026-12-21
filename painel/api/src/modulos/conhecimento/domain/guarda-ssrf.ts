@@ -1,4 +1,5 @@
 import { BlockList, isIP } from 'node:net';
+import { analisarLinkHttp } from '../../../compartilhado/domain/link';
 
 /** Máximo de redirecionamentos seguidos (docs/architecture.md, seção 7). */
 export const MAX_REDIRECIONAMENTOS = 3;
@@ -81,15 +82,13 @@ export function hostInterno(hostname: string): boolean {
  * `new URL` já normaliza formas como `0x7f.1` e `2130706433` para `127.0.0.1`.
  */
 export function validarUrl(entrada: string): URL {
-  let url: URL;
-  try {
-    url = new URL(entrada.trim());
-  } catch {
-    throw new UrlBloqueada(MSG_INVALIDA);
+  // A conferência do link é a mesma do Site da empresa e da pergunta do tipo link (compartilhado/domain/link.ts).
+  const analisado = analisarLinkHttp(entrada);
+  if (!analisado.ok) {
+    if (analisado.problema === 'ESQUEMA') throw new UrlBloqueada('Só aceitamos links que começam com http:// ou https://.');
+    throw new UrlBloqueada(analisado.problema === 'DOMINIO' ? MSG_NAO_PUBLICO : MSG_INVALIDA);
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new UrlBloqueada('Só aceitamos links que começam com http:// ou https://.');
-  }
+  const url = analisado.url;
   if (url.username || url.password) throw new UrlBloqueada(MSG_INVALIDA);
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (!host) throw new UrlBloqueada(MSG_INVALIDA);

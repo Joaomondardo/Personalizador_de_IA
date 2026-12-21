@@ -59,7 +59,7 @@ describe('catálogo de agentes (E1.1)', () => {
       expect(r.data.objetivos![0]!.perguntas).toEqual([
         { id: 'foco', texto: 'Quem atender primeiro?', tipo: 'texto', limite: 120 },
         { id: 'passa-preco', texto: 'Pode passar preço?', tipo: 'sim_nao', instrucaoSim: 'Só da base.' },
-        { id: 'canal', texto: 'Canal?', tipo: 'escolha', opcoes: ['WhatsApp', 'E-mail'] },
+        { id: 'canal', texto: 'Canal?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'WhatsApp' }, { id: 'op-2', texto: 'E-mail' }] },
       ]);
     });
 

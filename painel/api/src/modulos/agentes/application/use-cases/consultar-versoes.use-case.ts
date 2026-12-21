@@ -1,11 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
+import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
+import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
+import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
 import type { ManifestoExecucao } from '../../domain/config-agente';
-import type { RevisaoRascunhoRegistro } from '../../domain/registros';
-import { type DiferencaCampo, type MudancasDaEtapa, compararConfigs, compararPorEtapa } from '../../domain/services/comparar-configs';
+import type { AgenteRegistro, RevisaoRascunhoRegistro } from '../../domain/registros';
+import { type DiferencaCampo, compararConfigs, compararPorEtapa } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
+import { type ContextoResumo, type MudancasEtapa, type ResumoEtapa, resumoPorEtapa } from '../../domain/services/resumo-por-etapa';
 import { escopoDaEmpresa } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
 import { campoVisivel } from '../services/visibilidade';
@@ -23,6 +27,8 @@ export interface ItemVersao {
 export interface DetalheVersao extends ItemVersao {
   /** Config projetada para o papel. Campo oculto não existe aqui. */
   config: Record<string, unknown>;
+  /** O que cada etapa do editor tem nesta versão, em texto. Só etapas e campos visíveis ao papel. */
+  resumo: ResumoEtapa[];
   /** Só MASTER e UPP. */
   promptCompilado: string | null;
   execucao: ManifestoExecucao | null;
@@ -41,8 +47,8 @@ export interface ComparacaoVersoes {
   versaoA: AutoriaVersao;
   versaoB: AutoriaVersao;
   /** HIS-1, C10 (João, 18/12, itens 45 e 57): por etapa do editor, na ordem da tela, só as etapas que mudaram, com antes e depois. */
-  etapas: MudancasDaEtapa[];
-  /** Lista plana de antes (a tela de versões ainda a usa). As mesmas mudanças de `etapas`. */
+  etapas: MudancasEtapa[];
+  /** Lista plana de antes (a tela de versões ainda a usa). Compara o valor bruto: mostra, por exemplo, mudança só de ordem, que `etapas` não conta. */
   diferencas: DiferencaCampo[];
 }
 
@@ -52,6 +58,8 @@ export class ConsultarVersoesUseCase {
   constructor(
     private readonly servico: ServicoAgente,
     @Inject(PerfisApi) private readonly perfis: PerfisApi,
+    @Inject(HabilidadesApi) private readonly habilidades: HabilidadesApi,
+    @Inject(ProvedoresApi) private readonly provedores: ProvedoresApi,
   ) {}
 
   async listar(ctx0: ContextoAcesso, agenteId: string): Promise<ItemVersao[]> {
@@ -63,10 +71,37 @@ export class ConsultarVersoesUseCase {
 
   async obter(ctx0: ContextoAcesso, agenteId: string, numero: number): Promise<DetalheVersao> {
     const ctx = escopoDaEmpresa(ctx0);
+    const { agente, perfil } = await this.agenteEPerfil(ctx, agenteId);
+    const [versao, contexto] = await Promise.all([this.versaoProjetada(ctx, agente, perfil, numero), this.contextoResumo(ctx, perfil)]);
+    return { ...versao, resumo: resumoPorEtapa(versao.config, contexto) };
+  }
+
+  async comparar(ctx0: ContextoAcesso, agenteId: string, a: number, b: number): Promise<ComparacaoVersoes> {
+    const ctx = escopoDaEmpresa(ctx0);
+    const { agente, perfil } = await this.agenteEPerfil(ctx, agenteId);
+    const [va, vb, contexto] = await Promise.all([
+      this.versaoProjetada(ctx, agente, perfil, a),
+      this.versaoProjetada(ctx, agente, perfil, b),
+      this.contextoResumo(ctx, perfil),
+    ]);
+    const autoria = (v: ItemVersao): AutoriaVersao => ({ numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm });
+    return { a, b, versaoA: autoria(va), versaoB: autoria(vb), etapas: compararPorEtapa(va.config, vb.config, contexto), diferencas: compararConfigs(va.config, vb.config) };
+  }
+
+  async revisoesDoRascunho(ctx0: ContextoAcesso, agenteId: string): Promise<RevisaoRascunhoRegistro[]> {
+    const ctx = escopoDaEmpresa(ctx0);
+    await this.servico.exigirAgente(ctx, agenteId, {});
+    return (await this.servico.repositorio.listarRevisoesRascunho(ctx, agenteId)).reverse();
+  }
+
+  private async agenteEPerfil(ctx: ContextoAcesso, agenteId: string): Promise<{ agente: AgenteRegistro; perfil: PerfilAgente }> {
     const agente = await this.servico.exigirAgente(ctx, agenteId, {});
-    const versao = await this.servico.repositorio.obterVersaoPorNumero(ctx, agenteId, numero);
+    return { agente, perfil: (await this.servico.perfilParaLeitura(ctx, agente)).perfil };
+  }
+
+  private async versaoProjetada(ctx: ContextoAcesso, agente: AgenteRegistro, perfil: PerfilAgente, numero: number): Promise<Omit<DetalheVersao, 'resumo'>> {
+    const versao = await this.servico.repositorio.obterVersaoPorNumero(ctx, agente.id, numero);
     if (!versao) throw new ErroNaoEncontrado('Não encontramos esta versão do agente.', 'VERSAO_NAO_ENCONTRADA');
-    const { perfil } = await this.servico.perfilParaLeitura(ctx, agente);
     return {
       id: versao.id,
       numero: versao.numero,
@@ -81,17 +116,17 @@ export class ConsultarVersoesUseCase {
     };
   }
 
-  async comparar(ctx0: ContextoAcesso, agenteId: string, a: number, b: number): Promise<ComparacaoVersoes> {
-    const [va, vb] = await Promise.all([this.obter(ctx0, agenteId, a), this.obter(ctx0, agenteId, b)]);
-    const diferencas = compararConfigs(va.config, vb.config);
-    const autoria = (v: DetalheVersao): AutoriaVersao => ({ numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm });
-    return { a, b, versaoA: autoria(va), versaoB: autoria(vb), etapas: compararPorEtapa(diferencas), diferencas };
-  }
-
-  async revisoesDoRascunho(ctx0: ContextoAcesso, agenteId: string): Promise<RevisaoRascunhoRegistro[]> {
-    const ctx = escopoDaEmpresa(ctx0);
-    await this.servico.exigirAgente(ctx, agenteId, {});
-    return (await this.servico.repositorio.listarRevisoesRascunho(ctx, agenteId)).reverse();
+  /** O que o papel vê do perfil e os nomes do catálogo, para o comparador por etapa. */
+  private async contextoResumo(ctx: ContextoAcesso, perfil: PerfilAgente): Promise<ContextoResumo> {
+    const [habilidades, provedores] = await Promise.all([this.habilidades.listar(ctx), this.provedores.listarDisponiveis(ctx)]);
+    const { permissoes, objetivos } = this.perfis.projetarParaPapel(perfil, ctx.papel);
+    return {
+      permissoes,
+      somenteLeitura: !ehPapelGestor(ctx.papel),
+      objetivos,
+      nomesHabilidades: Object.fromEntries(habilidades.map((h) => [h.chave, h.nome])),
+      nomesProvedores: Object.fromEntries(provedores.map((p) => [p.id, p.nome])),
+    };
   }
 
   private configDaVersao(ctx: ContextoAcesso, perfil: PerfilAgente, bruto: unknown): Record<string, unknown> {

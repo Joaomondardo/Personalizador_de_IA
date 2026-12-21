@@ -2,7 +2,7 @@
 // O que a API nao deixa montar com dado real (teste bloqueado, lista de provedores vazia) e simulado na resposta, no navegador.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, criarAgenteRascunho, garantirEmpresaPublicada, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 const CELULAR = { width: 390, height: 844 };
@@ -12,6 +12,7 @@ const criados: string[] = [];
 
 test.beforeAll(async () => {
   api = await clienteApi('alfa');
+  await garantirEmpresaPublicada(api);
   await limparSobrasE2E(api);
 });
 
@@ -65,7 +66,8 @@ test.describe('última etapa do editor', () => {
 
   test('no celular, o botão abre o teste em tela cheia', async ({ page }) => {
     await abrirEditor(page, CELULAR);
-    for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    // Oito avanços: a etapa "Horário da equipe" entrou entre "Conhecimento" e "Habilidades".
+    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Modelo de IA' })).toBeVisible();
     await page.getByRole('button', { name: 'Testar o agente' }).click();
     await expect(page.getByRole('dialog', { name: 'Testar o agente' })).toBeVisible();

@@ -48,6 +48,9 @@ export const DEFINICAO_CAMPOS = {
   'habilidades.ativas': { tipo: 'habilidades' },
   'regras.cliente': { tipo: 'lista-texto' },
   'regras.conduta': { tipo: 'conduta' },
+  // Respostas padrão (Passo 2, 21/12/2026): duas listas na etapa Regras; mesmo mecanismo de `regras.cliente`.
+  'regras.temasEvitar': { tipo: 'lista-texto' },
+  'regras.informacoesMencionar': { tipo: 'lista-texto' },
   'ia.provedorId': ID_CURTO,
   'ia.modelo': { tipo: 'identificador', max: 100 },
   'ia.esforco': { tipo: 'enum', valores: ESFORCOS, anulavel: true },
