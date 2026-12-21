@@ -3,7 +3,6 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
 import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
-import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, cardObrigatorioAgora } from '../../../perfis/application/api/perfis.api';
 import { normalizarConfig } from '../../domain/config-padrao';
@@ -88,7 +87,6 @@ export class ObterAgenteUseCase {
       };
     });
 
-    const gestor = ehPapelGestor(ctx.papel);
     const escreve = podeEscrever(ctx);
     const arquivado = agente.status === 'ARQUIVADO';
     return {
@@ -119,8 +117,7 @@ export class ObterAgenteUseCase {
             .map((v) => ({ baseId: v.baseId, baseNome: v.baseNome, motivo: v.situacao as 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }))
         : [],
       canal: { tipo: agente.canalTipo, configurado: agente.webhookId !== null },
-      // Editar e publicar pela Upp entram com a entrega 5 da DEV-361.
-      permissoes: { editar: gestor && !arquivado, publicar: gestor && !arquivado, arquivar: escreve && !arquivado, restaurar: escreve && arquivado },
+      permissoes: { editar: escreve && !arquivado, publicar: escreve && !arquivado, arquivar: escreve && !arquivado, restaurar: escreve && arquivado },
       arquivadoEm: agente.arquivadoEm,
       criadoEm: agente.criadoEm,
       atualizadoEm: agente.atualizadoEm,
