@@ -47,7 +47,7 @@ export function AbaAcesso({ empresa, aoAtualizar, somenteLeitura = false }: { em
 
 const LIMITE_MAXIMO = 10_000;
 
-/** Limite diario da leitura de imagem e PDF escaneado por IA. PROPOSTA: textos desta parte (21/12/2026). */
+/** Limite diario da leitura de imagem e PDF escaneado por IA. Textos aprovados pelo Joao em 21/12/2026. */
 function LimiteDeLeitura({ empresa, aoAtualizar, somenteLeitura }: { empresa: EmpresaUpp; aoAtualizar: (e: EmpresaUpp) => void; somenteLeitura: boolean }) {
   const { tratarErro } = useSessao();
   const toast = useToast();
