@@ -5,8 +5,8 @@ export const SITUACOES_CATALOGO = ['RASCUNHO', 'PUBLICADO'] as const;
 /** Só `PUBLICADO` aparece ao cliente para escolher. Separada de `ativo`: um modelo em rascunho continua servindo os agentes que já nasceram dele. */
 export type SituacaoCatalogo = (typeof SITUACOES_CATALOGO)[number];
 
-export const TIPOS_PERGUNTA = ['texto', 'sim_nao', 'escolha'] as const;
-/** Texto curto, sim ou não, ou escolha entre opções definidas pela Upp. */
+export const TIPOS_PERGUNTA = ['texto', 'sim_nao', 'escolha', 'multipla'] as const;
+/** Texto curto, sim ou não, escolha de uma opção ou de várias opções (`multipla`, esteira por agente de 20/12), definidas pela Upp. */
 export type TipoPergunta = (typeof TIPOS_PERGUNTA)[number];
 
 /**
@@ -20,15 +20,38 @@ export interface PerguntaObjetivo {
   tipo: TipoPergunta;
   /** Só `texto`: máximo de caracteres da resposta. Ausente = `LIMITE_RESPOSTA_PADRAO`. */
   limite?: number;
-  /** Só `escolha`: as opções que a Upp definiu (2 a `MAXIMO_OPCOES_PERGUNTA`). */
+  /** Só `escolha` e `multipla`: as opções que a Upp definiu (2 a `MAXIMO_OPCOES_PERGUNTA`). */
   opcoes?: string[];
+  /** Só `multipla`: quantas opções o cliente pode marcar, no máximo (1 a o número de opções). Ausente = todas. */
+  maximo?: number;
+  /**
+   * Obrigatória (esteira por agente, 20/12; PROPOSTA do Ruda): sem resposta, o agente não publica e, na criação, a etapa "Quem é o agente"
+   * não avança. Ausente = opcional (a regra da Frente P).
+   */
+  obrigatoria?: boolean;
+  /**
+   * Só pergunta opcional: o risco de deixar sem resposta, mostrado ao cliente no aviso "Estou ciente" (esteira, seção 1.4). Texto da Upp,
+   * vai à tela do cliente e nunca ao prompt.
+   */
+  aviso?: string;
   /** Só `sim_nao`, opcionais: orientação da Upp que vai ao prompt quando a resposta é sim (ou não). Nunca aparece para o cliente. */
   instrucaoSim?: string;
   instrucaoNao?: string;
 }
 
-/** Resposta do cliente: texto (curto ou a opção escolhida) ou sim/não (true/false). Pergunta sem resposta não tem chave. */
-export type RespostaObjetivo = string | boolean;
+/**
+ * A pergunta tem resposta que serve ao tipo dela (vale para a obrigatória): sim ou não respondido (o "Não" conta), texto com conteúdo,
+ * escolha entre as opções, ou ao menos uma opção marcada da lista. Resposta de outro tipo (a Upp trocou o tipo da pergunta) não conta.
+ */
+export function respondida(p: PerguntaObjetivo, valor: unknown): boolean {
+  if (p.tipo === 'sim_nao') return typeof valor === 'boolean';
+  if (p.tipo === 'multipla') return Array.isArray(valor) && valor.some((v) => typeof v === 'string' && (p.opcoes ?? []).includes(v.trim()));
+  if (typeof valor !== 'string' || valor.trim() === '') return false;
+  return p.tipo === 'texto' || (p.opcoes ?? []).includes(valor.trim());
+}
+
+/** Resposta do cliente: texto (curto ou a opção escolhida), sim/não (true/false) ou as opções marcadas (`multipla`). Sem resposta, sem chave. */
+export type RespostaObjetivo = string | boolean | string[];
 export type RespostasObjetivo = Record<string, RespostaObjetivo>;
 
 export const LIMITE_RESPOSTA_PADRAO = 300;
@@ -52,7 +75,7 @@ export interface ObjetivoCatalogo {
 
 /**
  * Ids da lista C2 (`docs/contratos/c2-lista-de-ids.md`) que podem ser marcados como obrigatórios num agente do catálogo.
- * Ficam fora os que saem (`tom.exemplo`, `tom.formato`, `tom.notas`, `comportamento.descricao`) e as respostas às perguntas do objetivo (`objetivo.respostas`: nenhuma pergunta é obrigatória; o obrigatório é a escolha, `objetivo.id`, DEV-364), os derivados e os dados
+ * Ficam fora os que saem (`tom.exemplo`, `tom.formato`, `tom.notas`, `comportamento.descricao`) e as respostas às perguntas do objetivo (`objetivo.respostas`: a obrigatoriedade é de cada pergunta, `obrigatoria`, conferida na validação de publicação; o obrigatório do perfil é a escolha, `objetivo.id`, DEV-364), os derivados e os dados
  * da empresa (que são pedidos uma vez, em "Sobre a empresa", e não por agente). Alguns ainda não existem na configuração
  * (`identidade.saudacao`, `identidade.encerramento`, `horarios.*`): a pendência de publicação deles é da E4/E5.
  * Id novo entra pela C2 (dono: João) antes de entrar aqui.
@@ -186,16 +209,20 @@ export function validarPerguntas(perguntas: PerguntaObjetivo[] | undefined, base
     else if (vistos.has(p.id)) problemas.push({ campo: `${onde}.id`, mensagem: 'Já existe uma pergunta com este id neste objetivo.' });
     vistos.add(p.id);
     if (p.texto.trim().length === 0 || tamanho(p.texto) > MAXIMO_TEXTO_PERGUNTA) problemas.push({ campo: `${onde}.texto`, mensagem: `Use de 1 a ${MAXIMO_TEXTO_PERGUNTA} caracteres.` });
-    if (!TIPOS_PERGUNTA.includes(p.tipo)) problemas.push({ campo: `${onde}.tipo`, mensagem: 'Use texto, sim_nao ou escolha.' });
+    if (!TIPOS_PERGUNTA.includes(p.tipo)) problemas.push({ campo: `${onde}.tipo`, mensagem: 'Use texto, sim_nao, escolha ou multipla.' });
     if (p.tipo === 'texto' && p.limite !== undefined && (!Number.isInteger(p.limite) || p.limite < 1 || p.limite > LIMITE_RESPOSTA_MAXIMO)) {
       problemas.push({ campo: `${onde}.limite`, mensagem: `Use um número inteiro de 1 a ${LIMITE_RESPOSTA_MAXIMO}.` });
     }
-    if (p.tipo === 'escolha') {
+    if (p.tipo === 'escolha' || p.tipo === 'multipla') {
       const opcoes = (p.opcoes ?? []).map((o) => o.trim());
       if (opcoes.length < 2 || opcoes.length > MAXIMO_OPCOES_PERGUNTA) problemas.push({ campo: `${onde}.opcoes`, mensagem: `Informe de 2 a ${MAXIMO_OPCOES_PERGUNTA} opções.` });
       else if (opcoes.some((o) => o.length === 0 || tamanho(o) > MAXIMO_TEXTO_OPCAO)) problemas.push({ campo: `${onde}.opcoes`, mensagem: `Cada opção tem de 1 a ${MAXIMO_TEXTO_OPCAO} caracteres.` });
       else if (new Set(opcoes).size !== opcoes.length) problemas.push({ campo: `${onde}.opcoes`, mensagem: 'Não repita opções.' });
+      if (p.tipo === 'multipla' && p.maximo !== undefined && (!Number.isInteger(p.maximo) || p.maximo < 1 || p.maximo > opcoes.length)) {
+        problemas.push({ campo: `${onde}.maximo`, mensagem: 'Use um número inteiro de 1 até o número de opções.' });
+      }
     }
+    if (p.aviso !== undefined && tamanho(p.aviso) > MAXIMO_TEXTO_PERGUNTA) problemas.push({ campo: `${onde}.aviso`, mensagem: `Use no máximo ${MAXIMO_TEXTO_PERGUNTA} caracteres.` });
     for (const chave of ['instrucaoSim', 'instrucaoNao'] as const) {
       const t = p[chave];
       if (t !== undefined && tamanho(t) > MAXIMO_INSTRUCAO_PERGUNTA) problemas.push({ campo: `${onde}.${chave}`, mensagem: `Use no máximo ${MAXIMO_INSTRUCAO_PERGUNTA} caracteres.` });
@@ -207,11 +234,16 @@ export function validarPerguntas(perguntas: PerguntaObjetivo[] | undefined, base
 /** Limite de caracteres da resposta de texto curto. */
 export const limiteDaPergunta = (p: PerguntaObjetivo): number => p.limite ?? LIMITE_RESPOSTA_PADRAO;
 
-/** Pergunta só com o que o tipo usa (limite só no texto, opções só na escolha, orientações só no sim ou não), com os textos aparados. */
+/**
+ * Pergunta só com o que o tipo usa (limite só no texto, opções só na escolha e na múltipla, máximo só na múltipla, orientações só no sim ou
+ * não), com os textos aparados. `obrigatoria` só quando verdadeira; `aviso` só na pergunta opcional e com texto.
+ */
 export function normalizarPergunta(p: PerguntaObjetivo): PerguntaObjetivo {
-  const base = { id: p.id, texto: p.texto.trim(), tipo: p.tipo };
+  const aviso = p.obrigatoria ? '' : (p.aviso ?? '').trim();
+  const base = { id: p.id, texto: p.texto.trim(), tipo: p.tipo, ...(p.obrigatoria ? { obrigatoria: true } : {}), ...(aviso ? { aviso } : {}) };
   if (p.tipo === 'texto') return { ...base, ...(p.limite !== undefined ? { limite: p.limite } : {}) };
   if (p.tipo === 'escolha') return { ...base, opcoes: (p.opcoes ?? []).map((o) => o.trim()) };
+  if (p.tipo === 'multipla') return { ...base, opcoes: (p.opcoes ?? []).map((o) => o.trim()), ...(p.maximo !== undefined ? { maximo: p.maximo } : {}) };
   const sim = p.instrucaoSim?.trim();
   const nao = p.instrucaoNao?.trim();
   return { ...base, ...(sim ? { instrucaoSim: sim } : {}), ...(nao ? { instrucaoNao: nao } : {}) };
@@ -234,6 +266,9 @@ export function lerPerguntas(valor: unknown, legado?: unknown): PerguntaObjetivo
           tipo: p.tipo as TipoPergunta,
           ...(typeof p.limite === 'number' ? { limite: p.limite } : {}),
           ...(Array.isArray(p.opcoes) ? { opcoes: p.opcoes.filter((o): o is string => typeof o === 'string') } : {}),
+          ...(typeof p.maximo === 'number' ? { maximo: p.maximo } : {}),
+          ...(p.obrigatoria === true ? { obrigatoria: true } : {}),
+          ...(typeof p.aviso === 'string' ? { aviso: p.aviso } : {}),
           ...(typeof p.instrucaoSim === 'string' ? { instrucaoSim: p.instrucaoSim } : {}),
           ...(typeof p.instrucaoNao === 'string' ? { instrucaoNao: p.instrucaoNao } : {}),
         }),
@@ -248,13 +283,17 @@ export function lerPerguntas(valor: unknown, legado?: unknown): PerguntaObjetivo
 export interface ProblemaResposta {
   /** Id da pergunta (ou `''` quando o problema é do conjunto). */
   pergunta: string;
-  motivo: 'TIPO_INVALIDO' | 'LIMITE_EXCEDIDO' | 'OPCAO_INVALIDA' | 'PERGUNTA_DESCONHECIDA';
+  motivo: 'TIPO_INVALIDO' | 'LIMITE_EXCEDIDO' | 'OPCAO_INVALIDA' | 'OPCOES_DEMAIS' | 'PERGUNTA_DESCONHECIDA';
   limite?: number;
 }
 
+/** Máximo de opções que a pergunta de várias opções aceita. */
+export const maximoDaPergunta = (p: PerguntaObjetivo): number => p.maximo ?? (p.opcoes ?? []).length;
+
 /**
  * Confere as respostas contra as perguntas do objetivo. Texto curto: texto de até o limite (em caracteres, sem os espaços das pontas);
- * sim ou não: verdadeiro ou falso; escolha: uma das opções. `null` e texto vazio apagam a resposta (valem como sem resposta).
+ * sim ou não: verdadeiro ou falso; escolha: uma das opções; várias opções: lista de opções da pergunta, sem repetir, até o máximo.
+ * `null`, texto vazio e lista vazia apagam a resposta (valem como sem resposta).
  */
 export function validarRespostas(perguntas: readonly PerguntaObjetivo[], respostas: unknown): ProblemaResposta[] {
   if (respostas === null || typeof respostas !== 'object' || Array.isArray(respostas)) return [{ pergunta: '', motivo: 'TIPO_INVALIDO' }];
@@ -268,6 +307,13 @@ export function validarRespostas(perguntas: readonly PerguntaObjetivo[], respost
     if (valor === null || valor === undefined) continue;
     if (p.tipo === 'sim_nao') {
       if (typeof valor !== 'boolean') problemas.push({ pergunta: id, motivo: 'TIPO_INVALIDO' });
+    } else if (p.tipo === 'multipla') {
+      if (!Array.isArray(valor) || valor.some((v) => typeof v !== 'string')) problemas.push({ pergunta: id, motivo: 'TIPO_INVALIDO' });
+      else {
+        const marcadas = valor.map((v: string) => v.trim()).filter((v) => v !== '');
+        if (marcadas.some((v) => !(p.opcoes ?? []).includes(v)) || new Set(marcadas).size !== marcadas.length) problemas.push({ pergunta: id, motivo: 'OPCAO_INVALIDA' });
+        else if (marcadas.length > maximoDaPergunta(p)) problemas.push({ pergunta: id, motivo: 'OPCOES_DEMAIS', limite: maximoDaPergunta(p) });
+      }
     } else if (typeof valor !== 'string') {
       problemas.push({ pergunta: id, motivo: 'TIPO_INVALIDO' });
     } else if (p.tipo === 'escolha') {
@@ -287,6 +333,10 @@ export function normalizarRespostas(respostas: unknown, manter?: readonly Pergun
     if (manter && !manter.some((p) => p.id === id)) continue;
     if (typeof valor === 'boolean') saida[id] = valor;
     else if (typeof valor === 'string' && valor.trim() !== '') saida[id] = valor.trim();
+    else if (Array.isArray(valor)) {
+      const marcadas = [...new Set(valor.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter((v) => v !== ''))];
+      if (marcadas.length > 0) saida[id] = marcadas;
+    }
   }
   return saida;
 }

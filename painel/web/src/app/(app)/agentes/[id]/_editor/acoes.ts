@@ -34,7 +34,7 @@ const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, 
  * É só uma pista para o aviso do editor, nunca bloqueia: não confere se a instrução está certa, só se ela existe.
  */
 export function instrucoesFalamDeTransferir(config: {
-  objetivo?: { respostas?: Record<string, string | boolean> };
+  objetivo?: { respostas?: Record<string, string | boolean | string[]> };
   regras?: { cliente?: string[] };
   ia?: { instrucoes?: { ativas: boolean; texto: string } };
 }): boolean {

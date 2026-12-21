@@ -36,11 +36,11 @@ export interface ConfigAgente {
   /**
    * Objetivo do agente ("Quem é o agente", DEV-364 E4.1). `id`: o objetivo escolhido na lista do agente do catálogo (`null` = nenhum).
    * `respostas`: respostas do cliente às perguntas do objetivo escolhido (Frente P, 20/12/2026), por id da pergunta: texto curto, a opção
-   * escolhida ou verdadeiro/falso (sim ou não). Pergunta sem resposta não tem chave. O antigo `descricao` ("Detalhes do objetivo") saiu:
+   * escolhida, verdadeiro/falso (sim ou não) ou a lista das opções marcadas (várias opções). Pergunta sem resposta não tem chave. O antigo `descricao` ("Detalhes do objetivo") saiu:
    * o texto foi para o início de `regras.cliente` (`moverDetalhesDoObjetivo`).
    * O antigo `comportamento` saiu (P17): como conduzir a conversa vem do método da Upp no catálogo e das habilidades ligadas.
    */
-  objetivo: { id: string | null; respostas: Record<string, string | boolean> };
+  objetivo: { id: string | null; respostas: Record<string, string | boolean | string[]> };
   /**
    * Formatação da mensagem (segundo modelo, do MESMO provedor do agente). `modelo` é obrigatório para testar e publicar.
    * `instrucoes`: desligada (ou texto vazio) = instruções padrão do sistema. `limiteTokens`: teto técnico da resposta do agente.

@@ -202,7 +202,7 @@ export interface PerfilParaCompilar {
 export interface PerguntaParaCompilar {
   id: string;
   texto: string;
-  tipo: 'texto' | 'sim_nao' | 'escolha';
+  tipo: 'texto' | 'sim_nao' | 'escolha' | 'multipla';
   opcoes?: readonly string[];
   instrucaoSim?: string;
   instrucaoNao?: string;
@@ -240,6 +240,13 @@ export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAg
         texto = v ? 'Sim' : 'Não';
         const orientacao = umaLinha((v ? p.instrucaoSim : p.instrucaoNao) ?? '');
         if (orientacao) orientacoes.push(orientacao);
+      }
+    } else if (p.tipo === 'multipla') {
+      // Várias opções: só as marcadas que ainda estão na lista da Upp, na ordem da lista, separadas por vírgula.
+      if (Array.isArray(v)) {
+        const marcadas = new Set(v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()));
+        const validas = (p.opcoes ?? []).filter((o) => marcadas.has(o)).map(umaLinha).filter(Boolean);
+        if (validas.length > 0) texto = validas.join(', ');
       }
     } else if (typeof v === 'string') {
       const limpo = umaLinha(v);

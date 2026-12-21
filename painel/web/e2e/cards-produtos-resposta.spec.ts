@@ -88,10 +88,10 @@ test.describe('QA 19/12: cards Produtos e serviços e Adicionar resposta', () =>
     bases.push(lista[0]!.baseId);
 
     // Com a base vinculada, a próxima resposta vai para ela (sem criar outra).
-    const outro = cards.getByRole('listitem').filter({ hasText: 'O que perguntar ao interessado' });
-    await outro.getByRole('button', { name: 'Adicionar resposta ao card O que perguntar ao interessado' }).click();
-    await modal.getByRole('textbox', { name: /^Pergunta/ }).fill('Qual a sua cidade?');
-    await modal.getByRole('textbox', { name: /^Resposta/ }).fill('Perguntar a cidade antes de indicar a loja.');
+    // Esteira por agente (21/12): no SDR, o outro card obrigatório que recebe resposta é o próprio Regiões atendidas.
+    await regioes.getByRole('button', { name: 'Adicionar resposta ao card Regiões atendidas' }).click();
+    await modal.getByRole('textbox', { name: /^Pergunta/ }).fill('Vocês atendem o interior?');
+    await modal.getByRole('textbox', { name: /^Resposta/ }).fill('Atendemos as cidades da região metropolitana.');
     await modal.getByRole('button', { name: 'Adicionar', exact: true }).click();
     await expect(modal).toBeHidden();
     const basesDepois = (await api.get(`/agents/${agenteId}`)).corpo.conhecimento.vinculos as unknown[];

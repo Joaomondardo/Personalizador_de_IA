@@ -35,6 +35,9 @@ const perguntaSchema = z.object({
   opcoes: z.array(z.string().trim().min(1).max(MAXIMO_TEXTO_OPCAO)).max(MAXIMO_OPCOES_PERGUNTA).optional(),
   instrucaoSim: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
   instrucaoNao: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
+  maximo: z.number().int().min(1).max(MAXIMO_OPCOES_PERGUNTA).optional(),
+  obrigatoria: z.boolean().optional(),
+  aviso: z.string().trim().max(MAXIMO_TEXTO_PERGUNTA).optional(),
 });
 
 const objetivoSchema = z.object({

@@ -1,7 +1,7 @@
 // Migração 0003 (cards dos 4 modelos em rascunho): o servidor aplicou a 0002 e o bootstrap da main de 43d70cf, que gravou Vendedor,
 // Customer Success, Suporte e Gestor de Atendimento com `cards_base` vazio. Como o bootstrap não atualiza linha que já existe, é a 0003
 // que leva os cards até lá. Bancos DESCARTÁVEIS; as migrações são aplicadas aqui, na ordem, como o `prisma migrate deploy`.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
@@ -29,6 +29,15 @@ const lib = join(__dirname, '..', '..', '..', 'scripts', 'lib');
 const sql = (nome: string) => readFileSync(join(pastaMigracoes, nome, 'migration.sql'), 'utf8');
 const M0003 = '0003_cards_dos_modelos_em_rascunho';
 const EM_RASCUNHO = ['catalogo-vendedor', 'catalogo-customer-success', 'catalogo-suporte', 'catalogo-gestor'];
+/** Os ids dos cards que a 0003 grava (a especificação de 18/12; o seed seguiu adiante com a esteira por agente e a 0008). */
+const CARDS_DA_0003: Record<string, string[]> = {
+  'catalogo-vendedor': ['produtos-servicos', 'condicoes-negociacao', 'objecoes', 'perguntas-frequentes'],
+  'catalogo-customer-success': ['o-que-foi-contratado', 'implantacao', 'duvidas-de-uso', 'perguntas-frequentes'],
+  'catalogo-suporte': ['produtos-atendidos', 'procedimentos', 'o-que-perguntar', 'perguntas-frequentes'],
+  'catalogo-gestor': ['equipes-responsaveis', 'criterios-qualidade'],
+};
+/** As migrações que vieram depois da 0003: o `prisma migrate deploy` de hoje aplica todas juntas antes do bootstrap. */
+const DEPOIS_DA_0003 = readdirSync(pastaMigracoes, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name > M0003).map((d) => d.name).sort();
 const CARD_DA_UPP = [{ id: 'da-upp', titulo: 'Card que a Upp escreveu', paraQueServe: '', exemplo: '', orientacoes: [], obrigatorio: false }];
 
 const fabrica = new FabricaDeBancos();
@@ -37,6 +46,7 @@ let seed: Seed;
 let servidor: pg.Client; // 0001 + 0002 + bootstrap de 43d70cf (4 modelos sem cards) + 0003 + bootstrap desta versão
 let preenchido: pg.Client; // igual, mas a Upp pôs um card no Suporte antes da 0003
 let novo: pg.Client; // instalação nova desta versão
+let atualizado: pg.Client; // o caminho do servidor até hoje: 0001, 0002, bootstrap de 43d70cf, todas as migrações seguintes e o bootstrap
 let antes: Record<string, unknown>[]; // o catálogo do servidor logo antes da 0003
 
 async function abrirVazio(): Promise<pg.Client> {
@@ -85,6 +95,14 @@ beforeAll(async () => {
     await seed.aplicarCatalogoBase(c, { apenasImplementadas: true });
   }
 
+  atualizado = await abrirVazio();
+  await atualizado.query(sql('0001_inicial'));
+  await atualizado.query(sql('0002_catalogo_e_cards_da_base'));
+  await bootstrapDa0002(atualizado);
+  await atualizado.query(sql(M0003));
+  for (const m of DEPOIS_DA_0003) await atualizado.query(sql(m));
+  await seed.aplicarCatalogoBase(atualizado, { apenasImplementadas: true });
+
   novo = await conectar((await fabrica.novo()).urlDono);
   abertos.push(novo);
   await seed.aplicarCatalogoBase(novo, { apenasImplementadas: true });
@@ -102,18 +120,17 @@ describe('0003 sobre o banco do servidor (0002 + bootstrap de 43d70cf)', () => {
     expect(linhas.map((l) => l.cards_base)).toEqual([[], [], [], []]);
   });
 
-  it('o catálogo inteiro fica igual ao de uma instalação nova', async () => {
+  it('com as migrações seguintes e o bootstrap de hoje, o catálogo inteiro fica igual ao de uma instalação nova', async () => {
     const instalacaoNova = await catalogo(novo);
-    expect(instalacaoNova).toHaveLength(10);
-    expect(await catalogo(servidor)).toEqual(instalacaoNova);
+    expect(instalacaoNova).toHaveLength(11);
+    expect(await catalogo(atualizado)).toEqual(instalacaoNova);
   });
 
-  it('os 4 modelos recebem os cards do seed e continuam em rascunho; o Gestor de Atendimento fica com 2', async () => {
-    const esperado = Object.fromEntries(seed.perfisDeProducao().filter((p) => EM_RASCUNHO.includes(p.chave)).map((p) => [p.chave, p.cardsBase]));
+  it('os 4 modelos recebem os cards da especificação de 18/12 e a situação não muda; o Gestor de Atendimento fica com 2', async () => {
     for (const chave of EM_RASCUNHO) {
       const linha = await cardsDe(servidor, chave);
-      expect(linha.situacao, chave).toBe('RASCUNHO');
-      expect(linha.cards_base, chave).toEqual(esperado[chave]);
+      expect(linha.situacao, chave).toBe(antes.find((l) => l.id === seed.idFixo(`perfil:${chave}`))!.situacao);
+      expect(linha.cards_base.map((c) => c.id), chave).toEqual(CARDS_DA_0003[chave]);
     }
     expect(Object.fromEntries(await Promise.all(EM_RASCUNHO.map(async (chave) => [chave, (await cardsDe(servidor, chave)).cards_base.length])))).toEqual({
       'catalogo-vendedor': 4, 'catalogo-customer-success': 4, 'catalogo-suporte': 4, 'catalogo-gestor': 2,
@@ -123,7 +140,9 @@ describe('0003 sobre o banco do servidor (0002 + bootstrap de 43d70cf)', () => {
   it('só muda cards_base desses 4: o resto de cada linha e os outros 6 perfis ficam como estavam', async () => {
     const ids = EM_RASCUNHO.map((chave) => seed.idFixo(`perfil:${chave}`));
     const semCards = (linhas: Record<string, unknown>[]) => linhas.map((l) => (ids.includes(l.id as string) ? { ...l, cards_base: null } : l));
-    expect(semCards(await catalogo(servidor))).toEqual(semCards(antes));
+    // O bootstrap de hoje (que roda depois) só acrescenta os modelos que não existiam (o Gestor de Relatórios).
+    const jaExistiam = (await catalogo(servidor)).filter((l) => antes.some((a) => a.id === l.id));
+    expect(semCards(jaExistiam)).toEqual(semCards(antes));
   });
 
   it('modelo em que a Upp já pôs card não é tocado; os outros 3 recebem os seus', async () => {

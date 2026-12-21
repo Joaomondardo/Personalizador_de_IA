@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi, type PerfilProjetado } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi, type PerfilProjetado, respondida } from '../../../perfis/application/api/perfis.api';
 import type { PendenciaDestino } from '../../domain/services/conferir-destinos';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { type FatosValidacao, type ResultadoValidacao, type PendenciaPublicacao, validarPublicacao } from '../../domain/services/validacao-publicacao';
@@ -27,6 +27,14 @@ export function mascararValidacao(r: ResultadoValidacao, perfil: PerfilProjetado
   return { ...r, etapas: r.etapas.map((e) => ({ ...e, pendencias: e.pendencias.filter((p) => !oculto(p)).map(mascarar) })) };
 }
 
+/** Perguntas obrigatórias do objetivo escolhido sem resposta válida (esteira por agente, 20/12). Sem objetivo escolhido: nenhuma. */
+function perguntasObrigatoriasSemResposta(avaliacao: Avaliacao): Array<{ id: string; texto: string }> {
+  const objetivo = avaliacao.config.objetivo;
+  const perguntas = objetivo?.id ? (avaliacao.perfil.objetivos.find((o) => o.id === objetivo.id)?.perguntas ?? []) : [];
+  const respostas: Record<string, unknown> = objetivo?.respostas ?? {};
+  return perguntas.filter((p) => p.obrigatoria === true && !respondida(p, respostas[p.id])).map((p) => ({ id: p.id, texto: p.texto }));
+}
+
 /**
  * Junta os fatos do agente (já levantados pelo avaliador) e aplica a validação pura. `impressaoEmpresa`: impressão do rascunho da empresa
  * de agora (`impressaoDaEmpresa`), porque o teste vale para o agente junto com esse rascunho (EMP-4; João, 18/12, item 56).
@@ -40,6 +48,7 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impr
     totalVinculos: avaliacao.vinculos.length,
     obrigatorios: avaliacao.perfil.obrigatorios,
     objetivosCatalogo: avaliacao.perfil.objetivos.map((o) => o.id),
+    perguntasSemResposta: perguntasObrigatoriasSemResposta(avaliacao),
     cardsBase: avaliacao.perfil.cardsBase,
     cardsPreenchidos: avaliacao.cardsPreenchidos ?? [],
     canalConfigurado: agente.webhookId !== null,

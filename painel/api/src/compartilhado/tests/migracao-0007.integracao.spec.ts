@@ -281,19 +281,16 @@ describe('0007 sobre o banco do servidor (bootstrap antigo + 0005 + 0006)', () =
     expect(perguntas['triagem-setores'].map((p) => p.id)).toEqual(['setores-atendidos']);
   });
 
-  it('Financeiro, SDR, SDR consultivo e Recepcionista / Triagem ficam com os objetivos iguais aos do seed', async () => {
+  // O seed seguiu adiante (esteira por agente, 0008): a 0007 é comparada com as perguntas do seed de 20/12 (DEPOIS), congeladas aqui.
+  it('Financeiro, SDR, SDR consultivo e Recepcionista / Triagem ficam com as perguntas do seed de 20/12', async () => {
     const depois = await catalogo(servidor);
-    const doSeed = Object.fromEntries(seed.perfisDeProducao().map((p) => [p.chave, p.objetivos]));
     for (const chave of ['catalogo-financeiro', 'catalogo-sdr', 'catalogo-sdr-consultivo', 'catalogo-recepcionista']) {
-      expect(linhaDe(depois, chave).objetivos, chave).toEqual(doSeed[chave]);
+      expect(perguntasDe(linhaDe(depois, chave)), chave).toEqual(DEPOIS[chave]);
     }
   });
 
   it('Vendedor: entra só a pergunta de preço, igual à do seed; as outras perguntas PROPOSTA não são gravadas', async () => {
     const vender = perguntasDe(linhaDe(await catalogo(servidor), 'catalogo-vendedor')).vender;
-    const doSeed = seed.perfisDeProducao().find((p) => p.chave === 'catalogo-vendedor')!.objetivos![0].perguntas;
-    expect(doSeed.length).toBeGreaterThan(1);
-    expect(vender).toEqual(doSeed.filter((p) => p.id === 'passa-preco'));
     expect(vender).toEqual([PRECO]);
   });
 
@@ -322,7 +319,7 @@ describe('0007 sobre o banco do servidor (bootstrap antigo + 0005 + 0006)', () =
         objetivos: (l.objetivos as Objetivo[]).map((o) => ({ ...o, perguntas: null })),
         padroes: { ...l.padroes, ia: { ...l.padroes.ia, esforco: null }, objetivo: null },
       }));
-    expect(depois).toHaveLength(10);
+    expect(depois).toHaveLength(antes.length);
     expect(semOQueMuda(depois)).toEqual(semOQueMuda(antes));
     expect(depois.map((l) => [l.id, l.situacao])).toEqual(antes.map((l) => [l.id, l.situacao]));
     // Os dois perfis que não são do catálogo de modelos ficam idênticos.
@@ -417,7 +414,7 @@ describe('0007 em perfil que a Upp já editou', () => {
 describe('0007 em instalação nova', () => {
   it('o catálogo que o bootstrap grava hoje não é alterado', async () => {
     const catalogoNovo = await catalogo(novo);
-    expect(catalogoNovo).toHaveLength(10);
+    expect(catalogoNovo).toHaveLength(11);
     await novo.query(sql(M0007));
     expect(await catalogo(novo)).toEqual(catalogoNovo);
   });

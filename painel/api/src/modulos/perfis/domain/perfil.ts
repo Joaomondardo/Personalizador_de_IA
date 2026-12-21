@@ -62,7 +62,9 @@ export type MotivoViolacao =
   /** Adição ao Lote 0: valor com tipo ou formato incorreto. */
   | 'TIPO_INVALIDO'
   /** Frente P: resposta de pergunta de escolha fora das opções que a Upp definiu. */
-  | 'OPCAO_INVALIDA';
+  | 'OPCAO_INVALIDA'
+  /** Esteira por agente (20/12): pergunta de várias opções com mais opções marcadas que o máximo (`limite`). */
+  | 'OPCOES_DEMAIS';
 
 export interface ViolacaoPatch {
   campo: string;

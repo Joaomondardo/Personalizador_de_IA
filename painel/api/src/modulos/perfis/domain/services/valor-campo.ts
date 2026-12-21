@@ -14,6 +14,7 @@ import {
   LIMITE_FIXO_TEXTO,
   TETO_TEXTO_LONGO,
 } from '../campos';
+import { MAXIMO_OPCOES_PERGUNTA } from '../catalogo';
 import { MAX_LIMITE_TOKENS_RESPOSTA, MIN_LIMITE_TOKENS_RESPOSTA } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { formatoConfigAcaoValido } from '../../../../compartilhado/domain/config-acoes';
 import { condutaValida } from '../../../../compartilhado/domain/regras-conduta';
@@ -113,9 +114,11 @@ export function validarValorCampo(
       return ok ? null : tipoInvalido(campo);
     }
     case 'respostas': {
-      // Só o formato: objeto de até 10 respostas, cada uma texto, número, sim/não ou nulo (o tipo certo de cada pergunta é conferido depois, por pergunta). Limite e opções de cada pergunta: PoliticaCampos.
+      // Só o formato: objeto de até 10 respostas, cada uma texto, número, sim/não, lista de textos (várias opções, até 10) ou nulo (o tipo
+      // certo de cada pergunta é conferido depois, por pergunta). Limite, opções e máximo de cada pergunta: PoliticaCampos.
       if (!ehRegistro(valor) || Object.keys(valor).length > MAXIMO_RESPOSTAS) return tipoInvalido(campo);
-      return Object.entries(valor).every(([id, v]) => id.length > 0 && id.length <= 40 && (v === null || typeof v === 'boolean' || typeof v === 'string' || typeof v === 'number')) ? null : tipoInvalido(campo);
+      const lista = (v: unknown) => Array.isArray(v) && v.length <= MAXIMO_OPCOES_PERGUNTA && v.every((x) => typeof x === 'string');
+      return Object.entries(valor).every(([id, v]) => id.length > 0 && id.length <= 40 && (v === null || typeof v === 'boolean' || typeof v === 'string' || typeof v === 'number' || lista(v))) ? null : tipoInvalido(campo);
     }
     case 'bases':
       // Vínculos de base: formato e existência são do módulo conhecimento/agentes; aqui só o teto.
