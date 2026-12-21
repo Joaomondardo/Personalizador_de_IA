@@ -2,13 +2,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito, ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi, respostasPeloId } from '../../../perfis/application/api/perfis.api';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho, ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
 import { compararConfigs } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
+import { exigirRevisaoDaTela } from '../services/revisao-da-tela';
 import { ServicoAgente } from '../services/servico-agente';
 import type { DetalheAgente } from './dto';
 import { ObterAgenteUseCase } from './obter-agente.use-case';
@@ -35,7 +36,7 @@ export class RestaurarVersaoUseCase {
     private readonly obter: ObterAgenteUseCase,
   ) {}
 
-  async executar(ctx0: ContextoAcesso, agenteId: string, numero: number, entrada: { confirmar?: boolean }): Promise<DetalheAgente & ResultadoRestauracao> {
+  async executar(ctx0: ContextoAcesso, agenteId: string, numero: number, entrada: { confirmar?: boolean; revisaoBase: number }): Promise<DetalheAgente & ResultadoRestauracao> {
     exigirEscrita(ctx0);
     const ctx = escopoDaEmpresa(ctx0);
     const repo = this.servico.repositorio;
@@ -44,6 +45,8 @@ export class RestaurarVersaoUseCase {
     let internos = 0;
     await this.transacao.executar(ctx, async (t) => {
       const agente = await this.servico.exigirAgente(ctx, agenteId, { bloquear: true }, t);
+      // Mesma conferência e mesma trava da publicação, antes de qualquer outra coisa: tela velha não substitui o que outra aba ou pessoa gravou.
+      const revisaoAtual = await exigirRevisaoDaTela(repo, ctx, agente.id, entrada.revisaoBase, 'restaurar', t);
       this.servico.exigirNaoArquivado(agente);
       const versao = await repo.obterVersaoPorNumero(ctx, agenteId, numero, t);
       if (!versao) throw new ErroNaoEncontrado('Não encontramos esta versão do agente.', 'VERSAO_NAO_ENCONTRADA');
@@ -56,7 +59,7 @@ export class RestaurarVersaoUseCase {
         const hashVigente = frozen ? (frozen.meta?.rascunhoHash ?? hashRascunho(frozen.config, frozen.vinculos)) : null;
         comTrabalhoNaoPublicado = hashVigente !== agente.rascunhoHash;
       } else {
-        comTrabalhoNaoPublicado = (await repo.contarRevisoesRascunho(ctx, agenteId, t)) > 1;
+        comTrabalhoNaoPublicado = revisaoAtual > 1;
       }
       if (comTrabalhoNaoPublicado && !entrada.confirmar) {
         throw new ErroConflito('O rascunho atual tem alterações que ainda não foram publicadas e será substituído. Confirme para continuar.', 'CONFIRMACAO_NECESSARIA');
@@ -88,13 +91,16 @@ export class RestaurarVersaoUseCase {
         config = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, agente.rascunho as unknown as Record<string, unknown>, permitido));
         ordenados = restauraBases ? ordenados : ordenarVinculos(atuais);
       }
+      // Versão gravada antes de 21/12 guarda a opção escolhida pelo texto: ao voltar para o rascunho, passa a guardar o id (o hash não muda).
+      const { perfil: perfilDoAgente } = await this.servico.perfilParaLeitura(ctx, agente, t);
+      config = { ...config, objetivo: { ...config.objetivo, respostas: respostasPeloId(perfilDoAgente.objetivos, config.objetivo) } };
       const nome = config.identidade.nome.trim() || agente.nome;
       await repo.substituirVinculos(ctx, agente.id, ordenados, t);
       const aviso = await this.servico.calcularAvisoBase(ctx, ordenados, t);
       await repo.atualizarRascunho(
         ctx,
         agente.id,
-        { rascunho: config, rascunhoHash: hashRascunho(config, ordenados), nome, rascunhoOrigemVersaoId: versao.id, testeHash: null, avisoBase: aviso },
+        { rascunho: config, rascunhoHash: hashRascunho(config, ordenados, perfilDoAgente.objetivos), nome, rascunhoOrigemVersaoId: versao.id, testeHash: null, avisoBase: aviso },
         t,
       );
       const revisao = await this.servico.registrarRevisao(ctx, agente.id, config, ordenados, 'RESTAURACAO', t, versao.id);

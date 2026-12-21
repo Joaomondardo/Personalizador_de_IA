@@ -169,6 +169,13 @@ const falha = async (p: Promise<unknown>): Promise<ErroAplicacao> => {
   throw new Error('esperava erro');
 };
 
+/** Publica e restaura como a tela faz: com a revisão do rascunho que está valendo. As recusas por revisão têm testes próprios. */
+const revisaoAtual = (ctx: ContextoAcesso, agenteId: string) => repo.contarRevisoesRascunho(ctx, agenteId);
+const publicarNaRevisaoAtual = async (ctx: ContextoAcesso, agenteId: string, nota: string) =>
+  publicar.executar(ctx, agenteId, { nota, revisaoBase: await revisaoAtual(ctx, agenteId) });
+const restaurarNaRevisaoAtual = async (ctx: ContextoAcesso, agenteId: string, numero: number, entrada: { confirmar?: boolean }) =>
+  restaurar.executar(ctx, agenteId, numero, { ...entrada, revisaoBase: await revisaoAtual(ctx, agenteId) });
+
 async function novoBase(tenantId: string, nome: string): Promise<BaseFalsa> {
   const baseId = randomUUID();
   const revId = randomUUID();
@@ -261,7 +268,7 @@ beforeAll(async () => {
   webhooks = criarWebhooks({ ...carregarAmbiente(), MODO_DEMONSTRACAO: false });
   consultaWebhook = new ConsultarWebhookAgenteUseCase(servico, auditoria);
   baseRevisada = new ProcessarBaseRevisadaUseCase(servico, transacao, bus, auditoria);
-  api = new AgentesApiService(new CompilarRascunhoUseCase(servico, avaliador), new ConsultasInternasUseCase(servico, new DadosEmpresaPromptUseCase(empresas)), new RegistrarTesteValidoUseCase(servico, avaliador, transacao, new DadosEmpresaPromptUseCase(empresas)), new DadosEmpresaPromptUseCase(empresas));
+  api = new AgentesApiService(new CompilarRascunhoUseCase(servico, avaliador), new ConsultasInternasUseCase(servico, new DadosEmpresaPromptUseCase(empresas), perfis), new RegistrarTesteValidoUseCase(servico, avaliador, transacao, new DadosEmpresaPromptUseCase(empresas)), new DadosEmpresaPromptUseCase(empresas));
 });
 
 afterAll(async () => {
@@ -522,7 +529,7 @@ describe('agentes (Postgres real)', () => {
       expect((await falha(patch({ periodo: 'Ano' }))).status).toBe(400);
       expect((await falha(patch({ inventada: 'x' }))).status).toBe(400);
       const r = await patch({ foco: '  Quem pede orçamento.  ', 'passa-preco': false, periodo: 'Dia' });
-      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' }); // a opção é guardada pelo id (21/12)
       const snap = await api.compilarRascunho(gestorA, a.id);
       expect(snap.promptCompilado).toContain('## Objetivo do agente');
       expect(snap.promptCompilado).toContain('Resposta: Quem pede orçamento.');
@@ -530,13 +537,176 @@ describe('agentes (Postgres real)', () => {
       expect(snap.promptCompilado).toContain('Não informe preço.');
       expect(snap.promptCompilado).not.toContain('Informe só preços da base.');
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-      await publicar.executar(gestorA, a.id, { nota: 'Com objetivo' });
-      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' } });
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Com objetivo');
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
       // O cliente não vê as orientações da Upp (instrucaoSim/Nao) no perfil que recebe.
       expect(JSON.stringify((await obter.executar(gestorA, a.id)).perfil)).not.toContain('Informe só preços da base.');
     } finally {
       await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
     }
+    await limpar(gestorA);
+  });
+
+  it('PR T2: "obrigatório se" em pergunta, card e objetivo; /validation segue a resposta de agora (verdadeiro e falso)', async () => {
+    const a = await criarAgente(gestorA, 'Obrigatório se');
+    const objetivos = [
+      {
+        id: 'cobrar',
+        titulo: 'Cobrar',
+        descricao: 'x',
+        exemplos: [],
+        perguntas: [
+          { id: 'juros', texto: 'Pode informar os juros?', tipo: 'sim_nao' },
+          { id: 'detalhe', texto: 'Qual a regra?', tipo: 'texto', obrigatoriaSe: { pergunta: 'juros', resposta: true } },
+          { id: 'fora', texto: 'E quem é de fora?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Passar' }, { id: 'op-2', texto: 'Indicar o site' }] },
+        ],
+        exige: [{ campo: 'empresa.site', se: { pergunta: 'fora', resposta: 'op-2' } }],
+      },
+      { id: 'relatorio', titulo: 'Relatório', descricao: 'x', exemplos: [], perguntas: [] },
+    ];
+    const card = (id: string, obrigatorioSe: unknown) => ({ id, titulo: `Card ${id}`, paraQueServe: 'x', exemplo: 'x', orientacoes: [], obrigatorio: false, obrigatorioSe });
+    const cardsAntes = (await dono.query(`SELECT cards_base FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].cards_base;
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2, cards_base = $3 WHERE id = $1`, [
+      perfilId,
+      JSON.stringify(objetivos),
+      JSON.stringify([card('card-juros', { pergunta: 'juros', resposta: true }), card('card-relatorio', { objetivos: ['relatorio'] })]),
+    ]);
+    const pendencias = async () =>
+      (await validacao.executar(gestorA, a.id)).etapas.flatMap((e) => e.pendencias.map((p) => `${e.id}:${p.codigo}:${p.referencia ?? ''}:${p.bloqueia ?? ''}`)).filter((p) => /PERGUNTA_OBRIGATORIA|CARD_BASE_OBRIGATORIO|EXIGENCIA_DO_OBJETIVO/.test(p));
+    const patch = (p: Record<string, unknown>) => rascunho.executar(gestorA, a.id, { patch: p });
+    try {
+      await patch({ 'objetivo.id': 'cobrar' });
+      // Tudo falso: nada obrigatório.
+      await patch({ 'objetivo.respostas': { juros: false, fora: 'op-1' } });
+      expect(await pendencias()).toEqual([]);
+      // Juros = Sim: a pergunta "detalhe" e o card do juros viram obrigatórios.
+      await patch({ 'objetivo.respostas': { juros: true, fora: 'op-1' } });
+      expect(await pendencias()).toEqual([
+        'objetivo:PERGUNTA_OBRIGATORIA:detalhe:publicacao',
+        'conhecimento:CARD_BASE_OBRIGATORIO:card-juros:publicacao',
+      ]);
+      // A pergunta respondida sai; o card continua (sem base).
+      await patch({ 'objetivo.respostas': { juros: true, detalhe: '2% ao mês', fora: 'op-1' } });
+      expect(await pendencias()).toEqual(['conhecimento:CARD_BASE_OBRIGATORIO:card-juros:publicacao']);
+      // "Indicar o site" com a empresa sem site: a exigência do objetivo.
+      await patch({ 'objetivo.respostas': { juros: false, fora: 'op-2' } });
+      expect(await pendencias()).toEqual(['conhecimento:EXIGENCIA_DO_OBJETIVO:empresa.site:publicacao']);
+      expect((await validacao.executar(gestorA, a.id)).podePublicar).toBe(false);
+      // Outro objetivo: só o card que depende dele.
+      await patch({ 'objetivo.id': 'relatorio' });
+      expect(await pendencias()).toEqual(['conhecimento:CARD_BASE_OBRIGATORIO:card-relatorio:publicacao']);
+      // O detalhe do agente leva o nível de agora e a condição, para a tela recalcular.
+      const cards = (await obter.executar(gestorA, a.id)).conhecimento!.cards;
+      expect(cards.map((c) => [c.id, c.obrigatorio, c.obrigatorioSe])).toEqual([
+        ['card-juros', false, { pergunta: 'juros', resposta: true }],
+        ['card-relatorio', true, { objetivos: ['relatorio'] }],
+      ]);
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb, cards_base = $2 WHERE id = $1`, [perfilId, JSON.stringify(cardsAntes)]);
+    }
+    await limpar(gestorA);
+  });
+
+  it('PR T1: link, id de opção e "Outro" são conferidos ao gravar o rascunho; a resposta segue valendo com o texto novo da opção', async () => {
+    const a = await criarAgente(gestorA, 'Respostas por id');
+    const pergunta = (opcaoTexto: string) => [
+      {
+        id: 'resolver',
+        titulo: 'Orientar',
+        descricao: 'x',
+        exemplos: [],
+        perguntas: [
+          { id: 'pagina-status', texto: 'Página de status dos serviços (link)', tipo: 'link' },
+          { id: 'periodo', texto: 'Qual período?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Dia' }, { id: 'op-2', texto: opcaoTexto }] },
+          { id: 'pergunta-antes', texto: 'O que ele pergunta antes?', tipo: 'multipla', opcoes: [{ id: 'op-1', texto: 'Quando' }, { id: 'op-2', texto: 'Onde' }], maximo: 2, permiteOutro: true },
+        ],
+      },
+    ];
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(pergunta('Semana'))]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'resolver' } });
+      const patch = (respostas: unknown) => rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': respostas } });
+      const linkInvalido = await falha(patch({ 'pagina-status': 'status da empresa' }));
+      expect(linkInvalido.status).toBe(400);
+      expect(JSON.stringify(linkInvalido)).toContain('Informe um link completo, começando com http:// ou https://.');
+      expect((await falha(patch({ 'pagina-status': 'ftp://status.exemplo.com.br' }))).status).toBe(400);
+      expect((await falha(patch({ periodo: 'op-9' }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': ['op-7'] }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': [`outro:${'x'.repeat(61)}`] }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': ['op-1', 'op-2', 'outro:Mais um'] }))).status).toBe(400); // o "Outro" conta para o máximo
+      // Nada foi gravado nas recusas.
+      expect((await obter.executar(gestorA, a.id)).config.objetivo).toEqual({ id: 'resolver', respostas: {} });
+
+      const r = await patch({ 'pagina-status': 'https://status.exemplo.com.br', periodo: 'op-2', 'pergunta-antes': ['op-2', `outro:${'y'.repeat(60)}`] });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({
+        'pagina-status': 'https://status.exemplo.com.br',
+        periodo: 'op-2',
+        'pergunta-antes': ['op-2', `outro:${'y'.repeat(60)}`],
+      });
+      // A Upp troca o texto da opção: a resposta continua valendo e o prompt usa o texto novo.
+      await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(pergunta('Semana inteira'))]);
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.promptCompilado).toContain('Qual período? Resposta: Semana inteira');
+      expect(snap.promptCompilado).toContain('https://status.exemplo.com.br');
+      expect(snap.promptCompilado).toContain('y'.repeat(60));
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+    }
+    await limpar(gestorA);
+  });
+
+  it('versão publicada com mensagem de problema vazia: a leitura traz o texto padrão ATUAL do modelo, sem mudar versões, snapshots nem revisões', async () => {
+    const a = await criarAgente(gestorA, 'Versão antiga');
+    // Agente publicado antes do PR #50: a versão guardou a mensagem vazia. Hoje o editor não deixa salvar vazio; aqui o rascunho é esvaziado
+    // direto no banco, antes de publicar, como estava nos agentes antigos (agent_versions é imutável e não é tocada).
+    await dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, '{problemas,mensagem}', '"  "'::jsonb) WHERE id = $1`, [a.id]);
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Sem mensagem de problema');
+    const marca = async () => {
+      const r = await dono.query(
+        `SELECT (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.id), '')) FROM agent_versions v WHERE v.agent_id = $1) AS versoes,
+                (SELECT md5(coalesce(string_agg(s::text, '|' ORDER BY s.id), '')) FROM test_snapshots s WHERE s.agent_id = $1) AS snapshots,
+                (SELECT md5(coalesce(string_agg(d::text, '|' ORDER BY d.id), '')) FROM draft_revisions d WHERE d.agent_id = $1) AS revisoes,
+                (SELECT count(*)::int FROM agent_versions v WHERE v.agent_id = $1) AS n`,
+        [a.id],
+      );
+      return r.rows[0];
+    };
+    const antes = await marca();
+    expect(antes.n).toBe(1);
+    const padraoOriginal = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    try {
+      const v = (await api.obterVersaoPublicada(gestorA, a.id))!;
+      expect(v.config.problemas.mensagem.trim()).toBe('');
+      expect(v.problemaPadraoDoModelo).toBe(padraoOriginal.trim());
+      // O texto é o padrão ATUAL do modelo: a Upp muda o perfil e o próximo atendimento já usa o novo, sem republicar.
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"  Outro padrão do modelo.  "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.problemaPadraoDoModelo).toBe('Outro padrão do modelo.');
+      // Modelo sem texto padrão: nulo (o atendimento usa o texto fixo).
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"   "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.problemaPadraoDoModelo).toBeNull();
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', to_jsonb($2::text)) WHERE id = $1`, [perfilId, padraoOriginal]);
+    }
+    expect(await marca()).toEqual(antes);
+    await limpar(gestorA);
+  });
+
+  it('problemaPadraoDoModelo (chat de teste): texto ATUAL do modelo do agente, sem espaços nas pontas; nulo sem texto, sem agente ou de outra empresa', async () => {
+    const a = await criarAgente(gestorA, 'Padrão no teste');
+    const padraoOriginal = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    try {
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBe(padraoOriginal.trim());
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"  Outro padrão do modelo.  "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBe('Outro padrão do modelo.');
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"   "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBeNull();
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', to_jsonb($2::text)) WHERE id = $1`, [perfilId, padraoOriginal]);
+    }
+    expect(await api.problemaPadraoDoModelo(gestorA, randomUUID())).toBeNull();
+    expect(await api.problemaPadraoDoModelo(gestorB, a.id)).toBeNull();
     await limpar(gestorA);
   });
 
@@ -555,7 +725,7 @@ describe('agentes (Postgres real)', () => {
     const snap = await api.compilarRascunho(gestorA, a.id);
     expect(snap.hash).not.toBe(antes.hash);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    const pub = await publicar.executar(gestorA, a.id, { nota: 'Tom formal' });
+    const pub = await publicarNaRevisaoAtual(gestorA, a.id, 'Tom formal');
     const versao = (await api.obterVersaoPublicada(gestorA, a.id))!;
     expect(versao.config.tom).toEqual({ preset: 'formal' });
     expect(versao.hash).toBe(snap.hash);
@@ -575,7 +745,7 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': '' } });
     const snap = await api.compilarRascunho(gestorA, a.id);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Com saudação' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Com saudação');
     expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.identidade).toMatchObject({ saudacao: sugestao.saudacao, encerramento: '' });
     expect(await obter.executar(gestorA, a.id)).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false });
     const hashDe = async () => (await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash;
@@ -827,7 +997,7 @@ describe('agentes (Postgres real)', () => {
     const a = await criarAgente(gestorA, 'Prompt velho');
     const snap = await api.compilarRascunho(gestorA, a.id);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Primeira' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
     // Publicado, rascunho igual, mas o compilador gera outro prompt (aqui: a função do perfil mudou): sem "alterações pendentes",
     // `promptDesatualizado` avisa, o teste antigo deixa de valer e republicar continua possível depois de testar de novo.
     expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: true });
@@ -837,7 +1007,7 @@ describe('agentes (Postgres real)', () => {
       const velho = await obter.executar(gestorA, a.id);
       expect(velho).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false, promptDesatualizado: true, testeValido: false });
       // Sem teste novo, republica e o aviso some.
-      expect((await publicar.executar(gestorA, a.id, { nota: 'Prompt novo' })).versao.numero).toBe(2);
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'Prompt novo')).versao.numero).toBe(2);
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: false });
     } finally {
       await dono.query(`UPDATE agent_profiles SET funcao = replace(funcao, ' (ajuste de formato)', '') WHERE id = ${perfilDoAgente}`, [a.id]);
@@ -850,7 +1020,7 @@ describe('agentes (Postgres real)', () => {
     const a = await criarAgente(gestorA, 'Método do perfil');
     const snap = await api.compilarRascunho(gestorA, a.id);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Primeira' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
     const publicado = (await versoes.obter(uppEmA, a.id, 1)).promptCompilado;
     expect(publicado).not.toContain('## Método do perfil');
     // Método vazio (padrão): nenhum aviso.
@@ -863,7 +1033,7 @@ describe('agentes (Postgres real)', () => {
       expect((await versoes.obter(uppEmA, a.id, 1)).promptCompilado).toBe(publicado);
       const snap2 = await api.compilarRascunho(gestorA, a.id);
       expect(snap2.promptCompilado).toContain(`${SENTINELA} passo 1`);
-      expect((await publicar.executar(gestorA, a.id, { nota: 'Com método' })).versao.numero).toBe(2);
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'Com método')).versao.numero).toBe(2);
       expect((await versoes.obter(uppEmA, a.id, 2)).promptCompilado).toContain(`${SENTINELA} passo 1`);
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: false });
       // Alterar o método de novo: aviso de novo.
@@ -882,14 +1052,14 @@ describe('agentes (Postgres real)', () => {
     const a = await criarAgente(gestorA, 'Só redação');
     const snap = await api.compilarRascunho(gestorA, a.id);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Primeira' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
     try {
       descricaoDoCatalogo.set('consultar_base', 'Descrição do catálogo reescrita.');
       const depois = await api.compilarRascunho(gestorA, a.id);
       expect(depois.promptCompilado).toBe(snap.promptCompilado);
       expect(depois.identidade).toBe(snap.identidade);
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: false, testeValido: true });
-      expect((await falha(publicar.executar(gestorA, a.id, { nota: 'Nada novo' }))).codigo).toBe('SEM_ALTERACOES');
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Nada novo'))).codigo).toBe('SEM_ALTERACOES');
     } finally {
       descricaoDoCatalogo.clear();
     }
@@ -900,7 +1070,7 @@ describe('agentes (Postgres real)', () => {
     const a = await criarAgente(gestorA, 'Versão sem marca');
     const snap = await api.compilarRascunho(gestorA, a.id);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Primeira' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
     expect(await obter.executar(gestorA, a.id)).toMatchObject({ promptDesatualizado: false });
     // Simula a versão gravada antes da identidade existir (o meta só tinha o hash do rascunho). A versão é imutável (trigger), então entra
     // uma linha nova, igual à publicada mas sem a marca, e passa a ser a vigente.
@@ -942,7 +1112,7 @@ describe('agentes (Postgres real)', () => {
     expect(snap.promptCompilado).not.toContain('Celulares');
     expect(snap.promptCompilado).toContain('{{DADOS_EMPRESA_ATUAIS}}');
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Primeira' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
     const antes = { ...cadastro };
     try {
       expect((await api.dadosEmpresaParaExecucao(gestorA, 'publicado')).dados).toContain('Produtos e serviços: Celulares');
@@ -1028,7 +1198,7 @@ describe('agentes (Postgres real)', () => {
       try {
         await api.registrarTesteValido(gestorA, a.id, snap.identidade);
         mudarEmpresa({ nome: 'Nome novo' });
-        await publicar.executar(gestorA, a.id, { nota: 'Empresa mudou' });
+        await publicarNaRevisaoAtual(gestorA, a.id, 'Empresa mudou');
         const evento = eventosAuditados.filter((e) => e.tipo === 'agente.publicado').at(-1);
         expect(evento?.mudancas).toMatchObject({ testada: false });
       } finally {
@@ -1044,7 +1214,7 @@ describe('agentes (Postgres real)', () => {
     it('primeira publicação sem nenhum teste: versão 1, auditoria testada:false e só versao, nota e testada (sem conteúdo de prompt)', async () => {
       const a = await criarAgente(gestorA, 'Sem teste nenhum');
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ testeValido: false });
-      const r = await publicar.executar(gestorA, a.id, { nota: 'Direto' });
+      const r = await publicarNaRevisaoAtual(gestorA, a.id, 'Direto');
       expect(r.versao.numero).toBe(1);
       const ev = ultimaPublicacao()!;
       // O bloco `consumo` é só medida (números e códigos; nunca texto).
@@ -1061,10 +1231,10 @@ describe('agentes (Postgres real)', () => {
       const a = await criarAgente(gestorA, 'Teste depois edição');
       const snap = await api.compilarRascunho(gestorA, a.id);
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-      await publicar.executar(gestorA, a.id, { nota: 'Testada' });
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Testada');
       expect(ultimaPublicacao()?.mudancas).toMatchObject({ versao: 1, testada: true });
       await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Outra saudação' } });
-      expect((await publicar.executar(gestorA, a.id, { nota: 'Editada sem testar' })).versao.numero).toBe(2);
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'Editada sem testar')).versao.numero).toBe(2);
       expect(ultimaPublicacao()?.mudancas).toMatchObject({ versao: 2, testada: false });
       await limpar(gestorA);
     });
@@ -1072,23 +1242,23 @@ describe('agentes (Postgres real)', () => {
     it('pendência bloqueante continua dando 400 PUBLICACAO_BLOQUEADA, com ou sem teste', async () => {
       const a = await criarAgente(gestorA, 'Bloqueado');
       await rascunho.executar(gestorA, a.id, { patch: { 'identidade.assinar': true, 'identidade.nome': '***' } });
-      const sem = await falha(publicar.executar(gestorA, a.id, { nota: 'Tentativa' }));
+      const sem = await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Tentativa'));
       expect(sem).toMatchObject({ status: 400, codigo: 'PUBLICACAO_BLOQUEADA' });
       await dono.query('UPDATE agents SET teste_hash = $1, teste_em = now() WHERE id = $2', [(await api.compilarRascunho(gestorA, a.id)).identidade, a.id]);
-      const com = await falha(publicar.executar(gestorA, a.id, { nota: 'Tentativa com teste' }));
+      const com = await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Tentativa com teste'));
       expect(com).toMatchObject({ status: 400, codigo: 'PUBLICACAO_BLOQUEADA' });
       await limpar(gestorA);
     });
 
     it('SEM_ALTERACOES continua valendo sem teste; restaurar e publicar sem testar funciona com testada:false', async () => {
       const a = await criarAgente(gestorA, 'Restaurar sem teste');
-      await publicar.executar(gestorA, a.id, { nota: 'V1 sem teste' });
-      expect((await falha(publicar.executar(gestorA, a.id, { nota: 'De novo' }))).codigo).toBe('SEM_ALTERACOES');
+      await publicarNaRevisaoAtual(gestorA, a.id, 'V1 sem teste');
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'De novo'))).codigo).toBe('SEM_ALTERACOES');
       await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Mudou para a V2' } });
-      expect((await publicar.executar(gestorA, a.id, { nota: 'V2 sem teste' })).versao.numero).toBe(2);
-      await restaurar.executar(gestorA, a.id, 1, { confirmar: true });
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'V2 sem teste')).versao.numero).toBe(2);
+      await restaurarNaRevisaoAtual(gestorA, a.id, 1, { confirmar: true });
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ testeValido: false, alteracoesPendentes: true });
-      expect((await publicar.executar(gestorA, a.id, { nota: 'Volta à V1' })).versao.numero).toBe(3);
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'Volta à V1')).versao.numero).toBe(3);
       expect(ultimaPublicacao()?.mudancas).toMatchObject({ versao: 3, testada: false });
       await limpar(gestorA);
     });
@@ -1112,7 +1282,7 @@ describe('agentes (Postgres real)', () => {
     expect(await api.testeValidoPara(gestorA, a.id, 'outro-hash')).toBe(false);
     expect(await api.testeValidoPara(gestorB, a.id, snap.identidade)).toBe(false);
 
-    const pub = await publicar.executar(gestorA, a.id, { nota: 'Primeira versão' });
+    const pub = await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira versão');
     expect(pub.versao.numero).toBe(1);
     const depois = await obter.executar(gestorA, a.id);
     expect(depois).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false });
@@ -1121,7 +1291,7 @@ describe('agentes (Postgres real)', () => {
     expect(eventosAuditados.filter((e) => e.tipo === 'agente.publicado').at(-1)?.mudancas).toMatchObject({ versao: 1, nota: 'Primeira versão', testada: true });
 
     // Sem nada novo, não republica.
-    expect((await falha(publicar.executar(gestorA, a.id, { nota: 'De novo' }))).codigo).toBe('SEM_ALTERACOES');
+    expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'De novo'))).codigo).toBe('SEM_ALTERACOES');
 
     // O rascunho continua editável; mudar o hash invalida o teste e marca alterações pendentes.
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Nova saudação' } });
@@ -1137,15 +1307,15 @@ describe('agentes (Postgres real)', () => {
     const snap2 = await api.compilarRascunho(gestorA, a.id);
     expect(snap2.hash).not.toBe(snap.hash);
     await api.registrarTesteValido(gestorA, a.id, snap2.identidade);
-    expect((await publicar.executar(gestorA, a.id, { nota: 'Segunda' })).versao.numero).toBe(2);
+    expect((await publicarNaRevisaoAtual(gestorA, a.id, 'Segunda')).versao.numero).toBe(2);
 
     // Imutabilidade: nem o dono do schema altera versão publicada.
     await expect(dono.query(`UPDATE agent_versions SET nota = 'x' WHERE agent_id = $1`, [a.id])).rejects.toThrow();
 
     // Restaurar a versão 1 copia para o rascunho e NÃO publica.
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Mudei' } });
-    expect((await falha(restaurar.executar(gestorA, a.id, 1, {}))).codigo).toBe('CONFIRMACAO_NECESSARIA');
-    const rev = await restaurar.executar(gestorA, a.id, 1, { confirmar: true });
+    expect((await falha(restaurarNaRevisaoAtual(gestorA, a.id, 1, {}))).codigo).toBe('CONFIRMACAO_NECESSARIA');
+    const rev = await restaurarNaRevisaoAtual(gestorA, a.id, 1, { confirmar: true });
     expect(rev.versaoPublicada?.numero).toBe(2);
     expect((rev.config.objetivo as { descricao: string }).descricao).not.toBe('Nova saudação');
     expect(rev.testeValido).toBe(false);
@@ -1175,7 +1345,7 @@ describe('agentes (Postgres real)', () => {
     const publicarAgora = async (nota: string) => {
       const snap = await api.compilarRascunho(gestorA, a.id);
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-      await publicar.executar(gestorA, a.id, { nota });
+      await publicarNaRevisaoAtual(gestorA, a.id, nota);
     };
     await publicarAgora('Primeira');
     await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal', 'identidade.saudacao': 'Agendar visitas.' } });
@@ -1203,7 +1373,7 @@ describe('agentes (Postgres real)', () => {
     const publicarComo = async (ctx: ContextoAcesso, nota: string) => {
       const snap = await api.compilarRascunho(ctx, a.id);
       await api.registrarTesteValido(ctx, a.id, snap.identidade);
-      await publicar.executar(ctx, a.id, { nota });
+      await publicarNaRevisaoAtual(ctx, a.id, nota);
     };
     // Campos que o cliente não edita (ia.instrucoes oculto, problemas.mensagem somente leitura) vêm de perfil/migração: aqui
     // são gravados direto no banco, porque nenhuma conta (nem a Upp) os altera pela API.
@@ -1217,7 +1387,7 @@ describe('agentes (Postgres real)', () => {
     await forcar('instrucao B', 'problema B', 'Saudação B');
     await publicarComo(gestorA, 'v2');
 
-    const r = await restaurar.executar(gestorA, a.id, 1, {});
+    const r = await restaurarNaRevisaoAtual(gestorA, a.id, 1, {});
     expect(r.camposNaoRestaurados).toEqual([{ campo: 'problemas.mensagem', motivo: 'SOMENTE_LEITURA' }]);
     expect(r.camposInternosNaoRestaurados).toBe(1);
     // O nome do campo oculto não vaza na resposta do cliente.
@@ -1229,7 +1399,7 @@ describe('agentes (Postgres real)', () => {
     expect(r.versaoPublicada?.numero).toBe(2);
 
     // A conta Upp não restaura versão de agente de cliente.
-    expect((await falha(restaurar.executar(uppEmA, a.id, 1, { confirmar: true }))).status).toBe(403);
+    expect((await falha(restaurarNaRevisaoAtual(uppEmA, a.id, 1, { confirmar: true }))).status).toBe(403);
     await limpar(gestorA);
   });
 
@@ -1499,7 +1669,7 @@ describe('publicação sem limite de consumo (Postgres real)', () => {
     const codigos = (await validacao.executar(gestorB, a.id)).etapas.flatMap((e) => e.pendencias).map((p) => p.codigo);
     expect(codigos.filter((c) => c.startsWith('CONSUMO_'))).toEqual([]);
 
-    const r = await publicar.executar(gestorB, a.id, { nota: 'Sem limite' });
+    const r = await publicarNaRevisaoAtual(gestorB, a.id, 'Sem limite');
     expect(r.versao.numero).toBe(1);
     const { consumo } = eventosAuditados.filter((e) => e.tipo === 'agente.publicado').at(-1)!.mudancas as { consumo: Record<string, unknown> };
     // Pré-condição: a estimativa passa do limite antigo (senão o teste não prova nada).

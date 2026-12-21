@@ -3,7 +3,7 @@
 // O canal é o simulado da demonstração: nada chega ao Uppchannel. O agente criado é ARQUIVADO no fim.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
+import { COMPANY, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './ajudantes.mjs';
 import { entrarAlfa, sufixoUnico } from './ajudantes-acesso.mjs';
 
 describe('CRM: resultado liberado em marcar_resultado_card', () => {
@@ -49,7 +49,7 @@ describe('CRM: resultado liberado em marcar_resultado_card', () => {
   });
 
   it('publicado com só ganho: o gateway recusa perdido (sem gastar a tentativa) e aceita ganho', async () => {
-    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Só ganho' });
+    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Só ganho', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.ok([200, 201].includes(p.status), JSON.stringify(p.corpo));
     const versoes = (await gestor.get(`/agents/${agenteId}/versions`)).corpo;
     const vigente = (versoes.itens ?? versoes).find((v) => v.vigente);

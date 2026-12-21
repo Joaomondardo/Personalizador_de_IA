@@ -49,6 +49,7 @@ async function restaurar(opcoes: { perfil: PerfilAgente; configCriar?: Record<st
     exigirAgente: vi.fn(async () => agente),
     exigirNaoArquivado: vi.fn(),
     exigirPerfil: vi.fn(async () => opcoes.perfil),
+    perfilParaLeitura: vi.fn(async () => ({ perfil: opcoes.perfil, indisponivel: false })),
     calcularAvisoBase: vi.fn(async () => null),
     registrarRevisao: vi.fn(async () => 2),
   };
@@ -59,7 +60,7 @@ async function restaurar(opcoes: { perfil: PerfilAgente; configCriar?: Record<st
     { registrar: vi.fn(async () => undefined) } as never,
     { executar: vi.fn(async () => ({})) } as never,
   );
-  const r = await uc.executar(ctx, 'a1', 1, { confirmar: true });
+  const r = await uc.executar(ctx, 'a1', 1, { confirmar: true, revisaoBase: 1 });
   return { ativas: (gravado as ConfigAgente | null)?.habilidades.ativas, r, servico };
 }
 

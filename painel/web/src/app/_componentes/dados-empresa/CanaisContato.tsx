@@ -65,9 +65,9 @@ export function CanaisContato({ valor, aoMudar, podeEditar, erros }: Props) {
     const linhas = valor ? linhasDosCanais(valor) : [];
     return (
       <section className="u-horario" aria-labelledby={tituloId}>
-        <h3 id={tituloId} className="u-horario__titulo">
+        <h2 id={tituloId} className="u-horario__titulo">
           {T.titulo}
-        </h3>
+        </h2>
         {linhas.length ? (
           <ul className="u-horario__resumo">
             {linhas.map((l) => (
@@ -84,9 +84,9 @@ export function CanaisContato({ valor, aoMudar, podeEditar, erros }: Props) {
   return (
     <section className="u-horario" aria-labelledby={tituloId}>
       <div>
-        <h3 id={tituloId} className="u-horario__titulo">
+        <h2 id={tituloId} className="u-horario__titulo">
           {T.titulo}
-        </h3>
+        </h2>
         <p className="u-apoio">{T.ajuda}</p>
       </div>
 

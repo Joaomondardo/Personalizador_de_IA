@@ -107,7 +107,7 @@ export async function rodarConversa(cliente, banco, agenteId, cenario) {
 /**
  * Executor real da rodada (tarefa 1.8): um item = (configuração, cenário, repetição). Cada pista (vaga de paralelismo)
  * tem as próprias empresas de teste, porque o painel aceita no máximo 2 chats de teste simultâneos por empresa.
- * `contexto`: { upp, banco, modo, provedorId?, formatacao?, empresas: Map, bases: Map, cenariosPorEmpresa?: Map,
+ * `contexto`: { upp, banco, modo, provedorId?, empresas: Map, bases: Map, cenariosPorEmpresa?: Map,
  *   julgar?(cenario, empresa, base, turnos, acoes) → { julgamentos, uso }, juizCalibrado? }.
  */
 export function criarExecutorReal(contexto) {
@@ -141,7 +141,6 @@ export function criarExecutorReal(contexto) {
     const { agenteId, previsao } = await prepararAgente(e.cliente, cenario, config, {
       modo: contexto.modo,
       provedorId: contexto.provedorId,
-      formatacao: contexto.formatacao,
       baseId,
     });
     try {

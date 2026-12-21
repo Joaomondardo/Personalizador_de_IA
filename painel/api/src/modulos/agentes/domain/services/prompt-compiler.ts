@@ -2,6 +2,7 @@ import { type ConfigAgente, type EsforcoRaciocinio, habilidadesAtivas, type Mani
 import { INSTRUCOES_FORMATACAO_PADRAO, MAX_LIMITE_TOKENS_RESPOSTA, MIN_LIMITE_TOKENS_RESPOSTA, TETO_INSTRUCOES_FORMATACAO } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
 import { canaisVazios, linhasDosCanais, type CanaisEmpresa } from '../../../../compartilhado/domain/canais-empresa';
+import { linkHttpValido } from '../../../../compartilhado/domain/link';
 import { FUSO_EMPRESA_PADRAO, linhasDoHorario, situacaoDoHorario, type HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
 import { higienizarNomeDoContato, removerInvisiveis, telefoneParaPrompt } from './contato-no-prompt';
 import {
@@ -202,8 +203,11 @@ export interface PerfilParaCompilar {
 export interface PerguntaParaCompilar {
   id: string;
   texto: string;
-  tipo: 'texto' | 'sim_nao' | 'escolha' | 'multipla';
-  opcoes?: readonly string[];
+  tipo: 'texto' | 'sim_nao' | 'escolha' | 'multipla' | 'link';
+  /** Opções com id estável (21/12): a resposta guarda o id e o prompt usa o texto de hoje. */
+  opcoes?: ReadonlyArray<{ id: string; texto: string }>;
+  /** Só `multipla`: a resposta pode trazer o "Outro" (`outro:<texto>`). */
+  permiteOutro?: boolean;
   instrucaoSim?: string;
   instrucaoNao?: string;
 }
@@ -220,10 +224,23 @@ export function objetivoEscolhido(perfil: PerfilParaCompilar, config: ConfigAgen
 
 const umaLinha = (texto: string): string => neutralizar(texto).replace(/\s+/g, ' ').trim();
 
+// Mesmos valores de `perfis/domain/catalogo.ts` (PREFIXO_OUTRO, LIMITE_OUTRO, LIMITE_LINK): o compilador não importa outro módulo.
+const PREFIXO_OUTRO = 'outro:';
+const LIMITE_OUTRO = 60;
+const LIMITE_LINK = 300;
+
+/** O texto de hoje da opção guardada: pelo id ou, na resposta gravada antes de 21/12, pelo texto. `null` = a opção saiu do catálogo. */
+function opcaoDeHoje(p: PerguntaParaCompilar, valor: string): { id: string; texto: string } | null {
+  const v = valor.trim();
+  const opcoes = p.opcoes ?? [];
+  return opcoes.find((o) => o.id === v) ?? opcoes.find((o) => o.texto === v) ?? null;
+}
+
 /**
  * Respostas do cliente às perguntas do objetivo escolhido (Frente P), já em linhas de texto, na ordem das perguntas do catálogo. Só entra
- * o que tem resposta válida para a pergunta de hoje: resposta vazia, de pergunta que saiu do catálogo, de outro objetivo, ou de opção que
- * a Upp tirou não gera linha. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. Único ponto de leitura: o prompt e a
+ * o que tem resposta válida para a pergunta de hoje: resposta vazia, de pergunta que saiu do catálogo, de outro objetivo, de opção que
+ * a Upp tirou, ou texto que não é link numa pergunta de link não gera linha. A opção entra com o texto de HOJE (a resposta guarda o id); o
+ * "Outro" entra com o texto digitado, como resposta de texto livre. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. Único ponto de leitura: o prompt e a
  * identidade de comportamento usam o mesmo resultado.
  */
 export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAgente): { linhas: string[]; orientacoes: string[] } {
@@ -242,15 +259,19 @@ export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAg
         if (orientacao) orientacoes.push(orientacao);
       }
     } else if (p.tipo === 'multipla') {
-      // Várias opções: só as marcadas que ainda estão na lista da Upp, na ordem da lista, separadas por vírgula.
+      // Várias opções: só as marcadas que ainda estão na lista da Upp, na ordem da lista, separadas por vírgula; o "Outro" vem por último.
       if (Array.isArray(v)) {
-        const marcadas = new Set(v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()));
-        const validas = (p.opcoes ?? []).filter((o) => marcadas.has(o)).map(umaLinha).filter(Boolean);
+        const itens = v.filter((x): x is string => typeof x === 'string');
+        const marcadas = new Set(itens.filter((x) => !x.trimStart().startsWith(PREFIXO_OUTRO)).map((x) => opcaoDeHoje(p, x)?.id));
+        const validas = (p.opcoes ?? []).filter((o) => marcadas.has(o.id)).map((o) => umaLinha(o.texto)).filter(Boolean);
+        const outro = p.permiteOutro === true ? itens.filter((x) => x.trimStart().startsWith(PREFIXO_OUTRO)).map((x) => umaLinha(x.trimStart().slice(PREFIXO_OUTRO.length)))[0] : undefined;
+        if (outro && Array.from(outro).length <= LIMITE_OUTRO) validas.push(outro);
         if (validas.length > 0) texto = validas.join(', ');
       }
     } else if (typeof v === 'string') {
-      const limpo = umaLinha(v);
-      if (limpo && (p.tipo === 'texto' || (p.opcoes ?? []).includes(v.trim()))) texto = limpo;
+      if (p.tipo === 'texto') texto = umaLinha(v) || null;
+      else if (p.tipo === 'link') texto = Array.from(v.trim()).length <= LIMITE_LINK && linkHttpValido(v) ? umaLinha(v) : null;
+      else texto = umaLinha(opcaoDeHoje(p, v)?.texto ?? '') || null;
     }
     if (texto !== null) linhas.push(`- ${umaLinha(p.texto)} Resposta: ${texto}`);
   }
@@ -742,13 +763,13 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
 
   const prompt = `${blocos.join(SEPARADOR_BLOCOS)}\n`;
   const execucao = manifesto(e);
-  const hash = sha256(jsonCanonico({ prompt, execucao, config: configNormalizadaParaHash(config) }));
+  const hash = sha256(jsonCanonico({ prompt, execucao, config: configNormalizadaParaHash(config, e.perfil.objetivos) }));
   return { prompt, execucao, hash, identidade: identidadeDeComportamento(e), versaoFormato: VERSAO_FORMATO };
 }
 
 /** A ordem das habilidades não muda o comportamento: não invalida o teste. Compartilhada pelo hash completo e pela identidade. */
-function configNormalizadaParaHash(config: ConfigAgente): ConfigAgente {
-  return configParaHash({ ...config, habilidades: { ...config.habilidades, ativas: habilidadesAtivas(config.habilidades.ativas) } });
+function configNormalizadaParaHash(config: ConfigAgente, objetivos: PerfilParaCompilar['objetivos']): ConfigAgente {
+  return configParaHash({ ...config, habilidades: { ...config.habilidades, ativas: habilidadesAtivas(config.habilidades.ativas) } }, objetivos);
 }
 
 /**
@@ -765,7 +786,7 @@ export function identidadeDeComportamento(e: EntradaCompilador, versaoFormato: n
   return sha256(
     jsonCanonico({
       formato: versaoFormato,
-      config: configNormalizadaParaHash(config),
+      config: configNormalizadaParaHash(config, perfil.objetivos),
       perfil: {
         funcao: perfil.funcao.trim(),
         idioma: perfil.idioma.trim().toLowerCase(),

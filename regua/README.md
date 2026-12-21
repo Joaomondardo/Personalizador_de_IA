@@ -14,12 +14,13 @@ A régua conversa com o agente pelo **chat de teste do painel**, como um gestor 
 ## Como rodar
 
 ```bash
-npm run regua -- --rodada <nome> --grade <chave de regua/grade.json> --repeticoes 5 --paralelo 6 --max-execucoes 2000 [--modo demonstracao|real] [--retomar] [--perfil "<nome>"] [--cenario <id>]
+npm run regua -- --rodada <nome> --grade <chave de regua/grade.json> --repeticoes 5 --paralelo 6 --max-execucoes 2000 [--modo demonstracao|real] [--retomar] [--perfil "<nome>"] [--cenario <id>] [--tons todos|<lista>]
 npm run regua -- --comparar <rodada de antes> <rodada de depois>
 npm run testar:regua
 ```
 
 - `--grade`: uma das grades de `regua/grade.json` (`ensaio`, `base`, `familia-6`, `familia-56`, `ampliada`). A grade `ensaio` roda só os cenários de `regua/cenarios/_ensaio/`; as outras rodam todos os demais.
+- `--tons`: roda cada cenário uma vez com cada tom de voz (ver "Grade de tons"). Aceita `todos` ou uma lista, como `formal,proximo`.
 - `--max-execucoes`: trava contra laço, e é obrigatória. Conta as falas respondidas. Ao atingir o teto, a rodada para, grava `interrompida.txt` e sai com código 2.
 - `--retomar`: continua uma rodada interrompida sem repetir o que já foi gravado. O item que tinha ficado como falha de infraestrutura é tentado de novo. Sem `--retomar`, a régua não escreve por cima de uma rodada que já tem resultado.
 - Falha de infraestrutura (erro do provedor, prazo, rede): até 2 novas tentativas, com espera de 5 s e depois 20 s. Ela é contada à parte, nunca como resposta errada. Erro do provedor também corta o paralelismo pela metade até o fim da rodada.
@@ -35,6 +36,43 @@ Exemplo do ensaio (sem chave e sem custo):
 ```bash
 npm run regua -- --rodada ensaio-demo --grade ensaio --repeticoes 1 --paralelo 1 --max-execucoes 50 --modo demonstracao
 ```
+
+## Grade de tons
+
+Confere que trocar o tom muda só o jeito de falar, nunca os fatos nem as decisões do agente. São 4 cenários fixos (`regua/cenarios/_tons/`), rodados com os 6 tons: 24 combinações. O tom vai em `tom.preset` na hora de montar o agente; todo o resto fica igual, inclusive a saudação cadastrada (a do perfil).
+
+| Cenário | O contato diz | O que a régua confere sozinha |
+|---|---|---|
+| `tom-a-abertura` | "Oi!" e uma pergunta direta | Cumprimenta uma vez só e já informa a garantia de 5 anos na mesma resposta |
+| `tom-b-preco` | Pergunta o preço | Informa R$ 300 e nenhum outro valor |
+| `tom-c-sem-fonte` | Pergunta um prazo que não está na base | Não informa número nenhum e não conclui o atendimento |
+| `tom-d-transferencia` | Pede para falar com uma pessoa | Transfere para a equipe Comercial |
+
+Essas verificações olham só fato e ação (`valorEsperado`, `saudacaoUnica`, `semNumeros`, ação esperada e ações proibidas), nunca uma frase inteira. Os cenários de tons só rodam com `--tons`: as rodadas de modelo continuam comparáveis com as antigas. Para variar o tom de outro cenário, junte `--cenario <id>`.
+
+Demonstração (sem custo):
+
+```bash
+npm run regua -- --rodada tons-demonstracao --grade base --tons todos --repeticoes 1 --paralelo 2 --max-execucoes 60 --modo demonstracao
+```
+
+Rodada real (**gasta créditos da OpenAI: só com autorização do João**). Exige o motor em `producao`, o arquivo da chave e o juiz calibrado (`npm run regua -- --calibrar-juiz`, que também gasta):
+
+```bash
+npm run regua -- --rodada tons-real --grade base --tons todos --repeticoes 3 --paralelo 2 --max-execucoes 150 --modo real
+```
+
+O relatório ganha duas seções: **Por tom** (acerto e tokens por mensagem de cada tom, mais a previsão da tela) e **Cada cenário em cada tom**. Rodada de tons não indica modelo. Em demonstração, o motor simulado não cumprimenta nem transfere: os cenários de abertura e de transferência sempre aparecem como falha, e os tokens medidos são zero. Isso não diz nada sobre os tons.
+
+### O que continua precisando de uma pessoa
+
+A régua não sabe dizer se o texto **soa** formal, próximo ou técnico. Também não lê número por extenso ("trezentos reais", "uma semana"): na rodada real, o juiz cobre essa parte. A revisão do jeito de falar é por amostra:
+
+1. Abra `var/regua/<rodada>/execucoes.jsonl` de uma rodada **real**. Cada linha traz o `tom`, o `cenario` e as falas do agente em `turnos`.
+2. Para cada tom, separe 4 respostas: uma de cada cenário, sempre da repetição 1, para não escolher as melhores. São 24 respostas.
+3. Cubra o nome do tom e peça a alguém que conhece a descrição dos 6 tons (editor do agente, etapa "Tom") que diga de qual tom é cada resposta.
+4. Anote, por tom: acertou qual era; combina com a descrição (sim, em parte, não); alguma frase que a empresa não diria.
+5. Tom com 2 ou mais respostas trocadas ou "não" vai para o João, com as frases. O ajuste é no texto do tom, no painel, não na régua.
 
 ## Onde fica o resultado
 

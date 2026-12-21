@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { problemaPadraoDosPadroes } from '../../../../compartilhado/domain/mensagem-problema';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { nomeQueAssina } from '../../../../compartilhado/domain/assinatura';
 import { configAcoesDe } from '../../../../compartilhado/domain/config-acoes';
@@ -9,6 +10,7 @@ import { identidadeDoTeste } from '../../domain/services/identidade-do-teste';
 import type { VersaoRegistro } from '../../domain/registros';
 import { escopoDaEmpresa } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
+import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { DadosEmpresaPromptUseCase } from './dados-empresa-prompt.use-case';
 
 const paraVersaoPublicada = (v: VersaoRegistro): VersaoPublicada => ({
@@ -28,6 +30,7 @@ export class ConsultasInternasUseCase {
   constructor(
     private readonly servico: ServicoAgente,
     private readonly dadosEmpresa: DadosEmpresaPromptUseCase,
+    @Inject(PerfisApi) private readonly perfis: PerfisApi,
   ) {}
 
   async versaoPublicada(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<VersaoPublicada | null> {
@@ -36,7 +39,27 @@ export class ConsultasInternasUseCase {
     const agente = await repo.obter(ctx, agenteId, {}, t);
     if (!agente || agente.status === 'ARQUIVADO' || !agente.versaoPublicadaId) return null;
     const versao = await repo.obterVersaoPorId(ctx, agente.versaoPublicadaId, t);
-    return versao ? paraVersaoPublicada(versao) : null;
+    if (!versao) return null;
+    return { ...paraVersaoPublicada(versao), problemaPadraoDoModelo: await this.problemaPadrao(ctx, agente.profileId, t) };
+  }
+
+  /**
+   * Mensagem de problema padrão ATUAL do modelo do agente (agentes publicados antes do PR #50 têm a mensagem vazia na versão; o rascunho do
+   * chat de teste também pode estar vazio). Uma falha ao ler o perfil não derruba o atendimento nem o teste: sem o padrão, vale o texto fixo.
+   */
+  private async problemaPadrao(ctx: ContextoAcesso, perfilId: string, t?: TransacaoCtx): Promise<string | null> {
+    try {
+      return problemaPadraoDosPadroes((await this.perfis.obterPerfil(ctx, perfilId, t))?.padroes);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Mesmo texto padrão, a partir do agente (usado pelo chat de teste, que não tem a versão publicada). `null` se o agente não existe na empresa. */
+  async problemaPadraoDoModelo(ctx0: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<string | null> {
+    const ctx = escopoDaEmpresa(ctx0);
+    const agente = await this.servico.repositorio.obter(ctx, agenteId, {}, t);
+    return agente ? this.problemaPadrao(ctx, agente.profileId, t) : null;
   }
 
   async resumos(ctx0: ContextoAcesso, agenteIds: string[], t?: TransacaoCtx): Promise<ResumoAgente[]> {

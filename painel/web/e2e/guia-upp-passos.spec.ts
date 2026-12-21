@@ -170,7 +170,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await clicar(page, 'Adicionar objetivo');
     await page.getByLabel('Título').last().fill('Tirar dúvidas do guia');
     await clicar(page, 'Adicionar pergunta');
-    await page.getByLabel('Pergunta', { exact: false }).last().fill('O que mais perguntam?');
+    await page.getByRole('textbox', { name: /^Pergunta/ }).last().fill('O que mais perguntam?');
     await ver(page, 'Tipo de resposta');
     await page.getByRole('checkbox', { name: 'Obrigatória' }).check({ force: true });
     vistos.add('obrigatória');

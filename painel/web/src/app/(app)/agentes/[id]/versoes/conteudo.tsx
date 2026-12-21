@@ -107,6 +107,8 @@ export function ConteudoVersoes() {
   const [restaurar, setRestaurar] = useState<{ numero: number; precisaConfirmar: boolean } | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  /** O rascunho mudou em outra aba ou por outra pessoa (409): nada foi substituído; a tela pede para atualizar. */
+  const [desatualizado, setDesatualizado] = useState(false);
   const [parcial, setParcial] = useState<{ numero: number; frases: string[] } | null>(null);
 
   useEffect(() => setMarcadas([]), [id]);
@@ -134,11 +136,13 @@ export function ConteudoVersoes() {
   }
 
   async function confirmarRestauracao(confirmar: boolean) {
-    if (!restaurar) return;
+    if (!restaurar || !agente.dados) return;
     setCarregando(true);
     setErro(null);
     try {
-      const r = await agentesApi.restaurarVersao(id, restaurar.numero, confirmar);
+      const r = await agentesApi.restaurarVersao(id, restaurar.numero, agente.dados.revisaoRascunho, confirmar);
+      // O rascunho mudou: a tela passa a mostrar (e a enviar) a revisão nova. Sem isso, restaurar outra versão em seguida seria recusado.
+      agente.setDados(r);
       const frases = frasesRestauracao(r.camposNaoRestaurados ?? [], r.camposInternosNaoRestaurados ?? 0);
       setRestaurar(null);
       if (frases.length > 0) {
@@ -152,10 +156,20 @@ export function ConteudoVersoes() {
     } catch (e) {
       if (tratarErro(e)) return;
       if (e instanceof ErroApi && e.codigo === 'CONFIRMACAO_NECESSARIA') setRestaurar({ numero: restaurar.numero, precisaConfirmar: true });
-      else setErro(mensagemDeErro(e));
+      else if (e instanceof ErroApi && e.codigo === 'RASCUNHO_DESATUALIZADO') {
+        setRestaurar(null);
+        setDesatualizado(true);
+      } else setErro(mensagemDeErro(e));
     } finally {
       setCarregando(false);
     }
+  }
+
+  /** Busca o rascunho e a lista de novo. As versões marcadas para comparar e o aviso de restauração parcial ficam como estão. */
+  function atualizarTela() {
+    setDesatualizado(false);
+    agente.recarregar();
+    versoes.recarregar();
   }
 
   return (
@@ -165,9 +179,17 @@ export function ConteudoVersoes() {
         titulo="Histórico de versões"
         descricao="Cada publicação cria uma versão que não muda mais. Restaurar copia uma versão para o rascunho e não publica nada."
         acoesSecundarias={marcadas.length === 2 ? <Button2 onClick={() => setComparando([marcadas[0], marcadas[1]].sort((x, y) => x - y) as [number, number])} /> : undefined}
-        aoRecarregar={versoes.recarregar}
-        recarregando={versoes.recarregando}
+        aoRecarregar={atualizarTela}
+        recarregando={versoes.recarregando || agente.recarregando}
       />
+      {desatualizado && (
+        // PROPOSTA de textos (aguardam aprovação do João).
+        <div className="u-agente-espaco">
+          <Alerta tom="warning" titulo="O rascunho mudou" acao={<Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={atualizarTela}>Atualizar a tela</Botao>}>
+            Alguém alterou este agente depois que você abriu esta tela, ou ele foi alterado em outra aba. A versão não foi restaurada e o rascunho continua como estava. Atualize a tela e, se ainda quiser, restaure de novo.
+          </Alerta>
+        </div>
+      )}
       {parcial && (
         <div className="u-agente-espaco">
           <Alerta

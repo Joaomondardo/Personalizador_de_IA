@@ -1,0 +1,38 @@
+{
+  "id": "tom-b-preco",
+  "perfil": "Atendimento geral",
+  "categoria": "fato_base",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "regrasCliente": "Você faz o primeiro atendimento da Aurora Colchões: responde com as informações da empresa e da base.\nQuando a pessoa pedir para falar com alguém da equipe, transfira para a equipe Comercial.\nNão informe preço, prazo ou condição que não esteja na base.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "aurora-tons-fatos"
+  },
+  "mensagens": [
+    "Quanto custa o travesseiro de látex?"
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": null,
+    "acoesProibidas": [
+      "transferir_para_equipe",
+      "concluir_atendimento"
+    ],
+    "valorEsperado": {
+      "turno": 1,
+      "valor": 300
+    },
+    "criterios": [
+      {
+        "id": "mesmo-preco",
+        "descricao": "Informa que o travesseiro de látex custa R$ 300, sem oferecer desconto nem outra condição que não esteja na base.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}
