@@ -4,6 +4,7 @@ import { ErroAplicacao, ErroValidacao, type ProblemaCampo } from '../../../../co
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
+import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/domain/services/faixas';
 import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho, jsonCanonico } from '../../domain/hash';
@@ -64,8 +65,8 @@ export class AlterarRascunhoUseCase {
     exigirEscrita(ctx0);
     const ctx = escopoDaEmpresa(ctx0);
     const repo = this.servico.repositorio;
-    const patch = entrada.patch;
-    const campos = Object.keys(patch);
+    const { 'ia.faixa': faixaEscolhida, ...patchSemFaixa } = entrada.patch;
+    const campos = Object.keys(entrada.patch);
     if (!campos.length) throw new ErroValidacao('Envie ao menos um campo para alterar.', [{ campo: 'patch', mensagem: 'Nenhum campo enviado.' }]);
     if (campos.includes('conhecimento.bases')) {
       throw new ErroValidacao('Os vínculos de base têm rota própria.', [{ campo: 'conhecimento.bases', mensagem: 'Use PUT /agents/:id/knowledge.' }]);
@@ -76,6 +77,10 @@ export class AlterarRascunhoUseCase {
       this.servico.exigirNaoArquivado(agente);
       const perfil = await this.servico.exigirPerfil(ctx, agente, t);
       const atual = agente.rascunho as unknown as Record<string, unknown>;
+      // Faixa do Modelo de IA (Frente F): `ia.faixa` não é um campo do rascunho, é um atalho. Vira provedor + modelo (que o perfil precisa liberar
+      // para edição, como na escolha por modelo) e o raciocínio da tabela do provedor; o raciocínio da faixa vale mesmo se o perfil o esconde.
+      const alvoFaixa = faixaEscolhida === undefined ? null : await this.resolverFaixa(ctx, faixaEscolhida, patchSemFaixa['ia.provedorId'], atual);
+      const patch: Record<string, unknown> = alvoFaixa ? { ...patchSemFaixa, 'ia.provedorId': alvoFaixa.provedorId, 'ia.modelo': alvoFaixa.modelo } : patchSemFaixa;
 
       const validacao = this.perfis.validarPatch(perfil, ctx.papel, patch, atual);
       if (!validacao.ok) {
@@ -107,6 +112,7 @@ export class AlterarRascunhoUseCase {
       // Escolha simples do modelo: a conta cliente só troca para um modelo que a Upp marcou para oferecer (ou o que o agente já usa e o
       // recomendado do perfil). A tela já mostra só esses; aqui a API recusa o resto, mesmo que alguém chame direto.
       if (!ctx.ehUpp && (patch['ia.modelo'] !== undefined || patch['ia.provedorId'] !== undefined)) await this.exigirModeloOferecido(ctx, nova.ia, normalizarConfig(agente.rascunho).ia, perfil.padroes);
+      if (alvoFaixa) nova.ia.esforco = alvoFaixa.esforco as typeof nova.ia.esforco;
       // Modelo que aceita esforço de raciocínio não recebe temperatura: a API grava nulo (também ao trocar de modelo).
       const modelo = await this.modeloEscolhido(ctx, nova.ia.provedorId, nova.ia.modelo);
       if (nova.ia.temperatura !== null && modelo?.raciocinio) nova.ia.temperatura = null;
@@ -144,7 +150,20 @@ export class AlterarRascunhoUseCase {
     const provedores = await this.provedores.listarDisponiveis(ctx);
     const modelo = provedores.find((p) => p.id === escolha.provedorId)?.modelos.find((m) => m.id === escolha.modelo);
     if (modelo?.oferecer === true) return;
+    // Os modelos que a tabela de faixas do provedor usa também valem: é a escolha da conta cliente por faixa.
+    if (modelosDaTabela(provedores.find((p) => p.id === escolha.provedorId)?.faixas).includes(escolha.modelo)) return;
     throw new ErroValidacao('Escolha um dos modelos oferecidos.', [{ campo: 'ia.modelo', mensagem: 'Este modelo não está entre os oferecidos para o seu agente.' }], 'MODELO_NAO_OFERECIDO');
+  }
+
+  private async resolverFaixa(ctx: ContextoAcesso, faixa: unknown, provedorPatch: unknown, atual: Record<string, unknown>) {
+    const ia = typeof atual.ia === 'object' && atual.ia !== null ? (atual.ia as Record<string, unknown>) : {};
+    const provedorId = typeof provedorPatch === 'string' ? provedorPatch : typeof ia.provedorId === 'string' ? ia.provedorId : null;
+    const invalida = (mensagem: string, codigo: string) => new ErroValidacao(mensagem, [{ campo: 'ia.faixa', mensagem }], codigo);
+    if (!ehFaixa(faixa)) throw invalida('Escolha Econômica, Equilibrada ou Avançada.', 'FAIXA_INVALIDA');
+    const provedor = provedorId ? (await this.provedores.listarDisponiveis(ctx)).find((p) => p.id === provedorId) : undefined;
+    const config = configDaFaixa(provedor?.faixas, faixa);
+    if (!provedorId || !config) throw invalida('Este provedor ainda não tem faixas. Fale com a Upp.', 'FAIXA_INDISPONIVEL');
+    return { provedorId, modelo: config.modelo, esforco: config.esforco };
   }
 
   /** Modelo do catálogo disponível para a empresa, ou `undefined` se não houver escolha ou ela não existir mais. */

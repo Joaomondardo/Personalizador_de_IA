@@ -70,7 +70,7 @@ export function etapaDaTela(id: string): IdEtapa {
 }
 
 /** Campos derivados nao tem folha propria no perfil: valem o nivel de outro (a config das acoes segue `habilidades.ativas`). */
-export const CAMPO_PERMISSAO: Record<string, string> = { 'habilidades.acoes': 'habilidades.ativas' };
+export const CAMPO_PERMISSAO: Record<string, string> = { 'habilidades.acoes': 'habilidades.ativas', 'ia.faixa': 'ia.modelo' };
 
 /** Nomes e descricoes das habilidades de atendimento, em linguagem simples (valem sobre o que vem do catalogo). */
 export const TEXTO_HABILIDADE_ACAO: Record<string, { nome: string; descricao: string }> = {

@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import pg from 'pg';
 import { aplicarCatalogoBase, inserirPerfis } from './lib/catalogo-base.mjs';
 import {
-  EQUIPES, PROVEDOR_DEMONSTRACAO, PROVEDOR_OPENAI, TENANTS, idDoTenant, idFixo, perfis,
+  EQUIPES, FAIXA_ECONOMICA_NO_CATALOGO, PROVEDOR_DEMONSTRACAO, PROVEDOR_OPENAI, TENANTS, idDoTenant, idFixo, perfis,
   aceitaPessoasFicticias, concederMastersFicticios, criarContaUpp, criarRascunhoEmpresa, definirSinalPessoasFicticias, idDaContaUpp,
 } from './lib/seed-dados.mjs';
 
@@ -63,14 +63,26 @@ try {
   const provedores = [PROVEDOR_OPENAI, ...(demonstracao ? [PROVEDOR_DEMONSTRACAO] : [])];
   for (const p of provedores) {
     await inserir('providers', `
-      INSERT INTO providers (id, nome, tipo, ativo, modelos, url_precos, atualizado_em)
-      VALUES ($1, $2, $3, true, $4::jsonb, $5, now()) ON CONFLICT DO NOTHING`,
-      [idFixo(`provedor:${p.chave}`), p.nome, p.tipo, JSON.stringify(p.modelos), p.urlPrecos]);
+      INSERT INTO providers (id, nome, tipo, ativo, modelos, faixas, url_precos, atualizado_em)
+      VALUES ($1, $2, $3, true, $4::jsonb, $5::jsonb, $6, now())
+      -- Banco semeado antes da migração 0006: só completa a tabela de faixas (e os modelos dela) enquanto a Upp não tiver feito a sua.
+      ON CONFLICT (id) DO UPDATE SET faixas = EXCLUDED.faixas, modelos = EXCLUDED.modelos, atualizado_em = now() WHERE providers.faixas IS NULL`,
+      [idFixo(`provedor:${p.chave}`), p.nome, p.tipo, JSON.stringify(p.modelos), JSON.stringify(p.faixas), p.urlPrecos]);
   }
   const padrao = demonstracao
     ? { provedorId: idFixo('provedor:demonstracao'), modelo: 'demo', esforco: null }
     : { provedorId: idFixo('provedor:openai'), modelo: 'gpt-5-mini', esforco: 'medium' };
-  inseridos.agent_profiles = (inseridos.agent_profiles ?? 0) + await inserirPerfis(cliente, perfis(padrao), { todasEmpresas: true });
+  const economico = demonstracao ? { modelo: 'demo-economico', esforco: null } : { modelo: 'gpt-5-mini', esforco: 'low' };
+  inseridos.agent_profiles = (inseridos.agent_profiles ?? 0) + await inserirPerfis(cliente, perfis({ ...padrao, economico }), { todasEmpresas: true });
+  // Banco semeado antes da Frente F: SDR e Recepcionista / Triagem passam para a faixa Econômica só se ainda estiverem no padrão antigo do seed.
+  for (const chave of FAIXA_ECONOMICA_NO_CATALOGO) {
+    const r = await cliente.query(
+      `UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{ia}', (padroes->'ia') || $2::jsonb), atualizado_em = now()
+        WHERE id = $1 AND padroes->'ia'->>'modelo' = $3 AND (padroes->'ia'->>'esforco') IS NOT DISTINCT FROM $4`,
+      [idFixo(`perfil:${chave}`), JSON.stringify({ modelo: economico.modelo, esforco: economico.esforco }), padrao.modelo, padrao.esforco],
+    );
+    inseridos.agent_profiles = (inseridos.agent_profiles ?? 0) + (r.rowCount ?? 0);
+  }
 
   // Papel MASTER (ADR sessao-administrativa-e-papel-master): concessões FICTÍCIAS encadeadas e o sinal de ambiente.
   // O sinal só vira true com NODE_ENV development/test E WEB_URL e bancos em loopback (mesma regra do MODO_DEMONSTRACAO); fora disso fica false

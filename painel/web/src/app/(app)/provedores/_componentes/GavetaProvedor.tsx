@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { Alerta, Alternador, Botao, CaixaSelecao, Campo, Entrada, Gaveta, Select, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
+import { FAIXAS, ROTULO_FAIXA, type FaixaId, type TabelaFaixas } from '../../../_api/faixas';
 import { MODELOS_OPENAI } from '../../../_api/modelos-openai';
-import { provedoresApi, ROTULO_CUSTO_MODELO, type CustoModelo, type ModeloEntrada, type ProvedorAdmin } from '../../../_api/provedores';
+import { provedoresApi, ROTULO_CUSTO_MODELO, ROTULO_ESFORCO, type CustoModelo, type Esforco, type ModeloEntrada, type ProvedorAdmin } from '../../../_api/provedores';
 import { SUGESTOES_DE_MODELO } from '../../../_api/sugestoes-modelo';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 
@@ -27,6 +28,7 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
   const [urlPrecos, setUrlPrecos] = useState('');
   const [ativo, setAtivo] = useState(true);
   const [modelos, setModelos] = useState<ModeloEntrada[]>([]);
+  const [faixas, setFaixas] = useState<TabelaFaixas | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -38,6 +40,7 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
     setUrlPrecos(provedor?.urlPrecos ?? '');
     setAtivo(provedor?.ativo ?? true);
     setModelos(provedor ? provedor.modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: [...m.esforcos], oferecer: m.oferecer === true, bomPara: m.bomPara ?? '', custo: m.custo ?? null })) : []);
+    setFaixas(provedor?.faixas ?? null);
     setErro(null);
     setLocal({});
   }, [aberto, provedor]);
@@ -50,6 +53,19 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
   const alternar = (m: ModeloEntrada, marcar: boolean) =>
     setModelos((l) => (marcar ? [...l.filter((x) => x.id !== m.id), { id: m.id, nome: m.nome, esforcos: [...m.esforcos], oferecer: false, bomPara: '', custo: null }] : l.filter((x) => x.id !== m.id)));
 
+  /** Liga a escolha por faixas com uma tabela inicial (primeiro modelo marcado em todas); a Upp acerta cada faixa depois. */
+  const ligarFaixas = () => {
+    const m = modelos[0];
+    if (!m) return;
+    const inicial = { modelo: m.id, esforco: m.esforcos[0] ?? null };
+    setFaixas({ economica: { ...inicial }, equilibrada: { ...inicial }, avancada: { ...inicial } });
+  };
+  const ajustarFaixa = (faixa: FaixaId, parte: Partial<TabelaFaixas[FaixaId]>) => setFaixas((t) => (t ? { ...t, [faixa]: { ...t[faixa], ...parte } } : t));
+  const trocarModeloDaFaixa = (faixa: FaixaId, id: string) => {
+    const m = modelos.find((x) => x.id === id);
+    ajustarFaixa(faixa, { modelo: id, esforco: m ? (m.esforcos.includes(faixas?.[faixa].esforco as Esforco) ? faixas?.[faixa].esforco ?? null : m.esforcos[0] ?? null) : null });
+  };
+
   const ajustar = (id: string, parte: Partial<ModeloEntrada>) => setModelos((l) => l.map((x) => (x.id === id ? { ...x, ...parte } : x)));
 
   async function salvar(e: React.FormEvent) {
@@ -59,6 +75,13 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
     if (!provedor && credencial.trim().length < 8) l.credencial = 'Informe a chave de API (pelo menos 8 caracteres).';
     if (provedor && credencial && credencial.trim().length < 8) l.credencial = 'Use pelo menos 8 caracteres.';
     if (modelos.length === 0) l.modelos = 'Marque pelo menos um modelo.';
+    if (faixas) {
+      for (const f of FAIXAS) {
+        const m = modelos.find((x) => x.id === faixas[f].modelo);
+        if (!m) l[`faixas.${f}`] = 'Escolha um dos modelos marcados acima.';
+        else if (m.esforcos.length > 0 && !(m.esforcos as string[]).includes(faixas[f].esforco ?? '')) l[`faixas.${f}`] = 'Escolha o nível de raciocínio.';
+      }
+    }
     setLocal(l);
     if (Object.keys(l).length) return;
     setSalvando(true);
@@ -66,8 +89,8 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
     const ms = modelos.map((m) => ({ id: m.id, nome: m.nome, esforcos: m.esforcos, oferecer: m.oferecer === true, bomPara: (m.bomPara ?? '').trim(), custo: m.custo ?? null }));
     try {
       const r = provedor
-        ? await provedoresApi.atualizar(provedor.id, { nome: nome.trim(), ativo, modelos: ms, urlPrecos: urlPrecos.trim(), ...(credencial ? { credencial: credencial.trim() } : {}) })
-        : await provedoresApi.criar({ nome: nome.trim(), tipo: 'openai', credencial: credencial.trim(), modelos: ms, urlPrecos: urlPrecos.trim() });
+        ? await provedoresApi.atualizar(provedor.id, { nome: nome.trim(), ativo, modelos: ms, faixas, urlPrecos: urlPrecos.trim(), ...(credencial ? { credencial: credencial.trim() } : {}) })
+        : await provedoresApi.criar({ nome: nome.trim(), tipo: 'openai', credencial: credencial.trim(), modelos: ms, ...(faixas ? { faixas } : {}), urlPrecos: urlPrecos.trim() });
       toast.sucesso(provedor ? 'Provedor atualizado.' : 'Provedor criado.');
       aoSalvo(r);
     } catch (err) {
@@ -156,6 +179,47 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
                 );
               })}
             </div>
+          </fieldset>
+        )}
+
+        {modelos.length > 0 && (
+          <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--up-space-4)', minWidth: 0 }}>
+            {/* PROPOSTA (texto para a Upp): toda a seção "Faixas do Modelo de IA". */}
+            <legend className="u-label">Faixas do Modelo de IA</legend>
+            <p className="u-help" style={{ marginTop: 0 }}>
+              O cliente escolhe entre Econômica, Equilibrada e Avançada, sem ver o nome do modelo nem o nível de raciocínio. Aqui você diz para onde cada faixa aponta.
+              A mudança vale para as próximas escolhas; o que já está publicado não muda.
+            </p>
+            <Alternador marcado={faixas !== null} aoMudar={(v) => (v ? ligarFaixas() : setFaixas(null))} rotulo="Escolha por faixas" descricao="Desligado, o cliente escolhe entre os modelos oferecidos acima." />
+            {faixas && (
+              <div className="u-stack" style={{ gap: 'var(--up-space-3)', marginTop: 'var(--up-space-3)' }}>
+                {FAIXAS.map((f) => {
+                  const m = modelos.find((x) => x.id === faixas[f].modelo);
+                  return (
+                    <div key={f} className="u-stack" style={{ gap: 'var(--up-space-2)' }}>
+                      <Campo rotulo={`Modelo da faixa ${ROTULO_FAIXA[f]}`} erro={campos[`faixas.${f}`]}>
+                        <Select
+                          valor={faixas[f].modelo}
+                          placeholder="Escolha o modelo"
+                          opcoes={modelos.map((x) => ({ valor: x.id, rotulo: x.nome }))}
+                          aoMudar={(v) => v && trocarModeloDaFaixa(f, v)}
+                        />
+                      </Campo>
+                      {m && m.esforcos.length > 0 && (
+                        <Campo rotulo={`Raciocínio da faixa ${ROTULO_FAIXA[f]}`}>
+                          <Select
+                            valor={faixas[f].esforco ?? ''}
+                            placeholder="Escolha o nível"
+                            opcoes={m.esforcos.map((e) => ({ valor: e, rotulo: ROTULO_ESFORCO[e] }))}
+                            aoMudar={(v) => ajustarFaixa(f, { esforco: v || null })}
+                          />
+                        </Campo>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </fieldset>
         )}
 

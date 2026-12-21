@@ -9,6 +9,7 @@ import type {
   ProvedoresRepositorio,
 } from '../../application/ports/provedores-repositorio.port';
 import type { ModeloProvedor, ProvedorArmazenado, TipoProvedor } from '../../domain/provedor';
+import { lerTabelaFaixas } from '../../domain/services/faixas';
 
 function lerModelos(json: Prisma.JsonValue): ModeloProvedor[] {
   if (!Array.isArray(json)) return [];
@@ -32,6 +33,7 @@ function paraDominio(p: Provider): ProvedorArmazenado {
     credencialCifrada: p.credencialCifrada,
     credencialFinal: p.credencialFinal,
     modelos: lerModelos(p.modelos),
+    faixas: lerTabelaFaixas(p.faixas),
     urlPrecos: p.urlPrecos,
     criadoEm: p.criadoEm,
     atualizadoEm: p.atualizadoEm,
@@ -81,6 +83,7 @@ export class ProvedoresPrismaRepository implements ProvedoresRepositorio {
           credencialCifrada: dados.credencialCifrada,
           credencialFinal: dados.credencialFinal,
           modelos: dados.modelos as unknown as Prisma.InputJsonValue,
+          faixas: dados.faixas === null ? Prisma.DbNull : (dados.faixas as unknown as Prisma.InputJsonValue),
           urlPrecos: dados.urlPrecos,
         },
       }),
@@ -105,6 +108,7 @@ export class ProvedoresPrismaRepository implements ProvedoresRepositorio {
           credencialCifrada: dados.credencialCifrada,
           credencialFinal: dados.credencialFinal,
           modelos: dados.modelos as unknown as Prisma.InputJsonValue | undefined,
+          faixas: dados.faixas === undefined ? undefined : dados.faixas === null ? Prisma.DbNull : (dados.faixas as unknown as Prisma.InputJsonValue),
           urlPrecos: dados.urlPrecos,
         },
       });

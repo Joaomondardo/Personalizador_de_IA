@@ -1,6 +1,7 @@
 // Cliente dos agentes (GET/POST/PATCH /agents...). Tipos espelham as respostas da API.
 import { http } from './agentes-http';
 import { ROTULO_CANAL } from './canal';
+import type { TabelaFaixas } from './faixas';
 
 export { ROTULO_CANAL };
 
@@ -282,6 +283,8 @@ export interface ProvedorDisponivel {
   id: string;
   nome: string;
   tipo: string;
+  /** Tabela das 3 faixas do Modelo de IA (cada faixa aponta para um modelo e um raciocínio). `null` = o provedor não tem faixas. */
+  faixas?: TabelaFaixas | null;
   /** `formatacao`: o catalogo recomenda o modelo para formatar mensagens. */
   modelos: Array<{
     id: string;

@@ -135,7 +135,7 @@ describe('atualizar provedor', () => {
   it('provedor inexistente é 404 e o de demonstração não aceita chave', async () => {
     const m = montar();
     await expect(m.atualizar.executar(ctx, randomUUID(), { nome: 'x' })).rejects.toMatchObject({ codigo: 'PROVEDOR_NAO_ENCONTRADO', status: 404 });
-    const demo = await m.repo.criar(ctx, { nome: 'Demo', tipo: 'demonstracao', credencialCifrada: null, credencialFinal: null, modelos: [], urlPrecos: '' });
+    const demo = await m.repo.criar(ctx, { nome: 'Demo', tipo: 'demonstracao', credencialCifrada: null, credencialFinal: null, modelos: [], faixas: null, urlPrecos: '' });
     await expect(m.atualizar.executar(ctx, demo.id, { credencial: 'sk-qualquer-coisa' })).rejects.toMatchObject({ codigo: 'PROVEDOR_DEMONSTRACAO' });
   });
 });
@@ -191,12 +191,12 @@ describe('leituras para outros módulos e para o editor do cliente', () => {
     for (const [demo, esperado] of [[false, ['OpenAI teste']], [true, ['OpenAI teste', 'Demo']]] as const) {
       const m = montar(demo);
       await m.criar.executar(ctx, entrada);
-      await m.repo.criar(ctx, { nome: 'Demo', tipo: 'demonstracao', credencialCifrada: null, credencialFinal: null, modelos: [], urlPrecos: '' });
+      await m.repo.criar(ctx, { nome: 'Demo', tipo: 'demonstracao', credencialCifrada: null, credencialFinal: null, modelos: [], faixas: null, urlPrecos: '' });
       const inativo = await m.criar.executar(ctx, { ...entrada, nome: 'Inativo' });
       await m.atualizar.executar(ctx, inativo.id, { ativo: false });
       const lista = await m.consultas.listarDisponiveis(ctx);
       expect(lista.map((p) => p.nome)).toEqual(esperado);
-      expect(Object.keys(lista[0]!).sort()).toEqual(['id', 'modelos', 'nome', 'temChave', 'tipo', 'urlPrecos']);
+      expect(Object.keys(lista[0]!).sort()).toEqual(['faixas', 'id', 'modelos', 'nome', 'temChave', 'tipo', 'urlPrecos']);
     }
   });
 
@@ -226,7 +226,7 @@ describe('leituras para outros módulos e para o editor do cliente', () => {
 
   it('chave ilegível vira erro claro, sem vazar o conteúdo', async () => {
     const m = montar();
-    await m.repo.criar(ctx, { nome: 'Quebrado', tipo: 'openai', credencialCifrada: 'v1:a:b:c', credencialFinal: 'xxxx', modelos: [], urlPrecos: '' });
+    await m.repo.criar(ctx, { nome: 'Quebrado', tipo: 'openai', credencialCifrada: 'v1:a:b:c', credencialFinal: 'xxxx', modelos: [], faixas: null, urlPrecos: '' });
     await expect(m.consultas.chaveParaEmbedding(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_CHAVE_ILEGIVEL' });
   });
 });
@@ -237,7 +237,7 @@ describe('chaveProprioParaVisao (só a chave OpenAI da própria empresa)', () =>
 
   function semear(m: ReturnType<typeof montar>, tenantId: string | null, extra: Partial<ProvedorArmazenado> = {}) {
     const p: ProvedorArmazenado = {
-      id: randomUUID(), nome: 'p', tipo: 'openai', ativo: true, modelos: [], urlPrecos: '', tenantId,
+      id: randomUUID(), nome: 'p', tipo: 'openai', ativo: true, modelos: [], faixas: null, urlPrecos: '', tenantId,
       credencialCifrada: m.cifra.cifrar(SEGREDO), credencialFinal: '9876', criadoEm: new Date(), atualizadoEm: new Date(), ...extra,
     };
     m.repo.linhas.set(p.id, p);
@@ -318,5 +318,72 @@ describe('SEC-3: a recusa não depende só do guard da rota', () => {
   it('a conta cliente gestora passa pela checagem de papel (o que decide depois é o dono do provedor)', async () => {
     const m = montar();
     await expect(m.criar.executar(de('CLIENTE_GESTOR'), entrada)).resolves.toBeDefined();
+  });
+});
+
+describe('faixas do Modelo de IA na tela do provedor', () => {
+  const modelos = [
+    { id: 'gpt-6-luna', nome: 'GPT-6 Luna', esforcos: ['low', 'medium'] },
+    { id: 'gpt-6.2-sol', nome: 'GPT-6.2 Sol', esforcos: ['low', 'medium'] },
+  ];
+  const faixas = {
+    economica: { modelo: 'gpt-6-luna', esforco: 'low' },
+    equilibrada: { modelo: 'gpt-6-luna', esforco: 'medium' },
+    avancada: { modelo: 'gpt-6.2-sol', esforco: 'medium' },
+  };
+
+  it('criar sem faixas: o provedor nasce sem tabela', async () => {
+    const m = montar();
+    expect((await m.criar.executar(ctx, entrada)).faixas).toBeNull();
+  });
+
+  it('criar com faixas grava a tabela e ela volta na resposta e na visão do editor', async () => {
+    const m = montar();
+    const r = await m.criar.executar(ctx, { ...entrada, modelos, faixas });
+    expect(r.faixas).toEqual(faixas);
+    expect((await m.consultas.listarDisponiveis(ctx))[0]!.faixas).toEqual(faixas);
+  });
+
+  it('faixa que aponta para modelo fora do provedor é recusada, com o campo da faixa', async () => {
+    const m = montar();
+    await expect(m.criar.executar(ctx, { ...entrada, modelos, faixas: { ...faixas, avancada: { modelo: 'gpt-9', esforco: 'medium' } } })).rejects.toMatchObject({
+      codigo: 'FAIXAS_INVALIDAS',
+      campos: [{ campo: 'faixas.avancada' }],
+    });
+    expect(m.repo.linhas.size).toBe(0);
+  });
+
+  it('atualizar: a Upp troca a faixa sem tocar nos modelos, e a auditoria registra o campo (sem valor sensível)', async () => {
+    const m = montar();
+    const { id } = await m.criar.executar(ctx, { ...entrada, modelos, faixas });
+    const nova = { ...faixas, avancada: { modelo: 'gpt-6.2-sol', esforco: 'low' } };
+    const r = await m.atualizar.executar(ctx, id, { faixas: nova });
+    expect(r.faixas).toEqual(nova);
+    expect(m.eventos.at(-1)!.mudancas).toMatchObject({ campos: ['faixas'] });
+  });
+
+  it('atualizar: nível de raciocínio que o modelo não aceita é recusado', async () => {
+    const m = montar();
+    const { id } = await m.criar.executar(ctx, { ...entrada, modelos, faixas });
+    await expect(m.atualizar.executar(ctx, id, { faixas: { ...faixas, economica: { modelo: 'gpt-6-luna', esforco: 'high' } } })).rejects.toMatchObject({ codigo: 'FAIXAS_INVALIDAS' });
+    expect(m.repo.linhas.get(id)!.faixas).toEqual(faixas);
+  });
+
+  it('atualizar: tirar da lista um modelo que a tabela usa é recusado até a tabela mudar junto', async () => {
+    const m = montar();
+    const { id } = await m.criar.executar(ctx, { ...entrada, modelos, faixas });
+    await expect(m.atualizar.executar(ctx, id, { modelos: [modelos[0]!] })).rejects.toMatchObject({ codigo: 'FAIXAS_INVALIDAS' });
+    const so = { economica: faixas.economica, equilibrada: faixas.equilibrada, avancada: faixas.equilibrada };
+    const r = await m.atualizar.executar(ctx, id, { modelos: [modelos[0]!], faixas: so });
+    expect(r.modelos.map((x) => x.id)).toEqual(['gpt-6-luna']);
+  });
+
+  it('atualizar: null apaga a tabela; reenviar a mesma tabela não conta como alteração', async () => {
+    const m = montar();
+    const { id } = await m.criar.executar(ctx, { ...entrada, modelos, faixas });
+    const antes = m.eventos.length;
+    await m.atualizar.executar(ctx, id, { faixas });
+    expect(m.eventos.length).toBe(antes);
+    expect((await m.atualizar.executar(ctx, id, { faixas: null })).faixas).toBeNull();
   });
 });
