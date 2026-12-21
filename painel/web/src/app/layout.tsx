@@ -5,7 +5,7 @@ import '../estilos/tokens.css';
 import '../estilos/globals.css';
 import '../estilos/primitivos.css';
 import '../componentes/personalizador.css';
-import { AplicaTema, ProvedorToast, SCRIPT_BARRA, SCRIPT_TEMA } from '@/componentes';
+import { AplicaTema, DestravaNavegacao, ProvedorToast, SCRIPT_BARRA, SCRIPT_TEMA } from '@/componentes';
 
 export const metadata: Metadata = {
   title: { default: 'Personalizador de agentes', template: '%s · Personalizador' },
@@ -31,6 +31,7 @@ export default function LayoutRaiz({ children }: { children: ReactNode }) {
           Ir para o conteúdo
         </a>
         <AplicaTema />
+        <DestravaNavegacao />
         <ProvedorToast>{children}</ProvedorToast>
       </body>
     </html>

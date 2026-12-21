@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { LIMITES_DADOS_EMPRESA } from '../../domain/dados-empresa';
 import { companyValido, normalizarCompany } from '../../domain/value-objects/company';
 
 const texto = (max: number) => z.string().trim().max(max);
@@ -86,17 +85,25 @@ export const canaisEmpresaSchema = z
   })
   .strict();
 
+/**
+ * Teto de tamanho dos textos do rascunho, só para a forma do pedido. O limite de cada campo (`LIMITES_DADOS_EMPRESA`) é conferido no
+ * domínio (`prepararPatchRascunho`), junto com o CNPJ, o horário e os canais: assim quem erra em mais de um lugar recebe tudo numa
+ * resposta só (QA de 19/12). É o mesmo arranjo dos canais (teto aqui, formato e limite no domínio).
+ */
+export const TETO_TEXTO_EMPRESA = 20_000;
+const textoDoRascunho = texto(TETO_TEXTO_EMPRESA).optional();
+
 /** Grava só os campos enviados no rascunho. `revisaoBase` é a revisão que a tela leu (recusa 409 se outra pessoa gravou depois). */
 export const salvarRascunhoEmpresaSchema = z
   .object({
     revisaoBase,
-    razaoSocial: texto(LIMITES_DADOS_EMPRESA.razaoSocial).optional(),
-    nomeFantasia: texto(LIMITES_DADOS_EMPRESA.nomeFantasia).optional(),
+    razaoSocial: textoDoRascunho,
+    nomeFantasia: textoDoRascunho,
     /** Com ou sem máscara; o servidor confere e guarda normalizado. Vazio limpa. */
-    cnpj: texto(LIMITES_DADOS_EMPRESA.cnpj).optional(),
-    setor: texto(LIMITES_DADOS_EMPRESA.setor).optional(),
-    diferenciais: texto(LIMITES_DADOS_EMPRESA.diferenciais).optional(),
-    publicoAlvo: texto(LIMITES_DADOS_EMPRESA.publicoAlvo).optional(),
+    cnpj: textoDoRascunho,
+    setor: textoDoRascunho,
+    diferenciais: textoDoRascunho,
+    publicoAlvo: textoDoRascunho,
     horario: horarioEmpresaSchema.nullable().optional(),
     canais: canaisEmpresaSchema.nullable().optional(),
   })
