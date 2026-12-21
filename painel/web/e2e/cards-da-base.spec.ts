@@ -88,9 +88,10 @@ test.describe('E3.1: cards da base', () => {
     const itens = await itensProntos(api, baseId);
     expect(itens.find((i) => i.pergunta === 'Como peço a segunda via do boleto?')?.cardId).toBeTruthy();
 
-    // Com a revisão nova vinculada (sem revisaoId = a atual), o card passa a ter conteúdo.
+    // Com a revisão nova vinculada (trocar a revisão exige dizer qual), o card passa a ter conteúdo.
     const atual = await api.get(`/agents/${agenteId}`);
-    expect((await api.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId }], revisaoBase: atual.corpo.revisaoRascunho })).status).toBe(200);
+    const revisaoId = (await api.get(`/knowledge-bases/${baseId}`)).corpo.revisaoAtualId as string;
+    expect((await api.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId, revisaoId }], revisaoBase: atual.corpo.revisaoRascunho })).status).toBe(200);
     await page.goto(`/agentes/${agenteId}`);
     await aguardarCasca(page);
     await irParaEtapa(page, 'Conhecimento');

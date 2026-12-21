@@ -14,6 +14,7 @@ import { AlterarArquivamentoUseCase } from './application/use-cases/alterar-arqu
 import { AlterarConhecimentoUseCase } from './application/use-cases/alterar-conhecimento.use-case';
 import { AlterarRascunhoUseCase } from './application/use-cases/alterar-rascunho.use-case';
 import { CompilarRascunhoUseCase } from './application/use-cases/compilar-rascunho.use-case';
+import { ConsultarUsoDaBaseUseCase } from './application/use-cases/consultar-uso-da-base.use-case';
 import { ConsultarVersoesUseCase } from './application/use-cases/consultar-versoes.use-case';
 import { ConsultasInternasUseCase } from './application/use-cases/consultas-internas.use-case';
 import { ConsultarWebhookAgenteUseCase } from './application/use-cases/consultar-webhook-agente.use-case';
@@ -34,12 +35,13 @@ import { CodificadorTokensGpt } from './infrastructure/adapters/codificador-toke
 import { BaseRevisadaListener } from './infrastructure/adapters/base-revisada.listener';
 import { AgentesPrismaRepository } from './infrastructure/repositories/agentes.prisma-repository';
 import { AgentesController } from './presentation/controllers/agentes.controller';
+import { UsoDaBaseController } from './presentation/controllers/uso-da-base.controller';
 import { WebhooksAgenteController } from './presentation/controllers/webhooks-agente.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [AgentesController, WebhooksAgenteController],
+  controllers: [AgentesController, WebhooksAgenteController, UsoDaBaseController],
   providers: [
     // infraestrutura
     AgentesPrismaRepository,
@@ -68,6 +70,7 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     EstimarConsumoUseCase,
     PublicarAgenteUseCase,
     ConsultarVersoesUseCase,
+    ConsultarUsoDaBaseUseCase,
     RestaurarVersaoUseCase,
     WebhooksAgenteUseCase,
     ConsultarWebhookAgenteUseCase,
