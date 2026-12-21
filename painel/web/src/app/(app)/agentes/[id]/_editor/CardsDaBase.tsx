@@ -102,6 +102,12 @@ function situacaoDoCard(c: CardBaseAgente): { status: 'concluido' | 'pendente' |
 function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void }) {
   const s = situacaoDoCard(card);
   const destino = (baseId: string) => `/bases/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
+  // PROPOSTA (texto para a Upp): a dica diz só o que cada botão faz, e só os botões que o card mostra.
+  const dicaDosBotoes = [
+    !card.preenchidoPelaEmpresa && podeAdicionar ? 'Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.' : null,
+    !card.preenchidoPelaEmpresa && bases.length > 0 ? 'Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.' : null,
+    card.preenchidoPelaEmpresa ? 'Este card vem da etapa Produtos e serviços. Use Editar para mudar.' : null,
+  ].filter((t): t is string => t !== null).join(' ');
   return (
     <li className="u-agente-base" id={`card-base-${card.id}`}>
       <div className="u-agente-base__corpo">
@@ -124,7 +130,7 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
               </>
             )}
             {card.exemplo && <p className="u-agente-base__meta">Exemplo: <em>{card.exemplo}</em></p>}
-            <p className="u-agente-base__meta">Pode ser texto, pergunta e resposta, PDF, imagem ou link. Arquivo é opcional: um texto já conta.</p>
+            {dicaDosBotoes && <p className="u-agente-base__meta">{dicaDosBotoes}</p>}
           </div>
         </details>
       </div>
@@ -133,7 +139,7 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
           <Botao variante="ghost" tamanho="sm" icone="editar" aria-label={`Editar ${card.titulo} na etapa Produtos e serviços`} onClick={aoEditarProdutos}>Editar</Botao>
         </div>
       )}
-      {!card.preenchidoPelaEmpresa && card.obrigatorio && podeAdicionar && (
+      {!card.preenchidoPelaEmpresa && podeAdicionar && (
         <div className="u-agente-base__acoes">
           <Botao variante={card.preenchido ? 'ghost' : 'outline-primary'} tamanho="sm" icone="mais" aria-label={`Adicionar resposta ao card ${card.titulo}`} onClick={aoAdicionarResposta}>Adicionar resposta</Botao>
         </div>
