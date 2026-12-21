@@ -10,7 +10,13 @@ export interface RegraProtegida {
 
 export type SituacaoCatalogo = 'RASCUNHO' | 'PUBLICADO';
 
-export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha' | 'multipla';
+export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha' | 'multipla' | 'link';
+
+/** Opção de uma pergunta de escolha: o id fica quando a Upp troca o texto; as respostas dos agentes guardam o id (PR T1). */
+export interface OpcaoPergunta {
+  id: string;
+  texto: string;
+}
 
 /**
  * Pergunta de um objetivo (Frente P). A Upp define o texto, o tipo, o limite do texto curto e as opções da escolha. `instrucaoSim` e
@@ -21,11 +27,13 @@ export interface PerguntaObjetivo {
   texto: string;
   tipo: TipoPergunta;
   limite?: number;
-  opcoes?: string[];
+  opcoes?: OpcaoPergunta[];
   instrucaoSim?: string;
   instrucaoNao?: string;
-  /** Várias opções: quantas o cliente pode marcar (ausente = todas). */
+  /** Várias opções: quantas o cliente pode marcar (ausente = todas). O "Outro" conta. */
   maximo?: number;
+  /** Várias opções: a última é "Outro", com um texto de até 60 caracteres (PR T1). */
+  permiteOutro?: boolean;
   /** Esteira por agente: sem resposta, o agente não publica e a criação não passa da etapa do objetivo (passo 2). */
   obrigatoria?: boolean;
   /** Só na opcional: o risco de deixar sem resposta, mostrado ao cliente no aviso "Estou ciente" (nunca vai ao prompt). */

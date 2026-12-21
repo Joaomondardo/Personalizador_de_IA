@@ -29,6 +29,9 @@ const CONGELADAS: Record<string, string> = {
   // Esteira por agente (Ruda, 21/12): só dados. Catálogo do servidor igual ao seed (perguntas obrigatórias e de várias opções, cards,
   // situação), ações do Customer Success e demonstração fora do catálogo. Teste em migracao-0008.integracao.spec.ts.
   '0008_catalogo_da_esteira_por_agente': '0535c985043cc39cff30e6c53ad7970f2b6749d4d4b3b776620513b52a1bcc2c',
+  // Frente T (PR T1): só dados. Opções do catálogo com id, "Outro" nas 4 perguntas da esteira, página de status do Suporte como link e
+  // respostas guardadas pelo texto levadas para o id. Teste em migracao-0009.integracao.spec.ts.
+  '0009_respostas_pelo_id_da_opcao': '9e9eda8b55e9d1fc665b852f7e2639e571b1b4ff5a5557c80fde77f2e31a920a',
 };
 
 describe('migrações congeladas', () => {

@@ -1,12 +1,28 @@
 'use client';
 
 import { useRef } from 'react';
-import { AreaTexto, BloqueadoPelaUpp, Botao, CaixaSelecao, Campo, CartaoRadio, GrupoRadio, Icone, Radio } from '@/componentes';
+import { AreaTexto, BloqueadoPelaUpp, Botao, CaixaSelecao, Campo, CartaoRadio, Entrada, GrupoRadio, Icone, Radio } from '@/componentes';
 import { tamanhoTexto } from '@/lib/formatar';
 import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
 import { CampoTexto, ValorLeitura, useApresentacao } from './Campos';
 import { useEditor } from './contexto';
 import { dicaDoNome } from './esteira';
+import {
+  LIMITE_OUTRO,
+  PREFIXO_OUTRO,
+  ehOutro,
+  erroDoLink,
+  erroDoOutro,
+  idDaOpcao,
+  limiteDe,
+  marcadasDe,
+  maximoDe,
+  perguntaRespondida,
+  respostaParaEnviar,
+  respostaValida,
+  textoDaResposta,
+  textoDoOutro,
+} from './respostas';
 import { nomeTemCaracteresRemovidos } from './vocabulario';
 
 // Textos [PROPOSTA] da parte 3, seção 2 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md), ainda sem aprovação da Upp.
@@ -20,7 +36,9 @@ const TITULO_PERGUNTAS = 'Perguntas sobre o objetivo';
 const TEXTO_PERGUNTAS = 'Responda com os botões. As marcadas com * são obrigatórias; nas outras, sem resposta, o agente segue o padrão.';
 const ERRO_OBRIGATORIA = 'Responda esta pergunta. Ela é obrigatória para este agente.';
 const ROTULO_LIMPAR = 'Limpar resposta';
-const LIMITE_PADRAO_RESPOSTA = 300;
+// PROPOSTA (PR T1): a opção "Outro" das perguntas de várias opções e o campo que abre ao marcá-la (esteira: "Outro (texto, até 60)").
+const ROTULO_OUTRO = 'Outro';
+const ROTULO_TEXTO_OUTRO = 'Qual?';
 const TITULO_EXEMPLOS = 'Exemplos:';
 
 /**
@@ -124,26 +142,14 @@ function ExemplosDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
   );
 }
 
-const limiteDe = (p: PerguntaObjetivo) => p.limite ?? LIMITE_PADRAO_RESPOSTA;
-const maximoDe = (p: PerguntaObjetivo) => p.maximo ?? (p.opcoes ?? []).length;
 type Resposta = string | boolean | string[];
-/**
- * Resposta que o servidor aceita: texto cheio ou sem as pontas, até o limite; sim/não; opção da lista; de 1 até o máximo de opções da
- * lista, sem repetir. Fora disso, não vale.
- */
-function respostaValida(p: PerguntaObjetivo, v: unknown): v is Resposta {
-  if (p.tipo === 'sim_nao') return typeof v === 'boolean';
-  if (p.tipo === 'multipla') {
-    if (!Array.isArray(v) || v.length === 0 || v.length > maximoDe(p) || new Set(v).size !== v.length) return false;
-    return v.every((x) => typeof x === 'string' && (p.opcoes ?? []).includes(x));
-  }
-  if (typeof v !== 'string' || v.trim() === '') return false;
-  if (p.tipo === 'escolha') return (p.opcoes ?? []).includes(v.trim());
-  return tamanhoTexto(v.trim()) <= limiteDe(p);
+
+/** Várias opções: o "Outro" marcado e vazio não vai para o servidor (não conta como resposta); o resto da lista vai. */
+function semOutroVazio(p: PerguntaObjetivo, v: Resposta | undefined): Resposta | undefined {
+  if (p.tipo !== 'multipla' || !Array.isArray(v)) return v;
+  const lista = v.filter((x) => !ehOutro(x) || textoDoOutro(x) !== '');
+  return lista.length > 0 ? lista : undefined;
 }
-const textoDaResposta = (p: PerguntaObjetivo, v: unknown): string =>
-  p.tipo === 'sim_nao' ? (v === true ? 'Sim' : v === false ? 'Não' : '') : Array.isArray(v) ? v.join(', ') : typeof v === 'string' ? v : '';
-const limpa = (v: Resposta): Resposta => (typeof v === 'string' ? v.trim() : v);
 
 /** Erro da pergunta de botões, igual ao do `Campo` (ícone e texto). */
 function ErroPergunta({ texto }: { texto: string }) {
@@ -179,28 +185,29 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
   const { config, alterar, errosCampo, pendenciaDoCampo, validacao } = useEditor();
   const modo = useApresentacao('objetivo.respostas');
   const respostas: RespostasObjetivo = config.objetivo?.respostas ?? {};
-  // O que o servidor tem de cada pergunta: o que vale hoje, para um texto grande demais não apagar a resposta anterior.
-  const enviadas = useRef<RespostasObjetivo>(Object.fromEntries(objetivo.perguntas.filter((p) => respostaValida(p, respostas[p.id])).map((p) => [p.id, limpa(respostas[p.id]!)])));
+  // O que o servidor tem de cada pergunta. Começa com o que está gravado, mesmo o que hoje não vale (um link antigo que não é link, uma
+  // opção que saiu): enquanto a pessoa não troca aquela resposta, ela não é apagada.
+  const enviadas = useRef<RespostasObjetivo>(Object.fromEntries(objetivo.perguntas.filter((p) => respostas[p.id] !== undefined).map((p) => [p.id, respostas[p.id]!])));
   if (modo === 'oculto') return null;
   const obrigatorias = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => p.codigo === 'PERGUNTA_OBRIGATORIA');
   const faltando = new Set(obrigatorias.map((p) => p.referencia).filter((r): r is string => Boolean(r)));
   // A pendência geral do campo, sem repetir no fim o que já aparece em cada pergunta obrigatória.
   const pendencia = pendenciaDoCampo('objetivo.respostas');
   const problema = errosCampo['objetivo.respostas'] ?? (pendencia && !obrigatorias.some((p) => p.mensagem === pendencia) ? pendencia : undefined);
-  const erroDe = (p: PerguntaObjetivo) => (p.obrigatoria && faltando.has(p.id) && !respostaValida(p, respostas[p.id]) ? ERRO_OBRIGATORIA : undefined);
+  const erroDe = (p: PerguntaObjetivo) => (p.obrigatoria && faltando.has(p.id) && !perguntaRespondida(p, respostas[p.id]) ? ERRO_OBRIGATORIA : undefined);
 
-  const mudar = (p: PerguntaObjetivo, valor: Resposta | undefined) => {
+  const mudar = (p: PerguntaObjetivo, valor: Resposta | undefined, imediato = p.tipo !== 'texto' && p.tipo !== 'link') => {
     const local: RespostasObjetivo = { ...respostas };
     if (valor === undefined) delete local[p.id];
     else local[p.id] = valor;
     const enviar: RespostasObjetivo = {};
     for (const q of objetivo.perguntas) {
-      const v = local[q.id];
-      if (respostaValida(q, v)) enviar[q.id] = limpa(v);
+      const v = semOutroVazio(q, local[q.id]);
+      if (v !== undefined && respostaValida(q, v)) enviar[q.id] = respostaParaEnviar(q, v);
       else if (v !== undefined && q.id in enviadas.current) enviar[q.id] = enviadas.current[q.id]!;
     }
     enviadas.current = enviar;
-    alterar('objetivo.respostas', local, { enviar, imediato: p.tipo !== 'texto' });
+    alterar('objetivo.respostas', local, { enviar, imediato });
   };
 
   return (
@@ -231,34 +238,70 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
             </Campo>
           );
         }
+        if (p.tipo === 'link') {
+          // Resposta antiga que não é link aparece com o erro e não vai para o prompt; só sai quando a pessoa troca (PROPOSTA, PR T1).
+          const texto = typeof valor === 'string' ? valor : '';
+          const erroLink = erroDoLink(texto);
+          return (
+            <Campo key={p.id} rotulo={p.texto} obrigatorio={p.obrigatoria} opcional={!p.obrigatoria} erro={erroLink ? `${erroLink} Enquanto isso, este link não é salvo.` : erro}>
+              <Entrada
+                type="url"
+                inputMode="url"
+                value={texto}
+                placeholder="https://" // PROPOSTA (texto para a Upp)
+                onChange={(e) => mudar(p, e.target.value === '' ? undefined : e.target.value)}
+              />
+            </Campo>
+          );
+        }
         if (p.tipo === 'multipla') {
           const opcoes = p.opcoes ?? [];
-          const marcadas = Array.isArray(valor) ? opcoes.filter((o) => valor.includes(o)) : [];
+          const { ids: marcadas, outro } = marcadasDe(p, valor);
           const max = maximoDe(p);
-          const marcar = (o: string, sim: boolean) => {
-            const nova = sim ? opcoes.filter((x) => x === o || marcadas.includes(x)) : marcadas.filter((x) => x !== o);
-            mudar(p, nova.length > 0 ? nova : undefined);
+          const total = marcadas.length + (outro !== null ? 1 : 0);
+          const totalOpcoes = opcoes.length + (p.permiteOutro ? 1 : 0);
+          // O que fica gravado: os ids na ordem do catálogo e o "Outro" por último, com o texto como foi digitado.
+          const lista = (ids: string[], textoOutro: string | null): Resposta | undefined => {
+            const nova = [...ids, ...(textoOutro !== null ? [`${PREFIXO_OUTRO}${textoOutro}`] : [])];
+            return nova.length > 0 ? nova : undefined;
           };
+          const marcar = (id: string, sim: boolean) =>
+            mudar(p, lista(sim ? opcoes.map((o) => o.id).filter((x) => x === id || marcadas.includes(x)) : marcadas.filter((x) => x !== id), outro));
+          const erroOutro = erroDoOutro(outro);
           return (
             <fieldset key={p.id} className="u-radiogroup u-agente-pergunta" aria-describedby={`ajuda-${p.id}`}>
               <legend className="u-label">
                 <RotuloPergunta p={p} />
               </legend>
               <p id={`ajuda-${p.id}`} className="u-help">
-                {max < opcoes.length ? `Marque até ${max} (${marcadas.length} de ${max}).` : 'Marque quantas quiser.'}
+                {max < totalOpcoes ? `Marque até ${max} (${total} de ${max}).` : 'Marque quantas quiser.'}
               </p>
               <div className="u-agente-opcoes">
                 {opcoes.map((o) => {
-                  const marcada = marcadas.includes(o);
-                  return <CaixaSelecao key={o} rotulo={o} checked={marcada} disabled={!marcada && marcadas.length >= max} onChange={(e) => marcar(o, e.target.checked)} />;
+                  const marcada = marcadas.includes(o.id);
+                  return <CaixaSelecao key={o.id} rotulo={o.texto} checked={marcada} disabled={!marcada && total >= max} onChange={(e) => marcar(o.id, e.target.checked)} />;
                 })}
+                {p.permiteOutro && (
+                  <CaixaSelecao
+                    rotulo={ROTULO_OUTRO}
+                    checked={outro !== null}
+                    disabled={outro === null && total >= max}
+                    // Desmarcar apaga o texto digitado.
+                    onChange={(e) => mudar(p, lista(marcadas, e.target.checked ? '' : null))}
+                  />
+                )}
               </div>
+              {outro !== null && (
+                <Campo rotulo={ROTULO_TEXTO_OUTRO} contador={{ atual: tamanhoTexto(textoDoOutro(`${PREFIXO_OUTRO}${outro}`)), max: LIMITE_OUTRO }} erro={erroOutro}>
+                  <Entrada value={outro} onChange={(e) => mudar(p, lista(marcadas, e.target.value), false)} />
+                </Campo>
+              )}
               {erro && <ErroPergunta texto={erro} />}
             </fieldset>
           );
         }
-        const opcoes = p.tipo === 'sim_nao' ? [{ v: 'sim', r: 'Sim' }, { v: 'nao', r: 'Não' }] : (p.opcoes ?? []).map((o) => ({ v: o, r: o }));
-        const atual = p.tipo === 'sim_nao' ? (valor === true ? 'sim' : valor === false ? 'nao' : null) : typeof valor === 'string' && opcoes.some((o) => o.v === valor) ? valor : null;
+        const opcoes = p.tipo === 'sim_nao' ? [{ v: 'sim', r: 'Sim' }, { v: 'nao', r: 'Não' }] : (p.opcoes ?? []).map((o) => ({ v: o.id, r: o.texto }));
+        const atual = p.tipo === 'sim_nao' ? (valor === true ? 'sim' : valor === false ? 'nao' : null) : typeof valor === 'string' ? idDaOpcao(p, valor) : null;
         return (
           <div key={p.id} className="u-agente-pergunta">
             <GrupoRadio rotulo={<RotuloPergunta p={p} />} valor={atual} aoMudar={(v) => mudar(p, p.tipo === 'sim_nao' ? v === 'sim' : v)}>

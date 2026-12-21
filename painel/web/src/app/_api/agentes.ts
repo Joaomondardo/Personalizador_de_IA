@@ -40,8 +40,14 @@ export interface AcessoAgentes {
   acessoHabilitado: boolean;
 }
 
-/** Tipos de pergunta do objetivo (Frente P): texto curto, sim ou não, escolha de uma opção ou de várias (`multipla`), definidas pela Upp. */
-export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha' | 'multipla';
+/** Tipos de pergunta do objetivo (Frente P): texto curto, sim ou não, escolha de uma opção ou de várias (`multipla`) e link (PR T1). */
+export type TipoPergunta = 'texto' | 'sim_nao' | 'escolha' | 'multipla' | 'link';
+
+/** Opção de uma pergunta de escolha: o id não muda quando a Upp troca o texto (PR T1). A resposta guarda o id. */
+export interface OpcaoPergunta {
+  id: string;
+  texto: string;
+}
 
 /** Pergunta de um objetivo, como o cliente a recebe (as orientações da Upp para o sim e o não ficam só do lado da Upp). */
 export interface PerguntaObjetivo {
@@ -51,16 +57,21 @@ export interface PerguntaObjetivo {
   /** Texto curto: máximo de caracteres (padrão 300). */
   limite?: number;
   /** Escolha e várias opções: as opções da lista. */
-  opcoes?: string[];
-  /** Várias opções: quantas o cliente pode marcar (ausente = todas). */
+  opcoes?: OpcaoPergunta[];
+  /** Várias opções: quantas o cliente pode marcar (ausente = todas). O "Outro" conta. */
   maximo?: number;
+  /** Várias opções: a última é "Outro", com um texto de até 60 caracteres. */
+  permiteOutro?: boolean;
   /** Esteira por agente: sem resposta, o agente não publica e a criação não passa da etapa. */
   obrigatoria?: boolean;
   /** Só na opcional: o risco de deixar sem resposta, no aviso "Estou ciente". */
   aviso?: string;
 }
 
-/** Resposta de cada pergunta, pelo id: texto, "sim"/"não" (true/false), a opção escolhida ou as opções marcadas. Sem resposta = sem chave. */
+/**
+ * Resposta de cada pergunta, pelo id: texto ou link, "sim"/"não" (true/false), o id da opção escolhida ou os ids das opções marcadas (o
+ * "Outro" como `outro:<texto>`). Resposta gravada antes de 21/12 pode trazer o texto da opção no lugar do id. Sem resposta = sem chave.
+ */
 export type RespostasObjetivo = Record<string, string | boolean | string[]>;
 
 /** Objetivo que o cliente pode escolher (C1). A lista vem do agente do catalogo. */

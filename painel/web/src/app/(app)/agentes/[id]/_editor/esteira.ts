@@ -2,8 +2,9 @@
 // 20/12; seção 1.4, aviso "Estou ciente"). As pendências do que falta decidir ficam em pendencias-esteira-por-agente.md (G1 e G2).
 // Fase 2 (21/12): o risco das perguntas opcionais vem do catálogo (campo `aviso` da pergunta, que a Upp edita). Os riscos dos dados da
 // empresa, dos cards e das ações continuam aqui, na tela.
-import type { CardBaseAgente, ConfigAgente, IdEtapa, PerfilDoAgente, PerguntaObjetivo } from '../../../../_api/agentes';
+import type { CardBaseAgente, ConfigAgente, IdEtapa, PerfilDoAgente } from '../../../../_api/agentes';
 import type { DadosEmpresa } from '../../../../_api/empresas';
+import { perguntaRespondida } from './respostas';
 import { nivelDoCampo } from './vocabulario';
 
 /** Os agentes do catálogo que têm texto de aviso. Agente fora desta lista (ex.: um perfil de demonstração) não recebe aviso. */
@@ -211,13 +212,6 @@ export interface EntradaAvisos {
   nomeHabilidade: (chave: string) => string;
 }
 
-/** A pergunta opcional tem resposta (o "Não" do sim ou não conta; lista vazia, texto em branco e opção que saiu da lista, não). */
-function perguntaRespondida(p: PerguntaObjetivo, v: unknown): boolean {
-  if (p.tipo === 'sim_nao') return typeof v === 'boolean';
-  if (p.tipo === 'multipla') return Array.isArray(v) && v.some((x) => typeof x === 'string' && (p.opcoes ?? []).includes(x));
-  if (typeof v !== 'string' || !v.trim()) return false;
-  return p.tipo === 'texto' || (p.opcoes ?? []).includes(v.trim());
-}
 
 /** Os campos vazios que geram aviso, na ordem das etapas. Recalcula a cada mudança: campo preenchido sai da lista. */
 export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade }: EntradaAvisos): ItemAviso[] {

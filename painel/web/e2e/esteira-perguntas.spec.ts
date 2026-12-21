@@ -112,7 +112,7 @@ test('obrigatórias travam a etapa, a múltipla respeita o máximo e a opcional 
   await page.getByRole('group', { name: PRECO }).getByRole('radio', { name: 'Não' }).check({ force: true });
   await s;
   await expect(page.getByText('Responda esta pergunta. Ela é obrigatória para este agente.')).toHaveCount(0);
-  expect((await api.get(`/agents/${id}`)).corpo.config.objetivo.respostas).toEqual({ 'passa-preco': false, 'o-que-descobre': OPCOES.slice(0, 2) });
+  expect((await api.get(`/agents/${id}`)).corpo.config.objetivo.respostas).toEqual({ 'passa-preco': false, 'o-que-descobre': ['op-1', 'op-2'] }); // PR T1: a resposta guarda o id da opção
 
   // A opcional vazia com risco escrito pela Upp: aviso "Estou ciente" antes de seguir.
   await proxima(page).click();

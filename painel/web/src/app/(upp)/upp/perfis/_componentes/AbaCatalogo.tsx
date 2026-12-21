@@ -1,7 +1,7 @@
 'use client';
 
 import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, Select } from '@/componentes';
-import { LIMITES_PERGUNTA, ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo, type PerguntaObjetivo, type TipoPergunta } from '../../../../_api/perfis';
+import { LIMITES_PERGUNTA, ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo, type OpcaoPergunta, type PerguntaObjetivo, type TipoPergunta } from '../../../../_api/perfis';
 import type { Erros, Mudar } from './abas-simples';
 
 /** Uma linha por item: exemplos e opcoes das perguntas sao listas curtas. */
@@ -120,14 +120,29 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
   );
 }
 
-const ROTULO_TIPO: Record<TipoPergunta, string> = { texto: 'Texto curto', sim_nao: 'Sim ou não', escolha: 'Escolha de uma opção', multipla: 'Várias opções' };
+const ROTULO_TIPO: Record<TipoPergunta, string> = { texto: 'Texto curto', sim_nao: 'Sim ou não', escolha: 'Escolha de uma opção', multipla: 'Várias opções', link: 'Link' };
+
+/**
+ * Id de uma opção nova (PR T1): as respostas dos agentes guardam o id, então uma opção nova nunca reaproveita o id de outra, nem o de uma
+ * opção que acabou de ser removida (as respostas antigas a ela não podem passar a apontar para a nova).
+ */
+function idNovoDeOpcao(): string {
+  const bytes = new Uint8Array(5);
+  crypto.getRandomValues(bytes);
+  return `op-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+const opcoesVazias = (): OpcaoPergunta[] => [{ id: idNovoDeOpcao(), texto: '' }, { id: idNovoDeOpcao(), texto: '' }];
 const OPCOES_TIPO = (Object.keys(ROTULO_TIPO) as TipoPergunta[]).map((valor) => ({ valor, rotulo: ROTULO_TIPO[valor] }));
 
-/** Troca o tipo guardando só o que o tipo novo usa (limite só no texto, opções na escolha e nas várias opções, orientações só no sim ou não). */
+/**
+ * Troca o tipo guardando só o que o tipo novo usa (limite só no texto, opções na escolha e nas várias opções, "Outro" só nas várias opções,
+ * orientações só no sim ou não; o link não tem nada além do texto).
+ */
 function comTipo(p: PerguntaObjetivo, tipo: TipoPergunta): PerguntaObjetivo {
-  const { limite: _l, opcoes: _o, maximo: _m, instrucaoSim: _s, instrucaoNao: _n, ...base } = p;
-  if (tipo === 'escolha') return { ...base, tipo, opcoes: p.opcoes ?? ['', ''] };
-  if (tipo === 'multipla') return { ...base, tipo, opcoes: p.opcoes ?? ['', ''], ...(p.maximo !== undefined ? { maximo: p.maximo } : {}) };
+  const { limite: _l, opcoes: _o, maximo: _m, permiteOutro: _po, instrucaoSim: _s, instrucaoNao: _n, ...base } = p;
+  if (tipo === 'escolha') return { ...base, tipo, opcoes: p.opcoes ?? opcoesVazias() };
+  if (tipo === 'multipla') return { ...base, tipo, opcoes: p.opcoes ?? opcoesVazias(), ...(p.maximo !== undefined ? { maximo: p.maximo } : {}) };
+  if (tipo === 'link') return { ...base, tipo };
   if (tipo === 'sim_nao') return { ...base, tipo, ...(p.instrucaoSim !== undefined ? { instrucaoSim: p.instrucaoSim } : {}), ...(p.instrucaoNao !== undefined ? { instrucaoNao: p.instrucaoNao } : {}) };
   return { ...base, tipo, ...(p.limite !== undefined ? { limite: p.limite } : {}) };
 }
@@ -189,16 +204,29 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
               </Campo>
             )}
             {(p.tipo === 'escolha' || p.tipo === 'multipla') && (
-              <Campo rotulo="Opções" obrigatorio erro={erros[`${onde}.opcoes`]} ajuda={`Uma por linha, de 2 a ${LIMITES_PERGUNTA.opcoes}.`}>
-                <AreaTexto value={(p.opcoes ?? []).join('\n')} rows={3} onChange={(e) => mudarPergunta(j, { ...p, opcoes: e.target.value.split('\n') })} />
-              </Campo>
+              <EditorOpcoes opcoes={p.opcoes ?? []} onde={onde} erro={erros[`${onde}.opcoes`]} aoMudar={(opcoes) => mudarPergunta(j, { ...p, opcoes })} />
             )}
             {p.tipo === 'multipla' && (
-              <Campo rotulo="Quantas opções o cliente pode marcar" opcional erro={erros[`${onde}.maximo`]} ajuda="Sem valor, pode marcar todas.">
+              <div className="u-field">
+                <CaixaSelecao
+                  rotulo='Permite "Outro"'
+                  // PROPOSTA (PR T1): texto para a Upp.
+                  descricao="O cliente vê a opção Outro por último e, ao marcar, escreve até 60 caracteres. Conta para o máximo."
+                  checked={p.permiteOutro === true}
+                  onChange={(e) => {
+                    const { permiteOutro: _po, ...resto } = p;
+                    mudarPergunta(j, e.target.checked ? { ...resto, permiteOutro: true } : resto);
+                  }}
+                />
+                {erros[`${onde}.permiteOutro`] && <p className="u-error" role="alert">{erros[`${onde}.permiteOutro`]}</p>}
+              </div>
+            )}
+            {p.tipo === 'multipla' && (
+              <Campo rotulo="Quantas opções o cliente pode marcar" opcional erro={erros[`${onde}.maximo`]} ajuda={p.permiteOutro ? 'Sem valor, pode marcar todas. O "Outro" conta.' : 'Sem valor, pode marcar todas.'}>
                 <Entrada
                   type="number"
                   min={1}
-                  max={Math.max(1, (p.opcoes ?? []).length)}
+                  max={Math.max(1, (p.opcoes ?? []).length + (p.permiteOutro ? 1 : 0))}
                   value={p.maximo ?? ''}
                   onChange={(e) => {
                     const { maximo: _m, ...resto } = p;
@@ -245,6 +273,53 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
             Adicionar pergunta
           </Botao>
         </div>
+      )}
+    </fieldset>
+  );
+}
+
+/**
+ * As opções de uma pergunta de escolha (PR T1): uma por linha, cada uma com o seu id. Trocar o texto mantém o id (as respostas dos agentes
+ * continuam marcadas com o texto novo); remover tira a opção das respostas; a opção nova ganha um id que nunca foi usado.
+ */
+function EditorOpcoes({ opcoes, onde, erro, aoMudar }: { opcoes: OpcaoPergunta[]; onde: string; erro?: string; aoMudar: (o: OpcaoPergunta[]) => void }) {
+  return (
+    <fieldset className="u-field" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} aria-describedby={`${onde}-opcoes-ajuda`}>
+      <legend className="u-label" style={{ padding: 0 }}>
+        Opções
+        <span className="u-label__req" aria-hidden="true">
+          *
+        </span>
+      </legend>
+      <p id={`${onde}-opcoes-ajuda`} className="u-help">
+        De 2 a {LIMITES_PERGUNTA.opcoes}. Trocar o texto de uma opção mantém as respostas dos agentes que a marcaram.
+      </p>
+      <div className="u-stack">
+        {opcoes.map((o, k) => (
+          <div key={o.id} style={{ display: 'flex', gap: 'var(--up-space-2)', alignItems: 'center' }}>
+            <Entrada
+              aria-label={`Opção ${k + 1}`}
+              value={o.texto}
+              maxLength={LIMITES_PERGUNTA.opcao}
+              autoComplete="off"
+              aria-invalid={erro ? true : undefined}
+              onChange={(e) => aoMudar(opcoes.map((x, m) => (m === k ? { ...x, texto: e.target.value } : x)))}
+            />
+            <Botao variante="ghost" soIcone icone="lixeira" aria-label={`Remover opção ${k + 1}`} onClick={() => aoMudar(opcoes.filter((_, m) => m !== k))} />
+          </div>
+        ))}
+      </div>
+      {opcoes.length < LIMITES_PERGUNTA.opcoes && (
+        <div>
+          <Botao variante="ghost" tamanho="sm" icone="mais" onClick={() => aoMudar([...opcoes, { id: idNovoDeOpcao(), texto: '' }])}>
+            Adicionar opção
+          </Botao>
+        </div>
+      )}
+      {erro && (
+        <p className="u-error" role="alert">
+          {erro}
+        </p>
       )}
     </fieldset>
   );

@@ -473,6 +473,54 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('PR T1: link, id de opção e "Outro" são conferidos ao gravar o rascunho; a resposta segue valendo com o texto novo da opção', async () => {
+    const a = await criarAgente(gestorA, 'Respostas por id');
+    const pergunta = (opcaoTexto: string) => [
+      {
+        id: 'resolver',
+        titulo: 'Orientar',
+        descricao: 'x',
+        exemplos: [],
+        perguntas: [
+          { id: 'pagina-status', texto: 'Página de status dos serviços (link)', tipo: 'link' },
+          { id: 'periodo', texto: 'Qual período?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Dia' }, { id: 'op-2', texto: opcaoTexto }] },
+          { id: 'pergunta-antes', texto: 'O que ele pergunta antes?', tipo: 'multipla', opcoes: [{ id: 'op-1', texto: 'Quando' }, { id: 'op-2', texto: 'Onde' }], maximo: 2, permiteOutro: true },
+        ],
+      },
+    ];
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(pergunta('Semana'))]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'resolver' } });
+      const patch = (respostas: unknown) => rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': respostas } });
+      const linkInvalido = await falha(patch({ 'pagina-status': 'status da empresa' }));
+      expect(linkInvalido.status).toBe(400);
+      expect(JSON.stringify(linkInvalido)).toContain('Informe um link completo, começando com http:// ou https://.');
+      expect((await falha(patch({ 'pagina-status': 'ftp://status.exemplo.com.br' }))).status).toBe(400);
+      expect((await falha(patch({ periodo: 'op-9' }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': ['op-7'] }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': [`outro:${'x'.repeat(61)}`] }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': ['op-1', 'op-2', 'outro:Mais um'] }))).status).toBe(400); // o "Outro" conta para o máximo
+      // Nada foi gravado nas recusas.
+      expect((await obter.executar(gestorA, a.id)).config.objetivo).toEqual({ id: 'resolver', respostas: {} });
+
+      const r = await patch({ 'pagina-status': 'https://status.exemplo.com.br', periodo: 'op-2', 'pergunta-antes': ['op-2', `outro:${'y'.repeat(60)}`] });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({
+        'pagina-status': 'https://status.exemplo.com.br',
+        periodo: 'op-2',
+        'pergunta-antes': ['op-2', `outro:${'y'.repeat(60)}`],
+      });
+      // A Upp troca o texto da opção: a resposta continua valendo e o prompt usa o texto novo.
+      await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(pergunta('Semana inteira'))]);
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.promptCompilado).toContain('Qual período? Resposta: Semana inteira');
+      expect(snap.promptCompilado).toContain('https://status.exemplo.com.br');
+      expect(snap.promptCompilado).toContain('y'.repeat(60));
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+    }
+    await limpar(gestorA);
+  });
+
   it('tom (TOM-2): só tom.preset; preset válido grava, inválido e os campos removidos dão 400; publicar guarda o tom na versão e no hash', async () => {
     const a = await criarAgente(gestorA, 'Só o tom');
     expect((await obter.executar(gestorA, a.id)).config.tom).toEqual({ preset: 'proximo' });
