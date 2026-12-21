@@ -1,5 +1,5 @@
 // Busca do guia por tarefa (DEV-368, GUI-1). Funcoes puras: sem tela, sem servidor e sem IA.
-import type { PublicoGuia, Tarefa } from './tipos';
+import { ETAPA_GERAL, type PublicoGuia, type Tarefa } from './tipos';
 
 /** Tira acento e caixa, para a busca nao depender deles. */
 export function dobrar(t: string): string {
@@ -74,13 +74,14 @@ export interface ProblemaTarefa {
   campo: 'passos' | 'etapa' | 'irParaEtapa' | 'publico';
 }
 
-/** Conferencia dos dados do guia: toda tarefa tem de 3 a 6 passos, etapas que existem e publico valido. Lista vazia = tudo certo. */
+/** Conferencia dos dados do guia: toda tarefa tem de 3 a 6 passos, etapas que existem (ou `ETAPA_GERAL`, so no guia da Upp) e publico valido. Lista vazia = tudo certo. */
 export function conferirTarefas(tarefas: readonly Tarefa[], etapas: readonly string[]): ProblemaTarefa[] {
   const problemas: ProblemaTarefa[] = [];
   for (const t of tarefas) {
+    const existe = (etapa: string) => etapas.includes(etapa) || (t.publico === 'upp' && etapa === ETAPA_GERAL);
     if (t.passos.length < PASSOS_MINIMO || t.passos.length > PASSOS_MAXIMO) problemas.push({ id: t.id, campo: 'passos' });
-    if (!etapas.includes(t.etapa)) problemas.push({ id: t.id, campo: 'etapa' });
-    if (!etapas.includes(t.irParaEtapa)) problemas.push({ id: t.id, campo: 'irParaEtapa' });
+    if (!existe(t.etapa)) problemas.push({ id: t.id, campo: 'etapa' });
+    if (!existe(t.irParaEtapa)) problemas.push({ id: t.id, campo: 'irParaEtapa' });
     if (t.publico !== 'cliente' && t.publico !== 'upp') problemas.push({ id: t.id, campo: 'publico' });
   }
   return problemas;

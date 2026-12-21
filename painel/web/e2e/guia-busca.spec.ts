@@ -3,7 +3,7 @@ import { buscarTarefas, conferirTarefas, dobrar } from '../src/app/_guias/busca'
 import { montarGuia } from '../src/app/_guias/guia';
 import { TAREFAS_CLIENTE, TAREFAS_UPP } from '../src/app/_guias/tarefas';
 import { ETAPAS as ETAPAS_EDITOR } from '../src/app/(app)/agentes/[id]/_editor/vocabulario';
-import type { Tarefa } from '../src/app/_guias/tipos';
+import { ETAPA_GERAL, type Tarefa } from '../src/app/_guias/tipos';
 
 // GUI-1 (DEV-368): tipo Tarefa e busca pura do guia. Sem tela e sem servidor: o web nao tem outro executor de testes,
 // entao estes testes de unidade rodam junto com a suite de navegador. As tarefas abaixo sao de TESTE, nao conteudo do guia.
@@ -106,6 +106,18 @@ test.describe('guia: conferencia dos dados (funcao pura)', () => {
     expect(conferirTarefas([seis], ETAPAS)).toEqual([]);
   });
 
+  test('etapa "geral" vale so para o guia da Upp: no cliente, continua sendo etapa que nao existe', () => {
+    const geral = (publico: Tarefa['publico']) => tarefa({ id: `geral-${publico}`, titulo: 'Tarefa geral?', publico, etapa: ETAPA_GERAL, irParaEtapa: ETAPA_GERAL });
+    expect(conferirTarefas([geral('upp')], ETAPAS)).toEqual([]);
+    expect(conferirTarefas([geral('cliente')], ETAPAS)).toEqual([
+      { id: 'geral-cliente', campo: 'etapa' },
+      { id: 'geral-cliente', campo: 'irParaEtapa' },
+    ]);
+    // Outra etapa inventada continua recusada tambem na Upp.
+    expect(conferirTarefas([{ ...geral('upp'), etapa: 'implantacao' }], ETAPAS)).toEqual([{ id: 'geral-upp', campo: 'etapa' }]);
+    expect(ETAPAS_EDITOR.map((e) => e.id as string)).not.toContain(ETAPA_GERAL);
+  });
+
   test('aponta, por tarefa, passos fora de 3 a 6, etapa que nao existe e publico invalido', () => {
     const ruins: Tarefa[] = [
       tarefa({ id: 'poucos', titulo: 'Dois passos?', passos: ['1', '2'] }),
@@ -196,8 +208,33 @@ test.describe('guia: dados do guia (GUI-2, exemplos da formato-guia ate o GUI-3)
     expect(todas.every((t) => t.titulo.trim().endsWith('?'))).toBe(true);
   });
 
-  test('ate o GUI-3, o cliente tem so os 2 exemplos da formato-guia (secao 6) e a Upp nenhuma tarefa', () => {
+  test('o guia do cliente nao recebe nenhuma tarefa da Upp: nem na lista, nem no editor, nem pela busca', () => {
+    // Mesmo se as duas listas chegarem juntas a tela por engano, o publico separa.
+    const juntas = [...TAREFAS_CLIENTE, ...TAREFAS_UPP];
+    const doCliente = TAREFAS_CLIENTE.map((t) => t.id).sort();
+    expect(montarGuia(juntas, { termo: '', publico: 'cliente', ordemEtapas: idsEtapas }).lista.map((r) => r.tarefa.id).sort()).toEqual(doCliente);
+    // Toda palavra do guia da Upp (titulo, sinonimo, passo), uma a uma e a frase inteira.
+    const termos = new Set(TAREFAS_UPP.flatMap((t) => [t.titulo, ...t.sinonimos, ...t.passos]).flatMap((x) => [x, ...x.split(/[^\p{L}\p{N}]+/u)]).filter((x) => x.length > 2));
+    expect(termos.size).toBeGreaterThan(300);
+    for (const termo of termos) {
+      expect(buscarTarefas(juntas, { termo, publico: 'cliente', ordemEtapas: idsEtapas }).every((r) => r.tarefa.publico === 'cliente'), termo).toBe(true);
+      for (const etapaAtual of [undefined, ...idsEtapas]) {
+        expect(montarGuia(juntas, { termo, publico: 'cliente', ordemEtapas: idsEtapas, etapaAtual }).lista.every((r) => r.tarefa.publico === 'cliente'), termo).toBe(true);
+      }
+    }
+  });
+
+  test('guia da Upp: ids com prefixo, sinonimos que nao repetem o titulo, sem chave nem token de exemplo', () => {
+    expect(TAREFAS_UPP).toHaveLength(19);
+    for (const t of TAREFAS_UPP) {
+      expect(t.id).toMatch(/^upp-/);
+      expect(t.sinonimos.length, t.id).toBeGreaterThanOrEqual(3);
+      for (const s of t.sinonimos) expect(dobrar(t.titulo).includes(dobrar(s)), `${t.id}: "${s}" ja esta no titulo`).toBe(false);
+      expect(t.passos.join(' '), t.id).not.toMatch(/sk-[A-Za-z0-9]/);
+    }
+  });
+
+  test('ate o GUI-3, o cliente tem so os 2 exemplos da formato-guia (secao 6)', () => {
     expect(TAREFAS_CLIENTE.map((t) => t.titulo)).toEqual(['Como mudar o tom do agente?', 'Como adicionar um documento à base de conhecimento?']);
-    expect(TAREFAS_UPP).toEqual([]);
   });
 });

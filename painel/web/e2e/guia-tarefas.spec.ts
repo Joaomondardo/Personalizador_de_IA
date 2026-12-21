@@ -6,6 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { TAREFAS_UPP } from '../src/app/_guias/tarefas';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
@@ -113,16 +114,35 @@ test.describe('GUI-2: guia por tarefa', () => {
     await foto(page, 'cliente-tela-estreita');
   });
 
-  test('guia da Upp separado: nenhuma tarefa do cliente, nem pela busca', async ({ page, context }) => {
+  test('guia do cliente: nenhuma tarefa da Upp na página, nem buscando pelas palavras dela', async ({ page, context }) => {
+    await entrarComo(context, 'alfa');
+    await page.goto('/guias');
+    await aguardarCasca(page);
+    const titulos = page.locator('article.u-guia h2');
+    for (const termo of ['provedor', 'webhook', 'administrador', 'régua', 'token', 'nova empresa']) {
+      // Sem resultado, a tela avisa e mostra a lista do próprio cliente.
+      await buscar(page, page, termo, async () => {
+        await expect(page.getByText(R2_8_NADA_TITULO, { exact: true })).toBeVisible({ timeout: 1000 });
+      });
+      await expect(titulos).toHaveText([TOM, DOCUMENTO]);
+    }
+    for (const t of TAREFAS_UPP) await expect(page.getByText(t.titulo, { exact: true })).toHaveCount(0);
+  });
+
+  test('guia da Upp separado: as tarefas dela, na ordem, sem etapa nem "Ir para", e nenhuma do cliente', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/upp/guias');
     await aguardarCasca(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guias');
-    await expect(page.locator('article.u-guia')).toHaveCount(0);
-    await expect(page.getByText(TOM)).toHaveCount(0);
-    await expect(page.getByText('Ainda não há tarefas neste guia.')).toBeVisible();
-    await foto(page, 'upp-vazio');
+    await expect(page.locator('article.u-guia h2')).toHaveText(TAREFAS_UPP.map((t) => t.titulo));
+    await expect(page.locator('article.u-guia').getByText(/^Etapa:/)).toHaveCount(0);
+    await expect(page.locator('article.u-guia').getByRole('button', { name: /^Ir para/ })).toHaveCount(0);
+    for (const titulo of [TOM, DOCUMENTO]) await expect(page.getByText(titulo)).toHaveCount(0);
+    await foto(page, 'upp-lista');
+    await buscar(page, page, 'vazou', async () => {
+      await expect(page.locator('article.u-guia h2')).toHaveText(['Como trocar ou revogar o webhook de um agente?'], { timeout: 1000 });
+    });
   });
 
   test.describe('Guia rápido no editor', () => {

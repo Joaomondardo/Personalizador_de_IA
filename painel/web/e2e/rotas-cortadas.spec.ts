@@ -62,6 +62,8 @@ test.describe('grafia do Uppchannel', () => {
         if (statSync(caminho).isDirectory()) varrer(caminho);
         else if (/\.(tsx?|css|md|json)$/.test(nome)) {
           if (caminho === __filename) continue; // este arquivo cita as grafias erradas de proposito
+          // Excecao pedida pelo Joao (21/12): nos textos do guia da equipe Upp o nome e escrito "UppChannel". So neste arquivo.
+          if (relative(raiz, caminho) === join('src', 'app', '_guias', 'tarefas.ts')) continue;
           readFileSync(caminho, 'utf8').split('\n').forEach((linha, i) => {
             if (/UppChannel|Upp [Cc]hannel|[Hh]elena/.test(linha)) achados.push(`${relative(raiz, caminho)}:${i + 1}`);
           });
