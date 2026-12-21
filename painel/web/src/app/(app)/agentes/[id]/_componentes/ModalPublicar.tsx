@@ -6,10 +6,11 @@ import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { agentesApi } from '../../../../_api/agentes';
+import { agentesApi, type IdEtapa } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { ROTULO_CAMPO, descreverValor, diferencasLocais } from '../_editor/vocabulario';
 import { useEditor } from '../_editor/contexto';
+import type { ItemAviso } from '../_editor/esteira';
 import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 const NOTA_MAX = 280;
@@ -21,10 +22,13 @@ interface Props {
   /** Revisao do rascunho que a tela mostra: o servidor recusa a publicacao se ela ja mudou. */
   revisaoAtual: () => number;
   aoPublicado: (numero: number) => void;
+  /** Campos recomendados que ficaram vazios (esteira, seção 1.4): "Você seguiu sem". Não impedem a publicação. */
+  seguiuSem?: ItemAviso[];
+  aoIrParaEtapa?: (id: IdEtapa) => void;
 }
 
 /** Publicacao: resumo do que muda desde a versao vigente, pendencias e a nota obrigatoria. */
-export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoAtual, aoPublicado }: Props) {
+export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoAtual, aoPublicado, seguiuSem = [], aoIrParaEtapa }: Props) {
   const { agente, config, validacao, catalogoHabilidades, catalogoTons, provedores } = useEditor();
   const { tratarErro } = useSessao();
   const toast = useToast();
@@ -173,6 +177,27 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
         {semToken && (
           <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={<LinkTexto href="/integracao">{TEXTOS_SEM_TOKEN.link}</LinkTexto>}>
             {TEXTOS_SEM_TOKEN.corpo}
+          </Alerta>
+        )}
+        {seguiuSem.length > 0 && (
+          // Esteira por agente, seção 1.4 (PROPOSTA de texto do Ruda, 20/12): o que ficou vazio e o risco. Não impede publicar.
+          <Alerta tom="warning" titulo="Você seguiu sem">
+            <ul className="u-agente-resumo__lista u-esteira-seguiu">
+              {seguiuSem.map((i) => (
+                <li key={i.chave}>
+                  <span>
+                    <strong>{i.rotulo}:</strong> {i.risco}
+                  </span>{' '}
+                  {i.link ? (
+                    <LinkTexto href={i.link.href}>{i.link.rotulo}</LinkTexto>
+                  ) : aoIrParaEtapa ? (
+                    <button type="button" className="u-link u-link--botao" onClick={() => aoIrParaEtapa(i.etapa)} aria-label={`Preencher agora: ${i.rotulo}`}>
+                      Preencher agora
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </Alerta>
         )}
         {!agente.testeValido && (

@@ -52,6 +52,14 @@
 .u-editor__seletor { display: block; }
 .u-editor__cartao { margin: 0; }
 .u-editor__rodape { display: flex; justify-content: space-between; gap: var(--up-space-3); flex-wrap: wrap; }
+/* Esteira de criação (fase 1): etapa à frente bloqueada até concluir as anteriores, aviso "Estou ciente" e motivo de não avançar. */
+.u-editor__etapa[aria-disabled="true"] { color: var(--up-text-secondary); cursor: not-allowed; }
+.u-editor__etapa[aria-disabled='true']:hover { background: transparent; }
+.u-editor__etapa-trava { display: inline-flex; color: var(--up-text-secondary); }
+.u-esteira-aviso { margin-top: var(--up-space-5); outline: none; }
+.u-esteira-aviso p { margin: 0 0 var(--up-space-2); }
+.u-esteira-aviso__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2) var(--up-space-4); }
+.u-esteira-motivo { margin: 0; flex: 1 1 100%; color: var(--up-feedback-warning-fg); }
 .u-editor__pendencias { margin-bottom: var(--up-space-5); }
 .u-editor__teste { display: none; }
 

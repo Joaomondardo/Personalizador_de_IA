@@ -2,7 +2,7 @@
 // e os outros cards obrigatórios ganham "Adicionar resposta" (diálogo de pergunta e resposta, sem sair do editor).
 // Textos PROPOSTA (para a Upp): "Preenchido na etapa Produtos e serviços" e "Criamos a base ... para este agente."
 import { expect, test } from './fixtures';
-import { acessoLiberado, aguardarCasca, arquivarAgente, clienteApi, limparSobrasE2E, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
+import { acessoLiberado, aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, limparSobrasE2E, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -58,8 +58,7 @@ test.describe('QA 19/12: cards Produtos e serviços e Adicionar resposta', () =>
     await aguardarCasca(page);
     await page.goto(`/agentes/${agenteId}`);
     await aguardarCasca(page);
-    const etapas = page.getByRole('navigation', { name: 'Etapas do agente' });
-    await etapas.getByRole('button', { name: /Conhecimento/ }).click();
+    await irParaEtapa(page, 'Conhecimento');
     const cards = page.getByRole('region', { name: 'O que o agente precisa saber' });
     const produtos = cards.getByRole('listitem').filter({ hasText: 'Produtos e serviços' }).first();
     await expect(produtos.getByText('Preenchido na etapa Produtos e serviços')).toBeVisible();
@@ -100,6 +99,8 @@ test.describe('QA 19/12: cards Produtos e serviços e Adicionar resposta', () =>
 
     // "Editar" leva à etapa Produtos e serviços. Depois de salvar, o editor recarrega o agente e redesenha os cards:
     // espera o botão voltar à tela antes de clicar (sob carga, o clique direto estourava o tempo).
+    // Em algumas rodadas o editor volta para a primeira etapa ao recarregar o agente depois de criar a base: reabre o Conhecimento.
+    await irParaEtapa(page, 'Conhecimento');
     const editar = produtos.getByRole('button', { name: /Editar Produtos e serviços/ });
     await expect(editar).toBeVisible({ timeout: 15_000 });
     await editar.click();

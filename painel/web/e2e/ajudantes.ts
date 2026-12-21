@@ -5,7 +5,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { BrowserContext, Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 const RAIZ = join(__dirname, '..', '..', '..');
 
@@ -186,6 +186,32 @@ export const sufixo = () => `${Date.now().toString(36)}${randomBytes(2).toString
 /** Aguarda o painel terminar de montar a casca (barra lateral presente). */
 export async function aguardarCasca(page: Page): Promise<void> {
   await page.locator('aside.u-sidebar').waitFor({ state: 'attached' });
+}
+
+/**
+ * Esteira de criação (DEV-361): num agente que nunca foi publicado as etapas abrem em ordem. Avança com o "Próxima etapa" até o título da
+ * etapa pedida (escolhendo o primeiro objetivo, se o agente não tiver um), usando o "Estou ciente" quando o aviso de campo recomendado vazio aparece. O nome vazio não trava o avanço.
+ */
+export async function irParaEtapa(page: Page, titulo: string): Promise<void> {
+  const alvo = page.getByRole('heading', { level: 2, name: titulo });
+  const atual = page.locator('#titulo-etapa');
+  const ciente = page.getByRole('button', { name: 'Estou ciente' });
+  // Escolher o objetivo é o que trava a etapa "Quem é": se o agente ainda não tem um, escolhe o primeiro da lista.
+  const objetivos = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
+  await expect(atual).toBeVisible();
+  if ((await atual.textContent())?.includes('Quem é')) await objetivos.first().waitFor({ timeout: 5_000 }).catch(() => undefined);
+  if ((await objetivos.count()) > 0 && (await objetivos.evaluateAll((r) => r.every((x) => !(x as HTMLInputElement).checked)))) await objetivos.first().check({ force: true });
+  for (let i = 0; i < 9 && !(await alvo.isVisible()); i++) {
+    const antes = await atual.textContent();
+    await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    await expect.poll(async () => (await ciente.isVisible()) || (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
+    if (await ciente.isVisible()) {
+      await ciente.click();
+      await page.getByRole('button', { name: 'Próxima etapa' }).click();
+      await expect.poll(async () => (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
+    }
+  }
+  await expect(alvo).toBeVisible();
 }
 
 /** Pasta das evidencias (screenshots), fora do repositorio: Downloads/etapa4-capturas. Sobrescreva com E2E_EVIDENCIAS. */

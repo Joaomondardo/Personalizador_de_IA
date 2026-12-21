@@ -2,7 +2,7 @@
 // O que a API nao deixa montar com dado real (teste bloqueado, lista de provedores vazia) e simulado na resposta, no navegador.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 const CELULAR = { width: 390, height: 844 };
@@ -95,8 +95,8 @@ test.describe('consumo e webhook em um bloco só', () => {
     const bloco = page.locator('details.u-editor__resumo');
     await expect(bloco).toHaveCount(1);
     await expect(page.locator('.u-editor__miolo details.u-editor__resumo')).toHaveCount(1);
-    // "Quem é o agente" (DEV-364) e "Produtos e serviços" vêm antes da Identidade.
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    // "Quem é o agente" (DEV-364) vem antes da Identidade (esteira por agente, 20/12).
+    await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     // Espera a validacao chegar ("Publicar" libera, porque o agente novo nasce sem pendencia): so entao a altura da tela e a final.
@@ -192,7 +192,7 @@ test.describe('escolha simples do modelo de IA (retorno do Luciano de 19/12)', (
     await abrirEditor(page, CELULAR);
     // Avança até a etapa de IA, onde quer que ela fique na ordem das etapas.
     const titulo = page.getByRole('heading', { level: 2, name: 'Modelo de IA' });
-    for (let i = 0; i < 8 && !(await titulo.isVisible()); i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    await irParaEtapa(page, 'Modelo de IA');
     await expect(page.getByRole('group', { name: 'Modelo de IA do agente' })).toBeVisible();
     const largura = await page.evaluate(() => ({ rolagem: document.documentElement.scrollWidth, janela: window.innerWidth }));
     expect(largura.rolagem).toBeLessThanOrEqual(largura.janela);
