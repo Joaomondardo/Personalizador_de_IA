@@ -34,15 +34,15 @@ export function podeEditarDadosEmpresa(sessao: { papel?: Papel | string | null }
   return typeof sessao.papel === 'string' && PAPEIS_EDITAM_DADOS_EMPRESA.includes(sessao.papel);
 }
 
-export type AbaEmpresa = 'acesso' | 'dados' | 'webhooks' | 'falhas';
+export type AbaEmpresa = 'acesso' | 'dados' | 'bases' | 'webhooks' | 'falhas';
 
 /**
- * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa): MASTER e UPP, so em empresa cliente (a conta Upp nao tem
- * agentes de cliente). Webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages): so MASTER.
+ * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa) e bases (/tenants/:id/knowledge-bases): MASTER e UPP, so em
+ * empresa cliente (a conta Upp nao tem agentes nem bases de cliente). Webhooks (/tenants/:id/agent-webhooks) e falhas (/tenants/:id/failed-messages): so MASTER.
  */
 export function abasDaEmpresa(empresaMaster: boolean, sessao: { papel?: Papel | string | null }): AbaEmpresa[] {
   if (empresaMaster) return ['acesso'];
-  const abas: AbaEmpresa[] = temAcessoUpp(sessao) ? ['acesso', 'dados'] : ['acesso'];
+  const abas: AbaEmpresa[] = temAcessoUpp(sessao) ? ['acesso', 'dados', 'bases'] : ['acesso'];
   if (!ehMaster(sessao)) return abas;
   return [...abas, 'webhooks', 'falhas'];
 }

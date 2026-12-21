@@ -175,3 +175,17 @@ ul.u-guia__lista { list-style: disc; }
 .u-habilidades-empresa__item:last-child { border-bottom: 0; }
 .u-habilidades-empresa__selos { display: flex; flex-wrap: wrap; gap: var(--up-space-2); }
 .u-habilidades-empresa__selos .u-badge { white-space: normal; }
+
+/* Área da Upp: de qual cliente é o que está sendo editado. Fica no topo ao rolar. O fundo do aviso é translúcido no tema escuro: vai por cima do fundo da página. */
+.u-faixa-cliente {
+  position: sticky; top: 0; z-index: var(--up-z-sticky);
+  display: flex; align-items: flex-start; gap: var(--up-space-2); padding: var(--up-space-2) var(--up-layout-page-padding-x);
+  background: linear-gradient(var(--up-feedback-warning-bg), var(--up-feedback-warning-bg)), var(--up-bg-app);
+  color: var(--up-text-aviso); border-bottom: 1px solid var(--up-feedback-warning-border);
+  font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm);
+}
+.u-faixa-cliente .u-icon { flex: 0 0 auto; }
+.u-faixa-cliente p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+/* O que recebe o foco ao navegar pelo teclado para abaixo da faixa, e não atrás dela. */
+.u-shell__corpo:has(> .u-faixa-cliente) { scroll-padding-top: 6rem; }
+@media (max-width: 599px) { .u-faixa-cliente { padding-inline: var(--up-space-4); } }
