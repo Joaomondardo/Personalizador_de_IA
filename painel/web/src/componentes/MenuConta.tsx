@@ -66,8 +66,13 @@ export function MenuConta({ nome, detalhe, empresa, aoSair, saindo, extras, vari
     <div className="u-menu-wrap" ref={raiz}>
       {variante === 'lateral' ? (
         <div className="u-conta-lateral">
-          <button ref={gatilho} type="button" className="u-conta-lateral__abrir" aria-haspopup="true" aria-expanded={aberto} aria-controls={`${id}-menu`} aria-label={nomeConta} data-rotulo={nome} onClick={() => setAberto((v) => !v)}>
-            <Avatar nome={nome} />
+          <button ref={gatilho} type="button" className="u-conta-lateral__abrir" aria-haspopup="true" aria-expanded={aberto} aria-controls={`${id}-menu`} data-rotulo={nome} onClick={() => setAberto((v) => !v)}>
+            {/* O nome acessível vem do conteúdo (o mesmo texto de antes, também com a barra recolhida). Com `aria-label`, as iniciais visíveis do
+                avatar ficavam fora do nome (axe label-content-name-mismatch); o avatar é decorativo, porque o nome já está aqui. */}
+            <span className="u-sr-only">{nomeConta}</span>
+            <span aria-hidden="true" style={{ display: 'contents' }}>
+              <Avatar nome={nome} />
+            </span>
             <span className="u-conta-lateral__textos" aria-hidden="true">
               <span className="u-conta-lateral__nome">{nome}</span>
               {(detalhe || empresa) && <span className="u-conta-lateral__sub">{empresa ?? detalhe}</span>}

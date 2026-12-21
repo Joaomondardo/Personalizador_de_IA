@@ -15,7 +15,8 @@ const DESCOBRE: PerguntaObjetivo = {
   id: 'o-que-descobre',
   texto: 'O que o SDR descobre antes de passar para o vendedor?',
   tipo: 'multipla',
-  opcoes: ['Cidade ou região', 'Produto de interesse', 'Para quando precisa', 'Pessoa ou empresa'],
+  // Opções com id (21/12). As respostas destes testes ainda vêm pelo texto (formato antigo), que continua sendo lido.
+  opcoes: [{ id: 'op-1', texto: 'Cidade ou região' }, { id: 'op-2', texto: 'Produto de interesse' }, { id: 'op-3', texto: 'Para quando precisa' }, { id: 'op-4', texto: 'Pessoa ou empresa' }],
   maximo: 2,
   obrigatoria: true,
 };
@@ -29,7 +30,7 @@ describe('pergunta de várias opções (multipla)', () => {
     expect(validarPerguntas([{ ...DESCOBRE, maximo: undefined }], 'o')).toEqual([]);
     expect(validarPerguntas([{ ...DESCOBRE, maximo: 5 }], 'o').map((p) => p.campo)).toEqual(['o.0.maximo']);
     expect(validarPerguntas([{ ...DESCOBRE, maximo: 0 }], 'o').map((p) => p.campo)).toEqual(['o.0.maximo']);
-    expect(validarPerguntas([{ ...DESCOBRE, opcoes: ['Só uma'], maximo: 1 }], 'o').map((p) => p.campo)).toEqual(['o.0.opcoes']);
+    expect(validarPerguntas([{ ...DESCOBRE, opcoes: [{ id: 'op-1', texto: 'Só uma' }], maximo: 1 }], 'o').map((p) => p.campo)).toEqual(['o.0.opcoes']);
     expect(validarPerguntas([{ ...PRONTO, aviso: 'x'.repeat(301) }], 'o').map((p) => p.campo)).toEqual(['o.0.aviso']);
   });
 
@@ -63,7 +64,7 @@ describe('pergunta de várias opções (multipla)', () => {
 
   it('respostas gravadas: lista sem espaços nas pontas e sem repetição; lista vazia some', () => {
     expect(normalizarRespostas({ 'o-que-descobre': [' Cidade ou região ', 'Cidade ou região', ''], outra: [] }, PERGUNTAS.concat({ ...PRONTO, id: 'outra' }))).toEqual({
-      'o-que-descobre': ['Cidade ou região'],
+      'o-que-descobre': ['op-1'],
     });
   });
 
@@ -83,7 +84,7 @@ describe('pergunta obrigatória', () => {
     expect(respondida(DESCOBRE, 'Cidade ou região')).toBe(false);
     expect(respondida(DESCOBRE, ['Saiu da lista'])).toBe(false);
     expect(respondida(PRONTO, '  ')).toBe(false);
-    expect(respondida({ id: 'x', texto: 'x', tipo: 'escolha', opcoes: ['A', 'B'] }, 'C')).toBe(false);
+    expect(respondida({ id: 'x', texto: 'x', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'A' }, { id: 'op-2', texto: 'B' }] }, 'C')).toBe(false);
   });
 
   it('sem resposta, bloqueia só a publicação, na etapa do objetivo (passo 2, G4), uma pendência por pergunta', () => {
@@ -129,10 +130,11 @@ describe('prompt: resposta de várias opções', () => {
 });
 
 describe('formato do campo objetivo.respostas', () => {
-  it('aceita lista de textos (até 10) ao lado de texto, sim/não e nulo; recusa lista com outro tipo ou grande demais', () => {
+  it('aceita lista de textos (até 10 opções e o "Outro") ao lado de texto, sim/não e nulo; recusa lista com outro tipo ou grande demais', () => {
     expect(validarValorCampo('objetivo.respostas', { a: ['x', 'y'], b: true, c: 'texto', d: null }, {})).toBeNull();
     expect(validarValorCampo('objetivo.respostas', { a: ['x', 1] }, {})?.motivo).toBe('TIPO_INVALIDO');
-    expect(validarValorCampo('objetivo.respostas', { a: Array.from({ length: 11 }, (_, i) => `o${i}`) }, {})?.motivo).toBe('TIPO_INVALIDO');
+    expect(validarValorCampo('objetivo.respostas', { a: Array.from({ length: 11 }, (_, i) => `o${i}`) }, {})).toBeNull();
+    expect(validarValorCampo('objetivo.respostas', { a: Array.from({ length: 12 }, (_, i) => `o${i}`) }, {})?.motivo).toBe('TIPO_INVALIDO');
     expect(validarValorCampo('objetivo.respostas', { a: { x: 1 } }, {})?.motivo).toBe('TIPO_INVALIDO');
   });
 });

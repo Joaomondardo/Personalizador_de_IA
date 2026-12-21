@@ -90,6 +90,41 @@ ul.u-guia__lista { list-style: disc; }
 .u-guia__passo { scroll-margin-top: var(--up-space-4); }
 .u-guia__passo--achado { background: var(--up-feedback-warning-bg); color: var(--up-text-heading); box-shadow: inset 3px 0 0 var(--up-feedback-warning-border); border-radius: var(--up-radius-sm); padding: var(--up-space-1) var(--up-space-2); font-weight: var(--up-font-weight-medium); }
 .u-guia__filtro { justify-content: space-between; flex-wrap: wrap; gap: var(--up-space-2); }
+/* Guia do cliente fiel ao documento do Mateus (21/12): capitulo, texto, capturas, tabelas e quadro de destaque. */
+.u-guia [id] { scroll-margin-top: var(--up-space-4); }
+.u-guia__corpo { container-type: inline-size; max-width: 64rem; }
+.u-guia__tabela--sumario th[scope="col"]:first-child { width: 55%; }
+.u-guia__capitulo { margin-bottom: var(--up-space-1); font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); font-weight: var(--up-font-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--up-text-secondary-strong); }
+.u-guia__texto { margin: 0; }
+.u-guia__secao { display: grid; gap: var(--up-space-2); min-width: 0; }
+.u-guia__figura { display: grid; gap: var(--up-space-2); margin: 0; justify-items: start; min-width: 0; }
+.u-guia__figura img { display: block; max-width: 100%; height: auto; border: 1px solid var(--up-border-default); border-radius: var(--up-radius-md); background: var(--up-bg-surface); }
+.u-guia__figura figcaption { font-size: var(--up-font-size-xs); line-height: var(--up-line-height-xs); color: var(--up-text-secondary-strong); }
+.u-guia__tabela .u-table { table-layout: fixed; }
+.u-guia__tabela th[scope="col"]:first-child { width: 38%; }
+.u-guia__tabela .u-table tbody th { background: transparent; white-space: normal; overflow-wrap: anywhere; font-size: var(--up-font-size-sm); line-height: var(--up-line-height-sm); font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); border-bottom: 1px solid var(--up-border-subtle); vertical-align: top; }
+.u-guia__tabela .u-table td { max-width: none; vertical-align: top; line-height: var(--up-line-height-sm); }
+.u-guia__tabela tbody tr:last-child > * { border-bottom: 0; }
+.u-guia__tabela a { color: var(--up-text-link); text-decoration: underline; text-underline-offset: 2px; }
+.u-guia__destaque { display: grid; gap: var(--up-space-2); padding: var(--up-space-4); border: 1px solid var(--up-feedback-success-border); border-left-width: 4px; border-radius: var(--up-radius-md); background: var(--up-feedback-success-bg); color: var(--up-feedback-success-fg); }
+.u-guia__destaque p { margin: 0; }
+.u-guia__destaque-titulo { font-weight: var(--up-font-weight-semibold); }
+.u-guia__destaque a, .u-guia__texto a, .u-guia__lista a { color: var(--up-text-link); text-decoration: underline; text-underline-offset: 2px; }
+.u-guia__destaque a { color: inherit; }
+.u-guia__rodape { justify-content: space-between; flex-wrap: wrap; gap: var(--up-space-3); padding-top: var(--up-space-2); border-top: 1px solid var(--up-border-subtle); }
+.u-guia__voltar { margin-left: auto; font-size: var(--up-font-size-sm); color: var(--up-text-link); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 2.75rem; }
+.u-guia__achado, .u-guia__linha--achada > * { background: var(--up-feedback-warning-bg); color: var(--up-text-heading); box-shadow: inset 3px 0 0 var(--up-feedback-warning-border); border-radius: var(--up-radius-sm); }
+.u-guia__achado:not(.u-guia__destaque):not(.u-guia__figura) { padding: var(--up-space-1) var(--up-space-2); }
+/* Tabela estreita (celular e Guia rapido): cada linha vira um bloco, com o nome da coluna antes do texto. */
+@container (max-width: 34rem) {
+  .u-guia__tabela .u-table, .u-guia__tabela tbody, .u-guia__tabela tr, .u-guia__tabela tbody th, .u-guia__tabela td { display: block; width: 100%; }
+  .u-guia__tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .u-guia__tabela tr { padding: var(--up-space-3) var(--up-space-4); border-bottom: 1px solid var(--up-border-subtle); }
+  .u-guia__tabela tbody tr:last-child { border-bottom: 0; }
+  .u-guia__tabela .u-table tbody th, .u-guia__tabela .u-table td { padding: 0; border-bottom: 0; }
+  .u-guia__tabela .u-table td { margin-top: var(--up-space-1); }
+  .u-guia__tabela .u-table td::before { content: attr(data-rotulo) ": "; font-weight: var(--up-font-weight-medium); color: var(--up-text-secondary-strong); }
+}
 @container conteudo (min-width: 45rem) {
   .u-guias { grid-template-columns: 16rem minmax(0, 1fr); }
   .u-guias__lateral { position: sticky; top: var(--up-space-4); }

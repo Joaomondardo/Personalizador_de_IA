@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import type { GuiaUpp } from '../src/app/_api/guia-upp';
 
 const RAIZ = join(__dirname, '..', '..', '..');
 
@@ -180,6 +181,16 @@ async function clienteApiComSessao({ cookie }: { cookie: { name: string; value: 
 }
 export type ClienteApi = Awaited<ReturnType<typeof clienteApi>>;
 
+/**
+ * Guia da equipe Upp, como a API o entrega a uma conta da Upp. O texto nao esta no codigo do painel (guia-separado.spec.ts): os testes que
+ * comparam a tela com o guia o leem daqui.
+ */
+export async function guiaDaUpp(): Promise<GuiaUpp> {
+  const r = await (await clienteApi('upp')).get<GuiaUpp>('/upp-guide');
+  expect(r.status, 'GET /upp-guide com a conta da Upp').toBe(200);
+  return r.corpo;
+}
+
 /** Sufixo unico por execucao: os dados criados pelos testes nunca colidem com os do seed nem entre execucoes. */
 export const sufixo = () => `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;
 
@@ -265,9 +276,31 @@ export async function criarAgenteRascunho(api: ClienteApi, nome: string, opcoes:
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
   // Passo 1 da esteira (G4, 21/12): o nome dado na criação já é o nome do agente (`identidade.nome`) e o nome da lista.
   if (opcoes.semHorario) return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
-  const h = await api.patch(`/agents/${r.corpo.id}/draft`, { patch: { 'horarios.faixas': HORARIO_EQUIPE_E2E }, revisaoBase: r.corpo.revisaoRascunho });
+  return { id: r.corpo.id as string, nome, revisaoRascunho: await definirHorarioEquipe(api, r.corpo.id) };
+}
+
+/** Grava o horário da equipe (publicar exige) no agente que já existe, como o criado pela tela. Devolve a revisão nova do rascunho. */
+export async function definirHorarioEquipe(api: ClienteApi, id: string): Promise<number> {
+  const revisaoBase = (await api.get(`/agents/${id}`)).corpo?.revisaoRascunho;
+  const h = await api.patch(`/agents/${id}/draft`, { patch: { 'horarios.faixas': HORARIO_EQUIPE_E2E }, revisaoBase });
   if (h.status !== 200) throw new Error(`Nao foi possivel gravar o horario da equipe do agente de teste (${h.status}): ${JSON.stringify(h.corpo)}`);
-  return { id: r.corpo.id as string, nome, revisaoRascunho: h.corpo.revisao };
+  return h.corpo.revisao;
+}
+
+/**
+ * EMP-5: empresa nunca publicada bloqueia a publicação dos agentes. Os testes que precisam de "Publicar" liberado publicam os dados da empresa
+ * antes (dados fictícios; nada sai da máquina). Não faz nada se a empresa já tem versão publicada.
+ */
+export async function garantirEmpresaPublicada(api: ClienteApi): Promise<void> {
+  const atual = await api.get('/tenants/atual/empresa');
+  if (atual.corpo?.publicada) return;
+  // O nome fantasia é o nome que a conta já tem: a lista de empresas da Upp e a sessão continuam mostrando o mesmo nome.
+  const nome = (await api.get('/auth/sessao')).corpo?.conta?.nome as string | undefined;
+  if (!nome) throw new Error('Nao foi possivel ler o nome da conta para preparar a empresa de teste.');
+  const gravou = await api.patch('/tenants/atual/empresa', { revisaoBase: atual.corpo.rascunho.revisao, setor: 'Varejo', razaoSocial: `${nome} Ltda`, nomeFantasia: nome, cnpj: '11222333000181' });
+  if (gravou.status !== 200) throw new Error(`Nao foi possivel preparar a empresa de teste (${gravou.status}): ${JSON.stringify(gravou.corpo)}`);
+  const pub = await api.post('/tenants/atual/empresa/publish', { nota: 'Preparo dos testes' });
+  if (![200, 201].includes(pub.status)) throw new Error(`Nao foi possivel publicar a empresa de teste (${pub.status}): ${JSON.stringify(pub.corpo)}`);
 }
 
 /** Limpeza: arquiva (nunca apaga) o agente, devolvendo a vaga da empresa. Ignora falha para nao mascarar o resultado do teste. */

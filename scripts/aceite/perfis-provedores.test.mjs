@@ -327,7 +327,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.ok(Array.isArray(pre.tenantIds));
       const modelo = await upp.get('/profiles/modelo');
       assert.equal(modelo.status, 200);
-      assert.equal(modelo.corpo.campos.length, 23); // `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2; `identidade.saudacao` e `identidade.encerramento` entraram no SAU-2
+      assert.equal(modelo.corpo.campos.length, 25); // `regras.temasEvitar` e `regras.informacoesMencionar` entraram no Passo 2 (respostas padrão); `memoria.modo` entrou em 13/12; `tom.exemplo`, `tom.formato` e `tom.notas` saíram no TOM-2; `identidade.saudacao` e `identidade.encerramento` entraram no SAU-2
       assert.ok(modelo.corpo.campos.some((c) => c.campo === 'memoria.modo'));
       assert.equal(modelo.corpo.camposSoDaUpp.length, 7); // temperatura, instruções, teto, memória e formatação (retorno do Luciano de 19/12)
       assert.ok(modelo.corpo.constantes.instrucoesFormatacaoPadrao.includes("WhatsApp"));

@@ -2,7 +2,7 @@
 // O que a API nao deixa montar com dado real (teste bloqueado, lista de provedores vazia) e simulado na resposta, no navegador.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, criarAgenteRascunho, garantirEmpresaPublicada, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 const CELULAR = { width: 390, height: 844 };
@@ -12,6 +12,7 @@ const criados: string[] = [];
 
 test.beforeAll(async () => {
   api = await clienteApi('alfa');
+  await garantirEmpresaPublicada(api);
   await limparSobrasE2E(api);
 });
 
@@ -115,7 +116,8 @@ test.describe('teste bloqueado', () => {
   test('não manda escrever, desabilita a caixa e cada pendência tem "Ir para a etapa"', async ({ page }) => {
     await bloquearTeste(page);
     await abrirEditor(page);
-    await etapa(page, /Regras/).click();
+    // Fica na primeira etapa: na criação, o bloqueio simulado na Identidade trava as etapas depois dela (clicar em "Regras" só dava
+    // certo quando o clique chegava antes da validação).
     const teste = page.getByRole('complementary', { name: 'Teste do agente' });
     await expect(teste.getByText('O teste está bloqueado')).toBeVisible();
     await expect(teste.getByText('Pendência simulada pelo teste na Identidade.')).toBeVisible();

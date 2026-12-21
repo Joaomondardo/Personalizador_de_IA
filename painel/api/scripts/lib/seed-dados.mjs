@@ -101,6 +101,8 @@ export const HABILIDADES = [
   { chave: 'gerir_sequencia', nome: 'Adicionar ou remover contato de sequência autorizada', descricao: 'Inclui ou retira o contato de uma sequência de mensagens autorizada.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'programar_followup', nome: 'Programar follow-up por ausência de resposta', descricao: 'Agenda um acompanhamento quando o contato para de responder.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'acionar_fluxo_chatbot', nome: 'Acionar fluxo de chatbot', descricao: 'Dispara um fluxo de chatbot existente.', tipo: 'escrita', fase: 2, implementada: false },
+  // Só do Gestor de Relatórios (GA-1). No fim da lista: a `ordem` das outras não muda no servidor. Nome, descrição e ordem são os da migração 0012.
+  { chave: 'ler_atividade_agentes', nome: 'Ler o que os agentes de IA fizeram', descricao: 'Conversas atendidas, transferências, atendimentos concluídos, cards no CRM e uso de IA de cada agente.', tipo: 'leitura', fase: 1, implementada: true },
 ];
 
 /**
@@ -183,7 +185,7 @@ export const CAMPOS_PERMISSAO = [
   'tom.preset',
   'objetivo.id', 'objetivo.respostas',
   'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens',
-  'habilidades.ativas', 'regras.cliente', 'regras.conduta',
+  'habilidades.ativas', 'regras.cliente', 'regras.conduta', 'regras.temasEvitar', 'regras.informacoesMencionar',
   'ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'ia.instrucoes', 'ia.tetoTokens', 'ia.envio',
   'problemas.mensagem',
   'memoria.modo',
@@ -221,7 +223,7 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
         objetivo: { id: null, respostas: {} },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base'] },
-        regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+        regras: { cliente: [], conduta: [...IDS_CONDUTA], temasEvitar: [], informacoesMencionar: [] },
         ia: ia({}),
         memoria: { modo: 'sessao' },
         problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
@@ -251,7 +253,7 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
         objetivo: { id: null, respostas: {} },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base', 'consultar_contato'] },
-        regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+        regras: { cliente: [], conduta: [...IDS_CONDUTA], temasEvitar: [], informacoesMencionar: [] },
         ia: ia({ tetoTokens: { ativo: true, valor: 20000 } }),
         memoria: { modo: 'sessao' },
         problemas: { mensagem: 'Não consegui responder agora. Tente novamente em instantes ou procure a equipe comercial pelos canais da empresa.' },
@@ -282,15 +284,23 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
 export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 
 // Perguntas do objetivo (Frente P, 20/12; esteira por agente, 21/12): cada uma vira um campo da etapa do objetivo (passo 2, G4).
-// Tipos: 'texto' (limite padrão 300), 'sim_nao', 'escolha' (uma opção) e 'multipla' (várias opções, até `maximo`).
+// Tipos: 'texto' (limite padrão 300), 'sim_nao', 'escolha' (uma opção), 'multipla' (várias opções, até `maximo`) e 'link' (só http(s)).
+// Opções (21/12): cada uma tem id estável (`op-1`, `op-2`... pela posição) e texto; a resposta do agente guarda o id. Opção nova entra no
+// FIM da lista, para os ids das que já existem não mudarem. `PERMITE_OUTRO`: a pergunta de várias opções aceita "Outro (texto, até 60)".
 // `obrigatoria`: sem resposta, o agente não publica e a criação não passa da etapa. `aviso`: o risco de deixar a opcional vazia, mostrado
 // no aviso "Estou ciente" (não vai ao prompt).
 const texto = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'texto', ...extra });
 const simNao = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'sim_nao', ...extra });
-const escolha = (id, pergunta, opcoes, extra = {}) => ({ id, texto: pergunta, tipo: 'escolha', opcoes, ...extra });
-const multipla = (id, pergunta, opcoes, maximo, extra = {}) => ({ id, texto: pergunta, tipo: 'multipla', opcoes, maximo, ...extra });
+const opcoesComId = (textos) => textos.map((t, i) => ({ id: `op-${i + 1}`, texto: t }));
+const escolha = (id, pergunta, opcoes, extra = {}) => ({ id, texto: pergunta, tipo: 'escolha', opcoes: opcoesComId(opcoes), ...extra });
+const multipla = (id, pergunta, opcoes, maximo, extra = {}) => ({ id, texto: pergunta, tipo: 'multipla', opcoes: opcoesComId(opcoes), maximo, ...extra });
+const link = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'link', ...extra });
 const OBRIGATORIA = { obrigatoria: true };
-const objetivo = (id, titulo, descricao, perguntas = [], exemplos = []) => ({ id, titulo, descricao, perguntas, exemplos });
+const PERMITE_OUTRO = { permiteOutro: true };
+// `exige` (PR T2, "obrigatório se"): o que o objetivo exige do agente para publicar (`conhecimento.bases`, `empresa.site` ou `habilidade:<chave>`),
+// cada um com a sua condição (`se`: a resposta de uma pergunta do objetivo). `obrigatorioSe` (em pergunta e card): obrigatório quando a condição vale.
+const objetivo = (id, titulo, descricao, perguntas = [], exemplos = [], exige = []) => ({ id, titulo, descricao, perguntas, exemplos, ...(exige.length > 0 ? { exige } : {}) });
+const SE_SITE_DO_SDR = { campo: 'empresa.site', se: { pergunta: 'fora-da-area', resposta: 'op-2' } };
 
 /**
  * "O agente pode passar preço?" (João, 20/12). Obrigatória no SDR e no Vendedor (esteira). Nos dois casos inventar preço continua proibido
@@ -311,20 +321,20 @@ const perguntaPrazo = (pergunta, ajuda = 'ele') => texto('prazo-retorno', pergun
   aviso: `Sem isso, ${ajuda} não consegue dizer quando a pessoa terá resposta, e ela tende a mandar mensagem de novo.`,
 });
 
-const card = (id, titulo, paraQueServe, orientacoes, exemplo, obrigatorio) => ({ id, titulo, paraQueServe, exemplo, orientacoes, obrigatorio });
+const card = (id, titulo, paraQueServe, orientacoes, exemplo, obrigatorio, obrigatorioSe) => ({ id, titulo, paraQueServe, exemplo, orientacoes, obrigatorio, ...(obrigatorioSe ? { obrigatorioSe } : {}) });
 
 // Cards da base (E3). Lista da esteira por agente (21/12), no limite do catálogo: até 4 cards, pelo menos 3 para publicar e ao menos 1
 // obrigatório. Exemplos inventados. Ficam fora da base: dados da empresa ("Sobre a empresa"), horários (agente), transferência e CRM.
 // Formatos: texto, pergunta e resposta, PDF, imagem e link. Arquivo nunca é obrigatório: todo card obrigatório aceita texto.
-// Card "obrigatório se" da esteira (Financeiro: juros; Customer Success: implantação) fica recomendado, com aviso: o catálogo não tem
-// card que dependa de uma resposta.
+// Card "obrigatório se" da esteira (PR T2): Financeiro (juros) e Customer Success (implantação) dependem de uma resposta; no Gestor de
+// Relatórios, do objetivo escolhido. O card entra com `obrigatorio: false` e a condição (`obrigatorioSe`).
 const FAQ_CARD = (paraQueServe, exemplo) => card('perguntas-frequentes', 'Perguntas frequentes', paraQueServe, ['Pergunta e resposta'], exemplo, false);
 const CARDS_BASE = {
   financeiro: [
     card('como-atender-pedidos', 'Como atender cada pedido', 'O passo a passo de cada pedido.',
       ['Como o cliente consegue a segunda via e a nota', 'Formas de pagamento', 'O que fazer com o comprovante', 'Quando é caso para a equipe'], 'Segunda via: pedir o CPF ou CNPJ e o mês do boleto.', true),
     card('cobranca-negociacao', 'Regras de juros, multa e parcelamento', 'O texto exato que o agente pode repetir ao cliente.',
-      ['As regras, como devem ser ditas', 'O que é sempre decisão da equipe'], 'Após o vencimento, multa de 2% e juros de 1% ao mês.', false),
+      ['As regras, como devem ser ditas', 'O que é sempre decisão da equipe'], 'Após o vencimento, multa de 2% e juros de 1% ao mês.', false, { pergunta: 'juros-parcelamento', resposta: true }),
     FAQ_CARD('Respostas prontas para o que mais perguntam.', 'Em quanto tempo o pagamento cai?'),
   ],
   sdr: [
@@ -369,7 +379,7 @@ const CARDS_BASE = {
     card('duvidas-de-uso', 'Dúvidas de uso', 'Como usar o que foi contratado.',
       ['Dúvida', 'Passo a passo', 'Como saber que resolveu', 'Quando é caso do suporte'], 'Erro, indisponibilidade ou integração vão para o Suporte.', true),
     card('implantacao', 'Implantação', 'Os primeiros passos depois de contratar.',
-      ['Etapas', 'O que o cliente precisa enviar (nunca senha)', 'O que é do cliente e o que é da empresa', 'Como saber que terminou'], 'Pedir os acessos necessários, sem pedir senha.', false),
+      ['Etapas', 'O que o cliente precisa enviar (nunca senha)', 'O que é do cliente e o que é da empresa', 'Como saber que terminou'], 'Pedir os acessos necessários, sem pedir senha.', false, { pergunta: 'tem-implantacao', resposta: true }),
     // As perguntas frequentes saíram (limite de 4 cards): as dúvidas de uso cobrem o que mais perguntam.
     card('jeito-e-cultura', 'Jeito da empresa e cultura', 'Como vocês tratam o cliente e o que valorizam.',
       ['Jeito de atender', 'Valores'], 'Respondemos rápido e resolvemos sem burocracia.', false),
@@ -392,7 +402,7 @@ const CARDS_BASE = {
   ],
   gestorRelatorios: [
     card('equipes-responsaveis', 'Equipes e o que cada uma atende', 'Para ele explicar os números de cada equipe.',
-      ['Equipe', 'O que atende', 'Cargo responsável (o cargo, não o nome da pessoa)'], 'Comercial: pedidos de orçamento; responsável: coordenação de vendas.', true),
+      ['Equipe', 'O que atende', 'Cargo responsável (o cargo, não o nome da pessoa)'], 'Comercial: pedidos de orçamento; responsável: coordenação de vendas.', false, { objetivos: ['relatorio-atendimento', 'relatorio-completo'] }),
     card('leitura-dos-numeros', 'Como vocês leem os números', 'Para ele usar o seu calendário e os seus nomes.',
       ['Quando a semana ou o mês fecha', 'Nomes que vocês usam para os indicadores', 'Datas que não contam (feriados, campanhas)'], 'A semana fecha no domingo às 23h59.', false),
     card('uso-dos-relatorios', 'Para que vocês usam os relatórios', 'Para ele destacar primeiro o que a sua reunião ou decisão precisa.',
@@ -405,7 +415,7 @@ const CARDS_BASE = {
 const PERGUNTAS_SDR = [
   perguntaPreco('O SDR pode passar preço?', OBRIGATORIA),
   multipla('o-que-descobre', 'O que o SDR descobre antes de passar para o vendedor?',
-    ['Cidade ou região', 'Produto de interesse', 'Para quando precisa', 'Tamanho ou quantidade', 'Pessoa ou empresa'], 3, OBRIGATORIA),
+    ['Cidade ou região', 'Produto de interesse', 'Para quando precisa', 'Tamanho ou quantidade', 'Pessoa ou empresa'], 3, { ...OBRIGATORIA, ...PERMITE_OUTRO }),
   escolha('fora-da-area', 'E quem é de fora da área que vocês atendem?',
     ['Passar para o vendedor mesmo assim', 'Indicar o site ou a loja online', 'Agradecer e não passar adiante'], OBRIGATORIA),
   texto('interessado-pronto', 'Quem vale a pena passar para o vendedor?', {
@@ -421,6 +431,7 @@ const PERGUNTAS_FINANCEIRO = [
     instrucaoNao: 'Não informe regras de juros, multa nem parcelamento. Diga que quem passa essas informações é a equipe do financeiro.',
   }),
   multipla('pede-antes', 'O que ele pede antes de passar para a equipe?', ['CPF ou CNPJ', 'Número da nota ou do boleto', 'Mês de referência'], 3, {
+    ...PERMITE_OUTRO,
     aviso: 'Sem isso, sua equipe recebe o pedido sem os dados e precisa perguntar tudo de novo ao cliente.',
   }),
   perguntaPrazo('Em quanto tempo a equipe dá retorno?'),
@@ -463,9 +474,11 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
-      objetivo('qualificar', 'Qualificar e passar para vendas', 'Entende o interesse e encaminha para a equipe certa.', PERGUNTAS_SDR),
+      // "Obrigatório se" (PR T2): o site da empresa é obrigatório quando o SDR indica o site a quem é de fora da área; no objetivo do CRM, a
+      // habilidade "Criar card no CRM" também é.
+      objetivo('qualificar', 'Qualificar e passar para vendas', 'Entende o interesse e encaminha para a equipe certa.', PERGUNTAS_SDR, [], [SE_SITE_DO_SDR]),
       // A etapa do CRM não é pergunta: a configuração "Criar card no CRM" já pede o painel e a etapa.
-      objetivo('registrar-crm', 'Qualificar e registrar no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', PERGUNTAS_SDR),
+      objetivo('registrar-crm', 'Qualificar e registrar no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', PERGUNTAS_SDR, [], [SE_SITE_DO_SDR, { campo: 'habilidade:criar_card_crm' }]),
     ],
     tom: 'proximo',
     cardsBase: CARDS_BASE.sdr,
@@ -518,6 +531,7 @@ const DEFINICOES_CATALOGO = [
         perguntaPreco('O Vendedor pode passar preço?', OBRIGATORIA),
         escolha('desconto', 'Pode oferecer desconto?', ['Nunca oferecer desconto', 'Pode oferecer os descontos da base'], OBRIGATORIA),
         multipla('antes-de-oferecer', 'O que ele pergunta antes de oferecer?', ['Para quem é', 'O que precisa resolver', 'Quantidade', 'Para quando precisa', 'Quanto pretende investir'], 3, {
+          ...PERMITE_OUTRO,
           aviso: 'Sem isso, ele pode oferecer o produto antes de entender o que o cliente precisa, e a chance de venda cai.',
         }),
         texto('quando-chamar-equipe', 'Quando chamar alguém da equipe?', {
@@ -574,9 +588,9 @@ const DEFINICOES_CATALOGO = [
     objetivos: [
       objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.', [
         multipla('o-que-pergunta', 'O que ele pergunta antes de orientar?',
-          ['O que o cliente tentou fazer', 'O que apareceu na tela', 'Desde quando acontece', 'Em qual aparelho ou sistema', 'Print ou foto do problema'], 3, OBRIGATORIA),
+          ['O que o cliente tentou fazer', 'O que apareceu na tela', 'Desde quando acontece', 'Em qual aparelho ou sistema', 'Print ou foto do problema'], 3, { ...OBRIGATORIA, ...PERMITE_OUTRO }),
         escolha('tentativas', 'Quantas vezes ele tenta resolver antes de chamar um técnico?', ['1 tentativa', '2 tentativas', '3 tentativas'], OBRIGATORIA),
-        texto('pagina-status', 'Página de status dos serviços (link)', {
+        link('pagina-status', 'Página de status dos serviços (link)', {
           aviso: 'Sem isso, quando algo cair para todos, ele trata como problema de um cliente só e sua equipe recebe vários chamados iguais.',
         }),
         perguntaPrazo('Em quanto tempo a equipe dá retorno?'),
@@ -608,15 +622,17 @@ const DEFINICOES_CATALOGO = [
     cardsBase: CARDS_BASE.gestor,
   },
   {
-    // Ficha 009 (Ruda, 20/12). A leitura dos números do Uppchannel e dos registros dos agentes ainda não existe como habilidade: por ora
-    // ele trabalha com o que estiver na base de conhecimento.
+    // Ficha 009 (Ruda, 20/12). "Ler o que os agentes de IA fizeram" é travada e quem a liga é o objetivo (`habilidades-do-objetivo.ts`). A
+    // leitura dos números do Uppchannel ainda não existe como habilidade: esses vêm da base de conhecimento.
     chave: 'catalogo-gestor-relatorios',
     nome: 'Gestor de Relatórios',
     situacaoCatalogo: 'PUBLICADO',
     descricao: 'Entrega relatórios do atendimento e dos agentes de IA por período, com comparação e destaques. Não decide pelo gestor.',
     funcao: 'Você prepara relatórios para o gestor da empresa. Usa só os números das fontes liberadas, informa sempre período, fonte e o que faltou, e compara períodos só quando as regras forem as mesmas. Não inventa números nem causas, não avalia pessoas e não toma decisões: mostra o que mudou, e o gestor decide.',
-    habilidades: ['consultar_base'],
-    obrigatorios: ['conhecimento.bases', 'objetivo.id'],
+    habilidades: ['consultar_base', 'ler_atividade_agentes'],
+    travadas: ['ler_atividade_agentes'],
+    // GR-4 (PR T2): no relatório dos agentes não há card obrigatório e a base não é exigida; nos que incluem o atendimento, o card das equipes é.
+    obrigatorios: ['objetivo.id'],
     objetivos: (() => {
       const periodo = escolha('periodo-padrao', 'Qual período usar quando o gestor não disser?', ['Ontem', 'Últimos 7 dias', 'Mês atual'], OBRIGATORIA);
       const comparar = simNao('comparar-anterior', 'Comparar com o período anterior?', {
@@ -658,7 +674,7 @@ function modelosCatalogo(ia, iaEconomica) {
       objetivo: { id: null, respostas: {} },
       formatacao: FORMATACAO_PADRAO(),
       habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe' || (m.ativas ?? []).includes(h)) },
-      regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+      regras: { cliente: [], conduta: [...IDS_CONDUTA], temasEvitar: [], informacoesMencionar: [] },
       ia: FAIXA_ECONOMICA_NO_CATALOGO.has(m.chave) ? iaEconomica({}) : ia({}),
       memoria: { modo: 'sessao' },
       problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },

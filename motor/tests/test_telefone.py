@@ -4,12 +4,40 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
 import time
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from motor.domain.telefone import MARCA_TELEFONE as M
-from motor.domain.telefone import cortar_sem_partir_marca, eh_chave_de_telefone, limpeza_de_telefone, serializar_json
+from motor.domain.telefone import _NOS_MAXIMOS, cortar_sem_partir_marca, eh_chave_de_telefone, limpeza_de_telefone, serializar_json
+
+# ---------- custo sem depender da carga da máquina ----------
+# O que estes testes protegem: o tempo NÃO pode explodir com o tamanho do texto ou da estrutura (regex com retrocesso, percurso quadrático,
+# recursão). Cronômetro de parede com limite fixo ("< 1 s") falha quando a máquina está ocupada, sem haver defeito. Aqui o que vale é:
+#   - tempo de CPU do processo (`process_time`, não conta o tempo em que o sistema deixou o processo esperando) e o MENOR de várias amostras;
+#   - a RAZÃO entre o custo de uma entrada 4 vezes maior e o da menor: linear dá 4; quadrático, 16; exponencial, muito mais. O limite é 8.
+#   - o caso que trava de vez (retrocesso exponencial) é pego por um processo à parte com prazo bem folgado.
+FATOR_DE_TAMANHO = 4
+LIMITE_DA_RAZAO = 8  # linear = 4, quadrático = 16
+PRAZO_DO_CASO_PATOLOGICO_S = 120
+
+
+def _custo_de_cpu(f: Callable[[], object], chamadas: int = 1, amostras: int = 5) -> float:
+    melhor = float("inf")
+    for _ in range(amostras):
+        t0 = time.process_time()
+        for _ in range(chamadas):
+            f()
+        melhor = min(melhor, (time.process_time() - t0) / chamadas)
+    return melhor
+
+
+def _razao_de_custo(pequeno: Callable[[], object], grande: Callable[[], object], chamadas: int = 1) -> float:
+    return _custo_de_cpu(grande, chamadas) / max(_custo_de_cpu(pequeno, chamadas), 1e-6)
 
 L = limpeza_de_telefone("+5548999990000")
 
@@ -217,11 +245,9 @@ def _json_profundo(n: int, tipo: str, folha: str = '"48999990000"') -> str:
 @pytest.mark.parametrize("n", [5000, 20000])
 @pytest.mark.parametrize("tipo", ["objeto", "lista"])
 def test_json_em_string_muito_fundo_sem_recursao(n: int, tipo: str) -> None:
-    t0 = time.perf_counter()
     # a chave de telefone na folha (abaixo de 1.000 niveis a remocao por chave ja funcionava; aqui ela precisa continuar)
     folha = '{"telefone":"x","ok":"48999990000"}'
     saida = L.valor(_json_profundo(n, tipo, folha))
-    assert time.perf_counter() - t0 < 1
     if n <= 5000:
         assert '"telefone"' not in saida and "99990000" not in saida and M in saida
     else:
@@ -230,9 +256,7 @@ def test_json_em_string_muito_fundo_sem_recursao(n: int, tipo: str) -> None:
 
 def test_objeto_python_muito_fundo_remove_chave_e_mascara() -> None:
     for n in (5000, 20000):
-        t0 = time.perf_counter()
         saida = L.valor(_profundo(n, {"telefone": "x", "t": "48999990000"}))
-        assert time.perf_counter() - t0 < 1
         texto = serializar_json(saida)
         assert "99990000" not in texto and '"telefone"' not in texto
         assert (M in texto) == (n <= 5000) and (n <= 5000 or "[profundidade excedida]" in texto)
@@ -243,19 +267,44 @@ def test_lista_python_muito_funda(n: int) -> None:
     o: object = ["48999990000"]
     for _ in range(n):
         o = [o]
-    t0 = time.perf_counter()
     assert "99990000" not in serializar_json(L.valor(o))
-    assert time.perf_counter() - t0 < 1
 
 
 @pytest.mark.parametrize("n", [5000, 20000])
 def test_json_dentro_de_json_fundo(n: int) -> None:
     interno = _json_profundo(n, "objeto", '{"telefone":"x","t":"48999990000"}')
-    t0 = time.perf_counter()
     saida = L.valor({"dados": interno, "lista": [json.dumps({"x": interno})]})
-    assert time.perf_counter() - t0 < 1
     texto = serializar_json(saida)
     assert "99990000" not in texto and "telefone\\\"" not in texto and "\"telefone\"" not in texto
+
+
+# O custo cresce em ritmo linear com a profundidade (abaixo do teto de 10.000 níveis, onde o percurso ainda trabalha): um percurso que
+# reserializa ou recopia a árvore a cada nível seria quadrático e estouraria a razão.
+PROFUNDIDADE_BASE = 1250
+
+
+def _lista_python_funda(n: int) -> object:
+    o: object = ["48999990000"]
+    for _ in range(n):
+        o = [o]
+    return o
+
+
+@pytest.mark.parametrize(
+    ("nome", "montar"),
+    [
+        ("json em string, objetos", lambda n: _json_profundo(n, "objeto", '{"telefone":"x","ok":"48999990000"}')),
+        ("json em string, listas", lambda n: _json_profundo(n, "lista", '{"telefone":"x","ok":"48999990000"}')),
+        ("objeto python", lambda n: _profundo(n, {"telefone": "x", "t": "48999990000"})),
+        ("lista python", _lista_python_funda),
+        ("json dentro de json", lambda n: {"dados": _json_profundo(n, "objeto", '{"telefone":"x","t":"48999990000"}')}),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_custo_cresce_em_ritmo_linear_com_a_profundidade(nome: str, montar: Callable[[int], object]) -> None:
+    pequeno, grande = montar(PROFUNDIDADE_BASE), montar(PROFUNDIDADE_BASE * FATOR_DE_TAMANHO)
+    razao = _razao_de_custo(lambda: L.valor(pequeno), lambda: L.valor(grande))
+    assert razao < LIMITE_DA_RAZAO, f"{nome}: custo {razao:.1f}x para {FATOR_DE_TAMANHO}x mais níveis (linear = {FATOR_DE_TAMANHO})"
 
 
 def test_json_em_string_ate_1000_niveis_continua_igual() -> None:
@@ -275,17 +324,31 @@ def test_serializador_iterativo_igual_ao_json_dumps() -> None:
     assert serializar_json(o, 10) == json.dumps(o, ensure_ascii=False, separators=(",", ":"))[:10]
 
 
+class _ObjetoContado(dict):  # type: ignore[type-arg]
+    """Conta quantas vezes o percurso ABRE um objeto (`items()` é chamado uma vez por nó visitado)."""
+
+    visitas = 0
+
+    def items(self):  # type: ignore[no-untyped-def]
+        _ObjetoContado.visitas += 1
+        assert _ObjetoContado.visitas <= 2 * _NOS_MAXIMOS, "o percurso passou do teto de nós: o compartilhado estaria explodindo"
+        return super().items()
+
+
 def test_compartilhado_e_circular_nao_explodem() -> None:
-    c: dict = {"a": 1}
+    # Conta nós visitados em vez de medir segundos: sem o teto, 40 níveis com dois filhos iguais seriam 2**41 visitas.
+    _ObjetoContado.visitas = 0
+    c = _ObjetoContado(a=1)
     c["x"] = c
     c["y"] = c
-    t0 = time.perf_counter()
     L.valor(c)
-    comp: object = {"v": 1}
+    assert _ObjetoContado.visitas == 1, "o ciclo é reconhecido na volta: o nó só é aberto uma vez"
+    _ObjetoContado.visitas = 0
+    comp: object = _ObjetoContado(v=1)
     for _ in range(40):
-        comp = {"p": comp, "q": comp}
+        comp = _ObjetoContado(p=comp, q=comp)
     L.valor(comp)
-    assert time.perf_counter() - t0 < 2
+    assert 0 < _ObjetoContado.visitas <= _NOS_MAXIMOS
 
 
 def test_circular_nao_lanca() -> None:
@@ -327,10 +390,28 @@ CASOS_REDOS = [
 ]
 
 
+def _razao_do_texto(s: str) -> float:
+    return _razao_de_custo(lambda: L.texto(s), lambda: L.texto(s * FATOR_DE_TAMANHO), chamadas=5)
+
+
 @pytest.mark.parametrize(("nome", "s"), CASOS_REDOS, ids=[n for n, _ in CASOS_REDOS])
-def test_redos_abaixo_de_50ms(nome: str, s: str) -> None:
+def test_redos_custo_cresce_em_ritmo_linear(nome: str, s: str) -> None:
+    """A medição roda num processo à parte: retrocesso exponencial não termina nunca e travaria o próprio teste. O prazo (120 s; o normal leva
+    milésimos) só existe para esse caso patológico, não para a velocidade da máquina. O que reprova o quadrático é a razão dos custos."""
     assert len(s) <= 8000
-    t0 = time.perf_counter()
-    for _ in range(20):
-        L.texto(s)
-    assert (time.perf_counter() - t0) / 20 * 1000 < 50, nome
+    raiz_do_motor = Path(__file__).resolve().parents[1]
+    programa = (
+        "import sys\n"
+        "sys.path.insert(0, 'tests')\n"
+        "import test_telefone as T\n"
+        "print(T._razao_do_texto(dict(T.CASOS_REDOS)[sys.argv[1]]))\n"
+    )
+    try:
+        resultado = subprocess.run(
+            [sys.executable, "-c", programa, nome], text=True, capture_output=True, cwd=raiz_do_motor, timeout=PRAZO_DO_CASO_PATOLOGICO_S, check=False
+        )
+    except subprocess.TimeoutExpired:
+        pytest.fail(f"{nome}: a máscara não terminou em {PRAZO_DO_CASO_PATOLOGICO_S} s (tempo explosivo)")
+    assert resultado.returncode == 0, resultado.stderr[-500:]
+    razao = float(resultado.stdout.strip().splitlines()[-1])
+    assert razao < LIMITE_DA_RAZAO, f"{nome}: custo {razao:.1f}x para {FATOR_DE_TAMANHO}x mais texto (linear = {FATOR_DE_TAMANHO})"

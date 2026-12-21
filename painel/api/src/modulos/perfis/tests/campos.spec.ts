@@ -19,17 +19,17 @@ async function dadosSeed(): Promise<DadosSeed> {
 
 // Proteção contra divergência: a tabela de perfis é copiada da de agentes (módulos não se importam).
 describe('tabela de campos do módulo perfis', () => {
-  it('tem as mesmas 23 folhas do seed (e, portanto, de agentes/domain)', async () => {
+  it('tem as mesmas 25 folhas do seed (e, portanto, de agentes/domain)', async () => {
     const seed = await dadosSeed();
-    expect(CAMPOS_PERMISSAO).toHaveLength(23);
+    expect(CAMPOS_PERMISSAO).toHaveLength(25);
     expect([...CAMPOS_PERMISSAO].sort()).toEqual([...seed.CAMPOS_PERMISSAO].sort());
   });
 
-  it('os campos de limite são os do seed e as folhas de config são as 22 sem conhecimento.bases', async () => {
+  it('os campos de limite são os do seed e as folhas de config são as 24 sem conhecimento.bases', async () => {
     const seed = await dadosSeed();
     const limitesDoSeed = Object.keys(seed.perfis({ provedorId: 'p', modelo: 'm', esforco: null })[0]!.limites).sort();
     expect([...CAMPOS_COM_LIMITE, CHAVE_LIMITE_RESPOSTA].sort()).toEqual(limitesDoSeed);
-    expect(CAMPOS_DE_CONFIG).toHaveLength(22);
+    expect(CAMPOS_DE_CONFIG).toHaveLength(24);
     expect(CAMPOS_DE_CONFIG).not.toContain('conhecimento.bases');
   });
 

@@ -534,7 +534,7 @@ Especificação: `docs/especificacoes/dev-366-historico.md`. O motor não muda.
 
 ## 6. DEV-368: Guia (E8.1)
 
-Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem banco, sem API e sem motor.
+Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem banco, sem API e sem motor. Exceção desde 21/12: o texto do guia da equipe Upp fica na API (`GET /upp-guide`) e só sai para contas da Upp.
 
 ### GUI-1. Web: tipo `Tarefa` e busca
 
@@ -578,6 +578,7 @@ Especificação: `docs/especificacoes/dev-368-guia.md`. O guia é só web: sem b
   - cada dono revisa a própria tarefa;
   - a E7 levanta os sinônimos reais.
 - **Situação:** **espera as telas estáveis** (a etapa 4 já está feita).
+- **21/12 (Ruda), guia do cliente:** conteúdo do "Guia funcional" do Mateus, fiel ao documento (12 tarefas com texto, capturas, passos, tabelas e quadros; sumário com links). Arquivos: `_guias/tarefas.ts` e `_guias/imagens/`; formato novo em `formato-guia.md`, seção 8 (muda a regra "só passos" da seção 1). O guia da equipe Upp (19 tarefas) usa o mesmo formato. Falta: aprovação da Upp do texto do cliente e, no guia da Upp, UPP-11 a UPP-14.
 
 ---
 
@@ -631,7 +632,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | HIS-5 telas de versões | DEV-366 | espera resposta | E5 (lugar do aviso de testar); Upp |
 | GUI-1 tipo e busca | DEV-368 | **feito** (`main`) | — |
 | GUI-2 páginas e guia no editor | DEV-368 | **feito** (`main`) | Upp (textos) |
-| GUI-3 conteúdo | DEV-368 | espera telas estáveis | telas estáveis; donos das tasks; E7 |
+| GUI-3 conteúdo | DEV-368 | cliente: guia do Mateus no painel (21/12); Upp: 19 tarefas (faltam UPP-11 a UPP-14) | aprovação da Upp; donos das tasks; E7 |
 | E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 

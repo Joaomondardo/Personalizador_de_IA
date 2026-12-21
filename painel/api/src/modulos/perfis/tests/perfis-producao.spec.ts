@@ -16,7 +16,7 @@ interface PerfilSeed {
   situacaoCatalogo?: string;
   objetivos?: unknown[];
   obrigatorios?: string[];
-  cardsBase?: Array<{ id: string; titulo: string; paraQueServe: string; exemplo: string; obrigatorio: boolean; orientacoes: string[] }>;
+  cardsBase?: Array<{ id: string; titulo: string; paraQueServe: string; exemplo: string; obrigatorio: boolean; obrigatorioSe?: unknown; orientacoes: string[] }>;
 }
 interface Seed {
   perfisDeProducao(): PerfilSeed[];
@@ -73,16 +73,17 @@ describe('perfis padrão do bootstrap de produção', () => {
   it('cards da base (esteira por agente): os publicados têm de 3 a 4 cards, ao menos 1 obrigatório, e passam na regra de publicar', async () => {
     const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
     const publicados = seed.perfis({ provedorId: null, modelo: 'm', esforco: null }).filter((p) => p.chave.startsWith('catalogo-') && p.situacaoCatalogo === 'PUBLICADO');
-    const titulos = Object.fromEntries(publicados.map((p) => [p.nome, (p.cardsBase ?? []).map((c) => `${c.titulo}${c.obrigatorio ? ' *' : ''}`)]));
+    const titulos = Object.fromEntries(publicados.map((p) => [p.nome, (p.cardsBase ?? []).map((c) => `${c.titulo}${c.obrigatorio ? ' *' : c.obrigatorioSe ? ' *se' : ''}`)]));
     expect(titulos).toEqual({
-      Financeiro: ['Como atender cada pedido *', 'Regras de juros, multa e parcelamento', 'Perguntas frequentes'],
+      // "*se" = obrigatório se (PR T2): Financeiro e Customer Success pela resposta, Gestor de Relatórios pelo objetivo.
+      Financeiro: ['Como atender cada pedido *', 'Regras de juros, multa e parcelamento *se', 'Perguntas frequentes'],
       SDR: ['Produtos e serviços *', 'Regiões atendidas *', 'Perguntas frequentes'],
       'Recepcionista / Triagem': ['O que a empresa faz e seus setores *', 'Assuntos que chegam *', 'O que perguntar em cada assunto', 'Perguntas frequentes'],
       Vendedor: ['Produtos e serviços *', 'Condições de compra *', 'Objeções e respostas', 'Perguntas frequentes'],
-      'Customer Success': ['O que o cliente contratou *', 'Dúvidas de uso *', 'Implantação', 'Jeito da empresa e cultura'],
+      'Customer Success': ['O que o cliente contratou *', 'Dúvidas de uso *', 'Implantação *se', 'Jeito da empresa e cultura'],
       Suporte: ['Produtos e serviços atendidos *', 'Procedimentos de solução *', 'Perguntas frequentes'],
       'Gestor de Atendimento': ['Equipes e o que cada uma atende *', 'Como vocês leem os números', 'Critérios de qualidade'],
-      'Gestor de Relatórios': ['Equipes e o que cada uma atende *', 'Como vocês leem os números', 'Para que vocês usam os relatórios'],
+      'Gestor de Relatórios': ['Equipes e o que cada uma atende *se', 'Como vocês leem os números', 'Para que vocês usam os relatórios'],
     });
     for (const p of publicados) {
       expect(validarCards(p.cardsBase as never, 'PUBLICADO'), p.nome).toEqual([]);
@@ -130,5 +131,15 @@ describe('perfis padrão do bootstrap de produção', () => {
     expect(cs?.habilidades.concluir_atendimento).toBe('leitura');
     expect(cs?.habilidades.anotar_card).toBe('edicao');
     expect((cs?.padroes.habilidades as { ativas: string[] }).ativas).toEqual(['consultar_base', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento']);
+  });
+
+  it('"Ler o que os agentes de IA fizeram": travada só no Gestor de Relatórios, e quem a liga é o objetivo (João, 21/12)', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    const perfis = seed.perfisDeProducao();
+    const com = perfis.filter((p) => 'ler_atividade_agentes' in p.habilidades);
+    expect(com.map((p) => [p.chave, p.habilidades.ler_atividade_agentes])).toEqual([['catalogo-gestor-relatorios', 'leitura']]);
+    const ativas = (chave: string) => (perfis.find((p) => p.chave === chave)!.padroes.habilidades as { ativas: string[] }).ativas;
+    expect(ativas('catalogo-gestor')).toEqual(['consultar_base']);
+    expect(ativas('catalogo-gestor-relatorios')).toEqual(['consultar_base']);
   });
 });

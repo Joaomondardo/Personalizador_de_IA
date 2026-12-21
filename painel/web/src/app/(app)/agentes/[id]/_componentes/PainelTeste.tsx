@@ -43,6 +43,8 @@ interface Props {
   atrasoDigitacao?: number;
   /** Destinos do limite de transferencia do rascunho (pode estar vazio): ajudam a nomear o marcador "Atendimento transferido para ...". */
   destinos?: Array<{ chave: string; nome: string }>;
+  /** O agente le os numeros dos agentes de IA (Gestores): no teste a lista de quem pode conversar nao e conferida, e a nota avisa. */
+  leNumerosDosAgentes?: boolean;
   aoFechar?: () => void;
   /** Faixas do horário da equipe do rascunho: o chat mostra se a equipe está dentro ou fora, pelo horário simulado. */
   faixasEquipe?: FaixaEquipe[];
@@ -218,7 +220,7 @@ function textoFormatacaoNaoAplicada(motivo: string | null): string {
 let contador = 0;
 const idLocal = () => `local-${(contador += 1)}`;
 
-export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = [], aoIrParaEtapa, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], aoFechar, faixasEquipe = [] }: Props) {
+export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = [], aoIrParaEtapa, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], leNumerosDosAgentes = false, aoFechar, faixasEquipe = [] }: Props) {
   const { tratarErro } = useSessao();
   const [rodada, setRodada] = useState(0);
   const estado = useCarregar((s) => testeApi.obter(agenteId, s), [agenteId, rodada]);
@@ -349,7 +351,12 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
       }
     } finally {
       setDigitando(false);
-      window.setTimeout(() => campo.current?.focus(), 0);
+      // Devolve o foco ao campo para a próxima mensagem, mas só se a pessoa não foi para outro lugar enquanto esperava (ex.: abriu a janela
+      // de publicar): tirar o foco dela deixaria quem usa teclado ou leitor de tela preso atrás da janela.
+      window.setTimeout(() => {
+        const foco = document.activeElement;
+        if (!foco || foco === document.body || campo.current?.form?.contains(foco)) campo.current?.focus();
+      }, 0);
     }
   }, [texto, digitando, bloqueado, podeEnviar, simInvalida, sim, aoAguardarSalvamento, agenteId, conversaId, aoTesteMudou, tratarErro]);
 
@@ -400,6 +407,8 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
         <p className="u-teste__legenda u-teste__nota">O rascunho mudou depois desta conversa. Ao enviar a próxima mensagem, o teste recomeça com a versão atual.</p>
       )}
       {demonstracao && <div className="u-teste__demo"><Icone nome="info" />Respostas simuladas: ambiente de demonstração.</div>}
+      {/* GA-1: texto aprovado pelo João em 21/12/2026. */}
+      {leNumerosDosAgentes && <p className="u-teste__legenda u-teste__nota">No teste você vê os números. No WhatsApp, só os telefones de &ldquo;Quem pode conversar com o Gestor?&rdquo; recebem.</p>}
 
       {podeEnviar && simAplicada && <SimularSituacao faixasEquipe={faixasEquipe} valores={sim} aoMudar={setSim} alterado={simAlterada} desabilitado={digitando || bloqueado} recolherQuando={envios} />}
 

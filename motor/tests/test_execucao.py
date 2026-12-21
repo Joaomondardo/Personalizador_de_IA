@@ -6,7 +6,7 @@ import base64
 import io
 import json
 import os
-import time
+import threading
 import uuid
 from typing import Any, Callable
 
@@ -297,22 +297,54 @@ def test_fecho_que_ainda_pede_ferramenta_e_falha_do_teto(criar_motor: CriarMotor
     assert len(saida["acoes"]) == 1, "só a ação anterior ao estouro; nenhuma ferramenta pendente rodou"
 
 
-def test_tempo_esgotado(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
-    fabrica = FabricaFalsa(lambda mensagens, resultados: "resposta atrasada", atraso_s=2.5)
-    motor = criar_motor(fabricas={"demonstracao": fabrica})
-    pedido = corpo(cenario.snapshot("teste", tempo_limite_s=1), "oi")
+class Trava:
+    """Prende quem chama `esperar()` até o teste soltar. Troca o cronômetro pela ordem dos fatos: se o motor respondeu e `saiu` ainda está
+    apagado, ele não esperou quem está preso, por mais lenta que a máquina esteja. O teto só existe para um motor que ESPERASSE reprovar em
+    vez de travar o teste: a espera acabaria sozinha, com `saiu` aceso."""
 
-    inicio = time.monotonic()
-    saida = motor.ok(pedido)
-    duracao = time.monotonic() - inicio
+    TETO_S = 30
+
+    def __init__(self) -> None:
+        self.entrou = threading.Event()
+        self.saiu = threading.Event()
+        self._solta = threading.Event()
+
+    def esperar(self) -> None:
+        self.entrou.set()
+        self._solta.wait(self.TETO_S)
+        self.saiu.set()
+
+    def soltar(self) -> None:
+        """Solta e espera a execução abandonada terminar de verdade, para ela não invadir o resto do teste nem o próximo."""
+        self._solta.set()
+        for thread in [t for t in threading.enumerate() if t.name == "motor-execucao"]:
+            thread.join(self.TETO_S)
+            assert not thread.is_alive(), "a execução abandonada não terminou"
+
+
+def test_tempo_esgotado(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    trava = Trava()
+
+    def modelo_preso_na_primeira(mensagens: Any, resultados: Any) -> str:
+        if trava.saiu.is_set():
+            return "resposta seguinte"
+        trava.esperar()
+        return "resposta atrasada"
+
+    fabrica = FabricaFalsa(modelo_preso_na_primeira)
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    pedido = corpo(cenario.snapshot("teste", tempo_limite_s=3), "oi")
+    try:
+        saida = motor.ok(pedido)
+        assert trava.entrou.is_set(), "o modelo chegou a ser chamado"
+        assert not trava.saiu.is_set(), "o motor responde no prazo, sem esperar o modelo travado"
+    finally:
+        trava.soltar()
 
     assert saida["status"] == "falha" and saida["codigo_falha"] == "tempo_esgotado"
     assert saida["resposta"] == ""
-    assert duracao < 2.3, "o motor responde no prazo, sem esperar o modelo travado"
 
     # A resposta atrasada é descartada e a conversa continua utilizável depois.
-    time.sleep(2.0)
-    fabrica._opcoes["atraso_s"] = 0.0
     depois = motor.ok({**pedido, "mensagem": "de novo"})
     assert depois["status"] == "ok"
     visto = fabrica.registro["vistas"][-1]
@@ -694,37 +726,39 @@ def test_parametro_invalido_de_ferramenta_vira_resultado_de_erro(criar_motor: Cr
 # ---------- ações: tempo, repetição e limite ----------
 
 
-class GatewayLento:
-    """Gateway que ignora o tempo pedido e demora: simula um pedido ainda em voo no fim do prazo."""
+class GatewayPreso:
+    """Gateway que ignora o tempo pedido e não responde até o teste soltar: simula um pedido ainda em voo no fim do prazo."""
 
-    def __init__(self, atraso_s: float) -> None:
-        self.atraso_s = atraso_s
+    def __init__(self) -> None:
+        self.trava = Trava()
         self.pedidos: list[Any] = []
 
     def pedir(self, pedido: Any, tempo_limite_s: float) -> Any:
         from motor.domain.tipos import ResultadoAcao
 
         self.pedidos.append((pedido, tempo_limite_s))
-        time.sleep(self.atraso_s)
+        self.trava.esperar()
         return ResultadoAcao(sucesso=True, simulada=False, detalhe="chegou tarde", dados=None)
 
 
 def test_acao_em_voo_no_tempo_esgotado_aparece_como_nao_confirmada(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
-    lento = GatewayLento(atraso_s=6.0)
-    motor = criar_motor(gateway=lento, fabricas={"demonstracao": FabricaFalsa(lambda mensagens, resultados: ("consultar_contato", {}) if not resultados else "tarde")})
-    inicio = time.monotonic()
-    saida = motor.ok(corpo(cenario.snapshot("producao", tempo_limite_s=4), "quem sou eu?", modo="producao"))
-    duracao = time.monotonic() - inicio
+    limite_s = 8  # folga: a ação só começa com pelo menos 3 s de prazo restante, e a máquina pode estar ocupada
+    preso = GatewayPreso()
+    motor = criar_motor(gateway=preso, fabricas={"demonstracao": FabricaFalsa(lambda mensagens, resultados: ("consultar_contato", {}) if not resultados else "tarde")})
+    try:
+        saida = motor.ok(corpo(cenario.snapshot("producao", tempo_limite_s=limite_s), "quem sou eu?", modo="producao"))
+        assert preso.trava.entrou.is_set(), "o pedido chegou ao gateway"
+        assert not preso.trava.saiu.is_set(), "o motor não espera o gateway além do prazo"
+    finally:
+        preso.trava.soltar()
 
     assert saida["status"] == "falha" and saida["codigo_falha"] == "tempo_esgotado"
-    assert duracao < 5.5, "o motor não espera o gateway além do prazo"
-    assert len(lento.pedidos) == 1
-    assert lento.pedidos[0][1] <= 4 - 1.5, "o tempo dado ao gateway é menor que o restante da execução"
+    assert len(preso.pedidos) == 1
+    assert preso.pedidos[0][1] <= limite_s - 1.5, "o tempo dado ao gateway é menor que o restante da execução"
     assert len(saida["acoes"]) == 1
     acao = saida["acoes"][0]
     assert acao["acao"] == "consultar_contato" and acao["sucesso"] is False
     assert "não confirmada" in acao["detalhe"]
-    time.sleep(2.5)  # deixa a thread abandonada terminar antes do próximo teste
 
 
 def test_acao_nao_comeca_sem_tempo_para_o_gateway_responder(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo, gateway: GatewayFalso) -> None:

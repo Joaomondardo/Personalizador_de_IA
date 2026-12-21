@@ -87,7 +87,8 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
   const antigo = (() => {
     const { objetivo: _o, formatacao: _fm, memoria: _mem, horarios: _hor, identidade, tom, regras, ia, ...resto } = configDeTeste();
     const { assinar: _s, ...identidadeAntiga } = identidade;
-    const { conduta: _k, ...regrasAntigas } = regras;
+    // As listas das Respostas padrão (Passo 2) não existiam no rascunho de antes: o `antigo` não as traz, mesmo que a fixture de hoje as crie vazias.
+    const { conduta: _k, temasEvitar: _te, informacoesMencionar: _im, ...regrasAntigas } = regras;
     const { temperatura: _t, ...iaAntiga } = ia;
     // Antes da formatação, o rascunho tinha `respostas` (temas a evitar e informações a mencionar) e nenhuma `formatacao`.
     const respostas = { temasEvitar: ['Política'], informacoesMencionar: ['Horário de atendimento'] };
@@ -462,5 +463,33 @@ describe('ações que o objetivo liga (esteira, seção 3.1; QA de 21/12, achado
     expect(ligarHabilidadesDoObjetivo('registrar-crm', [], { criar_card_crm: 'oculto' }, funcionais)).toEqual([]);
     expect(ligarHabilidadesDoObjetivo('registrar-crm', [], {}, funcionais)).toEqual([]);
     expect(ligarHabilidadesDoObjetivo('registrar-crm', [], niveis, new Set(['consultar_base']))).toEqual([]);
+  });
+
+  describe('Gestor de Relatórios: "Ler o que os agentes de IA fizeram", travada, segue o objetivo', () => {
+    const LER = 'ler_atividade_agentes';
+    const travada = { consultar_base: 'edicao', [LER]: 'leitura' } as const;
+    const todas = new Set(['consultar_base', LER]);
+
+    it.each(['relatorio-agentes', 'relatorio-completo'])('%s liga', (id) => {
+      expect(ligarHabilidadesDoObjetivo(id, ['consultar_base'], travada, todas)).toEqual(['consultar_base', LER]);
+      expect(ligarHabilidadesDoObjetivo(id, [LER], travada, todas)).toEqual([LER]);
+    });
+
+    it('relatorio-atendimento desliga (o cliente não conseguiria: ela é travada)', () => {
+      expect(ligarHabilidadesDoObjetivo('relatorio-atendimento', ['consultar_base', LER], travada, todas)).toEqual(['consultar_base']);
+    });
+
+    it('os outros objetivos e a falta de objetivo não mexem nela', () => {
+      expect(ligarHabilidadesDoObjetivo('resumir', [LER], travada, todas)).toEqual([LER]);
+      expect(ligarHabilidadesDoObjetivo(null, [LER], travada, todas)).toEqual([LER]);
+    });
+
+    it('oculta, fora do perfil ou que não funciona para a empresa: não liga; editável: liga e nunca desliga', () => {
+      expect(ligarHabilidadesDoObjetivo('relatorio-agentes', [], { [LER]: 'oculto' }, todas)).toEqual([]);
+      expect(ligarHabilidadesDoObjetivo('relatorio-agentes', [], {}, todas)).toEqual([]);
+      expect(ligarHabilidadesDoObjetivo('relatorio-agentes', [], travada, new Set())).toEqual([]);
+      expect(ligarHabilidadesDoObjetivo('relatorio-agentes', [], { [LER]: 'edicao' }, todas)).toEqual([LER]);
+      expect(ligarHabilidadesDoObjetivo('relatorio-atendimento', [LER], { [LER]: 'edicao' }, todas)).toEqual([LER]);
+    });
   });
 });

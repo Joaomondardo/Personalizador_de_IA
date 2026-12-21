@@ -283,7 +283,7 @@ describe('registro único de ações', () => {
   it('o enum aceito e acoesComEfeito() saem do registro (consultar_contato, as ações de atendimento e as do CRM)', () => {
     expect([...ACOES_GATEWAY]).toEqual(Object.keys(DEFINICOES_ACAO));
     const crm = ['alterar_card_crm', 'anotar_card', 'criar_card_crm', 'marcar_resultado_card'];
-    const consultas = ['listar_equipes', 'listar_atendentes', 'listar_etiquetas', 'listar_paineis_crm', 'consultar_painel_crm'];
+    const consultas = ['listar_equipes', 'listar_atendentes', 'listar_etiquetas', 'listar_paineis_crm', 'consultar_painel_crm', 'ler_atividade_agentes'];
     expect([...ACOES_GATEWAY].sort()).toEqual(['atualizar_contato', 'concluir_atendimento', 'consultar_contato', 'transferir_atendimento', ...crm, ...consultas].sort());
     expect([...acoesComEfeito()].sort()).toEqual(['atualizar_contato', 'concluir_atendimento', 'transferir_atendimento', ...crm].sort());
     expect(new EstrategiaAcaoFactory().acoesComEfeito()).toEqual(acoesComEfeito());
@@ -485,7 +485,7 @@ describe('snapshot da ação: produção e chat de teste produzem o mesmo format
     const versao = { id: snapshotId, agentId: agenteId, tenantId, execucao: { habilidades: ['consultar_base'] }, config: congelarConfig(config as never, [], { perfilId: 'p', perfilNome: 'P', rascunhoHash: 'h' }) };
     const servico = { repositorio: { obterVersaoPorId: async () => versao, obter: async () => ({ id: agenteId, canalTipo: 'uppchannel' }) } };
     const ctxT = ctxSistema.paraTenant(tenantId);
-    const producao = await new ConsultasInternasUseCase(servico as never, {} as never).snapshotParaAcao(ctxT, snapshotId, 'producao');
+    const producao = await new ConsultasInternasUseCase(servico as never, {} as never, {} as never).snapshotParaAcao(ctxT, snapshotId, 'producao');
     const teste = await new ConsultaSnapshotTesteImpl({ obterSnapshot: async () => ({ id: snapshotId, tenantId, agenteId, config, execucao: { habilidades: ['consultar_base'] } }) } as never).obter(ctxT, snapshotId);
     return { producao, teste };
   }

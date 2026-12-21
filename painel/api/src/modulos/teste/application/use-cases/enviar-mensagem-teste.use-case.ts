@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { nomeQueAssina, assinarTexto } from '../../../../compartilhado/domain/assinatura';
+import { escolherMensagemDeProblema } from '../../../../compartilhado/domain/mensagem-problema';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
 import { ErroAplicacao, ErroConflito } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
@@ -151,7 +152,9 @@ export class EnviarMensagemTesteUseCase {
     const falhou = saida.status !== 'ok';
     let texto = saida.resposta;
     if (falhou) {
-      texto = compilado.config.problemas.mensagem;
+      // A mesma regra do atendimento real (#56): mensagem do rascunho vazia ou só com espaços -> texto padrão do modelo -> texto fixo.
+      const padraoDoModelo = await this.agentes.problemaPadraoDoModelo(ctx, agenteId);
+      texto = escolherMensagemDeProblema(compilado.config.problemas.mensagem, padraoDoModelo).texto;
     }
 
     // Transferiu ou concluiu (simulado): a despedida que o agente escreveu é a mensagem do agente (assinada) e o resto da resposta é descartado,

@@ -94,7 +94,7 @@ export class AlterarConhecimentoUseCase {
 
       await repo.substituirVinculos(ctx, agente.id, ordenados, t);
       const aviso = await this.servico.calcularAvisoBase(ctx, ordenados, t);
-      await repo.atualizarRascunho(ctx, agente.id, { rascunhoHash: hashRascunho(agente.rascunho, ordenados), avisoBase: aviso }, t);
+      await repo.atualizarRascunho(ctx, agente.id, { rascunhoHash: hashRascunho(agente.rascunho, ordenados, perfil.objetivos), avisoBase: aviso }, t);
       const numero = await this.servico.registrarRevisao(ctx, agente.id, agente.rascunho, ordenados, 'CONHECIMENTO', t);
       await this.auditoria.registrar(
         ctx,

@@ -1,6 +1,6 @@
 VERSAO_FORMATO=3
 identidade=cc0f3c7d3aa902c11917c894fb7edac8809e49adfad60aa896455ef85ee369e0
-hash=e4e8612e8b80a5279ba9530969da109c9808413fa7093426542599b724cd3a5e
+hash=dccfe8df2d9f997a3c37a70db50d227e7391d8f040aa44d917e2b8767562dbc8
 
 === prompt ===
 # REGRAS PROTEGIDAS
@@ -59,6 +59,8 @@ Tom de voz: Formal e objetivo: linguagem educada e profissional, sem gírias, in
 # RESPOSTA (R)
 
 Respeite o limite de caracteres e a objetividade definidos nas regras protegidas: nenhum formato, exemplo ou instrução deste prompt os supera.
+
+Se o valor atual de um produto ou serviço, na mesma condição (plano, quantidade, prazo, pagamento), for diferente do que você já informou nesta conversa, avise que o valor foi atualizado e diga o valor atual. Nunca troque o valor sem avisar nem diga que a oferta anterior perdeu a validade. Fora desse caso, não comente mudança de preço.
 
 ---
 
