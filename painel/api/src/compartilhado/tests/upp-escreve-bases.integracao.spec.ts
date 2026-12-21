@@ -1,9 +1,9 @@
 // DEV-361, entrega 3 (decisão do João, 21/12): a equipe Upp PREENCHE as bases de uma empresa em `/tenants/:id/knowledge-bases/...`: cria, edita,
 // adiciona, arquiva, restaura e reprocessa. Os números dos cenários são os da seção 9 da especificação; o conflito no mesmo item é o da 8.2.
-// `AppModule` inteiro, HTTP real, banco DESCARTÁVEL e duas empresas. O leitor e o papel `UPP` são simulados (ver `papeis-simulados.ts`).
+// `AppModule` inteiro, HTTP real, banco DESCARTÁVEL e duas empresas. `MASTER` e `UPP` vêm do livro; só o leitor é simulado (`leitor-simulado.ts`).
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, type Resposta, subirApp } from '../../modulos/acesso/tests/app-descartavel';
+import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, darAcessoDeEquipe, type Resposta, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { atorDaEntrada } from '../../modulos/acesso/domain/services/link-entrada';
 import { AdicionarDocumentoUseCase } from '../../modulos/conhecimento/application/use-cases/adicionar-documento.use-case';
 import { AdicionarFaqUseCase } from '../../modulos/conhecimento/application/use-cases/adicionar-faq.use-case';
@@ -17,7 +17,7 @@ import { ProcessarItemUseCase } from '../../modulos/conhecimento/application/use
 import { ReprocessarItemUseCase } from '../../modulos/conhecimento/application/use-cases/reprocessar-item.use-case';
 import { ContextoAcesso } from '../domain/contexto-acesso';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 /** Escritas à mão de propósito: rota que some não deixa os laços vazios, e rota nova sem teste quebra a conferência. */
 const ROTAS = [
@@ -61,7 +61,8 @@ let B: Empresa;
 
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: PESSOAS[0].pessoaId, rotulo: PESSOAS[0].nome }], quantidadeDeClientes: 2 });
-  simularPapeis(a.app, { leitor: NOME_LEITOR, upp: PESSOAS[1] });
+  simularLeitor(a.app, NOME_LEITOR);
+  await darAcessoDeEquipe(a, PESSOAS[0].pessoaId, PESSOAS[1]);
   rotas = descobrirRotas(a.app);
   [A, B] = (await Promise.all(a.clientes.map(semear))) as [Empresa, Empresa];
 }, 240_000);

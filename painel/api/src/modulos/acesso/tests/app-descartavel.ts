@@ -21,6 +21,12 @@ export interface MasterSemente {
   rotulo: string;
 }
 
+/** Dá o acesso de EQUIPE (papel `UPP`) pela rota de verdade. `porPessoa` é um administrador da semente. */
+export async function darAcessoDeEquipe(a: AppDescartavel, porPessoa: string, pessoa: { pessoaId: string; nome: string }): Promise<void> {
+  const r = await chamar(a, cookieDaPessoa(a, porPessoa), 'POST', '/upp-admins/team', { pessoaId: pessoa.pessoaId, pessoaRotulo: pessoa.nome, motivo: 'motivo de teste' });
+  if (r.status !== 201) throw new Error(`Acesso de equipe não concedido (${r.status}): ${JSON.stringify(r.corpo)}`);
+}
+
 export interface AppDescartavel {
   app: NestExpressApplication;
   base: string;

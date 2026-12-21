@@ -1,9 +1,9 @@
 // DEV-361, entrega 8: a equipe Upp preenche as bases de um cliente em /upp/empresas/:id/bases. O caminho inteiro com MASTER e com UPP, a faixa que
 // diz de quem é a base, a situação do documento sem recarregar (8.3), o conflito no mesmo item (8.2) e o que o cliente lê ("Equipe Upp").
-// O papel UPP ainda não sai do servidor (só há concessão de MASTER): a tela o recebe por uma sessão simulada, e as chamadas usam a sessão real.
+// Os dois papéis são os de verdade: a pessoa da equipe tem o acesso dado pela rota do administrador (`entrarComoEquipe`).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, clienteApi, COMPANY, entrarComo, sufixo, type ClienteApi } from './ajudantes';
+import { aguardarCasca, clienteApi, COMPANY, entrarComo, entrarComoEquipe, sufixo, type ClienteApi } from './ajudantes';
 
 const EMPRESA = `/upp/empresas/${COMPANY.alfa}`;
 const BASES = `${EMPRESA}/bases`;
@@ -49,15 +49,14 @@ async function abrirBase(page: Page, id: string): Promise<void> {
 }
 
 for (const papel of ['MASTER', 'UPP'] as const) {
-  test(`${papel}: da aba "Bases" vazia de filtro à base preenchida, arquivada e restaurada; nenhuma chamada sai para rota do cliente`, async ({ page }) => {
+  test(`${papel}: da aba "Bases" vazia de filtro à base preenchida, arquivada e restaurada; nenhuma chamada sai para rota do cliente nem é recusada`, async ({ page, context }) => {
     test.setTimeout(90_000);
-    if (papel === 'UPP') {
-      await page.route(/\/api\/auth\/sessao$/, async (rota) => {
-        const r = await rota.fetch();
-        await rota.fulfill({ response: r, json: { ...(await r.json()), papel: 'UPP' } });
-      });
-    }
+    if (papel === 'UPP') await entrarComoEquipe(context);
     const chamadas: string[] = [];
+    const recusadas: string[] = [];
+    page.on('response', (r) => {
+      if (r.status() === 403) recusadas.push(new URL(r.url()).pathname);
+    });
     page.on('request', (r) => {
       const caminho = new URL(r.url()).pathname;
       if (caminho.startsWith('/api/')) chamadas.push(caminho.slice(4));
@@ -65,7 +64,7 @@ for (const papel of ['MASTER', 'UPP'] as const) {
 
     await page.goto(EMPRESA);
     await aguardarCasca(page);
-    await expect(page.getByRole('tab', { name: 'Agentes e webhooks' })).toHaveCount(papel === 'MASTER' ? 1 : 0);
+    await expect(page.getByRole('tab')).toHaveText(papel === 'MASTER' ? ['Acesso', 'Dados da empresa', 'Bases', 'Agentes e webhooks', 'Falhas'] : ['Dados da empresa', 'Bases']);
     await page.getByRole('tab', { name: 'Bases' }).click();
     await expect(page).toHaveURL(new RegExp(`${BASES}$`));
     await expect(page).toHaveTitle(`Bases · ${nomeEmpresa} · Personalizador`);
@@ -128,6 +127,7 @@ for (const papel of ['MASTER', 'UPP'] as const) {
 
     expect(chamadas.some((c) => c.startsWith(ROTA_BASES))).toBe(true);
     expect(chamadas.filter((c) => /^\/(knowledge-bases|agents|tenant)(\/|$)/.test(c))).toEqual([]);
+    expect(recusadas).toEqual([]);
   });
 }
 
