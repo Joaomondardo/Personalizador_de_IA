@@ -1,6 +1,5 @@
 'use client';
 
-import { useRef } from 'react';
 import { AreaTexto, BloqueadoPelaUpp, Botao, CaixaSelecao, Campo, CartaoRadio, Entrada, GrupoRadio, Icone, Radio } from '@/componentes';
 import { tamanhoTexto } from '@/lib/formatar';
 import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
@@ -10,7 +9,6 @@ import { dicaDoNome } from './esteira';
 import {
   LIMITE_OUTRO,
   PREFIXO_OUTRO,
-  ehOutro,
   erroDoLink,
   erroDoOutro,
   idDaOpcao,
@@ -18,10 +16,9 @@ import {
   marcadasDe,
   maximoDe,
   perguntaRespondida,
-  respostaParaEnviar,
-  respostaValida,
   textoDaResposta,
   textoDoOutro,
+  type Resposta,
 } from './respostas';
 import { nomeTemCaracteresRemovidos } from './vocabulario';
 
@@ -101,7 +98,7 @@ export function EtapaObjetivo() {
 }
 
 function EscolhaDoObjetivo({ objetivos, escolhido }: { objetivos: ObjetivoCatalogo[]; escolhido: ObjetivoCatalogo | null }) {
-  const { alterar, config, errosCampo, pendenciaDoCampo } = useEditor();
+  const { alterar, alterarRespostas, config, errosCampo, pendenciaDoCampo } = useEditor();
   const modo = useApresentacao('objetivo.id');
   // Objetivo que saiu do catálogo: a API marca a pendência OBJETIVO_INDISPONIVEL no campo; a lista atual fica para escolher outro.
   const problema = errosCampo['objetivo.id'] ?? pendenciaDoCampo('objetivo.id');
@@ -122,13 +119,7 @@ function EscolhaDoObjetivo({ objetivos, escolhido }: { objetivos: ObjetivoCatalo
           const novas = new Set(perguntas.map((p) => p.id));
           const atuais = config.objetivo?.respostas ?? {};
           const mantidas = Object.fromEntries(Object.entries(atuais).filter(([k]) => novas.has(k)));
-          // Só vai para o servidor o que ele aceita ("Outro" vazio e link inválido ficam na tela, com o erro no campo), como em `mudar`.
-          const enviar: RespostasObjetivo = {};
-          for (const p of perguntas) {
-            const v = semOutroVazio(p, mantidas[p.id]);
-            if (v !== undefined && respostaValida(p, v)) enviar[p.id] = respostaParaEnviar(p, v);
-          }
-          if (Object.keys(mantidas).length !== Object.keys(atuais).length) alterar('objetivo.respostas', mantidas, { enviar, imediato: true });
+          if (Object.keys(atuais).length > 0) alterarRespostas(perguntas, mantidas, true);
         }}>
           {objetivos.map((o) => (
             <CartaoRadio key={o.id} valor={o.id} rotulo={o.titulo} descricao={o.descricao} />
@@ -158,15 +149,6 @@ function ExemplosDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
       </ul>
     </div>
   );
-}
-
-type Resposta = string | boolean | string[];
-
-/** Várias opções: o "Outro" marcado e vazio não vai para o servidor (não conta como resposta); o resto da lista vai. */
-function semOutroVazio(p: PerguntaObjetivo, v: Resposta | undefined): Resposta | undefined {
-  if (p.tipo !== 'multipla' || !Array.isArray(v)) return v;
-  const lista = v.filter((x) => !ehOutro(x) || textoDoOutro(x) !== '');
-  return lista.length > 0 ? lista : undefined;
 }
 
 /** Erro da pergunta de botões, igual ao do `Campo` (ícone e texto). */
@@ -201,12 +183,9 @@ function RotuloPergunta({ p }: { p: PerguntaObjetivo }) {
  * validação voltar.
  */
 function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
-  const { config, alterar, errosCampo, pendenciaDoCampo, validacao, mostrarObrigatorias } = useEditor();
+  const { config, alterarRespostas, errosCampo, pendenciaDoCampo, validacao, mostrarObrigatorias } = useEditor();
   const modo = useApresentacao('objetivo.respostas');
   const respostas: RespostasObjetivo = config.objetivo?.respostas ?? {};
-  // O que o servidor tem de cada pergunta. Começa com o que está gravado, mesmo o que hoje não vale (um link antigo que não é link, uma
-  // opção que saiu): enquanto a pessoa não troca aquela resposta, ela não é apagada.
-  const enviadas = useRef<RespostasObjetivo>(Object.fromEntries(objetivo.perguntas.filter((p) => respostas[p.id] !== undefined).map((p) => [p.id, respostas[p.id]!])));
   if (modo === 'oculto') return null;
   const obrigatorias = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => p.codigo === 'PERGUNTA_OBRIGATORIA');
   const faltando = new Set(obrigatorias.map((p) => p.referencia).filter((r): r is string => Boolean(r)));
@@ -220,14 +199,7 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
     const local: RespostasObjetivo = { ...respostas };
     if (valor === undefined) delete local[p.id];
     else local[p.id] = valor;
-    const enviar: RespostasObjetivo = {};
-    for (const q of objetivo.perguntas) {
-      const v = semOutroVazio(q, local[q.id]);
-      if (v !== undefined && respostaValida(q, v)) enviar[q.id] = respostaParaEnviar(q, v);
-      else if (v !== undefined && q.id in enviadas.current) enviar[q.id] = enviadas.current[q.id]!;
-    }
-    enviadas.current = enviar;
-    alterar('objetivo.respostas', local, { enviar, imediato });
+    alterarRespostas(objetivo.perguntas, local, imediato);
   };
 
   return (

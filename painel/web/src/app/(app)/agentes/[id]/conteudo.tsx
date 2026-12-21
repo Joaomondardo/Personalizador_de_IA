@@ -221,6 +221,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     config: rascunho.config,
     alterar: rascunho.alterar,
     alterarVarios: rascunho.alterarVarios,
+    alterarRespostas: rascunho.alterarRespostas,
     errosCampo: rascunho.errosCampo,
     podeEditar,
     nivel: (campo) => nivelDoCampo(perfil, campo),

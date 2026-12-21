@@ -5,6 +5,8 @@ import { tamanhoTexto } from '@/lib/formatar';
 import { linkHttpValido } from '@/lib/link';
 import type { CondicaoDoCatalogo, ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
 
+export type Resposta = string | boolean | string[];
+
 export const PREFIXO_OUTRO = 'outro:';
 export const LIMITE_OUTRO = 60;
 export const LIMITE_LINK = 300;
@@ -84,10 +86,35 @@ export function respostaValida(p: PerguntaObjetivo, v: unknown): boolean {
 }
 
 /** Como a resposta vai para o servidor: texto sem as pontas; a opção pelo id; o "Outro" numa linha só. */
-export function respostaParaEnviar(p: PerguntaObjetivo, v: string | boolean | string[]): string | boolean | string[] {
+export function respostaParaEnviar(p: PerguntaObjetivo, v: Resposta): Resposta {
   if (p.tipo === 'escolha' && typeof v === 'string') return idDaOpcao(p, v) ?? v.trim();
   if (p.tipo === 'multipla' && Array.isArray(v)) return v.map((x) => (ehOutro(x) ? `${PREFIXO_OUTRO}${textoDoOutro(x)}` : (idDaOpcao(p, x) ?? x)));
   return typeof v === 'string' ? v.trim() : v;
+}
+
+/** Várias opções: o "Outro" marcado e vazio não vai para o servidor (não conta como resposta); o resto da lista vai. */
+function semOutroVazio(p: PerguntaObjetivo, v: Resposta | undefined): Resposta | undefined {
+  if (p.tipo !== 'multipla' || !Array.isArray(v)) return v;
+  const lista = v.filter((x) => !ehOutro(x) || textoDoOutro(x) !== '');
+  return lista.length > 0 ? lista : undefined;
+}
+
+/**
+ * As respostas que vão para o servidor. Ele recusa o conjunto inteiro por causa de uma só; por isso a que não vale hoje (link errado, texto
+ * comprido, opção que saiu) fica na tela, com o erro, e no lugar dela vai a última que valia: a que ainda espera para ir (`esperando`) ou a
+ * que ele já tem (`salvas`). Esta vai do jeito que está, mesmo sem valer hoje: a resposta que não muda ele não confere de novo, e assim a
+ * antiga só sai quando a pessoa troca.
+ */
+export function respostasParaEnviar(perguntas: readonly PerguntaObjetivo[], naTela: RespostasObjetivo, salvas: RespostasObjetivo, esperando?: RespostasObjetivo): RespostasObjetivo {
+  const enviar: RespostasObjetivo = {};
+  for (const p of perguntas) {
+    const v = semOutroVazio(p, naTela[p.id]);
+    if (v === undefined) continue;
+    const valida = [v, esperando?.[p.id]].find((x) => respostaValida(p, x));
+    if (valida !== undefined) enviar[p.id] = respostaParaEnviar(p, valida);
+    else if (salvas[p.id] !== undefined && (!esperando || p.id in esperando)) enviar[p.id] = salvas[p.id]!;
+  }
+  return enviar;
 }
 
 /** A pergunta tem resposta que vale hoje (o "Não" conta; opção que saiu da lista, "Outro" vazio e link inválido, não). */
