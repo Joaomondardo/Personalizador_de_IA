@@ -56,11 +56,16 @@ async function abrirNoObjetivo(page: Page, respostas?: Record<string, unknown>):
   expect(escolher.status, JSON.stringify(escolher.corpo)).toBe(200);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/agentes/${id}`);
+  await irAoObjetivo(page);
+  return id;
+}
+
+/** Na criação o editor abre (e reabre, ao recarregar) no passo 1. */
+async function irAoObjetivo(page: Page): Promise<void> {
   await aguardarCasca(page);
   await expect(etapaAtual(page)).toHaveText('Quem é');
   await page.getByRole('button', { name: 'Próxima etapa' }).click();
   await expect(etapaAtual(page)).toHaveText('Objetivo');
-  return id;
 }
 
 test.beforeAll(async () => {
@@ -110,7 +115,7 @@ test('link: o inválido mostra o erro no campo e não é salvo; o válido é sal
   expect((await respostasNaApi(id))['pagina-status']).toBeUndefined();
 
   await page.reload();
-  await aguardarCasca(page);
+  await irAoObjetivo(page);
   const s = salvou(page, id);
   await page.getByRole('textbox', { name: LINK }).fill('https://status.exemplo.com.br');
   await s;
@@ -196,7 +201,7 @@ test('a Upp troca o texto de uma opção e o agente continua com a resposta marc
   const renomeadas = OPCOES_ESCOLHA.map((o) => (o.id === 'op-2' ? { ...o, texto: 'Com um vendedor' } : o));
   expect((await upp.put(`/profiles/${perfilId}`, { ...definicao, objetivos: objetivos(renomeadas) })).status).toBe(200);
   await page.reload();
-  await aguardarCasca(page);
+  await irAoObjetivo(page);
   await expect(page.getByRole('group', { name: ESCOLHA }).getByRole('radio', { name: 'Com um vendedor' })).toBeChecked();
   const pendenciasDaPergunta = async () =>
     ((await api.get(`/agents/${id}/validation`)).corpo.etapas as Array<{ pendencias: Array<{ codigo: string; referencia?: string }> }>)
