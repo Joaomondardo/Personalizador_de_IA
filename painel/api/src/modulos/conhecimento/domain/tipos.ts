@@ -21,7 +21,7 @@ export const MENSAGEM_VISAO_DESLIGADA = 'A leitura de imagens está desligada pa
 /** PDF que não caberia nem num dia inteiro: "tente amanhã" seria mentira. */
 export const mensagemPdfMaiorQueOLimite = (paginas: number, limite: number): string =>
   `Este PDF escaneado tem ${paginas} páginas, e o limite é de ${limite} ${limite === 1 ? 'página' : 'páginas'} por dia. Divida o arquivo em partes menores.`;
-/** Só para mais de uma página: com uma, a recusa quer dizer que o limite acabou mesmo. */
+/** Ainda restam páginas hoje, mas menos do que o PDF tem. */
 export const mensagemPdfNaoCabeHoje = (paginas: number): string =>
   `Este PDF escaneado tem ${paginas} páginas e não cabe no que resta do limite de hoje. Divida o arquivo em partes menores ou envie de novo amanhã.`;
 export const MENSAGEM_PDF_ILEGIVEL = 'Não foi possível ler este PDF. Ele pode estar corrompido ou protegido por senha.';

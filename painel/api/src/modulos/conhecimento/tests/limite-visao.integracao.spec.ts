@@ -35,6 +35,7 @@ const resposta = (texto: string, status = 200) =>
 
 const fabrica = new FabricaDeBancos();
 let dono: pg.Client;
+let urlDono: string;
 let prisma: PrismaService;
 let ambiente: Ambiente;
 let cifra: CifraCredenciais;
@@ -98,6 +99,9 @@ async function ler(conteudo: Buffer, o: { tentativa?: number; uc?: ProcessarItem
 const contas = async (tenant = empresa) =>
   (await dono.query('SELECT dia::text, paginas FROM vision_daily_pages WHERE tenant_id = $1 ORDER BY dia', [tenant])).rows as Array<{ dia: string; paginas: number }>;
 const usadas = async (tenant = empresa) => (await contas(tenant)).reduce((s, c) => s + c.paginas, 0);
+/** Conexões deste banco paradas numa trava. */
+const esperandoTrava = async () =>
+  (await dono.query('SELECT count(DISTINCT l.pid)::int AS n FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT l.granted AND a.datname = current_database()')).rows[0].n as number;
 const consumo = async () => (await dono.query('SELECT paginas, tokens_entrada, midia FROM vision_usages WHERE tenant_id = $1 ORDER BY criado_em', [empresa])).rows;
 const PRONTO = { status: 'PRONTO', erro: null };
 const LIMITE = { status: 'ERRO', erro: MENSAGEM_LIMITE_VISAO_ATINGIDO };
@@ -105,7 +109,8 @@ const LIMITE = { status: 'ERRO', erro: MENSAGEM_LIMITE_VISAO_ATINGIDO };
 beforeAll(async () => {
   await fabrica.iniciar();
   const banco = await fabrica.novo();
-  dono = await conectar(banco.urlDono);
+  urlDono = banco.urlDono;
+  dono = await conectar(urlDono);
   ambiente = { ...carregarAmbiente(), DATABASE_URL: banco.urlPainel };
   cifra = new CifraCredenciais(ambiente);
   prisma = new PrismaService(ambiente);
@@ -173,8 +178,25 @@ describe('limite diário', () => {
     // Ainda restam páginas: dizer que o limite "acabou" seria mentira.
     expect((await ler(pdfComPaginas(3, false))).erro).toBe('Este PDF escaneado tem 3 páginas e não cabe no que resta do limite de hoje. Divida o arquivo em partes menores ou envie de novo amanhã.');
     expect(await ler(pdfComPaginas(2, false))).toEqual(PRONTO);
-    expect(await ler(pdfComPaginas(1, false))).toEqual(LIMITE);
+    // Agora acabou mesmo, também para PDF de várias páginas.
+    expect(await ler(pdfComPaginas(2, false))).toEqual(LIMITE);
     expect(chaves).toHaveLength(2);
+  });
+
+  it('prazo estourado: cada nova tentativa do mesmo PDF conta de novo, até não caber mais', async () => {
+    responder = async () => { throw new DOMException('prazo', 'TimeoutError'); };
+    const ctx = ctxDe(empresa);
+    const item = await repo.inserirItem(ctx, { baseId: base, itemLogicoId: randomUUID(), tipo: 'DOCUMENTO', titulo: 'a.pdf', origem: 'a.pdf', tamanhoBytes: 1 });
+    arquivos.set(item.id, pdfComPaginas(40, false));
+    const contagem: number[] = [];
+    for (const tentativa of [1, 2, 3]) {
+      await montar().executar(ctx, { baseId: base, itemId: item.id, modelo: 'm', arquivo: item.id }, tentativa).catch(() => undefined);
+      contagem.push(await usadas());
+    }
+    expect(contagem).toEqual([40, 80, 80]);
+    expect(chaves).toHaveLength(2);
+    expect(arquivos.has(item.id)).toBe(false);
+    expect((await dono.query('SELECT erro FROM knowledge_items WHERE id = $1', [item.id])).rows[0].erro).toMatch(/tem 40 páginas e não cabe no que resta/);
   });
 
   it('PDF maior que o limite inteiro diz isso, e não "tente amanhã"', async () => {
@@ -204,17 +226,23 @@ describe('limite diário', () => {
 
   it('duas leituras ao mesmo tempo, com uma página restante: só uma chama a IA', async () => {
     await mudarLimite(1);
-    // A resposta só sai depois de as duas passarem pela reserva.
-    let soltar!: () => void;
-    const espera = new Promise<void>((r) => (soltar = r));
-    responder = async () => { await espera; return resposta('ok, texto lido'); };
-    const uc = montar();
-    const ambas = [ler(PNG, { uc }), ler(PNG, { uc })];
-    const primeira = await Promise.race(ambas);
-    expect(primeira).toEqual(LIMITE);
-    soltar();
-    expect((await Promise.all(ambas)).map((r) => r.status).sort()).toEqual(['ERRO', 'PRONTO']);
-    expect(chaves).toHaveLength(1);
+    // Outra conexão segura a tabela (quem só lê passa, quem grava espera) até as duas chegarem à reserva: o cruzamento não depende de sorte.
+    const trava = await conectar(urlDono);
+    try {
+      await trava.query('BEGIN');
+      await trava.query('LOCK TABLE vision_daily_pages IN SHARE ROW EXCLUSIVE MODE');
+      const uc = montar();
+      const ambas = [ler(PNG, { uc }), ler(PNG, { uc })];
+      await vi.waitFor(async () => expect(await esperandoTrava()).toBe(2), { timeout: 10_000, interval: 20 });
+      await trava.query('COMMIT');
+      const r = await Promise.all(ambas);
+      expect(r).toContainEqual(PRONTO);
+      expect(r).toContainEqual(LIMITE);
+      expect(chaves).toHaveLength(1);
+      expect(await usadas()).toBe(1);
+    } finally {
+      await trava.end();
+    }
   });
 
   it('vinte reservas simultâneas, nove páginas de limite e duas por vez: quatro passam', async () => {

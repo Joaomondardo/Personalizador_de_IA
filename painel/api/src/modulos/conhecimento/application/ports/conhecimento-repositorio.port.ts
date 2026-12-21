@@ -63,6 +63,8 @@ export interface ConhecimentoRepositorio {
    * limite. Devolve o dia reservado (AAAA-MM-DD) ou `null` se não couber.
    */
   reservarPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; limite: number; agora: Date }, t?: TransacaoCtx): Promise<string | null>;
+  /** Páginas já reservadas no dia de Brasília de `agora`. Só para escolher o texto da recusa: quem garante o limite é a reserva. */
+  paginasVisaoDoDia(ctx: ContextoAcesso, agora: Date, t?: TransacaoCtx): Promise<number>;
   /** Desfaz uma reserva, no dia em que ela foi feita. */
   devolverPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; dia: string }, t?: TransacaoCtx): Promise<void>;
   /** Totais da empresa no intervalo `[de, ate)`. */

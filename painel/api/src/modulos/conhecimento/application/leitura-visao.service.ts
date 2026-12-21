@@ -56,9 +56,11 @@ export class LeituraVisaoService {
       const limite = await this.empresas.limitePaginasVisao(ctx, ctx.exigirTenant(), t);
       if (limite === 0) throw new ErroProcessamento(MENSAGEM_VISAO_DESLIGADA);
       if (midia === 'application/pdf' && paginas > limite) throw new ErroProcessamento(mensagemPdfMaiorQueOLimite(paginas, limite));
-      const dia = await this.repositorio.reservarPaginasVisao(ctx, { paginas, limite, agora: new Date() }, t);
-      if (!dia) throw new ErroProcessamento(paginas > 1 ? mensagemPdfNaoCabeHoje(paginas) : MENSAGEM_LIMITE_VISAO_ATINGIDO);
-      return dia;
+      const agora = new Date();
+      const dia = await this.repositorio.reservarPaginasVisao(ctx, { paginas, limite, agora }, t);
+      if (dia) return dia;
+      const acabou = (await this.repositorio.paginasVisaoDoDia(ctx, agora, t)) >= limite;
+      throw new ErroProcessamento(acabou ? MENSAGEM_LIMITE_VISAO_ATINGIDO : mensagemPdfNaoCabeHoje(paginas));
     });
   }
 

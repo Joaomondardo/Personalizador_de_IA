@@ -133,6 +133,16 @@ export class ConhecimentoPrismaRepository implements ConhecimentoRepositorio {
     });
   }
 
+  paginasVisaoDoDia(ctx: ContextoAcesso, agora: Date, t?: TransacaoCtx): Promise<number> {
+    const tenantId = ctx.exigirTenant();
+    return this.prisma.executar(ctx, t, async (tx) => {
+      const linhas = await tx.$queryRaw<Array<{ paginas: number }>>`
+        SELECT paginas FROM vision_daily_pages
+         WHERE tenant_id = ${tenantId}::uuid AND dia = (${agora}::timestamptz AT TIME ZONE 'America/Sao_Paulo')::date`;
+      return linhas[0]?.paginas ?? 0;
+    });
+  }
+
   async devolverPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; dia: string }, t?: TransacaoCtx): Promise<void> {
     const tenantId = ctx.exigirTenant();
     await this.prisma.executar(ctx, t, (tx) => tx.$executeRaw`
