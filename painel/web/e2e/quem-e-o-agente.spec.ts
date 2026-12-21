@@ -165,7 +165,7 @@ test('responde cada tipo de pergunta, salva sozinho e as respostas continuam dep
   await resposta;
 
   // O servidor guarda o texto sem os espaços das pontas, "não" como falso e a opção escolhida.
-  expect(await respostasNaApi(id)).toEqual({ foco: 'Quem pede orçamento para entrega na região.', 'passa-preco': false, periodo: 'Da semana' });
+  expect(await respostasNaApi(id)).toEqual({ foco: 'Quem pede orçamento para entrega na região.', 'passa-preco': false, periodo: 'op-2' }); // PR T1: guarda o id de "Da semana"
 
   await page.reload();
   await aguardarCasca(page);

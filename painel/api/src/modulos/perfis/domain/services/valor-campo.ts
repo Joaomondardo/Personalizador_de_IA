@@ -117,7 +117,8 @@ export function validarValorCampo(
       // Só o formato: objeto de até 10 respostas, cada uma texto, número, sim/não, lista de textos (várias opções, até 10) ou nulo (o tipo
       // certo de cada pergunta é conferido depois, por pergunta). Limite, opções e máximo de cada pergunta: PoliticaCampos.
       if (!ehRegistro(valor) || Object.keys(valor).length > MAXIMO_RESPOSTAS) return tipoInvalido(campo);
-      const lista = (v: unknown) => Array.isArray(v) && v.length <= MAXIMO_OPCOES_PERGUNTA && v.every((x) => typeof x === 'string');
+      // A lista leva os ids das opções marcadas e, quando a pergunta permite, o "Outro" (`outro:<texto>`): uma a mais que as opções.
+      const lista = (v: unknown) => Array.isArray(v) && v.length <= MAXIMO_OPCOES_PERGUNTA + 1 && v.every((x) => typeof x === 'string');
       return Object.entries(valor).every(([id, v]) => id.length > 0 && id.length <= 40 && (v === null || typeof v === 'boolean' || typeof v === 'string' || typeof v === 'number' || lista(v))) ? null : tipoInvalido(campo);
     }
     case 'bases':

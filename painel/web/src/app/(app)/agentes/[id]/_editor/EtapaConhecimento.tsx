@@ -11,6 +11,7 @@ import type { SituacaoBase, VinculoBase } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { CardsDaBase } from './CardsDaBase';
 import { useEditor } from './contexto';
+import { condicaoVale } from './respostas';
 
 const SITUACAO: Record<SituacaoBase, { status: 'ativo' | 'info' | 'erro'; rotulo: string }> = {
   OK: { status: 'ativo', rotulo: 'Em dia' },
@@ -20,7 +21,9 @@ const SITUACAO: Record<SituacaoBase, { status: 'ativo' | 'info' | 'erro'; rotulo
 };
 
 export function EtapaConhecimento() {
-  const { agente, conhecimento, podeEditar, salvarVinculos } = useEditor();
+  const { agente, config, conhecimento, podeEditar, salvarVinculos } = useEditor();
+  // "Obrigatório se" (PR T2): o nível do card acompanha a resposta dada agora, sem recarregar a página.
+  const cards = (conhecimento?.cards ?? []).map((c) => (c.obrigatorioSe ? { ...c, obrigatorio: condicaoVale(c.obrigatorioSe, agente.perfil.objetivos ?? [], config.objetivo) } : c));
   const { tratarErro, sessao } = useSessao();
   const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id]);
   const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
@@ -63,7 +66,7 @@ export function EtapaConhecimento() {
       {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
 
       {/* Conteudo vai para a base (escrita de gestor); o leitor so ve o que falta. */}
-      <CardsDaBase agenteId={agente.id} cards={conhecimento.cards ?? []} vinculos={vinculos} podeAdicionar={podeEditar} />
+      <CardsDaBase agenteId={agente.id} cards={cards} vinculos={vinculos} podeAdicionar={podeEditar} />
 
       <section aria-labelledby="bases-vinculadas">
         <h3 id="bases-vinculadas" className="u-agente-grupo__titulo">Bases do agente</h3>

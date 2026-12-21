@@ -522,7 +522,7 @@ describe('agentes (Postgres real)', () => {
       expect((await falha(patch({ periodo: 'Ano' }))).status).toBe(400);
       expect((await falha(patch({ inventada: 'x' }))).status).toBe(400);
       const r = await patch({ foco: '  Quem pede orçamento.  ', 'passa-preco': false, periodo: 'Dia' });
-      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' }); // a opção é guardada pelo id (21/12)
       const snap = await api.compilarRascunho(gestorA, a.id);
       expect(snap.promptCompilado).toContain('## Objetivo do agente');
       expect(snap.promptCompilado).toContain('Resposta: Quem pede orçamento.');
@@ -532,12 +532,120 @@ describe('agentes (Postgres real)', () => {
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
       await publicar.executar(gestorA, a.id, { nota: 'Com objetivo' });
       const publicada = (await api.obterVersaoPublicada(gestorA, a.id))!;
-      expect(publicada.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' } });
+      expect(publicada.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
       // O gateway confere o acesso dos Gestores (GA-1) pelas respostas da versão publicada, nunca pelas do rascunho.
-      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': { foco: 'Mudou só no rascunho.', 'passa-preco': false, periodo: 'Dia' } } });
-      expect((await api.obterSnapshotParaAcao(gestorA, publicada.versaoId, 'producao'))!.respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' });
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': { foco: 'Mudou só no rascunho.', 'passa-preco': false, periodo: 'op-1' } } });
+      expect((await api.obterSnapshotParaAcao(gestorA, publicada.versaoId, 'producao'))!.respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' });
       // O cliente não vê as orientações da Upp (instrucaoSim/Nao) no perfil que recebe.
       expect(JSON.stringify((await obter.executar(gestorA, a.id)).perfil)).not.toContain('Informe só preços da base.');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+    }
+    await limpar(gestorA);
+  });
+
+  it('PR T2: "obrigatório se" em pergunta, card e objetivo; /validation segue a resposta de agora (verdadeiro e falso)', async () => {
+    const a = await criarAgente(gestorA, 'Obrigatório se');
+    const objetivos = [
+      {
+        id: 'cobrar',
+        titulo: 'Cobrar',
+        descricao: 'x',
+        exemplos: [],
+        perguntas: [
+          { id: 'juros', texto: 'Pode informar os juros?', tipo: 'sim_nao' },
+          { id: 'detalhe', texto: 'Qual a regra?', tipo: 'texto', obrigatoriaSe: { pergunta: 'juros', resposta: true } },
+          { id: 'fora', texto: 'E quem é de fora?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Passar' }, { id: 'op-2', texto: 'Indicar o site' }] },
+        ],
+        exige: [{ campo: 'empresa.site', se: { pergunta: 'fora', resposta: 'op-2' } }],
+      },
+      { id: 'relatorio', titulo: 'Relatório', descricao: 'x', exemplos: [], perguntas: [] },
+    ];
+    const card = (id: string, obrigatorioSe: unknown) => ({ id, titulo: `Card ${id}`, paraQueServe: 'x', exemplo: 'x', orientacoes: [], obrigatorio: false, obrigatorioSe });
+    const cardsAntes = (await dono.query(`SELECT cards_base FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].cards_base;
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2, cards_base = $3 WHERE id = $1`, [
+      perfilId,
+      JSON.stringify(objetivos),
+      JSON.stringify([card('card-juros', { pergunta: 'juros', resposta: true }), card('card-relatorio', { objetivos: ['relatorio'] })]),
+    ]);
+    const pendencias = async () =>
+      (await validacao.executar(gestorA, a.id)).etapas.flatMap((e) => e.pendencias.map((p) => `${e.id}:${p.codigo}:${p.referencia ?? ''}:${p.bloqueia ?? ''}`)).filter((p) => /PERGUNTA_OBRIGATORIA|CARD_BASE_OBRIGATORIO|EXIGENCIA_DO_OBJETIVO/.test(p));
+    const patch = (p: Record<string, unknown>) => rascunho.executar(gestorA, a.id, { patch: p });
+    try {
+      await patch({ 'objetivo.id': 'cobrar' });
+      // Tudo falso: nada obrigatório.
+      await patch({ 'objetivo.respostas': { juros: false, fora: 'op-1' } });
+      expect(await pendencias()).toEqual([]);
+      // Juros = Sim: a pergunta "detalhe" e o card do juros viram obrigatórios.
+      await patch({ 'objetivo.respostas': { juros: true, fora: 'op-1' } });
+      expect(await pendencias()).toEqual([
+        'objetivo:PERGUNTA_OBRIGATORIA:detalhe:publicacao',
+        'conhecimento:CARD_BASE_OBRIGATORIO:card-juros:publicacao',
+      ]);
+      // A pergunta respondida sai; o card continua (sem base).
+      await patch({ 'objetivo.respostas': { juros: true, detalhe: '2% ao mês', fora: 'op-1' } });
+      expect(await pendencias()).toEqual(['conhecimento:CARD_BASE_OBRIGATORIO:card-juros:publicacao']);
+      // "Indicar o site" com a empresa sem site: a exigência do objetivo.
+      await patch({ 'objetivo.respostas': { juros: false, fora: 'op-2' } });
+      expect(await pendencias()).toEqual(['conhecimento:EXIGENCIA_DO_OBJETIVO:empresa.site:publicacao']);
+      expect((await validacao.executar(gestorA, a.id)).podePublicar).toBe(false);
+      // Outro objetivo: só o card que depende dele.
+      await patch({ 'objetivo.id': 'relatorio' });
+      expect(await pendencias()).toEqual(['conhecimento:CARD_BASE_OBRIGATORIO:card-relatorio:publicacao']);
+      // O detalhe do agente leva o nível de agora e a condição, para a tela recalcular.
+      const cards = (await obter.executar(gestorA, a.id)).conhecimento!.cards;
+      expect(cards.map((c) => [c.id, c.obrigatorio, c.obrigatorioSe])).toEqual([
+        ['card-juros', false, { pergunta: 'juros', resposta: true }],
+        ['card-relatorio', true, { objetivos: ['relatorio'] }],
+      ]);
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb, cards_base = $2 WHERE id = $1`, [perfilId, JSON.stringify(cardsAntes)]);
+    }
+    await limpar(gestorA);
+  });
+
+  it('PR T1: link, id de opção e "Outro" são conferidos ao gravar o rascunho; a resposta segue valendo com o texto novo da opção', async () => {
+    const a = await criarAgente(gestorA, 'Respostas por id');
+    const pergunta = (opcaoTexto: string) => [
+      {
+        id: 'resolver',
+        titulo: 'Orientar',
+        descricao: 'x',
+        exemplos: [],
+        perguntas: [
+          { id: 'pagina-status', texto: 'Página de status dos serviços (link)', tipo: 'link' },
+          { id: 'periodo', texto: 'Qual período?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Dia' }, { id: 'op-2', texto: opcaoTexto }] },
+          { id: 'pergunta-antes', texto: 'O que ele pergunta antes?', tipo: 'multipla', opcoes: [{ id: 'op-1', texto: 'Quando' }, { id: 'op-2', texto: 'Onde' }], maximo: 2, permiteOutro: true },
+        ],
+      },
+    ];
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(pergunta('Semana'))]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'resolver' } });
+      const patch = (respostas: unknown) => rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': respostas } });
+      const linkInvalido = await falha(patch({ 'pagina-status': 'status da empresa' }));
+      expect(linkInvalido.status).toBe(400);
+      expect(JSON.stringify(linkInvalido)).toContain('Informe um link completo, começando com http:// ou https://.');
+      expect((await falha(patch({ 'pagina-status': 'ftp://status.exemplo.com.br' }))).status).toBe(400);
+      expect((await falha(patch({ periodo: 'op-9' }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': ['op-7'] }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': [`outro:${'x'.repeat(61)}`] }))).status).toBe(400);
+      expect((await falha(patch({ 'pergunta-antes': ['op-1', 'op-2', 'outro:Mais um'] }))).status).toBe(400); // o "Outro" conta para o máximo
+      // Nada foi gravado nas recusas.
+      expect((await obter.executar(gestorA, a.id)).config.objetivo).toEqual({ id: 'resolver', respostas: {} });
+
+      const r = await patch({ 'pagina-status': 'https://status.exemplo.com.br', periodo: 'op-2', 'pergunta-antes': ['op-2', `outro:${'y'.repeat(60)}`] });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({
+        'pagina-status': 'https://status.exemplo.com.br',
+        periodo: 'op-2',
+        'pergunta-antes': ['op-2', `outro:${'y'.repeat(60)}`],
+      });
+      // A Upp troca o texto da opção: a resposta continua valendo e o prompt usa o texto novo.
+      await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(pergunta('Semana inteira'))]);
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      expect(snap.promptCompilado).toContain('Qual período? Resposta: Semana inteira');
+      expect(snap.promptCompilado).toContain('https://status.exemplo.com.br');
+      expect(snap.promptCompilado).toContain('y'.repeat(60));
     } finally {
       await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
     }

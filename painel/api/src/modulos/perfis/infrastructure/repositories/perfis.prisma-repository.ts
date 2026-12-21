@@ -6,7 +6,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application/ports/perfis-repositorio.port';
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
-import { type ObjetivoCatalogo, lerCards, lerPerguntas, normalizarObrigatorios } from '../../domain/catalogo';
+import { type ObjetivoCatalogo, lerCards, lerExigencias, lerPerguntas, normalizarObrigatorios } from '../../domain/catalogo';
 import { normalizarNivel } from '../../domain/services/politica-campos';
 import { CAMPOS_QUE_SAIRAM, LIMITES_QUE_SAIRAM } from '../../domain/campos';
 
@@ -70,7 +70,7 @@ function lerObjetivos(json: Prisma.JsonValue): ObjetivoCatalogo[] {
   if (!Array.isArray(json)) return [];
   return json.flatMap((o) =>
     ehRegistro(o) && typeof o.id === 'string' && typeof o.titulo === 'string'
-      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntas: lerPerguntas(o.perguntas, o.perguntasGuia), exemplos: textos(o.exemplos) }]
+      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntas: lerPerguntas(o.perguntas, o.perguntasGuia), exemplos: textos(o.exemplos), ...(lerExigencias(o.exige).length > 0 ? { exige: lerExigencias(o.exige) } : {}) }]
       : [],
   );
 }
