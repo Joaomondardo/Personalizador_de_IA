@@ -95,7 +95,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(volta.status, 200);
   });
 
-  it('objetivo: as respostas às perguntas do objetivo vêm vazias; "Detalhes do objetivo" saiu (400); sem objetivo escolhido é só aviso na etapa "Quem é o agente"', async () => {
+  it('objetivo: as respostas às perguntas do objetivo vêm vazias; "Detalhes do objetivo" saiu (400); sem objetivo escolhido é só aviso na etapa do objetivo (passo 2, G4)', async () => {
     const id = criados[0].id;
     const base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.deepEqual(base.config.objetivo.respostas, {});
@@ -106,11 +106,11 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     // Sem objetivo escolhido não há pergunta: resposta a pergunta que não existe também é recusada.
     const solta = await alfa.patch(`/agents/${id}/draft`, { patch: { 'objetivo.respostas': { foco: 'x' } }, revisaoBase: base.revisaoRascunho });
     assert.equal(solta.status, 400, JSON.stringify(solta.corpo));
-    // DEV-364: o aviso passou para `objetivo.id` (escolha na lista do catálogo), na etapa "quem"; nunca bloqueia.
+    // DEV-364: o aviso passou para `objetivo.id` (escolha na lista do catálogo), na etapa do objetivo (passo 2, G4); nunca bloqueia.
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
     assert.ok(!v.etapas.find((e) => e.id === 'identidade').pendencias.some((p) => p.codigo === 'SEM_OBJETIVO'));
-    const aviso = v.etapas.find((e) => e.id === 'quem').pendencias.find((p) => p.codigo === 'SEM_OBJETIVO');
-    if (aviso) assert.deepEqual(aviso, { etapa: 'quem', campo: 'objetivo.id', codigo: 'SEM_OBJETIVO', mensagem: 'Escolha um objetivo para o agente saber o que priorizar.' });
+    const aviso = v.etapas.find((e) => e.id === 'objetivo').pendencias.find((p) => p.codigo === 'SEM_OBJETIVO');
+    if (aviso) assert.deepEqual(aviso, { etapa: 'objetivo', campo: 'objetivo.id', codigo: 'SEM_OBJETIVO', mensagem: 'Escolha um objetivo para o agente saber o que priorizar.' });
   });
 
   it('comportamento saiu do produto: não existe na config, não é etapa e o patch é recusado como campo desconhecido', async () => {
@@ -118,7 +118,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.equal('comportamento' in base.config, false);
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    assert.deepEqual(v.etapas.map((e) => e.id).slice(0, 5), ['quem', 'identidade', 'tom', 'regras', 'conhecimento']);
+    assert.deepEqual(v.etapas.map((e) => e.id).slice(0, 5), ['quem', 'objetivo', 'identidade', 'tom', 'regras']);
     assert.ok(!v.etapas.some((e) => e.id === 'comportamento'));
     const velho = await alfa.patch(`/agents/${id}/draft`, { patch: { 'comportamento.descricao': 'Passo a passo.' }, revisaoBase: base.revisaoRascunho });
     assert.equal(velho.status, 400, JSON.stringify(velho.corpo));
@@ -135,12 +135,13 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const liga = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.assinar': true, 'identidade.nome': '***' }, revisaoBase: base.revisaoRascunho });
     assert.equal(liga.status, 200, JSON.stringify(liga.corpo));
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    const pend = v.etapas.find((e) => e.id === 'identidade').pendencias.find((p) => p.campo === 'identidade.nome' && p.bloqueia === 'teste_e_publicacao');
+    // O nome do agente é do passo 1 ("Quem é o agente", G4): a pendência dele segue o campo.
+    const pend = v.etapas.find((e) => e.id === 'quem').pendencias.find((p) => p.campo === 'identidade.nome' && p.bloqueia === 'teste_e_publicacao');
     assert.equal(pend?.codigo, 'NOME_INVALIDO_PARA_ASSINAR');
     const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': nomeAntes || 'Beatriz' }, revisaoBase: liga.corpo.revisao });
     assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
     const v2 = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    assert.equal(v2.etapas.find((e) => e.id === 'identidade').pendencias.some((p) => p.codigo === 'NOME_INVALIDO_PARA_ASSINAR'), false);
+    assert.equal(v2.etapas.find((e) => e.id === 'quem').pendencias.some((p) => p.codigo === 'NOME_INVALIDO_PARA_ASSINAR'), false);
   });
 
   it('tom (TOM-2): só tom.preset; tom.exemplo, tom.formato e tom.notas enviados dão 400 e nada é gravado', async () => {

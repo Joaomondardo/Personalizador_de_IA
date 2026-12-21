@@ -1,7 +1,7 @@
 // Migração 0002 (catálogo e cards da base): sobe um banco que já tinha só a 0001_inicial e o bootstrap de 794fc5c (o caso do servidor em
 // produção desde 18/12) para o esquema E os dados da main. Bancos DESCARTÁVEIS; as migrações são aplicadas aqui, na ordem, como o
 // `prisma migrate deploy`, e o bootstrap é o de produção (`aplicarCatalogoBase` com `apenasImplementadas`).
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
@@ -30,11 +30,13 @@ const lib = join(__dirname, '..', '..', '..', 'scripts', 'lib');
 const sql = (nome: string) => readFileSync(join(pastaMigracoes, nome, 'migration.sql'), 'utf8');
 const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 const PADRAO = ['atendimento-geral', 'pre-vendas'];
+/** As migrações que vieram depois da 0002: o `prisma migrate deploy` de hoje aplica todas juntas antes do bootstrap. */
+const DEPOIS_DA_0002 = readdirSync(pastaMigracoes, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name > '0002_catalogo_e_cards_da_base').map((d) => d.name).sort();
 
 const fabrica = new FabricaDeBancos();
 const abertos: pg.Client[] = [];
 let seed: Seed;
-let atualizado: pg.Client; // 0001 + bootstrap de 794fc5c + 0002 + bootstrap da main
+let atualizado: pg.Client; // 0001 + bootstrap de 794fc5c + 0002 e as migrações seguintes + bootstrap da main
 let editado: pg.Client; // igual, mas a Upp editou o pre-vendas antes da 0002
 let novo: pg.Client; // instalação nova da main
 
@@ -78,10 +80,9 @@ beforeAll(async () => {
   }
   // Edição da Upp pela API (o Prisma muda atualizado_em).
   await editado.query(`UPDATE agent_profiles SET descricao = 'Editado pela Upp', atualizado_em = now() + interval '1 minute' WHERE id = $1`, [seed.idFixo('perfil:pre-vendas')]);
-  for (const c of [atualizado, editado]) {
-    await c.query(sql('0002_catalogo_e_cards_da_base'));
-    await seed.aplicarCatalogoBase(c, { apenasImplementadas: true });
-  }
+  for (const c of [atualizado, editado]) await c.query(sql('0002_catalogo_e_cards_da_base'));
+  for (const m of DEPOIS_DA_0002) await atualizado.query(sql(m));
+  for (const c of [atualizado, editado]) await seed.aplicarCatalogoBase(c, { apenasImplementadas: true });
 
   novo = await conectar((await fabrica.novo()).urlDono);
   abertos.push(novo);
@@ -103,10 +104,11 @@ describe('0002 sobre o banco do servidor (0001 + bootstrap de 794fc5c)', () => {
     expect(await colunas('tenants')).not.toContain('limite_agentes');
   });
 
-  it('com o bootstrap da main, o catálogo inteiro (os 2 perfis padrão e os modelos) fica igual ao de uma instalação nova', async () => {
+  it('com as migrações e o bootstrap da main, o catálogo inteiro (os 2 perfis padrão e os modelos) fica igual ao de uma instalação nova', async () => {
     expect(await catalogo(atualizado)).toEqual(await catalogo(novo));
+    // A 0002 publica os 2 perfis padrão; a 0008 (esteira por agente) os tira do catálogo do cliente.
     for (const chave of PADRAO) {
-      expect(await doPerfil(atualizado, chave)).toMatchObject({ situacao: 'PUBLICADO', objetivos: [], obrigatorios: OBRIGATORIOS_FIXOS, cards_base: [] });
+      expect(await doPerfil(atualizado, chave)).toMatchObject({ situacao: 'RASCUNHO', objetivos: [], obrigatorios: OBRIGATORIOS_FIXOS, cards_base: [] });
     }
   });
 

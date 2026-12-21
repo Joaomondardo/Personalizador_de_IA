@@ -72,7 +72,7 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
 
       <Cartao
         titulo="Objetivos que o cliente pode escolher"
-        descricao="O cliente escolhe o objetivo do agente nesta lista. As perguntas viram campos na etapa “Quem é o agente”; os exemplos ajudam a completar: um por linha."
+        descricao="O cliente escolhe o objetivo do agente nesta lista. As perguntas viram campos na etapa do objetivo; os exemplos ajudam a completar: um por linha."
         rodape={
           <Botao variante="outline-primary" icone="mais" onClick={() => mudar({ objetivos: [...objetivos, { id: idSugerido('', objetivos.map((o) => o.id)), titulo: '', descricao: '', perguntas: [], exemplos: [] }] })}>
             Adicionar objetivo
@@ -120,20 +120,22 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
   );
 }
 
-const ROTULO_TIPO: Record<TipoPergunta, string> = { texto: 'Texto curto', sim_nao: 'Sim ou não', escolha: 'Escolha entre opções' };
+const ROTULO_TIPO: Record<TipoPergunta, string> = { texto: 'Texto curto', sim_nao: 'Sim ou não', escolha: 'Escolha de uma opção', multipla: 'Várias opções' };
 const OPCOES_TIPO = (Object.keys(ROTULO_TIPO) as TipoPergunta[]).map((valor) => ({ valor, rotulo: ROTULO_TIPO[valor] }));
 
-/** Troca o tipo guardando só o que o tipo novo usa (limite só no texto, opções só na escolha, orientações só no sim ou não). */
+/** Troca o tipo guardando só o que o tipo novo usa (limite só no texto, opções na escolha e nas várias opções, orientações só no sim ou não). */
 function comTipo(p: PerguntaObjetivo, tipo: TipoPergunta): PerguntaObjetivo {
-  const { limite: _l, opcoes: _o, instrucaoSim: _s, instrucaoNao: _n, ...base } = p;
+  const { limite: _l, opcoes: _o, maximo: _m, instrucaoSim: _s, instrucaoNao: _n, ...base } = p;
   if (tipo === 'escolha') return { ...base, tipo, opcoes: p.opcoes ?? ['', ''] };
+  if (tipo === 'multipla') return { ...base, tipo, opcoes: p.opcoes ?? ['', ''], ...(p.maximo !== undefined ? { maximo: p.maximo } : {}) };
   if (tipo === 'sim_nao') return { ...base, tipo, ...(p.instrucaoSim !== undefined ? { instrucaoSim: p.instrucaoSim } : {}), ...(p.instrucaoNao !== undefined ? { instrucaoNao: p.instrucaoNao } : {}) };
   return { ...base, tipo, ...(p.limite !== undefined ? { limite: p.limite } : {}) };
 }
 
 /**
  * Perguntas de um objetivo (Frente P): a Upp define o texto, o tipo, o limite do texto curto e as opções da escolha. No sim ou não, as
- * orientações dizem o que o agente passa a fazer em cada resposta; o cliente não as vê. O identificador é o que o agente guarda com a
+ * orientações dizem o que o agente passa a fazer em cada resposta; o cliente não as vê. Esteira por agente (21/12): a pergunta pode ser
+ * obrigatória (sem resposta, o agente não publica) e a opcional pode ter o texto do risco, mostrado no aviso "Estou ciente". O identificador é o que o agente guarda com a
  * resposta: mudar depois de haver agentes respondendo faz as respostas daquela pergunta se perderem.
  */
 function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: PerguntaObjetivo[]; base: string; erros: Erros; aoMudar: (p: PerguntaObjetivo[]) => void }) {
@@ -143,7 +145,9 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
       <legend className="u-label" style={{ padding: 0 }}>
         Perguntas <span className="u-label__opt">(opcional)</span>
       </legend>
-      <p className="u-help">Cada pergunta vira um campo para o cliente responder, até {LIMITES_PERGUNTA.porObjetivo}. Nenhuma é obrigatória.</p>
+      <p className="u-help">
+        Cada pergunta vira um campo para o cliente responder, até {LIMITES_PERGUNTA.porObjetivo}. A obrigatória impede publicar sem resposta; a opcional pode ter o texto do risco, mostrado no aviso &quot;Estou ciente&quot;.
+      </p>
       {erros[base] && <p className="u-error" role="alert">{erros[base]}</p>}
       {perguntas.map((p, j) => {
         const onde = `${base}.${j}`;
@@ -184,9 +188,23 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
                 />
               </Campo>
             )}
-            {p.tipo === 'escolha' && (
+            {(p.tipo === 'escolha' || p.tipo === 'multipla') && (
               <Campo rotulo="Opções" obrigatorio erro={erros[`${onde}.opcoes`]} ajuda={`Uma por linha, de 2 a ${LIMITES_PERGUNTA.opcoes}.`}>
                 <AreaTexto value={(p.opcoes ?? []).join('\n')} rows={3} onChange={(e) => mudarPergunta(j, { ...p, opcoes: e.target.value.split('\n') })} />
+              </Campo>
+            )}
+            {p.tipo === 'multipla' && (
+              <Campo rotulo="Quantas opções o cliente pode marcar" opcional erro={erros[`${onde}.maximo`]} ajuda="Sem valor, pode marcar todas.">
+                <Entrada
+                  type="number"
+                  min={1}
+                  max={Math.max(1, (p.opcoes ?? []).length)}
+                  value={p.maximo ?? ''}
+                  onChange={(e) => {
+                    const { maximo: _m, ...resto } = p;
+                    mudarPergunta(j, e.target.value === '' ? resto : { ...resto, maximo: Number(e.target.value) });
+                  }}
+                />
               </Campo>
             )}
             {p.tipo === 'sim_nao' && (
@@ -198,6 +216,22 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
                   <AreaTexto value={p.instrucaoNao ?? ''} rows={2} onChange={(e) => mudarPergunta(j, { ...p, instrucaoNao: e.target.value })} />
                 </Campo>
               </>
+            )}
+            <div className="u-field">
+              <CaixaSelecao
+                rotulo="Obrigatória"
+                descricao="Sem resposta, o cliente não passa desta etapa na criação e o agente não publica."
+                checked={p.obrigatoria === true}
+                onChange={(e) => {
+                  const { obrigatoria: _o, ...resto } = p;
+                  mudarPergunta(j, e.target.checked ? { ...resto, obrigatoria: true } : resto);
+                }}
+              />
+            </div>
+            {p.obrigatoria !== true && (
+              <Campo rotulo="Risco de deixar sem resposta" opcional erro={erros[`${onde}.aviso`]} ajuda='Aparece para o cliente no aviso "Estou ciente" quando ele segue sem responder. Não vai ao prompt.' contador={{ atual: (p.aviso ?? '').length, max: LIMITES_PERGUNTA.texto }}>
+                <AreaTexto value={p.aviso ?? ''} rows={2} onChange={(e) => mudarPergunta(j, { ...p, aviso: e.target.value })} />
+              </Campo>
             )}
             <Campo rotulo="Identificador" obrigatorio erro={erros[`${onde}.id`]} ajuda="Letras minúsculas, números e hífen. O agente guarda a resposta com este identificador: mudar depois de publicado faz as respostas se perderem.">
               <Entrada value={p.id} autoComplete="off" onChange={(e) => mudarPergunta(j, { ...p, id: e.target.value })} />

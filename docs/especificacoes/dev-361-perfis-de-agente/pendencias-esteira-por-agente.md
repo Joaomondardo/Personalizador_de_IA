@@ -537,3 +537,22 @@ Sem mexer na API nem no banco, só no `painel/web`:
 | C. Dados e integrações | o que depende de API ou de definição da Upp | G9, G11, G15, SDR-5, VEN-3, REC-1, FIN-1, CS-4, CS-6, GA-1, GA-6, GA-8, GR-1 a GR-3, GR-5 | precisa olhar código ou API; alguns são A CONFERIR |
 | D. Fase 2 (só confirmar) | o que fica para depois | VEN-4, VEN-7, REC-4, SUP-3 a SUP-5, CS-5, GA-7, GR-6 | basta confirmar que não entra na v2 |
 | E. Textos e documentação | revisão final | G8, G14, G16, VEN-8, GA-9 | depois que o resto estiver decidido |
+
+## 7. Fase 2 feita (21/12): catálogo como a esteira
+
+Decisões do Ruda (21/12), já no código e na migração `0008_catalogo_da_esteira_por_agente`:
+- **Catálogo do cliente:** publicados Financeiro, SDR, Recepcionista / Triagem, Vendedor, Customer Success, Suporte, Gestor de Atendimento e Gestor de Relatórios (novo, ficha 009). Em rascunho: SDR consultivo (SDR-1, decisão do Ruda). Atendimento geral e Pré-vendas saem do catálogo do cliente no servidor (G17); no banco de desenvolvimento continuam publicados, porque os testes e2e usam esses perfis.
+- **Perguntas do passo 2:** as da esteira, com os textos da esteira. Tipo novo **"Várias opções"** (`multipla`, com máximo de marcações). Pergunta **obrigatória** (`obrigatoria`): sem resposta, a criação não passa da etapa do objetivo (passo 2, a tela própria das perguntas, G4) e o agente não publica (pendência `PERGUNTA_OBRIGATORIA`). Pergunta opcional com **risco** (`aviso`): entra no aviso "Estou ciente" (G2: o texto agora vem do catálogo e a Upp edita na aba Catálogo). Parte de G13 feita.
+- **Cards:** os da esteira, dentro do limite do catálogo (até 4, pelo menos 3 para publicar).
+- **Customer Success:** "Encerrar o atendimento" travada e ligada; "Anotar no card" já vem ligada.
+
+O que ficou diferente da esteira (limite do que existe hoje):
+1. "Obrigatório se" (Financeiro: card de juros; Customer Success: card Implantação; Gestor de Relatórios: perguntas por relatório) virou **recomendado com aviso** (G13 continua aberto para o "obrigatório se").
+2. Recepcionista "Para qual setor vai quando o assunto não fica claro?": **texto curto** (até 60), não botão entre os setores (precisa da lista de equipes do Uppchannel na tela).
+3. A opção **"Outro (texto)"** das perguntas de várias opções não entrou.
+4. Customer Success tem 4 cards (sem "Perguntas frequentes"): o catálogo aceita no máximo 4.
+5. Gestor de Relatórios ganhou o card "Para que vocês usam os relatórios" para chegar a 3 cards (mínimo para publicar).
+6. Perguntas que na esteira vêm "já prontas" (Suporte: 2 tentativas; CS e Gestor de Relatórios: interruptor ligado) entram **sem resposta**; a obrigatória pede a escolha.
+7. Gestores: as ações de ler os números do Uppchannel e dos agentes ainda **não existem** (GA-1, GR-1 a GR-3). Por ora eles só consultam a base.
+
+Agentes que já existiam: nada muda no que está publicado. Resposta de pergunta que saiu fica sem uso; pergunta obrigatória nova é pedida só na próxima publicação.

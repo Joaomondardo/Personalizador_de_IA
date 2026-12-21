@@ -191,7 +191,8 @@ export async function aguardarCasca(page: Page): Promise<void> {
 /**
  * Esteira de criação (DEV-361): num agente que nunca foi publicado as etapas abrem em ordem. Avança com o "Próxima etapa" até o título da
  * etapa pedida, usando o "Estou ciente" quando o aviso de campo recomendado vazio aparece. Na etapa do objetivo (passo 2, G4), escolhe o
- * primeiro objetivo se o agente não tiver um: é o que trava o avanço quando o modelo exige o objetivo. O nome vazio não trava o avanço.
+ * primeiro objetivo se o agente não tiver um (é o que trava o avanço quando o modelo exige o objetivo) e responde as perguntas
+ * obrigatórias, que travam essa etapa. O nome vazio não trava o avanço.
  */
 export async function irParaEtapa(page: Page, titulo: string): Promise<void> {
   const alvo = page.getByRole('heading', { level: 2, name: titulo });
@@ -199,7 +200,9 @@ export async function irParaEtapa(page: Page, titulo: string): Promise<void> {
   const ciente = page.getByRole('button', { name: 'Estou ciente' });
   const objetivos = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
   await expect(atual).toBeVisible();
-  for (let i = 0; i < 10 && !(await alvo.isVisible()); i++) {
+  // Esteira por agente (21/12): pergunta obrigatória sem resposta trava a etapa do objetivo; responde com a primeira opção (ou um texto).
+  const trava = page.getByRole('alert').filter({ hasText: 'Para continuar' });
+  for (let i = 0; i < 12 && !(await alvo.isVisible()); i++) {
     const antes = await atual.textContent();
     // Etapa do objetivo sem nada escolhido: escolhe o primeiro. Tenta de novo se a tela se mexer no meio do clique (a lista desce quando
     // chegam as pendências da etapa, e o clique forçado cairia fora do cartão).
@@ -207,7 +210,8 @@ export async function irParaEtapa(page: Page, titulo: string): Promise<void> {
       await expect(async () => objetivos.first().check({ force: true, timeout: 2_000 })).toPass({ timeout: 15_000 });
     }
     await page.getByRole('button', { name: 'Próxima etapa' }).click();
-    await expect.poll(async () => (await ciente.isVisible()) || (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => (await ciente.isVisible()) || (await trava.isVisible()) || (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
+    if ((await atual.textContent()) === antes && (await trava.isVisible()) && (await responderObrigatorias(page)) > 0) continue;
     if (await ciente.isVisible()) {
       await ciente.click();
       await page.getByRole('button', { name: 'Próxima etapa' }).click();
@@ -230,6 +234,22 @@ export interface AgenteCriado {
 export async function acessoLiberado(api: ClienteApi): Promise<boolean> {
   const r = await api.get('/agents/acesso');
   return r.status === 200 && r.corpo.acessoHabilitado === true;
+}
+
+/** Responde as perguntas obrigatórias marcadas na etapa do objetivo: primeira opção, primeira caixa ou um texto curto. Devolve quantas respondeu. */
+async function responderObrigatorias(page: Page): Promise<number> {
+  const faltando = page.locator('.u-agente-pergunta, .u-field').filter({ has: page.getByText('Responda esta pergunta. Ela é obrigatória para este agente.') });
+  const total = await faltando.count();
+  for (let i = 0; i < total; i++) {
+    const p = faltando.first();
+    const salvou = page.waitForResponse((r) => r.url().includes('/draft') && r.request().method() === 'PATCH', { timeout: 15_000 }).catch(() => undefined);
+    if ((await p.getByRole('radio').count()) > 0) await p.getByRole('radio').first().check({ force: true });
+    else if ((await p.getByRole('checkbox').count()) > 0) await p.getByRole('checkbox').first().check({ force: true });
+    else await p.getByRole('textbox').first().fill('Resposta do teste e2e');
+    await salvou;
+    await expect(faltando).toHaveCount(total - i - 1);
+  }
+  return total;
 }
 
 /** Cria um agente rascunho (agente "Atendimento geral" do catalogo do seed) com nome unico. Quem chama e responsavel por arquivar. */

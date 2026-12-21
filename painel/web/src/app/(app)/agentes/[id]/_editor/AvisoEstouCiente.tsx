@@ -37,7 +37,8 @@ export const AvisoEstouCiente = forwardRef<HTMLDivElement, { itens: ItemAviso[];
         <ul className="u-agente-resumo__lista">
           {itens.map((i) => (
             <li key={i.chave}>
-              <strong>{i.rotulo}:</strong> {i.risco}
+              {/* Pergunta já termina em "?": sem os dois-pontos depois. */}
+              <strong>{/[?!.:]$/.test(i.rotulo) ? i.rotulo : `${i.rotulo}:`}</strong> {i.risco}
             </li>
           ))}
         </ul>

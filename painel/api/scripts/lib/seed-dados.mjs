@@ -272,57 +272,68 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
   ];
 }
 
-// ---------- Catálogo de agentes (E1.1, decisões de 18/12, rodada 6) ----------
-// Os 8 modelos genéricos da matriz do Ruda (docs/especificacoes/dev-361-perfis-de-agente/e1-4-matriz-campos-permissoes-agentes-upp.md),
-// sem nenhum dado de cliente real. PENDENTE: função, descrição e objetivos são RASCUNHO para a Upp aprovar
-// (docs/rascunhos/textos-catalogo-agentes.md). Entram publicados: Financeiro, SDR, SDR consultivo e Recepcionista/Triagem.
-// Ficam em rascunho: Vendedor, Customer Success (= Pós-venda), Suporte e Gestor de Atendimento.
+// ---------- Catálogo de agentes (E1.1, decisões de 18/12, rodada 6; esteira por agente do Ruda, 20/12) ----------
+// Os 8 modelos genéricos da matriz do Ruda (docs/especificacoes/dev-361-perfis-de-agente/e1-4-matriz-campos-permissoes-agentes-upp.md) e o
+// Gestor de Relatórios (ficha 009), sem nenhum dado de cliente real. Perguntas, cards e avisos seguem a esteira por agente
+// (docs/especificacoes/dev-361-perfis-de-agente/esteira-por-agente.md). Entram publicados: Financeiro, SDR, Recepcionista / Triagem,
+// Vendedor, Customer Success, Suporte, Gestor de Atendimento e Gestor de Relatórios. Fica em rascunho: SDR consultivo (decisão do Ruda, 21/12).
 
 /** Obrigatórios em todo agente (18/12): nome, saudação e horário. Mesma lista de `perfis/domain/catalogo.ts`. */
 export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 
-// Perguntas do objetivo (Frente P, decisão do João em 20/12/2026): cada uma vira um campo da etapa "Quem é o agente"; nenhuma é obrigatória.
-// Tipos: 'texto' (limite padrão 300), 'sim_nao' e 'escolha' (opções da Upp). Os textos marcados PROPOSTA aguardam aprovação do João e da Upp
-// (lista em docs/especificacoes/perguntas-por-agente.md).
-const texto = (id, pergunta) => ({ id, texto: pergunta, tipo: 'texto' });
+// Perguntas do objetivo (Frente P, 20/12; esteira por agente, 21/12): cada uma vira um campo da etapa do objetivo (passo 2, G4).
+// Tipos: 'texto' (limite padrão 300), 'sim_nao', 'escolha' (uma opção) e 'multipla' (várias opções, até `maximo`).
+// `obrigatoria`: sem resposta, o agente não publica e a criação não passa da etapa. `aviso`: o risco de deixar a opcional vazia, mostrado
+// no aviso "Estou ciente" (não vai ao prompt).
+const texto = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'texto', ...extra });
+const simNao = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'sim_nao', ...extra });
+const escolha = (id, pergunta, opcoes, extra = {}) => ({ id, texto: pergunta, tipo: 'escolha', opcoes, ...extra });
+const multipla = (id, pergunta, opcoes, maximo, extra = {}) => ({ id, texto: pergunta, tipo: 'multipla', opcoes, maximo, ...extra });
+const OBRIGATORIA = { obrigatoria: true };
 const objetivo = (id, titulo, descricao, perguntas = [], exemplos = []) => ({ id, titulo, descricao, perguntas, exemplos });
 
 /**
- * PROPOSTA (João, 20/12/2026): "O agente pode passar preço?", nos perfis SDR, SDR consultivo, Vendedor e Pré-vendas. Sem resposta vale o
- * comportamento de antes (sem orientação nova). Nos dois casos inventar preço continua proibido (regra protegida "sem-invencao").
+ * "O agente pode passar preço?" (João, 20/12). Obrigatória no SDR e no Vendedor (esteira). Nos dois casos inventar preço continua proibido
+ * (regra protegida "sem-invencao").
  */
-const PERGUNTA_PRECO = {
+const perguntaPreco = (pergunta, extra = {}) => ({
   id: 'passa-preco',
-  texto: 'O agente pode passar preço?',
+  texto: pergunta,
   tipo: 'sim_nao',
   instrucaoSim: 'Pode informar preço, mas só os que estiverem na base de conhecimento. Se o preço pedido não estiver lá, não invente: diga que a equipe comercial passa o valor e encaminhe o contato.',
   instrucaoNao: 'Não informe preço. Diga que a equipe comercial passa o valor e encaminhe o contato para ela. Nunca invente preço.',
-};
+  ...extra,
+});
+
+/** "Em quanto tempo a equipe dá retorno?" (opcional, com aviso): Recepcionista, Financeiro, Suporte e Customer Success. */
+const perguntaPrazo = (pergunta, ajuda = 'ele') => texto('prazo-retorno', pergunta, {
+  limite: 60,
+  aviso: `Sem isso, ${ajuda} não consegue dizer quando a pessoa terá resposta, e ela tende a mandar mensagem de novo.`,
+});
 
 const card = (id, titulo, paraQueServe, orientacoes, exemplo, obrigatorio) => ({ id, titulo, paraQueServe, exemplo, orientacoes, obrigatorio });
 
-// Cards da base (E3, versão enxuta). Lista aprovada pelo João em 18/12, tirada das fichas do Ruda (matriz da DEV-363). Exemplos inventados.
-// Ficam fora da base: dados da empresa ("Sobre a empresa"), horários (agente), transferência, follow-up e CRM (Upp e habilidades).
+// Cards da base (E3). Lista da esteira por agente (21/12), no limite do catálogo: até 4 cards, pelo menos 3 para publicar e ao menos 1
+// obrigatório. Exemplos inventados. Ficam fora da base: dados da empresa ("Sobre a empresa"), horários (agente), transferência e CRM.
 // Formatos: texto, pergunta e resposta, PDF, imagem e link. Arquivo nunca é obrigatório: todo card obrigatório aceita texto.
+// Card "obrigatório se" da esteira (Financeiro: juros; Customer Success: implantação) fica recomendado, com aviso: o catálogo não tem
+// card que dependa de uma resposta.
+const FAQ_CARD = (paraQueServe, exemplo) => card('perguntas-frequentes', 'Perguntas frequentes', paraQueServe, ['Pergunta e resposta'], exemplo, false);
 const CARDS_BASE = {
   financeiro: [
-    card('como-atender-pedidos', 'Como atender cada pedido', 'Passo a passo de segunda via, nota fiscal e comprovante.',
-      ['Tipos de pedido', 'O que fazer em cada um', 'Quando é caso para a equipe'], 'Segunda via: pedir o CPF ou CNPJ e o mês do boleto.', true),
-    card('cobranca-negociacao', 'Cobrança e negociação', 'O que o agente pode dizer sobre juros, multa, desconto e parcelamento.',
-      ['O que pode informar', 'O que não pode conceder', 'O que é sempre decisão da equipe'], 'Pode dizer que existe parcelamento, mas não oferecer condição.', true),
-    card('identificacao-sigilo', 'Identificação e sigilo', 'Quando e como confirmar quem é a pessoa antes de falar de valores.',
-      ['Como identificar', 'O que pode mostrar', 'O que nunca pedir', 'O que fazer com arquivo errado'], 'Nunca pedir senha nem número do cartão.', true),
-    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas do financeiro.', ['Pergunta e resposta'], 'Em quanto tempo o pagamento cai?', false),
+    card('como-atender-pedidos', 'Como atender cada pedido', 'O passo a passo de cada pedido.',
+      ['Como o cliente consegue a segunda via e a nota', 'Formas de pagamento', 'O que fazer com o comprovante', 'Quando é caso para a equipe'], 'Segunda via: pedir o CPF ou CNPJ e o mês do boleto.', true),
+    card('cobranca-negociacao', 'Regras de juros, multa e parcelamento', 'O texto exato que o agente pode repetir ao cliente.',
+      ['As regras, como devem ser ditas', 'O que é sempre decisão da equipe'], 'Após o vencimento, multa de 2% e juros de 1% ao mês.', false),
+    FAQ_CARD('Respostas prontas para o que mais perguntam.', 'Em quanto tempo o pagamento cai?'),
   ],
   sdr: [
-    card('produtos-servicos', 'Produtos e serviços', 'O que a empresa vende e para quem serve cada item.',
-      ['Produto', 'Descrição', 'Para que serve', 'Imagem ou catálogo em PDF (opcional)', 'Preço só se autorizado'], 'Colchão de molas: para quem quer mais firmeza.', true),
+    card('produtos-servicos', 'Produtos e serviços', 'O que vocês vendem e para quem serve cada item.',
+      ['Produto', 'Para que serve e para quem', 'Foto ou catálogo em PDF (opcional)', 'Preço (só se o agente pode passar preço)'], 'Colchão de molas: para quem quer mais firmeza.', true),
     // Só informação (18/12): cidades e link de cada unidade. Passar o contato para a unidade certa continua da Upp e do catálogo.
-    card('regioes-atendidas', 'Regiões atendidas', 'Saber se a empresa atende a cidade do interessado.',
-      ['Cidades ou regiões', 'Unidade e link de cada uma', 'O que dizer quando não atende'], 'Atendemos a capital e a região metropolitana.', true),
-    card('o-que-perguntar', 'O que perguntar ao interessado', 'Qualificação mínima, uma pergunta por vez.',
-      ['Dados que importam (interesse, cidade)', 'O que não perguntar'], 'Perguntar a cidade antes de indicar a loja.', true),
-    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de pré-venda.', ['Pergunta e resposta'], 'Vocês entregam?', false),
+    card('regioes-atendidas', 'Regiões atendidas', 'Onde vocês atendem e quem cuida de cada região.',
+      ['Cidades ou regiões', 'Unidade ou vendedor de cada uma', 'O que dizer a quem é de fora'], 'Atendemos a capital e a região metropolitana.', true),
+    FAQ_CARD('Respostas prontas para o que mais perguntam.', 'Vocês entregam no sábado?'),
   ],
   sdrConsultivo: [
     card('catalogo-aplicacoes', 'Catálogo de produtos e aplicações', 'Pesquisar o item certo para cada uso.',
@@ -342,43 +353,88 @@ const CARDS_BASE = {
       ['Assunto', 'Dados a pedir', 'Regra de não repetir pergunta'], 'Comercial: material e quantidade.', false),
     card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas.', ['Pergunta e resposta'], 'Qual é o endereço da fábrica?', false),
   ],
-  // Modelos em rascunho (aprovados pelo João em 18/12): copiados de docs/especificacoes/cards-base-modelos-em-rascunho.md, sem mudar texto.
-  // O servidor já tinha esses 4 modelos com a lista vazia: a migração 0003_cards_dos_modelos_em_rascunho grava os mesmos cards lá.
   vendedor: [
-    card('produtos-servicos', 'Produtos e serviços', 'O que a empresa vende, para quem serve cada item e quanto custa.',
-      ['Produto ou serviço', 'Descrição e o que inclui', 'Preço ou "sob consulta"', 'Benefícios aprovados', 'Imagem ou catálogo em PDF (opcional)'], 'Kit com 4 câmeras: inclui instalação; preço sob consulta.', true),
-    card('condicoes-negociacao', 'Condições e limites de negociação', 'O que o agente pode oferecer e o que é sempre decisão da equipe.',
-      ['Formas de pagamento e parcelamento aceitos', 'Descontos permitidos e quando precisam de aprovação', 'Garantia e prazos oficiais', 'Link de compra de cada produto', 'O que o agente nunca concede'], 'Enviar o link de compra só depois de um aceite claro.', true),
-    card('objecoes', 'Objeções e respostas aprovadas', 'Responder objeções com respostas verdadeiras e aprovadas pela empresa.',
-      ['Objeção (preço, prazo, concorrente, prioridade)', 'Resposta aprovada', 'O que não pode prometer ou afirmar'], 'Não prometer resultado garantido.', true),
-    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de vendas.', ['Pergunta e resposta'], 'Vocês emitem nota fiscal?', false),
+    card('produtos-servicos', 'Produtos e serviços', 'O que vocês vendem.',
+      ['Produto ou serviço', 'Para quem serve', 'Preço (se o agente pode passar preço)', 'Link de compra de cada produto (se o cliente compra pelo link)', 'Fotos (opcional)'], 'Kit com 4 câmeras: inclui instalação; preço sob consulta.', true),
+    card('condicoes-negociacao', 'Condições de compra', 'Como o cliente paga e recebe.',
+      ['Pagamento e parcelamento', 'Frete e prazo', 'Garantia e troca', 'Descontos permitidos (se pode oferecer desconto)'], 'Parcelamos em até 10x sem juros no cartão.', true),
+    // Depoimentos (opcional na esteira) entram aqui: o catálogo aceita até 4 cards.
+    card('objecoes', 'Objeções e respostas', 'O que os clientes dizem para não comprar e como vocês respondem.',
+      ['Objeção e resposta aprovada', 'Depoimentos de clientes, com autorização (opcional)', 'O que não pode prometer ou afirmar'], '"Tá caro": parcelamos em 10x sem juros.', false),
+    FAQ_CARD('Respostas prontas para o que mais perguntam.', 'Vocês emitem nota fiscal?'),
   ],
   customerSuccess: [
-    card('o-que-foi-contratado', 'O que o cliente contratou', 'Orientar sobre os produtos, planos e funcionalidades contratados.',
-      ['Produto, serviço ou plano', 'Para que serve', 'Funcionalidades incluídas em cada plano', 'Material oficial em PDF ou link (opcional)'], 'Plano Básico: relatório mensal. Plano Completo: relatório mensal e semanal.', true),
-    card('implantacao', 'Implantação (onboarding)', 'Acompanhar os primeiros passos e saber quando a implantação terminou.',
-      ['Etapas, da contratação à ativação', 'Dados e acessos pedidos ao cliente (nunca senha)', 'O que é do cliente e o que é da empresa', 'Como saber que terminou'], 'Pedir os acessos necessários, sem pedir senha.', true),
-    card('duvidas-de-uso', 'Dúvidas de uso e procedimentos', 'Responder como usar o que foi contratado, com a documentação oficial.',
-      ['Dúvida', 'Passo a passo', 'Como confirmar que resolveu', 'Quando passar para o Suporte'], 'Erro, indisponibilidade ou integração vão para o Suporte Técnico.', true),
-    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de acompanhamento.', ['Pergunta e resposta'], 'Como incluo um novo usuário?', false),
+    card('o-que-foi-contratado', 'O que o cliente contratou', 'Os produtos, planos e o que cada um inclui.',
+      ['Produto ou plano', 'Para que serve', 'O que está incluído', 'Material oficial em PDF ou link (opcional)'], 'Plano Básico: relatório mensal. Plano Completo: relatório mensal e semanal.', true),
+    card('duvidas-de-uso', 'Dúvidas de uso', 'Como usar o que foi contratado.',
+      ['Dúvida', 'Passo a passo', 'Como saber que resolveu', 'Quando é caso do suporte'], 'Erro, indisponibilidade ou integração vão para o Suporte.', true),
+    card('implantacao', 'Implantação', 'Os primeiros passos depois de contratar.',
+      ['Etapas', 'O que o cliente precisa enviar (nunca senha)', 'O que é do cliente e o que é da empresa', 'Como saber que terminou'], 'Pedir os acessos necessários, sem pedir senha.', false),
+    // As perguntas frequentes saíram (limite de 4 cards): as dúvidas de uso cobrem o que mais perguntam.
+    card('jeito-e-cultura', 'Jeito da empresa e cultura', 'Como vocês tratam o cliente e o que valorizam.',
+      ['Jeito de atender', 'Valores'], 'Respondemos rápido e resolvemos sem burocracia.', false),
   ],
   suporte: [
-    card('produtos-atendidos', 'Produtos e serviços atendidos', 'Saber de qual produto, serviço ou módulo é a dúvida.',
-      ['Produto ou módulo', 'O que faz', 'Versões ou planos', 'Limitações conhecidas'], 'Aplicativo de pedidos: funciona no celular e no computador; não funciona sem internet.', true),
-    card('procedimentos', 'Procedimentos de solução', 'Orientar só procedimentos documentados, seguros e reversíveis.',
-      ['Problema ou sintoma', 'Passo a passo', 'Resultado esperado', 'Cuidados', 'Tutorial em PDF, imagem ou link (opcional)'], 'Confirmar com o cliente se o passo resolveu antes de encerrar.', true),
-    card('o-que-perguntar', 'O que perguntar antes de orientar', 'Coletar só o necessário para entender o problema.',
-      ['Dados a pedir por tipo de problema (o que tentou fazer, o que esperava, o que aconteceu, mensagem de erro, desde quando)', 'O que nunca pedir'], 'Nunca pedir senha, token ou código de acesso.', true),
-    card('perguntas-frequentes', 'Perguntas frequentes', 'Respostas prontas de suporte.', ['Pergunta e resposta'], 'O que faço se esqueci minha senha?', false),
+    card('produtos-atendidos', 'Produtos e serviços atendidos', 'De qual produto, serviço ou módulo pode ser a dúvida.',
+      ['Produto ou módulo', 'O que faz', 'Planos ou versões', 'Limitações conhecidas'], 'Aplicativo de pedidos: funciona no celular e no computador; não funciona sem internet.', true),
+    card('procedimentos', 'Procedimentos de solução', 'O passo a passo de cada problema.',
+      ['Problema ou sintoma', 'Passo a passo', 'Como saber que resolveu', 'Cuidados', 'Tutorial em PDF, imagem ou link (opcional)'], 'App não abre: atualizar, reiniciar o celular e abrir de novo.', true),
+    FAQ_CARD('Respostas prontas para o que mais perguntam.', 'O que faço se esqueci a senha?'),
   ],
-  // Só 2 cards (exceção do item 92): não conversa com cliente final e os números vêm do Uppchannel. Sem perguntas frequentes.
+  // Gestores: não conversam com cliente final e os números vêm do Uppchannel. Sem perguntas frequentes.
   gestor: [
-    card('equipes-responsaveis', 'Equipes e o que cada uma atende', 'Agrupar e explicar os números por equipe.',
-      ['Equipe', 'O que atende', 'Papel responsável (cargo, não nome de pessoa)'], 'Comercial: pedidos de orçamento; responsável: coordenação de vendas.', true),
+    card('equipes-responsaveis', 'Equipes e o que cada uma atende', 'Para ele explicar os números de cada equipe.',
+      ['Equipe', 'O que atende', 'Cargo responsável (o cargo, não o nome da pessoa)'], 'Comercial: pedidos de orçamento; responsável: coordenação de vendas.', true),
+    card('leitura-dos-numeros', 'Como vocês leem os números', 'O que é bom ou ruim para a sua operação.',
+      ['O que é normal', 'O que preocupa'], 'Segunda de manhã sempre tem fila maior.', false),
     card('criterios-qualidade', 'Critérios de qualidade', 'Avaliar amostras de atendimento com critérios aprovados pela empresa.',
       ['Critério', 'Como avaliar', 'Exemplo de atendimento bom e ruim'], 'Respondeu à pergunta do cliente já na primeira mensagem.', false),
   ],
+  gestorRelatorios: [
+    card('equipes-responsaveis', 'Equipes e o que cada uma atende', 'Para ele explicar os números de cada equipe.',
+      ['Equipe', 'O que atende', 'Cargo responsável (o cargo, não o nome da pessoa)'], 'Comercial: pedidos de orçamento; responsável: coordenação de vendas.', true),
+    card('leitura-dos-numeros', 'Como vocês leem os números', 'Para ele usar o seu calendário e os seus nomes.',
+      ['Quando a semana ou o mês fecha', 'Nomes que vocês usam para os indicadores', 'Datas que não contam (feriados, campanhas)'], 'A semana fecha no domingo às 23h59.', false),
+    card('uso-dos-relatorios', 'Para que vocês usam os relatórios', 'Para ele destacar primeiro o que a sua reunião ou decisão precisa.',
+      ['Reunião ou decisão', 'O que precisa estar no relatório'], 'Reunião de segunda: fila, tempo de resposta e atendimentos parados.', false),
+  ],
 };
+
+// ---- Perguntas de cada agente (esteira por agente, passo 2)
+
+const PERGUNTAS_SDR = [
+  perguntaPreco('O SDR pode passar preço?', OBRIGATORIA),
+  multipla('o-que-descobre', 'O que o SDR descobre antes de passar para o vendedor?',
+    ['Cidade ou região', 'Produto de interesse', 'Para quando precisa', 'Tamanho ou quantidade', 'Pessoa ou empresa'], 3, OBRIGATORIA),
+  escolha('fora-da-area', 'E quem é de fora da área que vocês atendem?',
+    ['Passar para o vendedor mesmo assim', 'Indicar o site ou a loja online', 'Agradecer e não passar adiante'], OBRIGATORIA),
+  texto('interessado-pronto', 'Quem vale a pena passar para o vendedor?', {
+    aviso: 'Sem isso, ele passa todo interessado para o vendedor, até quem ainda está só pesquisando.',
+  }),
+];
+
+const PERGUNTAS_FINANCEIRO = [
+  multipla('pedidos-atendidos', 'Quais pedidos ele atende?', ['Segunda via de boleto', 'Nota fiscal', 'Recebimento de comprovante', 'Dúvida sobre cobrança'], 4, OBRIGATORIA),
+  simNao('juros-parcelamento', 'Pode informar as regras de juros, multa e parcelamento?', {
+    ...OBRIGATORIA,
+    instrucaoSim: 'Pode informar as regras de juros, multa e parcelamento repetindo as palavras exatas da base de conhecimento, sem calcular nenhum valor. Se a regra não estiver na base, diga que a equipe passa essa informação.',
+    instrucaoNao: 'Não informe regras de juros, multa nem parcelamento. Diga que quem passa essas informações é a equipe do financeiro.',
+  }),
+  multipla('pede-antes', 'O que ele pede antes de passar para a equipe?', ['CPF ou CNPJ', 'Número da nota ou do boleto', 'Mês de referência'], 3, {
+    aviso: 'Sem isso, sua equipe recebe o pedido sem os dados e precisa perguntar tudo de novo ao cliente.',
+  }),
+  perguntaPrazo('Em quanto tempo a equipe dá retorno?'),
+];
+
+const PERGUNTAS_GESTOR_QUEM = texto('quem-pode', 'Quem pode conversar com o Gestor?', {
+  ...OBRIGATORIA,
+  limite: 300,
+});
+const PERGUNTA_POR_ATENDENTE = simNao('por-atendente', 'Mostrar os números de cada atendente?', {
+  ...OBRIGATORIA,
+  instrucaoSim: 'Pode mostrar os números de cada atendente (quantidade e tempos), sem julgar ninguém e sem fazer ranking.',
+  instrucaoNao: 'Não mostre números por atendente: mostre só os números por equipe.',
+});
 
 const DEFINICOES_CATALOGO = [
   {
@@ -390,8 +446,8 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
-      objetivo('segunda-via', 'Enviar segunda via e tirar dúvidas de cobrança', 'Ajuda o contato a encontrar boletos, notas e títulos em aberto.', [texto('documentos-pedidos', 'Quais documentos o contato costuma pedir?'), texto('orientacoes-pagamento', 'Onde ficam as orientações oficiais de pagamento?')]),
-      objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', [texto('quem-confere', 'Quem confere os comprovantes?')]),
+      objetivo('segunda-via', 'Enviar segunda via e tirar dúvidas de cobrança', 'Ajuda o contato a encontrar boletos, notas e títulos em aberto.', PERGUNTAS_FINANCEIRO),
+      objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', PERGUNTAS_FINANCEIRO),
     ],
     tom: 'profissional',
     cardsBase: CARDS_BASE.financeiro,
@@ -405,9 +461,9 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
-      objetivo('qualificar', 'Qualificar e encaminhar interessados', 'Entende o interesse e encaminha para a equipe certa.', [texto('interessado-pronto', 'Que informações separam um interessado pronto para o comercial?'), PERGUNTA_PRECO]),
-      // A pergunta da etapa do CRM saiu (decisão do Claude, vetável pelo João): a configuração "Criar card no CRM" já pede o painel e a etapa.
-      objetivo('registrar-crm', 'Registrar o interessado no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', [PERGUNTA_PRECO]),
+      objetivo('qualificar', 'Qualificar e passar para vendas', 'Entende o interesse e encaminha para a equipe certa.', PERGUNTAS_SDR),
+      // A etapa do CRM não é pergunta: a configuração "Criar card no CRM" já pede o painel e a etapa.
+      objetivo('registrar-crm', 'Qualificar e registrar no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', PERGUNTAS_SDR),
     ],
     tom: 'proximo',
     cardsBase: CARDS_BASE.sdr,
@@ -415,14 +471,14 @@ const DEFINICOES_CATALOGO = [
   {
     chave: 'catalogo-sdr-consultivo',
     nome: 'SDR consultivo',
-    situacaoCatalogo: 'PUBLICADO',
+    // Fora do catálogo publicado (Ruda, 21/12): o SDR cobre a pré-venda. O modelo fica em rascunho para a Upp decidir.
+    situacaoCatalogo: 'RASCUNHO',
     descricao: 'Entende a necessidade, pesquisa produtos na base e qualifica antes de encaminhar ao vendedor. Também faz a triagem de outros assuntos.',
     funcao: 'Você é o SDR consultivo da empresa. Entende a necessidade do contato, pesquisa produtos e aplicações na base de conhecimento e apresenta no máximo três opções por mensagem. Qualifica antes de encaminhar ao vendedor. Demandas de outros setores vão para a equipe responsável. Não inventa preço, estoque, frete, prazo nem compatibilidade: sem fonte, diz que não sabe e encaminha.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: [
-      // A pergunta "Quais categorias de produto a empresa vende?" saiu (decisão do Claude, vetável pelo João): repete "Produtos e serviços".
-      objetivo('consultoria', 'Entender a necessidade e indicar produtos', 'Pesquisa na base e apresenta opções antes de encaminhar ao vendedor.', [texto('perguntas-aplicacao', 'Que perguntas ajudam a entender a aplicação?'), PERGUNTA_PRECO]),
+      objetivo('consultoria', 'Entender a necessidade e indicar produtos', 'Pesquisa na base e apresenta opções antes de encaminhar ao vendedor.', [texto('perguntas-aplicacao', 'Que perguntas ajudam a entender a aplicação?'), perguntaPreco('O agente pode passar preço?')]),
       objetivo('triagem-setores', 'Fazer a triagem de outros assuntos', 'Encaminha financeiro, assistência e lojas para a equipe responsável.', [texto('setores-atendidos', 'Quais setores recebem atendimento?')]),
     ],
     tom: 'consultivo',
@@ -437,7 +493,11 @@ const DEFINICOES_CATALOGO = [
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
-      objetivo('triagem', 'Entender a demanda e encaminhar ao setor certo', 'Identifica o assunto e transfere para a equipe responsável.', [texto('setores-e-assuntos', 'Quais setores recebem atendimento e o que cada um resolve?'), texto('o-que-e-urgente', 'O que conta como urgente?')]),
+      objetivo('triagem', 'Entender a demanda e encaminhar ao setor certo', 'Identifica o assunto e transfere para a equipe responsável.', [
+        // A esteira pede um botão entre os setores do Uppchannel; até a lista de setores chegar à tela, o cliente escreve o nome do setor.
+        texto('setor-padrao', 'Para qual setor vai quando o assunto não fica claro?', { ...OBRIGATORIA, limite: 60 }),
+        perguntaPrazo('Em quanto tempo os setores dão retorno?', 'ela'),
+      ]),
     ],
     tom: 'profissional',
     cardsBase: CARDS_BASE.recepcionista,
@@ -445,18 +505,22 @@ const DEFINICOES_CATALOGO = [
   {
     chave: 'catalogo-vendedor',
     nome: 'Vendedor',
-    situacaoCatalogo: 'RASCUNHO',
-    descricao: 'Conduz o interessado da descoberta até a oferta, com produtos e condições oficiais. Modelo em validação.',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Conduz o interessado da descoberta até a oferta, com produtos e condições oficiais.',
     funcao: 'Você é o vendedor da empresa. Entende a necessidade, apresenta produtos e condições usando só dados oficiais da base e envia o link de compra só depois de um aceite claro. Não cria desconto nem condição que não esteja na base. Pós-venda, rastreio e problemas de pedido vão para a equipe responsável.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
-    // PROPOSTA (Frente P): até 3 perguntas por objetivo, em linguagem de cliente leigo, além da de preço.
     objetivos: [
       objetivo('vender', 'Conduzir até a compra', 'Descoberta, apresentação e oferta com condições oficiais.', [
-        texto('passo-apos-aceite', 'O que o agente deve fazer quando o contato aceita comprar?'),
-        texto('cliente-ideal', 'Que tipo de cliente a empresa mais quer atender?'),
-        texto('nunca-prometer', 'O que o agente nunca deve prometer ou conceder?'),
-        PERGUNTA_PRECO,
+        escolha('como-compra', 'Como o cliente compra?', ['Pelo link de compra', 'Com alguém da equipe', 'Os dois, depende do produto'], OBRIGATORIA),
+        perguntaPreco('O Vendedor pode passar preço?', OBRIGATORIA),
+        escolha('desconto', 'Pode oferecer desconto?', ['Nunca oferecer desconto', 'Pode oferecer os descontos da base'], OBRIGATORIA),
+        multipla('antes-de-oferecer', 'O que ele pergunta antes de oferecer?', ['Para quem é', 'O que precisa resolver', 'Quantidade', 'Para quando precisa', 'Quanto pretende investir'], 3, {
+          aviso: 'Sem isso, ele pode oferecer o produto antes de entender o que o cliente precisa, e a chance de venda cai.',
+        }),
+        texto('quando-chamar-equipe', 'Quando chamar alguém da equipe?', {
+          aviso: 'Sem isso, ele só passa para a equipe quando o cliente pedir uma pessoa ou o assunto sair das regras.',
+        }),
       ]),
     ],
     tom: 'consultivo',
@@ -465,17 +529,33 @@ const DEFINICOES_CATALOGO = [
   {
     chave: 'catalogo-customer-success',
     nome: 'Customer Success',
-    situacaoCatalogo: 'RASCUNHO',
-    descricao: 'Acompanha o cliente depois da contratação: implantação, uso, dúvidas e riscos. Também cobre o pós-venda. Modelo em validação.',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Acompanha o cliente depois da contratação: implantação, uso, dúvidas e riscos. Também cobre o pós-venda.',
     funcao: 'Você é o agente de Customer Success da empresa. Acompanha o cliente depois da contratação, orienta sobre o que foi contratado usando a base de conhecimento e registra feedback. Risco de cancelamento, insatisfação ou conflito vão para a equipe responsável. Não inventa métricas nem promete resultados.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento'],
+    // Esteira, passo 8: "Encerrar o atendimento" travada e ligada; "Anotar no card" já vem ligada.
+    ativas: ['anotar_card', 'concluir_atendimento'],
+    travadas: ['concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
-    // PROPOSTA (Frente P): inclui informações e cultura da empresa (pedido do Luciano).
     objetivos: [
       objetivo('acompanhar', 'Acompanhar a implantação e o uso', 'Orienta e registra feedback depois da contratação.', [
-        texto('informacoes-empresa', 'Que informações da empresa o cliente novo precisa conhecer?'),
-        texto('cultura-empresa', 'Como você descreve a cultura e o jeito de atender da empresa?'),
-        texto('quando-chamar-pessoa', 'Quando o agente deve chamar uma pessoa da equipe?'),
+        simNao('tem-implantacao', 'Seus clientes passam por uma implantação depois de contratar?', {
+          ...OBRIGATORIA,
+          instrucaoSim: 'Os clientes passam por uma implantação depois de contratar: acompanhe os primeiros passos usando o que estiver na base sobre implantação.',
+          instrucaoNao: 'Os clientes não passam por implantação: não fale de etapas de implantação.',
+        }),
+        simNao('indicar-produtos', 'O CS pode indicar outros produtos?', {
+          ...OBRIGATORIA,
+          instrucaoSim: 'Quando o cliente mostrar uma necessidade nova, apresente a ideia de outro produto da base e passe para a equipe comercial. Não negocie.',
+          instrucaoNao: 'Não indique outros produtos. Só passe para a equipe comercial se o cliente pedir.',
+        }),
+        escolha('cancelamento', 'O que ele faz quando o cliente quer cancelar?', ['Passar na hora para a equipe', 'Perguntar o motivo e passar para a equipe'], OBRIGATORIA),
+        simNao('pedir-opiniao', 'Pedir a opinião do cliente no fim?', {
+          instrucaoSim: 'Quando o atendimento terminar bem, pergunte como foi a experiência e anote a resposta.',
+          instrucaoNao: 'Não peça avaliação da experiência no fim do atendimento.',
+          aviso: 'Sem isso, você deixa de saber o que os clientes acham do atendimento e do produto.',
+        }),
+        perguntaPrazo('Em quanto tempo a equipe dá retorno?'),
       ]),
     ],
     tom: 'proximo',
@@ -484,17 +564,20 @@ const DEFINICOES_CATALOGO = [
   {
     chave: 'catalogo-suporte',
     nome: 'Suporte',
-    situacaoCatalogo: 'RASCUNHO',
-    descricao: 'Recebe dúvidas e problemas, orienta procedimentos da base e encaminha o que precisa de um técnico. Modelo em validação.',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Recebe dúvidas e problemas, orienta procedimentos da base e encaminha o que precisa de um técnico.',
     funcao: 'Você é o agente de Suporte da empresa. Entende o problema, coleta o contexto necessário e orienta só procedimentos da base de conhecimento. Nunca pede senha nem código de acesso. O que não estiver na base, ou depender de um técnico, vai para a equipe de suporte. Não promete prazo de solução.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
-    // PROPOSTA (Frente P).
     objetivos: [
       objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.', [
-        texto('problemas-comuns', 'Quais são os problemas que os clientes mais relatam?'),
-        { id: 'pedir-print', texto: 'O agente pode pedir foto ou print da tela ao cliente?', tipo: 'sim_nao' },
-        texto('quando-chamar-pessoa', 'Quando o problema deve ir para uma pessoa da equipe?'),
+        multipla('o-que-pergunta', 'O que ele pergunta antes de orientar?',
+          ['O que o cliente tentou fazer', 'O que apareceu na tela', 'Desde quando acontece', 'Em qual aparelho ou sistema', 'Print ou foto do problema'], 3, OBRIGATORIA),
+        escolha('tentativas', 'Quantas vezes ele tenta resolver antes de chamar um técnico?', ['1 tentativa', '2 tentativas', '3 tentativas'], OBRIGATORIA),
+        texto('pagina-status', 'Página de status dos serviços (link)', {
+          aviso: 'Sem isso, quando algo cair para todos, ele trata como problema de um cliente só e sua equipe recebe vários chamados iguais.',
+        }),
+        perguntaPrazo('Em quanto tempo a equipe dá retorno?'),
       ]),
     ],
     tom: 'tecnico',
@@ -503,28 +586,59 @@ const DEFINICOES_CATALOGO = [
   {
     chave: 'catalogo-gestor',
     nome: 'Gestor de Atendimento',
-    situacaoCatalogo: 'RASCUNHO',
-    descricao: 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor. Modelo em validação.',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor.',
     funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
     habilidades: ['consultar_base'],
     obrigatorios: ['conhecimento.bases'],
-    // PROPOSTA (Frente P).
     objetivos: [
       objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.', [
-        texto('indicadores', 'Quais números você quer acompanhar?'),
-        { id: 'periodo-resumo', texto: 'Qual período o resumo costuma cobrir?', tipo: 'escolha', opcoes: ['Do dia', 'Da semana', 'Do mês'] },
-        texto('pontos-atencao', 'O que deve chamar a sua atenção?'),
+        PERGUNTAS_GESTOR_QUEM,
+        texto('equipes-acompanhadas', 'Quais equipes ele acompanha? Deixe vazio para todas.'),
+        PERGUNTA_POR_ATENDENTE,
+        multipla('mais-importa', 'O que mais importa para você?',
+          ['Atendimentos esperando', 'Atendimentos parados', 'Tempo de atendimento', 'Volume por equipe', 'Atendimentos do robô e de pessoas'], 3, {
+            aviso: 'Sem isso, ele mostra todos os números do mesmo jeito, e o que mais importa pode ficar no meio da lista.',
+          }),
       ]),
     ],
     tom: 'formal',
     cardsBase: CARDS_BASE.gestor,
+  },
+  {
+    // Ficha 009 (Ruda, 20/12). A leitura dos números do Uppchannel e dos registros dos agentes ainda não existe como habilidade: por ora
+    // ele trabalha com o que estiver na base de conhecimento.
+    chave: 'catalogo-gestor-relatorios',
+    nome: 'Gestor de Relatórios',
+    situacaoCatalogo: 'PUBLICADO',
+    descricao: 'Entrega relatórios do atendimento e dos agentes de IA por período, com comparação e destaques. Não decide pelo gestor.',
+    funcao: 'Você prepara relatórios para o gestor da empresa. Usa só os números das fontes liberadas, informa sempre período, fonte e o que faltou, e compara períodos só quando as regras forem as mesmas. Não inventa números nem causas, não avalia pessoas e não toma decisões: mostra o que mudou, e o gestor decide.',
+    habilidades: ['consultar_base'],
+    obrigatorios: ['conhecimento.bases', 'objetivo.id'],
+    objetivos: (() => {
+      const periodo = escolha('periodo-padrao', 'Qual período usar quando o gestor não disser?', ['Ontem', 'Últimos 7 dias', 'Mês atual'], OBRIGATORIA);
+      const comparar = simNao('comparar-anterior', 'Comparar com o período anterior?', {
+        instrucaoSim: 'Mostre o período escolhido ao lado do anterior, do mesmo tamanho, só quando as regras dos números forem as mesmas.',
+        instrucaoNao: 'Não compare com o período anterior, a menos que o gestor peça.',
+        aviso: 'Sem isso, você vê os números, mas não sabe se melhoraram ou pioraram.',
+      });
+      const equipes = texto('equipes-acompanhadas', 'Quais equipes entram? Deixe vazio para todas.');
+      const agentes = texto('agentes-incluidos', 'Quais agentes de IA entram? Deixe vazio para todos.');
+      return [
+        objetivo('relatorio-atendimento', 'Relatório do atendimento da equipe', 'Volume, resolução e tempos do período, por equipe e canal.', [PERGUNTAS_GESTOR_QUEM, periodo, equipes, PERGUNTA_POR_ATENDENTE, comparar]),
+        objetivo('relatorio-agentes', 'Relatório dos agentes de IA', 'Conversas, transferências, atendimentos concluídos e uso de IA de cada agente.', [PERGUNTAS_GESTOR_QUEM, periodo, agentes, comparar]),
+        objetivo('relatorio-completo', 'Os dois relatórios', 'O atendimento da equipe e os agentes de IA, no mesmo período.', [PERGUNTAS_GESTOR_QUEM, periodo, equipes, PERGUNTA_POR_ATENDENTE, agentes, comparar]),
+      ];
+    })(),
+    tom: 'profissional',
+    cardsBase: CARDS_BASE.gestorRelatorios,
   },
 ];
 
 /** Modelos do catálogo cuja faixa recomendada é Econômica (esteira por agente, seção 4). Os demais ficam em Equilibrada. */
 export const FAIXA_ECONOMICA_NO_CATALOGO = new Set(['catalogo-sdr', 'catalogo-recepcionista']);
 
-/** Os 8 modelos do catálogo no mesmo formato dos perfis do seed. Permissões e limites seguem o "Atendimento geral". */
+/** Os 9 modelos do catálogo no mesmo formato dos perfis do seed. Permissões e limites seguem o "Atendimento geral". */
 function modelosCatalogo(ia, iaEconomica) {
   return DEFINICOES_CATALOGO.map((m) => ({
     chave: m.chave,
@@ -534,21 +648,22 @@ function modelosCatalogo(ia, iaEconomica) {
     situacaoCatalogo: m.situacaoCatalogo,
     objetivos: m.objetivos,
     obrigatorios: [...OBRIGATORIOS_FIXOS, ...m.obrigatorios],
-    // Os 8 modelos têm cards. O Gestor de Atendimento tem só 2 (item 92): cabe no rascunho; o mínimo de 3 só vale para publicar.
+    // Todos os modelos têm de 3 a 4 cards (o mínimo para publicar).
     cardsBase: m.cardsBase ?? [],
     padroes: {
       identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
       tom: { preset: m.tom },
       objetivo: { id: null, respostas: {} },
       formatacao: FORMATACAO_PADRAO(),
-      habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe') },
+      habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe' || (m.ativas ?? []).includes(h)) },
       regras: { cliente: [], conduta: [...IDS_CONDUTA] },
       ia: FAIXA_ECONOMICA_NO_CATALOGO.has(m.chave) ? iaEconomica({}) : ia({}),
       memoria: { modo: 'sessao' },
       problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
     },
     permissoes: permissoes('edicao', { 'ia.instrucoes': 'oculto', 'ia.tetoTokens': 'oculto', 'ia.envio': 'oculto', 'problemas.mensagem': 'edicao', 'memoria.modo': 'leitura' }),
-    habilidades: Object.fromEntries(m.habilidades.map((h) => [h, 'edicao'])),
+    // `travadas`: o cliente vê a ação ligada e não desliga (esteira, passo 8).
+    habilidades: Object.fromEntries(m.habilidades.map((h) => [h, (m.travadas ?? []).includes(h) ? 'leitura' : 'edicao'])),
     limites: {
       'identidade.nome': 60,
       'ia.instrucoes': 1500, 'formatacao.instrucoes': 3000,
@@ -570,8 +685,9 @@ export function perfisDeProducao() {
   const implementadas = new Set(catalogoHabilidades({ apenasImplementadas: true }).map((h) => h.chave));
   return perfis({ provedorId: null, modelo: 'gpt-5-mini', esforco: null }).map((p) => ({
     ...p,
-    // Em produção os modelos do catálogo nascem em rascunho: os textos ainda esperam a aprovação da Upp (PENDENTE). A Upp publica pela tela.
-    situacaoCatalogo: p.chave.startsWith('catalogo-') ? 'RASCUNHO' : p.situacaoCatalogo,
+    // Em produção o catálogo nasce como a esteira por agente (Ruda, 21/12): os modelos do catálogo com a situação do seed e os perfis de
+    // demonstração (Atendimento geral e Pré-vendas) em rascunho, fora da lista do cliente. A Upp muda a situação pela tela.
+    situacaoCatalogo: p.chave.startsWith('catalogo-') ? p.situacaoCatalogo : 'RASCUNHO',
     habilidades: Object.fromEntries(Object.entries(p.habilidades).filter(([chave]) => implementadas.has(chave))),
     // Teto de consumo sempre ligado em produção (o campo é oculto ao cliente; sem ele a execução ficaria sem limite).
     padroes: {
