@@ -39,7 +39,8 @@ export class ProdutosNaBaseApiService implements ProdutosNaBaseApi {
 
   private async empresa(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<EmpresaDetalhada> {
     const e = await this.empresas.buscarPorId(ctx, tenantId, t);
-    if (!e) throw new ErroNaoEncontrado('Empresa não encontrada.');
+    // A conta Upp não é empresa: some, como em `contextoDaEmpresa` (feat/upp-le-agentes), que assume esta conferência quando entrar.
+    if (!e || e.master) throw new ErroNaoEncontrado('Empresa não encontrada.');
     return e;
   }
 }

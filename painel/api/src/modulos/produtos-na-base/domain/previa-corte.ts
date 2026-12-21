@@ -9,6 +9,14 @@ export interface BloqueioCorte {
   orientacao: string;
 }
 
+/** Efeito do corte que a Upp precisa ver, mas que não o impede. */
+export interface AvisoCorte {
+  codigo: 'AGENTE_SEM_O_CARD';
+  agenteId: string;
+  agenteNome: string;
+  orientacao: string;
+}
+
 export interface SituacaoVinculo {
   vinculada: boolean;
   numeroRevisao: number | null;
@@ -27,6 +35,8 @@ export interface PreviaCorte {
   /** Resumo do que foi visto: se algo mudar até o corte, ele é recusado. */
   assinatura: string;
   bloqueios: BloqueioCorte[];
+  avisos: AvisoCorte[];
+  /** Agentes com o card de produtos. */
   agentes: AgenteNaPrevia[];
 }
 
@@ -46,6 +56,8 @@ export interface EntradaPrevia {
   itemPronto: boolean;
   numeroDaCopia: number;
   agentes: Array<{ agenteId: string; nome: string; status: string; versaoPublicadaId: string | null; publicada: RevisaoVista | null; rascunho: RevisaoVista | null }>;
+  /** Agentes publicados sem o card de produtos: hoje leem o texto do cadastro e deixam de receber. Entram na assinatura. */
+  publicadosSemCard: Array<{ agenteId: string; nome: string }>;
 }
 
 const vinculo = (r: RevisaoVista | null): SituacaoVinculo => ({ vinculada: r !== null, numeroRevisao: r?.numero ?? null });
@@ -77,6 +89,12 @@ export function montarPreviaCorte(e: EntradaPrevia): PreviaCorte {
     pronto: bloqueios.length === 0,
     assinatura: createHash('sha256').update(JSON.stringify(e), 'utf8').digest('hex'),
     bloqueios,
+    avisos: e.publicadosSemCard.map(({ agenteId, nome }) => ({
+      codigo: 'AGENTE_SEM_O_CARD',
+      agenteId,
+      agenteNome: nome,
+      orientacao: 'Este agente não tem o card Produtos e serviços. Depois da mudança, ele deixa de receber os produtos do cadastro da empresa.',
+    })),
     agentes: e.agentes.map((a) => ({ agenteId: a.agenteId, nome: a.nome, status: a.status, publicada: vinculo(a.publicada), rascunho: vinculo(a.rascunho) })),
   };
 }

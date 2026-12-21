@@ -8,7 +8,7 @@ let c: CenarioProdutos;
 let proxima = 0;
 
 beforeAll(async () => {
-  c = await CenarioProdutos.subir(16);
+  c = await CenarioProdutos.subir(17);
 }, 240_000);
 afterAll(async () => {
   await c?.encerrar();
@@ -248,6 +248,42 @@ describe('prévia e corte', () => {
   });
 });
 
+describe('agente publicado sem o card de produtos', () => {
+  const aviso = (agenteId: string, agenteNome: string) => ({
+    codigo: 'AGENTE_SEM_O_CARD',
+    agenteId,
+    agenteNome,
+    orientacao: 'Este agente não tem o card Produtos e serviços. Depois da mudança, ele deixa de receber os produtos do cadastro da empresa.',
+  });
+
+  it('aparece como aviso, não bloqueia e entra na assinatura: se a lista mudar, o corte é recusado', async () => {
+    const e = await copiadaComAgente();
+    const g = c.gestor(e.t);
+    const b = await c.criarAgente('Sem card B', c.perfis.semCard, g);
+    const a = await c.criarAgente('Sem card A', c.perfis.semCard, g);
+    // Só rascunho: ainda não responde ninguém, então não há o que avisar.
+    const p1 = await previa(e.t);
+    expect(p1).toMatchObject({ pronto: true, bloqueios: [], avisos: [] });
+
+    await c.publicar(b, 'Entra na lista', g);
+    expect(await acao(e.t, 'cortar', { assinatura: p1.assinatura })).toMatchObject({ status: 409, corpo: { codigo: 'PREVIA_DESATUALIZADA' } });
+    await c.publicar(a, 'Entra também', g);
+    const p2 = await previa(e.t);
+    expect(p2).toMatchObject({ pronto: true, bloqueios: [] });
+    expect(p2.avisos).toEqual([aviso(a, 'Sem card A'), aviso(b, 'Sem card B')]);
+    expect(p2.agentes.map((x: any) => x.nome)).toEqual(['Agente A']);
+
+    // Sair da lista também muda a assinatura.
+    await c.ok(g, 'POST', `/agents/${a}/archive`);
+    expect((await acao(e.t, 'cortar', { assinatura: p2.assinatura })).corpo.codigo).toBe('PREVIA_DESATUALIZADA');
+    expect((await estado(e.t)).estado).toBe('COPIADO');
+    const p3 = await previa(e.t);
+    expect(p3.avisos).toEqual([aviso(b, 'Sem card B')]);
+    await feito(e.t, 'cortar', { assinatura: p3.assinatura });
+    expect((await estado(e.t)).estado).toBe('CORTADO');
+  });
+});
+
 describe('reverter', () => {
   it('caso 19: sem edição na base, volta a COPIADO, com o cadastro igual e nada apagado', async () => {
     const e = await cortada();
@@ -334,6 +370,17 @@ describe('quem pode e isolamento', () => {
     expect((await acao(nada, 'cortar', { assinatura: 'x' })).status).toBe(404);
     expect((await c.http(c.upp(), 'GET', rota(nada))).status).toBe(404);
     expect((await c.http(c.upp(), 'GET', rota(nada, 'previa-corte'))).status).toBe(404);
+  });
+
+  it('a conta Upp não é empresa: todas as rotas com o id dela são 404 e nada é criado', async () => {
+    const upp = c.a.upp;
+    await c.definirProdutos(TEXTO, upp);
+    const antes = await retrato(upp);
+    const naoEncontrada = { status: 404, corpo: { mensagem: 'Empresa não encontrada.' } };
+    for (const nome of ['copiar', 'reverter', 'descartar']) expect(await acao(upp, nome), nome).toMatchObject(naoEncontrada);
+    expect(await acao(upp, 'cortar', { assinatura: 'x' })).toMatchObject(naoEncontrada);
+    for (const r of [rota(upp), rota(upp, 'previa-corte')]) expect(await c.http(c.upp(), 'GET', r), r).toMatchObject(naoEncontrada);
+    expect(await retrato(upp)).toEqual(antes);
   });
 
   it('caso 25: nenhum evento de auditoria leva o texto dos produtos', async () => {

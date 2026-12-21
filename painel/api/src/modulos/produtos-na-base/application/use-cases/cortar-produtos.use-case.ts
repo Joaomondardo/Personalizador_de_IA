@@ -56,7 +56,8 @@ export class CortarProdutosUseCase {
 
   /** Ordem das travas: agentes e depois a base, a mesma de quem vincula ou publica. */
   private async montar(ctx: ContextoAcesso, linha: ProdutosNaBase, bloquear: boolean, t: TransacaoCtx): Promise<PreviaCorte> {
-    const agentes = (await this.uso.porAgente(ctx, { baseId: linha.baseId, cardId: CARD_DOS_PRODUTOS, bloquear }, t)).filter((a) => a.temCard);
+    const todos = await this.uso.porAgente(ctx, { baseId: linha.baseId, cardId: CARD_DOS_PRODUTOS, bloquear }, t);
+    const agentes = todos.filter((a) => a.temCard);
     const base = await this.base.situacao(ctx, linha.baseId, linha.itemLogicoId, { bloquear }, t);
     const ids = agentes.flatMap((a) => [a.revisaoPublicada, a.revisaoNoRascunho]).filter((id): id is string => id !== null);
     const revisoes = await this.base.revisoes(ctx, linha.itemLogicoId, [linha.revisaoId, ...ids], t);
@@ -74,6 +75,7 @@ export class CortarProdutosUseCase {
       itemPronto: base.item?.pronto ?? false,
       numeroDaCopia: vista(linha.revisaoId)?.numero ?? 0,
       agentes: agentes.map((a) => ({ agenteId: a.agenteId, nome: a.nome, status: a.status, versaoPublicadaId: a.versaoPublicadaId, publicada: vista(a.revisaoPublicada), rascunho: vista(a.revisaoNoRascunho) })),
+      publicadosSemCard: todos.filter((a) => !a.temCard && a.versaoPublicadaId !== null).map(({ agenteId, nome }) => ({ agenteId, nome })),
     });
   }
 }

@@ -11,12 +11,12 @@ export const LIMITE_PRODUTOS = 5000;
 export interface ProdutosNaBaseApi {
   /** Linha da empresa; `null` = nunca copiada. Nunca devolva ao cliente sem projetar. */
   obter(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<ProdutosNaBase | null>;
-  /** Trava a empresa e lê o texto do cadastro e a linha. 404 se a empresa não existe. */
+  /** Trava a empresa e lê o texto do cadastro e a linha. 404 se a empresa não existe ou é a conta Upp. */
   travar(ctx: ContextoAcesso, tenantId: string, t: TransacaoCtx): Promise<{ produtos: string; linha: ProdutosNaBase | null }>;
   gravar(ctx: ContextoAcesso, tenantId: string, dados: GravacaoProdutosNaBase, t: TransacaoCtx): Promise<void>;
   /** Grava o texto no cadastro (só na reversão). `t` precisa ser de escopo global: o banco recusa escrita em `tenants` no escopo da empresa. */
   gravarTextoNoCadastro(ctx: ContextoAcesso, tenantId: string, texto: string, t: TransacaoCtx): Promise<void>;
-  /** 404 se a empresa não existe. */
+  /** 404 se a empresa não existe ou é a conta Upp. */
   exigirEmpresa(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<void>;
 }
 

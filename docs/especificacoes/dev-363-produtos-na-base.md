@@ -138,6 +138,8 @@ O corte muda a fonte **de todos os agentes da empresa de uma vez** (a linha sai 
 
 O que sobrar vira "bloqueio" na prévia, com o nome do agente e o que fazer ("vincular a revisão 1 e publicar"). Códigos: `BASE_ARQUIVADA`, `ITEM_NAO_PRONTO`, `AGENTE_SEM_A_BASE` e `AGENTE_EM_REVISAO_ANTERIOR`. Agente que só tem rascunho (nunca publicado) aparece como informação, sem bloquear.
 
+**Aviso, sem bloquear (João, 21/12/2026, revisão do PR #82):** todo agente publicado **sem** o card `produtos-servicos` também lê hoje o texto do cadastro e deixa de recebê-lo no corte. A prévia lista cada um em `avisos`, com o código `AGENTE_SEM_O_CARD`. A lista entra na assinatura: se um agente entrar nela ou sair dela depois da prévia, o corte é recusado com `PREVIA_DESATUALIZADA`.
+
 **Reverter (`CORTADO → COPIADO`; decidido, João, 21/12/2026, 19h30):**
 
 1. O cadastro da empresa (`Tenant.produtos`) recebe o **texto atual do item da base**, com tudo o que foi editado depois do corte, na mesma transação que muda o estado. O texto de antes continua guardado na revisão antiga da base.
@@ -183,14 +185,14 @@ Sem linha na tabela, ou com a cópia descartada: `{ "estado": "ORIGEM", "origemP
 | Rota | Efeito | Erros |
 |---|---|---|
 | `POST /tenants/:id/produtos-na-base/copiar` | seção 4.3. Devolve `{ acao: 'criada' \| 'atualizada' \| 'nenhuma' \| 'sem_texto', baseId, revisaoId, numeroRevisao }` | 409 `PRODUTOS_JA_NA_BASE` (em `CORTADO`) |
-| `GET /tenants/:id/produtos-na-base/previa-corte` | devolve `{ pronto, assinatura, bloqueios: [{ codigo, agenteId?, agenteNome?, orientacao }], agentes: [{ agenteId, nome, status, publicada: { vinculada, numeroRevisao }, rascunho: { vinculada, numeroRevisao } }] }` | 409 `PRODUTOS_NAO_COPIADOS` |
+| `GET /tenants/:id/produtos-na-base/previa-corte` | devolve `{ pronto, assinatura, bloqueios: [{ codigo, agenteId?, agenteNome?, orientacao }], avisos: [{ codigo, agenteId, agenteNome, orientacao }], agentes: [{ agenteId, nome, status, publicada: { vinculada, numeroRevisao }, rascunho: { vinculada, numeroRevisao } }] }` | 409 `PRODUTOS_NAO_COPIADOS` |
 | `POST /tenants/:id/produtos-na-base/cortar` | corpo `{ assinatura }`. Grava `CORTADO`. A auditoria leva `{ quantidadeAgentes, assinatura }`, sem texto | 409 `PREVIA_DESATUALIZADA` (a assinatura não bate: alguém vinculou, desvinculou, publicou ou editou depois da prévia); 409 `CORTE_BLOQUEADO` com a lista de bloqueios; 409 `PRODUTOS_NAO_COPIADOS` (em `ORIGEM`); 409 `PRODUTOS_JA_NA_BASE` (já em `CORTADO`) |
 | `POST /tenants/:id/produtos-na-base/reverter` | `CORTADO → COPIADO`. Grava em `Tenant.produtos` o texto atual da base (seção 4.6). A linha volta a entrar em "Dados da empresa" na **próxima mensagem**. Base, item e vínculos ficam. A auditoria (`empresa.produtos_revertidos`) leva só ids e se o cadastro mudou | 409 `PRODUTOS_NAO_CORTADOS`; 409 `PRODUTOS_NAO_CABEM_NO_CADASTRO` com `{ motivo }` |
 | `POST /tenants/:id/produtos-na-base/descartar` | `COPIADO → ORIGEM` (seção 4.3, regra 11). Arquiva a base; item, revisões e linha ficam para a próxima cópia reaproveitar. A auditoria (`empresa.produtos_copia_descartada`) leva só ids | 409 `PRODUTOS_NAO_COPIADOS` (em `ORIGEM`, inclusive já descartada); 409 `PRODUTOS_JA_NA_BASE` (em `CORTADO`: reverter primeiro); 409 `PRODUTOS_VINCULADOS` com a lista de agentes `[{ agenteId, nome }]` que usam a base |
 
 `assinatura` é o resumo (hash) da prévia, no mesmo padrão da confirmação de consumo e da checagem de conflito (`dev-364-checagem-conflito.md`): se algo mudou entre a prévia e o corte, não corta. A conferência é refeita dentro da transação do corte; se a assinatura não bate, a resposta é `PREVIA_DESATUALIZADA`, e só com a assinatura certa os bloqueios viram `CORTE_BLOQUEADO`.
 
-Empresa que não existe: 404. As ações de uma mesma empresa e a edição da origem rodam uma por vez (trava por empresa): dois cliques em `copiar` não criam duas bases.
+Empresa que não existe: 404. A conta Upp não é empresa: todas as rotas `/tenants/:id/produtos-na-base` com o id dela também são 404. As ações de uma mesma empresa e a edição da origem rodam uma por vez (trava por empresa): dois cliques em `copiar` não criam duas bases.
 
 ### 5.3 Dados
 
@@ -270,6 +272,7 @@ Todos são sugestão, para a Upp aprovar. Marcados como "RASCUNHO PARA APROVAÇ�
 | Erro `PRODUTOS_VINCULADOS` | "Há agentes usando esta base. Remova a base deles e publique antes de descartar a cópia." |
 | Erro `PREVIA_DESATUALIZADA` | "Algo mudou depois da prévia. Veja a prévia de novo antes de continuar." |
 | Erro `CORTE_BLOQUEADO` | "Ainda há pendências para usar os produtos e serviços da base." |
+| Aviso `AGENTE_SEM_O_CARD` na prévia do corte | "Este agente não tem o card Produtos e serviços. Depois da mudança, ele deixa de receber os produtos do cadastro da empresa." |
 | Autor da cópia, para o cliente | "Equipe Upp" |
 | Pendência após restaurar | "Uma base desta versão foi arquivada. Troque ou remova a base para publicar." (a pendência `BASE_INDISPONIVEL` já tem texto em `validacao-publicacao.ts:105`; o texto acima só reforça o caso da restauração) |
 | Instrução fixa de preço mudado (seção 4.7) | O texto está em `feat/preco-atualizado` e é aprovado lá |
@@ -325,6 +328,7 @@ Os casos 1, 6 e 7 são conferidos no motor em modo de demonstração (vetor `dem
 | 16 | `Tenant.produtos` depois da cópia, do corte e do descarte | Idêntico ao de antes (origem preservada) |
 | 17 | `previa-corte` com um agente publicado sem a base na versão publicada | `pronto: false`, bloqueio com o nome do agente. `cortar` devolve 409 `CORTE_BLOQUEADO` |
 | 18 | `cortar` com assinatura velha (alguém vinculou depois da prévia) | 409 `PREVIA_DESATUALIZADA` |
+| 18a | Agente publicado sem o card de produtos | Vem em `avisos`, sem bloquear. Se um agente entrar nessa lista ou sair dela depois da prévia, `cortar` devolve 409 `PREVIA_DESATUALIZADA` |
 | 19 | `reverter` depois de `cortar`, sem edição na base | Estado `COPIADO`; a linha volta na próxima mensagem; o cadastro continua igual; nada apagado |
 | 19a | `reverter` depois de editar o item da base (R$ 300 para R$ 330) | `Tenant.produtos` com R$ 330; as instruções trazem R$ 330 e não R$ 300; a cópia aponta R2; a auditoria não tem o texto |
 | 19b | `reverter` com a base com mais de um item, com o texto acima de 5.000 caracteres ou sem o item copiado | 409 `PRODUTOS_NAO_CABEM_NO_CADASTRO` com o motivo; o estado continua `CORTADO`; `Tenant.produtos` e a base intactos |
@@ -333,6 +337,7 @@ Os casos 1, 6 e 7 são conferidos no motor em modo de demonstração (vetor `dem
 | 22 | Editar o item da base em `COPIADO` | 409 `PRODUTOS_EM_MIGRACAO` |
 | 23 | Agente novo, depois do corte, com o card obrigatório sem item | Pendência `CARD_BASE_OBRIGATORIO`; `preenchidoPelaEmpresa` é `false` |
 | 24 | Leitor e papéis de outra empresa | Leitor lê o estado e a prévia de uso, não age; empresa B não enxerga a base da empresa A (RLS) |
+| 24a | Rotas da Upp com o id da conta Upp | 404 em todas; nada criado |
 | 25 | Auditoria dos eventos novos | Sem o texto dos produtos. No histórico da base, o cliente vê "Equipe Upp" como autor da cópia |
 
 Tela (Playwright, `painel/web/e2e/`, com capturas no roteiro, como na etapa 4): etapa em `COPIADO`; card "Produtos e serviços" em `CORTADO`; prévia de impacto antes de salvar; "Usar a revisão 2"; pendência depois de restaurar.
