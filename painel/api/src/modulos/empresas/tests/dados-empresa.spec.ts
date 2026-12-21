@@ -6,8 +6,10 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ErroValidacao } from '../../../compartilhado/domain/erros';
 import type { HorarioEmpresa } from '../../../compartilhado/domain/horario-empresa';
-import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, type DadosEmpresa } from '../domain/dados-empresa';
+import { CAMPOS_DADOS_EMPRESA_V2, DADOS_EMPRESA_VAZIOS, LIMITES_DADOS_EMPRESA, type DadosEmpresa } from '../domain/dados-empresa';
 import { hashDadosEmpresa, nomeDeExibicao, prepararPatchRascunho, validarPublicacaoEmpresa } from '../domain/services/rascunho-empresa';
+import { PipeZod } from '../../../compartilhado/http/pipe-zod';
+import { TETO_TEXTO_EMPRESA, salvarRascunhoEmpresaSchema } from '../presentation/schemas/empresas.schema';
 
 const CNPJ_NUMERICO = '11222333000181';
 const UTIL = { aberto: true, periodos: [{ inicio: '08:00', fim: '18:00' }] };
@@ -122,6 +124,67 @@ describe('patch do rascunho: horário de funcionamento (Frente H)', () => {
 
   it('o horário não é obrigatório para publicar', () => {
     expect(() => validarPublicacaoEmpresa(completos())).not.toThrow();
+  });
+});
+
+// QA de 19/12: quem errava em dois lugares descobria um problema de cada vez (o do horário saía antes de conferir os canais, e o dos
+// canais antes dos outros campos).
+describe('patch do rascunho: todos os problemas numa resposta só (QA de 19/12)', () => {
+  const HORARIO_RUIM = { dias: COMERCIAL.dias.map((d, i) => (i === 0 ? { aberto: true, periodos: [{ inicio: '18:00', fim: '08:00' }] } : d)) };
+
+  function erroDe(fn: () => unknown): ErroValidacao {
+    try {
+      fn();
+    } catch (erro) {
+      expect(erro).toBeInstanceOf(ErroValidacao);
+      return erro as ErroValidacao;
+    }
+    throw new Error('esperava ErroValidacao');
+  }
+
+  it('horário, canais, CNPJ e texto longo demais chegam juntos, cada um no seu campo', () => {
+    const erro = erroDe(() =>
+      prepararPatchRascunho({ razaoSocial: 'x'.repeat(121), cnpj: '11222333000182', horario: HORARIO_RUIM, canais: { email: 'sem-arroba', telefone: '123' } }),
+    );
+    expect(erro.campos.map((p) => p.campo).sort()).toEqual(['canais.email', 'canais.telefone', 'cnpj', 'horario.dias.0.periodos.0.fim', 'razaoSocial']);
+    expect(erro.message).toBe('Confira os campos destacados.');
+  });
+
+  it('cada problema mantém a mensagem que já tinha', () => {
+    const erro = erroDe(() => prepararPatchRascunho({ razaoSocial: 'x'.repeat(121), cnpj: 'abc', horario: HORARIO_RUIM, canais: { email: 'sem-arroba' } }));
+    expect(Object.fromEntries(erro.campos.map((p) => [p.campo, p.mensagem]))).toEqual({
+      razaoSocial: 'Use no máximo 120 caracteres.',
+      cnpj: 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.',
+      'horario.dias.0.periodos.0.fim': 'O fim vem antes do início.',
+      'canais.email': 'Confira o e-mail. Ex.: contato@empresa.com.br',
+    });
+  });
+
+  it('problema só no horário ou só nos canais mantém o aviso de cada um', () => {
+    expect(erroDe(() => prepararPatchRascunho({ setor: 'Varejo', horario: HORARIO_RUIM })).message).toBe('Confira o horário de funcionamento.');
+    expect(erroDe(() => prepararPatchRascunho({ setor: 'Varejo', canais: { email: 'sem-arroba' } })).message).toBe('Confira os canais de contato.');
+    expect(erroDe(() => prepararPatchRascunho({ horario: HORARIO_RUIM, canais: { email: 'sem-arroba' } })).message).toBe('Confira os campos destacados.');
+  });
+
+  it('cada texto tem o seu limite; no limite exato passa', () => {
+    for (const campo of ['razaoSocial', 'nomeFantasia', 'setor', 'diferenciais', 'publicoAlvo'] as const) {
+      const max = LIMITES_DADOS_EMPRESA[campo];
+      expect(prepararPatchRascunho({ [campo]: 'x'.repeat(max) })).toEqual({ [campo]: 'x'.repeat(max) });
+      expect(problemas(() => prepararPatchRascunho({ [campo]: 'x'.repeat(max + 1) })), campo).toEqual([{ campo, mensagem: `Use no máximo ${max} caracteres.` }]);
+    }
+  });
+
+  it('pelo pedido (forma + regra): o texto longo demais não é barrado sozinho na forma; sai junto com os outros problemas', () => {
+    const { revisaoBase: _revisao, ...patch } = new PipeZod(salvarRascunhoEmpresaSchema).transform({ revisaoBase: 0, razaoSocial: 'x'.repeat(121), cnpj: '11.222.333/0001-82 ', canais: { email: 'sem-arroba' } });
+    expect(problemas(() => prepararPatchRascunho(patch)).map((p) => p.campo).sort()).toEqual(['canais.email', 'cnpj', 'razaoSocial']);
+  });
+
+  it('a forma ainda segura texto absurdo (teto de tamanho), antes de chegar à regra', () => {
+    expect(problemas(() => new PipeZod(salvarRascunhoEmpresaSchema).transform({ revisaoBase: 0, diferenciais: 'x'.repeat(TETO_TEXTO_EMPRESA + 1) })).map((p) => p.campo)).toEqual(['diferenciais']);
+  });
+
+  it('CNPJ longo demais é um problema só, no campo cnpj', () => {
+    expect(problemas(() => prepararPatchRascunho({ cnpj: '1'.repeat(40) })).map((p) => p.campo)).toEqual(['cnpj']);
   });
 });
 

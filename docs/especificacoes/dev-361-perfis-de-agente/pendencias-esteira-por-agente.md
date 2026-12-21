@@ -78,7 +78,7 @@
   - o custo por conversa, que precisa do preço de cada modelo.
 - **Sugestão:** (a). É a mais fácil para o cliente e já foi aprovada no SDR.
 - **Quem decide:** João e Luciano.
-- **Decisão:**
+- **Decisão:** (a) 3 faixas (João, 20/12). Econômica = gpt-6-luna, raciocínio baixo; Equilibrada = gpt-6-luna, médio; Avançada = gpt-6.2-sol, médio. O gpt-6.1-terra sai da escolha do cliente. Faixa recomendada de SDR e Recepcionista / Triagem: Econômica. Feito nos PRs #42 e #44.
 
 **G6. Publicar os dados da empresa sem digitar nota**
 - **O que é:** "Salvar e usar nos agentes" publica com nota automática. Hoje a nota é digitada.
