@@ -118,10 +118,17 @@ function EscolhaDoObjetivo({ objetivos, escolhido }: { objetivos: ObjetivoCatalo
           alterar('objetivo.id', id, { imediato: true });
           // O servidor guarda só as respostas das perguntas do objetivo escolhido. A tela faz o mesmo: sem isto, uma resposta de um
           // objetivo anterior reaparecia marcada ao voltar a uma pergunta repetida, mas não estava guardada (a pendência ficava sem campo de erro).
-          const novas = new Set((objetivos.find((o) => o.id === id)?.perguntas ?? []).map((p) => p.id));
+          const perguntas = objetivos.find((o) => o.id === id)?.perguntas ?? [];
+          const novas = new Set(perguntas.map((p) => p.id));
           const atuais = config.objetivo?.respostas ?? {};
           const mantidas = Object.fromEntries(Object.entries(atuais).filter(([k]) => novas.has(k)));
-          if (Object.keys(mantidas).length !== Object.keys(atuais).length) alterar('objetivo.respostas', mantidas, { imediato: true });
+          // Só vai para o servidor o que ele aceita ("Outro" vazio e link inválido ficam na tela, com o erro no campo), como em `mudar`.
+          const enviar: RespostasObjetivo = {};
+          for (const p of perguntas) {
+            const v = semOutroVazio(p, mantidas[p.id]);
+            if (v !== undefined && respostaValida(p, v)) enviar[p.id] = respostaParaEnviar(p, v);
+          }
+          if (Object.keys(mantidas).length !== Object.keys(atuais).length) alterar('objetivo.respostas', mantidas, { enviar, imediato: true });
         }}>
           {objetivos.map((o) => (
             <CartaoRadio key={o.id} valor={o.id} rotulo={o.titulo} descricao={o.descricao} />
