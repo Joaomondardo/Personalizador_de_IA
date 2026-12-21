@@ -13,7 +13,7 @@ const ADMIN = 'M'.repeat(40);
 const ADMIN_ANTERIOR = 'N'.repeat(40);
 
 /** Estado do livro por pessoa (porta fake): o que `estadoDaPessoa` devolve. */
-const livroPorPessoa = new Map<string, { vigente: boolean; ultimaRevogacaoEmMs: number | null; rotulo: string | null }>();
+const livroPorPessoa = new Map<string, { papel: 'MASTER' | 'UPP' | null; ultimaRevogacaoEmMs: number | null; rotulo: string | null }>();
 const CLIENTE = randomUUID();
 const UPP = randomUUID();
 
@@ -24,7 +24,7 @@ const reset = () => {
   contas.set(CLIENTE, { id: CLIENTE, nome: 'Alfa', master: false, ativo: true, acessoHabilitado: true });
   contas.set(UPP, { id: UPP, nome: 'Upp', master: true, ativo: true, acessoHabilitado: false });
   livroPorPessoa.clear();
-  livroPorPessoa.set('upp-1', { vigente: true, ultimaRevogacaoEmMs: null, rotulo: 'Ana (livro)' });
+  livroPorPessoa.set('upp-1', { papel: 'MASTER', ultimaRevogacaoEmMs: null, rotulo: 'Ana (livro)' });
 };
 
 function montar(extra: Partial<Ambiente> = {}, opcoes: { auditoriaFalha?: boolean } = {}) {
@@ -46,7 +46,7 @@ function montar(extra: Partial<Ambiente> = {}, opcoes: { auditoriaFalha?: boolea
   const empresas = { obterTenant: vi.fn(async (_c: ContextoAcesso, id: string) => contas.get(id) ?? null) };
   const transacao = { executar: async <T>(_c: ContextoAcesso, fn: (t: TransacaoCtx) => Promise<T>) => fn({} as TransacaoCtx) };
   const livro = {
-    estadoDaPessoa: vi.fn(async (_c: ContextoAcesso, id: string) => livroPorPessoa.get(id) ?? { vigente: false, ultimaRevogacaoEmMs: null, rotulo: null }),
+    estadoDaPessoa: vi.fn(async (_c: ContextoAcesso, id: string) => livroPorPessoa.get(id) ?? { papel: null, ultimaRevogacaoEmMs: null, rotulo: null }),
   };
   const ambiente = {
     MODO_DEMONSTRACAO: false,
@@ -377,6 +377,14 @@ describe('P9 (U5): segredo por tipo de conta e papel da conta Upp', () => {
     await expect(uc.executar(ctx, link(UPP, { pessoaId: 'upp-1', segredo: ADMIN_ANTERIOR }))).resolves.toBeDefined();
   });
 
+  it('acesso de equipe: a entrada é auditada como UPP, com o nome do livro', async () => {
+    const { uc, auditoria } = montar();
+    livroPorPessoa.set('eva', { papel: 'UPP', ultimaRevogacaoEmMs: null, rotulo: 'Eva (livro)' });
+    await uc.executar(ctx, link(UPP, { pessoaId: 'eva', pessoaNome: 'Nome do link' }));
+    const [ctxAud] = papelDaAuditoria(auditoria);
+    expect(ctxAud).toMatchObject({ papel: 'UPP', usuarioNome: 'Eva (livro)' });
+  });
+
   it('link de conta cliente assinado com o segredo de administrador dá 401', async () => {
     const { uc } = montar();
     await recusada(uc.executar(ctx, link(CLIENTE, { segredo: ADMIN })));
@@ -389,21 +397,21 @@ describe('P9 (U5): segredo por tipo de conta e papel da conta Upp', () => {
     expect(papelDaAuditoria(auditoria)[0].papel).toBe('UPP_SEM_ACESSO');
 
     const dev = montar();
-    livroPorPessoa.set('demo-upp', { vigente: true, ultimaRevogacaoEmMs: null, rotulo: 'Demo' });
-    livroPorPessoa.set('Demo-Upp', { vigente: true, ultimaRevogacaoEmMs: null, rotulo: 'Demo' });
+    livroPorPessoa.set('demo-upp', { papel: 'MASTER', ultimaRevogacaoEmMs: null, rotulo: 'Demo' });
+    livroPorPessoa.set('Demo-Upp', { papel: 'MASTER', ultimaRevogacaoEmMs: null, rotulo: 'Demo' });
     await dev.uc.executar(ctx, link(UPP, { pessoaId: 'demo-upp' }));
     expect(papelDaAuditoria(dev.auditoria)[0].papel).toBe('MASTER');
     const prod = montar({ NODE_ENV: 'production' });
-    livroPorPessoa.set('Demo-Upp', { vigente: true, ultimaRevogacaoEmMs: null, rotulo: 'Demo' });
+    livroPorPessoa.set('Demo-Upp', { papel: 'MASTER', ultimaRevogacaoEmMs: null, rotulo: 'Demo' });
     await prod.uc.executar(ctx, link(UPP, { pessoaId: 'Demo-Upp' }));
     expect(papelDaAuditoria(prod.auditoria)[0].papel).toBe('UPP_SEM_ACESSO');
   });
 
   it('pessoa revogada há menos de 30 s não entra (mesmo reconcedida); o 503 do livro não queima o nonce', async () => {
     const { uc, entradas, livro } = montar();
-    livroPorPessoa.set('upp-1', { vigente: true, ultimaRevogacaoEmMs: Date.now() - 5_000, rotulo: 'Ana' });
+    livroPorPessoa.set('upp-1', { papel: 'MASTER', ultimaRevogacaoEmMs: Date.now() - 5_000, rotulo: 'Ana' });
     await recusada(uc.executar(ctx, link(UPP, { pessoaId: 'upp-1' })));
-    livroPorPessoa.set('upp-1', { vigente: true, ultimaRevogacaoEmMs: Date.now() - 60_000, rotulo: 'Ana' });
+    livroPorPessoa.set('upp-1', { papel: 'MASTER', ultimaRevogacaoEmMs: Date.now() - 60_000, rotulo: 'Ana' });
     await expect(uc.executar(ctx, link(UPP, { pessoaId: 'upp-1' }))).resolves.toBeDefined();
     const antes = entradas.registrarNonce.mock.calls.length;
     livro.estadoDaPessoa.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 503 }));

@@ -2,8 +2,9 @@
 // CONTA (a da Upp ou a de uma empresa cliente), aberta por link assinado pelo Uppchannel. Erros chegam como ErroApi.
 
 /**
- * Papel interno devolvido pela API (GET /auth/sessao). Conta Upp: MASTER (concedido pelo livro de administradores), UPP (sem as rotas
- * exclusivas do MASTER) ou UPP_SEM_ACESSO (entrada sem concessao ou sem assinatura: so a propria sessao). Conta cliente: CLIENTE_GESTOR.
+ * Papel interno devolvido pela API (GET /auth/sessao). Conta Upp: MASTER (administrador), UPP (equipe, sem as rotas exclusivas do
+ * MASTER), os dois concedidos em "Administradores da Upp", ou UPP_SEM_ACESSO (entrada sem concessao ou sem assinatura: so a propria
+ * sessao). Conta cliente: CLIENTE_GESTOR.
  * Nunca decide tela sozinho, e valor que o web nao conhece vale como "sem acesso" (ver permissoes.ts).
  */
 export type Papel = 'MASTER' | 'UPP' | 'UPP_SEM_ACESSO' | 'CLIENTE_GESTOR';

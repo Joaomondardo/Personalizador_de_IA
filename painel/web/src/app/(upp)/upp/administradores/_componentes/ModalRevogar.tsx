@@ -17,7 +17,7 @@ interface Props {
   aoListaDesatualizada: () => void;
 }
 
-/** Confirmacao com motivo para revogar um administrador. Monte so quando abrir. */
+/** Confirmacao com motivo para revogar o acesso de uma pessoa (administrador ou equipe). Monte so quando abrir. */
 export function ModalRevogar({ alvo, ehVoce, aoFechar, aoRevogar, aoListaDesatualizada }: Props) {
   const { tratarErro } = useSessao();
   const idForm = useId();
@@ -47,7 +47,7 @@ export function ModalRevogar({ alvo, ehVoce, aoFechar, aoRevogar, aoListaDesatua
     setEnviando(true);
     setFalha(null);
     try {
-      await administradoresUppApi.revogar({ pessoaId: alvo.pessoaId, motivo: mot });
+      await administradoresUppApi.revogar(alvo.papel, { pessoaId: alvo.pessoaId, motivo: mot });
       aoRevogar();
     } catch (err) {
       if (tratarErro(err)) {
@@ -72,7 +72,7 @@ export function ModalRevogar({ alvo, ehVoce, aoFechar, aoRevogar, aoListaDesatua
       descricao={
         (ehVoce
           ? 'Você perde o acesso de administrador e esta sessão termina. Para voltar, outro administrador precisa conceder o acesso de novo.'
-          : 'A pessoa perde o acesso de administrador e a sessão dela termina em instantes. Para voltar, um administrador precisa conceder o acesso de novo.') + ` Identificador: ${alvo.pessoaId}.`
+          : `A pessoa perde o acesso de ${alvo.papel === 'UPP' ? 'equipe' : 'administrador'} e a sessão dela termina em instantes. Para voltar, um administrador precisa conceder o acesso de novo.`) + ` Identificador: ${alvo.pessoaId}.`
       }
       tamanho="md"
       rodape={

@@ -6,9 +6,12 @@ import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
 import { ConsultarProvedoresUseCase } from '../../application/use-cases/consultar-provedores.use-case';
 
-/** Provedores e modelos que o editor de UMA empresa oferece, para a equipe Upp (DEV-361): os da empresa e os da Upp. Sem credencial. */
+/**
+ * Provedores e modelos que o editor de UMA empresa oferece, para a Upp (DEV-361): os da empresa e os da Upp. Sem
+ * credencial. Só o administrador: a equipe não vê provedores (P13). PENDENTE: abrir esta lista à equipe quando ela puder trocar o modelo do agente.
+ */
 @Controller('tenants/:id/providers')
-@Papeis('MASTER', 'UPP')
+@Papeis('MASTER')
 export class ProvedoresUppController {
   constructor(
     @Inject(EmpresasApi) private readonly empresas: EmpresasApi,

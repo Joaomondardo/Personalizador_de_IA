@@ -201,8 +201,9 @@ export class DadosEmpresaUseCase {
 
   // ---- apoio ----
 
-  /** Upp: qualquer empresa. Cliente: só a própria; para escrever, só o gestor. */
+  /** Upp: qualquer empresa; a equipe, só as clientes (a conta da própria Upp é do administrador). Cliente: só a própria; para escrever, só o gestor. */
   private async autorizar(ctx: ContextoAcesso, tenantId: string, escrita: boolean): Promise<void> {
+    if (ctx.papel === 'UPP' && tenantId === ctx.tenantId) throw new ErroProibido();
     if (ctx.ehUpp) return;
     if (tenantId !== ctx.tenantId) {
       await this.auditoria.registrar(ctx, { tipo: 'acesso.negado', entidade: 'tenant', entidadeId: tenantId, resumo: 'Tentativa de acessar os dados de outra empresa.' });

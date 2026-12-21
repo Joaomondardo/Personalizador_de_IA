@@ -1,22 +1,28 @@
-// Administradores da conta Upp (P9): /upp-admins, so MASTER. Formato do ADR docs/arquitetura/sessao-administrativa-e-papel-master.md, secao 5.6,
+// Quem tem acesso a conta Upp (P9; DEV-361, P13): /upp-admins, so MASTER. Administrador e equipe tem cada um a sua rota de dar e de tirar. Formato do ADR docs/arquitetura/sessao-administrativa-e-papel-master.md, secao 5.6,
 // conferido contra painel/api/src/modulos/acesso/presentation (controller e schema zod). O responsavel nunca vai no corpo: a API o tira da sessao.
 import { api } from '@/lib/api';
+
+/** MASTER = administrador; UPP = equipe. Uma pessoa tem um so. */
+export type AcessoUpp = 'MASTER' | 'UPP';
+
+export const ROTULO_ACESSO_UPP: Record<AcessoUpp, string> = { MASTER: 'Administrador', UPP: 'Equipe' };
 
 /** Concessao vigente. `concedidoPorOperador` (R-B5) decide a origem: verdadeiro = instalacao ou quebra de vidro, nunca pelo texto do nome. */
 export interface AdministradorUpp {
   pessoaId: string;
   pessoaRotulo: string;
-  papel: 'MASTER';
+  papel: AcessoUpp;
   concedidoEm: string;
   concedidoPorNome: string;
   concedidoPorOperador: boolean;
 }
 
-/** 201 de POST /upp-admins: o item sem `concedidoPorOperador` (a API nao o envia na concessao pela tela). */
+/** 201 de POST /upp-admins e /upp-admins/team: o item sem `concedidoPorOperador` (a API nao o envia na concessao pela tela). */
 export type AdministradorConcedido = Omit<AdministradorUpp, 'concedidoPorOperador'>;
 
 export interface RegistroHistoricoAdmin {
   acao: 'CONCEDER' | 'REVOGAR';
+  papel: AcessoUpp;
   pessoaId: string;
   pessoaRotulo: string | null;
   responsavelNome: string;
@@ -39,11 +45,14 @@ export const MOTIVO_MAX = 500;
 // eslint-disable-next-line no-control-regex
 export const TEM_CONTROLE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 
+/** O papel nunca vai no corpo: quem decide e a rota. */
+const ROTA_DO_ACESSO: Record<AcessoUpp, string> = { MASTER: '/upp-admins', UPP: '/upp-admins/team' };
+
 export const administradoresUppApi = {
   listar: (sinal?: AbortSignal) => api.get<{ itens: AdministradorUpp[] }>('/upp-admins', { sinal }),
   historico: (cursor?: string | null, sinal?: AbortSignal) => api.get<PaginaHistoricoAdmin>('/upp-admins/history', { consulta: { cursor: cursor ?? undefined }, sinal }),
-  conceder: (corpo: { pessoaId: string; pessoaRotulo: string; motivo: string }) => api.post<AdministradorConcedido>('/upp-admins', corpo),
-  revogar: (corpo: { pessoaId: string; motivo: string }) => api.post<void>('/upp-admins/revoke', corpo),
+  conceder: (acesso: AcessoUpp, corpo: { pessoaId: string; pessoaRotulo: string; motivo: string }) => api.post<AdministradorConcedido>(ROTA_DO_ACESSO[acesso], corpo),
+  revogar: (acesso: AcessoUpp, corpo: { pessoaId: string; motivo: string }) => api.post<void>(`${ROTA_DO_ACESSO[acesso]}/revoke`, corpo),
 };
 
 /** Texto de cada recusa de negocio da API, por codigo. Codigo desconhecido cai na mensagem da propria API (ja em pt-BR). */
@@ -53,6 +62,10 @@ export function textoDeRecusaAdmin(status: number, codigo: string): string | nul
       return 'Esta pessoa já é administradora. A lista foi atualizada.';
     case 'MASTER_NAO_CONCEDIDO':
       return 'Esta pessoa não é mais administradora. A lista foi atualizada.';
+    case 'EQUIPE_JA_CONCEDIDA':
+      return 'Esta pessoa já tem o acesso de equipe. Para trocar, revogue o acesso dela antes. A lista foi atualizada.';
+    case 'EQUIPE_NAO_CONCEDIDA':
+      return 'Esta pessoa não tem mais o acesso de equipe. A lista foi atualizada.';
     case 'ULTIMO_MASTER':
       return 'Esta é a última pessoa administradora. A Upp precisa ter pelo menos uma, então nada foi alterado. Conceda o acesso a outra pessoa antes de revogar este.';
     case 'RESPONSAVEL_NAO_MASTER':

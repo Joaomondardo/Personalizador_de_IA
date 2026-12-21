@@ -10,7 +10,7 @@ import { ConteudoBases } from '../../../../(app)/bases/conteudo';
 import { AmbienteBasesDaEmpresa } from '../../../../(app)/bases/_componentes/ambiente';
 import { empresasApi } from '../../../../_api/empresas';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
-import { abasDaEmpresa, ehMaster, podeEditarDadosEmpresa, type AbaEmpresa } from '../../../../_sessao/permissoes';
+import { abasDaEmpresa, podeEditarDadosEmpresa, type AbaEmpresa } from '../../../../_sessao/permissoes';
 import { DadosEmpresa } from '../../../../_componentes/dados-empresa/DadosEmpresa';
 import { TEXTOS_DADOS_EMPRESA } from '../../../../_componentes/dados-empresa/textos';
 import { AbaAcesso } from '../_componentes/AbaAcesso';
@@ -24,14 +24,15 @@ export function ConteudoEmpresa() {
   const { id } = useParams<{ id: string }>();
   const { dados: empresa, setDados, carregando, erro, recarregar } = useCarregar((s) => empresasApi.obter(id, s), [id]);
   const { sessao } = useSessao();
-  const [outraAba, setOutraAba] = useState<AbaEmpresa>('acesso');
+  const [escolhida, setEscolhida] = useState<AbaEmpresa | null>(null);
+  const abas = empresa ? abasDaEmpresa(empresa.master, sessao) : [];
   const enderecoDaEmpresa = `/upp/empresas/${id}`;
   const enderecoDeBases = usePathname() === `${enderecoDaEmpresa}/bases`;
-  const aba: AbaEmpresa = enderecoDeBases && empresa && !empresa.master ? 'bases' : outraAba;
+  const aba = enderecoDeBases && abas.includes('bases') ? 'bases' : (escolhida ?? abas[0]);
 
   // "Bases" tem endereço próprio. A troca é pelo histórico, sem abrir outra página: o foco do teclado continua na aba.
   function mudarAba(nova: AbaEmpresa) {
-    if (nova !== 'bases') setOutraAba(nova);
+    if (nova !== 'bases') setEscolhida(nova);
     if ((nova === 'bases') !== enderecoDeBases) window.history.pushState(null, '', nova === 'bases' ? `${enderecoDaEmpresa}/bases` : enderecoDaEmpresa);
   }
 
@@ -67,18 +68,22 @@ export function ConteudoEmpresa() {
           <ValorCopiavel valor={empresa.id} rotuloAcessivel="Identificador da conta no Uppchannel" mensagem="Identificador copiado." />
         </Cartao>
       </div>
-      <Abas rotulo="Seções da empresa" ativa={aba} aoMudar={mudarAba} prefixoId="emp" itens={abasDaEmpresa(empresa.master, sessao).map((id) => ({ id, rotulo: ROTULOS[id] }))} />
-      <div role="tabpanel" id={`emp-painel-${aba}`} aria-labelledby={`emp-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
-        {aba === 'acesso' && <AbaAcesso empresa={empresa} aoAtualizar={setDados} somenteLeitura={!ehMaster(sessao)} />}
-        {aba === 'dados' && <DadosEmpresa tenantId={empresa.id} podeEditar={podeEditarDadosEmpresa(sessao)} />}
-        {aba === 'bases' && (
-          <AmbienteBasesDaEmpresa id={empresa.id} nome={empresa.nome}>
-            <ConteudoBases />
-          </AmbienteBasesDaEmpresa>
-        )}
-        {aba === 'webhooks' && ehMaster(sessao) && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
-        {aba === 'falhas' && ehMaster(sessao) && <AbaFalhas tenantId={empresa.id} />}
-      </div>
+      {aba && (
+        <>
+          <Abas rotulo="Seções da empresa" ativa={aba} aoMudar={mudarAba} prefixoId="emp" itens={abas.map((id) => ({ id, rotulo: ROTULOS[id] }))} />
+          <div role="tabpanel" id={`emp-painel-${aba}`} aria-labelledby={`emp-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
+            {aba === 'acesso' && <AbaAcesso empresa={empresa} aoAtualizar={setDados} />}
+            {aba === 'dados' && <DadosEmpresa tenantId={empresa.id} podeEditar={podeEditarDadosEmpresa(sessao)} />}
+            {aba === 'bases' && (
+              <AmbienteBasesDaEmpresa id={empresa.id} nome={empresa.nome}>
+                <ConteudoBases />
+              </AmbienteBasesDaEmpresa>
+            )}
+            {aba === 'webhooks' && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
+            {aba === 'falhas' && <AbaFalhas tenantId={empresa.id} />}
+          </div>
+        </>
+      )}
     </Pagina>
   );
 }

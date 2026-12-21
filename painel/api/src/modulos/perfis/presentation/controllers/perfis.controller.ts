@@ -26,32 +26,37 @@ export class PerfisController {
     private readonly definirEmpresas: DefinirEmpresasDoPerfilUseCase,
   ) {}
 
-  /** Upp: todos, completos. Cliente (qualquer papel): só os da empresa, ativos e projetados. */
+  /**
+   * Administrador: todos, completos. Cliente (qualquer papel): só os da empresa, ativos e projetados. A equipe da Upp não vê o catálogo inteiro
+   * (DEV-361, P13): lê o de cada empresa em `/tenants/:id/profiles`.
+   */
   @Get()
+  @Papeis('MASTER', 'CLIENTE_GESTOR', 'CLIENTE_LEITOR')
   async todos(@Ctx() ctx: ContextoAcesso) {
     return { itens: await this.listar.executar(ctx) };
   }
 
   /** Folhas, tipos e regras padrão para montar a tela de perfil. Antes de `:id` para não ser lido como id. */
   @Get('modelo')
-  @Papeis('MASTER', 'UPP')
+  @Papeis('MASTER')
   modelo() {
     return modeloDePerfil();
   }
 
   @Get(':id')
+  @Papeis('MASTER', 'CLIENTE_GESTOR', 'CLIENTE_LEITOR')
   um(@Ctx() ctx: ContextoAcesso, @Param('id', new PipeZod(idPerfilSchema)) id: string) {
     return this.detalhar.executar(ctx, id);
   }
 
   @Post()
-  @Papeis('MASTER', 'UPP')
+  @Papeis('MASTER')
   incluir(@Ctx() ctx: ContextoAcesso, @Body(new PipeZod(definicaoPerfilSchema)) corpo: DefinicaoPerfil) {
     return this.criar.executar(ctx, corpo);
   }
 
   @Put(':id')
-  @Papeis('MASTER', 'UPP')
+  @Papeis('MASTER')
   substituir(
     @Ctx() ctx: ContextoAcesso,
     @Param('id', new PipeZod(idPerfilSchema)) id: string,
@@ -61,7 +66,7 @@ export class PerfisController {
   }
 
   @Put(':id/tenants')
-  @Papeis('MASTER', 'UPP')
+  @Papeis('MASTER')
   empresas(
     @Ctx() ctx: ContextoAcesso,
     @Param('id', new PipeZod(idPerfilSchema)) id: string,

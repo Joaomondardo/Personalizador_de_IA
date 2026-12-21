@@ -110,7 +110,7 @@ describe('I13: varredura de metadados das rotas (DiscoveryService)', () => {
 
   it('/upp-admins* têm @Papeis("MASTER") e não têm @SomenteCliente', () => {
     const admins = rotas.filter((r) => r.caminho === '/upp-admins' || r.caminho.startsWith('/upp-admins/'));
-    expect(admins.map((r) => r.rotulo).sort()).toEqual(['GET /upp-admins', 'GET /upp-admins/history', 'POST /upp-admins', 'POST /upp-admins/revoke']);
+    expect(admins.map((r) => r.rotulo).sort()).toEqual(['GET /upp-admins', 'GET /upp-admins/history', 'POST /upp-admins', 'POST /upp-admins/revoke', 'POST /upp-admins/team', 'POST /upp-admins/team/revoke']);
     for (const r of admins) {
       expect(r.papeis, r.rotulo).toEqual(['MASTER']);
       expect(r.somenteCliente, r.rotulo).toBe(false);
