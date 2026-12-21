@@ -280,6 +280,8 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(achados).toEqual([]);
     if (!veProvedores) {
       expect(resumo(await pedir(upp, SO_DO_MASTER, A.id, A))).toEqual(NEGADO);
+      // A recusa é gravada fora do pedido: espera chegar, senão cai no meio do retrato do banco do próximo teste.
+      await negadosDe(atorDaEntrada(a.upp, pessoaId), [SO_DO_MASTER]);
       return;
     }
     // A tela só precisa saber que a chave existe e de quem é.
