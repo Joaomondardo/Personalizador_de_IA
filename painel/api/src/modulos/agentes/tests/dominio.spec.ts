@@ -193,7 +193,7 @@ describe('validação de publicação', () => {
     const r = validarPublicacao(fatos());
     expect(r).toMatchObject({ podePublicar: true, podeTestar: true, testeValido: true });
     expect(r).not.toHaveProperty('prontoParaPublicar');
-    expect(r.etapas).toHaveLength(9);
+    expect(r.etapas).toHaveLength(10);
   });
 
   it('assinar ligado com nome que fica vazio depois de limpo bloqueia em identidade.nome; nome normal ou sem assinar não', () => {
@@ -201,29 +201,40 @@ describe('validação de publicação', () => {
     const com = (identidade: Partial<typeof c.identidade>) => validarPublicacao(fatos({ config: configDeTeste({ identidade: { ...c.identidade, ...identidade } }) }));
     const r = com({ assinar: true, nome: ' *** ' });
     expect(r.podePublicar).toBe(false);
-    expect(r.etapas.find((e) => e.id === 'identidade')!.pendencias.filter((p) => p.bloqueia)).toEqual([
-      expect.objectContaining({ etapa: 'identidade', campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueia: 'teste_e_publicacao' }),
+    // A pendência segue o campo: o nome agora é do passo 1 ("Quem é o agente", G4).
+    expect(r.etapas.find((e) => e.id === 'quem')!.pendencias.filter((p) => p.bloqueia)).toEqual([
+      expect.objectContaining({ etapa: 'quem', campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueia: 'teste_e_publicacao' }),
     ]);
     expect(com({ assinar: true, nome: '_~`' }).podePublicar).toBe(false);
     expect(com({ assinar: true, nome: 'Beatriz' }).podePublicar).toBe(true);
     expect(com({ assinar: false, nome: '***' }).podePublicar).toBe(true);
   });
 
-  it('etapa "Quem é o agente" vem primeiro e o comportamento saiu; os campos do objetivo pertencem a ela', () => {
+  it('passos 1 e 2 da esteira (G4): "Quem é o agente" vem primeiro, com o nome; o objetivo e as perguntas dele têm etapa própria logo depois', () => {
     const r = validarPublicacao(fatos());
-    expect(r.etapas.map((e) => e.id).slice(0, 5)).toEqual(['quem', 'identidade', 'tom', 'regras', 'conhecimento']);
+    expect(r.etapas.map((e) => e.id).slice(0, 6)).toEqual(['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento']);
     expect(r.etapas[0]).toMatchObject({ titulo: 'Quem é o agente' });
-    expect(etapaDoCampo('objetivo.id')).toBe('quem');
-    expect(etapaDoCampo('objetivo.respostas')).toBe('quem');
+    expect(r.etapas[1]).toMatchObject({ titulo: 'Objetivo do agente' });
+    // O nome do agente subiu para o passo 1 (João, 21/12); o resto da identidade fica onde estava.
+    expect(etapaDoCampo('identidade.nome')).toBe('quem');
+    expect(etapaDoCampo('identidade.assinar')).toBe('identidade');
+    expect(etapaDoCampo('identidade.saudacao')).toBe('identidade');
+    expect(etapaDoCampo('identidade.encerramento')).toBe('identidade');
+    // O objetivo e as perguntas dele ganharam tela própria no passo 2 (João, 20/12).
+    expect(etapaDoCampo('objetivo.id')).toBe('objetivo');
+    expect(etapaDoCampo('objetivo.respostas')).toBe('objetivo');
   });
 
   it('objetivo: sem escolha avisa (ou bloqueia a publicação se o catálogo exige); id fora da lista bloqueia a publicação; catálogo sem lista não pede nada', () => {
     const com = (objetivo: { id: string | null; respostas: Record<string, string | boolean> }, extra: Partial<FatosValidacao> = {}) =>
       validarPublicacao(fatos({ config: configDeTeste({ objetivo }), objetivosCatalogo: ['qualificar', 'vender'], ...extra }));
-    const quem = (r: ReturnType<typeof validarPublicacao>) => r.etapas.find((e) => e.id === 'quem')!;
+    const quem = (r: ReturnType<typeof validarPublicacao>) => r.etapas.find((e) => e.id === 'objetivo')!;
+    const r1 = (r: ReturnType<typeof validarPublicacao>) => r.etapas.find((e) => e.id === 'quem')!;
 
     const vazio = com({ id: null, respostas: {} });
-    expect(quem(vazio).pendencias).toEqual([{ etapa: 'quem', campo: 'objetivo.id', codigo: 'SEM_OBJETIVO', mensagem: 'Escolha um objetivo para o agente saber o que priorizar.' }]);
+    expect(quem(vazio).pendencias).toEqual([{ etapa: 'objetivo', campo: 'objetivo.id', codigo: 'SEM_OBJETIVO', mensagem: 'Escolha um objetivo para o agente saber o que priorizar.' }]);
+    // Nada do objetivo sobra no passo 1.
+    expect(r1(vazio).pendencias).toEqual([]);
     expect(vazio.podePublicar).toBe(true);
 
     const exigido = com({ id: null, respostas: {} }, { obrigatorios: ['objetivo.id'] });
@@ -259,9 +270,11 @@ describe('validação de publicação', () => {
     const r = validarPublicacao(fatos({ config: configDeTeste({ identidade: { ...c.identidade, nome: ' ' }, ia: { ...c.ia, provedorId: null, modelo: '' } }) }));
     expect(r.podePublicar).toBe(false);
     const por = (id: string) => r.etapas.find((e) => e.id === id)!.pendencias.map((p) => p.codigo);
-    expect(por('identidade')).toEqual(['NOME_OBRIGATORIO']);
-    expect(r.etapas.find((e) => e.id === 'identidade')!.pendencias[0]!.mensagem).toBe('Dê um nome ao agente. É assim que ele se apresenta.');
-    expect(por('quem')).toEqual(['SEM_OBJETIVO']);
+    // O nome é do passo 1 ("Quem é o agente"); o objetivo, do passo 2.
+    expect(por('quem')).toEqual(['NOME_OBRIGATORIO']);
+    expect(r.etapas.find((e) => e.id === 'quem')!.pendencias[0]!.mensagem).toBe('Dê um nome ao agente. É assim que ele se apresenta.');
+    expect(por('identidade')).toEqual([]);
+    expect(por('objetivo')).toEqual(['SEM_OBJETIVO']);
     expect(por('ia')).toEqual(['PROVEDOR_OBRIGATORIO', 'MODELO_OBRIGATORIO']);
   });
 

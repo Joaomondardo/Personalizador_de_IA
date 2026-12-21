@@ -48,7 +48,7 @@ export interface PerfilProjetado {
   permissoes: Record<string, Exclude<NivelPermissao, 'oculto'>>;
   habilidades: Record<string, Exclude<NivelPermissao, 'oculto'>>;
   limites: Record<string, number>;
-  /** Objetivos que o cliente pode escolher na etapa "Quem é o agente" (DEV-364). Vazio quando a folha `objetivo.id` está oculta. */
+  /** Objetivos que o cliente pode escolher na etapa do objetivo, o passo 2 da esteira (DEV-364). Vazio quando a folha `objetivo.id` está oculta. */
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar (os mesmos de `PerfilParaCliente`). */
   obrigatorios: string[];

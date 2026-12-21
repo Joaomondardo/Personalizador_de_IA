@@ -52,8 +52,9 @@ export class CriarAgenteUseCase {
       const nome = validarNomeAgente(entrada.nome, perfil.limites['identidade.nome'] ?? LIMITE_NOME_PADRAO);
 
       const config = normalizarConfig(clonarJson(perfil.padroes));
-      // QA 19/12: o nome de identidade (como o agente se apresenta) NÃO copia o nome da lista: nasce vazio e vira pendência da etapa Identidade.
-      config.identidade.nome = '';
+      // Passo 1 da esteira (G4; João, 21/12): o nome dado na criação é o nome do agente (`identidade.nome`, o que o cliente vê no WhatsApp)
+      // e o nome da lista, digitado uma vez só. Substitui o "nasce vazio" do QA de 19/12.
+      config.identidade.nome = nome;
       // Habilidades que funcionam sem configuração já vêm ligadas (retorno do Luciano de 19/12).
       const funcionais = new Set((await this.habilidades.listar(ctx, { apenasFuncionais: true })).map((h) => h.chave));
       config.habilidades.ativas = habilidadesIniciais(config.habilidades.ativas, perfil.habilidades, funcionais);

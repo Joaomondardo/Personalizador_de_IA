@@ -10,7 +10,7 @@ export const TIPOS_PERGUNTA = ['texto', 'sim_nao', 'escolha'] as const;
 export type TipoPergunta = (typeof TIPOS_PERGUNTA)[number];
 
 /**
- * Pergunta de um objetivo (Frente P, decisão do João em 20/12/2026). Cada pergunta vira um campo da etapa "Quem é o agente"; ninguém é
+ * Pergunta de um objetivo (Frente P, decisão do João em 20/12/2026). Cada pergunta vira um campo da etapa do objetivo (passo 2 da esteira); ninguém é
  * obrigado a responder. A Upp define o texto, o tipo e, conforme o tipo, o limite do texto curto ou as opções.
  */
 export interface PerguntaObjetivo {

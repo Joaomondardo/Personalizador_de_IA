@@ -146,13 +146,3 @@ export function criarCliente(baseUrl = URL_API) {
     },
   };
 }
-
-/**
- * QA 19/12: o agente nasce com o nome de identidade vazio (o nome da lista não é copiado) e sem ele não publica.
- * Os testes que publicam dão o nome logo depois de criar, pelo rascunho, como o cliente faria na etapa Identidade.
- */
-export async function darNomeDeIdentidade(cliente, agenteId, nome) {
-  const atual = await cliente.get(`/agents/${agenteId}`);
-  const r = await cliente.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.nome': nome }, revisaoBase: atual.corpo.revisaoRascunho });
-  if (r.status !== 200) throw new Error(`Não consegui dar nome ao agente: ${r.status} ${JSON.stringify(r.corpo)}`);
-}
