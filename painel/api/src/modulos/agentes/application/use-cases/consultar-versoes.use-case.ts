@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
+import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
@@ -121,7 +122,7 @@ export class ConsultarVersoesUseCase {
     const { permissoes, objetivos } = this.perfis.projetarParaPapel(perfil, ctx.papel);
     return {
       permissoes,
-      somenteLeitura: ctx.papel === 'CLIENTE_LEITOR',
+      somenteLeitura: !ehPapelGestor(ctx.papel),
       objetivos,
       nomesHabilidades: Object.fromEntries(habilidades.map((h) => [h.chave, h.nome])),
       nomesProvedores: Object.fromEntries(provedores.map((p) => [p.id, p.nome])),

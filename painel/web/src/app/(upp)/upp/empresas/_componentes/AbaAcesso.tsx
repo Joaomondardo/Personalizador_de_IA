@@ -7,8 +7,8 @@ import { mensagemDeErro } from '@/lib/erros';
 import { empresasApi, type EmpresaUpp } from '../../../../_api/empresas';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 
-/** Sem limite de agentes desde 18/12 (rodada 6): a Upp so libera ou desliga o acesso. */
-export function AbaAcesso({ empresa, aoAtualizar, somenteLeitura = false }: { empresa: EmpresaUpp; aoAtualizar: (e: EmpresaUpp) => void; somenteLeitura?: boolean }) {
+/** Sem limite de agentes desde 18/12 (rodada 6): o administrador da Upp so libera ou desliga o acesso. */
+export function AbaAcesso({ empresa, aoAtualizar }: { empresa: EmpresaUpp; aoAtualizar: (e: EmpresaUpp) => void }) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [salvandoAcesso, setSalvandoAcesso] = useState(false);
@@ -34,13 +34,13 @@ export function AbaAcesso({ empresa, aoAtualizar, somenteLeitura = false }: { em
         <Alternador
           marcado={empresa.acessoHabilitado}
           aoMudar={alterarAcesso}
-          desabilitado={salvandoAcesso || empresa.master || somenteLeitura}
+          desabilitado={salvandoAcesso || empresa.master}
           rotulo="Acesso liberado"
           descricao={empresa.master ? 'A empresa master não pode ser desligada.' : 'Desligar não apaga nada: os agentes e as bases continuam guardados.'}
         />
       </Cartao>
       {/* A conta Upp nao tem bases: nao ha o que limitar. */}
-      {!empresa.master && <LimiteDeLeitura empresa={empresa} aoAtualizar={aoAtualizar} somenteLeitura={somenteLeitura} />}
+      {!empresa.master && <LimiteDeLeitura empresa={empresa} aoAtualizar={aoAtualizar} />}
     </div>
   );
 }
@@ -48,7 +48,7 @@ export function AbaAcesso({ empresa, aoAtualizar, somenteLeitura = false }: { em
 const LIMITE_MAXIMO = 10_000;
 
 /** Limite diario da leitura de imagem e PDF escaneado por IA. Textos aprovados pelo Joao em 21/12/2026. */
-function LimiteDeLeitura({ empresa, aoAtualizar, somenteLeitura }: { empresa: EmpresaUpp; aoAtualizar: (e: EmpresaUpp) => void; somenteLeitura: boolean }) {
+function LimiteDeLeitura({ empresa, aoAtualizar }: { empresa: EmpresaUpp; aoAtualizar: (e: EmpresaUpp) => void }) {
   const { tratarErro } = useSessao();
   const toast = useToast();
   const [valor, setValor] = useState(String(empresa.limitePaginasVisao));
@@ -81,14 +81,12 @@ function LimiteDeLeitura({ empresa, aoAtualizar, somenteLeitura }: { empresa: Em
       <form className="u-stack" onSubmit={salvar} noValidate>
         <div style={{ maxWidth: '14rem' }}>
           <Campo rotulo="Páginas por dia" erro={erro ?? undefined} ajuda="Zero desliga a leitura.">
-            <Entrada type="number" min={0} max={LIMITE_MAXIMO} step={1} inputMode="numeric" value={valor} disabled={somenteLeitura || salvando} onChange={(e) => setValor(e.target.value)} />
+            <Entrada type="number" min={0} max={LIMITE_MAXIMO} step={1} inputMode="numeric" value={valor} disabled={salvando} onChange={(e) => setValor(e.target.value)} />
           </Campo>
         </div>
-        {!somenteLeitura && (
-          <div>
-            <Botao type="submit" carregando={salvando} textoCarregando="Salvando..." disabled={valor.trim() === String(empresa.limitePaginasVisao)}>Salvar</Botao>
-          </div>
-        )}
+        <div>
+          <Botao type="submit" carregando={salvando} textoCarregando="Salvando..." disabled={valor.trim() === String(empresa.limitePaginasVisao)}>Salvar</Botao>
+        </div>
       </form>
     </Cartao>
   );

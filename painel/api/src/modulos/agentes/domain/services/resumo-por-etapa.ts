@@ -15,7 +15,7 @@ export const MAXIMO_TEXTO_RESUMO = 200;
 export interface ContextoResumo extends CatalogosDoResumo {
   /** Campos visíveis ao papel (`projetarParaPapel`). Ausente = oculto. */
   permissoes: Readonly<Record<string, 'leitura' | 'edicao'>>;
-  /** O papel só consulta (CLIENTE_LEITOR). Só o horário precisa: ele não está em `permissoes`. */
+  /** O papel só consulta: o leitor da empresa e a equipe Upp, que vê todos os campos mas não edita o agente do cliente. Nada sai como editável. */
   somenteLeitura?: boolean;
 }
 
@@ -249,7 +249,8 @@ const nivel = (campo: string, ctx: ContextoResumo) => {
   // O horário da equipe não tem folha de permissão: vale para todo perfil (ver `visibilidade.ts`).
   if (ehCampoHorario(campo)) return ctx.somenteLeitura ? 'leitura' : 'edicao';
   const folha = campo === CAMPO_ACOES ? 'habilidades.ativas' : campo;
-  return Object.prototype.hasOwnProperty.call(ctx.permissoes, folha) ? ctx.permissoes[folha] : undefined;
+  if (!Object.prototype.hasOwnProperty.call(ctx.permissoes, folha)) return undefined;
+  return ctx.somenteLeitura ? 'leitura' : ctx.permissoes[folha];
 };
 
 /**

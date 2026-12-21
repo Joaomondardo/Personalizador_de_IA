@@ -46,24 +46,25 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
   daUpp({
     id: 'upp-quem-pode-o-que',
     titulo: 'Quem pode fazer o quê no painel?',
-    sinonimos: ['MASTER', 'gestor', 'papel', 'acesso', 'permissão'],
+    sinonimos: ['MASTER', 'equipe', 'gestor', 'papel', 'acesso', 'permissão'],
     passos: [
       'Administrador da Upp (MASTER): vê e altera tudo na Área da Upp. Veja quem é em "Administradores".',
-      'Pessoa da Upp que ainda não é administradora: entra, mas só vê a tela "Sem acesso administrativo".',
+      'Equipe da Upp: trabalha só nas empresas clientes e lê este guia. Não mexe em chaves de IA, webhooks, perfis, liberação de empresas nem nos acessos da Upp.',
+      'Pessoa da Upp sem nenhum dos dois acessos: entra, mas só vê a tela "Sem acesso administrativo".',
       'Pessoas da empresa cliente: entram como gestoras e criam, testam e publicam os agentes da própria empresa. Hoje não há outro papel para elas.',
       'Para limitar o que o cliente vê ou edita em um agente, abra "Perfis", escolha o perfil e use a aba "Permissões".',
     ],
   }),
   daUpp({
     id: 'upp-dar-acesso-de-administrador',
-    titulo: 'Como dar acesso de administrador a uma pessoa da Upp?',
+    titulo: 'Como dar acesso de equipe ou de administrador a uma pessoa da Upp?',
     sinonimos: ['MASTER', 'conceder', 'liberar colega', 'revogar', 'novo administrador'],
     passos: [
       'Peça à pessoa o identificador que aparece para ela na tela "Sem acesso administrativo".',
       'Abra "Administradores" e clique em "Conceder acesso".',
-      'Preencha "Identificador da pessoa", "Nome da pessoa" e "Motivo da concessão".',
+      'Preencha "Identificador da pessoa" e "Nome da pessoa", escolha "Equipe" ou "Administrador" e escreva o "Motivo da concessão".',
       'Clique em "Conceder acesso" para confirmar.',
-      'Confira se a pessoa aparece na lista. Para tirar o acesso depois, use "Revogar" na linha dela.',
+      'Confira se a pessoa aparece na lista. Para tirar o acesso depois, use "Revogar" na linha dela. Para trocar de um acesso para o outro, revogue antes.',
     ],
   }),
   // UPP-03: implantação de uma nova empresa
