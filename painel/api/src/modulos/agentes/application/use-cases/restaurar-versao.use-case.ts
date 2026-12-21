@@ -20,6 +20,8 @@ export interface ResultadoRestauracao {
   camposNaoRestaurados: Array<{ campo: string; motivo: 'SOMENTE_LEITURA' | 'LIMITE_EXCEDIDO' }>;
   /** Quantos campos internos (ocultos ao cliente) ficaram como estavam; sem nomes. */
   camposInternosNaoRestaurados: number;
+  /** Bases da versão que estão arquivadas: o vínculo volta como estava e impede publicar até ser trocado ou removido (DEV-363, regra 9). */
+  vinculosIndisponiveis: Array<{ baseId: string; baseNome: string; motivo: 'BASE_ARQUIVADA' }>;
 }
 
 /**
@@ -44,6 +46,7 @@ export class RestaurarVersaoUseCase {
 
     const naoRestaurados: Array<{ campo: string; motivo: 'SOMENTE_LEITURA' | 'LIMITE_EXCEDIDO' }> = [];
     let internos = 0;
+    let basesDaVersao = new Set<string>();
     await this.transacao.executar(ctx, async (t) => {
       const agente = await this.servico.exigirAgente(ctx, agenteId, { bloquear: true }, t);
       // Mesma conferência e mesma trava da publicação, antes de qualquer outra coisa: tela velha não substitui o que outra aba ou pessoa gravou.
@@ -67,6 +70,7 @@ export class RestaurarVersaoUseCase {
       }
 
       const daVersao = descongelarConfig(versao.config);
+      basesDaVersao = new Set(daVersao.vinculos.map((v) => v.baseId));
       let config = daVersao.config;
       let ordenados = ordenarVinculos(daVersao.vinculos);
       if (!ctx.ehUpp) {
@@ -126,7 +130,10 @@ export class RestaurarVersaoUseCase {
         t,
       );
     });
+    const detalhe = await this.obter.executar(ctx, agenteId);
+    // `alertasBase` já vem vazio quando o papel não vê as bases do agente.
+    const vinculosIndisponiveis = detalhe.alertasBase.flatMap(({ baseId, baseNome, motivo }) => (motivo === 'BASE_ARQUIVADA' && basesDaVersao.has(baseId) ? [{ baseId, baseNome, motivo }] : []));
     // Campo interno (oculto ao cliente) só entra como contagem: o nome não vaza.
-    return { ...(await this.obter.executar(ctx, agenteId)), camposNaoRestaurados: naoRestaurados, camposInternosNaoRestaurados: internos };
+    return { ...detalhe, vinculosIndisponiveis, camposNaoRestaurados: naoRestaurados, camposInternosNaoRestaurados: internos };
   }
 }
