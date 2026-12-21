@@ -31,7 +31,7 @@ interface Perfil {
 interface Seed {
   aplicarCatalogoBase(c: pg.Client, o?: { apenasImplementadas?: boolean }): Promise<unknown>;
   inserirPerfis(c: pg.Client, lista: unknown[], o: { todasEmpresas: boolean }): Promise<number>;
-  perfisDeProducao(): Perfil[];
+  perfisDeProducao(o?: { comDemonstracao?: boolean }): Perfil[];
   idFixo(nome: string): string;
 }
 type Linha = Record<string, any>;
@@ -169,7 +169,7 @@ async function comoNoServidor(): Promise<pg.Client> {
   const c = await conectar((await fabrica.vazio()).urlDono);
   abertos.push(c);
   for (const m of ['0001_inicial', '0002_catalogo_e_cards_da_base', '0003_cards_dos_modelos_em_rascunho', '0004_horario_e_canais_da_empresa']) await c.query(sql(m));
-  const antigos = seed.perfisDeProducao().map((p) => ({
+  const antigos = seed.perfisDeProducao({ comDemonstracao: true }).map((p) => ({
     ...p,
     objetivos: (p.objetivos ?? []).map(({ perguntas: _novas, ...o }) => ({ ...o, perguntasGuia: GUIAS[p.chave]?.[o.id] ?? [] })),
   }));
@@ -417,7 +417,7 @@ describe('0007 em perfil que a Upp já editou', () => {
 describe('0007 em instalação nova', () => {
   it('o catálogo que o bootstrap grava hoje não é alterado', async () => {
     const catalogoNovo = await catalogo(novo);
-    expect(catalogoNovo).toHaveLength(10);
+    expect(catalogoNovo).toHaveLength(8);
     await novo.query(sql(M0007));
     expect(await catalogo(novo)).toEqual(catalogoNovo);
   });

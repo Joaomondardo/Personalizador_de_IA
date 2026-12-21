@@ -560,15 +560,24 @@ function modelosCatalogo(ia, iaEconomica) {
 
 const TETO_TOKENS_PRODUCAO = 20000;
 
+/** Perfis de demonstração do seed (desenvolvimento e e2e). Fora do bootstrap de produção (G17, parte b). */
+export const PERFIS_DE_DEMONSTRACAO = ['atendimento-geral', 'pre-vendas'];
+
 /**
  * Perfis padrão do bootstrap de produção: os mesmos do seed (fonte única), sem provedor escolhido (provedorId null,
  * esforço null; o modelo é só a sugestão do seed). A Upp cadastra os provedores depois e o cliente escolhe ao criar
  * o agente (`ia.provedorId` e `ia.modelo` são editáveis; sem provedor a publicação fica bloqueada com aviso claro) e só com habilidades implementadas no mapa `habilidades` e em `padroes.habilidades.ativas`.
  * Assim passam na validação do `POST /profiles`, que rejeita chave fora do catálogo.
+ *
+ * G17, parte (b) (João, 20/12: "Seguimos o do Ruda"): os perfis de demonstração ("Atendimento geral" e "Pré-vendas") NÃO vão para
+ * produção; instalação nova só recebe os 8 modelos do catálogo. O seed de desenvolvimento continua com os dois (os e2e usam o
+ * "Atendimento geral"). Servidor que já os tem não muda: o bootstrap usa ON CONFLICT DO NOTHING e nunca apaga nem altera linha existente.
+ * `comDemonstracao` serve só para os testes de migração reproduzirem o bootstrap de antes de 20/12, que levava os dois.
  */
-export function perfisDeProducao() {
+export function perfisDeProducao({ comDemonstracao = false } = {}) {
   const implementadas = new Set(catalogoHabilidades({ apenasImplementadas: true }).map((h) => h.chave));
-  return perfis({ provedorId: null, modelo: 'gpt-5-mini', esforco: null }).map((p) => ({
+  const lista = perfis({ provedorId: null, modelo: 'gpt-5-mini', esforco: null }).filter((p) => comDemonstracao || !PERFIS_DE_DEMONSTRACAO.includes(p.chave));
+  return lista.map((p) => ({
     ...p,
     // Em produção os modelos do catálogo nascem em rascunho: os textos ainda esperam a aprovação da Upp (PENDENTE). A Upp publica pela tela.
     situacaoCatalogo: p.chave.startsWith('catalogo-') ? 'RASCUNHO' : p.situacaoCatalogo,

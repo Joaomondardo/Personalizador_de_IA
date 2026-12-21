@@ -20,7 +20,7 @@ interface Perfil {
 interface Seed {
   aplicarCatalogoBase(c: pg.Client, o?: { apenasImplementadas?: boolean }): Promise<{ agent_profiles: number }>;
   inserirPerfis(c: pg.Client, lista: Perfil[], o: { todasEmpresas: boolean }): Promise<number>;
-  perfisDeProducao(): Perfil[];
+  perfisDeProducao(o?: { comDemonstracao?: boolean }): Perfil[];
   idFixo(nome: string): string;
 }
 
@@ -47,7 +47,7 @@ async function abrirVazio(): Promise<pg.Client> {
 
 /** O bootstrap de produção da main de 43d70cf: os mesmos perfis de hoje, com os 4 modelos em rascunho ainda sem cards. */
 async function bootstrapDa0002(c: pg.Client): Promise<void> {
-  await seed.inserirPerfis(c, seed.perfisDeProducao().map((p) => (EM_RASCUNHO.includes(p.chave) ? { ...p, cardsBase: [] } : p)), { todasEmpresas: false });
+  await seed.inserirPerfis(c, seed.perfisDeProducao({ comDemonstracao: true }).map((p) => (EM_RASCUNHO.includes(p.chave) ? { ...p, cardsBase: [] } : p)), { todasEmpresas: false });
   await seed.aplicarCatalogoBase(c, { apenasImplementadas: true });
 }
 
@@ -102,10 +102,14 @@ describe('0003 sobre o banco do servidor (0002 + bootstrap de 43d70cf)', () => {
     expect(linhas.map((l) => l.cards_base)).toEqual([[], [], [], []]);
   });
 
-  it('o catálogo inteiro fica igual ao de uma instalação nova', async () => {
+  it('os 8 modelos ficam iguais aos de uma instalação nova; os 2 perfis de demonstração que o servidor já tinha continuam lá', async () => {
+    // G17 (b): instalação nova não recebe mais "Atendimento geral" e "Pré-vendas"; o bootstrap não apaga o que o servidor já tem.
+    const demonstracao = ['atendimento-geral', 'pre-vendas'].map((chave) => seed.idFixo(`perfil:${chave}`));
     const instalacaoNova = await catalogo(novo);
-    expect(instalacaoNova).toHaveLength(10);
-    expect(await catalogo(servidor)).toEqual(instalacaoNova);
+    expect(instalacaoNova).toHaveLength(8);
+    const doServidor = await catalogo(servidor);
+    expect(doServidor.filter((l) => !demonstracao.includes(l.id as string))).toEqual(instalacaoNova);
+    expect(doServidor.filter((l) => demonstracao.includes(l.id as string))).toEqual(antes.filter((l) => demonstracao.includes(l.id as string)));
   });
 
   it('os 4 modelos recebem os cards do seed e continuam em rascunho; o Gestor de Atendimento fica com 2', async () => {

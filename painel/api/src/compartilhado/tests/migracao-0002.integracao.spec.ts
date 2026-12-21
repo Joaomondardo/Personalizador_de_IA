@@ -20,7 +20,7 @@ interface Perfil {
 }
 interface Seed {
   aplicarCatalogoBase(c: pg.Client, o?: { apenasImplementadas?: boolean }): Promise<unknown>;
-  perfisDeProducao(): Perfil[];
+  perfisDeProducao(o?: { comDemonstracao?: boolean }): Perfil[];
   idFixo(nome: string): string;
   REGRAS_PROTEGIDAS: unknown;
 }
@@ -46,7 +46,7 @@ async function abrirVazio(): Promise<pg.Client> {
 
 /** O INSERT de perfis do bootstrap de 794fc5c (scripts/lib/catalogo-base.mjs daquela versão: sem as colunas do catálogo). */
 async function bootstrapAntigo(c: pg.Client): Promise<void> {
-  for (const p of seed.perfisDeProducao().filter((x) => PADRAO.includes(x.chave))) {
+  for (const p of seed.perfisDeProducao({ comDemonstracao: true }).filter((x) => PADRAO.includes(x.chave))) {
     await c.query(
       `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, atualizado_em)
        VALUES ($1, $2, $3, $4, 'português do Brasil', $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, true, $10, now())
@@ -103,8 +103,13 @@ describe('0002 sobre o banco do servidor (0001 + bootstrap de 794fc5c)', () => {
     expect(await colunas('tenants')).not.toContain('limite_agentes');
   });
 
-  it('com o bootstrap da main, o catálogo inteiro (os 2 perfis padrão e os modelos) fica igual ao de uma instalação nova', async () => {
-    expect(await catalogo(atualizado)).toEqual(await catalogo(novo));
+  it('com o bootstrap da main, os modelos ficam iguais aos de uma instalação nova; os 2 perfis padrão que o servidor já tinha continuam lá', async () => {
+    // G17 (b): instalação nova não recebe mais os 2 perfis de demonstração, mas o bootstrap não apaga nem altera o que já existe.
+    const demonstracao = PADRAO.map((chave) => seed.idFixo(`perfil:${chave}`));
+    const doServidor = await catalogo(atualizado);
+    expect(doServidor.filter((l) => !demonstracao.includes(l.id))).toEqual(await catalogo(novo));
+    expect(doServidor.filter((l) => demonstracao.includes(l.id))).toHaveLength(2);
+    expect((await catalogo(novo)).some((l) => demonstracao.includes(l.id))).toBe(false);
     for (const chave of PADRAO) {
       expect(await doPerfil(atualizado, chave)).toMatchObject({ situacao: 'PUBLICADO', objetivos: [], obrigatorios: OBRIGATORIOS_FIXOS, cards_base: [] });
     }

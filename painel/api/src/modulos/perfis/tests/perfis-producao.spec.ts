@@ -20,7 +20,8 @@ interface PerfilSeed {
   cardsBase?: Array<{ id: string; titulo: string; paraQueServe: string; exemplo: string; obrigatorio: boolean; orientacoes: string[] }>;
 }
 interface Seed {
-  perfisDeProducao(): PerfilSeed[];
+  perfisDeProducao(o?: { comDemonstracao?: boolean }): PerfilSeed[];
+  PERFIS_DE_DEMONSTRACAO: string[];
   catalogoHabilidades(o: { apenasImplementadas: boolean }): Array<{ chave: string }>;
   REGRAS_PROTEGIDAS: unknown[];
   perfis(p: { provedorId: string | null; modelo: string; esforco: string | null }): PerfilSeed[];
@@ -32,7 +33,6 @@ describe('perfis padrão do bootstrap de produção', () => {
     const catalogo = new Set(seed.catalogoHabilidades({ apenasImplementadas: true }).map((h) => h.chave));
     const perfis = seed.perfisDeProducao();
     expect(perfis.map((p) => p.nome)).toEqual([
-      'Atendimento geral', 'Pré-vendas',
       'Financeiro', 'SDR', 'SDR consultivo', 'Recepcionista / Triagem', 'Vendedor', 'Customer Success', 'Suporte', 'Gestor de Atendimento',
     ]);
     for (const p of perfis) {
@@ -48,6 +48,22 @@ describe('perfis padrão do bootstrap de produção', () => {
       expect(ativas.every((k) => catalogo.has(k))).toBe(true);
       expect((p.padroes.ia as { tetoTokens: unknown }).tetoTokens).toEqual({ ativo: true, valor: 20000 });
     }
+  });
+
+  it('G17 (b), João 20/12: os perfis de demonstração não vão para produção; o seed de desenvolvimento continua com os dois', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    expect(seed.PERFIS_DE_DEMONSTRACAO).toEqual(['atendimento-geral', 'pre-vendas']);
+    const producao = seed.perfisDeProducao().map((p) => p.chave);
+    expect(producao).toHaveLength(8);
+    expect(producao.some((c) => seed.PERFIS_DE_DEMONSTRACAO.includes(c))).toBe(false);
+    expect(producao.every((c) => c.startsWith('catalogo-'))).toBe(true);
+    // Desenvolvimento (scripts/seed.mjs grava `perfis()`): os dois continuam, publicados; os e2e usam o "Atendimento geral".
+    const desenvolvimento = seed.perfis({ provedorId: null, modelo: 'm', esforco: null });
+    expect(desenvolvimento.filter((p) => seed.PERFIS_DE_DEMONSTRACAO.includes(p.chave)).map((p) => [p.nome, p.situacaoCatalogo])).toEqual([
+      ['Atendimento geral', 'PUBLICADO'], ['Pré-vendas', 'PUBLICADO'],
+    ]);
+    // Só para os testes de migração: o bootstrap de antes de 20/12 levava os dois.
+    expect(seed.perfisDeProducao({ comDemonstracao: true }).map((p) => p.chave).slice(0, 2)).toEqual(['atendimento-geral', 'pre-vendas']);
   });
 
   it('catálogo (18/12): em produção os 8 modelos nascem em rascunho (textos PENDENTE); no seed entram os 4 aprovados', async () => {

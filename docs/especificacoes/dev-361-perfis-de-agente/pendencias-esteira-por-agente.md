@@ -18,6 +18,7 @@
 | Data | Decisão | Quem |
 |---|---|---|
 | 18/12 | SDR consultivo sai do catálogo: foge do que é um SDR real | Ruda |
+| 20/12 | SDR consultivo continua no catálogo (revê a linha de 18/12; ver SDR-1) | João |
 | 20/12 | Os agentes do Personalizador são os 8 do site da Upp: SDR, Vendedor, Recepcionista / Triagem, Financeiro, Suporte, Customer Success, Gestor de Atendimento e Gestor de Relatórios (este último é novo, ficha 009). Quando o Luciano fala em "atendimento geral" ou "pré-venda", são nomes diferentes para agentes desses 8 | Ruda |
 | 20/12 | Ordem das telas: agente → perguntas do agente → identidade e tom → empresa → regras → base → horário → habilidades → inteligência → teste e publicação | Ruda (sobre o retorno do Luciano de 19/12) |
 | 20/12 | Aviso "Estou ciente" para campos recomendados e opcionais que mudam o atendimento | Ruda |
@@ -78,7 +79,7 @@
   - o custo por conversa, que precisa do preço de cada modelo.
 - **Sugestão:** (a). É a mais fácil para o cliente e já foi aprovada no SDR.
 - **Quem decide:** João e Luciano.
-- **Decisão:**
+- **Decisão:** (a) 3 faixas (João, 20/12). Econômica = `gpt-6-luna` com raciocínio baixo; Equilibrada = `gpt-6-luna` médio; Avançada = `gpt-6.2-sol` médio. O `gpt-6.1-terra` sai da escolha do cliente. Faixa recomendada de SDR e Recepcionista / Triagem = Econômica. Feito nos PRs #42 e #44.
 
 **G6. Publicar os dados da empresa sem digitar nota**
 - **O que é:** "Salvar e usar nos agentes" publica com nota automática. Hoje a nota é digitada.
@@ -160,7 +161,7 @@
 - **Opções:** (a) a Upp marca os dois como rascunho na tela do catálogo, sem mexer em código; (b) o `perfisDeProducao()` deixa de levar os perfis de demonstração.
 - **Sugestão:** (a) agora e (b) na fase 2. Os testes ponta a ponta usam o "Atendimento geral" (`criarAgenteRascunho`), então ele continua no seed de desenvolvimento.
 - **Quem decide:** João e Upp.
-- **Decisão:**
+- **Decisão:** (a) agora e (b) neste PR (João, 20/12: "Seguimos o do Ruda"). (a): a Upp marca os dois como rascunho pela tela, no servidor. (b): o `perfisDeProducao()` deixou de levar os dois; o seed de desenvolvimento continua com eles.
 
 **G16. Textos para o cliente**
 - **O que é:** cartões, ajudas, avisos e exemplos da esteira foram escritos pelo Ruda.
@@ -179,7 +180,7 @@
 - **O que é:** decidido em 18/12; falta fazer.
 - **Opções:** migração nova (como a 0003), mais a mudança no `seed-dados.mjs`.
 - **Quem decide:** João (como fazer). Avisar o Wesley.
-- **Decisão:**
+- **Decisão:** o SDR consultivo continua no catálogo (João, 20/12, decisão mantida). A linha de 18/12 da seção 1 fica como registro; nada a tirar do seed nem do servidor.
 
 **SDR-2. Card "O que perguntar ao interessado" vira pergunta**
 - **O que é:** sai o card e entra a pergunta obrigatória "O que o SDR descobre antes de passar para o vendedor?", com botões, de 1 a 3, e "Outro".
@@ -189,7 +190,7 @@
 **SDR-3. "Quais regiões ou unidades a empresa atende?" sai das perguntas**
 - **O que é:** a informação fica só no card "Regiões atendidas".
 - **Quem decide:** João (vem de G3).
-- **Decisão:**
+- **Decisão:** a pergunta das regiões sai e a informação fica no card da base "Regiões atendidas" (João, 20/12). Feito no PR #44.
 
 **SDR-4. Perguntas novas do SDR**
 - **O que é:**
@@ -197,7 +198,7 @@
   - "E quem é de fora da área?", com 3 opções, que deixa o Site obrigatório quando a resposta é "indicar o site";
   - "Quem vale a pena passar para o vendedor?", opcional com aviso.
 - **Quem decide:** João.
-- **Decisão:**
+- **Decisão:** em parte (João, 20/12): a pergunta "O agente pode passar preço?" entra em SDR, SDR consultivo e Vendedor. As outras perguntas do SDR-4 seguem em aberto.
 
 **SDR-5. Passar o contato para a unidade certa**
 - **O que é:** o card "Regiões atendidas" diz quem cuida de cada região, mas o destino da transferência é da Upp.

@@ -57,5 +57,5 @@ Ver também a migração `0007_perguntas_do_catalogo_no_servidor` (só dados, Fr
 
 1. Aprovação da Upp dos textos PROPOSTA acima.
 2. Os catálogos que já estão no servidor não recebem as perguntas PROPOSTA pelo seed (o seed não sobrescreve perfil existente) nem pelas migrações (a 0005 e a 0007 não gravam texto PROPOSTA; a 0007 levou só o que já estava decidido). Depois da aprovação, a Upp as cadastra pela aba "Catálogo", ou o João pede outra migração de dados.
-3. "Pré-vendas" e "Atendimento geral" saem do catálogo do cliente (G17, opção a: a Upp os marca como rascunho no servidor). O seed deles fica sem objetivos e `perfisDeProducao()` não foi alterado (fase 2).
+3. "Pré-vendas" e "Atendimento geral" saem do catálogo do cliente (G17, opção a: a Upp os marca como rascunho no servidor). O seed deles fica sem objetivos. G17 (b) feita na Frente D: o `perfisDeProducao()` deixou de levar os dois para instalação nova de produção; o seed de desenvolvimento continua com eles.
 4. Perguntas em tela própria (G4) e Modelo de IA em 3 faixas (G5) não fazem parte desta frente: vão para uma frente nova depois do #39 e do #40.
