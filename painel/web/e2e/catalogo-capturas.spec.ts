@@ -1,6 +1,7 @@
 // E1.1, E1.2 e E7.1: telas do catálogo de agentes, com capturas para a revisão do PR #4 (Downloads/etapa4-capturas/catalogo).
 // Cliente: "Escolher no catálogo" (modal com os agentes publicados) e a lista de agentes sem o indicador de vagas.
 // Upp: aba "Catálogo" do perfil "Atendimento geral" (publicado no catálogo, perfil de demonstração).
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -9,21 +10,20 @@ import { aguardarCasca, acessoLiberado, clienteApi, linkDeEntrada, PASTA_EVIDENC
 const PASTA = join(PASTA_EVIDENCIAS, 'catalogo');
 
 /**
- * Sessão de cada conta, guardada depois da primeira entrada pelo link. A entrada pela tela /entrar passa pelo limite da API (10 por minuto
- * por endereço); com --repeat-each, entrar a cada repetição batia no limite (429) e a tela mostrava "Acesso indisponível". Agora cada
- * conta entra uma vez por processo de teste e as repetições seguintes reaproveitam os cookies (equivalente ao storageState do Playwright).
+ * Sessão de cada conta, guardada num arquivo depois da primeira entrada pelo link (equivalente ao storageState do Playwright). A entrada pela
+ * tela /entrar passa pelo limite da API (10 por minuto por endereço); com --repeat-each, entrar a cada repetição batia no limite (429) e a
+ * tela mostrava "Acesso indisponível". O arquivo fica na pasta de saída do Playwright, que é limpa a cada execução: cada conta entra uma vez
+ * por execução, e as repetições seguintes (mesmo num processo de teste novo) reaproveitam os cookies.
  */
-const sessoes = new Map<string, Awaited<ReturnType<BrowserContext['storageState']>>>();
-
 async function entrarUmaVez(page: Page, chave: string, link: string, aguardar: () => Promise<void>): Promise<void> {
-  const salva = sessoes.get(chave);
-  if (salva) {
-    await page.context().addCookies(salva.cookies);
+  const arquivo = join(test.info().project.outputDir, `.sessao-${chave}.json`);
+  if (existsSync(arquivo)) {
+    await page.context().addCookies((JSON.parse(readFileSync(arquivo, 'utf8')) as { cookies: Parameters<BrowserContext['addCookies']>[0] }).cookies);
     return;
   }
   await page.goto(link);
   await aguardar();
-  sessoes.set(chave, await page.context().storageState());
+  await page.context().storageState({ path: arquivo });
 }
 
 test.describe.configure({ mode: 'serial' });
