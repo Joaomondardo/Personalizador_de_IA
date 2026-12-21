@@ -3,7 +3,7 @@
 // mostrava "Erro ao salvar". O valor antigo que o servidor já tem e que hoje não vale fica como está até a pessoa trocar.
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, entrarComo, sufixo, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, definirHorarioEquipe, entrarComo, sufixo, type ClienteApi } from './ajudantes';
 
 const MULTIPLA = 'O que ele pergunta antes?';
 const LINK = 'Página de status (link)';
@@ -217,6 +217,7 @@ test.describe('link: grava ao sair do campo', () => {
 
   async function abrir(context: BrowserContext, page: Page, respostas: Record<string, unknown> = {}) {
     const id = await criarComRespostas(respostas);
+    await definirHorarioEquipe(api, id); // publicar exige o horário
     await abrirNoObjetivo(context, page, id);
     return { id, link: page.getByRole('textbox', { name: LINK }) };
   }
