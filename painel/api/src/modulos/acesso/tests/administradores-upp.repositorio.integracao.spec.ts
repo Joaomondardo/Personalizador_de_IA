@@ -22,7 +22,7 @@ const UPP = '11111111-1111-4111-8111-111111111111';
 const sistema = ContextoAcesso.sistema('teste-livro');
 const master = ContextoAcesso.deUsuario({ usuarioId: '22222222-2222-4222-8222-222222222222', usuarioNome: 'Maria', tenantId: UPP, papel: 'MASTER', requestId: 'r' });
 const linha = (mudar: Partial<Parameters<AdministradoresUppPrismaRepository['registrar']>[1]> = {}) => ({
-  pessoaId: 'pessoa-q', pessoaRotulo: 'Rótulo Q', acao: 'CONCEDER' as const, responsavelId: master.usuarioId as string, responsavelPessoaId: 'pessoa-p', responsavel: 'Maria', motivo: 'motivo de teste', ...mudar,
+  pessoaId: 'pessoa-q', pessoaRotulo: 'Rótulo Q', acao: 'CONCEDER' as const, papel: 'MASTER' as const, responsavelId: master.usuarioId as string, responsavelPessoaId: 'pessoa-p', responsavel: 'Maria', motivo: 'motivo de teste', ...mudar,
 });
 const gravar = (l = linha()) => transacao.executar(master, (t) => repo.registrar(master, l, t));
 async function erroDe(p: Promise<unknown>): Promise<{ status?: number; codigo?: string; message: string }> {
@@ -58,13 +58,13 @@ beforeEach(async () => {
 
 describe('leitura do livro (R-B1)', () => {
   it('estado da pessoa: vigente, rótulo e última revogação', async () => {
-    expect(await repo.estadoDaPessoa(sistema, 'pessoa-p')).toEqual({ vigente: true, ultimaRevogacaoEmMs: null, rotulo: 'Rotulo pessoa-p' });
-    expect(await repo.estadoDaPessoa(sistema, 'ninguem')).toEqual({ vigente: false, ultimaRevogacaoEmMs: null, rotulo: null });
+    expect(await repo.estadoDaPessoa(sistema, 'pessoa-p')).toEqual({ papel: 'MASTER', ultimaRevogacaoEmMs: null, rotulo: 'Rotulo pessoa-p' });
+    expect(await repo.estadoDaPessoa(sistema, 'ninguem')).toEqual({ papel: null, ultimaRevogacaoEmMs: null, rotulo: null });
     await pelaApi(painel, 'pessoa-q', 'CONCEDER', 'pessoa-p');
     const antes = Date.now();
     await pelaApi(painel, 'pessoa-q', 'REVOGAR', 'pessoa-p');
     const q = await repo.estadoDaPessoa(sistema, 'pessoa-q');
-    expect(q.vigente).toBe(false);
+    expect(q.papel).toBeNull();
     expect(q.rotulo).toBe('Rotulo pessoa-q');
     expect(Math.abs((q.ultimaRevogacaoEmMs as number) - antes)).toBeLessThan(10_000);
   });
@@ -109,7 +109,7 @@ describe('leitura do livro (R-B1)', () => {
 describe('escrita e tradução do gatilho (R-B2, R-B3)', () => {
   it('concede com responsável MASTER vigente; ordem e data vêm do gatilho', async () => {
     await gravar();
-    expect((await repo.estadoDaPessoa(sistema, 'pessoa-q')).vigente).toBe(true);
+    expect((await repo.estadoDaPessoa(sistema, 'pessoa-q')).papel).toBe('MASTER');
     const r = await dono.query('SELECT ordem::int AS ordem, responsavel_pessoa_id AS rp FROM upp_role_grants ORDER BY ordem');
     expect(r.rows.map((x) => x.rp)).toEqual([null, 'pessoa-p']);
   });
@@ -146,7 +146,7 @@ describe('escrita e tradução do gatilho (R-B2, R-B3)', () => {
     const ok = { responsavelPessoaId: 'pessoa-l', responsavel: 'Jôe' };
     await gravar(linha({ pessoaId: 'pessoa-k', pessoaRotulo: 'Karen', ...ok }));
     await gravar(linha({ pessoaId: 'pessoa-k', acao: 'REVOGAR', pessoaRotulo: null, ...ok }));
-    expect((await repo.estadoDaPessoa(sistema, 'pessoa-k')).vigente).toBe(false);
+    expect((await repo.estadoDaPessoa(sistema, 'pessoa-k')).papel).toBeNull();
   });
 
   it('R-B2: trava global ocupada por outra transação passa do lock_timeout e vira 503 LIVRO_OCUPADO; a trava é liberada depois', async () => {
@@ -159,7 +159,7 @@ describe('escrita e tradução do gatilho (R-B2, R-B3)', () => {
     expect(await espera).toMatchObject({ status: 503, codigo: 'LIVRO_OCUPADO' });
     await segurando.query('ROLLBACK');
     await gravar();
-    expect((await repo.estadoDaPessoa(sistema, 'pessoa-q')).vigente).toBe(true);
+    expect((await repo.estadoDaPessoa(sistema, 'pessoa-q')).papel).toBe('MASTER');
   }, 30_000);
 });
 

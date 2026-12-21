@@ -17,6 +17,9 @@ const CONGELADAS: Record<string, string> = {
   '0002_catalogo_e_cards_da_base': 'fefb30f320ecc2babf37989b15f6d7c08303ad43a69dfc583ea657d9fbdf0514',
   // Só dados: cards da base dos 4 modelos em rascunho (teste em migracao-0003.integracao.spec.ts).
   '0003_cards_dos_modelos_em_rascunho': 'e1afff70cd265b1136e93f2b5e3893894fd940c21e683a102a2cca7caf6f0a93',
+  // DEV-361, P13: o livro `upp_role_grants` aceita o acesso de equipe (papel UPP). Teste em migracao-0018.integracao.spec.ts. Fica aqui no meio
+  // porque outras branches acrescentam as delas no fim da lista; a ordem não importa.
+  '0018_acesso_de_equipe_upp': '26cad5fe3adfa980f986eabba3b982a3497717ab6f206c97cc681b7638bd027a',
   // Frente H: colunas opcionais `horario` e `canais` no rascunho dos dados da empresa (teste em migracao-0004.integracao.spec.ts).
   '0004_horario_e_canais_da_empresa': '39de07e9ce62185501407d4c4a7ae72ca30343e27dee2bbb5c59b6ec97ba5fa9',
   // Frente P: perguntas por agente (objetivo.descricao → regras do cliente; perguntasGuia → perguntas). Teste em migracao-0005.integracao.spec.ts.

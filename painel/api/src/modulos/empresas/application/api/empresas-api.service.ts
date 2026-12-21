@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
+import { ErroNaoEncontrado, ErroProibido } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { CifraCredenciais } from '../../../../compartilhado/infrastructure/cifra';
 import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, AcessoEmpresa } from '../../domain/empresa';
@@ -28,6 +28,13 @@ export class EmpresasApiService implements EmpresasApi {
     if (!e) return null;
     const { integracao: _integracao, limitePaginasVisao: _limite, criadoEm: _c, atualizadoEm: _a, ...empresa } = e;
     return empresa;
+  }
+
+  async contextoDaEmpresa(ctx: ContextoAcesso, tenantId: string): Promise<ContextoAcesso> {
+    if (!ctx.ehUpp) throw new ErroProibido('Só a Upp consulta outras empresas.');
+    const e = await this.repositorio.buscarPorId(ctx, tenantId);
+    if (!e || e.master) throw new ErroNaoEncontrado('Empresa não encontrada.');
+    return ctx.paraTenant(e.id);
   }
 
   async revogarSessoes(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<void> {

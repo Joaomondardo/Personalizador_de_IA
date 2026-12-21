@@ -215,6 +215,8 @@ export interface DetalheAgente {
   promptDesatualizado?: boolean;
   testeValido: boolean;
   testeEm: string | null;
+  /** `false`: o objetivo escolhido dispensa o horario da equipe e o editor pula o passo. A regra mora na API. Ausente = obrigatorio. */
+  horarioEquipeObrigatorio?: boolean;
   revisaoRascunho: number;
   rascunhoAtualizadoEm: string;
   restauradoDaVersao: number | null;
@@ -302,20 +304,71 @@ export interface VersaoAgente {
   vigente: boolean;
 }
 
-export interface DetalheVersao extends VersaoAgente {
-  config: ConfigAgente;
+// ----- resumo por etapa (DEV-366): o histórico e a revisão final leem o mesmo formato -----
+export interface ValorResumido {
+  texto: string;
+  /** Só em campo de lista: uma linha por item. */
+  itens?: string[];
+  /** Só em campo de valor único: o valor inteiro (o `texto` é cortado em 200 caracteres). */
+  bruto?: unknown;
 }
 
-export interface DiferencaCampo {
+export interface ItemDeResumo {
   campo: string;
-  de: unknown;
-  para: unknown;
+  rotulo: string;
+  valor: ValorResumido;
+  editavel: boolean;
+}
+
+export type TipoMudanca = 'adicionado' | 'removido' | 'editado';
+
+export interface Mudanca {
+  campo: string;
+  rotulo: string;
+  tipo: TipoMudanca;
+  /** Ausente em `adicionado`. */
+  antes?: ValorResumido;
+  /** Ausente em `removido`. */
+  depois?: ValorResumido;
+  /** Só em campo de lista. */
+  itens?: Array<{ tipo: TipoMudanca; texto: string }>;
+}
+
+export interface EtapaDaRevisao {
+  etapa: IdEtapa;
+  titulo: string;
+  situacao: 'nova' | 'alterada' | 'igual';
+  resumo: ItemDeResumo[];
+  mudancas: Mudanca[];
+  pendencias: PendenciaValidacao[];
+  /** Só na etapa da base: vínculos que pedem atenção. */
+  bases?: Array<{ baseId: string; nome: string; situacao: 'REVISAO_NOVA' | 'BASE_ARQUIVADA' | 'INDISPONIVEL' }>;
+}
+
+/** Resposta de `GET /agents/:id/review`. */
+export interface RevisaoFinal {
+  /** Vai como `revisaoBase` ao publicar: o servidor recusa se o rascunho mudou depois desta leitura. */
+  rascunhoRevisao: number;
+  vigente: { numero: number; criadoEm: string } | null;
+  estado: 'primeira_publicacao' | 'alterado' | 'igual';
+  comportamentoMudou: boolean;
+  soOrdemMudou: boolean;
+  etapas: EtapaDaRevisao[];
+  /** Pendências sem etapa neste agente. */
+  pendencias: PendenciaValidacao[];
+  empresa: { situacao: 'publicada' | 'alteracoes_nao_publicadas' | 'nunca_publicada'; podeEditar: boolean };
+}
+
+export interface DetalheVersao extends VersaoAgente {
+  config: ConfigAgente;
+  resumo: Array<{ etapa: IdEtapa; titulo: string; itens: ItemDeResumo[] }>;
 }
 
 export interface Comparacao {
   a: number;
   b: number;
-  diferencas: DiferencaCampo[];
+  /** Só as etapas que mudaram, na ordem da tela. */
+  etapas: Array<{ etapa: IdEtapa; titulo: string; mudancas: Mudanca[] }>;
 }
 
 export interface ProvedorDisponivel {
@@ -398,10 +451,13 @@ export const agentesApi = {
     await gravacoesDeSaida.get(id);
     return http.get<DetalheAgente>(`/agents/${id}`, sinal);
   },
-  alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }),
+  /** `aoFechar`: a página está fechando, e o envio precisa terminar mesmo assim. */
+  alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number, aoFechar?: boolean) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }, aoFechar),
   alterarConhecimento: (id: string, vinculos: Array<{ baseId: string; revisaoId?: string }>, revisaoBase: number) =>
     http.put<{ revisao: number; agente: DetalheAgente }>(`/agents/${id}/knowledge`, { vinculos, revisaoBase }),
   validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`/agents/${id}/validation`, sinal),
+  /** Revisão final: o rascunho por etapa e o que muda desde a versão vigente. */
+  revisaoFinal: (id: string, sinal?: AbortSignal) => http.get<RevisaoFinal>(`/agents/${id}/review`, sinal),
   /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
   estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`/agents/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
   /** `revisaoBase`: revisão do rascunho que a tela mostra. */

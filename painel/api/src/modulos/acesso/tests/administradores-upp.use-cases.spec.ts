@@ -27,6 +27,7 @@ function montar(opcoes: { erroNoLivro?: Error; ambiente?: Ambiente } = {}) {
       ordem.push('livro');
       if (opcoes.erroNoLivro) throw opcoes.erroNoLivro;
     }),
+    estadoDaPessoa: vi.fn(async () => ({ papel: null, ultimaRevogacaoEmMs: null, rotulo: null })),
     listarVigentes: vi.fn(async () => []),
     historico: vi.fn(async () => ({ itens: [], proximoCursor: null })),
   };
@@ -90,7 +91,7 @@ describe('U6: ConcederMasterUseCase', () => {
     expect(r).toMatchObject({ pessoaId: 'pessoa-2', pessoaRotulo: 'Pedro', papel: 'MASTER', concedidoPorNome: 'Maria do livro' });
     expect(m.livro.registrar).toHaveBeenCalledWith(
       expect.anything(),
-      { pessoaId: 'pessoa-2', pessoaRotulo: 'Pedro', acao: 'CONCEDER', responsavelId: atorDaEntrada(UPP, RESP), responsavelPessoaId: RESP, responsavel: 'Maria do livro', motivo: 'novo administrador' },
+      { pessoaId: 'pessoa-2', pessoaRotulo: 'Pedro', papel: 'MASTER', acao: 'CONCEDER', responsavelId: atorDaEntrada(UPP, RESP), responsavelPessoaId: RESP, responsavel: 'Maria do livro', motivo: 'novo administrador' },
       expect.anything(),
     );
     expect(m.ordem).toEqual(['inicio-tx', 'livro', 'acesso.master_concedido', 'commit']);

@@ -856,10 +856,10 @@ model VisionDailyPages {
   @@map("vision_daily_pages")
 }
 
-/// Livro imutável de concessões do papel MASTER da conta Upp (ADR sessao-administrativa-e-papel-master §6). Só inserção.
+/// Livro imutável de quem tem acesso à conta Upp: administrador (MASTER) ou equipe (UPP, migração 0018; DEV-361, P13), um por pessoa (ADR sessao-administrativa-e-papel-master §6). Só inserção.
 /// Global, sem `tenant_id` e sem `atualizado_em`. `ordem` e `criado_em` são atribuídos pelo gatilho
 /// `upp_role_grants_conferir` depois da trava (o valor enviado é sobrescrito): o repositório não os envia. O gatilho também recusa
-/// responsável que não é MASTER vigente, concessão duplicada, revogação de quem não é MASTER e do último MASTER.
+/// responsável que não é MASTER vigente, concessão a quem já tem acesso, revogação do que a pessoa não tem e do último MASTER.
 model UppRoleGrant {
   id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ordem               BigInt   @unique @default(autoincrement())

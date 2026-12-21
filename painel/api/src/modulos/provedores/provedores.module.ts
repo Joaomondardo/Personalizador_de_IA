@@ -10,12 +10,13 @@ import { ListarProvedoresUseCase } from './application/use-cases/listar-provedor
 import { RemoverProvedorUseCase } from './application/use-cases/remover-provedor.use-case';
 import { ProvedoresPrismaRepository } from './infrastructure/repositories/provedores.prisma-repository';
 import { ProvedoresDisponiveisController } from './presentation/controllers/provedores-disponiveis.controller';
+import { ProvedoresUppController } from './presentation/controllers/provedores-upp.controller';
 import { ProvedoresController } from './presentation/controllers/provedores.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [ProvedoresController, ProvedoresDisponiveisController],
+  controllers: [ProvedoresController, ProvedoresDisponiveisController, ProvedoresUppController],
   providers: [
     RegistroConsultaUsoProvedor,
     ListarProvedoresUseCase,

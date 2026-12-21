@@ -128,7 +128,7 @@ describe('I2: CHECKs', () => {
   };
 
   it.each([
-    ['papel diferente de MASTER', { papel: 'UPP' }],
+    ['papel fora de MASTER e UPP', { papel: 'CLIENTE_GESTOR' }],
     ['ação inválida', { acao: 'APAGAR' }],
     ['pessoa com espaço', { pessoa: 'a b' }],
     ['pessoa com |', { pessoa: 'a|b' }],

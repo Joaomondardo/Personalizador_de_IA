@@ -39,12 +39,13 @@ import { JobFalhouListener } from './infrastructure/adapters/job-falhou.listener
 import { RegistroJobsConhecimento } from './infrastructure/jobs/processar-item.job';
 import { ConhecimentoPrismaRepository } from './infrastructure/repositories/conhecimento.prisma-repository';
 import { ConhecimentoController } from './presentation/controllers/conhecimento.controller';
+import { ConhecimentoUppController } from './presentation/controllers/conhecimento-upp.controller';
 import { UploadDocumentoInterceptor } from './presentation/interceptors/upload-documento.interceptor';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [ConhecimentoController],
+  controllers: [ConhecimentoController, ConhecimentoUppController],
   providers: [
     // use cases
     ListarBasesUseCase,

@@ -55,6 +55,7 @@ function horaCurta(d: Date): string {
 function IndicadorSalvamento({ estado, salvoEm, aoTentarDeNovo, mostrarTentar, ativo }: { estado: EstadoSalvamento; salvoEm: Date | null; aoTentarDeNovo: () => void; mostrarTentar: boolean; ativo: boolean }) {
   let conteudo: React.ReactNode = null;
   if (!ativo) conteudo = null;
+  else if (estado === 'link') conteudo = <>Link ainda não salvo</>; // PROPOSTA (texto para a Upp)
   else if (estado === 'pendente') conteudo = <>Alterações a salvar...</>;
   else if (estado === 'salvando') conteudo = <><span className="u-spinner" aria-hidden="true" />Salvando...</>;
   else if (estado === 'salvo' && salvoEm) conteudo = <><Icone nome="sucesso" />Salvo às {horaCurta(salvoEm)}</>;
@@ -232,6 +233,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     alterar: rascunho.alterar,
     alterarVarios: rascunho.alterarVarios,
     alterarRespostas: rascunho.alterarRespostas,
+    confirmarLinks: rascunho.confirmarLinks,
     errosCampo: rascunho.errosCampo,
     podeEditar,
     nivel: (campo) => nivelDoCampo(perfil, campo),
@@ -259,10 +261,15 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // tela com a pessoa dentro dela. Ela aparece também se passar a ter o que decidir (ex.: o objetivo escolhido saiu do catálogo).
   const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
   const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
-  const etapas = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
+  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
   /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
   const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
-  const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapas[0]?.id ?? 'empresa');
+  const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapasDoPerfil[0]?.id ?? 'empresa');
+  // Horário da equipe: o passo é pulado quando o objetivo o dispensa (esteira-por-agente.md, 3.8, passo 7). Com horário ou orientação já
+  // preenchidos ele continua à vista, porque seguem valendo e a pessoa precisa poder mudá-los; e não some com a pessoa dentro dele.
+  const { faixas: faixasEquipe = [], mensagemFora = '' } = rascunho.config.horarios ?? {};
+  const temHorario = agente.horarioEquipeObrigatorio !== false || faixasEquipe.length > 0 || mensagemFora.trim() !== '' || etapaId === 'horarios';
+  const etapas = etapasDoPerfil.filter((e) => e.id !== 'horarios' || temHorario);
   // Etapa 'ia' (antiga) cai na etapa unida "IA e formatacao".
   const setEtapaId = useCallback((id: string) => setEtapaIdBruto(etapaDaTela(id)), []);
   const indice = Math.max(0, etapas.findIndex((e) => e.id === etapaId));
@@ -437,10 +444,10 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
   else if (Object.keys(rascunho.errosCampo).length > 0) motivoPublicar = 'Corrija os campos destacados no formulário.';
-  else if (rascunho.haNaoSalvo) motivoPublicar = 'Aguarde o salvamento terminar.';
+  else if (rascunho.publicarEspera) motivoPublicar = 'Aguarde o salvamento terminar.';
   else if (!v) motivoPublicar = 'Conferindo o agente...';
   else if (!v.podePublicar) motivoPublicar = etapasComPendencia.length > 0 ? `Resolva as pendências antes de publicar (${etapasComPendencia.map((e) => e.curto).join(', ')}).` : 'Resolva as pendências antes de publicar.';
-  else if (agente.estado === 'PUBLICADO' && !agente.alteracoesPendentes && !agente.promptDesatualizado) motivoPublicar = 'Não há alterações para publicar.';
+  else if (agente.estado === 'PUBLICADO' && !agente.alteracoesPendentes && !agente.promptDesatualizado && !rascunho.linkVaiSerGravado) motivoPublicar = 'Não há alterações para publicar.';
 
   async function alternarArquivamento() {
     setAcaoCarregando(true);
@@ -716,7 +723,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       <ModalPublicar
         aberto={publicando}
         aoFechar={() => setPublicando(false)}
-        aoAguardarSalvamento={rascunho.descarregar}
+        aoAguardarSalvamento={rascunho.descarregarOuFalhar}
         revisaoAtual={rascunho.revisaoAtual}
         seguiuSem={itensAviso}
         aoIrParaEtapa={(id) => {

@@ -9,9 +9,9 @@ import { idSchema } from '../schemas/acesso.schema';
 export class SessoesController {
   constructor(private readonly revogar: RevogarSessoesUseCase) {}
 
-  /** Conta Upp: encerra as sessões da empresa (cookies anteriores a agora deixam de valer). */
+  /** Só o administrador: encerra as sessões da empresa (cookies anteriores a agora deixam de valer). */
   @Post(':id/sessions/revoke')
-  @Papeis('MASTER', 'UPP')
+  @Papeis('MASTER')
   @HttpCode(204)
   async revogarSessoes(@Ctx() ctx: ContextoAcesso, @Param('id', new PipeZod(idSchema)) tenantId: string): Promise<void> {
     await this.revogar.executar(ctx, tenantId);
