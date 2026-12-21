@@ -54,7 +54,7 @@ function horaCurta(d: Date): string {
 function IndicadorSalvamento({ estado, salvoEm, aoTentarDeNovo, mostrarTentar, ativo }: { estado: EstadoSalvamento; salvoEm: Date | null; aoTentarDeNovo: () => void; mostrarTentar: boolean; ativo: boolean }) {
   let conteudo: React.ReactNode = null;
   if (!ativo) conteudo = null;
-  else if (estado === 'link') conteudo = <>Link ainda não salvo</>; // PROPOSTA (texto para a Upp)
+  else if (estado === 'link') conteudo = <>Link ainda não salvo</>;
   else if (estado === 'pendente') conteudo = <>Alterações a salvar...</>;
   else if (estado === 'salvando') conteudo = <><span className="u-spinner" aria-hidden="true" />Salvando...</>;
   else if (estado === 'salvo' && salvoEm) conteudo = <><Icone nome="sucesso" />Salvo às {horaCurta(salvoEm)}</>;

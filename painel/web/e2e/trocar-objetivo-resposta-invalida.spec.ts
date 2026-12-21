@@ -212,7 +212,7 @@ test.describe('link: grava ao sair do campo', () => {
   /** Mais que a espera da gravação automática (800 ms) somada à gravação. */
   const PAUSA = 2_000;
   const salvoAs = (page: Page) => page.getByText(/^Salvo às/);
-  const naoSalvo = (page: Page) => page.getByText('Link ainda não salvo'); // PROPOSTA (texto da tela)
+  const naoSalvo = (page: Page) => page.getByText('Link ainda não salvo');
   const statusNaApi = async (id: string) => (await objetivoNaApi(id)).respostas.status;
 
   async function abrir(context: BrowserContext, page: Page, respostas: Record<string, unknown> = {}) {
@@ -309,7 +309,7 @@ test.describe('link: grava ao sair do campo', () => {
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     const modal = page.getByRole('dialog');
     await modal.getByRole('button', { name: /^Publicar/ }).last().click();
-    await expect(modal.getByText(/As últimas alterações não foram salvas/)).toBeVisible(); // PROPOSTA (texto da tela)
+    await expect(modal.getByText(/As últimas alterações não foram salvas/)).toBeVisible();
     expect(publicou).toBe(false);
     await expect(link).toHaveValue(STATUS);
   });
