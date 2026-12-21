@@ -34,12 +34,13 @@ import { CodificadorTokensGpt } from './infrastructure/adapters/codificador-toke
 import { BaseRevisadaListener } from './infrastructure/adapters/base-revisada.listener';
 import { AgentesPrismaRepository } from './infrastructure/repositories/agentes.prisma-repository';
 import { AgentesController } from './presentation/controllers/agentes.controller';
+import { AgentesUppController } from './presentation/controllers/agentes-upp.controller';
 import { WebhooksAgenteController } from './presentation/controllers/webhooks-agente.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [AgentesController, WebhooksAgenteController],
+  controllers: [AgentesController, WebhooksAgenteController, AgentesUppController],
   providers: [
     // infraestrutura
     AgentesPrismaRepository,
