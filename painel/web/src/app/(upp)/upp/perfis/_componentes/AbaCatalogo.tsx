@@ -72,7 +72,7 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
 
       <Cartao
         titulo="Objetivos que o cliente pode escolher"
-        descricao="O cliente escolhe o objetivo do agente nesta lista. As perguntas viram campos na etapa “Quem é o agente”; os exemplos ajudam a completar: um por linha."
+        descricao="O cliente escolhe o objetivo do agente nesta lista. As perguntas viram campos na etapa do objetivo; os exemplos ajudam a completar: um por linha."
         rodape={
           <Botao variante="outline-primary" icone="mais" onClick={() => mudar({ objetivos: [...objetivos, { id: idSugerido('', objetivos.map((o) => o.id)), titulo: '', descricao: '', perguntas: [], exemplos: [] }] })}>
             Adicionar objetivo

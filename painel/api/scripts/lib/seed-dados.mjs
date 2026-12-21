@@ -281,7 +281,7 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
 /** Obrigatórios em todo agente (18/12): nome, saudação e horário. Mesma lista de `perfis/domain/catalogo.ts`. */
 export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 
-// Perguntas do objetivo (Frente P, 20/12; esteira por agente, 21/12): cada uma vira um campo da etapa "Quem é o agente".
+// Perguntas do objetivo (Frente P, 20/12; esteira por agente, 21/12): cada uma vira um campo da etapa do objetivo (passo 2, G4).
 // Tipos: 'texto' (limite padrão 300), 'sim_nao', 'escolha' (uma opção) e 'multipla' (várias opções, até `maximo`).
 // `obrigatoria`: sem resposta, o agente não publica e a criação não passa da etapa. `aviso`: o risco de deixar a opcional vazia, mostrado
 // no aviso "Estou ciente" (não vai ao prompt).

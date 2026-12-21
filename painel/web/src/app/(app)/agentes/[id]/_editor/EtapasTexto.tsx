@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { BloqueadoPelaUpp, Botao, CartaoRadio, GrupoRadio, ModalConfirmacao, Segmentado } from '@/componentes';
 import { CampoTexto, ValorLeitura, useApresentacao } from './Campos';
-import { nomeLimpo, nomeTemCaracteresRemovidos, ROTULO_CAMPO, lerCampo } from './vocabulario';
+import { nomeLimpo, ROTULO_CAMPO, lerCampo } from './vocabulario';
 import { useEditor } from './contexto';
 import { AJUDA_MARCADORES, AVISO_SAUDACAO_VAZIA, PERGUNTA_EXEMPLO_TOM, PERGUNTA_TROCA_TOM, TITULO_EXEMPLO_TOM, VOLTAR_A_SUGESTAO } from './textos-tom-identidade';
 import { trocarTom, type CampoTroca } from './troca-tom';
@@ -11,23 +11,16 @@ import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, instrucoesFalamDeTrans
 
 const TOM_PADRAO = 'proximo';
 
+/** Identidade: como o agente assina, cumprimenta e se despede. O nome do agente subiu para o passo 1, "Quem é o agente" (G4, 21/12). */
 export function EtapaIdentidade() {
   const { config, alterar } = useEditor();
   const modoAssinar = useApresentacao('identidade.assinar');
   const assinar = config.identidade?.assinar === true;
-  const nomeBruto = config.identidade?.nome ?? '';
-  const nome = nomeLimpo(nomeBruto);
+  const nome = nomeLimpo(config.identidade?.nome ?? '');
   const textoAssinar = assinar ? 'Sim' : 'Não';
-  const ajudaNome = 'O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Com a assinatura ligada, ele também assina as mensagens.';
   return (
     <div className="u-agente-etapa">
-      <div className="u-agente-nome-assinar">
-        <CampoTexto
-          campo="identidade.nome"
-          obrigatorio
-          placeholder="Ex.: Bia" // PROPOSTA (texto para a Upp)
-          ajuda={assinar && nomeTemCaracteresRemovidos(nomeBruto) ? `${ajudaNome} Os caracteres * _ ~ \`, as quebras de linha e os caracteres invisíveis não aparecem na assinatura.` : ajudaNome}
-        />
+      <div>
         {modoAssinar === 'edicao' && (
           <div className="u-field">
             <span className="u-label" id="rotulo-assinar">

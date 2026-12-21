@@ -86,7 +86,7 @@ describe('pergunta obrigatória', () => {
     expect(respondida({ id: 'x', texto: 'x', tipo: 'escolha', opcoes: ['A', 'B'] }, 'C')).toBe(false);
   });
 
-  it('sem resposta, bloqueia só a publicação, na etapa "Quem é o agente", uma pendência por pergunta', () => {
+  it('sem resposta, bloqueia só a publicação, na etapa do objetivo (passo 2, G4), uma pendência por pergunta', () => {
     const fatos: FatosValidacao = {
       status: 'RASCUNHO', config: configDeTeste(), pendenciasOpcao: [], basesSemItemPronto: [], totalVinculos: 1, canalConfigurado: true, testeValido: true,
       perguntasSemResposta: [{ id: 'passa-preco', texto: PRECO.texto }, { id: 'o-que-descobre', texto: DESCOBRE.texto }],
@@ -94,8 +94,8 @@ describe('pergunta obrigatória', () => {
     const r = validarPublicacao(fatos);
     const pendencias = r.etapas.flatMap((e) => e.pendencias).filter((p) => p.codigo === 'PERGUNTA_OBRIGATORIA');
     expect(pendencias.map((p) => [p.etapa, p.campo, p.referencia, p.bloqueia])).toEqual([
-      ['quem', 'objetivo.respostas', 'passa-preco', 'publicacao'],
-      ['quem', 'objetivo.respostas', 'o-que-descobre', 'publicacao'],
+      ['objetivo', 'objetivo.respostas', 'passa-preco', 'publicacao'],
+      ['objetivo', 'objetivo.respostas', 'o-que-descobre', 'publicacao'],
     ]);
     expect(pendencias[0]?.mensagem).toContain('O SDR pode passar preço?');
     expect(validarPublicacao({ ...fatos, perguntasSemResposta: [] }).etapas.flatMap((e) => e.pendencias).some((p) => p.codigo === 'PERGUNTA_OBRIGATORIA')).toBe(false);

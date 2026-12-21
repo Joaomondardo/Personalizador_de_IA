@@ -26,7 +26,7 @@ export interface PerguntaObjetivo {
   instrucaoNao?: string;
   /** Várias opções: quantas o cliente pode marcar (ausente = todas). */
   maximo?: number;
-  /** Esteira por agente: sem resposta, o agente não publica e a criação não passa da etapa "Quem é o agente". */
+  /** Esteira por agente: sem resposta, o agente não publica e a criação não passa da etapa do objetivo (passo 2). */
   obrigatoria?: boolean;
   /** Só na opcional: o risco de deixar sem resposta, mostrado ao cliente no aviso "Estou ciente" (nunca vai ao prompt). */
   aviso?: string;

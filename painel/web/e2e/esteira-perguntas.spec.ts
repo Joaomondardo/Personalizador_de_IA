@@ -1,4 +1,4 @@
-// Esteira por agente (Ruda, 21/12): na etapa "Quem é o agente", pergunta de várias opções com máximo, pergunta obrigatória (trava o
+// Esteira por agente (Ruda, 21/12): na etapa do objetivo (passo 2, G4), pergunta de várias opções com máximo, pergunta obrigatória (trava o
 // "Próxima etapa" na criação e a publicação) e o risco da pergunta opcional no aviso "Estou ciente". O teste cria o próprio perfil de
 // catálogo (como a Upp, pela API) para não depender do banco de desenvolvimento.
 import type { Page } from '@playwright/test';
@@ -74,7 +74,10 @@ test('obrigatórias travam a etapa, a múltipla respeita o máximo e a opcional 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/agentes/${id}`);
   await aguardarCasca(page);
+  // Passo 1 ("Quem é o agente"): o nome veio da criação e nada trava; o objetivo e as perguntas ficam no passo 2 (G4).
   await expect(etapaAtual(page)).toHaveText('Quem é');
+  await proxima(page).click();
+  await expect(etapaAtual(page)).toHaveText('Objetivo');
 
   const objetivo = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio', { name: /Qualificar contatos/ });
   if (!(await objetivo.isChecked())) {
@@ -83,18 +86,18 @@ test('obrigatórias travam a etapa, a múltipla respeita o máximo e a opcional 
     await s;
   }
 
-  // As obrigatórias sem resposta: pendência de publicação na etapa "Quem é", uma por pergunta, e o "Próxima etapa" não avança.
+  // As obrigatórias sem resposta: pendência de publicação na etapa do objetivo, uma por pergunta, e o "Próxima etapa" não avança.
   await expect.poll(async () => {
     const v = (await api.get(`/agents/${id}/validation`)).corpo;
-    return (v.etapas as Array<{ pendencias: Array<{ codigo: string; referencia?: string }> }>).flatMap((e) => e.pendencias).filter((p) => p.codigo === 'PERGUNTA_OBRIGATORIA').map((p) => p.referencia);
-  }).toEqual(['passa-preco', 'o-que-descobre']);
+    return (v.etapas as Array<{ id: string; pendencias: Array<{ codigo: string; referencia?: string }> }>).flatMap((e) => e.pendencias.filter((p) => p.codigo === 'PERGUNTA_OBRIGATORIA').map((p) => `${e.id}:${p.referencia}`));
+  }).toEqual(['objetivo:passa-preco', 'objetivo:o-que-descobre']);
   const multipla = page.getByRole('group', { name: MULTIPLA });
   await expect(multipla.getByRole('checkbox')).toHaveCount(OPCOES.length);
   await expect(multipla.getByText('Marque até 2 (0 de 2).')).toBeVisible();
   await proxima(page).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Para continuar, resolva os 2 itens' })).toBeVisible();
   await expect(page.getByText('Responda esta pergunta. Ela é obrigatória para este agente.')).toHaveCount(2);
-  await expect(etapaAtual(page)).toHaveText('Quem é');
+  await expect(etapaAtual(page)).toHaveText('Objetivo');
   await foto(page, '1-obrigatorias-sem-resposta');
 
   // Várias opções: marca 2; as outras ficam desabilitadas até desmarcar uma.

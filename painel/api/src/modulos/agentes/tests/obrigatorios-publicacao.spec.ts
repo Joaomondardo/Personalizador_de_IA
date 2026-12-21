@@ -100,9 +100,9 @@ describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
     expect(r.podeTestar).toBe(true);
   });
 
-  it('objetivo obrigatório tem regra própria em "Quem é o agente": OBJETIVO_OBRIGATORIO bloqueia só a publicação, sem CAMPO_OBRIGATORIO', () => {
+  it('objetivo obrigatório tem regra própria na etapa do objetivo: OBJETIVO_OBRIGATORIO bloqueia só a publicação, sem CAMPO_OBRIGATORIO', () => {
     const r = validarPublicacao(fatos({ obrigatorios: ['objetivo.id'], objetivosCatalogo: ['qualificar'], config: configDeTeste({ objetivo: { id: null, respostas: {} } }) }));
-    const pend = r.etapas.find((e) => e.id === 'quem')!.pendencias;
+    const pend = r.etapas.find((e) => e.id === 'objetivo')!.pendencias;
     expect(pend.map((p) => p.codigo)).toEqual(['OBJETIVO_OBRIGATORIO']);
     expect(pend[0]!.bloqueia).toBe('publicacao');
     expect(r.podePublicar).toBe(false);
@@ -126,11 +126,12 @@ describe('validarPublicacao com obrigatórios e bloqueia (C3)', () => {
     expect(r.podeTestar).toBe(false);
   });
 
-  it('nome de identidade vazio (QA 19/12) bloqueia só a publicação: aparece na etapa Identidade e o agente continua testável', () => {
+  it('nome do agente vazio bloqueia só a publicação: aparece no passo 1 ("Quem é o agente", G4) e o agente continua testável', () => {
     const c = completa();
     c.identidade.nome = '';
     const r = validarPublicacao(fatos({ config: c }));
-    const nome = r.etapas.find((e) => e.id === 'identidade')!.pendencias.find((p) => p.codigo === 'NOME_OBRIGATORIO')!;
+    expect(r.etapas.find((e) => e.id === 'identidade')!.pendencias).toEqual([]);
+    const nome = r.etapas.find((e) => e.id === 'quem')!.pendencias.find((p) => p.codigo === 'NOME_OBRIGATORIO')!;
     expect(nome.bloqueia).toBe('publicacao');
     expect(nome.mensagem).toBe('Dê um nome ao agente. É assim que ele se apresenta.');
     expect(r.podePublicar).toBe(false);

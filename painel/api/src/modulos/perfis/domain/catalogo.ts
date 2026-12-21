@@ -10,7 +10,7 @@ export const TIPOS_PERGUNTA = ['texto', 'sim_nao', 'escolha', 'multipla'] as con
 export type TipoPergunta = (typeof TIPOS_PERGUNTA)[number];
 
 /**
- * Pergunta de um objetivo (Frente P, decisão do João em 20/12/2026). Cada pergunta vira um campo da etapa "Quem é o agente"; ninguém é
+ * Pergunta de um objetivo (Frente P, decisão do João em 20/12/2026). Cada pergunta vira um campo da etapa do objetivo (passo 2 da esteira); ninguém é
  * obrigado a responder. A Upp define o texto, o tipo e, conforme o tipo, o limite do texto curto ou as opções.
  */
 export interface PerguntaObjetivo {
@@ -25,8 +25,8 @@ export interface PerguntaObjetivo {
   /** Só `multipla`: quantas opções o cliente pode marcar, no máximo (1 a o número de opções). Ausente = todas. */
   maximo?: number;
   /**
-   * Obrigatória (esteira por agente, 20/12; PROPOSTA do Ruda): sem resposta, o agente não publica e, na criação, a etapa "Quem é o agente"
-   * não avança. Ausente = opcional (a regra da Frente P).
+   * Obrigatória (esteira por agente, 20/12; PROPOSTA do Ruda): sem resposta, o agente não publica e, na criação, a etapa do objetivo
+   * (passo 2 da esteira, G4) não avança. Ausente = opcional (a regra da Frente P).
    */
   obrigatoria?: boolean;
   /**

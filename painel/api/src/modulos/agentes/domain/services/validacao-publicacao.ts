@@ -12,10 +12,13 @@ export type { Bloqueio } from './obrigatorios-publicacao';
 // Validação de publicação (spec 4.3 e 3.1). Função pura: recebe fatos já levantados (provedor, equipe,
 // bases) e devolve pendências em linguagem simples, agrupadas pelas etapas do formulário guiado (4.2).
 
-export type EtapaId = 'quem' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+// Passos 1 e 2 da esteira (G4; João, 20/12 e 21/12): `quem` é o agente escolhido e o nome dele (`identidade.nome`); `objetivo` é a tela própria
+// do objetivo e das perguntas dele, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
+export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
+  { id: 'objetivo', titulo: 'Objetivo do agente' }, // PROPOSTA (título do passo 2, igual ao do editor)
   { id: 'identidade', titulo: 'Identidade' },
   { id: 'tom', titulo: 'Tom' },
   { id: 'regras', titulo: 'Regras' },
@@ -73,7 +76,7 @@ export interface FatosValidacao {
   objetivosCatalogo?: readonly string[];
   /**
    * Perguntas obrigatórias do objetivo escolhido que estão sem resposta válida (esteira por agente, 20/12). Cada uma bloqueia só a
-   * publicação, na etapa "Quem é o agente". Ausente: nenhuma pendência de pergunta.
+   * publicação, na etapa do objetivo (passo 2 da esteira, G4). Ausente: nenhuma pendência de pergunta.
    */
   perguntasSemResposta?: ReadonlyArray<{ id: string; texto: string }>;
   /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
@@ -109,12 +112,14 @@ export function mensagemDaPendenciaOpcao(motivo: MotivoPendencia): string {
 export function etapaDoCampo(campo: string): EtapaId {
   // `ia.envio` (simular tempo de digitação) fica na etapa da formatação, não na de IA.
   if (campo === 'ia.envio' || campo === 'memoria.modo') return 'respostas';
+  // O nome do agente fica no passo 1 ("Quem é o agente"); o resto da identidade segue na etapa Identidade (G4, 21/12).
+  if (campo === 'identidade.nome') return 'quem';
   const secao = campo.split('.')[0];
   switch (secao) {
     case 'tom':
       return 'tom';
     case 'objetivo':
-      return 'quem';
+      return 'objetivo';
     case 'identidade':
       return 'identidade';
     case 'conhecimento':
@@ -148,7 +153,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
   }
-  // "Quem é o agente" (DEV-364): o objetivo escolhido que saiu da lista do catálogo bloqueia só a publicação; sem escolha, o agente do catálogo
+  // Objetivo (DEV-364; passo 2 da esteira): o objetivo escolhido que saiu da lista do catálogo bloqueia só a publicação; sem escolha, o agente do catálogo
   // que exige o objetivo bloqueia só a publicação e o que não exige só avisa. Catálogo sem objetivos: nada a escolher, nenhuma pendência.
   const idObjetivo = c.objetivo?.id ?? null;
   const listaObjetivos = f.objetivosCatalogo;
@@ -156,7 +161,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     bloqueio('objetivo.id', 'OBJETIVO_INDISPONIVEL', 'O objetivo escolhido não está mais disponível. Escolha outro objetivo.', undefined, 'publicacao');
   } else if (!idObjetivo && (listaObjetivos === undefined || listaObjetivos.length > 0)) {
     if (obrigatorios.has('objetivo.id')) bloqueio('objetivo.id', 'OBJETIVO_OBRIGATORIO', 'Escolha o objetivo do agente antes de publicar.', undefined, 'publicacao');
-    else aviso('quem', 'objetivo.id', 'SEM_OBJETIVO', 'Escolha um objetivo para o agente saber o que priorizar.');
+    else aviso('objetivo', 'objetivo.id', 'SEM_OBJETIVO', 'Escolha um objetivo para o agente saber o que priorizar.');
   }
   for (const p of f.perguntasSemResposta ?? []) {
     bloqueio('objetivo.respostas', 'PERGUNTA_OBRIGATORIA', `Responda "${p.texto}" antes de continuar. É uma informação obrigatória para este agente.`, p.id, 'publicacao');
