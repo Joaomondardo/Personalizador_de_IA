@@ -662,7 +662,7 @@ describe('agentes (Postgres real)', () => {
     await dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, '{problemas,mensagem}', '"  "'::jsonb) WHERE id = $1`, [a.id]);
     const snap = await api.compilarRascunho(gestorA, a.id);
     await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-    await publicar.executar(gestorA, a.id, { nota: 'Sem mensagem de problema' });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Sem mensagem de problema');
     const marca = async () => {
       const r = await dono.query(
         `SELECT (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.id), '')) FROM agent_versions v WHERE v.agent_id = $1) AS versoes,
