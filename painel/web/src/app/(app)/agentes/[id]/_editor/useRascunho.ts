@@ -95,6 +95,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         const r = await agentesApi.alterarRascunho(agenteId, patch, revisao.current);
         revisao.current = r.revisao;
         respostasSalvas.current = r.config.objetivo?.respostas ?? {};
+        respostasACaminho.current = undefined;
         // O que o servidor ajusta sozinho ao gravar outro campo entra na tela na hora, se o cliente não mexeu nele nesse meio tempo:
         // escolher o objetivo pode ligar uma ação (SDR: "registrar no CRM" liga "Criar card no CRM") e a mensagem de problema em branco
         // volta ao texto padrão do modelo (QA de 21/12, achados 3 e 9).
@@ -109,6 +110,8 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         setEstado(Object.keys(pendentes.current).length ? 'pendente' : Object.keys(errosRef.current).length ? 'erro' : 'salvo');
         aoSalvoRef.current();
       } catch (e) {
+        // Sem rede, as respostas do envio seguem a caminho: voltam para a fila e vão na próxima tentativa.
+        if (!(e instanceof ErroApi && e.status === 0)) respostasACaminho.current = undefined;
         // O valor digitado continua na tela. Devolve o patch para a fila, sem sobrescrever o que foi digitado depois.
         pendentes.current = { ...patch, ...pendentes.current };
         if (tratarErroRef.current(e)) {
@@ -146,7 +149,6 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         setEstado('erro');
       } finally {
         emVoo.current -= 1;
-        respostasACaminho.current = undefined;
       }
     });
   }, [agenteId, executar, podeGravar]);
@@ -247,6 +249,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     conflitoRef.current = false;
     revisao.current = d.revisaoRascunho;
     respostasSalvas.current = d.config.objetivo?.respostas ?? {};
+    respostasACaminho.current = undefined;
     setConfig(d.config);
     setConflito(false);
     setErrosCampo({});

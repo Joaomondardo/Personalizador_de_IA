@@ -102,7 +102,8 @@ function semOutroVazio(p: PerguntaObjetivo, v: Resposta | undefined): Resposta |
 /**
  * As respostas que vão para o servidor. Ele recusa o conjunto inteiro por causa de uma só; por isso a que não vale hoje (link errado, texto
  * comprido, opção que saiu) fica na tela, com o erro, e no lugar dela vai a última que valia: a que ainda espera para ir (`esperando`) ou a
- * que ele já tem (`salvas`). Esta vai do jeito que está, mesmo sem valer hoje: a resposta que não muda ele não confere de novo, e assim a
+ * que ele já tem (`salvas`). No link, só a que ele já tem: apagando "https://site.com.br", a última que valia seria um pedaço, "https://s".
+ * A que ele já tem vai do jeito que está, mesmo sem valer hoje: a resposta que não muda ele não confere de novo, e assim a
  * antiga só sai quando a pessoa troca.
  */
 export function respostasParaEnviar(perguntas: readonly PerguntaObjetivo[], naTela: RespostasObjetivo, salvas: RespostasObjetivo, esperando?: RespostasObjetivo): RespostasObjetivo {
@@ -110,7 +111,7 @@ export function respostasParaEnviar(perguntas: readonly PerguntaObjetivo[], naTe
   for (const p of perguntas) {
     const v = semOutroVazio(p, naTela[p.id]);
     if (v === undefined) continue;
-    const valida = [v, esperando?.[p.id]].find((x) => respostaValida(p, x));
+    const valida = [v, p.tipo === 'link' ? undefined : esperando?.[p.id]].find((x) => respostaValida(p, x));
     if (valida !== undefined) enviar[p.id] = respostaParaEnviar(p, valida);
     else if (salvas[p.id] !== undefined && (!esperando || p.id in esperando)) enviar[p.id] = salvas[p.id]!;
   }

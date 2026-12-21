@@ -170,3 +170,33 @@ test('a resposta que vale e ainda está sendo gravada não volta à anterior qua
   soltar();
   await expect.poll(async () => (await objetivoNaApi(id)).respostas).toEqual({ status: STATUS, extra: true });
 });
+
+test('apagar o link aos poucos até sobrar "https://": o servidor fica com o link inteiro, não com um pedaço', async ({ context, page }) => {
+  const id = await criarComRespostas({ status: STATUS });
+  await abrirNoObjetivo(context, page, id);
+  const link = page.getByRole('textbox', { name: LINK });
+  await expect(link).toHaveValue(STATUS);
+  await link.press('End');
+  // Como quem segura a tecla: no caminho, "https://status.e" ainda vale como link.
+  const gravado = await gravar(page, id, async () => {
+    for (let i = STATUS.length; i > 'https://'.length; i--) await page.keyboard.press('Backspace');
+  });
+  expect(gravado).toBe(200);
+  await expect(link).toHaveValue('https://');
+  await expect(page.getByText(ERRO_LINK)).toBeVisible();
+  expect((await objetivoNaApi(id)).respostas).toEqual({ status: STATUS });
+});
+
+test('link novo que não foi gravado por falta de rede não se perde quando o texto seguinte não vale', async ({ context, page }) => {
+  const id = await criarComRespostas({ status: 'https://antigo.exemplo.com.br' });
+  await abrirNoObjetivo(context, page, id);
+  await page.route(`**/agents/${id}/draft`, (rota) => rota.abort('connectionfailed'), { times: 1 });
+  const link = page.getByRole('textbox', { name: LINK });
+  const caiu = page.waitForEvent('requestfailed', (x) => x.url().includes(`/agents/${id}/draft`));
+  await link.fill(STATUS);
+  await caiu;
+  await expect(page.getByText('Erro ao salvar')).toBeVisible();
+  await link.fill(`${STATUS} ou no site`);
+  expect(await gravar(page, id, () => marcarExtra(page))).toBe(200);
+  expect((await objetivoNaApi(id)).respostas).toEqual({ status: STATUS, extra: true });
+});
