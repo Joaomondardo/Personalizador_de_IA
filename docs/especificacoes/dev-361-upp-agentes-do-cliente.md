@@ -30,6 +30,7 @@ A equipe Upp faz o processo inteiro pelo cliente: preenche as bases, cria o agen
 | Chat de teste fechado à Upp | `API/modulos/teste/presentation/controllers/teste.controller.ts`: `@SomenteCliente()` e `CLIENTE_GESTOR` |
 | A Upp recebe todos os modelos | `GET /profiles`, em `listar-perfis.use-case.ts`: para o papel Upp, `listarTodos` |
 | Tela da Upp | `/upp/empresas/[id]/agentes` não veio para a v2. Na v1 ela era de Conversas (`docs/fundacao.md`, seção 4.1) |
+| Só entra na Área da Upp quem é administrador | `API/modulos/acesso/domain/services/papel-da-sessao.ts`: a sessão da conta Upp vira `MASTER` ou fica sem acesso. O papel `UPP` existe no código, mas nada o concede ainda (P13) |
 | Modelo a copiar | `API/modulos/empresas/presentation/controllers/empresas.controller.ts:148-205`: `/tenants/:id/empresa` com `@Papeis('MASTER', 'UPP')` e o mesmo caso de uso do cliente |
 
 O que já ajuda: os casos de uso recebem o papel do contexto, e `ctx.paraTenant(id)` (`API/compartilhado/domain/contexto-acesso.ts:76`) troca a empresa e fecha o escopo nela, mantendo a pessoa e o papel.
@@ -88,7 +89,7 @@ Não existe rota para ler um item ou uma revisão sozinhos: o item vem dentro da
 | `GET /tenants/:id/skills` | habilidades da empresa, só leitura |
 | `GET /tenants/:id/empresa/registro` | seção 7.3 |
 
-Já existem e servem como estão: `/tenants/:id/channel/...` (equipes, atendentes, etiquetas e painéis de CRM) e `/tenants/:id/empresa` (etapa "Sobre a empresa").
+Já existem e servem como estão: `/tenants/:id/channel/...` (equipes, atendentes, etiquetas e painéis de CRM), `/tenants/:id/empresa` (etapa "Sobre a empresa") e `/tenants/:id` (se a empresa está ativa e liberada, o que o cliente lê em `/agents/acesso`).
 
 ### 3.4 Catálogo: a Upp só cria com os modelos daquela empresa
 
@@ -273,7 +274,7 @@ O tipo `tenant.dados_alterados` também vem de `/tenants/:id/dados` (nome intern
 
 O salvamento automático gera uma linha por gravação. A tela junta as edições seguidas da mesma pessoa em uma linha: "Editou o rascunho (12 alterações)" (**PROPOSTA**).
 
-**Cuidado com o nome vazio.** A entrada da Upp exige o id da pessoa, mas não o nome. Sem nome no link, o registro guarda "Conta" mais o nome da conta. Nesse caso os quadros mostram "Pessoa sem nome" e os primeiros caracteres do id (**PROPOSTA**), para separar uma pessoa da outra. Convém confirmar que os links da Upp sempre levam o nome.
+**De onde vem o nome.** Do cadastro em "Administradores da Upp", que exige o nome para exibição. O link de entrada não o muda (`API/modulos/acesso/application/use-cases/validar-sessao.service.ts:93`). Se o acesso de equipe for criado (P13), o nome precisa vir do mesmo cadastro: fora dele, a sessão usa o nome do link, que pode faltar, e o registro guardaria só "Conta" mais o nome da conta.
 
 ## 8. Cliente e Upp editando ao mesmo tempo (ponto 7)
 
@@ -487,6 +488,8 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 
 **Migração.** Só a entrega 6 precisa: a marca da Upp em `test_sessions`, para a cota própria, e em `token_audits`, se a P11 for sim. A `main` está na 0009, o #54 usa a 0010, o #55 a 0011 e o #68 a 0012. O próximo número livre seria **0013**; conferir na hora.
 
+**Se a P13 for sim, entra mais uma entrega**, separada destas: dar e tirar o acesso de equipe em "Administradores da Upp". Ela pede migração, porque `upp_role_grants` só aceita `MASTER` hoje.
+
 **Voltar atrás.** As entregas 2 a 11 saem tirando as rotas e a tela. O que a Upp gravou continua valendo: versões, bases e agentes são os mesmos do cliente. Na 1, o que foi gravado como "Equipe Upp" fica assim; o nome segue no registro. A migração da 6 só acrescenta colunas e pode ficar.
 
 ## 13. Perguntas ao João e respostas (21/12)
@@ -511,3 +514,4 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 | P10 | Aprovação dos textos | com a tela pronta | nada: as entregas seguem com PROPOSTA |
 | P11 (nova) | O "Testar base" tem outra cota: 100 perguntas por dia por empresa. A Upp também tem cota própria aqui? | Sim, 100 por dia por empresa, pelo mesmo motivo da P9 | só o "Testar base" da entrega 6 |
 | P12 (nova) | Imagem e PDF escaneado só são lidos com a chave OpenAI da própria empresa, e no servidor nenhuma tem. Hoje esses arquivos dão erro para o cliente, e darão para a Upp. A Upp paga essa leitura com a chave dela? | Sim. O consumo de cada leitura já é registrado por empresa | nada: sem resposta, continua dando erro |
+| P13 (nova) | Hoje só entra na Área da Upp quem é administrador, dado na tela "Administradores da Upp". O acesso de equipe (`UPP`) existe no código, mas ninguém consegue recebê-lo. Quem vai cuidar dos agentes vira administrador, ou criamos o acesso de equipe? | Criar o acesso de equipe. O administrador também mexe em chaves de IA, webhooks, criação e liberação de empresas e em outros administradores | nada para quem já é administrador. Sem o acesso de equipe, só administradores usam as rotas e as telas novas |
