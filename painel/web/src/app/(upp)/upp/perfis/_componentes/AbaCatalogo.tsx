@@ -27,7 +27,7 @@ function idSugerido(titulo: string, existentes: string[]): string {
  * Catalogo (E1.1, decisoes de 18/12): o perfil e o agente do catalogo. Aqui a Upp decide se ele aparece para o cliente escolher,
  * quais campos sao obrigatorios para publicar (ids da lista C2) e quais objetivos o cliente pode escolher.
  */
-export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfil; mudar: Mudar; modelo: ModeloPerfil; erros: Erros }) {
+export function AbaCatalogo({ def, mudar, modelo, erros, nomesHabilidades = {} }: { def: DefinicaoPerfil; mudar: Mudar; modelo: ModeloPerfil; erros: Erros; nomesHabilidades?: Record<string, string> }) {
   const fixos = modelo.obrigatoriosFixos ?? [];
   const obrigaveis = modelo.idsObrigaveis ?? [];
   const marcados = new Set([...fixos, ...(def.obrigatorios ?? [])]);
@@ -113,7 +113,7 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
               <EditorExigencias
                 exige={o.exige ?? []}
                 perguntas={o.perguntas ?? []}
-                habilidades={Object.keys(def.habilidades).map((chave) => ({ chave, nome: chave.replace(/_/g, ' ') }))}
+                habilidades={Object.keys(def.habilidades).map((chave) => ({ chave, nome: nomesHabilidades[chave] ?? chave }))}
                 onde={`objetivos.${i}.exige`}
                 erros={erros}
                 aoMudar={(exige) => {
@@ -128,6 +128,16 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
           ))}
         </div>
       </Cartao>
+
+      {/* PR T2: título e descrição deste cartão são PROPOSTA. */}
+      {(def.cardsBase ?? []).length > 0 && (
+        <Cartao
+          titulo="Cards da base"
+          descricao="Cada card pode ser obrigatório sempre ou só numa condição: uma resposta do passo 2 ou um dos objetivos escolhido. Para publicar, pelo menos um card tem de ser obrigatório, sempre ou com condição."
+        >
+          <EditorCondicaoDosCards cards={def.cardsBase ?? []} objetivos={objetivos} erros={erros} aoMudar={(cardsBase) => mudar({ cardsBase })} />
+        </Cartao>
+      )}
     </div>
   );
 }

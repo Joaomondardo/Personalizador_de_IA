@@ -62,6 +62,15 @@ Ver também a migração `0007_perguntas_do_catalogo_no_servidor` (só dados, Fr
 - **Link** (tipo `link`): só endereço com http:// ou https:// e domínio válido, até 300 caracteres; a mesma conferência do Site da empresa e do link da base de conhecimento (`compartilhado/domain/link.ts`). Inválido: a API recusa com 400 em `objetivo.respostas` (`LINK_INVALIDO`). Resposta antiga que não é link não é apagada: aparece com o erro e não entra no prompt. A "Página de status dos serviços (link)" do Suporte é desse tipo.
 - Migração `0010_respostas_pelo_id_da_opcao` (só dados): opções do catálogo com id, "Outro" e link nas perguntas que estão como a 0008 gravou, e respostas guardadas pelo texto levadas para o id quando o texto bate. Não toca versões publicadas, testes gravados nem revisões; uma versão antiga restaurada tem as respostas convertidas ao voltar para o rascunho.
 
+## "Obrigatório se" (PR T2, G13 opção (a), João, 21/12/2026)
+
+- Pergunta opcional pode ter `obrigatoriaSe: { pergunta, resposta }`: vira obrigatória quando outra pergunta do mesmo objetivo tem a resposta dada (para "Sim ou não", `true` ou `false`; para escolha, o id da opção). Sem E/OU.
+- Card da base pode ter `obrigatorioSe`, com a mesma condição ou com `{ objetivos: [...] }` (obrigatório quando um desses objetivos é o escolhido). O card com condição fica com `obrigatorio: false`.
+- O objetivo pode ter `exige: [{ campo, se? }]`, com `campo` em `conhecimento.bases`, `empresa.site` ou `habilidade:<chave>`. Sem `se`, vale sempre que o objetivo é o escolhido. Pendência nova `EXIGENCIA_DO_OBJETIVO`, que bloqueia só a publicação.
+- A API resolve tudo na validação (`/validation`), a cada gravação do rascunho; a tela só mostra o resultado. Condição falsa: o item volta ao nível que tinha, sem pendência. O agente publicado não muda: a pendência aparece na próxima publicação.
+- A Upp configura na aba Catálogo: "Obrigatória se" em cada pergunta opcional, "O que este objetivo exige para publicar" em cada objetivo e "Obrigatório sempre" ou "Obrigatório se" em cada card da base.
+- Migração `0011_obrigatorio_se_do_catalogo` (só dados): liga as condições da esteira no Financeiro, no Customer Success, no Gestor de Relatórios e no SDR, só nos itens que estão como as migrações anteriores gravaram.
+
 ## Em aberto
 
 1. Aprovação da Upp dos textos PROPOSTA acima.
