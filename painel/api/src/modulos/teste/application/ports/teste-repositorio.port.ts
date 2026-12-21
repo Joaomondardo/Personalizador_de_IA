@@ -49,7 +49,7 @@ export interface TesteRepositorio {
   ): Promise<void>;
   /** Cota diária de mensagens de teste por empresa (`settings.teste.cota_diaria_mensagens`); o padrão vale sem a linha. */
   cotaDiariaMensagens(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number>;
-  /** Cota diária de perguntas do "Testar base" por empresa (`settings.teste.cota_diaria_perguntas_base`); o padrão vale sem a linha. */
+  /** Cota diária de perguntas do "Testar base" por empresa: a da equipe Upp, se quem pergunta é dela; senão, a do cliente (`settings.teste.cota_diaria_perguntas_base`; o padrão vale sem a linha). */
   cotaDiariaPerguntasBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number>;
   /** Encerra todas as sessões abertas do usuário neste agente. */
   encerrarSessoes(ctx: ContextoAcesso, agenteId: string, usuarioId: string, t?: TransacaoCtx): Promise<string[]>;

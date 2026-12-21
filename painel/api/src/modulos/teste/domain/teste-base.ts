@@ -7,6 +7,8 @@ export const JANELA_PERGUNTAS_MS = 60_000;
 export const LIMITE_TESTES_BASE_SIMULTANEOS = 2;
 /** Cota diária de perguntas por empresa quando `settings.teste.cota_diaria_perguntas_base` não existe. */
 export const COTA_DIARIA_BASE_PADRAO = 100;
+/** Cota diária da equipe Upp em cada empresa, separada da do cliente (João, 21/12/2026). Fixa: a linha de `settings` muda só a do cliente. */
+export const COTA_DIARIA_BASE_UPP = 100;
 export const CHAVE_COTA_DIARIA_BASE = 'teste.cota_diaria_perguntas_base';
 /** Teto do texto visível da resposta (o motor aceita até 800; o prompt pede até 800 caracteres). */
 export const LIMITE_TOKENS_RESPOSTA_BASE = 400;

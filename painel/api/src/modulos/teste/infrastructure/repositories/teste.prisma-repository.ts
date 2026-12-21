@@ -10,7 +10,7 @@ import type {
   TesteRepositorio,
 } from '../../application/ports/teste-repositorio.port';
 import { CHAVE_COTA_DIARIA, COTA_DIARIA_PADRAO } from '../../domain/teste';
-import { CHAVE_COTA_DIARIA_BASE, COTA_DIARIA_BASE_PADRAO } from '../../domain/teste-base';
+import { CHAVE_COTA_DIARIA_BASE, COTA_DIARIA_BASE_PADRAO, COTA_DIARIA_BASE_UPP } from '../../domain/teste-base';
 
 interface LinhaSnapshot {
   id: string;
@@ -103,7 +103,8 @@ export class TestePrismaRepository implements TesteRepositorio {
     });
   }
 
-  cotaDiariaPerguntasBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number> {
+  async cotaDiariaPerguntasBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number> {
+    if (ctx.ehUpp) return COTA_DIARIA_BASE_UPP;
     return this.prisma.executar(ctx, t, async (tx) => {
       const s = await tx.setting.findUnique({ where: { chave: CHAVE_COTA_DIARIA_BASE } });
       const v = typeof s?.valor === 'number' ? s.valor : typeof s?.valor === 'string' ? Number(s.valor) : NaN;

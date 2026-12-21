@@ -586,6 +586,8 @@ model TokenAudit {
   // 'agente' (padrão) ou 'teste_base'. A linha de teste de base tem `modo = TESTE` e nunca entra no consumo de produção nem do teste do agente.
   origem         String       @default("agente")
   baseId         String?      @map("base_id") @db.Uuid
+  // Pergunta de `teste_base` feita pela equipe Upp: conta na cota dela, separada da do cliente (0019).
+  daUpp          Boolean      @default(false) @map("da_upp")
   criadoEm       DateTime     @default(now()) @map("criado_em") @db.Timestamptz
 
   @@index([tenantId, criadoEm])

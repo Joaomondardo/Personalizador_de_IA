@@ -81,6 +81,7 @@ export class ConsultarBaseUseCase {
         snapshotId: null,
         origem: 'teste_base',
         baseId: entrada.baseId,
+        daUpp: ctx.ehUpp,
         modo: 'teste',
         // Sem chamada ao modelo de resposta o motor já informa o modelo de embedding; `modelo` é obrigatório na tabela.
         modelo: s.consumo.modelo || entrada.modelo || MODELO_INDISPONIVEL,

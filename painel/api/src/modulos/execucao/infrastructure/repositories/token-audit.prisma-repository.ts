@@ -20,6 +20,7 @@ export class TokenAuditPrismaRepository implements TokenAuditRepositorio {
             // Só vai ao INSERT quando não é o padrão: a linha de agente grava exatamente como antes.
             ...(r.origem && r.origem !== 'agente' ? { origem: r.origem } : {}),
             ...(r.baseId ? { baseId: r.baseId } : {}),
+            ...(r.daUpp ? { daUpp: true } : {}),
             modo: r.modo === 'teste' ? 'TESTE' : 'PRODUCAO',
             modelo: r.modelo,
             tokensEntrada: r.tokensEntrada,
@@ -45,6 +46,7 @@ export class TokenAuditPrismaRepository implements TokenAuditRepositorio {
         FROM token_audits
         WHERE tenant_id = ${tenantId}::uuid
           AND origem = 'teste_base'
+          AND da_upp = ${ctx.ehUpp}
           AND coalesce(codigo_falha, '') NOT IN ('erro_interno', 'tempo_esgotado')
           AND criado_em >= date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'`;
       return linha?.total ?? 0;

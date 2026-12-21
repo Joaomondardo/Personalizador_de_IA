@@ -39,6 +39,8 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/knowledge-bases': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
+  'GET /tenants/:id/knowledge-bases/:baseId/test': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/test/questions': 'MU',
   'GET /tenants/:id/profiles': 'MU',
   'GET /tenants/:id/skills': 'MU',
   // Qualquer papel com acesso.

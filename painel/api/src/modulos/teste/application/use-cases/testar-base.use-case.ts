@@ -16,14 +16,22 @@ import {
   motivoIndisponivel,
   type ResultadoTesteBase,
 } from '../../domain/teste-base';
+import { exigirEmpresaFechada } from '../permissoes';
 import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-repositorio.port';
 
 const TEXTO_SEM_ITENS = 'Esta base ainda não tem conteúdo pronto. Adicione itens e aguarde o processamento.';
 const TEXTO_SEM_PROVEDOR = 'Cadastre um provedor de IA com chave em Provedores para testar a base.';
+// [PROPOSTA] DEV-361, entrega 6: dois textos novos, só para a equipe Upp (aguardam aprovação do João). Este e o de `textoCotaEsgotada`.
+const TEXTO_SEM_PROVEDOR_UPP = 'A Upp não tem uma chave de IA ativa para testar a base. Um administrador da Upp pode cadastrar em Provedores.';
 const TEXTO_REPROCESSAR = 'Esta base foi processada com um modelo que o provedor atual não consegue consultar. Reprocesse a base e tente de novo.';
 
+const textoCotaEsgotada = (daUpp: boolean, limite: number) =>
+  daUpp
+    ? `A cota de ${limite} perguntas de teste de base da Upp nesta empresa acabou. Ela volta amanhã.`
+    : `A cota diária de ${limite} perguntas de teste de base desta empresa acabou. Ela volta amanhã; fale com a Upp se precisar de mais.`;
+
 /**
- * Chat "Testar base": UMA pergunta do gestor contra a revisão atual de UMA base, sem agente e sem memória. A busca, o corte e a resposta
+ * Chat "Testar base": UMA pergunta do gestor, ou da equipe Upp, contra a revisão atual de UMA base, sem agente e sem memória. A busca, o corte e a resposta
  * são do motor (`POST /v1/consultar-base`). A pergunta, a resposta e o texto dos trechos NÃO são gravados em banco, log nem auditoria:
  * só ids e números. Ordem das checagens (cada uma antes de qualquer custo): limite por minuto, vaga do usuário e da empresa, base (404),
  * itens prontos, provedor, cota diária; só então o motor.
@@ -46,6 +54,7 @@ export class TestarBaseUseCase {
   ) {}
 
   async executar(ctx0: ContextoAcesso, baseId: string, pergunta: string): Promise<ResultadoTesteBase> {
+    exigirEmpresaFechada(ctx0);
     const ctx = ctx0.paraTenant(ctx0.exigirTenant());
     const tenantId = ctx.exigirTenant();
     const usuarioId = ctx.usuarioId ?? 'sistema';
@@ -82,12 +91,12 @@ export class TestarBaseUseCase {
       throw new ErroAplicacao('BASE_SEM_ITENS_PRONTOS', TEXTO_SEM_ITENS, 409, { itens: estado.itens });
     }
     const provedor = await this.provedores.provedorParaRespostaDeBase(ctx);
-    if (!provedor) throw new ErroConflito(TEXTO_SEM_PROVEDOR, 'PROVEDOR_SEM_CHAVE');
+    if (!provedor) throw new ErroConflito(ctx.ehUpp ? TEXTO_SEM_PROVEDOR_UPP : TEXTO_SEM_PROVEDOR, 'PROVEDOR_SEM_CHAVE');
     if (motivoIndisponivel(estado, provedor) === 'REPROCESSAR') throw new ErroConflito(TEXTO_REPROCESSAR, 'BASE_REPROCESSAR');
 
     const [limiteDiario, usadasHoje] = await Promise.all([this.repositorio.cotaDiariaPerguntasBase(ctx), this.execucao.contarConsultasDeBaseHoje(ctx)]);
     if (usadasHoje >= limiteDiario) {
-      throw new ErroAplicacao('COTA_TESTE_BASE_ATINGIDA', `A cota diária de ${limiteDiario} perguntas de teste de base desta empresa acabou. Ela volta amanhã; fale com a Upp se precisar de mais.`, 429, {
+      throw new ErroAplicacao('COTA_TESTE_BASE_ATINGIDA', textoCotaEsgotada(ctx.ehUpp, limiteDiario), 429, {
         limiteDiario,
         restanteHoje: 0,
       });

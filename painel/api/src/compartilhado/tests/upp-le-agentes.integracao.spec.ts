@@ -25,6 +25,7 @@ const ROTAS = [
   'GET /tenants/:id/knowledge-bases',
   'GET /tenants/:id/knowledge-bases/:baseId',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions',
+  'GET /tenants/:id/knowledge-bases/:baseId/test',
   'GET /tenants/:id/profiles',
   'GET /tenants/:id/providers/disponiveis',
   'GET /tenants/:id/skills',
@@ -32,12 +33,13 @@ const ROTAS = [
 ] as const;
 /** A equipe (UPP) não vê provedores (P13): esta é só do administrador. */
 const SO_DO_MASTER = 'GET /tenants/:id/providers/disponiveis';
-/** Escritas de outras entregas, no mesmo controller: os cenários delas ficam em `upp-ciclo-dos-agentes.integracao.spec.ts`. */
+/** Escritas de outras entregas: os cenários delas ficam em `upp-ciclo-dos-agentes` e `upp-testar-base.integracao.spec.ts`. */
 const ESCRITAS = [
   'POST /tenants/:id/agents',
   'POST /tenants/:id/agents/:agentId/archive',
   'POST /tenants/:id/agents/:agentId/duplicate',
   'POST /tenants/:id/agents/:agentId/restore',
+  'POST /tenants/:id/knowledge-bases/:baseId/test/questions',
 ] as const;
 const DO_AGENTE = ROTAS.filter((r) => r.includes(':agentId'));
 const DA_BASE = ROTAS.filter((r) => r.includes(':baseId'));
