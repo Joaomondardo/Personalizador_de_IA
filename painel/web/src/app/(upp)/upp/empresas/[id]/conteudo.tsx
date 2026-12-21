@@ -13,9 +13,10 @@ import { DadosEmpresa } from '../../../../_componentes/dados-empresa/DadosEmpres
 import { TEXTOS_DADOS_EMPRESA } from '../../../../_componentes/dados-empresa/textos';
 import { AbaAcesso } from '../_componentes/AbaAcesso';
 import { AbaFalhas } from '../_componentes/AbaFalhas';
+import { AbaProdutos } from '../_componentes/AbaProdutos';
 import { AbaWebhooks } from '../_componentes/AbaWebhooks';
 
-const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, produtos: 'Produtos e serviços', webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
 
 export function ConteudoEmpresa() {
   const { id } = useParams<{ id: string }>();
@@ -54,6 +55,7 @@ export function ConteudoEmpresa() {
       <div role="tabpanel" id={`emp-painel-${aba}`} aria-labelledby={`emp-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
         {aba === 'acesso' && <AbaAcesso empresa={empresa} aoAtualizar={setDados} somenteLeitura={!ehMaster(sessao)} />}
         {aba === 'dados' && <DadosEmpresa tenantId={empresa.id} podeEditar={podeEditarDadosEmpresa(sessao)} />}
+        {aba === 'produtos' && !empresa.master && <AbaProdutos empresaId={empresa.id} />}
         {aba === 'webhooks' && ehMaster(sessao) && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
         {aba === 'falhas' && ehMaster(sessao) && <AbaFalhas tenantId={empresa.id} />}
       </div>
