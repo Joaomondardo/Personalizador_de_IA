@@ -36,6 +36,7 @@ import { AlterarArquivamentoUseCase } from '../application/use-cases/alterar-arq
 import { AlterarConhecimentoUseCase } from '../application/use-cases/alterar-conhecimento.use-case';
 import { AlterarRascunhoUseCase } from '../application/use-cases/alterar-rascunho.use-case';
 import { CompilarRascunhoUseCase } from '../application/use-cases/compilar-rascunho.use-case';
+import { serializarDetalheVersao } from '../presentation/schemas/serializadores';
 import { ConsultarVersoesUseCase } from '../application/use-cases/consultar-versoes.use-case';
 import { ConsultasInternasUseCase } from '../application/use-cases/consultas-internas.use-case';
 import { ConsultarWebhookAgenteUseCase } from '../application/use-cases/consultar-webhook-agente.use-case';
@@ -251,7 +252,7 @@ beforeAll(async () => {
   const conferidor = new ConferidorDestinos({ listarCatalogo: async () => ({ itens: [] }) } as never);
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
   publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor);
-  versoes = new ConsultarVersoesUseCase(servico, perfis);
+  versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
   const filaRepo = new FilaPrismaRepository(prisma);
   const fila = new FilaApiService(new EnfileirarJobUseCase(filaRepo), new RegistroHandlers(), filaRepo);
@@ -1294,8 +1295,14 @@ describe('agentes (Postgres real)', () => {
     for (const ctx of [gestorA, leitorA]) {
       const cmp = await versoes.comparar(ctx, a.id, 1, 2);
       expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade', 'tom']);
-      expect(cmp.etapas[0]!.mudancas).toEqual([{ campo: 'identidade.saudacao', de: expect.any(String), para: 'Agendar visitas.' }]);
-      expect(cmp.etapas[1]!.mudancas).toEqual([{ campo: 'tom.preset', de: 'proximo', para: 'formal' }]);
+      expect(cmp.etapas[0]!.mudancas).toEqual([
+        { campo: 'identidade.saudacao', rotulo: 'Saudação', tipo: 'editado', antes: { texto: expect.any(String), bruto: expect.any(String) }, depois: { texto: 'Agendar visitas.', bruto: 'Agendar visitas.' }, de: expect.any(String), para: 'Agendar visitas.' },
+      ]);
+      expect(cmp.etapas[1]).toEqual({
+        etapa: 'tom',
+        titulo: 'Tom de voz',
+        mudancas: [{ campo: 'tom.preset', rotulo: 'Estilo de tom', tipo: 'editado', antes: { texto: 'Natural e Próximo', bruto: 'proximo' }, depois: { texto: 'Formal e Objetivo', bruto: 'formal' }, de: 'proximo', para: 'formal' }],
+      });
       expect(cmp.versaoB).toEqual({ numero: 2, autorNome: v2.autorNome, criadoEm: v2.criadoEm });
       expect(cmp.versaoA.numero).toBe(1);
       // A lista plana continua (a tela atual a usa) e tem as mesmas mudanças.
@@ -1303,6 +1310,36 @@ describe('agentes (Postgres real)', () => {
     }
     expect((await versoes.comparar(gestorA, a.id, 2, 2)).etapas).toEqual([]);
     expect((await falha(versoes.comparar(gestorA, a.id, 1, 9))).codigo).toBe('VERSAO_NAO_ENCONTRADA');
+    await limpar(gestorA);
+  });
+
+  it('comparador por etapa: resumo da versão, e campo oculto sem valor, rótulo nem contagem para o cliente (casos 12, 14, 18 e 39)', async () => {
+    const a = await criarAgente(gestorA, 'Resumo por etapa');
+    const publicarAgora = async (nota: string) => {
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+      await publicar.executar(gestorA, a.id, { nota });
+    };
+    await publicarAgora('Primeira');
+    // `ia.instrucoes` é oculto neste perfil: só a Upp vê que mudou.
+    await gravarNoRascunho(a.id, 'ia.instrucoes', { ativas: true, texto: 'Texto interno da Upp' });
+    await publicarAgora('Segunda');
+
+    const v1 = serializarDetalheVersao(await versoes.obter(gestorA, a.id, 1));
+    expect(v1.resumo[0]).toEqual({ etapa: 'quem', titulo: 'Quem é o agente', itens: [{ campo: 'identidade.nome', rotulo: 'Nome do agente', valor: { texto: 'Resumo por etapa', bruto: 'Resumo por etapa' }, editavel: true }] });
+
+    const itemDe = (v: { resumo: Array<{ itens: Array<{ campo: string; editavel: boolean }> }> }, campo: string) => v.resumo.flatMap((e) => e.itens).find((i) => i.campo === campo);
+    const doGestor = await versoes.comparar(gestorA, a.id, 1, 2);
+    expect(doGestor.etapas).toEqual([]);
+    expect(await versoes.comparar(leitorA, a.id, 1, 2)).toEqual(doGestor);
+    for (const ctx of [gestorA, leitorA]) {
+      const v2 = await versoes.obter(ctx, a.id, 2);
+      expect(JSON.stringify([v2, await versoes.comparar(ctx, a.id, 1, 2)])).not.toMatch(/Texto interno|Instruções adicionais|ia\.instrucoes/);
+      expect(itemDe(v2, 'problemas.mensagem')).toMatchObject({ editavel: false });
+      expect(itemDe(v2, 'tom.preset')).toMatchObject({ editavel: ctx === gestorA });
+    }
+    const daUpp = await versoes.comparar(uppEmA, a.id, 1, 2);
+    expect(daUpp.etapas.flatMap((e) => e.mudancas.map((m) => [e.etapa, m.campo, m.depois?.texto]))).toEqual([['respostas', 'ia.instrucoes', 'Ativadas: Texto interno da Upp']]);
     await limpar(gestorA);
   });
 
