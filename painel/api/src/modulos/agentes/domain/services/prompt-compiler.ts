@@ -242,6 +242,9 @@ function opcaoDeHoje(p: PerguntaParaCompilar, valor: string): { id: string; text
  * a Upp tirou, ou texto que não é link numa pergunta de link não gera linha. A opção entra com o texto de HOJE (a resposta guarda o id); o
  * "Outro" entra com o texto digitado, como resposta de texto livre. `orientacoes` são os textos da Upp ligados ao sim ou ao não respondido. Único ponto de leitura: o prompt e a
  * identidade de comportamento usam o mesmo resultado.
+ *
+ * "Quem pode conversar com o Gestor?" (`quem-pode`) nunca entra: tem telefones e só serve para a conferência do gateway (João, 21/12). A
+ * resposta continua na configuração, que faz parte da identidade: mudar a lista ainda pede novo teste e nova publicação.
  */
 export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAgente): { linhas: string[]; orientacoes: string[] } {
   const id = config.objetivo?.id;
@@ -250,6 +253,7 @@ export function respostasDoObjetivo(perfil: PerfilParaCompilar, config: ConfigAg
   const linhas: string[] = [];
   const orientacoes: string[] = [];
   for (const p of perguntas) {
+    if (p.id === 'quem-pode') continue;
     const v = Object.prototype.hasOwnProperty.call(respostas, p.id) ? respostas[p.id] : undefined;
     let texto: string | null = null;
     if (p.tipo === 'sim_nao') {

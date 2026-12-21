@@ -538,7 +538,11 @@ describe('agentes (Postgres real)', () => {
       expect(snap.promptCompilado).not.toContain('Informe só preços da base.');
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
       await publicarNaRevisaoAtual(gestorA, a.id, 'Com objetivo');
-      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
+      const publicada = (await api.obterVersaoPublicada(gestorA, a.id))!;
+      expect(publicada.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
+      // O gateway confere o acesso dos Gestores (GA-1) pelas respostas da versão publicada, nunca pelas do rascunho.
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': { foco: 'Mudou só no rascunho.', 'passa-preco': false, periodo: 'op-1' } } });
+      expect((await api.obterSnapshotParaAcao(gestorA, publicada.versaoId, 'producao'))!.respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' });
       // O cliente não vê as orientações da Upp (instrucaoSim/Nao) no perfil que recebe.
       expect(JSON.stringify((await obter.executar(gestorA, a.id)).perfil)).not.toContain('Informe só preços da base.');
     } finally {

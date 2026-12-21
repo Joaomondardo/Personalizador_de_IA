@@ -393,6 +393,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
+      leNumerosDosAgentes={rascunho.config.habilidades?.ativas?.includes('ler_atividade_agentes') ?? false}
       etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
       aoIrParaEtapa={(id) => {
         // Na tela estreita o teste cobre o editor: fecha para a etapa aparecer.
