@@ -1,6 +1,6 @@
 import type { TomCatalogo } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
-import type { PerfilProjetado } from '../../../perfis/application/api/perfis.api';
+import type { CondicaoObrigatorio, PerfilProjetado } from '../../../perfis/application/api/perfis.api';
 import type { StatusAgente } from '../../domain/agente';
 import type { EstadoExibicao } from '../../domain/estado';
 import type { ResultadoValidacao } from '../../domain/services/validacao-publicacao';
@@ -102,7 +102,10 @@ export interface CardDoAgente {
   paraQueServe: string;
   exemplo: string;
   orientacoes: string[];
+  /** Obrigatório agora: de base, ou porque a condição do catálogo vale para o rascunho (PR T2). */
   obrigatorio: boolean;
+  /** A condição do catálogo, só quando o card não é obrigatório sempre: a tela recalcula o nível a cada resposta (PR T2). */
+  obrigatorioSe?: CondicaoObrigatorio;
   preenchido: boolean;
   /** O card `produtos-servicos` está preenchido pelo texto da etapa "Produtos e serviços" (a tela mostra "Editar" em vez de pedir conteúdo). */
   preenchidoPelaEmpresa?: boolean;
