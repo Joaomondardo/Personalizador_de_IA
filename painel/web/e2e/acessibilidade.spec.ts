@@ -219,6 +219,11 @@ test.describe('axe: telas principais (conta de cliente)', () => {
       await aguardarCasca(page);
       await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText(titulo);
       await a.tela(nome);
+      if (rota === '/empresa') {
+        // As duas seções da página são irmãs, logo abaixo do título (h1): nenhum nível de título pulado (axe heading-order, que é "moderate").
+        expect(a.outras.filter((x) => x.regra === 'heading-order'), 'níveis de título em sequência').toEqual([]);
+        for (const secao of ['Canais de contato', 'Horário de funcionamento']) await expect(page.getByRole('heading', { level: 2, name: secao })).toBeVisible();
+      }
     }
     // Uma base por dentro: criada aqui (a conta de demonstração pode não ter nenhuma) e arquivada no fim.
     const base = await api.post('/knowledge-bases', { nome: `E2E axe base ${sufixo()}`, descricao: 'Criada pelo teste de acessibilidade.', tipo: 'FAQ' });
