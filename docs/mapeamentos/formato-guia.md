@@ -4,6 +4,8 @@
 
 **Fontes:** documento do Ruda (E8.1, "Esqueleto da v2", decisão 7), feedback do Luciano (ponto 12), painel de referência (`docs/referencia/painel_configuracao_ia_uppchannel.html`) e o código antigo, só lido (`painel/web/src/app/_guias/tipos.ts` e `painel/web/src/app/_componentes/Guias.tsx`). O Ruda e o plano citam esses arquivos como `WEB/_guias/` e `WEB/_componentes/`; no repositório antigo ficam dentro de `src/app/`.
 
+> **Mudou em 21/12 (Ruda): o guia do cliente agora segue o "Guia funcional" do Mateus, fiel ao documento.** Cada página do documento é uma tarefa, com texto, capturas de tela, passos, tabelas e quadros de destaque. Isso substitui a regra "só passos, sem blocos" da seção 1. A busca continua por tarefa e agora leva ao trecho (passo, linha de tabela, parágrafo). O formato novo está na **seção 8**; as seções 1 a 6 ficam como registro de como era.
+
 O que o Luciano pediu (ponto 12): o guia atual tem texto demais, é aberto demais e a busca não funciona. Pedido do Ruda (E8.1): guia curto, por tarefa ("como mudar o tom", "como adicionar um documento"), com busca funcionando, um para o cliente e outro para a equipe Upp.
 
 ---
@@ -21,7 +23,7 @@ Uma entrada = uma tarefa. Campos:
 | **Etapa** | A qual etapa do fluxo a entrada pertence. Usada no link e no filtro (seção 3). |
 | **Público** | `cliente` ou `equipe Upp` (seção 4). |
 
-Sem blocos de aviso, subtítulos nem listas soltas: o formato antigo permitia isso e foi o que inchou o guia.
+Sem blocos de aviso, subtítulos nem listas soltas: o formato antigo permitia isso e foi o que inchou o guia. **(Substituído em 21/12: ver seção 8.)**
 
 Etapas do fluxo do cliente, como o Ruda as lista: Meus agentes, Quem é o agente, Tom de fala, Identidade, Base de conhecimento, Respostas padrão, Horários, O que o agente faz, Revisão final e Publicar. Teste, Histórico e Guia rápido ficam sempre na tela. **PENDENTE:** o identificador de cada etapa, que vem do registro de etapas do editor (plano, seção 2), ainda não existe.
 
@@ -103,3 +105,42 @@ Observação sobre o exemplo 2: o Ruda diz que o que fazer **sem PDF** depende d
 - Identificadores das etapas (vêm do registro de etapas do editor).
 - Lista de sinônimos reais e textos de "nada encontrado" e "ver todas as tarefas".
 - Quem revisa cada entrada: o plano diz que cada dono revisa o passo a passo da própria tarefa.
+
+## 8. Formato de 21/12: guia do cliente fiel ao documento do Mateus
+
+**Decisão do Ruda (21/12):** o conteúdo do guia do cliente é o "Guia funcional · Personalizador de Agentes" do Mateus (cópia em `docs/referencia/guia-funcional-cliente-2026-12-21.pdf`), passado para o painel **fiel ao documento**: mesma ordem, mesmo texto, mesmas capturas, tabelas e quadros. Os 2 exemplos da seção 6 saíram (o documento cobre tom de voz na tarefa 5 e envio de documento nas tarefas 8 e 9). **João: isso muda a regra da seção 1** (agora há blocos, subtítulos e quadros), por isso o aviso.
+
+**Uma entrada = uma página do documento.** Campos (`painel/web/src/app/_guias/tipos.ts`):
+
+| Campo | Regra |
+|---|---|
+| **Capítulo** | Opcional (o guia da Upp não tem). A linha acima do título ("Agentes de IA / Objetivo"). A tela mostra antes dela "Tarefa N", a ordem no guia. |
+| **Título** | O título da página, como no documento. |
+| **Sinônimos** | Palavras que o cliente usaria e que não estão no título. |
+| **Blocos** | O conteúdo, na ordem da página: `subtitulo`, `texto`, `imagem` (captura + legenda), `passos` (1 a 6, com subtítulo), `tabela` (2 colunas), `destaque` (quadro verde, com texto ou passos) e `sumario` (a tabela "Quero... / Onde começar", com link para cada tarefa). |
+| **Etapa** | Opcional. A etapa do editor da tarefa ("Etapa: X" na página e filtro do Guia rápido). Tarefas gerais (visão geral, lista de agentes, publicação, integração) não têm. |
+| **Etapas relacionadas** | Opcional. Outras etapas em que a tarefa aparece no Guia rápido (ex.: "Identidade e Tom" aparece em Identidade e em Tom). |
+| **Ir para a etapa** | Opcional. O botão "Ir para" no Guia rápido. |
+| **Público** | `cliente` ou `upp`. As 19 tarefas da equipe Upp usam o mesmo formato: um bloco `passos` cada, sem capítulo e sem etapa. |
+
+No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](criar-agente)` é link para outra tarefa.
+
+**Adaptações do documento para a tela** (o resto é igual ao PDF):
+1. "página N" virou link "tarefa N"; a coluna "Página" do sumário virou o link da própria linha.
+2. Texto do sumário: "Clique em uma linha para abrir a página. Para voltar, use o link no rodapé." virou "Clique em uma tarefa para abrir. Para voltar, use **Voltar ao sumário** no fim de cada tarefa." Cada tarefa termina com "Voltar ao sumário", como o rodapé do PDF.
+3. Tarefa 3, quadro "O seu editor tem menos etapas?": saiu "Em Atendimento geral, a próxima etapa pode ser Identidade." O modelo Atendimento geral está em rascunho desde a migração 0008 e o cliente não o vê.
+4. Capa: o subtítulo virou a descrição da página Guias. Data, público e o link "Abrir Uppchannel" do rodapé ficaram de fora.
+
+**Busca (mudou):**
+- Ordem: 1º título, 2º sinônimos, 3º conteúdo (qualquer bloco). Dentro do mesmo nível, a ordem do guia (que já é a do fluxo).
+- Leva ao trecho: destaca o passo, a linha da tabela, o parágrafo, a legenda ou o quadro em que o termo apareceu, e o índice aponta para ele (`#tarefa-<id>-b<bloco>` ou `-b<bloco>-i<item>`).
+- Ignora acento, caixa e a marcação de negrito e link.
+
+**Telas:** tabelas viram blocos (nome da coluna antes do texto) quando o espaço é estreito: celular e Guia rápido. Capturas ficam em `painel/web/src/app/_guias/imagens/` (dados de demonstração, nenhum dado de cliente) e entram no build por import, porque a imagem Docker do painel não copia `public/`.
+
+**Conferência automática** (`conferirTarefas`, testada em `e2e/guia-busca.spec.ts`): id único, pelo menos um bloco, passos de 1 a 6, tabela com linhas, sumário e links que apontam para tarefas que existem, capturas que existem na pasta, etapas que existem no editor. O teste também confere que os "tarefa N" batem com a ordem e que não aparece "Atendimento geral" nem "UppChannel".
+
+**Pendências:**
+- Aprovação da Upp do texto do Mateus (o painel mostra o documento como está).
+- Quando uma tela mudar, a captura e o texto da tarefa precisam mudar junto (o teste não confere a imagem contra a tela).
+- Guia da equipe Upp: faltam UPP-11 (consumo), UPP-12 (auditoria), UPP-13 (diagnóstico) e UPP-14 (publicação e recuperação), que dependem de telas que ainda vão mudar.
