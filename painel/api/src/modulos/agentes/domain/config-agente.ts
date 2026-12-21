@@ -55,8 +55,11 @@ export interface ConfigAgente {
    * conta como ausente no hash (`configParaHash`). O formato de cada entrada é de cada ação; a validação genérica fica na PoliticaCampos.
    */
   habilidades: { ativas: string[]; acoes?: Record<string, Record<string, unknown>> };
-  /** `conduta`: ids LIGADOS do catálogo de regras de conduta (padrão: todas). */
-  regras: { cliente: string[]; conduta: string[] };
+  /**
+   * `conduta`: ids LIGADOS do catálogo de regras de conduta (padrão: todas). `temasEvitar` ("Temas a evitar") e `informacoesMencionar`
+   * ("Sempre mencionar") são as listas das Respostas padrão (Passo 2, 21/12/2026): até 50 itens, 300 caracteres por item (ou o limite do perfil).
+   */
+  regras: { cliente: string[]; conduta: string[]; temasEvitar?: string[]; informacoesMencionar?: string[] };
   ia: {
     provedorId: string | null;
     modelo: string;
@@ -90,6 +93,8 @@ export const CAMPOS_PERMISSAO = [
   'habilidades.ativas',
   'regras.cliente',
   'regras.conduta',
+  'regras.temasEvitar',
+  'regras.informacoesMencionar',
   'ia.provedorId',
   'ia.modelo',
   'ia.esforco',

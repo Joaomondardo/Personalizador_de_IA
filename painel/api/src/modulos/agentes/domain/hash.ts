@@ -131,6 +131,13 @@ export function configParaHash<T>(config: T, objetivos?: ObjetivosParaHash): T {
     else if (Array.isArray(conduta)) copia.conduta = [...conduta].sort(); // a ordem em que se liga não muda o prompt
     saida.regras = copia;
   }
+  // Respostas padrão (Passo 2): lista vazia conta como AUSENTE, para o hash do que foi gravado antes dos campos existirem continuar igual.
+  const regrasDoHash = saida.regras;
+  if (ehRegistro(regrasDoHash)) {
+    const copia = { ...regrasDoHash };
+    for (const lista of ['temasEvitar', 'informacoesMencionar']) if (vazio(copia[lista])) delete copia[lista];
+    saida.regras = copia;
+  }
   return saida as T;
 }
 
