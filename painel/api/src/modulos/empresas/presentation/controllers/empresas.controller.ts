@@ -147,8 +147,9 @@ export class EmpresasController {
   }
 
 
+  /** Nome interno da conta e produtos e serviços: cadastro da Upp, só o administrador (DEV-361, P13; dúvida fechada para a equipe). */
   @Patch(':id/dados')
-  @Papeis('MASTER', 'UPP')
+  @Papeis('MASTER')
   async dados(@Ctx() ctx: ContextoAcesso, @Param('id', id()) tenantId: string, @Body(new PipeZod(alterarDadosSchema)) corpo: AlterarDadosDto) {
     return empresaParaUpp(await this.alterarDados.executar(ctx, tenantId, corpo));
   }

@@ -1,5 +1,6 @@
-// Dois papéis não saem do validador de sessão de hoje: `papelDaSessao` nunca devolve `UPP` (só existe concessão de `MASTER`), e não há leitor por
-// conta. Para exercitá-los por HTTP, envolve o validador REAL e troca o papel só das contas marcadas; todo o resto segue o validador de verdade.
+// Não há leitor por conta: para exercitá-lo por HTTP, envolve o validador REAL e troca o papel só das contas marcadas; todo o resto segue o
+// validador de verdade. O papel `UPP` também pode ser simulado aqui, sem passar pelo livro; a concessão de verdade (DEV-361, P13) é testada em
+// `acesso-equipe.http.integracao.spec.ts` e `rotas-por-papel-tabela.integracao.spec.ts`.
 import type { INestApplicationContext } from '@nestjs/common';
 import { RegistroValidadorSessao, type DadosSessao, type ResolucaoSessao } from '../http/sessao.service';
 

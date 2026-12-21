@@ -21,7 +21,8 @@ const idSemRascunho = randomUUID();
 const usuario = (nome: string, tenantId: string, papel: 'MASTER' | 'UPP' | 'CLIENTE_GESTOR' | 'CLIENTE_LEITOR') =>
   ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: nome, tenantId, papel, requestId: 'teste' });
 const master = usuario('Master Fictício', idA, 'MASTER');
-const upp = usuario('Upp Fictícia', idA, 'UPP');
+/** Como na sessão real: quem é da equipe entra pela conta da Upp, que não é nenhuma das empresas do teste. */
+const upp = usuario('Upp Fictícia', randomUUID(), 'UPP');
 const gestorA = usuario('Gestora A', idA, 'CLIENTE_GESTOR');
 const outroGestorA = usuario('Gestor A2', idA, 'CLIENTE_GESTOR');
 const leitorA = usuario('Leitor A', idA, 'CLIENTE_LEITOR');

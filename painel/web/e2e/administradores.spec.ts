@@ -1,6 +1,6 @@
 // P9, passo 4 (web): estado "sem acesso administrativo", menu por papel, tela /upp/administradores (so MASTER) e a pergunta da PortaEntrada.
 // O livro de administradores e imutavel no banco de desenvolvimento: NENHUM teste aqui concede ou revoga de verdade. As rotas de escrita
-// (POST /upp-admins e /upp-admins/revoke) sao sempre interceptadas e nao chegam a API; a leitura real so e usada onde o teste prova o contrato.
+// (POST em /upp-admins, /upp-admins/revoke e /upp-admins/team...) sao sempre interceptadas e nao chegam a API; a leitura real so e usada onde o teste prova o contrato.
 // Entradas reais usam pessoas ficticias do seed (e2e-upp, MASTER) ou uma pessoa sem concessao (e2e-upp-sem-master), que o seed nao cria.
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -28,7 +28,7 @@ function observarChamadas(page: Page): string[] {
 interface Admin {
   pessoaId: string;
   pessoaRotulo: string;
-  papel: 'MASTER';
+  papel: 'MASTER' | 'UPP';
   concedidoEm: string;
   concedidoPorNome: string;
   concedidoPorOperador: boolean;
@@ -41,8 +41,10 @@ const admin = (pessoaId: string, pessoaRotulo: string, operador = false): Admin 
   concedidoPorNome: operador ? 'operador: instalacao' : 'Carla Souza',
   concedidoPorOperador: operador,
 });
-const registro = (acao: 'CONCEDER' | 'REVOGAR', pessoaId: string, motivo: string, dia: number) => ({
+const daEquipe = (pessoaId: string, pessoaRotulo: string): Admin => ({ ...admin(pessoaId, pessoaRotulo), papel: 'UPP' });
+const registro = (acao: 'CONCEDER' | 'REVOGAR', pessoaId: string, motivo: string, dia: number, papel: 'MASTER' | 'UPP' = 'MASTER') => ({
   acao,
+  papel,
   pessoaId,
   pessoaRotulo: acao === 'CONCEDER' ? `Nome ${pessoaId}` : null,
   responsavelNome: 'Carla Souza',
@@ -57,16 +59,18 @@ interface Simulacao {
   /** Resposta das escritas. Padrao: 201 (conceder) e 204 (revogar). */
   conceder?: { status: number; corpo?: unknown };
   revogar?: { status: number; corpo?: unknown };
+  darEquipe?: { status: number; corpo?: unknown };
+  tirarEquipe?: { status: number; corpo?: unknown };
 }
 interface Capturas {
-  corpos: { conceder: unknown[]; revogar: unknown[] };
+  corpos: { conceder: unknown[]; revogar: unknown[]; darEquipe: unknown[]; tirarEquipe: unknown[] };
   cursores: Array<string | null>;
   listagens: number;
 }
 
-/** Intercepta /upp-admins (GET e POST), /history e /revoke. Nenhuma escrita chega a API. */
+/** Intercepta /upp-admins (GET e POST), /history, /revoke e /team.... Nenhuma escrita chega a API. */
 async function simularApi(page: Page, s: Simulacao): Promise<Capturas> {
-  const cap: Capturas = { corpos: { conceder: [], revogar: [] }, cursores: [], listagens: 0 };
+  const cap: Capturas = { corpos: { conceder: [], revogar: [], darEquipe: [], tirarEquipe: [] }, cursores: [], listagens: 0 };
   await page.route(/\/api\/upp-admins(\?.*)?$/, async (route) => {
     if (route.request().method() === 'POST') {
       cap.corpos.conceder.push(route.request().postDataJSON());
@@ -89,6 +93,13 @@ async function simularApi(page: Page, s: Simulacao): Promise<Capturas> {
     if (r.status === 204) return route.fulfill({ status: 204 });
     return json(route, r.status, r.corpo ?? null);
   });
+  await page.route(/\/api\/upp-admins\/team(\/revoke)?$/, async (route) => {
+    const tirar = route.request().url().endsWith('/revoke');
+    cap.corpos[tirar ? 'tirarEquipe' : 'darEquipe'].push(route.request().postDataJSON());
+    const r = (tirar ? s.tirarEquipe : s.darEquipe) ?? (tirar ? { status: 204 } : { status: 201, corpo: daEquipe('x', 'x') });
+    if (r.status === 204) return route.fulfill({ status: 204 });
+    return json(route, r.status, r.corpo ?? null);
+  });
   return cap;
 }
 
@@ -105,12 +116,13 @@ async function abrirTela(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Administradores da Upp' })).toBeVisible();
 }
 
-const dialogoConceder = (page: Page) => page.getByRole('dialog', { name: 'Conceder acesso de administrador' });
+const dialogoConceder = (page: Page) => page.getByRole('dialog', { name: 'Conceder acesso' });
 
-async function preencherConcessao(page: Page, v: { id: string; nome: string; motivo: string }) {
+async function preencherConcessao(page: Page, v: { id: string; nome: string; motivo: string; tipo?: 'Administrador' | 'Equipe' }) {
   const d = dialogoConceder(page);
   await d.getByLabel('Identificador da pessoa').fill(v.id);
   await d.getByLabel('Nome da pessoa').fill(v.nome);
+  await d.getByRole('radio', { name: v.tipo ?? 'Administrador' }).check({ force: true });
   await d.getByLabel('Motivo da concessão').fill(v.motivo);
   return d;
 }
@@ -182,18 +194,44 @@ test.describe('menu e acesso por papel', () => {
     await expect(barra.getByRole('link', { name: 'Administradores', exact: true })).toHaveAttribute('aria-current', 'page');
   });
 
-  test('papel UPP (sem as rotas so do MASTER) nao ve o item e a tela recusa sem chamar a API de administradores', async ({ page, context }) => {
+  test('papel UPP (equipe): o menu so tem Empresas e Guias, e as telas do administrador recusam sem chamar a API', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     await simularSessao(page, 'UPP', { assinada: true, pessoa: { id: 'e2e-upp', nome: 'Teste E2E Upp' } });
     const chamadas = observarChamadas(page);
     await page.goto('/upp/guias');
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
     await expect(barra.getByRole('link', { name: 'Empresas', exact: true })).toBeVisible();
-    await expect(barra.getByRole('link', { name: 'Administradores', exact: true })).toHaveCount(0);
-    await expect(barra.getByRole('link', { name: 'Uso de IA', exact: true })).toHaveCount(0);
-    await page.goto('/upp/administradores');
-    await expect(page.getByText('Sem permissão', { exact: true })).toBeVisible();
-    expect(chamadas.filter((c) => c.includes('/api/upp-admins'))).toEqual([]);
+    for (const doMaster of ['Administradores', 'Perfis', 'Uso de IA']) await expect(barra.getByRole('link', { name: doMaster, exact: true })).toHaveCount(0);
+    await barra.getByRole('button', { name: /^Menu da conta/ }).click();
+    await expect(page.getByRole('group', { name: 'Conta', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /catálogo global/ })).toHaveCount(0);
+    for (const rota of ['/upp/administradores', '/upp/perfis', '/upp/perfis/novo', '/habilidades', '/provedores']) {
+      await page.goto(rota);
+      await expect(page.getByText('Sem permissão', { exact: true }), rota).toBeVisible();
+    }
+    expect(chamadas.filter((c) => /\/api\/(upp-admins|profiles|skills|providers)/.test(c))).toEqual([]);
+  });
+
+  test('papel UPP na empresa: so a aba "Dados da empresa", ja aberta; sem criar, liberar, webhook nem falhas', async ({ page, context }) => {
+    await entrarComo(context, 'upp');
+    await simularSessao(page, 'UPP', { assinada: true, pessoa: { id: 'e2e-upp', nome: 'Teste E2E Upp' } });
+    const chamadas = observarChamadas(page);
+    await page.goto('/upp/empresas');
+    await expect(page.getByRole('table', { name: 'Empresas' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Nova empresa' })).toHaveCount(0);
+    await page.goto(`/upp/empresas/${COMPANY.alfa}`);
+    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa']);
+    await expect(page.getByRole('tab', { name: 'Dados da empresa' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByLabel('Razão social')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Acesso liberado' })).toHaveCount(0);
+    expect(chamadas.filter((c) => /agent-webhooks|failed-messages/.test(c))).toEqual([]);
+
+    // A conta da propria Upp nao tem nada para a equipe: sem aba e sem chamar os dados dela (a API recusaria).
+    chamadas.length = 0;
+    await page.goto(`/upp/empresas/${COMPANY.upp}`);
+    await expect(page.getByText('Empresa master', { exact: true })).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    expect(chamadas.filter((c) => c.endsWith('/empresa'))).toEqual([]);
   });
 });
 
@@ -202,7 +240,7 @@ test.describe('tela /upp/administradores (MASTER)', () => {
     await entrarComo(context, 'upp');
     await page.setViewportSize({ width: 1440, height: 900 });
     await abrirTela(page);
-    const vigentes = page.getByRole('table', { name: 'Administradores atuais da Upp' });
+    const vigentes = page.getByRole('table', { name: 'Quem tem acesso à área da Upp' });
     const linha = vigentes.getByRole('row').filter({ hasText: 'e2e-upp' });
     await expect(linha).toContainText('E2E Upp');
     await expect(linha).toContainText('Você');
@@ -309,8 +347,8 @@ test.describe('tela /upp/administradores (MASTER)', () => {
     concedido = true;
     await d.getByRole('button', { name: 'Conceder acesso' }).click();
     await expect(d).toHaveCount(0);
-    await expect(page.getByText('Acesso concedido a Nova Pessoa (nova-pessoa).')).toBeVisible();
-    await expect(page.getByRole('table', { name: 'Administradores atuais da Upp' })).toContainText('Nova Pessoa');
+    await expect(page.getByText('Acesso de administrador concedido a Nova Pessoa (nova-pessoa).')).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Quem tem acesso à área da Upp' })).toContainText('Nova Pessoa');
     expect(cap.corpos.conceder).toEqual([{ pessoaId: 'nova-pessoa', pessoaRotulo: 'Nova Pessoa', motivo: 'Nova pessoa na equipe de suporte' }]);
   });
 
@@ -335,6 +373,85 @@ test.describe('tela /upp/administradores (MASTER)', () => {
     await expect(d).toHaveCount(0);
     await expect(page.getByText('Acesso de Ana Lima (ana-1) revogado.')).toBeVisible();
     expect(cap.corpos.revogar).toEqual([{ pessoaId: 'ana-1', motivo: 'Saiu da equipe de suporte' }]);
+  });
+
+  test('a lista diz o acesso de cada pessoa, e o titulo conta administradores e equipe separados', async ({ page, context }) => {
+    await entrarComo(context, 'upp');
+    await simularApi(page, {
+      lista: { status: 200, corpo: { itens: [admin('e2e-upp', 'E2E Upp', true), admin('ana-1', 'Ana Lima'), daEquipe('edu-1', 'Edu Reis')] } },
+      historico: () => ({ status: 200, corpo: { itens: [registro('REVOGAR', 'edu-1', 'trocou de area', 12, 'UPP'), registro('CONCEDER', 'ana-1', 'entrou no suporte', 11)], proximoCursor: null } }),
+    });
+    await abrirTela(page);
+    const vigentes = page.getByRole('table', { name: 'Quem tem acesso à área da Upp' });
+    await expect(vigentes.getByRole('row').filter({ hasText: 'ana-1' }).getByText('Administrador', { exact: true })).toBeVisible();
+    await expect(vigentes.getByRole('row').filter({ hasText: 'edu-1' }).getByText('Equipe', { exact: true })).toBeVisible();
+    await expect(page.getByText('2 administradores e 1 pessoa da equipe', { exact: true })).toBeVisible();
+    const historico = page.getByRole('table', { name: /Histórico de concessões e revogações/ });
+    await expect(historico.getByRole('row').filter({ hasText: 'trocou de area' }).getByText('Equipe', { exact: true })).toBeVisible();
+    await expect(historico.getByRole('row').filter({ hasText: 'entrou no suporte' }).getByText('Administrador', { exact: true })).toBeVisible();
+  });
+
+  test('dar acesso de equipe: escolher o acesso e obrigatorio, vai so para a rota da equipe e o aviso diz qual acesso foi dado', async ({ page, context }) => {
+    await entrarComo(context, 'upp');
+    const cap = await simularApi(page, { lista: LISTA_PADRAO, darEquipe: { status: 201, corpo: daEquipe('edu-1', 'Edu Reis') } });
+    await abrirTela(page);
+    await page.getByRole('button', { name: 'Conceder acesso' }).click();
+    const d = dialogoConceder(page);
+    // Nada vem marcado: dar o acesso maior sem querer e o erro mais caro desta tela.
+    for (const tipo of ['Administrador', 'Equipe']) await expect(d.getByRole('radio', { name: tipo })).not.toBeChecked();
+    await d.getByLabel('Identificador da pessoa').fill('edu-1');
+    await d.getByLabel('Nome da pessoa').fill('Edu Reis');
+    await d.getByLabel('Motivo da concessão').fill('Entrada no suporte');
+    await d.getByRole('button', { name: 'Conceder acesso' }).click();
+    await expect(d.getByText('Escolha o acesso que a pessoa vai ter.')).toBeVisible();
+    await expect(d.getByRole('radio', { name: 'Equipe' })).toBeFocused();
+    expect(cap.corpos).toMatchObject({ conceder: [], darEquipe: [] });
+    await d.getByRole('radio', { name: 'Equipe' }).check({ force: true });
+    await d.getByRole('button', { name: 'Conceder acesso' }).click();
+    await expect(page.getByText('Acesso de equipe concedido a Edu Reis (edu-1).')).toBeVisible();
+    expect(cap.corpos).toEqual({ conceder: [], revogar: [], darEquipe: [{ pessoaId: 'edu-1', pessoaRotulo: 'Edu Reis', motivo: 'Entrada no suporte' }], tirarEquipe: [] });
+  });
+
+  test('tirar o acesso de equipe: a confirmacao fala de equipe e vai so para a rota da equipe', async ({ page, context }) => {
+    await entrarComo(context, 'upp');
+    const cap = await simularApi(page, { lista: { status: 200, corpo: { itens: [admin('e2e-upp', 'E2E Upp', true), daEquipe('edu-1', 'Edu Reis')] } } });
+    await abrirTela(page);
+    await page.getByRole('button', { name: 'Revogar o acesso de Edu Reis (edu-1)' }).click();
+    const d = page.getByRole('dialog', { name: 'Revogar o acesso de Edu Reis (edu-1)?' });
+    await expect(d.getByText(/perde o acesso de equipe e a sessão dela termina/)).toBeVisible();
+    await d.getByLabel('Motivo da revogação').fill('Saiu da equipe');
+    await d.getByRole('button', { name: 'Revogar acesso' }).click();
+    await expect(page.getByText('Acesso de Edu Reis (edu-1) revogado.')).toBeVisible();
+    expect(cap.corpos).toEqual({ conceder: [], revogar: [], darEquipe: [], tirarEquipe: [{ pessoaId: 'edu-1', motivo: 'Saiu da equipe' }] });
+  });
+
+  test('recusas do acesso de equipe: cada 409 tem a sua mensagem e recarrega a lista', async ({ page, context }) => {
+    await entrarComo(context, 'upp');
+    const cap = await simularApi(page, {
+      lista: { status: 200, corpo: { itens: [admin('e2e-upp', 'E2E Upp', true), daEquipe('edu-1', 'Edu Reis')] } },
+      conceder: { status: 409, corpo: { codigo: 'EQUIPE_JA_CONCEDIDA', mensagem: 'Texto bruto.' } },
+      darEquipe: { status: 409, corpo: { codigo: 'MASTER_JA_CONCEDIDO', mensagem: 'Texto bruto.' } },
+      tirarEquipe: { status: 409, corpo: { codigo: 'EQUIPE_NAO_CONCEDIDA', mensagem: 'Texto bruto.' } },
+    });
+    await abrirTela(page);
+    await page.getByRole('button', { name: 'Conceder acesso' }).click();
+    const d = await preencherConcessao(page, { id: 'edu-1', nome: 'Edu Reis', motivo: 'Teste de recusa' });
+    let antes = cap.listagens;
+    await d.getByRole('button', { name: 'Conceder acesso' }).click();
+    await expect(d.getByText('Esta pessoa já tem o acesso de equipe. Para trocar, revogue o acesso dela antes. A lista foi atualizada.')).toBeVisible();
+    await expect.poll(() => cap.listagens).toBeGreaterThan(antes);
+    await d.getByRole('radio', { name: 'Equipe' }).check({ force: true });
+    await d.getByRole('button', { name: 'Conceder acesso' }).click();
+    await expect(d.getByText('Esta pessoa já é administradora. A lista foi atualizada.')).toBeVisible();
+    await d.getByRole('button', { name: 'Cancelar' }).click();
+
+    await page.getByRole('button', { name: 'Revogar o acesso de Edu Reis (edu-1)' }).click();
+    const r = page.getByRole('dialog', { name: 'Revogar o acesso de Edu Reis (edu-1)?' });
+    await r.getByLabel('Motivo da revogação').fill('Teste de recusa');
+    antes = cap.listagens;
+    await r.getByRole('button', { name: 'Revogar acesso' }).click();
+    await expect(r.getByText('Esta pessoa não tem mais o acesso de equipe. A lista foi atualizada.')).toBeVisible();
+    await expect.poll(() => cap.listagens).toBeGreaterThan(antes);
   });
 
   test('revogar o proprio acesso avisa que a sessao termina', async ({ page, context }) => {
@@ -637,7 +754,7 @@ test.describe('tela /upp/administradores: identificacao, acessibilidade e carreg
     await page.goto('/upp/administradores');
     await expect(page.locator('table[aria-busy="true"]').first()).toBeVisible();
     liberar();
-    await expect(page.getByRole('table', { name: 'Administradores atuais da Upp' })).toContainText('Ana Lima');
+    await expect(page.getByRole('table', { name: 'Quem tem acesso à área da Upp' })).toContainText('Ana Lima');
   });
 
   test('320px: o botao Revogar continua ao alcance quando a tabela rola para o lado', async ({ page, context }) => {

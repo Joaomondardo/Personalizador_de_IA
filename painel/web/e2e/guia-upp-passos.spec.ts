@@ -95,7 +95,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await expect(page.getByRole('button', { name: /^Revogar o acesso de/ }).first()).toHaveText('Revogar');
     vistos.add('revogar');
     await clicar(page, 'Conceder acesso');
-    const modal = page.getByRole('dialog', { name: 'Conceder acesso de administrador' });
+    const modal = page.getByRole('dialog', { name: 'Conceder acesso' });
     for (const campo of ['Identificador da pessoa', 'Nome da pessoa', 'Motivo da concessão']) {
       await expect(modal.getByLabel(campo)).toBeVisible();
       vistos.add(dobrar(campo));
