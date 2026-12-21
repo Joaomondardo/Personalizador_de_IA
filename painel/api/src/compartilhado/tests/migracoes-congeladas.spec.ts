@@ -38,6 +38,9 @@ const CONGELADAS: Record<string, string> = {
   // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
   // Teste em migracao-0011.integracao.spec.ts.
   '0011_obrigatorio_se_do_catalogo': '454221c8a8ae4a1ecfd8af41b00aa163257cd1f8529fa3ef5a85c72dbce35ebd',
+  // Frente D (PR D5, item I1): coluna `selos` em `agent_profiles` e, só dados, o Cartão e os selos da esteira nos 8 modelos publicados do catálogo (só
+  // onde a descrição ainda é a da 0008). Teste em migracao-0017.integracao.spec.ts. Confira o número na hora do push: 0013 a 0016 têm dono.
+  '0017_cartao_e_selos_do_catalogo': 'fc2b3ff7202fb376f1df50f58dc3a5743fc80c6769c73d67b73a082f74a1168b',
 };
 
 describe('migrações congeladas', () => {

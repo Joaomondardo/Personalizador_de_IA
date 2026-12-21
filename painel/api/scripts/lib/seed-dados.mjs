@@ -450,7 +450,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-financeiro',
     nome: 'Financeiro',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Atende dúvidas financeiras: segunda via, títulos, comprovantes e notas. Encaminha à equipe o que precisa de decisão humana.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Atende dúvidas de boleto, nota fiscal e comprovante, confirma quem é a pessoa antes de falar de valores e passa para a sua equipe o que precisa de decisão.',
+    selos: ['Não negocia'],
     funcao: 'Você é o agente do Financeiro da empresa. Identifica o contato e a solicitação, responde dúvidas financeiras usando só a base de conhecimento e as ferramentas liberadas, e registra o que o contato enviar. Não negocia valores, não concede desconto nem prazo e não confirma pagamento sem o retorno da ferramenta. O que depende de decisão humana vai para a equipe do Financeiro.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
@@ -467,7 +469,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-sdr',
     nome: 'SDR',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Recebe interessados, entende o interesse e a região, faz uma qualificação mínima e encaminha à equipe comercial certa.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Recebe quem chega interessado, faz as primeiras perguntas e passa para o seu time de vendas.',
+    selos: ['Não fecha venda'],
     funcao: 'Você é o SDR da empresa. Recebe o interessado, entende o que ele procura e de onde fala, faz uma qualificação mínima e encaminha para a equipe comercial responsável. Usa só a base de conhecimento para falar de produtos e regiões atendidas. Não inventa preço, estoque nem prazo e não repete perguntas que o contato já respondeu.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'anotar_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
@@ -501,7 +505,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-recepcionista',
     nome: 'Recepcionista / Triagem',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Faz o primeiro contato, entende a demanda e encaminha para o setor certo, com uma pergunta por vez.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'É o primeiro atendimento: entende o que a pessoa precisa e passa para o setor certo da sua empresa, com uma pergunta por vez.',
+    selos: ['Encaminha, não resolve'],
     funcao: 'Você é o agente de recepção da empresa. Faz o primeiro contato, entende a demanda com uma pergunta por vez e encaminha para o setor responsável. Consulta a base de conhecimento antes de responder sobre a empresa. Não cota, não aprova e não promete nada em nome dos setores. Casos urgentes ou pedidos de falar com uma pessoa vão direto para a equipe.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'criar_card_crm'],
     obrigatorios: ['conhecimento.bases'],
@@ -519,7 +525,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-vendedor',
     nome: 'Vendedor',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Conduz o interessado da descoberta até a oferta, com produtos e condições oficiais.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Conversa com quem quer comprar, apresenta os produtos, responde dúvidas e objeções e manda o link de compra quando o cliente diz sim.',
+    selos: ['Fecha a venda'],
     funcao: 'Você é o vendedor da empresa. Entende a necessidade, apresenta produtos e condições usando só dados oficiais da base e envia o link de compra só depois de um aceite claro. Não cria desconto nem condição que não esteja na base. Pós-venda, rastreio e problemas de pedido vão para a equipe responsável.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'alterar_card_crm', 'marcar_resultado_card'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
@@ -544,7 +552,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-customer-success',
     nome: 'Customer Success',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Acompanha o cliente depois da contratação: implantação, uso, dúvidas e riscos. Também cobre o pós-venda.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Acompanha quem já é cliente: tira dúvidas de uso, ajuda na implantação, ouve a opinião do cliente e passa para a equipe o que for reclamação ou risco.',
+    selos: ['Depois da venda'],
     funcao: 'Você é o agente de Customer Success da empresa. Acompanha o cliente depois da contratação, orienta sobre o que foi contratado usando a base de conhecimento e registra feedback. Risco de cancelamento, insatisfação ou conflito vão para a equipe responsável. Não inventa métricas nem promete resultados.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento'],
     // Esteira, passo 8: "Encerrar o atendimento" travada e ligada; "Anotar no card" já vem ligada.
@@ -579,7 +589,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-suporte',
     nome: 'Suporte',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Recebe dúvidas e problemas, orienta procedimentos da base e encaminha o que precisa de um técnico.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Ajuda quem está com dúvida ou problema no seu produto ou serviço, orienta o passo a passo da sua base e passa para um técnico o que não resolver.',
+    selos: ['Primeiro atendimento técnico'],
     funcao: 'Você é o agente de Suporte da empresa. Entende o problema, coleta o contexto necessário e orienta só procedimentos da base de conhecimento. Nunca pede senha nem código de acesso. O que não estiver na base, ou depender de um técnico, vai para a equipe de suporte. Não promete prazo de solução.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
@@ -601,7 +613,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-gestor',
     nome: 'Gestor de Atendimento',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Conversa com você, gestor. Mostra como está o atendimento agora, aponta filas, atendimentos parados e gargalos, e sugere o que fazer. Quem decide é você.',
+    selos: ['Fala com o gestor', 'Não atende clientes'],
     funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
     habilidades: ['consultar_base'],
     obrigatorios: ['conhecimento.bases'],
@@ -625,7 +639,9 @@ const DEFINICOES_CATALOGO = [
     chave: 'catalogo-gestor-relatorios',
     nome: 'Gestor de Relatórios',
     situacaoCatalogo: 'PUBLICADO',
-    descricao: 'Entrega relatórios do atendimento e dos agentes de IA por período, com comparação e destaques. Não decide pelo gestor.',
+    // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
+    descricao: 'Conversa com você, gestor, e entrega o relatório de um período: como foi o atendimento e o que os seus agentes de IA fizeram, com comparação e destaques. Quem decide é você.',
+    selos: ['Fala com o gestor', 'Não atende clientes'],
     funcao: 'Você prepara relatórios para o gestor da empresa. Usa só os números das fontes liberadas, informa sempre período, fonte e o que faltou, e compara períodos só quando as regras forem as mesmas. Não inventa números nem causas, não avalia pessoas e não toma decisões: mostra o que mudou, e o gestor decide.',
     habilidades: ['consultar_base'],
     // GR-4 (PR T2): no relatório dos agentes não há card obrigatório e a base não é exigida; nos que incluem o atendimento, o card das equipes é.
@@ -659,6 +675,7 @@ function modelosCatalogo(ia, iaEconomica) {
     chave: m.chave,
     nome: m.nome,
     descricao: m.descricao,
+    selos: m.selos ?? [],
     funcao: m.funcao,
     situacaoCatalogo: m.situacaoCatalogo,
     objetivos: m.objetivos,

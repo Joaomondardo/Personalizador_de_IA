@@ -1048,6 +1048,31 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('cartão do catálogo (descrição e selos do perfil, PR D5): trocar o texto não acende "Publique de novo", não invalida o teste e não muda o prompt', async () => {
+    const a = await criarAgente(gestorA, 'Cartão do catálogo');
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+    const cartaoAntes = (await dono.query(`SELECT descricao, selos FROM agent_profiles WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`, [a.id])).rows[0];
+    try {
+      await dono.query(
+        `UPDATE agent_profiles SET descricao = 'Cartão novo, escrito pela Upp.', selos = '["Selo novo", "Outro selo"]'::jsonb WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`,
+        [a.id],
+      );
+      const depois = await api.compilarRascunho(gestorA, a.id);
+      expect(depois.promptCompilado).toBe(snap.promptCompilado);
+      expect(depois.hash).toBe(snap.hash);
+      expect(depois.identidade).toBe(snap.identidade);
+      expect(depois.promptCompilado).not.toContain('Cartão novo');
+      expect(depois.promptCompilado).not.toContain('Selo novo');
+      expect(await obter.executar(gestorA, a.id)).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false, promptDesatualizado: false, testeValido: true });
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Nada novo'))).codigo).toBe('SEM_ALTERACOES');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET descricao = $2, selos = $3::jsonb WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`, [a.id, cartaoAntes.descricao, JSON.stringify(cartaoAntes.selos)]);
+    }
+    await limpar(gestorA);
+  });
+
   it('só o texto muda (descrição de habilidade com uso estático): hash completo muda, mas sem aviso, teste válido e publicar dá SEM_ALTERACOES', async () => {
     const a = await criarAgente(gestorA, 'Só redação');
     const snap = await api.compilarRascunho(gestorA, a.id);

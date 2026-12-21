@@ -6,7 +6,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application/ports/perfis-repositorio.port';
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
-import { type ObjetivoCatalogo, lerCards, lerExigencias, lerPerguntas, normalizarObrigatorios } from '../../domain/catalogo';
+import { type ObjetivoCatalogo, lerCards, lerExigencias, lerPerguntas, lerSelos, normalizarObrigatorios } from '../../domain/catalogo';
 import { normalizarNivel } from '../../domain/services/politica-campos';
 import { CAMPOS_QUE_SAIRAM, LIMITES_QUE_SAIRAM } from '../../domain/campos';
 
@@ -95,6 +95,7 @@ function paraDominio(p: LinhaPerfil): PerfilCompleto {
     // Linha antiga ou gravada fora da API: os fixos valem do mesmo jeito.
     obrigatorios: normalizarObrigatorios(lerObrigatorios(textos(p.obrigatorios))),
     cardsBase: lerCards(p.cardsBase),
+    selos: lerSelos(p.selos),
     tenantIds: p.empresas.map((e) => e.tenantId).sort(),
     criadoEm: p.criadoEm,
     atualizadoEm: p.atualizadoEm,
@@ -119,6 +120,7 @@ function dadosJson(def: DefinicaoPerfil) {
     ...(def.objetivos !== undefined ? { objetivos: def.objetivos as unknown as Prisma.InputJsonValue } : {}),
     ...(def.obrigatorios !== undefined ? { obrigatorios: def.obrigatorios as Prisma.InputJsonValue } : {}),
     ...(def.cardsBase !== undefined ? { cardsBase: def.cardsBase as unknown as Prisma.InputJsonValue } : {}),
+    ...(def.selos !== undefined ? { selos: def.selos as Prisma.InputJsonValue } : {}),
   };
 }
 

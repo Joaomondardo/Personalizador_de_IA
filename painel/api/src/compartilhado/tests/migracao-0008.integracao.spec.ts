@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FabricaDeBancos, conectar } from '../../modulos/acesso/tests/banco-descartavel';
-import { cardsComoNa0010, objetivosComoNa0008, obrigatoriosComoNa0010 } from './catalogo-como-na-0008';
+import { cardsComoNa0010, DESCRICAO_COMO_NA_0008, objetivosComoNa0008, obrigatoriosComoNa0010 } from './catalogo-como-na-0008';
 
 interface Perfil {
   chave: string;
@@ -116,7 +116,8 @@ describe('0008 sobre o banco do servidor', () => {
   it('os 8 modelos que já existiam ficam com descrição, objetivos, cards, obrigatórios e situação do seed', () => {
     for (const p of seed.perfisDeProducao().filter((x) => x.chave.startsWith('catalogo-') && x.chave !== 'catalogo-gestor-relatorios')) {
       const l = linhaDe(depois, p.chave)!;
-      expect(l.descricao, p.chave).toBe(p.descricao);
+      // Neste ponto o servidor tem o texto que a 0008 gravou; o Cartão da esteira só chega com a 0017 (teste em migracao-0017.integracao.spec.ts).
+      expect(l.descricao, p.chave).toBe(DESCRICAO_COMO_NA_0008[p.chave]);
       // O seed de hoje tem as opções com id (0010); a 0008 gravou o formato de antes. O Financeiro saiu da 0008 com dois objetivos de
       // perguntas iguais; o seed de hoje tem um só (QA de 21/12, migração 0009).
       const como0008 = objetivosComoNa0008(p.objetivos) as Array<{ perguntas: unknown[] }>;

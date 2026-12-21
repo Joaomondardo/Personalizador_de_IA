@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { type PerguntaObjetivo, validarCards, validarCatalogo } from '../domain/catalogo';
+import { type PerguntaObjetivo, validarCards, validarCatalogo, validarSelos } from '../domain/catalogo';
 import { definicaoPerfilSchema } from '../presentation/schemas/perfil.schema';
 
 interface PerfilSeed {
@@ -16,6 +16,7 @@ interface PerfilSeed {
   situacaoCatalogo?: string;
   objetivos?: unknown[];
   obrigatorios?: string[];
+  selos?: string[];
   cardsBase?: Array<{ id: string; titulo: string; paraQueServe: string; exemplo: string; obrigatorio: boolean; obrigatorioSe?: unknown; orientacoes: string[] }>;
 }
 interface Seed {
@@ -39,7 +40,7 @@ describe('perfis padrão do bootstrap de produção', () => {
       const corpo = {
         nome: p.nome, descricao: p.descricao, funcao: p.funcao, idioma: 'português do Brasil',
         regrasProtegidas: seed.REGRAS_PROTEGIDAS, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: true,
-        situacaoCatalogo: p.situacaoCatalogo, objetivos: p.objetivos, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase,
+        situacaoCatalogo: p.situacaoCatalogo, objetivos: p.objetivos, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase, selos: p.selos,
       };
       const r = definicaoPerfilSchema.safeParse(corpo);
       expect(r.success, JSON.stringify(r.success ? [] : r.error.issues)).toBe(true);
@@ -68,6 +69,28 @@ describe('perfis padrão do bootstrap de produção', () => {
       expect(p.objetivos?.length).toBeGreaterThan(0);
       expect(validarCatalogo({ objetivos: p.objetivos as never, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase as never, situacaoCatalogo: p.situacaoCatalogo as never }), p.nome).toEqual([]);
     }
+  });
+
+  it('cartão do catálogo (esteira por agente, seção 3): a descrição é o Cartão e os selos são os da esteira, palavra por palavra', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    const doCatalogo = seed.perfisDeProducao().filter((p) => p.chave.startsWith('catalogo-') && p.situacaoCatalogo === 'PUBLICADO');
+    const GESTOR = ['Fala com o gestor', 'Não atende clientes'];
+    expect(Object.fromEntries(doCatalogo.map((p) => [p.nome, { cartao: p.descricao, selos: p.selos }]))).toEqual({
+      SDR: { cartao: 'Recebe quem chega interessado, faz as primeiras perguntas e passa para o seu time de vendas.', selos: ['Não fecha venda'] },
+      Vendedor: { cartao: 'Conversa com quem quer comprar, apresenta os produtos, responde dúvidas e objeções e manda o link de compra quando o cliente diz sim.', selos: ['Fecha a venda'] },
+      'Recepcionista / Triagem': { cartao: 'É o primeiro atendimento: entende o que a pessoa precisa e passa para o setor certo da sua empresa, com uma pergunta por vez.', selos: ['Encaminha, não resolve'] },
+      Financeiro: { cartao: 'Atende dúvidas de boleto, nota fiscal e comprovante, confirma quem é a pessoa antes de falar de valores e passa para a sua equipe o que precisa de decisão.', selos: ['Não negocia'] },
+      Suporte: { cartao: 'Ajuda quem está com dúvida ou problema no seu produto ou serviço, orienta o passo a passo da sua base e passa para um técnico o que não resolver.', selos: ['Primeiro atendimento técnico'] },
+      'Customer Success': { cartao: 'Acompanha quem já é cliente: tira dúvidas de uso, ajuda na implantação, ouve a opinião do cliente e passa para a equipe o que for reclamação ou risco.', selos: ['Depois da venda'] },
+      'Gestor de Atendimento': { cartao: 'Conversa com você, gestor. Mostra como está o atendimento agora, aponta filas, atendimentos parados e gargalos, e sugere o que fazer. Quem decide é você.', selos: GESTOR },
+      'Gestor de Relatórios': { cartao: 'Conversa com você, gestor, e entrega o relatório de um período: como foi o atendimento e o que os seus agentes de IA fizeram, com comparação e destaques. Quem decide é você.', selos: GESTOR },
+    });
+    // O SDR consultivo (rascunho, sai do catálogo) e a demonstração não têm Cartão na esteira: ficam sem selos.
+    const chavesDoCartao = new Set(doCatalogo.map((p) => p.chave));
+    const fora = seed.perfisDeProducao().filter((p) => !chavesDoCartao.has(p.chave));
+    expect(fora).toHaveLength(3);
+    expect(fora.map((p) => p.selos ?? [])).toEqual(fora.map(() => []));
+    for (const p of doCatalogo) expect(validarSelos(p.selos ?? []), p.nome).toEqual([]);
   });
 
   it('cards da base (esteira por agente): os publicados têm de 3 a 4 cards, ao menos 1 obrigatório, e passam na regra de publicar', async () => {

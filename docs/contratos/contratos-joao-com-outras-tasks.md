@@ -513,6 +513,12 @@ Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em
 - **Tela (E3.1, PR seguinte):** a etapa "Conhecimento" do agente mostra os cards no topo ("O que o agente precisa saber"), com obrigatório ou recomendado, a situação (com conteúdo, falta preencher, sem conteúdo), o "Como preencher" e quantos obrigatórios já têm conteúdo. "Adicionar conteúdo" abre a base vinculada com `?agente=...&card=...`. Lá, um cartão mostra o card, os modais de documento, link e pergunta avisam para qual card vai o conteúdo e mandam o `cardId`, e a tabela de itens mostra o card de cada item. O detalhe do agente (`GET /agents/:id`) ganhou `conhecimento.cards`, com `preenchido` por card. Conteúdo novo só conta depois de usar a revisão mais recente da base, e a tela avisa isso.
 - **Fica para depois:** os cards dos 4 modelos em rascunho, a edição dos cards na tela da Upp e a API de conhecimento do cliente (E3.4, depois da v2).
 
+### Como ficou no cartão do catálogo (Frente D, PR D5, 21/12)
+
+- **`descricao` do perfil é o "Cartão"** da esteira por agente (esteira-por-agente.md, seção 3, primeira linha de cada agente). A migração 0017 troca a descrição dos 8 modelos publicados só onde ela ainda é a que a 0008 gravou.
+- **`selos`** é um campo novo do perfil: lista de textos curtos (`agent_profiles.selos`, jsonb, padrão `[]`), até 3, de 1 a 40 caracteres, sem repetir. Aparece em `GET /profiles` e `GET /profiles/:id` para o cliente e para a Upp, sem depender de permissão de campo. Ausente no `PUT /profiles/:id` = não mexe nos selos gravados; lista vazia apaga.
+- **Nada disso entra no prompt, no hash do agente nem na identidade de comportamento:** trocar o Cartão ou os selos não faz aparecer "Publique de novo" em nenhum agente publicado.
+
 ---
 
 ## 8. Resumo
