@@ -56,7 +56,14 @@ export async function chamarApi<T>(metodo: string, caminho: string, opcoes: Opco
 
   if (resposta.status === 204) return undefined as T;
   const tipo = resposta.headers.get('content-type') ?? '';
-  const dados: unknown = tipo.includes('json') ? await resposta.json().catch(() => null) : await resposta.text();
+  // Pedido cancelado com o corpo ainda a caminho: a leitura falha com AbortError. Isso segue como cancelamento (quem chamou ignora);
+  // tratar como "corpo vazio" entregava `null` no lugar dos dados e derrubava a tela que os esperava.
+  const dados: unknown = tipo.includes('json')
+    ? await resposta.json().catch((erro: unknown) => {
+        if (erro instanceof DOMException && erro.name === 'AbortError') throw erro;
+        return null;
+      })
+    : await resposta.text();
 
   if (!resposta.ok) {
     const e = (dados && typeof dados === 'object' ? dados : {}) as Partial<{ codigo: string; mensagem: string; campos: ProblemaCampo[] }>;
