@@ -440,6 +440,24 @@ describe('agentes (Postgres real)', () => {
     }
   });
 
+  it('mensagem de problema em branco volta ao texto padrão do modelo; com texto, vale o texto (QA de 21/12, achado 9)', async () => {
+    const a = await criarAgente(gestorA, 'Mensagem de problema');
+    const mensagem = async () => ((await obter.executar(gestorA, a.id)).config.problemas as { mensagem: string }).mensagem;
+    const padrao = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    expect(padrao.trim()).not.toBe('');
+    // Neste perfil de teste a mensagem é somente leitura: aqui o cliente pode editá-la, como nos perfis do catálogo (permissão 'edicao').
+    await dono.query(`UPDATE agent_profiles SET permissoes = permissoes || '{"problemas.mensagem":"edicao"}'::jsonb WHERE id = $1`, [perfilId]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'problemas.mensagem': 'Tive um problema aqui. Já volto.' } });
+      expect(await mensagem()).toBe('Tive um problema aqui. Já volto.');
+      const r = await rascunho.executar(gestorA, a.id, { patch: { 'problemas.mensagem': '   ' } });
+      expect((r.config.problemas as { mensagem: string }).mensagem).toBe(padrao.trim());
+      expect(await mensagem()).toBe(padrao.trim());
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET permissoes = permissoes || '{"problemas.mensagem":"leitura"}'::jsonb WHERE id = $1`, [perfilId]);
+    }
+  });
+
   it('lista: sem objetivo escolhido, o resumo é a descrição do modelo do catálogo (QA de 21/12, achado 14)', async () => {
     const a = await criarAgente(gestorA, 'Sem objetivo');
     const resumo = async () => (await listarUc.executar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 50 })).itens.find((i) => i.id === a.id)!.resumo;

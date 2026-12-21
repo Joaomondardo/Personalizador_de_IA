@@ -21,7 +21,18 @@ async function escolherHora(page: Page, gatilho: Locator, hora: string, minuto: 
   await gatilho.click();
   const painel = page.getByRole('dialog').filter({ has: page.getByRole('listbox', { name: 'Hora' }) });
   await expect(painel).toBeVisible();
-  await painel.getByRole('listbox', { name: 'Hora' }).getByRole('option', { name: hora, exact: true }).click();
+  const colunaHora = painel.getByRole('listbox', { name: 'Hora' });
+  await colunaHora.getByRole('option', { name: hora, exact: true }).click();
+  // A coluna da hora rola suave até a opção escolhida e, quando para, grava a opção do meio. Escolher o minuto antes de ela parar
+  // fazia o minuto voltar ao anterior (falhava às vezes, também no main): espera a rolagem parar.
+  let antes = -1;
+  await expect.poll(async () => {
+    const agora = await colunaHora.evaluate((el) => el.scrollTop);
+    const parada = agora === antes;
+    antes = agora;
+    return parada;
+  }, { intervals: [250] }).toBe(true);
+  await page.waitForTimeout(200); // o seletor grava a opção do meio 140 ms depois da última rolagem
   await painel.getByRole('listbox', { name: 'Minuto' }).getByRole('option', { name: minuto, exact: true }).click();
   await painel.getByRole('button', { name: 'Pronto' }).click();
   await expect(painel).toHaveCount(0);
