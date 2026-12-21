@@ -70,18 +70,25 @@ async function imutaveis(c: pg.Client): Promise<Linha[]> {
   return [...v, ...s, ...r];
 }
 
+/** Um servidor com as migrações até a 0010 e o catálogo no formato de antes (a 0008 sobrescreve os modelos e a 0010 converte). */
+async function servidorNa0010(): Promise<pg.Client> {
+  const c = await conectar((await fabrica.vazio()).urlDono);
+  abertos.push(c);
+  for (const m of ANTERIORES.slice(0, 8)) await c.query(sql(m));
+  const antigos = seed.perfisDeProducao().map((p) => ({ ...p, objetivos: objetivosComoNa0008(p.objetivos), cardsBase: cardsComoNa0010(p.cardsBase), obrigatorios: obrigatoriosComoNa0010(p.chave, p.obrigatorios!) }));
+  await seed.inserirPerfis(c, antigos, { todasEmpresas: false });
+  for (const m of ANTERIORES.slice(8)) await c.query(sql(m));
+  return c;
+}
+/** Os perfis com todas as colunas, `atualizado_em` também. */
+const perfisInteiros = async (c: pg.Client): Promise<Linha[]> => (await c.query(`SELECT * FROM agent_profiles ORDER BY id`)).rows;
+
 beforeAll(async () => {
   const [base, dados] = await Promise.all([import(pathToFileURL(join(lib, 'catalogo-base.mjs')).href), import(pathToFileURL(join(lib, 'seed-dados.mjs')).href)]);
   seed = { inserirPerfis: base.inserirPerfis, perfisDeProducao: dados.perfisDeProducao, idFixo: dados.idFixo };
   await fabrica.iniciar();
 
-  // --- servidor: migrações até a 0010, com o catálogo no formato de antes (a 0008 sobrescreve os modelos e a 0010 converte) ---
-  servidor = await conectar((await fabrica.vazio()).urlDono);
-  abertos.push(servidor);
-  for (const m of ANTERIORES.slice(0, 8)) await servidor.query(sql(m));
-  const antigos = seed.perfisDeProducao().map((p) => ({ ...p, objetivos: objetivosComoNa0008(p.objetivos), cardsBase: cardsComoNa0010(p.cardsBase), obrigatorios: obrigatoriosComoNa0010(p.chave, p.obrigatorios!) }));
-  await seed.inserirPerfis(servidor, antigos, { todasEmpresas: false });
-  for (const m of ANTERIORES.slice(8)) await servidor.query(sql(m));
+  servidor = await servidorNa0010();
 
   // A Upp editou o card do Customer Success depois da 0008 (trocou o exemplo): ele não é alterado.
   const cs = (await servidor.query(`SELECT cards_base FROM agent_profiles WHERE id = $1`, [idDe('catalogo-customer-success')])).rows[0].cards_base as Array<Record<string, unknown>>;
@@ -166,9 +173,29 @@ describe('0011 sobre o banco do servidor', () => {
     expect(imutaveisAntes).toHaveLength(3);
   });
 
-  it('aplicada de novo, não muda nada', async () => {
-    const agora = await catalogo(servidor);
+  it('aplicada de novo, não muda nada, nem a data da última alteração do perfil', async () => {
+    const agora = await perfisInteiros(servidor);
     await servidor.query(sql(M0011));
-    expect(await catalogo(servidor)).toEqual(agora);
+    expect(await perfisInteiros(servidor)).toEqual(agora);
+  });
+
+  // O card com um item a mais ainda "contém" o card da 0008: só a igualdade mostra que a Upp mexeu nele.
+  it('a Upp acrescentou uma orientação aos cards: nada muda nesses perfis, nem os obrigatórios, nem a data', async () => {
+    const c = await servidorNa0010();
+    const editados = [
+      ['catalogo-financeiro', 'cobranca-negociacao'],
+      ['catalogo-customer-success', 'implantacao'],
+      ['catalogo-gestor-relatorios', 'equipes-responsaveis'],
+    ] as const;
+    for (const [chave, id] of editados) {
+      const cards = (await c.query(`SELECT cards_base FROM agent_profiles WHERE id = $1`, [idDe(chave)])).rows[0].cards_base as Array<{ id: string; orientacoes: string[] }>;
+      cards.find((x) => x.id === id)!.orientacoes.push('Orientação que a Upp escreveu');
+      await c.query(`UPDATE agent_profiles SET cards_base = $2::jsonb WHERE id = $1`, [idDe(chave), JSON.stringify(cards)]);
+    }
+    const deles = async () => (await perfisInteiros(c)).filter((l) => editados.some(([chave]) => idDe(chave) === l.id));
+    const antesDela = await deles();
+    expect(antesDela).toHaveLength(3);
+    await c.query(sql(M0011));
+    expect(await deles()).toEqual(antesDela);
   });
 });
