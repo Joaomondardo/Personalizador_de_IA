@@ -200,7 +200,8 @@ function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; t
       setPendente(null);
       return;
     }
-    // Mais barata que a recomendada: só aplica depois do "Estou ciente".
+    // Mais barata que a recomendada: o botão já fica marcado na faixa clicada (QA de 21/12, achado 7: o aviso falava de uma faixa e o
+    // botão mostrava outra), mas a gravação só acontece depois do "Estou ciente". Sem a confirmação, nada muda no agente.
     if (ehMaisBarata(faixa, recomendada)) setPendente(faixa);
     else aplicar(faixa);
   }
@@ -209,7 +210,7 @@ function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; t
     <Grupo titulo="Modelo de IA" descricao="Quem gera as respostas do agente. Escolha a faixa que combina com o seu atendimento: a Upp cuida do resto.">
       {edita ? (
         <Campo rotulo="Faixa" erro={errosCampo['ia.faixa'] ?? errosCampo['ia.modelo'] ?? pendenciaDoCampo('ia.modelo') ?? errosCampo['ia.provedorId'] ?? pendenciaDoCampo('ia.provedorId')}>
-          <GrupoRadio rotulo="Faixa do Modelo de IA do agente" valor={atual} aoMudar={escolher}>
+          <GrupoRadio rotulo="Faixa do Modelo de IA do agente" valor={pendente ?? atual} aoMudar={escolher}>
             {FAIXAS.map((f) => (
               <CartaoRadio
                 key={f}
@@ -247,6 +248,8 @@ function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; t
           }
         >
           <p>Antes de continuar, veja o que pode acontecer com o atendimento:</p>
+          {/* PROPOSTA (texto para a Upp): a faixa clicada já aparece marcada; esta linha diz que ela ainda não vale. */}
+          <p>A faixa {ROTULO_FAIXA[pendente]} só passa a valer depois do &quot;Estou ciente&quot;.</p>
           <ul className="u-agente-resumo__lista">
             <li>
               <strong>Modelo de IA:</strong> a faixa {ROTULO_FAIXA[pendente]} custa menos do que a recomendada para este agente ({ROTULO_FAIXA[recomendada]}). As respostas podem
@@ -461,7 +464,8 @@ export function BlocosAjustesIA() {
         <Memoria />
       </Bloco>
       <Bloco visivel={vis('problemas.mensagem')} titulo="Quando há um problema" descricao="O que o cliente recebe se o agente não conseguir responder, por exemplo se demorar demais.">
-        <CampoTexto campo="problemas.mensagem" multilinha linhas={2} />
+        {/* PROPOSTA (texto para a Upp). QA de 21/12, achado 9: em branco, a API grava de volta o texto padrão do modelo. */}
+        <CampoTexto campo="problemas.mensagem" multilinha linhas={2} ajuda="Se você deixar em branco, volta a mensagem padrão deste modelo: sem mensagem, a pessoa ficaria sem resposta." />
       </Bloco>
     </>
   );

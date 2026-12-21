@@ -69,12 +69,14 @@ describe('bootstrap de produção: catálogo base', () => {
     const rows = todos.filter((p) => ['Atendimento geral', 'Pré-vendas'].includes(p.nome));
     expect(rows.map((p) => p.nome)).toEqual(['Atendimento geral', 'Pré-vendas']);
     // Esteira por agente (Ruda, 21/12): em produção os perfis de demonstração ficam fora do catálogo do cliente (rascunho) e os modelos
-    // nascem como na esteira: 8 publicados e o SDR consultivo em rascunho. Nenhum com vínculo com empresa (a Upp libera pela aba Empresas).
+    // nascem como na esteira: 8 publicados e o SDR consultivo em rascunho. QA de 21/12 (achado 1): os modelos do catálogo nascem para
+    // todas as empresas (o Gestor de Relatórios nasceu sem empresa e nenhum cliente o via); os de demonstração, sem vínculo com empresa.
     expect(rows.every((p) => p.situacao_catalogo === 'RASCUNHO')).toBe(true);
     const modelos = todos.filter((p) => !rows.includes(p));
     expect(modelos).toHaveLength(9);
     expect(modelos.filter((p) => p.situacao_catalogo === 'RASCUNHO').map((p) => p.nome)).toEqual(['SDR consultivo']);
-    expect(modelos.every((p) => p.ativo && p.todas_empresas === false)).toBe(true);
+    expect(modelos.every((p) => p.ativo && p.todas_empresas === true)).toBe(true);
+    expect(modelos.find((p) => p.nome === 'Gestor de Relatórios')).toMatchObject({ todas_empresas: true, situacao_catalogo: 'PUBLICADO' });
     for (const p of todos) expect(p.padroes.ia.tetoTokens).toEqual({ ativo: true, valor: 20000 });
     expect(rows.every((p) => p.ativo && p.todas_empresas === false)).toBe(true);
     const prevendas = rows.find((p) => p.nome === 'Pré-vendas');

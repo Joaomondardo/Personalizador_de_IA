@@ -5,6 +5,7 @@ import { hashRascunho, jsonCanonico, sha256 } from '../domain/hash';
 import { compilarPrompt } from '../domain/services/prompt-compiler';
 import { normalizarConfig } from '../domain/config-padrao';
 import { habilidadesIniciais } from '../domain/habilidades-iniciais';
+import { ligarHabilidadesDoObjetivo } from '../domain/habilidades-do-objetivo';
 import { compararConfigs } from '../domain/services/comparar-configs';
 import { comportamentoDaVersaoMudou, congelarConfig, descongelarConfig, type MetaVersao } from '../domain/services/config-versao';
 import { REGISTRO_VERSOES_FORMATO, VERSAO_FORMATO } from '../domain/services/versao-formato';
@@ -425,5 +426,28 @@ describe('habilidades que já nascem ligadas no agente novo', () => {
 
   it('não duplica e mantém a padrão do perfil mesmo que ela não esteja liberada', () => {
     expect(habilidadesIniciais(['transferir_para_equipe', 'consultar_base'], { consultar_base: 'edicao' }, funcionais)).toEqual(['transferir_para_equipe', 'consultar_base']);
+  });
+});
+
+describe('ações que o objetivo liga (esteira, seção 3.1; QA de 21/12, achado 3)', () => {
+  const funcionais = new Set(['consultar_base', 'criar_card_crm']);
+  const niveis = { consultar_base: 'edicao', criar_card_crm: 'edicao' } as const;
+
+  it('"Qualificar e registrar no CRM" liga "Criar card no CRM"; os outros objetivos e a falta de objetivo não ligam nada', () => {
+    expect(ligarHabilidadesDoObjetivo('registrar-crm', ['consultar_base'], niveis, funcionais)).toEqual(['consultar_base', 'criar_card_crm']);
+    expect(ligarHabilidadesDoObjetivo('qualificar', ['consultar_base'], niveis, funcionais)).toEqual(['consultar_base']);
+    expect(ligarHabilidadesDoObjetivo(null, ['consultar_base'], niveis, funcionais)).toEqual(['consultar_base']);
+  });
+
+  it('nunca desliga e não duplica', () => {
+    expect(ligarHabilidadesDoObjetivo('qualificar', ['criar_card_crm'], niveis, funcionais)).toEqual(['criar_card_crm']);
+    expect(ligarHabilidadesDoObjetivo('registrar-crm', ['criar_card_crm'], niveis, funcionais)).toEqual(['criar_card_crm']);
+  });
+
+  it('respeita a Upp: ação travada, oculta, fora do perfil ou que não funciona para a empresa não é ligada', () => {
+    expect(ligarHabilidadesDoObjetivo('registrar-crm', [], { criar_card_crm: 'leitura' }, funcionais)).toEqual([]);
+    expect(ligarHabilidadesDoObjetivo('registrar-crm', [], { criar_card_crm: 'oculto' }, funcionais)).toEqual([]);
+    expect(ligarHabilidadesDoObjetivo('registrar-crm', [], {}, funcionais)).toEqual([]);
+    expect(ligarHabilidadesDoObjetivo('registrar-crm', [], niveis, new Set(['consultar_base']))).toEqual([]);
   });
 });

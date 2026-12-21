@@ -253,7 +253,7 @@ export function ConteudoAgentes() {
         rotuloConfirmar="Arquivar agente"
         descricao={
           <p>
-            <strong>{arquivando?.nome}</strong> deixa de atender novas conversas e libera uma vaga. O histórico e as versões publicadas ficam guardados, e você pode restaurá-lo quando houver vaga.
+            <strong>{arquivando?.nome}</strong> deixa de atender novas conversas. O histórico e as versões publicadas ficam guardados, e você pode restaurá-lo depois.
           </p>
         }
       />
@@ -266,7 +266,7 @@ export function ConteudoAgentes() {
         destrutivo={false}
         titulo="Restaurar este agente?"
         rotuloConfirmar="Restaurar agente"
-        descricao={<p>O agente volta para a lista e ocupa uma vaga. O histórico e a última versão publicada são preservados.</p>}
+        descricao={<p>O agente volta para a lista. O histórico e a última versão publicada são preservados.</p>}
       />
     </Pagina>
   );

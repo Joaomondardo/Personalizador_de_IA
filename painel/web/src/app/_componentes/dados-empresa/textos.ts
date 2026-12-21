@@ -74,10 +74,19 @@ export const TEXTOS_DADOS_EMPRESA = {
   descartarTexto: 'O rascunho volta a ser igual à última versão publicada.',
   /** [SISTEMA] botao padrao das confirmacoes (Modal.tsx). */
   cancelar: 'Cancelar',
+  // QA de 21/12, achado 15: sair da tela com alteracoes nao salvas perdia tudo sem aviso.
+  /** [PROPOSTA] titulo do aviso ao sair com alteracoes nao salvas (mesma frase do editor de perfis). */
+  sairTitulo: 'Sair sem salvar?',
+  /** [PROPOSTA] texto do aviso ao sair com alteracoes nao salvas. */
+  sairTexto: 'Os dados da empresa têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas.',
+  /** [PROPOSTA] botao que confirma a saida. */
+  sairConfirmar: 'Sair sem salvar',
 
   // ---- publicar ----
   /** [RASCUNHO p1 §6] botao. */
   publicar: 'Publicar',
+  /** [PROPOSTA] QA de 21/12, achado 15: por que o botao "Publicar" esta desativado (nada mudou desde a ultima publicacao). */
+  publicarSemAlteracoes: 'Não há alterações para publicar: os dados são os mesmos da versão publicada.',
   /** [RASCUNHO p1 §6] titulo da confirmacao. */
   publicarTitulo: 'Publicar os dados da empresa?',
   /** [RASCUNHO p1 §6] texto da confirmacao. */

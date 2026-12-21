@@ -445,9 +445,11 @@ const DEFINICOES_CATALOGO = [
     funcao: 'Você é o agente do Financeiro da empresa. Identifica o contato e a solicitação, responde dúvidas financeiras usando só a base de conhecimento e as ferramentas liberadas, e registra o que o contato enviar. Não negocia valores, não concede desconto nem prazo e não confirma pagamento sem o retorno da ferramenta. O que depende de decisão humana vai para a equipe do Financeiro.',
     habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
+    // Esteira, seção 3.4 (QA de 21/12, achado 2): o Financeiro não tem escolha de objetivo. O que ele atende vem de "Quais pedidos ele
+    // atende?". Fica um objetivo só, que o agente já recebe na criação. O id `segunda-via` foi mantido para os agentes que já o tinham; o
+    // antigo `comprovantes` saiu (migração 0009 leva os agentes para este). Título e descrição: PROPOSTA (texto para a Upp).
     objetivos: [
-      objetivo('segunda-via', 'Enviar segunda via e tirar dúvidas de cobrança', 'Ajuda o contato a encontrar boletos, notas e títulos em aberto.', PERGUNTAS_FINANCEIRO),
-      objetivo('comprovantes', 'Receber comprovantes e registrar solicitações', 'Recebe comprovantes e passa para a equipe o que precisa de conferência.', PERGUNTAS_FINANCEIRO),
+      objetivo('segunda-via', 'Atender os pedidos do financeiro', 'Orienta sobre boletos, notas e comprovantes, reúne os dados e passa para a equipe o que precisa de conferência.', PERGUNTAS_FINANCEIRO),
     ],
     tom: 'profissional',
     cardsBase: CARDS_BASE.financeiro,

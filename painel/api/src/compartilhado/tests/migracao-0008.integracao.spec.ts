@@ -116,7 +116,12 @@ describe('0008 sobre o banco do servidor', () => {
     for (const p of seed.perfisDeProducao().filter((x) => x.chave.startsWith('catalogo-') && x.chave !== 'catalogo-gestor-relatorios')) {
       const l = linhaDe(depois, p.chave)!;
       expect(l.descricao, p.chave).toBe(p.descricao);
-      expect(l.objetivos, p.chave).toEqual(p.objetivos);
+      // O Financeiro saiu da 0008 com dois objetivos de perguntas iguais; o seed de hoje tem um só (QA de 21/12, migração 0009).
+      if (p.chave === 'catalogo-financeiro') {
+        const objetivos = l.objetivos as Array<{ id: string; perguntas: unknown[] }>;
+        expect(objetivos.map((o) => o.id)).toEqual(['segunda-via', 'comprovantes']);
+        for (const o of objetivos) expect(o.perguntas).toEqual((p.objetivos as Array<{ perguntas: unknown[] }>)[0]!.perguntas);
+      } else expect(l.objetivos, p.chave).toEqual(p.objetivos);
       expect(l.cards_base, p.chave).toEqual(p.cardsBase);
       expect(l.obrigatorios, p.chave).toEqual(p.obrigatorios);
       expect(l.situacao, p.chave).toBe(p.situacaoCatalogo);
