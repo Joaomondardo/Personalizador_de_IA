@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { nomeParaOCliente } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
@@ -21,7 +22,8 @@ export class ProdutosNaBasePrismaRepository implements ProdutosNaBaseRepositorio
   }
 
   async gravar(ctx: ContextoAcesso, tenantId: string, { marcar, revisaoLida, ...dados }: GravacaoProdutosNaBase, t: TransacaoCtx): Promise<void> {
-    const linha = { ...dados, [marcar]: new Date(), atualizadoPorId: ctx.usuarioId, atualizadoPorNome: ctx.usuarioNome.slice(0, 200) };
+    // A empresa consegue ler esta tabela no banco: o nome da pessoa da Upp fica só na auditoria.
+    const linha = { ...dados, [marcar]: new Date(), atualizadoPorId: ctx.usuarioId, atualizadoPorNome: nomeParaOCliente(ctx).slice(0, 200) };
     await this.prisma.executar(ctx, t, async (tx) => {
       if (revisaoLida === null) {
         await tx.produtosNaBase.create({ data: { tenantId, ...linha } });

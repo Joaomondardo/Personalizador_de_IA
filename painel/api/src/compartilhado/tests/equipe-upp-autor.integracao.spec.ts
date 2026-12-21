@@ -186,9 +186,17 @@ describe.each(PESSOAS)('gravado pela equipe Upp como $papel', ({ papel, indice, 
   });
 
   it('TODAS as rotas GET abertas ao cliente, com os ids de verdade: nem o nome nem o id da pessoa', async () => {
+    // A cópia dos produtos é feita pela Upp de verdade: a rota do texto só responde para o item copiado (DEV-363).
+    await comoGestor('PATCH', '/tenants/atual/dados', { produtos: 'Limpeza de sofá: R$ 180.' });
+    const copia = await chamar(a, cookieUpp, 'POST', `/tenants/${empresa}/produtos-na-base/copiar`, {});
+    expect(copia.status, JSON.stringify(copia.corpo)).toBe(200);
+    const baseDosProdutos = `/knowledge-bases/${copia.corpo.baseId as string}`;
+    expect(await lerComoCliente([baseDosProdutos, `${baseDosProdutos}/revisions`, '/tenants/atual/produtos-na-base'], 'produtos copiados')).toEqual([]);
+    const itemCopiado = ((await chamar(a, clientes[0]!.cookie, 'GET', baseDosProdutos)).corpo as Record<string, any>).itens[0].id as string;
     const real = (caminho: string) =>
       caminho
         .replace('/agents/:id', `/agents/${agenteId}`)
+        .replace('/knowledge-bases/:id/items/:itemId', `${baseDosProdutos}/items/${itemCopiado}`)
         .replace('/knowledge-bases/:id', `/knowledge-bases/${baseId}`)
         .replace('/profiles/:id', `/profiles/${perfilId}`)
         .replace(/:(n|numero)$/, '1')

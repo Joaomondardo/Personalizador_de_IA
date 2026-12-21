@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
 import { ErroNaoEncontrado, ErroProibido } from '../../../../compartilhado/domain/erros';
-import type { Papel } from '../../../../compartilhado/domain/papeis';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { eventoBaseRevisada } from '../../domain/eventos/base-revisada';
 import type { BaseConhecimento } from '../../domain/tipos';
@@ -15,8 +14,6 @@ import { EnfileirarProcessamento } from './enfileirar-processamento';
 
 /** Nome inicial da base e título do item (PROPOSTA; o gestor pode renomear a base). */
 const NOME = 'Produtos e serviços';
-/** O que o cliente lê como autor da revisão criada pela cópia. O nome da pessoa fica só na auditoria e na linha da tabela. */
-const AUTOR_PARA_O_CLIENTE = 'Equipe Upp';
 
 /**
  * Leva o texto do cadastro para a base da empresa (DEV-363, seção 4.3). Só a Upp: não usa `exigirEscrita`, que é a regra do cliente.
@@ -53,7 +50,7 @@ export class CopiarProdutosParaBaseUseCase {
     );
     // Com o texto já guardado, o processamento não procura arquivo.
     await this.repositorio.salvarConteudoExtraido(ctx, item.id, texto, tamanhoBytes, t);
-    const revisao = await this.revisoes.criar(this.comoEquipeUpp(ctx), t, base, { tipo: ref ? 'SUBSTITUIR' : 'ADICIONAR', item: { itemId: item.id, itemLogicoId } }, NOME);
+    const revisao = await this.revisoes.criar(ctx, t, base, { tipo: ref ? 'SUBSTITUIR' : 'ADICIONAR', item: { itemId: item.id, itemLogicoId } }, NOME);
     await this.processamento.executar(ctx, t, item, { baseId: base.id, itemId: item.id, modelo: revisao.modeloEmbedding }, `item:${item.id}`);
     return { acao, baseId: base.id, itemLogicoId, revisaoId: revisao.id, numeroRevisao: revisao.numero };
   }
@@ -90,13 +87,6 @@ export class CopiarProdutosParaBaseUseCase {
       }),
       t,
     );
-  }
-
-  /** Mesmo usuário, com o nome que o cliente pode ler. Usado só para gravar o autor da revisão. */
-  private comoEquipeUpp(ctx: ContextoAcesso): ContextoAcesso {
-    const tenantId = ctx.exigirTenant();
-    if (!ctx.usuarioId) throw new ErroProibido();
-    return ContextoAcesso.deUsuario({ usuarioId: ctx.usuarioId, usuarioNome: AUTOR_PARA_O_CLIENTE, tenantId, papel: ctx.papel as Papel, requestId: ctx.requestId }).paraTenant(tenantId);
   }
 
   private exigirUpp(ctx: ContextoAcesso): void {
