@@ -30,3 +30,4 @@ export { SCRIPT_TEMA } from './tema-script';
 export { SCRIPT_BARRA } from './barra-script';
 export { ProvedorToast, useToast, type OpcoesToast } from './Toast';
 export { BotaoCopiar, ValorCopiavel } from './BotaoCopiar';
+export { DestravaNavegacao } from './DestravaNavegacao';
