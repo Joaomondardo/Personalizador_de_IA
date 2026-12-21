@@ -15,6 +15,7 @@ A equipe Upp faz o processo inteiro pelo cliente: preenche as bases, cria o agen
 | A Upp cria, duplica, arquiva e reativa agentes do cliente (P1) | João, 21/12 |
 | A Upp cria, preenche, edita e arquiva as bases do cliente, e vê o conteúdo delas (P2) | João, 21/12 |
 | Publicar sem testar é permitido, com aviso recomendando o teste, também depois de restaurar (P14 do plano) | `docs/plano-v2-joao.md:30` |
+| Existe um acesso de equipe (`UPP`), separado do administrador (`MASTER`) (P13) | João, 21/12, 18h58 |
 | As outras respostas às perguntas deste documento | João, 21/12 (seção 13) |
 
 **Continuam fora:** conversas, contatos e mensagens reais, token do Uppchannel, chaves de IA e o endereço do webhook (seção 4).
@@ -30,7 +31,7 @@ A equipe Upp faz o processo inteiro pelo cliente: preenche as bases, cria o agen
 | Chat de teste fechado à Upp | `API/modulos/teste/presentation/controllers/teste.controller.ts`: `@SomenteCliente()` e `CLIENTE_GESTOR` |
 | A Upp recebe todos os modelos | `GET /profiles`, em `listar-perfis.use-case.ts`: para o papel Upp, `listarTodos` |
 | Tela da Upp | `/upp/empresas/[id]/agentes` não veio para a v2. Na v1 ela era de Conversas (`docs/fundacao.md`, seção 4.1) |
-| Só entra na Área da Upp quem é administrador | `API/modulos/acesso/domain/services/papel-da-sessao.ts`: a sessão da conta Upp vira `MASTER` ou fica sem acesso. O papel `UPP` existe no código, mas nada o concede ainda (P13) |
+| Só entra na Área da Upp quem é administrador | `API/modulos/acesso/domain/services/papel-da-sessao.ts`: a sessão da conta Upp vira `MASTER` ou fica sem acesso. O papel `UPP` existe no código, mas nada o concede. **Muda com a entrega 12** (P13) |
 | Modelo a copiar | `API/modulos/empresas/presentation/controllers/empresas.controller.ts:148-205`: `/tenants/:id/empresa` com `@Papeis('MASTER', 'UPP')` e o mesmo caso de uso do cliente |
 
 O que já ajuda: os casos de uso recebem o papel do contexto, e `ctx.paraTenant(id)` (`API/compartilhado/domain/contexto-acesso.ts:76`) troca a empresa e fecha o escopo nela, mantendo a pessoa e o papel.
@@ -85,7 +86,7 @@ Não existe rota para ler um item ou uma revisão sozinhos: o item vem dentro da
 | Rota nova | Devolve |
 |---|---|
 | `GET /tenants/:id/profiles` | o catálogo daquela empresa (3.4) |
-| `GET /tenants/:id/providers/disponiveis` | provedores e modelos para escolher, sem chave |
+| `GET /tenants/:id/providers/disponiveis` | provedores e modelos para escolher, sem chave. **Só `MASTER`** desde a P13 (seção 4.1); se a equipe também vê, é a P14 |
 | `GET /tenants/:id/skills` | habilidades da empresa, só leitura |
 | `GET /tenants/:id/empresa/registro` | seção 7.3 |
 
@@ -93,7 +94,7 @@ Já existem e servem como estão: `/tenants/:id/channel/...` (equipes, atendente
 
 ### 3.4 Catálogo: a Upp só cria com os modelos daquela empresa
 
-`GET /profiles` devolve **todos** os modelos à Upp, e continua assim: é a tela de Perfis. Para criar um agente ela usa a rota nova, que devolve só o que o cliente veria: modelos ativos, publicados no catálogo e liberados para aquela empresa.
+`GET /profiles` devolve **todos** os modelos ao administrador, e continua assim: é a tela de Perfis. Para a equipe ela fica fechada (seção 4.1). Para criar um agente, os dois usam a rota nova, que devolve só o que o cliente veria: modelos ativos, publicados no catálogo e liberados para aquela empresa.
 
 - **Trocar a empresa do contexto não basta.** `ListarPerfisUseCase` decide pelo papel, e o papel continua sendo da Upp. A rota nova usa `listarDisponiveis`, com a empresa da URL.
 - **O banco não separa os modelos por empresa:** qualquer empresa pode ler `agent_profiles` inteira. O filtro no código é a única proteção, por isso tem teste próprio (cenário 2).
@@ -133,6 +134,21 @@ O leitor, `UPP_SEM_ACESSO` e qualquer papel desconhecido continuam recusados. A 
 **As bases saíram desta lista (P2).** A Upp vê o mesmo que o gestor: perguntas e respostas inteiras; de documento e link, o nome, o endereço, a situação e o erro. O arquivo original não fica guardado depois de lido, então não há o que baixar. No chat de teste seguem só os trechos usados naquela resposta (P3), como o código já devolve à Upp.
 
 A Upp verá os telefones que o cliente escreveu em campos do agente, como "quem pode" no Gestor de Relatórios (#68). São configuração do agente, não contatos de conversa.
+
+### 4.1 O que a equipe (`UPP`) pode e o que é só do administrador (P13)
+
+A API recusa com 403, e a tela esconde. A tabela completa, rota por papel, é o teste `rotas-por-papel-tabela.integracao.spec.ts`: rota nova sem linha na tabela quebra o teste.
+
+| A equipe pode | Só o administrador |
+|---|---|
+| ver as empresas (`GET /tenants`, `GET /tenants/:id`) | criar, liberar e bloquear empresa; encerrar as sessões de uma empresa |
+| agentes, bases, modelos liberados, habilidades e listas do Uppchannel de cada empresa cliente (`/tenants/:id/...`) | chaves de IA e provedores, inclusive a lista sem chave (P14) |
+| dados da empresa cliente (`/tenants/:id/empresa`): editar, publicar, restaurar e descartar | dados da própria conta Upp e nome interno das empresas (P16) |
+| ler o guia da Upp (`GET /upp-guide`) | catálogo de modelos e de habilidades, e a tela de Perfis inteira, até para ler (P15) |
+| receber os avisos em tempo real da própria conta | webhooks, falhas de mensagem, ambiente e saúde do motor (P17) |
+| | dar e tirar acesso de qualquer pessoa |
+
+**Uma pessoa tem um acesso só.** Para trocar de equipe para administrador, ou o contrário, é preciso tirar o que ela tem antes. A exceção é a quebra de vidro, na emergência. Tirar o acesso encerra a sessão aberta. Dar, tirar e recusar ficam na auditoria (`acesso.equipe_concedida`, `acesso.equipe_revogada`, `acesso.equipe_recusada`).
 
 ## 5. Campos (ponto 4)
 
@@ -274,7 +290,7 @@ O tipo `tenant.dados_alterados` também vem de `/tenants/:id/dados` (nome intern
 
 O salvamento automático gera uma linha por gravação. A tela junta as edições seguidas da mesma pessoa em uma linha: "Editou o rascunho (12 alterações)" (**PROPOSTA**).
 
-**De onde vem o nome.** Do cadastro em "Administradores da Upp", que exige o nome para exibição. O link de entrada não o muda (`API/modulos/acesso/application/use-cases/validar-sessao.service.ts:93`). Se o acesso de equipe for criado (P13), o nome precisa vir do mesmo cadastro: fora dele, a sessão usa o nome do link, que pode faltar, e o registro guardaria só "Conta" mais o nome da conta.
+**De onde vem o nome.** Do cadastro em "Administradores da Upp", que exige o nome para exibição. O link de entrada não o muda (`API/modulos/acesso/application/use-cases/validar-sessao.service.ts:93`). O acesso de equipe (P13) usa o mesmo cadastro, com o nome obrigatório: é esse nome que vai para o registro, não o do link.
 
 ## 8. Cliente e Upp editando ao mesmo tempo (ponto 7)
 
@@ -475,22 +491,21 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 | 9 | **Editor preparado para o modo Upp.** Só reorganiza, sem mudança visível para o cliente | `WEB/_api/agentes.ts`, `teste.ts` e `habilidades.ts`; `ED/conteudo.tsx`, `ED/_editor/*`, `ED/_componentes/*`, `ED/versoes/conteudo.tsx` | nada na API | **alto:** #52, #53, #54, #55, #57, #66 e #68 mexem no editor, no histórico ou em `_api` |
 | 10 | **Tela dos agentes da Upp.** Aba, lista com criar, duplicar, arquivar e reativar, editor, histórico e registro | páginas em `WEB/(upp)/upp/empresas/[id]/agentes/`, `[id]/conteudo.tsx`, `_sessao/permissoes.ts`, `rotas-cortadas.spec.ts`, `docs/fundacao.md` | 4 a 9 | #59 (guias da equipe Upp) cita as telas da empresa e mexe em `rotas-cortadas.spec.ts` |
 | 11 | **Avisos de edição ao mesmo tempo** (8.1) | `obter-agente.use-case.ts`, `ModalPublicar.tsx`, `ED/conteudo.tsx` | 10 e #67 | #67 |
+| 12 | **Acesso de equipe (P13).** Dar e tirar em "Administradores da Upp", com nome obrigatório; o que é só do administrador fecha para a equipe (4.1). Branch `feat/acesso-equipe-upp` | migração `0018_acesso_de_equipe_upp`, `acesso` (rotas `/upp-admins/team`), controllers de `perfis`, `provedores`, `empresas`, `execucao`, `WEB/(upp)/upp/administradores/`, `_sessao/permissoes.ts` | 2 | baixo |
 
 **Só a entrega 5 espera o #57.** Escrever nas bases (3) e criar, duplicar, arquivar e reativar agentes (4) não dependem dele.
 
 **Ordem**
 
-1. A 1 e, em cima dela, a 2. Depois, revisão, antes de qualquer escrita.
+1. A 1, em cima dela a 2 e, em cima da 2, a 12. Depois, revisão, antes de qualquer escrita.
 2. A 3 e a 4, em qualquer ordem: mexem em módulos diferentes. A 7 pode andar junto.
 3. A 8 logo depois da 3 e da 7. Com ela, a Upp já preenche as bases dos clientes, sem esperar o editor.
 4. A 5 quando o #57 entrar.
 5. A 9 quando #52 a #55 e #68 estiverem na `main`; antes disso, o conflito seria refeito a cada PR. Depois, a 10 e a 11.
 
-**Migração.** Só a entrega 6 precisa: a marca da Upp em `test_sessions`, para a cota própria, e em `token_audits`, se a P11 for sim. A `main` está na 0009, o #54 usa a 0010, o #55 a 0011 e o #68 a 0012. O próximo número livre seria **0013**; conferir na hora.
+**Migração.** Duas entregas precisam. A 12 usa a **0018**: `upp_role_grants` passa a aceitar `UPP`. A 6 grava a marca da Upp em `test_sessions`, para a cota própria, e em `token_audits`, se a P11 for sim. A `main` está na 0012, e os números 0013 a 0017 já têm dono. Para a 6, o próximo número livre seria **0019**; conferir na hora.
 
-**Se a P13 for sim, entra mais uma entrega**, separada destas: dar e tirar o acesso de equipe em "Administradores da Upp". Ela pede migração, porque `upp_role_grants` só aceita `MASTER` hoje.
-
-**Voltar atrás.** As entregas 2 a 11 saem tirando as rotas e a tela. O que a Upp gravou continua valendo: versões, bases e agentes são os mesmos do cliente. Na 1, o que foi gravado como "Equipe Upp" fica assim; o nome segue no registro. A migração da 6 só acrescenta colunas e pode ficar.
+**Voltar atrás.** As entregas 2 a 11 saem tirando as rotas e a tela. O que a Upp gravou continua valendo: versões, bases e agentes são os mesmos do cliente. Na 1, o que foi gravado como "Equipe Upp" fica assim; o nome segue no registro. A migração da 6 só acrescenta colunas e pode ficar. **Na 12, antes de voltar a API para uma versão anterior, tire todos os acessos de equipe:** a versão anterior não lê o papel e trataria a equipe como administradora.
 
 ## 13. Perguntas ao João e respostas (21/12)
 
@@ -505,6 +520,7 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 | P7 | Se o rascunho tem alterações do cliente ainda não publicadas, a Upp pode publicar tudo junto? | **Sim, com aviso** |
 | P8 | Ao testar o Gestor de Relatórios, a Upp pode ver os números reais do cliente? | **Sim** |
 | P9 | O teste da Upp gasta a cota diária do cliente? | **Não.** Cota própria, de 200 mensagens por dia por empresa |
+| P13 | Quem vai cuidar dos agentes vira administrador, ou criamos o acesso de equipe? | **Sim, criar o acesso de equipe**, separado do administrador (21/12, 18h58). Entrega 12 |
 | P10 | Os textos marcados PROPOSTA estão aprovados? | **Ainda não.** Continuam PROPOSTA; o João aprova quando vir a tela |
 
 **PENDENTE**
@@ -514,4 +530,7 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 | P10 | Aprovação dos textos | com a tela pronta | nada: as entregas seguem com PROPOSTA |
 | P11 (nova) | O "Testar base" tem outra cota: 100 perguntas por dia por empresa. A Upp também tem cota própria aqui? | Sim, 100 por dia por empresa, pelo mesmo motivo da P9 | só o "Testar base" da entrega 6 |
 | P12 (nova) | Imagem e PDF escaneado só são lidos com a chave OpenAI da própria empresa, e no servidor nenhuma tem. Hoje esses arquivos dão erro para o cliente, e darão para a Upp. A Upp paga essa leitura com a chave dela? | Sim. O consumo de cada leitura já é registrado por empresa | nada: sem resposta, continua dando erro |
-| P13 (nova) | Hoje só entra na Área da Upp quem é administrador, dado na tela "Administradores da Upp". O acesso de equipe (`UPP`) existe no código, mas ninguém consegue recebê-lo. Quem vai cuidar dos agentes vira administrador, ou criamos o acesso de equipe? | Criar o acesso de equipe. O administrador também mexe em chaves de IA, webhooks, criação e liberação de empresas e em outros administradores | nada para quem já é administrador. Sem o acesso de equipe, só administradores usam as rotas e as telas novas |
+| P14 (nova) | A equipe pode ver a lista de provedores e modelos de IA de uma empresa, sem a chave? Sem ela, não dá para trocar o modelo de IA do agente | Sim, só para escolher, quando a escrita no agente for feita (entrega 5) | nada agora: fica fechado |
+| P15 (nova) | A equipe pode abrir a tela de Perfis só para ler? | Não. Para criar um agente bastam os modelos liberados para a empresa | nada: fica fechado |
+| P16 (nova) | A equipe pode mudar o nome interno de uma empresa e os dados da própria conta Upp? | Não | nada: fica fechado |
+| P17 (nova) | A equipe pode ver a saúde do motor? | Não | nada: fica fechado |
