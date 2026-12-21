@@ -117,6 +117,29 @@ export class ConhecimentoPrismaRepository implements ConhecimentoRepositorio {
     });
   }
 
+  reservarPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; limite: number; agora: Date }, t?: TransacaoCtx): Promise<string | null> {
+    const tenantId = ctx.exigirTenant();
+    return this.prisma.executar(ctx, t, async (tx) => {
+      // Uma instrução só: a segunda leitura espera a trava da linha do dia e confere a condição já com a soma da primeira.
+      const linhas = await tx.$queryRaw<Array<{ dia: string }>>`
+        INSERT INTO vision_daily_pages (tenant_id, dia, paginas)
+        SELECT ${tenantId}::uuid, (${r.agora}::timestamptz AT TIME ZONE 'America/Sao_Paulo')::date, ${r.paginas}::int
+         WHERE ${r.paginas}::int <= ${r.limite}::int
+        ON CONFLICT (tenant_id, dia) DO UPDATE
+           SET paginas = vision_daily_pages.paginas + EXCLUDED.paginas, atualizado_em = now()
+         WHERE vision_daily_pages.paginas + EXCLUDED.paginas <= ${r.limite}::int
+        RETURNING dia::text AS dia`;
+      return linhas[0]?.dia ?? null;
+    });
+  }
+
+  async devolverPaginasVisao(ctx: ContextoAcesso, r: { paginas: number; dia: string }, t?: TransacaoCtx): Promise<void> {
+    const tenantId = ctx.exigirTenant();
+    await this.prisma.executar(ctx, t, (tx) => tx.$executeRaw`
+      UPDATE vision_daily_pages SET paginas = greatest(paginas - ${r.paginas}::int, 0), atualizado_em = now()
+       WHERE tenant_id = ${tenantId}::uuid AND dia = ${r.dia}::date`);
+  }
+
   resumirUsoVisao(ctx: ContextoAcesso, de: Date, ate: Date): Promise<ResumoUsoVisao> {
     const tenantId = ctx.exigirTenant();
     return this.prisma.executar(ctx, undefined, async (tx) => {

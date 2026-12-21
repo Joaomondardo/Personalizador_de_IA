@@ -14,7 +14,16 @@ export const TENTATIVAS_MAXIMAS_JOB = 5;
 export const MODELO_OPENAI = 'text-embedding-3-small';
 export const MODELO_DEMONSTRACAO = 'demo-hash-v1';
 
-export const MENSAGEM_VISAO_SEM_CHAVE_PROPRIA = 'Para ler imagens e PDF escaneado, cadastre a chave OpenAI da sua empresa em Provedores.';
+// PROPOSTA (textos para o João): leitura de imagem e PDF escaneado. O cliente não tem a tela "Provedores", então nenhum texto o manda para lá.
+export const MENSAGEM_VISAO_INDISPONIVEL = 'A leitura de imagens e de PDF escaneado não está disponível agora. Fale com a Upp.';
+export const MENSAGEM_LIMITE_VISAO_ATINGIDO = 'O limite de leitura de imagens de hoje acabou. Tente de novo amanhã.';
+export const MENSAGEM_VISAO_DESLIGADA = 'A leitura de imagens está desligada para a sua empresa. Fale com a Upp.';
+/** PDF que não caberia nem num dia inteiro: "tente amanhã" seria mentira. */
+export const mensagemPdfMaiorQueOLimite = (paginas: number, limite: number): string =>
+  `Este PDF escaneado tem ${paginas} páginas, e o limite é de ${limite} ${limite === 1 ? 'página' : 'páginas'} por dia. Divida o arquivo em partes menores.`;
+/** Só para mais de uma página: com uma, a recusa quer dizer que o limite acabou mesmo. */
+export const mensagemPdfNaoCabeHoje = (paginas: number): string =>
+  `Este PDF escaneado tem ${paginas} páginas e não cabe no que resta do limite de hoje. Divida o arquivo em partes menores ou envie de novo amanhã.`;
 export const MENSAGEM_PDF_ILEGIVEL = 'Não foi possível ler este PDF. Ele pode estar corrompido ou protegido por senha.';
 export const MENSAGEM_SEM_TEXTO = 'Não foi possível extrair texto deste arquivo.';
 export const MENSAGEM_SEM_CHAVE = 'A Upp ainda não configurou a chave do provedor para processar documentos.';

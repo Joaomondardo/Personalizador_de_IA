@@ -26,7 +26,7 @@ export class EmpresasApiService implements EmpresasApi {
   async obterTenant(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<Empresa | null> {
     const e = await this.repositorio.buscarPorId(ctx, tenantId, t);
     if (!e) return null;
-    const { integracao: _integracao, criadoEm: _c, atualizadoEm: _a, ...empresa } = e;
+    const { integracao: _integracao, limitePaginasVisao: _limite, criadoEm: _c, atualizadoEm: _a, ...empresa } = e;
     return empresa;
   }
 
@@ -47,6 +47,12 @@ export class EmpresasApiService implements EmpresasApi {
     const e = await this.repositorio.buscarPorId(ctx, tenantId, t);
     if (!e) throw new ErroNaoEncontrado('Empresa não encontrada.');
     return { tenantId: e.id, acessoHabilitado: e.ativo && e.acessoHabilitado };
+  }
+
+  async limitePaginasVisao(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<number> {
+    const e = await this.repositorio.buscarPorId(ctx, tenantId, t);
+    if (!e) throw new ErroNaoEncontrado('Empresa não encontrada.');
+    return e.limitePaginasVisao;
   }
 
   async obterCredenciais(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisEmpresa> {

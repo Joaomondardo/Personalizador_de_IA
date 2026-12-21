@@ -9,6 +9,7 @@ export function empresaParaUpp(e: EmpresaDetalhada) {
     master: e.master,
     ativo: e.ativo,
     acessoHabilitado: e.acessoHabilitado,
+    limitePaginasVisao: e.limitePaginasVisao,
     // Setor, diferenciais e público-alvo saíram de `tenants` (DEV-364, EMP-4): vivem nos dados da empresa (`/tenants/:id/empresa`).
     produtos: e.produtos,
     // Só o que a tela da Upp precisa: o token e o final dele são da conta cliente (`/tenant/integration`).

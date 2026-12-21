@@ -9,6 +9,8 @@ import { EventBus } from '../../../compartilhado/infrastructure/event-bus';
 import { PrismaService } from '../../../compartilhado/infrastructure/prisma.service';
 import { TransacaoPrisma } from '../../../compartilhado/infrastructure/transacao.prisma';
 import type { AuditoriaApi, EventoAuditoria } from '../../auditoria/application/api/auditoria.api';
+import { EmpresasApiService } from '../../empresas/application/api/empresas-api.service';
+import { EmpresaPrismaRepository } from '../../empresas/infrastructure/repositories/empresa.prisma-repository';
 import { FilaApiService } from '../../fila/application/api/fila-api.service';
 import type { FilaApi } from '../../fila/application/api/fila.api';
 import { ErroJobPermanente } from '../../fila/application/api/fila.api';
@@ -23,6 +25,7 @@ import type { LeitorImagem } from '../application/ports/leitor-imagem.port';
 import type { ExtratorPdf } from '../application/ports/extrator-pdf.port';
 import { strToU8, zipSync } from 'fflate';
 import { ExtratorOfficeFflate } from '../infrastructure/adapters/extrator-office.fflate';
+import { LeituraVisaoService } from '../application/leitura-visao.service';
 import { RevisaoService } from '../application/revisao.service';
 import { AdicionarDocumentoUseCase } from '../application/use-cases/adicionar-documento.use-case';
 import { AdicionarFaqUseCase } from '../application/use-cases/adicionar-faq.use-case';
@@ -77,7 +80,7 @@ const armazenamento: ArmazenamentoUpload = {
   },
   remover: async (nome) => void arquivos.delete(nome),
 };
-const extratorPdf: ExtratorPdf = { extrairTexto: async () => 'Texto extraído do PDF de teste.' };
+const extratorPdf: ExtratorPdf = { extrairTexto: async () => 'Texto extraído do PDF de teste.', contarPaginas: async () => 2 };
 const chamadasVisao: string[] = [];
 const leitorImagem: LeitorImagem = { lerTexto: async (_ctx, _c, midia) => { chamadasVisao.push(midia); return { texto: 'Imagem: cardápio com café a R$ 10,00 e pão de queijo a R$ 8,00.', modelo: 'gpt-4o-mini', tokensEntrada: 1200, tokensSaida: 80 }; } };
 let comportamentoLink: () => Promise<{ tipoConteudo: 'text/html' | 'text/plain'; corpo: string; urlFinal: string }> = async () => {
@@ -173,7 +176,9 @@ beforeAll(async () => {
   reprocessar = new ReprocessarItemUseCase(repo, transacao, revisaoService, processamento, auditoria);
   arquivamento = new AlterarArquivamentoBaseUseCase(repo, transacao, bus, auditoria, obterBase);
   revisoes = new ListarRevisoesUseCase(repo);
-  processar = new ProcessarItemUseCase(repo, armazenamento, extratorPdf, new ExtratorOfficeFflate(), leitorImagem, buscadorLink, new EmbeddingFactoryImpl(provedores), transacao, bus, auditoria);
+  const empresas = new EmpresasApiService(new EmpresaPrismaRepository(prisma), {} as never, {} as never);
+  const leituraVisao = new LeituraVisaoService(repo, leitorImagem, empresas, transacao, auditoria);
+  processar = new ProcessarItemUseCase(repo, armazenamento, extratorPdf, new ExtratorOfficeFflate(), leituraVisao, buscadorLink, new EmbeddingFactoryImpl(provedores), transacao, bus);
   api = new ConhecimentoApiService(new ConsultarVinculosUseCase(repo), new ConsultarEstadoParaTesteUseCase(repo));
   registroJobs = new RegistroJobsConhecimento(fila, repo, processar, bus);
 });
