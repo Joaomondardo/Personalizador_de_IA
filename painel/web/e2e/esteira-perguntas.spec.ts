@@ -94,6 +94,8 @@ test('obrigatórias travam a etapa, a múltipla respeita o máximo e a opcional 
   const multipla = page.getByRole('group', { name: MULTIPLA });
   await expect(multipla.getByRole('checkbox')).toHaveCount(OPCOES.length);
   await expect(multipla.getByText('Marque até 2 (0 de 2).')).toBeVisible();
+  // QA de 21/12, achado 6: antes de tentar avançar, nenhuma pergunta aparece com erro (o * já diz qual é obrigatória).
+  await expect(page.getByText('Responda esta pergunta. Ela é obrigatória para este agente.')).toHaveCount(0);
   await proxima(page).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Para continuar, resolva os 2 itens' })).toBeVisible();
   await expect(page.getByText('Responda esta pergunta. Ela é obrigatória para este agente.')).toHaveCount(2);

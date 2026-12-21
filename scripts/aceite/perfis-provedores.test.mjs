@@ -95,7 +95,9 @@ describe('F2: perfis, provedores e habilidades', () => {
       assert.equal(r.status, 200);
       assert.ok(r.corpo.itens.length >= 1);
       for (const p of r.corpo.itens) {
-        assert.deepEqual(Object.keys(p).sort(), ['faixas', 'id', 'modelos', 'nome', 'temChave', 'tipo', 'urlPrecos']);
+        assert.deepEqual(Object.keys(p).sort(), ['faixas', 'id', 'modelos', 'nome', 'origem', 'temChave', 'tipo', 'urlPrecos']);
+        // QA de 21/12, achado 8: a tela diz de quem é a chave de IA (da empresa ou da Upp), sem mostrar a chave.
+        assert.ok(['EMPRESA', 'UPP'].includes(p.origem));
       }
       assert.ok(r.corpo.itens.some((p) => p.tipo === 'openai'));
       assert.doesNotMatch(r.texto, /credencial|v1:/i);

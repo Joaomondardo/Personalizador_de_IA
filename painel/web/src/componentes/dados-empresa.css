@@ -5,6 +5,7 @@
 .u-empresa__vigente { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); }
 .u-empresa__vigente-titulo { font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
 .u-empresa__acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--up-space-3); }
+.u-empresa__motivo { flex-basis: 100%; margin: 0; text-align: right; }
 
 .u-empresa__versoes { display: grid; gap: var(--up-space-3); list-style: none; padding: 0; margin: 0; }
 .u-empresa__versao { display: flex; flex-wrap: wrap; gap: var(--up-space-3); align-items: flex-start; justify-content: space-between; padding: var(--up-space-4); border: 1px solid var(--up-border-default); border-radius: var(--up-radius-xl); background: var(--up-bg-surface); }

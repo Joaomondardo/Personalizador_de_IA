@@ -316,6 +316,8 @@ export interface ProvedorDisponivel {
     custo?: 'baixo' | 'medio' | 'alto' | null;
   }>;
   temChave: boolean;
+  /** De quem é a chave de IA: da própria empresa ou da Upp (provedor global). */
+  origem?: 'EMPRESA' | 'UPP';
   urlPrecos: string | null;
 }
 

@@ -28,8 +28,20 @@ export function textoDoIndicador(e: EstimativaConsumo): string {
  * Fica dentro do bloco recolhido "Consumo e webhook" do editor.
  * O bloco não tem papel de alerta: é recarregado a cada salvamento.
  */
+/**
+ * De quem é a chave de IA que paga o consumo (QA de 21/12, achado 8: o texto dizia "da sua empresa" mesmo quando a empresa usa a chave da
+ * Upp). Sem provedor escolhido, sem a lista carregada ou no provedor de demonstração (que não tem chave), a frase não aparece.
+ * PROPOSTA (texto para a Upp): a frase da chave da Upp é nova; a da empresa é a que já existia.
+ */
+export function textoDaChave(provedor: { tipo: string; origem?: 'EMPRESA' | 'UPP' } | undefined): string {
+  if (!provedor || provedor.tipo === 'demonstracao') return '';
+  if (provedor.origem === 'UPP') return ' O custo vai para a chave de IA da Upp, que a sua empresa usa.';
+  if (provedor.origem === 'EMPRESA') return ' O custo vai para a chave de IA da sua empresa.';
+  return '';
+}
+
 export function IndicadorConsumo() {
-  const { consumo } = useEditor();
+  const { consumo, config, provedores } = useEditor();
   if (consumo.carregando && !consumo.dados) return null;
   if (!consumo.dados) {
     return (
@@ -52,7 +64,7 @@ export function IndicadorConsumo() {
     <div className="u-stack">
       <p className="u-help">{textoDoIndicador(e)}</p>
       <p className="u-help">
-        Sem ações, uma resposta gasta cerca de {milhar(e.simples.estimativa)} tokens. O custo vai para a chave de IA da sua empresa.
+        Sem ações, uma resposta gasta cerca de {milhar(e.simples.estimativa)} tokens.{textoDaChave(provedores.dados?.find((p) => p.id === config.ia?.provedorId))}
         {e.formatacao > 0 && ` A formatação da mensagem soma cerca de ${milhar(e.formatacao)} tokens fora desse total.`}
       </p>
       <details className="u-agente-padrao">

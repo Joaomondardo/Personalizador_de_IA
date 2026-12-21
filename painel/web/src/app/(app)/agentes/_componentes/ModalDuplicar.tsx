@@ -68,7 +68,7 @@ export function ModalDuplicar({ agente, aoFechar, aoDuplicado, limite }: { agent
       aoFechar={aoFechar}
       bloqueado={salvando}
       titulo="Duplicar agente"
-      descricao="A cópia nasce como rascunho com as mesmas configurações e ocupa uma vaga."
+      descricao="A cópia nasce como rascunho com as mesmas configurações."
       rodape={
         <>
           <Botao variante="secondary" onClick={aoFechar} disabled={salvando}>Cancelar</Botao>

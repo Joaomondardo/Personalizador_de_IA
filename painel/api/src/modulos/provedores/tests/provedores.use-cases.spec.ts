@@ -196,7 +196,7 @@ describe('leituras para outros módulos e para o editor do cliente', () => {
       await m.atualizar.executar(ctx, inativo.id, { ativo: false });
       const lista = await m.consultas.listarDisponiveis(ctx);
       expect(lista.map((p) => p.nome)).toEqual(esperado);
-      expect(Object.keys(lista[0]!).sort()).toEqual(['faixas', 'id', 'modelos', 'nome', 'temChave', 'tipo', 'urlPrecos']);
+      expect(Object.keys(lista[0]!).sort()).toEqual(['faixas', 'id', 'modelos', 'nome', 'origem', 'temChave', 'tipo', 'urlPrecos']);
     }
   });
 

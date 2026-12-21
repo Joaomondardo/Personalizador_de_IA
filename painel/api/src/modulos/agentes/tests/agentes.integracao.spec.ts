@@ -90,9 +90,11 @@ const empresas = {
 
 // Descrições do catálogo editáveis pelo teste: uma habilidade com texto de uso estático no compilador não leva a descrição ao prompt.
 const descricaoDoCatalogo = new Map<string, string>();
+/** Habilidades a mais que um teste liga no catálogo da empresa (ex.: `criar_card_crm`); o teste esvazia ao terminar. */
+const habilidadesExtras: string[] = [];
 const habilidades = {
   listar: async () =>
-    ['consultar_base', 'consultar_contato'].map((chave, ordem) => ({
+    ['consultar_base', 'consultar_contato', ...habilidadesExtras].map((chave, ordem) => ({
       chave, nome: chave, descricao: descricaoDoCatalogo.get(chave) ?? chave, tipo: 'leitura', fase: 1, implementada: true, habilitada: true, ordem,
     })),
 } as unknown as HabilidadesApi;
@@ -242,7 +244,7 @@ beforeAll(async () => {
   acesso = new ObterAcessoUseCase(controle);
   criar = new CriarAgenteUseCase(servico, transacao, controle, perfis, auditoria, habilidades, obter);
   duplicar = new DuplicarAgenteUseCase(servico, transacao, controle, auditoria, obter);
-  rascunho = new AlterarRascunhoUseCase(servico, transacao, perfis, auditoria, provedores as unknown as ProvedoresApi);
+  rascunho = new AlterarRascunhoUseCase(servico, transacao, perfis, auditoria, provedores as unknown as ProvedoresApi, habilidades);
   conhecimentoUc = new AlterarConhecimentoUseCase(servico, transacao, perfis, conhecimento, auditoria, obter);
   arquivamento = new AlterarArquivamentoUseCase(servico, transacao, controle, auditoria, obter);
   const estimador = new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas));
@@ -404,6 +406,71 @@ describe('agentes (Postgres real)', () => {
     const r = await rascunho.executar(gestorA, a.id, { patch: { 'ia.modelo': 'gpt-4.1' } });
     expect((r.config.ia as { esforco: string | null }).esforco).toBeNull();
     await limpar(gestorA);
+  });
+
+  it('SDR (QA de 21/12, achado 3): escolher "registrar no CRM" liga "Criar card no CRM"; voltar para outro objetivo não desliga', async () => {
+    const a = await criarAgente(gestorA, 'SDR com CRM');
+    const ativas = async () => ((await obter.executar(gestorA, a.id)).config.habilidades as { ativas: string[] }).ativas;
+    const objetivos = ['qualificar', 'registrar-crm'].map((id) => ({ id, titulo: id, descricao: 'x', perguntas: [], exemplos: [] }));
+    const antes = (await dono.query(`SELECT habilidades FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].habilidades;
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2, habilidades = habilidades || '{"criar_card_crm":"edicao"}'::jsonb WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
+    habilidadesExtras.push('criar_card_crm');
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar' } });
+      expect(await ativas()).not.toContain('criar_card_crm');
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'registrar-crm' } });
+      expect(await ativas()).toContain('criar_card_crm');
+      // Voltar não desliga: não dá para saber se foi o cliente que ligou.
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar' } });
+      expect(await ativas()).toContain('criar_card_crm');
+      // O cliente desliga à mão e isso vale: gravar outra coisa com o mesmo objetivo não religa.
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'registrar-crm' } });
+      const semCard = (await ativas()).filter((h) => h !== 'criar_card_crm');
+      await rascunho.executar(gestorA, a.id, { patch: { 'habilidades.ativas': semCard } });
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'registrar-crm', 'identidade.saudacao': 'Olá!' } });
+      expect(await ativas()).toEqual(semCard);
+      // Perfil que trava a ação (só leitura): o objetivo não a liga.
+      await dono.query(`UPDATE agent_profiles SET habilidades = habilidades || '{"criar_card_crm":"leitura"}'::jsonb WHERE id = $1`, [perfilId]);
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar' } });
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'registrar-crm' } });
+      expect(await ativas()).toEqual(semCard);
+    } finally {
+      habilidadesExtras.length = 0;
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb, habilidades = $2 WHERE id = $1`, [perfilId, JSON.stringify(antes)]);
+    }
+  });
+
+  it('mensagem de problema em branco volta ao texto padrão do modelo; com texto, vale o texto (QA de 21/12, achado 9)', async () => {
+    const a = await criarAgente(gestorA, 'Mensagem de problema');
+    const mensagem = async () => ((await obter.executar(gestorA, a.id)).config.problemas as { mensagem: string }).mensagem;
+    const padrao = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    expect(padrao.trim()).not.toBe('');
+    // Neste perfil de teste a mensagem é somente leitura: aqui o cliente pode editá-la, como nos perfis do catálogo (permissão 'edicao').
+    await dono.query(`UPDATE agent_profiles SET permissoes = permissoes || '{"problemas.mensagem":"edicao"}'::jsonb WHERE id = $1`, [perfilId]);
+    try {
+      await rascunho.executar(gestorA, a.id, { patch: { 'problemas.mensagem': 'Tive um problema aqui. Já volto.' } });
+      expect(await mensagem()).toBe('Tive um problema aqui. Já volto.');
+      const r = await rascunho.executar(gestorA, a.id, { patch: { 'problemas.mensagem': '   ' } });
+      expect((r.config.problemas as { mensagem: string }).mensagem).toBe(padrao.trim());
+      expect(await mensagem()).toBe(padrao.trim());
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET permissoes = permissoes || '{"problemas.mensagem":"leitura"}'::jsonb WHERE id = $1`, [perfilId]);
+    }
+  });
+
+  it('lista: sem objetivo escolhido, o resumo é a descrição do modelo do catálogo (QA de 21/12, achado 14)', async () => {
+    const a = await criarAgente(gestorA, 'Sem objetivo');
+    const resumo = async () => (await listarUc.executar(gestorA, { estado: 'ATIVOS', pagina: 1, porPagina: 50 })).itens.find((i) => i.id === a.id)!.resumo;
+    expect(await resumo()).toBeNull();
+    const objetivos = [{ id: 'qualificar', titulo: 'Qualificar leads', descricao: 'x', perguntas: [], exemplos: [] }];
+    await dono.query(`UPDATE agent_profiles SET descricao = '  Recebe interessados e encaminha.  ', objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
+    try {
+      expect(await resumo()).toBe('Recebe interessados e encaminha.');
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar' } });
+      expect(await resumo()).toBe('Qualificar leads');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET descricao = '', objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+    }
   });
 
   it('lista: o resumo do agente é o título do objetivo escolhido (vazio = nulo); campos removidos da identidade (apresentação e apelido) são desconhecidos', async () => {

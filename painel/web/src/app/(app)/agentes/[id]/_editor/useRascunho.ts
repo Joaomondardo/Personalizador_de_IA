@@ -89,6 +89,14 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
       try {
         const r = await agentesApi.alterarRascunho(agenteId, patch, revisao.current);
         revisao.current = r.revisao;
+        // O que o servidor ajusta sozinho ao gravar outro campo entra na tela na hora, se o cliente não mexeu nele nesse meio tempo:
+        // escolher o objetivo pode ligar uma ação (SDR: "registrar no CRM" liga "Criar card no CRM") e a mensagem de problema em branco
+        // volta ao texto padrão do modelo (QA de 21/12, achados 3 e 9).
+        const doServidor: Array<[string, unknown]> = [];
+        if ('objetivo.id' in patch && !('habilidades.ativas' in patch) && r.config.habilidades?.ativas) doServidor.push(['habilidades.ativas', r.config.habilidades.ativas]);
+        if (typeof patch['problemas.mensagem'] === 'string' && !patch['problemas.mensagem'].trim() && r.config.problemas?.mensagem) doServidor.push(['problemas.mensagem', r.config.problemas.mensagem]);
+        const adotar = doServidor.filter(([campo]) => !(campo in pendentes.current));
+        if (adotar.length) setConfig((c) => adotar.reduce((acc, [campo, valor]) => definirCaminho(acc, campo, valor), c));
         jaSalvou.current = true;
         setSalvoEm(new Date());
         // Campo recusado antes segue sem gravar: enquanto houver erro de campo, nao se diz "Salvo".

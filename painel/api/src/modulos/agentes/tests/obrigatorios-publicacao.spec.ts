@@ -25,6 +25,20 @@ const fatos = (extra: Partial<FatosValidacao> = {}): FatosValidacao => ({
 
 const todas = (r: ReturnType<typeof validarPublicacao>): PendenciaPublicacao[] => r.etapas.flatMap((e) => e.pendencias);
 
+describe('mensagem de problema em branco (QA de 21/12, achado 9)', () => {
+  it('só avisa, nunca bloqueia: sem a mensagem a pessoa ficaria sem resposta quando o agente falha', () => {
+    const c = completa();
+    c.problemas.mensagem = '   ';
+    const r = validarPublicacao(fatos({ config: c }));
+    const p = todas(r).find((x) => x.codigo === 'SEM_MENSAGEM_DE_PROBLEMA');
+    expect(p).toMatchObject({ campo: 'problemas.mensagem' });
+    expect(p!.bloqueia).toBeUndefined();
+    expect(bloqueiaPublicacao(p!)).toBe(false);
+    c.problemas.mensagem = 'Tive um problema. Já volto.';
+    expect(todas(validarPublicacao(fatos({ config: c }))).some((x) => x.codigo === 'SEM_MENSAGEM_DE_PROBLEMA')).toBe(false);
+  });
+});
+
 describe('campoPreenchido', () => {
   it('texto conta depois do trim; lista conta com um item; base conta pelos vínculos', () => {
     const c = configDeTeste({ objetivo: { id: null, respostas: {} }, regras: { cliente: [], conduta: ['x'] } });
