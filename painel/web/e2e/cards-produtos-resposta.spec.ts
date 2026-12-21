@@ -98,8 +98,11 @@ test.describe('QA 19/12: cards Produtos e serviços e Adicionar resposta', () =>
     const basesDepois = (await api.get(`/agents/${agenteId}`)).corpo.conhecimento.vinculos as unknown[];
     expect(basesDepois).toHaveLength(1);
 
-    // "Editar" leva à etapa Produtos e serviços.
-    await produtos.getByRole('button', { name: /Editar Produtos e serviços/ }).click();
+    // "Editar" leva à etapa Produtos e serviços. Depois de salvar, o editor recarrega o agente e redesenha os cards:
+    // espera o botão voltar à tela antes de clicar (sob carga, o clique direto estourava o tempo).
+    const editar = produtos.getByRole('button', { name: /Editar Produtos e serviços/ });
+    await expect(editar).toBeVisible({ timeout: 15_000 });
+    await editar.click();
     await expect(page.getByRole('heading', { name: 'Produtos e serviços' }).first()).toBeVisible();
   });
 });
