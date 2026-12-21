@@ -139,7 +139,7 @@
 - **Opções:** (a) campo `nivel` e `aviso` por item no catálogo, mais uma condição simples (`seResposta`); (b) tratar as condições no front, caso a caso.
 - **Sugestão:** (a).
 - **Quem decide:** João. Avisar o Wesley.
-- **Decisão:**
+- **Decisão:** opção (a), só para o "Obrigatório se" (João, 21/12; PR T2 da Frente T). O catálogo guarda uma condição simples, sem E/OU: em card da base e em pergunta, `obrigatorioSe` = `{ pergunta, resposta }` (outra pergunta do objetivo com certa resposta) ou `{ objetivos: [...] }` (um dos objetivos escolhido); no objetivo, `exige` lista o que ele pede para publicar (`conhecimento.bases`, `empresa.site` ou `habilidade:<chave>`, cada um com uma condição opcional). A API resolve a condição na validação: verdadeira e item vazio, pendência que bloqueia a publicação (e o avanço na criação); falsa, o item volta ao nível que tinha. Agente publicado não muda: a pendência só aparece na próxima publicação. A Upp configura na aba Catálogo. O "Recomendado" continua como está (`aviso` da pergunta).
 
 **G14. Situações de teste guiado (4 por agente)**
 - **O que é:** botões no passo 10, cada um com o que se espera.
@@ -547,7 +547,7 @@ Decisões do Ruda (21/12), já no código e na migração `0008_catalogo_da_este
 - **Customer Success:** "Encerrar o atendimento" travada e ligada; "Anotar no card" já vem ligada.
 
 O que ficou diferente da esteira (limite do que existe hoje):
-1. "Obrigatório se" (Financeiro: card de juros; Customer Success: card Implantação; Gestor de Relatórios: perguntas por relatório) virou **recomendado com aviso** (G13 continua aberto para o "obrigatório se").
+1. ~~"Obrigatório se" virou **recomendado com aviso**~~. Feito no PR T2 (G13, opção (a)): Financeiro, card de juros obrigatório se "Pode informar as regras de juros, multa e parcelamento?" = Sim; Customer Success, card Implantação obrigatório se há implantação; Gestor de Relatórios, card "Equipes e o que cada uma atende" obrigatório nos relatórios do atendimento e no completo, e a base deixa de ser exigida no relatório dos agentes (GR-4); SDR, Site da empresa obrigatório se quem é de fora da área recebe o site, e "Criar card no CRM" obrigatória no objetivo "registrar no CRM". Migração 0011.
 2. Recepcionista "Para qual setor vai quando o assunto não fica claro?": **texto curto** (até 60), não botão entre os setores (precisa da lista de equipes do Uppchannel na tela).
 3. A opção **"Outro (texto)"** das perguntas de várias opções não entrou.
 4. Customer Success tem 4 cards (sem "Perguntas frequentes"): o catálogo aceita no máximo 4.

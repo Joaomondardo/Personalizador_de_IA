@@ -42,7 +42,7 @@ export class DuplicarAgenteUseCase {
       const vinculos = await repo.obterVinculos(ctx, origem.id, t);
       const novo = await repo.criar(
         ctx,
-        { profileId: origem.profileId, nome, rascunho: config, rascunhoHash: hashRascunho(config, vinculos), criadoPorId: autor.autorId },
+        { profileId: origem.profileId, nome, rascunho: config, rascunhoHash: hashRascunho(config, vinculos, perfil.objetivos), criadoPorId: autor.autorId },
         t,
       );
       if (vinculos.length) await repo.substituirVinculos(ctx, novo.id, vinculos, t);

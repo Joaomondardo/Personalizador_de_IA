@@ -64,7 +64,9 @@ export type MotivoViolacao =
   /** Frente P: resposta de pergunta de escolha fora das opções que a Upp definiu. */
   | 'OPCAO_INVALIDA'
   /** Esteira por agente (20/12): pergunta de várias opções com mais opções marcadas que o máximo (`limite`). */
-  | 'OPCOES_DEMAIS';
+  | 'OPCOES_DEMAIS'
+  /** 21/12: resposta de pergunta do tipo link que não é um endereço http:// ou https:// com domínio válido. */
+  | 'LINK_INVALIDO';
 
 export interface ViolacaoPatch {
   campo: string;

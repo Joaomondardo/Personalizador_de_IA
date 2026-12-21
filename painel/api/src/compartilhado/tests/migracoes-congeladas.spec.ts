@@ -32,6 +32,12 @@ const CONGELADAS: Record<string, string> = {
   // QA de 21/12 (achado 2): só dados. O Financeiro do catálogo fica com um objetivo só (sai "comprovantes"; os agentes que o tinham passam
   // para "segunda-via", com as respostas). Teste em migracao-0009.integracao.spec.ts.
   '0009_financeiro_com_um_objetivo': '753f8bd5e9cad477edb176feeb15b1b7ad7cc319d9c073f627dccf5c4a18bb19',
+  // Frente T (PR T1): só dados. Opções do catálogo com id, "Outro" nas 4 perguntas da esteira, página de status do Suporte como link e
+  // respostas guardadas pelo texto levadas para o id. Teste em migracao-0010.integracao.spec.ts.
+  '0010_respostas_pelo_id_da_opcao': '5e409c43cb974810fba0178da5c186aa47b2f974ab8d0d6f7f4164996c9eaed4',
+  // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
+  // Teste em migracao-0011.integracao.spec.ts.
+  '0011_obrigatorio_se_do_catalogo': '238f919fd78c380a23625f4e7f56849d24ec3559e69058c9e95c1779397e71de',
 };
 
 describe('migrações congeladas', () => {
