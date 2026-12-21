@@ -80,7 +80,9 @@ test('obrigatórias travam a etapa, a múltipla respeita o máximo e a opcional 
   await expect(etapaAtual(page)).toHaveText('Objetivo');
 
   const objetivo = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio', { name: /Qualificar contatos/ });
-  if (!(await objetivo.isChecked())) {
+  // Com um objetivo só e já marcado pela criação, o cartão de escolha não aparece (PR do objetivo único).
+  await expect(page.getByRole('heading', { name: 'Perguntas sobre o objetivo' }).or(objetivo)).toBeVisible();
+  if ((await objetivo.count()) > 0 && !(await objetivo.isChecked())) {
     const s = salvou(page, id);
     await objetivo.check({ force: true });
     await s;
