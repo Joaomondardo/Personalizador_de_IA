@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, consultarAuditoria, definirHorarioEquipe, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './ajudantes.mjs';
+import { COMPANY, consultarAuditoria, definirHorarioEquipe, exigirApi, garantirEmpresaPublicada, lerEnv, revisaoDoRascunho, URL_API } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const env = lerEnv();
@@ -114,14 +114,7 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
     const base0 = (await gestor.get(`/agents/${agenteId}`)).corpo;
     const vinc = await gestor.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId: item.baseId }], revisaoBase: base0.revisaoRascunho });
     assert.equal(vinc.status, 200, JSON.stringify(vinc.corpo));
-    // EMP-5: publicar o agente exige os dados da empresa publicados ao menos uma vez (dados fictícios).
-    const empresa = (await gestor.get('/tenants/atual/empresa')).corpo;
-    if (!empresa.publicada) {
-      const g = await gestor.patch('/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, razaoSocial: 'Aceite Comércio Ltda', nomeFantasia: 'Aceite', cnpj: '11222333000181' });
-      assert.equal(g.status, 200, JSON.stringify(g.corpo));
-      const pe = await gestor.post('/tenants/atual/empresa/publish', { nota: 'Aceite de atendimento' });
-      assert.ok([200, 201].includes(pe.status), JSON.stringify(pe.corpo));
-    }
+    await garantirEmpresaPublicada(gestor);
     const t = await gestor.post(`/agents/${agenteId}/test/messages`, { mensagem: pergunta });
     assert.equal(t.status, 200, JSON.stringify(t.corpo));
     assert.equal(t.corpo.testeValido, true);
