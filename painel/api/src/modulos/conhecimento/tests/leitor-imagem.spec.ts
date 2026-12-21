@@ -5,11 +5,11 @@ import { ErroAplicacao } from '../../../compartilhado/domain/erros';
 import type { Ambiente } from '../../../compartilhado/infrastructure/ambiente';
 import type { ProvedoresApi } from '../../provedores/application/api/provedores.api';
 import { ErroProcessamento } from '../domain/erros-item';
-import { MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_SEM_CHAVE_PROPRIA, MODELO_DEMONSTRACAO, MODELO_OPENAI } from '../domain/tipos';
+import { MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_INDISPONIVEL, MODELO_DEMONSTRACAO, MODELO_OPENAI } from '../domain/tipos';
 import { LeitorImagemOpenAi, PROMPT_LEITURA } from '../infrastructure/adapters/leitor-imagem.openai';
 
 const CHAVE = 'sk-segredo-de-teste-123456';
-const ctx = {} as ContextoAcesso;
+const ctx = { tenantId: 'empresa-1', requestId: 'job:1' } as ContextoAcesso;
 const ambiente = { MODELO_VISAO_DOCUMENTOS: 'modelo-visao-teste', VISAO_TIMEOUT_MS: 5000 } as unknown as Ambiente;
 const conteudo = Buffer.from([1, 2, 3, 250, 251]);
 const b64 = conteudo.toString('base64');
@@ -17,7 +17,7 @@ const b64 = conteudo.toString('base64');
 type Chamada = { url: string; init: RequestInit };
 
 function provedores(resultado: () => Promise<unknown>): ProvedoresApi {
-  return { chaveProprioParaVisao: resultado } as unknown as ProvedoresApi;
+  return { chaveParaVisao: resultado } as unknown as ProvedoresApi;
 }
 const comChave = provedores(async () => ({ modelo: MODELO_OPENAI, chave: CHAVE }));
 
@@ -157,20 +157,30 @@ describe('LeitorImagemOpenAi: erros do provedor', () => {
 });
 
 describe('LeitorImagemOpenAi: prazo e marcadores', () => {
-  it('prazo estourado (TimeoutError) é transitório e não vaza a chave', async () => {
+  it('prazo estourado (TimeoutError) é definitivo, pede para dividir o arquivo e não vaza a chave', async () => {
     const { leitor } = montar(() => {
       throw Object.assign(new Error(`timeout Bearer ${CHAVE}`), { name: 'TimeoutError' });
     });
     const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
-    expect(e.transitorio).toBe(true);
-    expect(e.message).not.toContain(CHAVE);
+    expect(e.transitorio).toBe(false);
+    expect(e.message).toBe('A leitura deste arquivo demorou demais. Divida o arquivo em partes menores e envie de novo.');
   });
 
-  it('abort (AbortError) também é transitório', async () => {
+  it('prazo estourado no meio da resposta dá o mesmo erro', async () => {
+    const { leitor } = montar(() => {
+      // Os cabeçalhos chegam, mas o corpo não termina a tempo.
+      return new Response(new ReadableStream({ pull: (c) => c.error(new DOMException('prazo', 'TimeoutError')) }));
+    });
+    const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
+    expect(e.message).toMatch(/demorou demais/);
+    expect(e.transitorio).toBe(false);
+  });
+
+  it('abort (AbortError) também é definitivo', async () => {
     const { leitor } = montar(() => {
       throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     });
-    expect((await falha(leitor.lerTexto(ctx, conteudo, 'image/png'))).transitorio).toBe(true);
+    expect((await falha(leitor.lerTexto(ctx, conteudo, 'image/png'))).transitorio).toBe(false);
   });
 
   it('marcadores de dado externo na saída do modelo são neutralizados', async () => {
@@ -237,38 +247,42 @@ describe('LeitorImagemOpenAi: resposta sem conteúdo útil', () => {
 });
 
 describe('LeitorImagemOpenAi: chave do provedor', () => {
-  it('usa ProvedoresApi.chaveProprioParaVisao com o ctx recebido (nunca chaveParaEmbedding)', async () => {
+  it('usa ProvedoresApi.chaveParaVisao com o ctx recebido (nunca chaveParaEmbedding)', async () => {
     const chaveParaEmbedding = vi.fn();
-    const chaveProprioParaVisao = vi.fn(async () => ({ modelo: MODELO_OPENAI, chave: CHAVE }));
-    const { leitor } = montar(() => ok('x'), { chaveParaEmbedding, chaveProprioParaVisao } as unknown as ProvedoresApi);
+    const chaveParaVisao = vi.fn(async () => ({ modelo: MODELO_OPENAI, chave: CHAVE }));
+    const { leitor } = montar(() => ok('x'), { chaveParaEmbedding, chaveParaVisao } as unknown as ProvedoresApi);
     await leitor.lerTexto(ctx, conteudo, 'image/png');
-    expect(chaveProprioParaVisao).toHaveBeenCalledWith(ctx);
+    expect(chaveParaVisao).toHaveBeenCalledWith(ctx);
     expect(chaveParaEmbedding).not.toHaveBeenCalled();
   });
 
-  it('modelo demo (sem chave) = MENSAGEM_VISAO_SEM_CHAVE_PROPRIA definitivo, sem chamar a rede', async () => {
+  it('modelo demo (sem chave) = MENSAGEM_VISAO_INDISPONIVEL definitivo, sem chamar a rede', async () => {
     const { leitor, chamadas } = montar(() => ok('x'), provedores(async () => ({ modelo: MODELO_DEMONSTRACAO, chave: null })));
     const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
-    expect(e.message).toBe(MENSAGEM_VISAO_SEM_CHAVE_PROPRIA);
+    expect(e.message).toBe(MENSAGEM_VISAO_INDISPONIVEL);
     expect(e.transitorio).toBe(false);
     expect(chamadas).toHaveLength(0);
   });
 
-  it('modelo OpenAI com chave vazia = MENSAGEM_VISAO_SEM_CHAVE_PROPRIA definitivo', async () => {
+  it('modelo OpenAI com chave vazia = MENSAGEM_VISAO_INDISPONIVEL definitivo', async () => {
     const { leitor, chamadas } = montar(() => ok('x'), provedores(async () => ({ modelo: MODELO_OPENAI, chave: '' })));
     const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
-    expect(e.message).toBe(MENSAGEM_VISAO_SEM_CHAVE_PROPRIA);
+    expect(e.message).toBe(MENSAGEM_VISAO_INDISPONIVEL);
     expect(chamadas).toHaveLength(0);
   });
 
-  it('ErroAplicacao do provedor (ex.: PROVEDOR_SEM_CHAVE_PROPRIA) = MENSAGEM_VISAO_SEM_CHAVE_PROPRIA definitivo', async () => {
+  it('ErroAplicacao do provedor (ex.: PROVEDOR_SEM_CHAVE) = MENSAGEM_VISAO_INDISPONIVEL definitivo', async () => {
     const { leitor, chamadas } = montar(() => ok('x'), provedores(async () => {
       throw new ErroAplicacao('SEM_PROVEDOR', 'sem provedor', 400);
     }));
+    const aviso = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
-    expect(e.message).toBe(MENSAGEM_VISAO_SEM_CHAVE_PROPRIA);
+    expect(e.message).toBe(MENSAGEM_VISAO_INDISPONIVEL);
     expect(e.transitorio).toBe(false);
     expect(chamadas).toHaveLength(0);
+    // O cliente só vê "indisponível"; o motivo fica no log, para a Upp.
+    expect(aviso).toHaveBeenCalledWith('Leitura de imagem sem chave utilizável: SEM_PROVEDOR (empresa empresa-1, job:1)');
+    aviso.mockRestore();
   });
 
   it('erro que não é ErroAplicacao propaga como está (transitório para o chamador)', async () => {

@@ -11,7 +11,10 @@ export interface LeituraImagem {
 }
 
 export interface LeitorImagem {
-  /** Lança `ErroProcessamento` (definitivo) sem chave, arquivo recusado ou sem conteúdo legível; transitório em rede e limite do provedor. */
+  /**
+   * Lança `ErroProcessamento` (definitivo) sem chave, arquivo recusado ou sem conteúdo legível; transitório em rede e limite do provedor.
+   * Se a chamada foi ou pode ter sido paga, o erro é `ErroLeituraCobrada`.
+   */
   lerTexto(ctx: ContextoAcesso, conteudo: Buffer, midia: MidiaLida): Promise<LeituraImagem>;
 }
 

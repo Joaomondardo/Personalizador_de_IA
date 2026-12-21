@@ -4,7 +4,7 @@ import { redigirTexto } from '../../../../compartilhado/domain/redigir';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
 import { calcularAtrasoMs } from '../../domain/backoff';
 import { eventoJobFalhou } from '../../domain/eventos/job-falhou';
-import { ErroJobPermanente, type JobReivindicado, MAX_TENTATIVAS } from '../../domain/job';
+import { ErroJobPermanente, JobAdiado, type JobReivindicado, MAX_TENTATIVAS } from '../../domain/job';
 import { FILA_REPOSITORIO, type FilaRepositorio } from '../ports/fila-repositorio.port';
 import { RegistroHandlers } from '../registro-handlers';
 import { comAgenteDoJob } from '../services/agente-do-job';
@@ -110,6 +110,12 @@ export class ProcessarFilaUseCase {
   }
 
   private async tratarFalha(job: JobReivindicado, erro: unknown): Promise<void> {
+    if (erro instanceof JobAdiado) {
+      if (!(await this.repositorio.adiar(this.ctxFila, job.id, job.tentativas, new Date(Date.now() + erro.esperaMs)))) {
+        this.logger.warn(`Job ${job.id} (${job.tipo}) já foi assumido por outra execução: adiamento ignorado.`);
+      }
+      return;
+    }
     const texto = redigirTexto(erro instanceof Error ? `${erro.name}: ${erro.message}` : String(erro)).slice(0, 500);
     const definitiva = erro instanceof ErroJobPermanente || job.tentativas >= MAX_TENTATIVAS;
     if (definitiva) {
