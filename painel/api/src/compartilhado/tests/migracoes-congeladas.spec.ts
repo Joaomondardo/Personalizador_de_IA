@@ -32,6 +32,9 @@ const CONGELADAS: Record<string, string> = {
   // QA de 21/12 (achado 2): só dados. O Financeiro do catálogo fica com um objetivo só (sai "comprovantes"; os agentes que o tinham passam
   // para "segunda-via", com as respostas). Teste em migracao-0009.integracao.spec.ts.
   '0009_financeiro_com_um_objetivo': '753f8bd5e9cad477edb176feeb15b1b7ad7cc319d9c073f627dccf5c4a18bb19',
+  // Leitura de imagem com a chave da Upp (João, 21/12): limite diário de páginas por empresa e páginas no consumo. Teste em
+  // migracao-0013.integracao.spec.ts. A 0010, a 0011 e a 0012 estão em outras branches.
+  '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',
 };
 
 describe('migrações congeladas', () => {
