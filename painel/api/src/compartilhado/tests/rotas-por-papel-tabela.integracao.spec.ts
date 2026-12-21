@@ -44,6 +44,7 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
   'GET /tenants/:id/profiles': 'MU',
+  'GET /tenants/:id/providers/disponiveis': 'MU',
   'GET /tenants/:id/skills': 'MU',
   // Qualquer papel com acesso.
   'GET /eventos': 'MUGL',
@@ -72,7 +73,6 @@ const TABELA: Record<string, string> = {
   'POST /tenants/:id/failed-messages/:falhaId/discard': 'M',
   'POST /tenants/:id/failed-messages/:falhaId/reprocess': 'M',
   'POST /tenants/:id/failed-messages/reprocess': 'M',
-  'GET /tenants/:id/providers/disponiveis': 'M',
   'POST /tenants/:id/sessions/revoke': 'M',
   'GET /upp-admins': 'M',
   'POST /upp-admins': 'M',
@@ -129,6 +129,7 @@ const TABELA: Record<string, string> = {
   'GET /agents/:id/draft-revisions': 'GL',
   'GET /agents/:id/review': 'GL',
   'POST /agents/:id/token-estimate': 'GL',
+  'GET /agents/:id/review': 'GL',
   'GET /agents/:id/validation': 'GL',
   'GET /agents/:id/versions': 'GL',
   'GET /agents/:id/versions/:n': 'GL',

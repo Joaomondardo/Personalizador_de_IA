@@ -8,10 +8,10 @@ import { ConsultarProvedoresUseCase } from '../../application/use-cases/consulta
 
 /**
  * Provedores e modelos que o editor de UMA empresa oferece, para a Upp (DEV-361): os da empresa e os da Upp. Sem
- * credencial. Só o administrador: a equipe não vê provedores (P13). PENDENTE: abrir esta lista à equipe quando ela puder trocar o modelo do agente.
+ * credencial. A equipe também lê, para trocar o modelo do agente (P14). Cadastrar provedor e mexer em chave segue só do administrador (`/providers`).
  */
 @Controller('tenants/:id/providers')
-@Papeis('MASTER')
+@Papeis('MASTER', 'UPP')
 export class ProvedoresUppController {
   constructor(
     @Inject(EmpresasApi) private readonly empresas: EmpresasApi,
