@@ -345,7 +345,12 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
       }
     } finally {
       setDigitando(false);
-      window.setTimeout(() => campo.current?.focus(), 0);
+      // Devolve o foco ao campo para a próxima mensagem, mas só se a pessoa não foi para outro lugar enquanto esperava (ex.: abriu a janela
+      // de publicar): tirar o foco dela deixaria quem usa teclado ou leitor de tela preso atrás da janela.
+      window.setTimeout(() => {
+        const foco = document.activeElement;
+        if (!foco || foco === document.body || campo.current?.form?.contains(foco)) campo.current?.focus();
+      }, 0);
     }
   }, [texto, digitando, bloqueado, podeEnviar, simInvalida, sim, aoAguardarSalvamento, agenteId, conversaId, aoTesteMudou, tratarErro]);
 
