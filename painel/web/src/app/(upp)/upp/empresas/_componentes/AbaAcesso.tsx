@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Alerta, Alternador, Cartao, useToast } from '@/componentes';
+import { type FormEvent, useState } from 'react';
+import { Alerta, Alternador, Botao, Campo, Cartao, Entrada, useToast } from '@/componentes';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { empresasApi, type EmpresaUpp } from '../../../../_api/empresas';
@@ -39,6 +39,57 @@ export function AbaAcesso({ empresa, aoAtualizar, somenteLeitura = false }: { em
           descricao={empresa.master ? 'A empresa master não pode ser desligada.' : 'Desligar não apaga nada: os agentes e as bases continuam guardados.'}
         />
       </Cartao>
+      {/* A conta Upp nao tem bases: nao ha o que limitar. */}
+      {!empresa.master && <LimiteDeLeitura empresa={empresa} aoAtualizar={aoAtualizar} somenteLeitura={somenteLeitura} />}
     </div>
+  );
+}
+
+const LIMITE_MAXIMO = 10_000;
+
+/** Limite diario da leitura de imagem e PDF escaneado por IA. PROPOSTA: textos desta parte (21/12/2026). */
+function LimiteDeLeitura({ empresa, aoAtualizar, somenteLeitura }: { empresa: EmpresaUpp; aoAtualizar: (e: EmpresaUpp) => void; somenteLeitura: boolean }) {
+  const { tratarErro } = useSessao();
+  const toast = useToast();
+  const [valor, setValor] = useState(String(empresa.limitePaginasVisao));
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    const limite = Number(valor);
+    if (!/^\d+$/.test(valor.trim()) || limite > LIMITE_MAXIMO) {
+      setErro('Informe um número inteiro de 0 a 10.000.');
+      return;
+    }
+    setSalvando(true);
+    setErro(null);
+    try {
+      const atualizada = await empresasApi.alterarLimiteVisao(empresa.id, limite);
+      aoAtualizar(atualizada);
+      setValor(String(atualizada.limitePaginasVisao));
+      toast.sucesso(limite === 0 ? 'Leitura de imagens desligada para esta empresa.' : 'Limite de leitura de imagens salvo.');
+    } catch (falha) {
+      if (!tratarErro(falha)) setErro(mensagemDeErro(falha));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Cartao titulo="Leitura de imagens" descricao="Quantas páginas de imagem e de PDF escaneado a IA pode ler por dia para esta empresa. Cada imagem conta como uma página.">
+      <form className="u-stack" onSubmit={salvar} noValidate>
+        <div style={{ maxWidth: '14rem' }}>
+          <Campo rotulo="Páginas por dia" erro={erro ?? undefined} ajuda="Zero desliga a leitura.">
+            <Entrada type="number" min={0} max={LIMITE_MAXIMO} step={1} inputMode="numeric" value={valor} disabled={somenteLeitura || salvando} onChange={(e) => setValor(e.target.value)} />
+          </Campo>
+        </div>
+        {!somenteLeitura && (
+          <div>
+            <Botao type="submit" carregando={salvando} textoCarregando="Salvando..." disabled={valor.trim() === String(empresa.limitePaginasVisao)}>Salvar</Botao>
+          </div>
+        )}
+      </form>
+    </Cartao>
   );
 }

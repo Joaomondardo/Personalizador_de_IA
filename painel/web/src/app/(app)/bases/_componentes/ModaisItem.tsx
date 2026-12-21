@@ -117,7 +117,8 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado, card }:
     >
       <div className="u-stack">
         <AvisoCard card={card} />
-        <Alerta tom="info">Imagens e PDF escaneado são lidos por IA na chave OpenAI da sua empresa. Evite enviar dados pessoais sensíveis.</Alerta>
+        {/* PROPOSTA (texto para o João, 21/12/2026). */}
+        <Alerta tom="info">Imagens e PDF escaneado são lidos por IA. Evite enviar dados pessoais sensíveis.</Alerta>
         {erro && <Alerta tom="danger">{erro}</Alerta>}
         <div
           className={['u-dropzone', arrastando ? 'u-dropzone--ativa' : '', erro ? 'u-dropzone--erro' : ''].filter(Boolean).join(' ')}
