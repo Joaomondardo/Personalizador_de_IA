@@ -401,7 +401,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'destaque',
         titulo: 'Antes de enviar uma imagem ou um PDF escaneado',
-        texto: 'A leitura de imagens e documentos digitalizados usa a chave da OpenAI da sua empresa. Remova dados pessoais sensíveis e confira se o arquivo está atualizado.',
+        texto: 'Imagens e documentos digitalizados são lidos por IA. Remova dados pessoais sensíveis e confira se o arquivo está atualizado.',
       },
     ],
     // A base se cria na tela Base de conhecimento (fora do editor); no editor, a tarefa aparece no Guia rapido da etapa Conhecimento.
