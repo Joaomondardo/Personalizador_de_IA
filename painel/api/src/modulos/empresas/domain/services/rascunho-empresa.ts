@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { ErroValidacao, type ProblemaCampo } from '../../../../compartilhado/domain/erros';
 import { canaisCanonico, canaisVazios, conferirCanais, type CanaisEmpresa, type EntradaCanais } from '../../../../compartilhado/domain/canais-empresa';
 import { horarioCanonico, normalizarHorario, problemasDoHorario, type HorarioEmpresa } from '../../../../compartilhado/domain/horario-empresa';
-import { CAMPOS_DADOS_EMPRESA_V2, type DadosEmpresa } from '../dados-empresa';
+import { CAMPOS_DADOS_EMPRESA_V2, LIMITES_DADOS_EMPRESA, type DadosEmpresa } from '../dados-empresa';
 import { conferirCnpj } from './cnpj';
 
 const OBRIGATORIO = 'Campo obrigatório.';
@@ -27,25 +27,33 @@ export function hashDadosEmpresa(dados: Omit<DadosEmpresa, 'horario' | 'canais'>
 /**
  * Prepara um patch parcial do rascunho. O rascunho pode ficar incompleto; o CNPJ, se vier preenchido, é conferido e guardado
  * normalizado (sem máscara, letras maiúsculas). Vazio limpa o campo.
+ * Confere TUDO antes de recusar (QA de 19/12): horário, canais, CNPJ e tamanho dos textos saem numa resposta só, cada problema no seu
+ * campo. Antes o erro do horário saía sem conferir os canais, e o dos canais sem conferir o resto: quem errava em dois lugares descobria
+ * um de cada vez.
  */
 export function prepararPatchRascunho(patch: Omit<Partial<DadosEmpresa>, 'canais'> & { canais?: EntradaCanais | null }): Partial<DadosEmpresa> {
   const saida: Partial<DadosEmpresa> = {};
+  const problemas: ProblemaCampo[] = [];
+  let noHorario = 0;
+  let nosCanais = 0;
   if (patch.horario !== undefined) {
     // Horário (Frente H): `null` limpa; senão é conferido inteiro (o rascunho não guarda horário inválido, como o CNPJ).
     if (patch.horario === null) saida.horario = null;
     else {
-      const problemas = problemasDoHorario(patch.horario);
-      if (problemas.length) throw new ErroValidacao('Confira o horário de funcionamento.', problemas);
-      saida.horario = normalizarHorario(patch.horario);
+      const doHorario = problemasDoHorario(patch.horario);
+      noHorario = doHorario.length;
+      problemas.push(...doHorario);
+      if (!noHorario) saida.horario = normalizarHorario(patch.horario);
     }
   }
   if (patch.canais !== undefined) {
     // Canais de contato (Frente H, item 2): `null` (ou tudo vazio) limpa; senão cada campo é conferido, com erro no próprio campo.
     if (patch.canais === null) saida.canais = null;
     else {
-      const { canais, problemas } = conferirCanais(patch.canais);
-      if (problemas.length) throw new ErroValidacao('Confira os canais de contato.', problemas);
-      saida.canais = canaisVazios(canais) ? null : canais;
+      const { canais, problemas: dosCanais } = conferirCanais(patch.canais);
+      nosCanais = dosCanais.length;
+      problemas.push(...dosCanais);
+      if (!nosCanais) saida.canais = canaisVazios(canais) ? null : canais;
     }
   }
   for (const campo of CAMPOS_DADOS_EMPRESA_V2) {
@@ -56,12 +64,20 @@ export function prepararPatchRascunho(patch: Omit<Partial<DadosEmpresa>, 'canais
         saida.cnpj = '';
         continue;
       }
+      // CNPJ longo demais já é CNPJ inválido: um problema só no campo.
       const normalizado = conferirCnpj(valor);
-      if (!normalizado) throw new ErroValidacao('Confira os campos destacados.', [{ campo: 'cnpj', mensagem: CNPJ_INVALIDO }]);
-      saida.cnpj = normalizado;
+      if (!normalizado) problemas.push({ campo: 'cnpj', mensagem: CNPJ_INVALIDO });
+      else saida.cnpj = normalizado;
       continue;
     }
-    saida[campo] = valor;
+    // O limite de cada texto é conferido aqui, e não na forma do pedido, para entrar na mesma resposta dos outros problemas.
+    if (valor.length > LIMITES_DADOS_EMPRESA[campo]) problemas.push({ campo, mensagem: `Use no máximo ${LIMITES_DADOS_EMPRESA[campo]} caracteres.` });
+    else saida[campo] = valor;
+  }
+  if (problemas.length) {
+    // Problema só no horário ou só nos canais mantém o aviso próprio; em mais de um lugar, o aviso geral.
+    const aviso = noHorario === problemas.length ? 'Confira o horário de funcionamento.' : nosCanais === problemas.length ? 'Confira os canais de contato.' : 'Confira os campos destacados.';
+    throw new ErroValidacao(aviso, problemas);
   }
   return saida;
 }
