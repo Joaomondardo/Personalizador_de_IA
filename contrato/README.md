@@ -329,7 +329,7 @@ Cabeçalhos: `Authorization: Bearer <GATEWAY_TOKEN_SERVICO>` e `X-Request-Id`.
 ```
 
 `parametros` é um objeto **por ação** (união discriminada por `acao`): cada ação tem o seu formato, sempre estrito
-(chave fora da lista da ação invalida o pedido). Ações: `consultar_contato` (`{ "motivo"?: string }`) as três ações de atendimento da §3.2 (`concluir_atendimento`, `transferir_atendimento`, `atualizar_contato`) e as quatro do CRM da §3.4 (`criar_card_crm`, `alterar_card_crm`, `anotar_card`, `marcar_resultado_card`) e as cinco consultas ao catálogo da §3.5 (`listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`).
+(chave fora da lista da ação invalida o pedido). Ações: `consultar_contato` (`{ "motivo"?: string }`) as três ações de atendimento da §3.2 (`concluir_atendimento`, `transferir_atendimento`, `atualizar_contato`) e as quatro do CRM da §3.4 (`criar_card_crm`, `alterar_card_crm`, `anotar_card`, `marcar_resultado_card`) e as cinco consultas ao catálogo da §3.5 (`listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`) e a leitura dos Gestores da §3.7 (`ler_atividade_agentes`).
 Regra geral (mudou em 14/12/2026): **o modelo só envia textos curtos (strings)**. A habilidade é só uma ferramenta ligada: QUANDO e PARA ONDE agir
 é decisão do prompt do agente. O modelo obtém o id pelo nome com as consultas da §3.5 (`listar_equipes` etc.) e o envia à ação (por exemplo `transferir_atendimento` com `tipo` e `id`).
 O gateway NÃO confere se o id existe no canal antes de agir (a proteção é o prompt e as travas por execução), mas o id é validado no formato (1 a 100 caracteres, sem barra, espaço nem `..`)
@@ -515,6 +515,37 @@ Cada ação é uma habilidade, com liga/desliga no agente e liberação por perf
   `destinos` 0 a 20 (a lista de `transferir_para_equipe` só vale para `tipo = equipe`, a outra para `atendente`); `etapas` 0 a 20; `motivos` até 30; chaves únicas. `criar_card_crm` só tem limite com `painel` E ao menos uma etapa (só o painel não limita). `anotar_card` não tem configuração. Resultado: `permitirGanho` e `permitirPerdido` (booleanos opcionais, ausente = liberado; os nomes são os do antigo `resultado.permitirGanho`/`resultado.permitirPerdido` do "Registrar no CRM") dizem o que a habilidade marca: os dois (padrão), só ganho ou só perdido; os dois `false` é configuração inválida. O gateway recusa o resultado não liberado (`repetivel`, nada chega ao canal). Restrição restaurada em 18/12 (João). "Perdido" exige `motivo_id` (da lista, se houver limite). Configuração ausente ou vazia publica normalmente. Configuração fora do formato: `ACAO_CONFIGURACAO_INVALIDA` ao publicar e recusa definitiva na execução.
 - **Consultas**: `listar_equipes` existe com `transferir_para_equipe`; `listar_atendentes`, com `transferir_para_atendente`; `listar_paineis_crm` e `consultar_painel_crm`, com qualquer entre `criar_card_crm`, `alterar_card_crm` e `marcar_resultado_card` (`anotar_card` sozinha não tem consultas). Limites aplicados: `listar_equipes`/`listar_atendentes` devolvem a lista da própria habilidade; em `consultar_painel_crm` o painel é o de `criar_card_crm` (quando limitado) e as etapas são a UNIÃO das etapas das habilidades de criar/mover ligadas (sem limite em alguma delas, ou nenhuma ligada: sem limite de etapas); motivos = os de `marcar_resultado_card` (sem limite: todos do painel), e nenhum se a habilidade estiver desligada ou se "perdido" não estiver liberado.
 - **Manifesto**: `execucao.habilidades` lista as habilidades ativas e o motor monta uma ferramenta por habilidade presente. `execucao.resultados_card` (`["ganho"]` ou `["perdido"]`) só aparece quando `marcar_resultado_card` está ligada e restrita a um resultado: o motor monta a ferramenta só com ele (o parâmetro `resultado` leva só esse valor, e sem "perdido" não há `motivo_id`) e recusa localmente o outro; ausente ou fora do formato = os dois, e o gateway confere de novo. `execucao.ferramentas_consulta` segue a §3.5 (ordem: `listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`). Os campos `acoes_por_habilidade` e `acoes_crm` não existem: a v2 começa do zero e só há um formato.
+
+## 3.7 Leitura dos Gestores: o que os agentes de IA fizeram
+
+`ler_atividade_agentes` é habilidade, ação e ferramenta com o mesmo nome. Só leitura, sem efeito e sem chamar o canal; até 3 por execução. Vem travada nos dois Gestores do catálogo.
+
+`parametros` (todos opcionais, texto): `{ "periodo"?: "hoje" | "ontem" | "ultimos_7_dias" | "mes_atual", "inicio"?: "AAAA-MM-DD", "fim"?: "AAAA-MM-DD", "comparar"?: "sim" | "nao" }`. `inicio` e `fim` vão juntos, até 366 dias. Sem período, vale a resposta do cliente (`periodo-padrao`); sem ela, `ultimos_7_dias`. Período inválido: recusa `repetivel`. O modelo nunca envia empresa, telefone nem agente.
+
+**Acesso** (decidido no gateway ANTES de qualquer leitura): em `producao`, o telefone do contato do atendimento em curso tem de estar em `objetivo.respostas["quem-pode"]` da versão publicada. A comparação é por igualdade, com os dois lados só com dígitos, sem o DDI 55 e, em celular brasileiro, sem o nono dígito; o DDD sempre conta. Lista vazia, contato sem telefone e falha ao ler o telefone negam. Em `teste` (painel "Testar") quem pergunta é um usuário logado da empresa e tem acesso.
+
+`dados` quando não há acesso (`sucesso: true`, nenhum número lido): `{ "situacao": "sem_acesso", "resposta": "<recusa aprovada>" }`. Com acesso:
+
+```json
+{
+  "situacao": "ok", "coletado_em": "<ISO 8601>", "fuso": "America/Sao_Paulo",
+  "periodo": {
+    "nome": "ultimos_7_dias", "inicio": "2026-12-14", "fim": "2026-12-20", "em_andamento": false,
+    "fontes": {
+      "rastro":  { "estado": "completo" },
+      "acoes":   { "estado": "parcial", "motivo": "guarda", "dados_desde": "2026-12-16" },
+      "consumo": { "estado": "indisponivel", "motivo": "falha_na_leitura" }
+    },
+    "total":   { "conversas_atendidas": 12, "problemas": 0, "transferencias": 3, "conclusoes": 5, "cards_criados": 0, "tokens_ia": null },
+    "agentes": [ { "nome": "Ana", "conversas_atendidas": 12, "problemas": 0, "transferencias": 3, "conclusoes": 5, "cards_criados": 0, "tokens_ia": null } ]
+  }
+}
+```
+
+- `null` = não medido; zero só quando foi medido e deu zero. Fontes: `rastro` (conversas atendidas e problemas), `acoes` (transferências, conclusões e cards criados), `consumo` (tokens). Motivos de `parcial`: `em_andamento`, `guarda`. De `indisponivel`: `fora_da_guarda`, `falha_na_leitura`, `nenhum_agente_publicado`. Todas as fontes com falha: `sucesso: false`.
+- Opcionais: `periodo_anterior` (mesmo formato, do mesmo tamanho), `periodo.agentes_omitidos` (a lista traz até 30; o total conta todos), `agentes_nao_encontrados`, `gestores_fora_da_conta`, `demonstracao: true`. Agente com `situacao: "nao_publicado_no_periodo"` tem todos os números `null`.
+- Só agregados da própria empresa: nunca mensagem, nome ou telefone de contato, id de conversa nem chave. Teste e simulação não entram na conta (na demonstração, o simulado entra e a resposta avisa).
+- No motor, os números viram um ÚNICO bloco de dado externo (§3.1), com `null` escrito como "não disponível"; em `sem_acesso`, só a recusa chega ao modelo.
 
 ## 4. Embedding de demonstração `demo-hash-v1`
 

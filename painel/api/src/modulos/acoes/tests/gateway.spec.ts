@@ -283,7 +283,7 @@ describe('registro único de ações', () => {
   it('o enum aceito e acoesComEfeito() saem do registro (consultar_contato, as ações de atendimento e as do CRM)', () => {
     expect([...ACOES_GATEWAY]).toEqual(Object.keys(DEFINICOES_ACAO));
     const crm = ['alterar_card_crm', 'anotar_card', 'criar_card_crm', 'marcar_resultado_card'];
-    const consultas = ['listar_equipes', 'listar_atendentes', 'listar_etiquetas', 'listar_paineis_crm', 'consultar_painel_crm'];
+    const consultas = ['listar_equipes', 'listar_atendentes', 'listar_etiquetas', 'listar_paineis_crm', 'consultar_painel_crm', 'ler_atividade_agentes'];
     expect([...ACOES_GATEWAY].sort()).toEqual(['atualizar_contato', 'concluir_atendimento', 'consultar_contato', 'transferir_atendimento', ...crm, ...consultas].sort());
     expect([...acoesComEfeito()].sort()).toEqual(['atualizar_contato', 'concluir_atendimento', 'transferir_atendimento', ...crm].sort());
     expect(new EstrategiaAcaoFactory().acoesComEfeito()).toEqual(acoesComEfeito());

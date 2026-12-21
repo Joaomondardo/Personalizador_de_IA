@@ -32,6 +32,9 @@ const CONGELADAS: Record<string, string> = {
   // QA de 21/12 (achado 2): só dados. O Financeiro do catálogo fica com um objetivo só (sai "comprovantes"; os agentes que o tinham passam
   // para "segunda-via", com as respostas). Teste em migracao-0009.integracao.spec.ts.
   '0009_financeiro_com_um_objetivo': '753f8bd5e9cad477edb176feeb15b1b7ad7cc319d9c073f627dccf5c4a18bb19',
+  // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e nos dois Gestores (teste em
+  // migracao-0012.integracao.spec.ts). A 0010 e a 0011 são de outras branches abertas.
+  '0012_gestores_leem_os_agentes': '961a45905225f965e67841ef4c9c6148cc5709486ce6ef6ee864fb9d66ea6b3a',
 };
 
 describe('migrações congeladas', () => {

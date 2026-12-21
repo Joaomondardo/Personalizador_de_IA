@@ -101,6 +101,8 @@ export const HABILIDADES = [
   { chave: 'gerir_sequencia', nome: 'Adicionar ou remover contato de sequência autorizada', descricao: 'Inclui ou retira o contato de uma sequência de mensagens autorizada.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'programar_followup', nome: 'Programar follow-up por ausência de resposta', descricao: 'Agenda um acompanhamento quando o contato para de responder.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'acionar_fluxo_chatbot', nome: 'Acionar fluxo de chatbot', descricao: 'Dispara um fluxo de chatbot existente.', tipo: 'escrita', fase: 2, implementada: false },
+  // Gestores (GA-1). No fim da lista: a `ordem` das outras não muda no servidor. Descrição: PROPOSTA. Nome, descrição e ordem são os da migração 0012.
+  { chave: 'ler_atividade_agentes', nome: 'Ler o que os agentes de IA fizeram', descricao: 'Conversas atendidas, transferências, atendimentos concluídos, cards no CRM e uso de IA de cada agente.', tipo: 'leitura', fase: 1, implementada: true },
 ];
 
 /**
@@ -591,7 +593,10 @@ const DEFINICOES_CATALOGO = [
     situacaoCatalogo: 'PUBLICADO',
     descricao: 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor.',
     funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
-    habilidades: ['consultar_base'],
+    // Travada e ligada: só responde a quem está em "Quem pode conversar com o Gestor?" (GA-1).
+    habilidades: ['consultar_base', 'ler_atividade_agentes'],
+    ativas: ['ler_atividade_agentes'],
+    travadas: ['ler_atividade_agentes'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
       objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.', [
@@ -608,14 +613,15 @@ const DEFINICOES_CATALOGO = [
     cardsBase: CARDS_BASE.gestor,
   },
   {
-    // Ficha 009 (Ruda, 20/12). A leitura dos números do Uppchannel e dos registros dos agentes ainda não existe como habilidade: por ora
-    // ele trabalha com o que estiver na base de conhecimento.
+    // Ficha 009 (Ruda, 20/12). "Ler o que os agentes de IA fizeram" é travada e quem a liga é o objetivo (`habilidades-do-objetivo.ts`). A
+    // leitura dos números do Uppchannel ainda não existe como habilidade: esses vêm da base de conhecimento.
     chave: 'catalogo-gestor-relatorios',
     nome: 'Gestor de Relatórios',
     situacaoCatalogo: 'PUBLICADO',
     descricao: 'Entrega relatórios do atendimento e dos agentes de IA por período, com comparação e destaques. Não decide pelo gestor.',
     funcao: 'Você prepara relatórios para o gestor da empresa. Usa só os números das fontes liberadas, informa sempre período, fonte e o que faltou, e compara períodos só quando as regras forem as mesmas. Não inventa números nem causas, não avalia pessoas e não toma decisões: mostra o que mudou, e o gestor decide.',
-    habilidades: ['consultar_base'],
+    habilidades: ['consultar_base', 'ler_atividade_agentes'],
+    travadas: ['ler_atividade_agentes'],
     obrigatorios: ['conhecimento.bases', 'objetivo.id'],
     objetivos: (() => {
       const periodo = escolha('periodo-padrao', 'Qual período usar quando o gestor não disser?', ['Ontem', 'Últimos 7 dias', 'Mês atual'], OBRIGATORIA);
