@@ -13,7 +13,7 @@ import { hashRascunho } from '../../domain/hash';
 import { comportamentoDaVersaoMudou, descongelarConfig } from '../../domain/services/config-versao';
 import { identidadeDoTeste } from '../../domain/services/identidade-do-teste';
 import { mensagemDaPendenciaOpcao } from '../../domain/services/validacao-publicacao';
-import { escopoDaEmpresa } from '../permissoes';
+import { escopoDaEmpresa, podeEscrever } from '../permissoes';
 import { type BaseVinculada, AvaliadorAgente } from '../services/avaliador-agente';
 import { ServicoAgente } from '../services/servico-agente';
 import { CARD_PRODUTOS_SERVICOS } from '../../domain/services/cards-base-publicacao';
@@ -90,6 +90,7 @@ export class ObterAgenteUseCase {
     });
 
     const gestor = ehPapelGestor(ctx.papel);
+    const escreve = podeEscrever(ctx);
     const arquivado = agente.status === 'ARQUIVADO';
     return {
       id: agente.id,
@@ -120,7 +121,8 @@ export class ObterAgenteUseCase {
             .map((v) => ({ baseId: v.baseId, baseNome: v.baseNome, motivo: v.situacao as 'REVISAO_NOVA' | 'BASE_ARQUIVADA' }))
         : [],
       canal: { tipo: agente.canalTipo, configurado: agente.webhookId !== null },
-      permissoes: { editar: gestor && !arquivado, publicar: gestor && !arquivado, arquivar: gestor && !arquivado, restaurar: gestor && arquivado },
+      // Editar e publicar pela Upp entram com a entrega 5 da DEV-361.
+      permissoes: { editar: gestor && !arquivado, publicar: gestor && !arquivado, arquivar: escreve && !arquivado, restaurar: escreve && arquivado },
       arquivadoEm: agente.arquivadoEm,
       criadoEm: agente.criadoEm,
       atualizadoEm: agente.atualizadoEm,
