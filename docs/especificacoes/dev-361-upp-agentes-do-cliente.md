@@ -1,0 +1,319 @@
+# DEV-361: A equipe Upp trabalha no agente do cliente
+
+> Especificação. Só documentação, nenhum código. Conferida na `main` em `2d1e320` (21/12/2026). Os PRs #57, #67 e #68 ainda estão abertos; o que depende deles está marcado.
+> Textos novos de tela e de erro: **PROPOSTA**. O que não foi decidido: **PENDENTE**, com a pergunta para o João na seção 13.
+> Caminhos curtos: `API` = `painel/api/src`, `AG` = `API/modulos/agentes`, `WEB` = `painel/web/src/app`, `ED` = `WEB/(app)/agentes/[id]`.
+
+## 1. Objetivo e decisões
+
+A equipe Upp abre o agente de um cliente e faz o processo inteiro: vê, edita o rascunho, vincula bases, testa, publica, compara e restaura.
+
+| Decisão | Fonte |
+|---|---|
+| Podem todos da equipe Upp com acesso: `MASTER` e `UPP` | João, 21/12 |
+| O cliente vê só "Equipe Upp". O nome da pessoa aparece só no registro que a Upp vê | João, 21/12 |
+| Publicar sem testar é permitido, com aviso recomendando o teste, também depois de restaurar (P14) | `docs/plano-v2-joao.md:30` |
+
+**Fora desta entrega:** conversas, contatos, mensagens, token do Uppchannel, chaves de IA e a edição do conteúdo das bases (P2). Criar, duplicar, arquivar e reativar agentes também ficam fora até o João decidir (P1).
+
+## 2. Como está hoje
+
+| O que | Onde |
+|---|---|
+| Rotas de agente fechadas à Upp | `AG/presentation/controllers/agentes.controller.ts`: `@SomenteCliente()` e `ESCRITA = ['CLIENTE_GESTOR']` (l.32) |
+| Segunda trava, no caso de uso | `AG/application/permissoes.ts:6`: `exigirEscrita` só aceita gestor do cliente |
+| O detalhe do agente diz que a Upp não edita | `AG/application/use-cases/obter-agente.use-case.ts:120`: `permissoes` só olha `ehPapelGestor` |
+| Chat de teste fechado à Upp | `API/modulos/teste/presentation/controllers/teste.controller.ts`: `@SomenteCliente()` e `CLIENTE_GESTOR` |
+| Tela da Upp | `/upp/empresas/[id]/agentes` não veio para a v2. Na v1 ela era de Conversas (`docs/fundacao.md`, seção 4.1) |
+| Modelo a copiar | `API/modulos/empresas/presentation/controllers/empresas.controller.ts:148-205`: `/tenants/:id/empresa` com `@Papeis('MASTER', 'UPP')` e o mesmo caso de uso do cliente |
+
+O que já ajuda: os casos de uso recebem o papel do contexto, e `ctx.paraTenant(id)` (`API/compartilhado/domain/contexto-acesso.ts:76`) troca a empresa e fecha o escopo nela, mantendo a pessoa e o papel.
+
+## 3. Rotas (pontos 1 e 2)
+
+Controller novo, `AG/presentation/controllers/agentes-upp.controller.ts`, com `@Controller('tenants/:id/agents')` e `@Papeis('MASTER', 'UPP')`. **`@SomenteCliente` não muda em nenhum controller.**
+
+| Rota nova | Caso de uso (o mesmo do cliente) |
+|---|---|
+| `GET /tenants/:id/agents` | `ListarAgentesUseCase` |
+| `GET .../:agentId` | `ObterAgenteUseCase` |
+| `PATCH .../:agentId/draft` | `AlterarRascunhoUseCase` |
+| `PUT .../:agentId/knowledge` | `AlterarConhecimentoUseCase` |
+| `GET .../:agentId/validation` | `ObterValidacaoUseCase` |
+| `POST .../:agentId/token-estimate` | `EstimarConsumoUseCase` |
+| `POST .../:agentId/publish` | `PublicarAgenteUseCase` |
+| `GET .../:agentId/versions`, `/versions/compare`, `/versions/:n` | `ConsultarVersoesUseCase` (`compare` declarado antes de `:n`) |
+| `POST .../:agentId/versions/:n/restore` | `RestaurarVersaoUseCase` |
+| `GET .../:agentId/draft-revisions` | `ConsultarVersoesUseCase.revisoesDoRascunho` |
+| `GET .../:agentId/test`, `POST .../test/messages`, `POST .../test/restart` | `TesteApi`, em `teste-upp.controller.ts`, no módulo `teste` |
+| `GET .../:agentId/registro` | novo, seção 7.3 |
+
+Rotas de apoio que o editor usa e que hoje são só do cliente:
+
+| Rota nova | Devolve |
+|---|---|
+| `GET /tenants/:id/knowledge-bases` | a lista de `ListarBasesUseCase`: nome, descrição, tipo, contagens e revisão. Nenhum item e nenhum conteúdo |
+| `GET /tenants/:id/providers/disponiveis` | provedores e modelos para escolher, sem chave |
+| `GET /tenants/:id/skills` | habilidades da empresa, só leitura |
+
+Já existem e servem como estão: `/tenants/:id/channel/...` (equipes, atendentes, etiquetas e painéis de CRM) e `/tenants/:id/empresa` (etapa "Sobre a empresa").
+
+**Regras das rotas novas**
+
+1. **Troca de empresa obrigatória.** Toda rota chama o caso de uso com `ctx.paraTenant(id)`. Sem isso, `escopoDaEmpresa` usaria a própria conta Upp. Nas rotas de apoio o risco é maior: em escopo global, o banco devolve dados de todas as empresas, inclusive provedores próprios que ainda existam.
+2. **Empresa válida.** Antes do caso de uso, um serviço único confere se a empresa existe e se não é a conta Upp. Se falhar, 404 "Empresa não encontrada.". Sem isso, uma empresa inexistente devolveria uma lista vazia, como se só não tivesse agentes.
+3. **Agente de outra empresa:** 404 `AGENTE_NAO_ENCONTRADO`, como já é.
+4. **Colisão de nomes.** `/tenants/:id/agents/:agentId/webhook` já existe e é só do `MASTER` (`webhooks-agente.controller.ts`). O controller novo não declara essa rota.
+
+**Segunda trava.** Não ampliar `exigirEscrita`: ela também protege criar, duplicar e arquivar. Criar `exigirEdicao(ctx)` em `permissoes.ts`, que aceita:
+
+- o gestor do cliente, como hoje;
+- `MASTER` e `UPP`, **somente** se o contexto já estiver fechado numa empresa (`!ctx.ehGlobal`). Isso pega o esquecimento da regra 1.
+
+Ela entra em quatro casos de uso: alterar rascunho, alterar conhecimento, publicar e restaurar versão. Os outros continuam com `exigirEscrita`.
+
+`ObterAgenteUseCase.permissoes` passa a devolver `editar` e `publicar` verdadeiros para a Upp quando o agente não está arquivado; `arquivar` e `restaurar` (reativar) seguem falsos para ela.
+
+## 4. O que continua fechado (ponto 3)
+
+| Fechado | Como fica garantido |
+|---|---|
+| Conversas, contatos e mensagens reais | Nenhuma rota nova lê essas tabelas |
+| Teste feito pelo cliente | A sessão de teste é por empresa, agente **e pessoa** (`enviar-mensagem-teste.use-case.ts`). A Upp não vê a conversa de teste do cliente, nem o contrário |
+| Token do Uppchannel | A tela da empresa mostra só se está configurado |
+| Chaves de IA | A lista de provedores não traz a chave nem o final dela |
+| Endereço do webhook | Vale como credencial. Segue só com `MASTER`, na aba atual |
+| Conteúdo das bases | A Upp vincula pelo nome; não abre itens. Exceção a decidir: os trechos no teste (P3) |
+
+A Upp verá os telefones que o cliente escreveu em campos do agente, como "quem pode" no Gestor de Relatórios (#68). São configuração do agente, não contatos de conversa.
+
+## 5. Campos (ponto 4)
+
+Vale a `PoliticaCampos` (`API/modulos/perfis/domain/services/politica-campos.ts`), que já trata `MASTER` e `UPP` da mesma forma:
+
+- veem e editam todos os campos, inclusive os ocultos ao cliente e os de `CAMPOS_SO_DA_UPP`;
+- **não** escapam dos limites de tamanho e de valor;
+- podem escolher um modelo que não foi marcado para oferta ao cliente (`alterar-rascunho.use-case.ts` só confere isso para o cliente);
+- veem o prompt compilado e o manifesto da versão, que o cliente não recebe.
+
+**Efeitos a prever**
+
+- Campo oculto alterado pela Upp não aparece para o cliente na comparação. A tela da Upp marca esses campos com "O cliente não vê este campo" (**PROPOSTA**), para a pessoa saber que precisa contar isso na nota.
+- Ao **restaurar**, o cliente recupera só o que o perfil deixa editar. A Upp recupera a versão inteira, inclusive os campos ocultos (`restaurar-versao.use-case.ts:68`). A confirmação da Upp precisa dizer isso.
+
+## 6. As mesmas travas (ponto 5)
+
+| Trava | Para a Upp |
+|---|---|
+| Pendências | As mesmas: `PUBLICACAO_BLOQUEADA`. A Upp vê o texto completo, sem a máscara dos campos ocultos |
+| Acesso da empresa desligado | Continua impedindo publicar. O texto atual fala com o cliente ("Fale com a Upp"). Para a Upp, **PROPOSTA**: "O acesso desta empresa está desligado. Um administrador da Upp precisa liberar na aba Acesso." |
+| `revisaoBase` (#57) | **Obrigatória nas quatro escritas** da Upp: rascunho, bases, publicar e restaurar. Sem ela: 400 `REVISAO_OBRIGATORIA`. Desatualizada: 409 `RASCUNHO_DESATUALIZADO` |
+| Teste (P14) | Publica sem testar, com o mesmo aviso, também após restaurar |
+| Nada novo para publicar | 409 `SEM_ALTERACOES`, igual |
+
+A API já exige `revisaoBase` no rascunho e nas bases (com o código genérico `DADOS_INVALIDOS`); o #57 faz o mesmo em publicar e restaurar, com código próprio. As rotas da Upp usam os mesmos esquemas e a conferência do #57 (`PipeComRevisao`) nas quatro, então a escrita da Upp (entrega 3) só entra depois do #57.
+
+**Limite conhecido:** se faltar conteúdo em um card obrigatório da base, a Upp não consegue resolver, porque não edita bases. Só o cliente resolve (P2).
+
+## 7. Registro e nome da pessoa (ponto 6)
+
+### 7.1 Onde o nome sairia para o cliente
+
+As tabelas guardam o nome de quem gravou, e a API o devolve. Sem mudança, o cliente leria o nome da pessoa da Upp em:
+
+| Lugar | Origem |
+|---|---|
+| Lista, detalhe e comparação de versões | `consultar-versoes.use-case.ts:61`, `:73` e `:87`. No #67, a comparação continua levando `autorNome` |
+| Revisões do rascunho | `serializarRevisaoRascunho` |
+| Detalhe do agente, "versão publicada" | `obter-agente.use-case.ts:100` |
+| Resposta de publicar | `publicar-agente.use-case.ts:147` |
+| Revisões de base (nome **e id**) | `API/modulos/conhecimento/presentation/schemas/serializadores.ts:52`. A Upp não grava bases nesta entrega |
+| **Dados da empresa: já acontece hoje** | `dados-empresa.use-case.ts`: `atualizadoPorNome`, `autorNome` nas versões, no detalhe e na comparação. A Upp já edita e publica por `/tenants/:id/empresa` |
+
+Avisos: os três eventos em tempo real (`item.status`, `teste.respondido`, `agente.alerta_base`) não levam nome. As mensagens de conflito dizem "outra pessoa". Continuam assim.
+
+### 7.2 Solução: não gravar o nome onde o cliente lê
+
+Quando quem grava é da Upp, o campo `autor_nome` recebe o texto fixo **"Equipe Upp"**. O nome verdadeiro vai só para `audit_logs`, que já grava pessoa, papel, empresa, tipo e hora na mesma transação.
+
+- Um ponto só decide: `nomeParaOCliente(ctx)`, em `API/compartilhado/domain/`. Usam essa função `ServicoAgente.autor`, `DadosEmpresaUseCase` (autor da versão e `atualizadoPorNome`) e o autor da revisão de base, por segurança.
+- `autor_id` continua com o id da pessoa, para a ligação com o registro. **Nenhuma resposta ao cliente leva esse id.** A resposta de revisão de base passa a devolver só o nome.
+- No histórico de versões, a Upp também lê "Equipe Upp"; o nome ela vê no quadro "Registro" (7.3).
+- Não precisa de migração para o que for gravado daqui em diante.
+
+Por que não esconder só na hora de ler: seriam muitos pontos de saída, e o próximo que alguém criar vazaria o nome. Gravando "Equipe Upp", não há o que vazar.
+
+**Custo desta escolha:** `audit_logs` é apagado depois de 365 dias (`API/modulos/retencao/domain/prazos.ts`). Depois disso, nem a Upp sabe quem publicou uma versão antiga (P5).
+
+**Nomes já gravados.** Nos dados da empresa pode haver nomes de pessoas da Upp. `empresa_versoes` é imutável: um gatilho no banco recusa alteração. Corrigir exige uma migração que desligue o gatilho por um instante e troque o nome nas linhas cujo autor aparece como `MASTER` ou `UPP` em `audit_logs`. Isso altera um histórico que foi feito para não mudar, por isso é decisão do João (P4). Antes, contar quantas linhas existem.
+
+**Nota de publicação.** É texto livre e o cliente lê. A tela avisa (**PROPOSTA**): "O cliente lê esta nota. Não escreva nomes da equipe."
+
+### 7.3 Onde a Upp vê o nome
+
+**Proposta:** um quadro "Registro" na tela do agente, na Área da Upp. Não reabre `/upp/auditoria`.
+
+`GET /tenants/:id/agents/:agentId/registro`, para `MASTER` e `UPP`, paginado por cursor, mais recente primeiro. Cada linha devolve:
+
+| Campo | Exemplo |
+|---|---|
+| quando | 21/12/2026 16:48 |
+| pessoa | nome gravado no registro |
+| de onde | "Equipe Upp" ou "Cliente" |
+| ação | "Publicou a versão 4" |
+
+- A leitura usa `ListarAuditoriaUseCase`, que já existe e recusa quem não é da Upp. O filtro ganha `entidade` e `entidadeId`.
+- **Esta é a única rota nova que lê em escopo global**, porque o banco só libera `audit_logs` nesse escopo. O filtro por empresa **e** agente é montado no servidor, com os ids da URL já conferidos (empresa válida e agente daquela empresa). Nunca vem da consulta do usuário.
+- O campo `mudancas` não sai inteiro; saem só os números de versão e de revisão.
+
+**O que é gravado**
+
+| Ação | Tipo | Situação |
+|---|---|---|
+| Editar o rascunho | `agente.rascunho_alterado` | já grava (nomes dos campos, sem o conteúdo) |
+| Vincular bases | `agente.conhecimento_alterado` | já grava |
+| Publicar | `agente.publicado` | já grava |
+| Restaurar versão | `agente.versao_restaurada` | já grava |
+| Tentar rota ou campo proibido | `acesso.negado`, `agente.alteracao_negada` | já grava. Entra no quadro só o que tiver o agente como entidade |
+| Testar | `teste.iniciado` | **novo**, uma linha por conversa de teste aberta pela Upp. Hoje só a falha é registrada. Sem o texto |
+| Só abrir o agente | nenhum | P6 |
+
+O salvamento automático gera uma linha por gravação. A tela junta as edições seguidas da mesma pessoa em uma linha: "Editou o rascunho (12 alterações)" (**PROPOSTA**).
+
+**Cuidado com o nome vazio.** A entrada da Upp exige o id da pessoa, mas não o nome. Sem nome no link, o registro guarda "Conta" mais o nome da conta. Nesse caso o quadro mostra "Pessoa sem nome" e os primeiros caracteres do id (**PROPOSTA**), para separar uma pessoa da outra. Convém confirmar que os links da Upp sempre levam o nome.
+
+## 8. Cliente e Upp editando ao mesmo tempo (ponto 7)
+
+O rascunho é **um só**, dividido entre cliente e Upp. O que já protege:
+
+- toda escrita trava a linha do agente no banco;
+- toda escrita diz a revisão que a tela mostra. Quem chega depois recebe 409, nada é sobrescrito e a tela pede para atualizar;
+- o conflito vale para o rascunho inteiro, mesmo que cada um mexa em um campo diferente;
+- publicar também para se o rascunho mudar durante a conferência (`RASCUNHO_ALTERADO`).
+
+O texto atual ("alterado por outra pessoa") serve aos dois lados e não revela quem foi.
+
+**Risco que a trava não cobre:** a Upp abre o agente, vê o rascunho atual e publica. Se o cliente deixou uma alteração pela metade, ela vai ao ar junto. O contrário também vale. **PROPOSTA:**
+
+1. No topo do editor, para os dois lados: "Última alteração: Equipe Upp, hoje às 16:48" ou "Última alteração: Cliente, hoje às 16:48". O dado vem da última revisão do rascunho, como `EQUIPE_UPP` ou `CLIENTE`, sem nome.
+2. Na confirmação de publicar da Upp, se há alterações do cliente ainda não publicadas: "Este rascunho tem alterações feitas pelo cliente que ainda não foram publicadas. Ao publicar, elas também vão ao ar." Com o atalho para ver o que mudou (depende do comparador, #67).
+
+Se isso deve só avisar ou impedir é a P7. Não há aviso ao vivo de "o cliente está editando agora", e a conta Upp não recebe os eventos em tempo real da empresa. Fica fora: o 409 já evita a perda.
+
+## 9. Isolamento e testes (ponto 8)
+
+O isolamento tem três camadas: a guarda de sessão, a trava do caso de uso e o RLS com escopo `tenant`. Nenhuma política do banco muda.
+
+**Testes de API, com banco real**
+
+| # | Cenário | Esperado |
+|---|---|---|
+| 1 | Empresas A e B. Upp chama a rota de A com um agente de B, em **todas** as rotas novas | 404, nada gravado |
+| 2 | Upp lista os agentes, as bases e os provedores de A | nada de B aparece |
+| 3 | Upp vincula ao agente de A uma base de B | recusado |
+| 4 | `UPP_SEM_ACESSO` em todas as rotas novas | 403 e `acesso.negado` |
+| 5 | Gestor e leitor de A em `/tenants/A/agents...` e em `/tenants/B/agents...` | 403 nos dois casos |
+| 6 | `MASTER` e `UPP` nas rotas antigas `/agents...` | 403, como hoje, com o motivo `upp_em_rota_de_cliente` na auditoria |
+| 7 | Empresa inexistente e a própria conta Upp no `:id` | 404 |
+| 8 | Caso de uso chamado com o contexto da Upp sem `paraTenant` | recusado por `exigirEdicao` |
+| 9 | Upp edita, publica e restaura; depois o cliente lê **todas** as respostas da tabela 7.1 | só "Equipe Upp". O nome e o id da pessoa não aparecem em nenhum lugar do JSON |
+| 10 | Upp lê o registro do agente de A | pessoa, ação e hora de A; nada de B nem de outro agente |
+| 11 | Cliente e Upp com a mesma `revisaoBase` | o primeiro grava, o segundo recebe 409 |
+| 12 | Upp sem `revisaoBase` nas quatro escritas | 400 |
+| 13 | Upp altera campo oculto; cliente lê o agente e compara | o campo não aparece |
+| 14 | Upp testa; cliente abre o teste dele | conversas separadas |
+
+Os cenários 4 a 6 já são percorridos, em parte, pelas varreduras `rotas-por-papel.integracao.spec.ts` e `rotas-sessao-restrita.integracao.spec.ts`, que descobrem as rotas sozinhas.
+
+**O que a Upp vê ao testar o Gestor de Relatórios (#68).** No teste, essa habilidade lê números **de verdade** da empresa: conversas atendidas, transferências, conclusões, problemas, cards, tokens e os nomes dos agentes de IA. Nunca traz mensagem, nome ou telefone de contato. No modo de teste o #68 não confere o telefone, por causa da decisão de que "qualquer usuário logado da empresa vê os números da própria empresa". A pessoa da Upp não é usuária da empresa, então **essa decisão não a cobre**.
+
+- **Proposta:** a Upp vê os números, como o cliente. São totais, ela precisa deles para saber se o agente funciona, e o teste fica no registro.
+- **Alternativa:** para a Upp, números de exemplo, marcados como exemplo. Exige código novo no #68.
+- Até o João responder (P8), a leitura fica **recusada** quando quem testa é da Upp. O resto do teste funciona. A recusa fica no gateway de ações, que hoje não sabe o papel de quem testa: esse dado precisa chegar até ele pelo servidor, nunca pelo modelo.
+
+## 10. Qual chave paga o teste (ponto 9)
+
+**A do provedor escolhido no agente. Na v2, na prática, é a da Upp.**
+
+- O motor usa a chave do provedor que está no rascunho (`motor/motor/application/resolucao_modelo.py`).
+- A v2 tem só provedores globais, da Upp: "o provedor próprio da empresa saiu" (`docs/fundacao.md`, seção 4). A coluna `providers.tenant_id` ainda existe. Se sobrou um provedor próprio de alguma empresa e o agente o usa, **o teste gasta a chave do cliente**. Conferir no banco de produção antes da entrega 4.
+- A busca na base usa a chave OpenAI da empresa, se houver; senão, a da Upp.
+- Quem testa não muda a chave.
+
+**O limite de uso é o que afeta o cliente.** São 200 mensagens de teste por dia **por empresa** e 2 testes ao mesmo tempo por empresa. O teste da Upp gasta a mesma cota. A Upp pode deixar o cliente sem teste no dia.
+
+- **Proposta:** a Upp tem cota própria, também por empresa e por dia, e não gasta a do cliente (P9). A contagem passa a separar as mensagens de sessões abertas pela Upp, o que pede uma marca em `test_sessions` (migração, seção 12).
+- O consumo entra em `token_audits` como teste da empresa, sem dizer quem testou. Fica assim nesta entrega.
+
+## 11. Tela (ponto 10)
+
+**Caminho:** Área da Upp > Empresas > empresa > aba **"Agentes"**, para `MASTER` e `UPP`, só em empresa cliente. A aba atual "Agentes e webhooks", só do `MASTER`, passa a se chamar "Webhooks" (**PROPOSTA**), para não haver duas abas "Agentes".
+
+| Endereço | Tela |
+|---|---|
+| `/upp/empresas/[id]/agentes` | a empresa, com a aba "Agentes" aberta: lista com busca, situação, versão no ar e última alteração |
+| `/upp/empresas/[id]/agentes/[agenteId]` | o editor, o teste e o quadro "Registro" |
+| `/upp/empresas/[id]/agentes/[agenteId]/versoes` | histórico, comparação e restauração |
+
+**Aviso fixo de qual cliente está sendo editado.** Uma faixa no topo do editor e do histórico, que não some ao rolar a página nem no celular, e não pode ser fechada:
+
+> **Você está editando um agente do cliente Alfa Gás.** O cliente vê suas alterações como "Equipe Upp". (**PROPOSTA**)
+
+- O nome da empresa aparece também no título da aba do navegador e nas confirmações: "Publicar no cliente Alfa Gás?" e "Restaurar a versão 3 no cliente Alfa Gás?" (**PROPOSTA**).
+- A faixa não depende só de cor: tem ícone e texto, e o leitor de tela a anuncia ao abrir.
+
+**Reaproveitar o editor, sem copiar.** É o mesmo editor com um ambiente em volta: a empresa, os endereços e as ações permitidas.
+
+- `agentesApi`, `testeApi`, `habilidadesApi`, `catalogoCrmApi` e a lista de bases ganham a versão com `tenantId`, como `dadosEmpresaApi(tenantId)` já faz (`WEB/_api/empresas.ts:117`).
+- Onde o editor usa `sessao.conta.id` ou `sessao.conta.nome` como empresa, passa a usar o ambiente. Sem isso, a Upp veria o nome da conta Upp e dados guardados de outra empresa.
+- `nomesHabilidades.ts` já trata a sessão da Upp de outro jeito; aqui passa a usar a lista da empresa aberta.
+- No modo Upp somem os links para `/bases`, `/empresa` e `/agentes` (dão erro para a Upp), os botões de criar base e FAQ pelos cards, o guia do cliente e o menu com duplicar e arquivar.
+- No card de base sem conteúdo, no modo Upp: "Só o cliente pode preencher este conteúdo." (**PROPOSTA**, muda conforme a P2).
+
+**Mudança prevista em `painel/web/e2e/rotas-cortadas.spec.ts`**
+
+- Tirar `/upp/empresas/${COMPANY.alfa}/agentes` de `CORTADAS_UPP`. Os outros quatro endereços ficam.
+- Tirar `|\/empresas\/[^/]+\/agentes` de `PADRAO_CORTADO`, senão os links da aba nova reprovam o teste.
+- Incluir em `CORTADAS_UPP` o endereço `/upp/empresas/${COMPANY.alfa}/agentes/${AGENTE_QUALQUER}/conversas`: a tela volta, as Conversas não.
+- Incluir a tela nova em `TELAS.upp`, na varredura de links.
+- Atualizar `docs/fundacao.md`, que lista a tela como cortada.
+
+**Testes de tela:** as duas contas (`MASTER` e `UPP`) fazem o caminho inteiro; a faixa continua visível após rolar, em computador e celular; o cliente abre o histórico e lê "Equipe Upp"; conflito entre duas abas; nenhuma chamada do modo Upp sai para `/agents`, `/knowledge-bases` ou `/tenant/...`.
+
+## 12. Entregas (ponto 11)
+
+Cada entrega é um PR e pode ir ao ar sozinha.
+
+| # | Entrega | Arquivos principais | Depende de | Conflitos previstos |
+|---|---|---|---|---|
+| 1 | **"Equipe Upp" no lugar do nome.** Corrige o vazamento que já existe nos dados da empresa | `API/compartilhado/domain/` (função nova), `AG/application/services/servico-agente.ts`, `dados-empresa.use-case.ts`, repositório e serializador de `conhecimento`, `WEB/_api/bases.ts` | nada | baixo |
+| 2 | **Leitura pela Upp.** Listar, ver, validação, consumo, versões, comparação e rotas de apoio | `agentes-upp.controller.ts` e serviço da empresa válida (novos), `agentes.module.ts`, controllers novos em `conhecimento`, `provedores` e `habilidades` | 1 | #67 muda o formato da comparação; a rota nova usa o mesmo serializador |
+| 3 | **Escrita pela Upp.** Rascunho, bases, publicar e restaurar | `permissoes.ts`, os quatro casos de uso, `obter-agente.use-case.ts` | 2 e **#57** | #57 mexe em publicar, restaurar, `pipes.ts` e esquemas |
+| 4 | **Teste pela Upp** | `teste-upp.controller.ts` (novo), `enviar-mensagem-teste.use-case.ts`, repositório de teste, gateway de ações | 2, P3, P8 e P9 | #68 (`acoes`) e #65 (mensagem de problema no teste) |
+| 5 | **Registro.** Rota e filtro (o tipo `teste.iniciado` entra na 4) | `auditoria/domain/auditoria.ts`, repositório da auditoria, `agentes-upp.controller.ts` | 2 | baixo |
+| 6 | **Editor preparado para o modo Upp.** Só reorganiza, sem mudança visível para o cliente | `WEB/_api/agentes.ts`, `teste.ts`, `habilidades` e `bases`; `ED/conteudo.tsx`, `ED/_editor/*`, `ED/_componentes/*`, `ED/versoes/conteudo.tsx` | nada na API | **alto:** #52, #53, #54, #55, #57, #66 e #68 mexem no editor, no histórico ou em `_api` |
+| 7 | **Tela da Upp.** Aba, lista, faixa, editor, histórico e registro | páginas em `WEB/(upp)/upp/empresas/[id]/agentes/`, `[id]/conteudo.tsx`, `_sessao/permissoes.ts`, `rotas-cortadas.spec.ts`, `docs/fundacao.md` | 2 a 6 | #59 (guias da equipe Upp) cita as telas da empresa |
+| 8 | **Avisos de edição ao mesmo tempo** (seção 8) | `obter-agente.use-case.ts`, `ModalPublicar.tsx`, `ED/conteudo.tsx` | 7, #67 e P7 | #67 |
+
+**Ordem sugerida:** a 1 já. Depois do #57, a 2 e a 3. A 6 entra quando #52 a #55 e #68 estiverem na `main`; antes disso, o conflito seria refeito a cada PR.
+
+**Migração.** Só a entrega 4 precisa, se a P9 for "cota própria" (marca em `test_sessions`), e a correção dos nomes antigos, se a P4 for "corrigir". A `main` está na 0009, o #54 usa a 0010, o #55 a 0011 e o #68 a 0012. O próximo número livre seria **0013**; conferir na hora.
+
+**Voltar atrás.** As entregas 2 a 8 saem tirando as rotas e a tela; o que a Upp publicou continua valendo como versão normal. Na 1, o que foi gravado como "Equipe Upp" fica assim; o nome segue no registro.
+
+## 13. PENDENTES: perguntas para o João
+
+| # | Pergunta | Proposta |
+|---|---|---|
+| P1 | A Upp também pode criar, duplicar, arquivar e reativar agentes do cliente? | Não nesta entrega. "Processo inteiro" ficou entendido como do rascunho à publicação |
+| P2 | A Upp pode criar e preencher a base do cliente? Sem isso, um card obrigatório vazio impede a Upp de publicar | Não agora. A Upp avisa o cliente. Se a resposta for sim, vira entrega própria |
+| P3 | No teste, a Upp pode ver os trechos da base que o agente usou? O código já devolve isso à Upp, mas um comentário no "Testar base" diz que "a Upp nunca vê conteúdo de base" | Sim, só os trechos usados na resposta. Sem eles não dá para saber por que o agente errou |
+| P4 | Nos dados da empresa, nomes de pessoas da Upp podem já estar gravados e visíveis ao cliente. Podemos trocar por "Equipe Upp", mesmo sendo um histórico que não deveria mudar? | Sim, uma vez só, por migração, depois de contar as linhas |
+| P5 | O registro com o nome da pessoa é apagado depois de 365 dias. Isso basta? | Sim |
+| P6 | Registrar também quando a Upp só abre o agente, sem mudar nada? | Não. Registrar só edição, teste, publicação e restauração |
+| P7 | Se o rascunho tem alterações do cliente ainda não publicadas, a Upp pode publicar tudo junto? | Sim, com o aviso na confirmação |
+| P8 | Ao testar o Gestor de Relatórios, a Upp pode ver os números reais do cliente? | Sim. Até a resposta, a leitura fica recusada para a Upp |
+| P9 | O teste da Upp gasta a cota diária do cliente (200 mensagens)? | Não. Cota própria para a Upp. Qual número? Sugestão: também 200 por empresa |
+| P10 | Os textos marcados PROPOSTA (faixa, confirmações, avisos e nome da aba "Webhooks") estão aprovados? | |
+
+**O que cada resposta trava:** P3, P8 e P9 travam a entrega 4. P7 trava a 8. P4 trava só a correção dos nomes antigos. As entregas 1, 2, 3 e 5 podem começar sem nenhuma resposta, respeitando a ordem da seção 12.
