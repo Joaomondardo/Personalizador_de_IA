@@ -26,7 +26,7 @@ import {
   transferirParaTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { idDoCanalSeguro } from '../../../../compartilhado/domain/id-canal-seguro';
-import { HABILIDADE_LER_ATIVIDADE } from '../atividade-agentes';
+import { HABILIDADE_LER_ATIVIDADE, PERGUNTA_QUEM_PODE } from '../atividade-agentes';
 import { type AcaoGateway, DEFINICOES_ACAO, type DefinicaoAcao, type PedidoAcao, type ResultadoAcao } from '../acao';
 import { type ItemBruto, MAXIMO_BUSCA } from './lista-catalogo';
 import { compararDaResposta, type PedidoPeriodo, PERIODO_PADRAO, periodoDaResposta } from './periodo-atividade';
@@ -700,7 +700,7 @@ export const regraLerAtividade: RegraAcao = {
     const { periodo, inicio, fim, comparar } = Object.fromEntries(Object.entries(pedido.parametros).map(([k, v]) => [k, v.trim()])) as Partial<Record<string, string>>;
     const plano: PlanoLerAtividade = {
       acao: HABILIDADE_LER_ATIVIDADE,
-      quemPode: respostas['quem-pode'],
+      quemPode: respostas[PERGUNTA_QUEM_PODE],
       // O que o gestor pediu na conversa vale mais do que a resposta gravada.
       periodo: inicio || fim ? { inicio, fim } : { periodo: periodo || (periodoDaResposta(respostas['periodo-padrao']) ?? PERIODO_PADRAO) },
       comparar: compararDaResposta(comparar || respostas['comparar-anterior']),

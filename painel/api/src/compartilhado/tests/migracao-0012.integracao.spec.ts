@@ -1,4 +1,4 @@
-// Migração 0012 (GA-1): só dados. Acrescenta a habilidade "Ler o que os agentes de IA fizeram" ao catálogo do servidor e aos dois Gestores
+// Migração 0012 (GA-1): só dados. Acrescenta a habilidade "Ler o que os agentes de IA fizeram" ao catálogo do servidor e ao Gestor de Relatórios
 // (o bootstrap não altera perfil que já existe). Não toca agentes, versões nem snapshots. Bancos DESCARTÁVEIS, migrações na ordem.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,7 +27,8 @@ const sql = (nome: string) => readFileSync(join(pastaMigracoes, nome, 'migration
 const M0012 = '0012_gestores_leem_os_agentes';
 const ANTERIORES = readdirSync(pastaMigracoes).filter((d) => /^\d{4}_/.test(d) && d < '0012').sort();
 const LER = 'ler_atividade_agentes';
-const GESTORES = ['catalogo-gestor', 'catalogo-gestor-relatorios'];
+const RELATORIOS = 'catalogo-gestor-relatorios';
+const ATENDIMENTO = 'catalogo-gestor';
 
 const TENANT = '00000000-0000-4000-8000-0000000012a1';
 const PESSOA = '00000000-0000-4000-8000-0000000012c1';
@@ -112,18 +113,19 @@ describe('0012 sobre o banco do servidor', () => {
     expect((await skills(c)).find((s) => s.chave === LER)).toMatchObject({ ...doSeed, habilitada: true });
   });
 
-  it.each(GESTORES)('%s fica com as habilidades do seed', async (chave) => {
+  it.each([RELATORIOS, ATENDIMENTO])('%s fica com as habilidades do seed', async (chave) => {
     const p = await perfilDe(c, chave);
     const doSeed = seed.perfisDeProducao().find((x) => x.chave === chave)!;
+    expect(LER in p.habilidades).toBe(chave === RELATORIOS);
     expect(p.habilidades).toEqual(doSeed.habilidades);
     expect(p.padroes).toEqual(doSeed.padroes);
   });
 
-  it('só os dois Gestores mudam, e só nas habilidades', async () => {
-    const ids = GESTORES.map(idDe);
+  it('só o Gestor de Relatórios muda, e só no mapa de habilidades; o Gestor de Atendimento fica como estava', async () => {
+    const id = idDe(RELATORIOS);
     const depois = await perfis(c);
-    expect(depois.filter((p) => !ids.includes(p.id))).toEqual(antes.filter((p) => !ids.includes(p.id)));
-    const resto = (l: Linha) => ({ ...l, habilidades: null, atualizado_em: null, padroes: { ...l.padroes, habilidades: null } });
+    expect(depois.filter((p) => p.id !== id)).toEqual(antes.filter((p) => p.id !== id));
+    const resto = (l: Linha) => ({ ...l, habilidades: null, atualizado_em: null });
     expect(depois.map(resto)).toEqual(antes.map(resto));
   });
 
@@ -146,14 +148,14 @@ describe('0012 sobre o banco do servidor', () => {
 describe('0012 em perfil que a Upp editou', () => {
   it('mantém as outras habilidades, os níveis e a ordem das ligadas', async () => {
     const c = await comoNoServidor((p) =>
-      GESTORES.includes(p.chave)
+      p.chave === RELATORIOS
         ? { ...p, habilidades: { consultar_base: 'leitura', transferir_para_equipe: 'edicao' }, padroes: { ...p.padroes, habilidades: { ativas: ['transferir_para_equipe', 'consultar_base'] } } }
         : p,
     );
     await c.query(sql(M0012));
-    for (const chave of GESTORES) expect((await perfilDe(c, chave)).habilidades).toEqual({ consultar_base: 'leitura', transferir_para_equipe: 'edicao', [LER]: 'leitura' });
-    expect((await perfilDe(c, 'catalogo-gestor')).padroes.habilidades.ativas).toEqual(['transferir_para_equipe', 'consultar_base', LER]);
-    expect((await perfilDe(c, 'catalogo-gestor-relatorios')).padroes.habilidades.ativas).toEqual(['transferir_para_equipe', 'consultar_base']);
+    const p = await perfilDe(c, RELATORIOS);
+    expect(p.habilidades).toEqual({ consultar_base: 'leitura', transferir_para_equipe: 'edicao', [LER]: 'leitura' });
+    expect(p.padroes.habilidades.ativas).toEqual(['transferir_para_equipe', 'consultar_base']);
   });
 });
 

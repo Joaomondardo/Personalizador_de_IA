@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FUSO_EMPRESA_PADRAO } from '../../../compartilhado/domain/horario-empresa';
 import type { AcaoLogRepositorio } from '../application/ports/acao-log-repositorio.port';
 import type { AtividadeAgentesRepositorio } from '../application/ports/atividade-agentes-repositorio.port';
 import { EstrategiaAcaoFactory } from '../application/estrategias/estrategia-acao';
 import { RECUSA_SEM_ACESSO, type DadosAtividade } from '../domain/atividade-agentes';
+import { normalizarRespostas, type PerguntaObjetivo } from '../../perfis/domain/catalogo';
 import { agenteId, ctxSistema, montar, pedido, snapshotBase, tenantId } from './fakes';
 
 const CHAVE = 'ler_atividade_agentes' as const;
@@ -202,7 +205,34 @@ describe('período, comparação e filtro de agentes', () => {
     expect(numeros(await ler({ periodo: 'ontem' })).periodo.nome).toBe('ontem');
   });
 
-  it('sem resposta de período (Gestor de Atendimento), usa os últimos 7 dias', async () => {
+  it('com as respostas guardadas pelo id, período e comparação seguem as opções do Gestor de Relatórios do seed', async () => {
+    const seed = await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href);
+    const objetivos: Array<{ id: string; perguntas: PerguntaObjetivo[] }> = seed.perfisDeProducao().find((p: { chave: string }) => p.chave === 'catalogo-gestor-relatorios').objetivos;
+    const esperado: Record<string, [string, string, string]> = {
+      Ontem: ['ontem', '2026-12-20', '2026-12-19'],
+      'Últimos 7 dias': ['ultimos_7_dias', '2026-12-14', '2026-12-07'],
+      'Mês atual': ['mes_atual', '2026-12-01', '2026-11-01'],
+    };
+    for (const { id, perguntas } of objetivos) {
+      const opcoes = perguntas.find((p) => p.id === 'periodo-padrao')!.opcoes!;
+      expect(opcoes.map((o) => o.texto), id).toEqual(Object.keys(esperado));
+      for (const { id: idOpcao, texto } of opcoes) {
+        const [nome, inicio, inicioAnterior] = esperado[texto]!;
+        for (const resposta of [idOpcao, texto]) {
+          // Como o painel grava hoje: a resposta passa pela normalização para o id.
+          const respostas = normalizarRespostas({ 'periodo-padrao': resposta, 'comparar-anterior': true }, perguntas);
+          expect(respostas).toEqual({ 'periodo-padrao': idOpcao, 'comparar-anterior': true });
+          for (const r of [respostas, { 'periodo-padrao': texto, 'comparar-anterior': true }]) {
+            const d = numeros(await preparar({ respostas: r }).ler());
+            expect(d.periodo).toMatchObject({ nome, inicio });
+            expect(d.periodo_anterior).toMatchObject({ nome, inicio: inicioAnterior });
+          }
+        }
+      }
+    }
+  });
+
+  it('sem resposta de período, usa os últimos 7 dias', async () => {
     expect(numeros(await preparar({ respostas: { 'periodo-padrao': undefined } }).ler()).periodo.nome).toBe('ultimos_7_dias');
   });
 

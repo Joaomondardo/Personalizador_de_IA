@@ -133,13 +133,13 @@ describe('perfis padrão do bootstrap de produção', () => {
     expect((cs?.padroes.habilidades as { ativas: string[] }).ativas).toEqual(['consultar_base', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento']);
   });
 
-  it('"Ler o que os agentes de IA fizeram": travada nos dois Gestores e em mais nenhum perfil; ligada no de Atendimento, pelo objetivo no de Relatórios', async () => {
+  it('"Ler o que os agentes de IA fizeram": travada só no Gestor de Relatórios, e quem a liga é o objetivo (João, 21/12)', async () => {
     const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
     const perfis = seed.perfisDeProducao();
     const com = perfis.filter((p) => 'ler_atividade_agentes' in p.habilidades);
-    expect(com.map((p) => [p.chave, p.habilidades.ler_atividade_agentes])).toEqual([['catalogo-gestor', 'leitura'], ['catalogo-gestor-relatorios', 'leitura']]);
+    expect(com.map((p) => [p.chave, p.habilidades.ler_atividade_agentes])).toEqual([['catalogo-gestor-relatorios', 'leitura']]);
     const ativas = (chave: string) => (perfis.find((p) => p.chave === chave)!.padroes.habilidades as { ativas: string[] }).ativas;
-    expect(ativas('catalogo-gestor')).toEqual(['consultar_base', 'ler_atividade_agentes']);
+    expect(ativas('catalogo-gestor')).toEqual(['consultar_base']);
     expect(ativas('catalogo-gestor-relatorios')).toEqual(['consultar_base']);
   });
 });

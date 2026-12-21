@@ -518,7 +518,7 @@ Cada ação é uma habilidade, com liga/desliga no agente e liberação por perf
 
 ## 3.7 Leitura dos Gestores: o que os agentes de IA fizeram
 
-`ler_atividade_agentes` é habilidade, ação e ferramenta com o mesmo nome. Só leitura, sem efeito e sem chamar o canal; até 3 por execução. Vem travada nos dois Gestores do catálogo.
+`ler_atividade_agentes` é habilidade, ação e ferramenta com o mesmo nome. Só leitura, sem efeito e sem chamar o canal; até 3 por execução. Vem travada só no Gestor de Relatórios, e quem a liga é o objetivo ("Relatório dos agentes de IA" ou "Os dois relatórios").
 
 `parametros` (todos opcionais, texto): `{ "periodo"?: "hoje" | "ontem" | "ultimos_7_dias" | "mes_atual", "inicio"?: "AAAA-MM-DD", "fim"?: "AAAA-MM-DD", "comparar"?: "sim" | "nao" }`. `inicio` e `fim` vão juntos, até 366 dias. Sem período, vale a resposta do cliente (`periodo-padrao`); sem ela, `ultimos_7_dias`. Período inválido: recusa `repetivel`. O modelo nunca envia empresa, telefone nem agente.
 
@@ -542,8 +542,10 @@ Cada ação é uma habilidade, com liga/desliga no agente e liberação por perf
 }
 ```
 
-- `null` = não medido; zero só quando foi medido e deu zero. Fontes: `rastro` (conversas atendidas e problemas), `acoes` (transferências, conclusões e cards criados), `consumo` (tokens). Motivos de `parcial`: `em_andamento`, `guarda`. De `indisponivel`: `fora_da_guarda`, `falha_na_leitura`, `nenhum_agente_publicado`. Todas as fontes com falha: `sucesso: false`.
+- `null` = não medido; zero só quando foi medido e deu zero. Fontes: `rastro` (conversas atendidas e problemas), `acoes` (transferências, conclusões e cards criados), `consumo` (tokens). Problema é a mensagem que terminou em falha, em ação não confirmada ou em execução interrompida (uma vez por mensagem); a descrição da ferramenta explica isso ao modelo. Motivos de `parcial`: `em_andamento`, `guarda`. De `indisponivel`: `fora_da_guarda`, `falha_na_leitura`, `nenhum_agente_publicado`. Todas as fontes com falha: `sucesso: false`.
 - Opcionais: `periodo_anterior` (mesmo formato, do mesmo tamanho), `periodo.agentes_omitidos` (a lista traz até 30; o total conta todos), `agentes_nao_encontrados`, `gestores_fora_da_conta`, `demonstracao: true`. Agente com `situacao: "nao_publicado_no_periodo"` tem todos os números `null`.
+- Os Gestores ficam fora da conta: o agente com esta habilidade e o de modelo com a pergunta `quem-pode` (os dois do catálogo). `gestores_fora_da_conta` diz quantos são.
+- A resposta `quem-pode` nunca vai às instruções do agente: só o gateway a lê.
 - Só agregados da própria empresa: nunca mensagem, nome ou telefone de contato, id de conversa nem chave. Teste e simulação não entram na conta (na demonstração, o simulado entra e a resposta avisa).
 - No motor, os números viram um ÚNICO bloco de dado externo (§3.1), com `null` escrito como "não disponível"; em `sem_acesso`, só a recusa chega ao modelo.
 

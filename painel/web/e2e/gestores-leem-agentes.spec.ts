@@ -1,5 +1,5 @@
-// "Ler o que os agentes de IA fizeram" (GA-1) no editor dos dois Gestores: travada, ligada (no de Relatórios, pelo objetivo) e com o aviso
-// da tela Testar. Cria agentes e arquiva no fim. Sem IA.
+// "Ler o que os agentes de IA fizeram" (GA-1) no editor: só no Gestor de Relatórios, travada, ligada pelo objetivo e com o aviso da tela
+// Testar. O Gestor de Atendimento não a tem (João, 21/12). Cria agentes e arquiva no fim. Sem IA.
 import { expect, test } from './fixtures';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,22 +28,20 @@ test.afterAll(async () => {
   for (const id of criados) await arquivarAgente(api, id);
 });
 
-test('Gestor de Atendimento: nasce com a habilidade, o cliente não a desliga e a tela Testar avisa quem recebe no WhatsApp', async ({ page, context }) => {
+test('Gestor de Atendimento: não tem a habilidade, o cliente não consegue ligá-la e a tela Testar não mostra o aviso', async ({ page, context }) => {
   const { id, revisao } = await criar('Gestor de Atendimento');
-  expect(await ativas(id)).toContain(LER);
-  const semEla = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ['consultar_base'] }, revisaoBase: revisao });
-  expect(semEla.status, JSON.stringify(semEla.corpo)).toBeGreaterThanOrEqual(400);
-  expect(await ativas(id)).toContain(LER);
+  expect(await ativas(id)).not.toContain(LER);
+  const comEla = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ['consultar_base', LER] }, revisaoBase: revisao });
+  expect(comEla.status, JSON.stringify(comEla.corpo)).toBeGreaterThanOrEqual(400);
+  expect(await ativas(id)).not.toContain(LER);
 
   await entrarComo(context, 'alfa');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/agentes/${id}`);
   await aguardarCasca(page);
   const chat = page.getByRole('region', { name: 'Chat de teste' });
-  // Na tela larga o chat já vem aberto ao lado do editor.
-  await expect(chat.getByText(AVISO)).toBeVisible();
-  mkdirSync(PASTA_EVIDENCIAS, { recursive: true });
-  await page.screenshot({ path: join(PASTA_EVIDENCIAS, 'gestor-testar-aviso.png') });
+  await expect(chat).toBeVisible();
+  await expect(chat.getByText(AVISO)).toHaveCount(0);
 });
 
 test('Gestor de Relatórios: o objetivo liga e desliga a habilidade, e o aviso acompanha', async ({ page, context }) => {
@@ -55,6 +53,10 @@ test('Gestor de Relatórios: o objetivo liga e desliga a habilidade, e o aviso a
     return r.corpo.revisao;
   };
   let rev = await escolher('relatorio-agentes', revisao);
+  expect(await ativas(id)).toContain(LER);
+  // Travada: o cliente vê e não desliga.
+  const semEla = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ['consultar_base'] }, revisaoBase: rev });
+  expect(semEla.status, JSON.stringify(semEla.corpo)).toBeGreaterThanOrEqual(400);
   expect(await ativas(id)).toContain(LER);
   rev = await escolher('relatorio-atendimento', rev);
   expect(await ativas(id)).not.toContain(LER);
@@ -73,4 +75,6 @@ test('Gestor de Relatórios: o objetivo liga e desliga a habilidade, e o aviso a
   expect(await ativas(id)).toContain(LER);
   await abrir();
   await expect(chat.getByText(AVISO)).toBeVisible();
+  mkdirSync(PASTA_EVIDENCIAS, { recursive: true });
+  await page.screenshot({ path: join(PASTA_EVIDENCIAS, 'gestor-testar-aviso.png') });
 });

@@ -1,6 +1,6 @@
 // Período dos relatórios dos agentes de IA e leitura das respostas do cliente que o definem. Funções puras.
-// PROPOSTA (aguarda o João): "últimos 7 dias" são os 7 dias completos antes de hoje; o período em andamento se compara com o mesmo trecho
-// do período anterior; sem resposta de período (Gestor de Atendimento), vale "últimos 7 dias".
+// Regras aprovadas pelo João em 21/12/2026: "últimos 7 dias" são os 7 dias completos antes de hoje; o período em andamento se compara com o mesmo trecho
+// do período anterior; sem resposta de período, vale "últimos 7 dias".
 
 export const PERIODOS = ['hoje', 'ontem', 'ultimos_7_dias', 'mes_atual'] as const;
 export type NomePeriodo = (typeof PERIODOS)[number];
@@ -122,7 +122,7 @@ export function primeiroDiaGuardado(agora: Date, dias: number, fuso: string): { 
 }
 
 // ---------- respostas do cliente ----------
-// Dois formatos: o texto da opção (hoje) e o id dela (`op-1`..., PR 54). Os ids seguem a ordem das opções no catálogo.
+// Dois formatos: o id da opção (`op-1`..., na ordem do catálogo) e o texto dela (versão publicada antes da migração 0010).
 
 const normalizar = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 

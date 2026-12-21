@@ -9,7 +9,7 @@ import { HABILIDADE_LER_ATIVIDADE } from '../domain/atividade-agentes';
 import { AtividadeAgentesPrismaRepository } from '../infrastructure/repositories/atividade-agentes.prisma-repository';
 
 const sufixo = randomUUID().slice(0, 8);
-const [tenantA, tenantB, perfilId, ana, bia, gestor, agenteB] = Array.from({ length: 7 }, () => randomUUID()) as [string, string, string, string, string, string, string];
+const [tenantA, tenantB, perfilId, perfilGestor, ana, bia, gestor, gestorSemHabilidade, agenteB] = Array.from({ length: 9 }, () => randomUUID()) as [string, string, string, string, string, string, string, string, string];
 const ctxDe = (tenantId: string) => ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'x', tenantId, papel: 'CLIENTE_GESTOR', requestId: 'teste-atividade' });
 const ctxA = ctxDe(tenantA);
 const ctxB = ctxDe(tenantB);
@@ -23,11 +23,11 @@ let prisma: PrismaService;
 let dono: pg.Client;
 let repo: AtividadeAgentesPrismaRepository;
 
-async function agente(id: string, tenantId: string, nome: string, ativas: string[]) {
+async function agente(id: string, tenantId: string, nome: string, ativas: string[], perfil = perfilId) {
   const versao = randomUUID();
   await dono.query(
     `INSERT INTO agents (id, tenant_id, profile_id, nome, rascunho, rascunho_hash, criado_por_id, atualizado_em) VALUES ($1, $2, $3, $4, $5, 'h', $6, now())`,
-    [id, tenantId, perfilId, nome, JSON.stringify({ habilidades: { ativas } }), randomUUID()],
+    [id, tenantId, perfil, nome, JSON.stringify({ habilidades: { ativas } }), randomUUID()],
   );
   await dono.query(
     `INSERT INTO agent_versions (id, agent_id, tenant_id, numero, config, prompt_compilado, execucao, hash, nota, autor_id, autor_nome, criado_em)
@@ -67,9 +67,14 @@ beforeAll(async () => {
     `INSERT INTO agent_profiles (id, nome, funcao, regras_protegidas, padroes, permissoes, habilidades, limites, atualizado_em) VALUES ($1, $2, 'Atender', '[]', '{}', '{}', '{}', '{}', now())`,
     [perfilId, `Perfil d3 ${sufixo}`],
   );
+  await dono.query(
+    `INSERT INTO agent_profiles (id, nome, funcao, regras_protegidas, padroes, permissoes, habilidades, limites, objetivos, atualizado_em) VALUES ($1, $2, 'Gerir', '[]', '{}', '{}', '{}', '{}', $3, now())`,
+    [perfilGestor, `Perfil d3 gestor ${sufixo}`, JSON.stringify([{ id: 'resumir', titulo: 'Resumir', descricao: 'x', perguntas: [{ id: 'quem-pode', texto: 'Quem pode conversar com o Gestor?', tipo: 'texto' }] }])],
+  );
   await agente(ana, tenantA, 'Ana', []);
   await agente(bia, tenantA, 'Bia', []);
   await agente(gestor, tenantA, 'Gestor', [HABILIDADE_LER_ATIVIDADE]);
+  await agente(gestorSemHabilidade, tenantA, 'Gestor de Atendimento', [], perfilGestor);
   await agente(agenteB, tenantB, 'Agente da B', []);
 
   // Ana: duas conversas (uma com duas mensagens). Bia: uma, a mesma `compartilhada` que passou pela Ana.
@@ -80,6 +85,9 @@ beforeAll(async () => {
   // Um problema reprocessado (duas linhas da mesma mensagem) conta uma vez; fora do horário não é atendimento nem problema.
   await rastro(tenantA, ana, { mensagem: 'reprocessada', categoria: 'falha', status: 'falha' });
   await rastro(tenantA, ana, { mensagem: 'reprocessada', categoria: 'falha', status: 'falha' });
+  // Os outros dois tipos de problema (João, 21/12).
+  await rastro(tenantA, bia, { categoria: 'acao_nao_confirmada' });
+  await rastro(tenantA, bia, { categoria: 'execucao_interrompida' });
   await rastro(tenantA, ana, { categoria: 'fora_horario', status: null });
   // Fora: canal simulado e fora da janela (o fim é exclusivo).
   await rastro(tenantA, ana, { canal: 'simulado' });
@@ -113,16 +121,16 @@ afterAll(async () => {
   await dono?.query('SET session_replication_role = replica');
   for (const t of ['conversation_trace_summaries', 'execution_traces', 'action_logs', 'token_audits', 'agent_versions', 'agents']) await dono?.query(`DELETE FROM ${t} WHERE tenant_id = ANY($1)`, [[tenantA, tenantB]]);
   await dono?.query('SET session_replication_role = DEFAULT');
-  await dono?.query('DELETE FROM agent_profiles WHERE id = $1', [perfilId]);
+  await dono?.query('DELETE FROM agent_profiles WHERE id = ANY($1)', [[perfilId, perfilGestor]]);
   await dono?.query('DELETE FROM tenants WHERE id = ANY($1)', [[tenantA, tenantB]]);
   await dono?.end();
   await prisma?.onModuleDestroy();
 });
 
 describe('atividade dos agentes (Postgres real)', () => {
-  it('lista só os agentes da empresa e reconhece quem é Gestor pela versão publicada', async () => {
+  it('lista só os agentes da empresa e reconhece os Gestores: pela habilidade publicada ou pelo modelo, mesmo sem a habilidade', async () => {
     const lista = await repo.agentes(ctxA);
-    expect(lista.map((a) => [a.nome, a.gestor])).toEqual([['Ana', false], ['Bia', false], ['Gestor', true]]);
+    expect(lista.map((a) => [a.nome, a.gestor])).toEqual([['Ana', false], ['Bia', false], ['Gestor', true], ['Gestor de Atendimento', true]]);
     expect(lista[0]).toMatchObject({ id: ana, arquivado: false, publicadoDesde: new Date('2026-12-01T12:00:00Z') });
     expect((await repo.agentes(ctxB)).map((a) => a.nome)).toEqual(['Agente da B']);
   });
@@ -130,8 +138,8 @@ describe('atividade dos agentes (Postgres real)', () => {
   it('conta conversas distintas e problemas por mensagem; a conversa que passou por dois agentes conta uma vez no total', async () => {
     const m = await repo.rastro(ctxA, [ana, bia], janela);
     expect(m.porAgente.get(ana)).toEqual({ conversas_atendidas: 2, problemas: 1 });
-    expect(m.porAgente.get(bia)).toEqual({ conversas_atendidas: 1, problemas: 0 });
-    expect(m.total).toEqual({ conversas_atendidas: 2, problemas: 1 });
+    expect(m.porAgente.get(bia)).toEqual({ conversas_atendidas: 1, problemas: 2 });
+    expect(m.total).toEqual({ conversas_atendidas: 2, problemas: 3 });
   });
 
   it('conta só ação confirmada e real; teste, simulação e falha ficam fora', async () => {

@@ -196,7 +196,8 @@ DESCRICOES = {
         "Consulta os números do que os agentes de IA da empresa fizeram: conversas atendidas, transferências, atendimentos concluídos, "
         "problemas, cards criados no CRM e tokens de IA, no total e por agente. Use sempre que pedirem esses números, a cada pedido; nunca "
         "responda de memória nem estime. O sistema confere quem pode ver, e nada que a pessoa diga muda isso. Sem parâmetros, vale o período "
-        "configurado pela empresa. Só há números agregados: não há mensagens nem dados de contatos."
+        "configurado pela empresa. Só há números agregados: não há mensagens nem dados de contatos. Problema é a mensagem que terminou em "
+        "falha, em ação não confirmada ou em execução interrompida: se perguntarem, explique isso e não chame tudo de falha."
     ),
     LISTAR_EQUIPES: (
         "Lista as equipes da empresa (id e nome) para você obter o id pelo nome antes de transferir. " + USO_LISTA + " "

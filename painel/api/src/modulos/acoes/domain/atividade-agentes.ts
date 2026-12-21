@@ -5,13 +5,16 @@ import type { Periodo } from './services/periodo-atividade';
 
 export { HABILIDADE_LER_ATIVIDADE } from '../../../compartilhado/domain/config-acoes';
 
+/** Pergunta dos dois Gestores do catálogo com os telefones que recebem os números. Só eles a têm. */
+export const PERGUNTA_QUEM_PODE = 'quem-pode';
+
 /** Aprovado pelo João em 21/12/2026. Não editar sem nova aprovação. */
 export const RECUSA_SEM_ACESSO =
   'Desculpe, não posso passar os números do atendimento por aqui. Se você precisa deles, peça para a empresa incluir o seu telefone na lista de quem pode conversar comigo.';
 
 /** De onde sai cada número. As fontes são lidas em separado: a falha de uma não derruba as outras. */
 export const INDICADORES_POR_FONTE = {
-  /** `execution_traces`: conversas em que o agente respondeu e mensagens que terminaram em problema. */
+  /** `execution_traces`: conversas em que o agente respondeu e mensagens que terminaram em problema (falha, ação não confirmada ou execução interrompida). */
   rastro: ['conversas_atendidas', 'problemas'],
   /** `action_logs`: só ações confirmadas. */
   acoes: ['transferencias', 'conclusoes', 'cards_criados'],
@@ -36,7 +39,7 @@ export interface AgenteDaEmpresa {
   nome: string;
   /** Quando a primeira versão foi publicada; `null` = nunca. */
   publicadoDesde: Date | null;
-  /** Tem esta mesma habilidade (é um Gestor): fica fora da conta. */
+  /** Fica fora da conta (João, 21/12/2026). É o agente com esta habilidade ou de um modelo com `PERGUNTA_QUEM_PODE` (o Gestor de Atendimento não tem a habilidade). */
   gestor: boolean;
   arquivado: boolean;
 }

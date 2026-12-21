@@ -101,7 +101,7 @@ export const HABILIDADES = [
   { chave: 'gerir_sequencia', nome: 'Adicionar ou remover contato de sequência autorizada', descricao: 'Inclui ou retira o contato de uma sequência de mensagens autorizada.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'programar_followup', nome: 'Programar follow-up por ausência de resposta', descricao: 'Agenda um acompanhamento quando o contato para de responder.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'acionar_fluxo_chatbot', nome: 'Acionar fluxo de chatbot', descricao: 'Dispara um fluxo de chatbot existente.', tipo: 'escrita', fase: 2, implementada: false },
-  // Gestores (GA-1). No fim da lista: a `ordem` das outras não muda no servidor. Descrição: PROPOSTA. Nome, descrição e ordem são os da migração 0012.
+  // Só do Gestor de Relatórios (GA-1). No fim da lista: a `ordem` das outras não muda no servidor. Nome, descrição e ordem são os da migração 0012.
   { chave: 'ler_atividade_agentes', nome: 'Ler o que os agentes de IA fizeram', descricao: 'Conversas atendidas, transferências, atendimentos concluídos, cards no CRM e uso de IA de cada agente.', tipo: 'leitura', fase: 1, implementada: true },
 ];
 
@@ -605,10 +605,7 @@ const DEFINICOES_CATALOGO = [
     situacaoCatalogo: 'PUBLICADO',
     descricao: 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor.',
     funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
-    // Travada e ligada: só responde a quem está em "Quem pode conversar com o Gestor?" (GA-1).
-    habilidades: ['consultar_base', 'ler_atividade_agentes'],
-    ativas: ['ler_atividade_agentes'],
-    travadas: ['ler_atividade_agentes'],
+    habilidades: ['consultar_base'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
       objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.', [

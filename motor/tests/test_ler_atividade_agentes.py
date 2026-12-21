@@ -81,6 +81,14 @@ def test_so_existe_com_a_habilidade_e_e_leitura() -> None:
     assert LER not in ACOES_COM_EFEITO
 
 
+def test_o_modelo_sabe_o_que_conta_como_problema() -> None:
+    # João, 21/12/2026: "problemas" é mais amplo que "falhas", e o Gestor tem de saber explicar.
+    descricao = _tool(_f(Gateway(_ok(_dados())))).descricao
+    for termo in ("falha", "não confirmada", "interrompida"):
+        assert termo in descricao
+    assert "Problema" in descricao and "explique" in descricao
+
+
 def test_parametros_opcionais_e_so_o_preenchido_vai_ao_gateway() -> None:
     g = Gateway(_ok(_dados()))
     t = _tool(_f(g))

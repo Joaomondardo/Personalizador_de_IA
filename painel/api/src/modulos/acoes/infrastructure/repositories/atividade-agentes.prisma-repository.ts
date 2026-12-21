@@ -4,7 +4,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import { CHAVE_RETENCAO_DIAS, diasEfetivos, normalizarPrazos } from '../../../retencao/application/api/retencao.api';
 import type { AtividadeAgentesRepositorio, JanelaAtividade } from '../../application/ports/atividade-agentes-repositorio.port';
-import { type AgenteDaEmpresa, type FonteAtividade, HABILIDADE_LER_ATIVIDADE, INDICADORES_POR_FONTE, type IndicadorDe, type Medicao } from '../../domain/atividade-agentes';
+import { type AgenteDaEmpresa, type FonteAtividade, HABILIDADE_LER_ATIVIDADE, INDICADORES_POR_FONTE, type IndicadorDe, type Medicao, PERGUNTA_QUEM_PODE } from '../../domain/atividade-agentes';
 
 /** Uma linha por agente e uma com `agent_id` nulo: o total (GROUPING SETS). */
 type Linha<F extends FonteAtividade> = { agent_id: string | null } & Record<IndicadorDe<F>, bigint | null>;
@@ -29,10 +29,12 @@ export class AtividadeAgentesPrismaRepository implements AtividadeAgentesReposit
 
   async agentes(ctx: ContextoAcesso): Promise<AgenteDaEmpresa[]> {
     const chave = JSON.stringify([HABILIDADE_LER_ATIVIDADE]);
+    const objetivoDeGestor = JSON.stringify([{ perguntas: [{ id: PERGUNTA_QUEM_PODE }] }]);
     const linhas = await this.prisma.executar(ctx, undefined, (tx) => tx.$queryRaw<Array<{ id: string; nome: string; publicado_desde: Date | null; gestor: boolean; arquivado: boolean }>>`
       SELECT a.id::text AS id, a.nome, a.arquivado_em IS NOT NULL AS arquivado,
              (SELECT min(v.criado_em) FROM agent_versions v WHERE v.agent_id = a.id AND v.tenant_id = a.tenant_id) AS publicado_desde,
-             COALESCE(p.execucao -> 'habilidades' @> ${chave}::jsonb, a.rascunho #> '{habilidades,ativas}' @> ${chave}::jsonb, false) AS gestor
+             COALESCE(p.execucao -> 'habilidades' @> ${chave}::jsonb, a.rascunho #> '{habilidades,ativas}' @> ${chave}::jsonb, false)
+               OR EXISTS (SELECT 1 FROM agent_profiles f WHERE f.id = a.profile_id AND f.objetivos @> ${objetivoDeGestor}::jsonb) AS gestor
         FROM agents a
         LEFT JOIN agent_versions p ON p.id = a.versao_publicada_id AND p.tenant_id = a.tenant_id
        WHERE a.tenant_id = ${empresaDo(ctx)}::uuid
