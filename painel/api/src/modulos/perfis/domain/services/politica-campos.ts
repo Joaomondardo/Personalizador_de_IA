@@ -274,7 +274,9 @@ export function validarPatch(
       continue;
     }
     if (campo === 'objetivo.respostas') {
-      const problemas = validarRespostas(perguntasDoObjetivo(perfil, patch, atual), valor);
+      // A resposta que não mudou não é conferida de novo (a que deixou de servir quando a Upp mudou a pergunta fica até o cliente trocar).
+      const guardadas = lerCampo(atual, 'objetivo.respostas');
+      const problemas = validarRespostas(perguntasDoObjetivo(perfil, patch, atual), valor, ehRegistro(guardadas) ? guardadas : undefined);
       for (const p of problemas) {
         const motivo = p.motivo === 'PERGUNTA_DESCONHECIDA' ? 'CAMPO_DESCONHECIDO' : p.motivo;
         violacoes.push({ campo, motivo, pergunta: p.pergunta, ...(p.limite !== undefined ? { limite: p.limite } : {}) });

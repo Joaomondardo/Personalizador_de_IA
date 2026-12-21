@@ -15,6 +15,7 @@ export const serializarVersao = (v: ItemVersao) => ({
 export const serializarDetalheVersao = (v: DetalheVersao) => ({
   ...serializarVersao(v),
   config: v.config,
+  resumo: v.resumo,
   // Só a Upp recebe o prompt e o manifesto: o use case já deixa `null` para o cliente.
   ...(v.promptCompilado !== null ? { promptCompilado: v.promptCompilado, execucao: v.execucao } : {}),
 });

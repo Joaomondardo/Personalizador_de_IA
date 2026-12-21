@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FabricaDeBancos, conectar } from '../../modulos/acesso/tests/banco-descartavel';
+import { cardsComoNa0010, objetivosComoNa0008, obrigatoriosComoNa0010 } from './catalogo-como-na-0008';
 
 interface Perfil {
   chave: string;
@@ -116,14 +117,16 @@ describe('0008 sobre o banco do servidor', () => {
     for (const p of seed.perfisDeProducao().filter((x) => x.chave.startsWith('catalogo-') && x.chave !== 'catalogo-gestor-relatorios')) {
       const l = linhaDe(depois, p.chave)!;
       expect(l.descricao, p.chave).toBe(p.descricao);
-      // O Financeiro saiu da 0008 com dois objetivos de perguntas iguais; o seed de hoje tem um só (QA de 21/12, migração 0009).
+      // O seed de hoje tem as opções com id (0010); a 0008 gravou o formato de antes. O Financeiro saiu da 0008 com dois objetivos de
+      // perguntas iguais; o seed de hoje tem um só (QA de 21/12, migração 0009).
+      const como0008 = objetivosComoNa0008(p.objetivos) as Array<{ perguntas: unknown[] }>;
       if (p.chave === 'catalogo-financeiro') {
         const objetivos = l.objetivos as Array<{ id: string; perguntas: unknown[] }>;
         expect(objetivos.map((o) => o.id)).toEqual(['segunda-via', 'comprovantes']);
-        for (const o of objetivos) expect(o.perguntas).toEqual((p.objetivos as Array<{ perguntas: unknown[] }>)[0]!.perguntas);
-      } else expect(l.objetivos, p.chave).toEqual(p.objetivos);
-      expect(l.cards_base, p.chave).toEqual(p.cardsBase);
-      expect(l.obrigatorios, p.chave).toEqual(p.obrigatorios);
+        for (const o of objetivos) expect(o.perguntas).toEqual(como0008[0]!.perguntas);
+      } else expect(l.objetivos, p.chave).toEqual(como0008);
+      expect(l.cards_base, p.chave).toEqual(cardsComoNa0010(p.cardsBase));
+      expect(l.obrigatorios, p.chave).toEqual(obrigatoriosComoNa0010(p.chave, p.obrigatorios!));
       expect(l.situacao, p.chave).toBe(p.situacaoCatalogo);
     }
     expect(linhaDe(depois, 'catalogo-sdr-consultivo')!.situacao).toBe('RASCUNHO');
@@ -157,6 +160,14 @@ describe('0008 sobre o banco do servidor', () => {
     expect((await servidor.query(`SELECT config, prompt_compilado, hash FROM agent_versions WHERE id = $1`, [VERSAO])).rows[0]).toEqual(versaoAntes);
   });
 
+  // Antes do bootstrap: o bootstrap de hoje cria o Gestor de Relatórios com as opções com id (0010), e a 0008 o regravaria no formato
+  // da época. No servidor a ordem foi 0008, bootstrap com o seed daquele dia, e só depois a 0010.
+  it('aplicada de novo, não muda nada', async () => {
+    const agora = await catalogo(servidor);
+    await servidor.query(sql(M0008));
+    expect(await catalogo(servidor)).toEqual(agora);
+  });
+
   it('o bootstrap que roda depois cria o Gestor de Relatórios publicado, sem mexer no resto', async () => {
     expect(linhaDe(depois, 'catalogo-gestor-relatorios')).toBeUndefined();
     await seed.aplicarCatalogoBase(servidor, { apenasImplementadas: true });
@@ -165,11 +176,5 @@ describe('0008 sobre o banco do servidor', () => {
     expect(gr.nome).toBe('Gestor de Relatórios');
     expect(gr.situacao).toBe('PUBLICADO');
     expect(comBootstrap.filter((l) => l.id !== gr.id)).toEqual(depois);
-  });
-
-  it('aplicada de novo, não muda nada', async () => {
-    const agora = await catalogo(servidor);
-    await servidor.query(sql(M0008));
-    expect(await catalogo(servidor)).toEqual(agora);
   });
 });

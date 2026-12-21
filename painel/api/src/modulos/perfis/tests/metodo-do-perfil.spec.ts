@@ -135,7 +135,7 @@ describe('AtualizarPerfilUseCase: auditoria só com o nome do campo', () => {
     expect(t.atual().objetivos).toEqual([objetivo]);
     expect(t.eventos[0]!.mudancas).toEqual({ campos: ['objetivos'], ativo: true });
     // Só a pergunta muda (tipo e opções): também grava.
-    const nova = { ...objetivo, perguntas: [{ id: 'foco', texto: 'Quem priorizar?', tipo: 'escolha' as const, opcoes: ['Novos', 'Antigos'] }] };
+    const nova = { ...objetivo, perguntas: [{ id: 'foco', texto: 'Quem priorizar?', tipo: 'escolha' as const, opcoes: [{ id: 'op-1', texto: 'Novos' }, { id: 'op-2', texto: 'Antigos' }] }] };
     await t.uc.executar(ctx, 'p1', t.def({ objetivos: [nova] }));
     expect(t.atual().objetivos).toEqual([nova]);
     expect(t.eventos).toHaveLength(2);

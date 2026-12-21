@@ -1,11 +1,10 @@
 // Regras da tela do guia por tarefa (DEV-368, GUI-2): o que a lista mostra. Funcao pura, testada sem tela.
-import { buscarTarefas, type ResultadoBusca } from './busca';
+import { buscarTarefas, daEtapa, type ResultadoBusca } from './busca';
 import type { PublicoGuia, Tarefa } from './tipos';
 
 export interface EstadoGuia {
   termo: string;
   publico: PublicoGuia;
-  ordemEtapas?: readonly string[];
   /** Etapa em que o editor esta (guia rapido). Fora do editor, sem etapa: o guia abre sem filtro. */
   etapaAtual?: string;
   /** "Ver todas as tarefas": tira o filtro da etapa atual. */
@@ -32,8 +31,8 @@ export function montarGuia(tarefas: readonly Tarefa[], estado: EstadoGuia): Visa
   if (doPublico.length === 0) return { lista: [], filtrandoEtapa: false, nadaEncontrado: false, vazio: true };
 
   const etapa = estado.etapaAtual;
-  const filtrandoEtapa = etapa !== undefined && !estado.verTodas && doPublico.some((t) => t.etapa === etapa);
-  const filtro = { publico: estado.publico, ordemEtapas: estado.ordemEtapas, etapa: filtrandoEtapa ? etapa : undefined };
+  const filtrandoEtapa = etapa !== undefined && !estado.verTodas && doPublico.some((t) => daEtapa(t, etapa));
+  const filtro = { publico: estado.publico, etapa: filtrandoEtapa ? etapa : undefined };
 
   const lista = buscarTarefas(doPublico, { ...filtro, termo: estado.termo });
   if (lista.length > 0 || !estado.termo.trim()) return { lista, filtrandoEtapa, nadaEncontrado: false, vazio: false };

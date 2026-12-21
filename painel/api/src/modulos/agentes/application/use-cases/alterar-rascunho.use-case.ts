@@ -6,7 +6,7 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
-import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/domain/services/faixas';
+import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/application/api/provedores.api';
 import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
 import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { ligarHabilidadesDoObjetivo } from '../../domain/habilidades-do-objetivo';
@@ -33,6 +33,8 @@ const MENSAGEM_VIOLACAO: Record<string, string> = {
   TIPO_INVALIDO: 'Valor inválido para este campo.',
   OPCAO_INVALIDA: 'Escolha uma das opções da lista.',
   OPCOES_DEMAIS: 'Marque menos opções.',
+  // PROPOSTA (texto para a Upp), 21/12.
+  LINK_INVALIDO: 'Informe um link completo, começando com http:// ou https://.',
 };
 
 export function textoDaViolacao(v: ViolacaoPatch): string {
@@ -150,7 +152,7 @@ export class AlterarRascunhoUseCase {
 
       const vinculos = await repo.obterVinculos(ctx, agente.id, t);
       const nome = nova.identidade.nome.trim();
-      await repo.atualizarRascunho(ctx, agente.id, { rascunho: nova, rascunhoHash: hashRascunho(nova, vinculos), ...(nome && nome !== agente.nome ? { nome } : {}) }, t);
+      await repo.atualizarRascunho(ctx, agente.id, { rascunho: nova, rascunhoHash: hashRascunho(nova, vinculos, perfil.objetivos), ...(nome && nome !== agente.nome ? { nome } : {}) }, t);
       const revisao = await this.servico.registrarRevisao(ctx, agente.id, nova, vinculos, 'EDICAO', t);
       await this.auditoria.registrar(
         ctx,

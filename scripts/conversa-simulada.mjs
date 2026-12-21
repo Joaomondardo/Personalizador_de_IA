@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPANY, exigirApi, lerEnv, URL_API } from './aceite/ajudantes.mjs';
+import { COMPANY, definirHorarioEquipe, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './aceite/ajudantes.mjs';
 import { entrarAlfa, entrarUpp } from './aceite/ajudantes-acesso.mjs';
 
 const env = lerEnv();
@@ -77,9 +77,18 @@ async function main() {
     const rascunho = (await alfa.get(`/agents/${agenteId}`)).corpo;
     const v = await alfa.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId }], revisaoBase: rascunho.revisaoRascunho });
     assert.equal(v.status, 200, `vincular base: ${JSON.stringify(v.corpo)}`);
+    await definirHorarioEquipe(alfa, agenteId); // publicar também exige o horário da equipe
+    // EMP-5: publicar o agente exige os dados da empresa publicados ao menos uma vez (dados fictícios).
+    const empresa = (await alfa.get('/tenants/atual/empresa')).corpo;
+    if (!empresa.publicada) {
+      const g = await alfa.patch('/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, razaoSocial: 'Demo Alfa Comércio Ltda', nomeFantasia: 'Demo Alfa Comércio', cnpj: '11222333000181' });
+      assert.equal(g.status, 200, `dados da empresa: ${JSON.stringify(g.corpo)}`);
+      const pe = await alfa.post('/tenants/atual/empresa/publish', { nota: 'Conversa simulada de ponta a ponta' });
+      assert.ok([200, 201].includes(pe.status), `publicar a empresa: ${JSON.stringify(pe.corpo)}`);
+    }
     const t = await alfa.post(`/agents/${agenteId}/test/messages`, { mensagem: FAQ[0].pergunta });
     assert.equal(t.status, 200, `chat de teste: ${JSON.stringify(t.corpo)}`);
-    const p = await alfa.post(`/agents/${agenteId}/publish`, { nota: 'Conversa simulada de ponta a ponta' });
+    const p = await alfa.post(`/agents/${agenteId}/publish`, { nota: 'Conversa simulada de ponta a ponta', revisaoBase: await revisaoDoRascunho(alfa, agenteId) });
     assert.ok([200, 201].includes(p.status), `publicar: ${JSON.stringify(p.corpo)}`);
     passo(`agente ${agenteId} publicado com a base ${baseId} (${FAQ.length} perguntas)`);
 

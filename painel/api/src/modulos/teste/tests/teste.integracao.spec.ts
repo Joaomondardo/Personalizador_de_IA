@@ -18,6 +18,8 @@ import { MensagensTestePrismaRepository } from '../infrastructure/repositories/m
 import { execucaoValida } from '../domain/services/falhas-teste';
 import { LimiteSimultaneo } from '../domain/services/limite-simultaneo';
 import { CONTATO_DE_TESTE } from '../domain/teste';
+import { decidirPosExecucao } from '../../atendimento/domain/services/decisao-pos-execucao';
+import { MENSAGEM_PROBLEMA_FIXA } from '../../../compartilhado/domain/mensagem-problema';
 import { serializarMensagem, serializarResultado } from '../presentation/schemas/teste.schema';
 import { TestePrismaRepository } from '../infrastructure/repositories/teste.prisma-repository';
 
@@ -38,8 +40,8 @@ let travas: TravaPostgres;
 let dono: pg.Client;
 let app: pg.Client;
 
-const config = (n: string) => ({
-  problemas: { mensagem: 'Tivemos um problema.' },
+const config = (n: string, mensagemProblema = 'Tivemos um problema.') => ({
+  problemas: { mensagem: mensagemProblema },
   marca: n,
 });
 
@@ -58,6 +60,10 @@ interface EstadoFalso {
   pendencias: Array<{ campo: string; motivo: string }>;
   /** Equivale a `agents.teste_hash`: vive no banco, não no processo. */
   testeHash: string | null;
+  /** Mensagem de problemas do rascunho. Ausente = 'Tivemos um problema.'. */
+  mensagemProblema?: string;
+  /** Texto padrão do modelo do agente (`AgentesApi.problemaPadraoDoModelo`). Ausente = o modelo não tem texto padrão. */
+  padraoDoModelo?: string | null;
 }
 
 /** Passar o `estado` de uma montagem anterior simula a API reiniciada: casos de uso novos, mesmo banco. */
@@ -66,8 +72,9 @@ function montar(estado: EstadoFalso = { hash: 'h1', pendencias: [], testeHash: n
   const agentes = {
     dadosEmpresaParaExecucao: vi.fn(async () => ({ dados: 'Dados da empresa:\nX', publicoAlvo: 'Contatos.' })),
     impressaoEmpresaDoTeste: vi.fn(async () => 'impressao-empresa-1'),
+    problemaPadraoDoModelo: vi.fn(async () => estado.padraoDoModelo ?? null),
     compilarRascunho: vi.fn(async (_c: ContextoAcesso, agenteId: string) => ({
-      agenteId, tenantId: _c.tenantId as string, perfilId: randomUUID(), hash: estado.hash, identidade: identidadeAtual(), config: config(estado.hash),
+      agenteId, tenantId: _c.tenantId as string, perfilId: randomUUID(), hash: estado.hash, identidade: identidadeAtual(), config: config(estado.hash, estado.mensagemProblema),
       promptCompilado: `prompt ${estado.hash}`, execucao: { habilidades: [], tempo_limite_s: 60 }, pendencias: estado.pendencias,
     })),
     registrarTesteValido: vi.fn(async (_c: ContextoAcesso, _a: string, identidade: string) => {
@@ -207,6 +214,71 @@ describe('chat de teste (Postgres real)', () => {
     expect(m.execucao.executar).toHaveBeenCalledTimes(1);
   });
 
+  describe('mensagem de problemas do rascunho vazia: a mesma regra do atendimento real (#56)', () => {
+    const falharUmaVez = async (estado: EstadoFalso) => {
+      const m = montar(estado);
+      m.execucao.executar.mockResolvedValueOnce(saidaOk({ status: 'falha', resposta: '', codigoFalha: 'tempo_esgotado' }));
+      const ag = randomUUID();
+      const r = await m.enviar.executar(ctxA, ag, { mensagem: 'Oi' });
+      return { m, r, ag };
+    };
+    const base = (mais: Partial<EstadoFalso>): EstadoFalso => ({ hash: 'h1', pendencias: [], testeHash: null, ...mais });
+
+    it('vazia: o chat de teste mostra o texto padrão do modelo (e guarda no histórico)', async () => {
+      const { m, r, ag } = await falharUmaVez(base({ mensagemProblema: '', padraoDoModelo: 'Padrão do modelo.' }));
+      expect(r.mensagemAgente).toMatchObject({ texto: 'Padrão do modelo.', status: 'falha' });
+      expect(m.agentes.problemaPadraoDoModelo).toHaveBeenCalledTimes(1);
+      const estado = await m.obter.executar(ctxA, ag);
+      expect(estado.mensagens.filter((x) => x.papel === 'agente').map((x) => x.texto)).toEqual(['Padrão do modelo.']);
+    });
+
+    it('só com espaços conta como vazia', async () => {
+      const { r } = await falharUmaVez(base({ mensagemProblema: '  \n\t ', padraoDoModelo: 'Padrão do modelo.' }));
+      expect(r.mensagemAgente.texto).toBe('Padrão do modelo.');
+    });
+
+    it('preenchida: vale a do rascunho, exatamente como está, mesmo com padrão do modelo', async () => {
+      const { r } = await falharUmaVez(base({ mensagemProblema: 'Já voltamos.', padraoDoModelo: 'Padrão do modelo.' }));
+      expect(r.mensagemAgente.texto).toBe('Já voltamos.');
+    });
+
+    it('vazia e o modelo sem texto padrão: texto fixo, nunca uma bolha vazia', async () => {
+      for (const padraoDoModelo of [null, undefined, '', '  ']) {
+        const { r } = await falharUmaVez(base({ mensagemProblema: '', padraoDoModelo }));
+        expect(r.mensagemAgente.texto).toBe(MENSAGEM_PROBLEMA_FIXA);
+      }
+    });
+
+    it('é a mesma função do atendimento: o texto de teste e o de produção saem iguais para a mesma entrada', async () => {
+      for (const [mensagem, padrao] of [['', 'Padrão'], ['   ', null], ['Própria', 'Padrão'], ['', '']] as const) {
+        const { r } = await falharUmaVez(base({ mensagemProblema: mensagem, padraoDoModelo: padrao }));
+        const producao = decidirPosExecucao(
+          { status: 'falha', resposta: '', encerramento: null, codigoFalha: 'tempo_esgotado' },
+          { problemas: { mensagem }, envio: { modo: 'imediato', atrasoSegundos: 0 }, problemaPadraoDoModelo: padrao },
+        );
+        expect(r.mensagemAgente.texto).toBe(producao.texto);
+      }
+    });
+
+    it('assinatura continua valendo sobre o texto escolhido', async () => {
+      const m = montar(base({ mensagemProblema: '', padraoDoModelo: 'Padrão do modelo.' }));
+      const original = m.agentes.compilarRascunho.getMockImplementation()!;
+      m.agentes.compilarRascunho.mockImplementation(async (c: ContextoAcesso, a: string) => {
+        const r = await original(c, a);
+        return { ...r, config: { ...r.config, identidade: { nome: 'Beatriz', assinar: true } } };
+      });
+      m.execucao.executar.mockResolvedValueOnce(saidaOk({ status: 'falha', resposta: '', codigoFalha: 'tempo_esgotado' }));
+      const r = await m.enviar.executar(ctxA, randomUUID(), { mensagem: 'Oi' });
+      expect(r.mensagemAgente.texto).toBe('*Beatriz:*\nPadrão do modelo.');
+    });
+
+    it('execução que dá certo não consulta o modelo', async () => {
+      const m = montar(base({ mensagemProblema: '', padraoDoModelo: 'Padrão do modelo.' }));
+      await m.enviar.executar(ctxA, randomUUID(), { mensagem: 'Oi' });
+      expect(m.agentes.problemaPadraoDoModelo).not.toHaveBeenCalled();
+    });
+  });
+
   it('pendência bloqueante recusa com TESTE_BLOQUEADO e não chama o motor', async () => {
     const m = montar();
     m.estado.pendencias.push({ campo: 'ia.provedorId', motivo: 'PROVEDOR_SEM_CHAVE' });
@@ -244,7 +316,7 @@ describe('chat de teste (Postgres real)', () => {
     const r = await m.enviar.executar(ctxA, agenteA, { mensagem: 'Oi' });
     const snapA = (await dono.query('SELECT id FROM test_snapshots WHERE tenant_id = $1 LIMIT 1', [tenantA])).rows[0]?.id as string;
     const consulta = new ConsultaSnapshotTesteImpl(m.repo);
-    expect(await consulta.obter(ctxA, snapA)).toMatchObject({ modo: 'teste', tenantId: tenantA });
+    expect(await consulta.obter(ctxA, snapA)).toMatchObject({ modo: 'teste', tenantId: tenantA, respostas: expect.any(Object) });
     // Contrato com o gateway: todo produtor de snapshot informa `assinatura` (string ou null), nunca omite.
     expect(Object.prototype.hasOwnProperty.call((await consulta.obter(ctxA, snapA))!, 'assinatura')).toBe(true);
     expect(await consulta.obter(ctxB, snapA)).toBeNull();

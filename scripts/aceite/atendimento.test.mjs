@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, consultarAuditoria, definirHorarioEquipe, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
+import { COMPANY, consultarAuditoria, definirHorarioEquipe, exigirApi, garantirEmpresaPublicada, lerEnv, revisaoDoRascunho, URL_API } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const env = lerEnv();
@@ -84,11 +84,14 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
   }
 
   /** Cria, testa e publica um agente (opcionalmente sem publicar) e devolve o id. */
-  async function prepararAgente(gestor, { nome, pergunta, fato, publicar = true, assinarComo = null }) {
+  async function prepararAgente(gestor, { nome, pergunta, fato, publicar = true, assinarComo = null, semMensagemDeProblema = false }) {
     const perfil = (await gestor.get('/profiles')).corpo.itens.find((p) => p.nome === 'Atendimento geral');
     const a = await gestor.post('/agents', { perfilId: perfil.id, nome });
     assert.equal(a.status, 201, JSON.stringify(a.corpo));
     const agenteId = a.corpo.id;
+    // Agente como os publicados antes do PR #50: mensagem de problema vazia. O editor não deixa mais salvar vazio; aqui o rascunho é esvaziado
+    // direto no banco ANTES de testar e publicar, e a versão nasce assim (agent_versions é imutável e nunca é tocada).
+    if (semMensagemDeProblema) await banco.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, '{problemas,mensagem}', '""'::jsonb) WHERE id = $1`, [agenteId]);
     if (assinarComo) {
       const d = (await gestor.get(`/agents/${agenteId}`)).corpo;
       const r = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.assinar': true, 'identidade.nome': assinarComo }, revisaoBase: d.revisaoRascunho });
@@ -111,10 +114,11 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
     const base0 = (await gestor.get(`/agents/${agenteId}`)).corpo;
     const vinc = await gestor.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId: item.baseId }], revisaoBase: base0.revisaoRascunho });
     assert.equal(vinc.status, 200, JSON.stringify(vinc.corpo));
+    await garantirEmpresaPublicada(gestor);
     const t = await gestor.post(`/agents/${agenteId}/test/messages`, { mensagem: pergunta });
     assert.equal(t.status, 200, JSON.stringify(t.corpo));
     assert.equal(t.corpo.testeValido, true);
-    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Aceite de atendimento' });
+    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Aceite de atendimento', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.ok([200, 201].includes(p.status), JSON.stringify(p.corpo));
     return agenteId;
   }
@@ -248,6 +252,34 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
     const e = await esperarEnvio(COMPANY.alfa, `conv-aud-${sufixo}`);
     assert.equal(e.length, 1);
     assert.ok(e[0].texto.length > 0);
+  });
+
+  it('agente publicado com a mensagem de problema vazia: o contato recebe o texto padrão do modelo; versões, snapshots e revisões não mudam', async () => {
+    const agente = await prepararAgente(alfa, { nome: `Aceite sem msg problema ${sufixo}`, pergunta: PERGUNTA_ALFA, fato: FATO_ALFA, semMensagemDeProblema: true });
+    const v = await banco.query(`SELECT config->'problemas'->>'mensagem' AS m FROM agent_versions WHERE agent_id = $1`, [agente]);
+    assert.equal(v.rows.length, 1);
+    assert.equal(v.rows[0].m.trim(), '', 'a versão publicada guardou a mensagem vazia');
+    const padrao = (await banco.query(`SELECT p.padroes->'problemas'->>'mensagem' AS m FROM agents a JOIN agent_profiles p ON p.id = a.profile_id WHERE a.id = $1`, [agente])).rows[0].m;
+    assert.ok(padrao && padrao.trim(), 'o modelo do seed tem texto padrão de mensagem de problema');
+    const wh = await gerarWebhook(COMPANY.alfa, agente);
+    const marca = async () => (await banco.query(
+      `SELECT (SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.id), '')) FROM agent_versions x WHERE x.agent_id = $1) AS versoes,
+              (SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.id), '')) FROM test_snapshots x WHERE x.agent_id = $1) AS snapshots,
+              (SELECT md5(coalesce(string_agg(x::text, '|' ORDER BY x.id), '')) FROM draft_revisions x WHERE x.agent_id = $1) AS revisoes`,
+      [agente],
+    )).rows[0];
+    const antes = await marca();
+    // Mensagem sem texto (áudio): vai direto para a mensagem de problemas, sem motor.
+    const r = await webhook(wh.caminho, evento(`conv-semmsg-${sufixo}`, `msg-semmsg-${sufixo}`, '', 'audio'));
+    assert.equal(r.status, 202);
+    const e = await esperarEnvio(COMPANY.alfa, `conv-semmsg-${sufixo}`);
+    assert.equal(e.length, 1);
+    assert.equal(e[0].texto, padrao.trim());
+    const auditoria = await consultarAuditoria({ tipo: 'atendimento.nao_textual', tenantId: COMPANY.alfa });
+    const ev = auditoria.find((x) => x.entidadeId === agente);
+    assert.equal(ev?.mudancas?.origemProblema, 'padrao_do_modelo');
+    assert.ok(!JSON.stringify(ev).includes(padrao.trim()), 'a auditoria não leva o texto enviado');
+    assert.deepEqual(await marca(), antes);
   });
 
   it('resposta de vários parágrafos: chega como várias mensagens, em ordem, encadeadas, com a assinatura só na primeira', async (t) => {

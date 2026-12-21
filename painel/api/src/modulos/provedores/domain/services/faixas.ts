@@ -1,4 +1,4 @@
-import type { ModeloProvedor } from '../provedor';
+import type { ModeloProvedor } from '../modelo';
 
 /** As 3 faixas do Modelo de IA, da mais barata para a mais cara. A ordem é o que define "mais barata que". */
 export const FAIXAS = ['economica', 'equilibrada', 'avancada'] as const;

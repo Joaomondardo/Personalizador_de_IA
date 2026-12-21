@@ -6,7 +6,7 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { DisponibilidadePerfil, PerfisRepositorio } from '../../application/ports/perfis-repositorio.port';
 import type { DefinicaoPerfil, NivelPermissao, PerfilCompleto, RegraProtegida } from '../../domain/perfil';
-import { type ObjetivoCatalogo, lerCards, lerPerguntas, normalizarObrigatorios } from '../../domain/catalogo';
+import { type ObjetivoCatalogo, lerCards, lerExigencias, lerPerguntas, normalizarObrigatorios } from '../../domain/catalogo';
 import { normalizarNivel } from '../../domain/services/politica-campos';
 import { CAMPOS_QUE_SAIRAM, LIMITES_QUE_SAIRAM } from '../../domain/campos';
 
@@ -38,6 +38,8 @@ function lerPermissoes(json: Prisma.JsonValue): Record<string, NivelPermissao> {
   if (!('objetivo.id' in niveis) && antigo !== undefined) niveis['objetivo.id'] = antigo;
   // As respostas às perguntas do objetivo (Frente P) herdam o nível da escolha do objetivo nos perfis gravados antes da folha existir.
   if (!('objetivo.respostas' in niveis) && 'objetivo.id' in niveis) niveis['objetivo.respostas'] = niveis['objetivo.id']!;
+  // As listas das Respostas padrão (Passo 2) herdam o nível de `regras.cliente` nos perfis gravados antes das folhas existirem (sem migração).
+  for (const folha of ['regras.temasEvitar', 'regras.informacoesMencionar']) if (!(folha in niveis) && 'regras.cliente' in niveis) niveis[folha] = niveis['regras.cliente']!;
   return niveis;
 }
 
@@ -70,7 +72,7 @@ function lerObjetivos(json: Prisma.JsonValue): ObjetivoCatalogo[] {
   if (!Array.isArray(json)) return [];
   return json.flatMap((o) =>
     ehRegistro(o) && typeof o.id === 'string' && typeof o.titulo === 'string'
-      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntas: lerPerguntas(o.perguntas, o.perguntasGuia), exemplos: textos(o.exemplos) }]
+      ? [{ id: o.id, titulo: o.titulo, descricao: typeof o.descricao === 'string' ? o.descricao : '', perguntas: lerPerguntas(o.perguntas, o.perguntasGuia), exemplos: textos(o.exemplos), ...(lerExigencias(o.exige).length > 0 ? { exige: lerExigencias(o.exige) } : {}) }]
       : [],
   );
 }

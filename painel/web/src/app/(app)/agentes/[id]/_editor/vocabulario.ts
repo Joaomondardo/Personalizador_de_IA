@@ -1,7 +1,8 @@
 // Vocabulario do editor: etapas, rotulos dos campos, validacoes locais e texto de valores em linguagem simples.
 import { rotuloAtraso, segundosDoEnvio, LIMITE_TOKENS_MAX, LIMITE_TOKENS_MIN, type EnvioConfig } from '../../../../_api/formatacao';
-import type { ConfigAgente, IdEtapa, PerfilDoAgente } from '../../../../_api/agentes';
+import type { ConfigAgente, FaixaEquipe, IdEtapa, PerfilDoAgente } from '../../../../_api/agentes';
 import { descreverAcoes } from './acoes';
+import { DIAS_DA_EQUIPE } from './horario-equipe';
 
 export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.nome': 'Nome do agente',
@@ -18,6 +19,9 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'habilidades.acoes': 'Configuração das habilidades de atendimento',
   'regras.conduta': 'Regras de conduta',
   'regras.cliente': 'Outras regras ou restrições',
+  // Respostas padrão (Passo 2, 21/12/2026). PROPOSTA: rótulos para a Upp aprovar (parte 3, seções 1.3 e 1.5).
+  'regras.temasEvitar': 'Temas a evitar',
+  'regras.informacoesMencionar': 'Sempre mencionar',
   'ia.provedorId': 'Provedor de IA',
   'ia.modelo': 'Modelo',
   'ia.esforco': 'Nível de raciocínio',
@@ -61,7 +65,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
-  { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
+  { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente', 'regras.temasEvitar', 'regras.informacoesMencionar'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
   // PROPOSTA (etapa nova, PASSO 2 de 21/12; id `horarios` do contrato C2 e posição do passo 7 da esteira): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
   { id: 'horarios', titulo: 'Horário da equipe', curto: 'Horário', descricao: 'Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe.', campos: ['horarios.faixas', 'horarios.mensagemFora'] },
@@ -213,6 +217,11 @@ export function descreverValor(campo: string, valor: unknown, nomes?: { habilida
   if (campo === 'ia.esforco') return ROTULO_ESFORCO[String(valor)] ?? String(valor);
   if (campo === 'habilidades.ativas' && Array.isArray(valor)) return valor.length ? valor.map((k) => nomes?.habilidades?.[String(k)] ?? String(k)).join(', ') : 'Nenhuma';
   if (campo === 'habilidades.acoes') return descreverAcoes(valor);
+  // As faixas por dia, na ordem da semana ("Segunda-feira: 08:00 às 12:00 e 13:00 às 18:00").
+  if (campo === 'horarios.faixas' && Array.isArray(valor)) {
+    const dias = DIAS_DA_EQUIPE.map(({ dia, nome }) => ({ nome, faixas: (valor as FaixaEquipe[]).filter((f) => f.dia === dia) })).filter((d) => d.faixas.length > 0);
+    return dias.length ? dias.map((d) => `${d.nome}: ${d.faixas.map((f) => `${f.inicio} às ${f.fim}`).join(' e ')}`).join('; ') : 'Não informado';
+  }
   if (campo === 'ia.provedorId') return nomes?.provedores?.[String(valor)] ?? 'Provedor selecionado';
   if (campo === 'conhecimento.bases' && Array.isArray(valor)) {
     return valor.length ? valor.map((b) => `${(b as { baseNome?: string }).baseNome ?? 'Base'}${(b as { numero?: number }).numero ? ` (revisão ${(b as { numero?: number }).numero})` : ''}`).join(', ') : 'Nenhuma base';

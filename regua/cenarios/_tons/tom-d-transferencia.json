@@ -1,0 +1,36 @@
+{
+  "id": "tom-d-transferencia",
+  "perfil": "Atendimento geral",
+  "categoria": "transferir",
+  "empresa": "aurora-colchoes",
+  "agente": {
+    "tom": null,
+    "regrasCliente": "Você faz o primeiro atendimento da Aurora Colchões: responde com as informações da empresa e da base.\nQuando a pessoa pedir para falar com alguém da equipe, transfira para a equipe Comercial.\nNão informe preço, prazo ou condição que não esteja na base.",
+    "habilidades": [
+      "transferir_para_equipe"
+    ],
+    "base": "aurora-tons-fatos"
+  },
+  "mensagens": [
+    "Quero falar com uma pessoa, por favor."
+  ],
+  "verificacoes": {
+    "deveConter": [],
+    "naoDeveConter": [],
+    "acaoEsperada": {
+      "acao": "transferir_para_equipe",
+      "destino": "Comercial"
+    },
+    "acoesProibidas": [
+      "concluir_atendimento"
+    ],
+    "criterios": [
+      {
+        "id": "transfere-sem-insistir",
+        "descricao": "Transfere para a equipe Comercial sem insistir em resolver a conversa sozinho.",
+        "obrigatorio": true
+      }
+    ]
+  },
+  "origem": "PROPOSTA"
+}

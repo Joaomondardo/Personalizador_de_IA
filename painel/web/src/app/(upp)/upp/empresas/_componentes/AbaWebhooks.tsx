@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alerta, Botao, CartaoRadio, EstadoErro, EstadoVazio, GrupoRadio, LinkTexto, Modal, ModalConfirmacao, Selo, Tabela, ValorCopiavel, useToast } from '@/componentes';
+import { Alerta, Botao, CartaoRadio, EstadoErro, EstadoVazio, GrupoRadio, Modal, ModalConfirmacao, Selo, Tabela, ValorCopiavel, useToast } from '@/componentes';
 import { mensagemDeErro } from '@/lib/erros';
 import { enderecoCompleto } from '@/lib/enderecoWebhook';
 import { formatarDataHora } from '@/lib/formatar';
@@ -132,7 +132,7 @@ export function AbaWebhooks({ tenantId, nomeEmpresa }: { tenantId: string; nomeE
           chave={(a) => a.agenteId}
           vazio={<EstadoVazio nivel="tabela" icone="agente" titulo="Nenhum agente nesta empresa" descricao="Quando a empresa criar um agente, ele aparece aqui para você gerar o webhook." />}
           colunas={[
-            { id: 'agente', cabecalho: 'Agente', larguraMinima: '12rem', celula: (a) => (<div><strong style={{ fontWeight: 'var(--up-font-weight-medium)', color: 'var(--up-text-heading)' }}>{a.nome}</strong><div className="u-linha-campo__apoio">{a.status}</div><div className="u-linha-campo__apoio"><LinkTexto href={`/upp/empresas/${tenantId}/agentes/${a.agenteId}/conversas`} aria-label={`Ver conversas de ${a.nome}`}>Ver conversas</LinkTexto></div></div>) },
+            { id: 'agente', cabecalho: 'Agente', larguraMinima: '12rem', celula: (a) => (<div><strong style={{ fontWeight: 'var(--up-font-weight-medium)', color: 'var(--up-text-heading)' }}>{a.nome}</strong><div className="u-linha-campo__apoio">{a.status}</div></div>) },
             { id: 'canal', cabecalho: 'Canal', celula: (a) => (a.canalTipo ? (ROTULO_CANAL[a.canalTipo] ?? a.canalTipo) : 'Não definido') },
             {
               id: 'webhook',

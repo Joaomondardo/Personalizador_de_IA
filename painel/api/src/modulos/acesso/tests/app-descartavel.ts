@@ -138,7 +138,7 @@ export interface Resposta {
 }
 
 /** Chamada HTTP real. Cada chamada leva um IP de documentação próprio (o limite do throttler é por IP). */
-export async function chamar(a: Pick<AppDescartavel, 'base' | 'origem'>, cookie: string | undefined, metodo: 'GET' | 'POST', caminho: string, corpo?: unknown, extras: { semOrigem?: boolean } = {}): Promise<Resposta> {
+export async function chamar(a: Pick<AppDescartavel, 'base' | 'origem'>, cookie: string | undefined, metodo: 'GET' | 'POST' | 'PATCH', caminho: string, corpo?: unknown, extras: { semOrigem?: boolean } = {}): Promise<Resposta> {
   const [x, y] = randomBytes(2);
   const mutacao = metodo !== 'GET';
   const r = await fetch(`${a.base}${caminho}`, {
