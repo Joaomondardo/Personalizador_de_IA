@@ -85,7 +85,7 @@ test('Upp: edita os selos na aba Catálogo e o cliente vê os selos novos no cat
   const contexto = await browser.newContext({ locale: 'pt-BR' });
   const upage = await contexto.newPage();
   await upage.setViewportSize({ width: 1440, height: 1000 });
-  await upage.goto(linkDeEntrada('upp', { pessoaId: 'e2e-upp-selos', pessoaNome: 'Teste E2E Upp' }));
+  await upage.goto(linkDeEntrada('upp', { pessoaId: 'e2e-upp', pessoaNome: 'Teste E2E Upp' }));
   await expect(upage).toHaveURL(/\/upp\/empresas$/);
   await upage.goto(`/upp/perfis/${modelo.id}`);
   await aguardarCasca(upage);
@@ -132,7 +132,7 @@ test('cards da base: a dica diz o que cada botão faz e o card recomendado tamb�
   // A frase antiga prometia o que os botões não faziam.
   await expect(cards.getByText('Pode ser texto, pergunta e resposta, PDF, imagem ou link.')).toHaveCount(0);
   await expect(cards.getByText('Arquivo é opcional')).toHaveCount(0);
-  // Cada card com os dois botões explica os dois, na ordem em que aparecem.
+  // A dica só fala dos botões que o card mostra.
   const comRecomendado = itens.filter({ hasText: 'Recomendado' });
   expect(await comRecomendado.count(), 'o seed tem card recomendado no Financeiro').toBeGreaterThan(0);
   for (let i = 0; i < (await comRecomendado.count()); i++) {
@@ -143,7 +143,8 @@ test('cards da base: a dica diz o que cada botão faz e o card recomendado tamb�
   const primeiro = itens.first();
   await primeiro.getByText('Como preencher').click();
   await expect(primeiro).toContainText('Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.');
-  await expect(primeiro).toContainText('Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.');
+  // Sem base vinculada não existe o botão "Adicionar conteúdo": a dica não o menciona.
+  await expect(primeiro).not.toContainText('Adicionar conteúdo:');
 });
 
 test('editor: o gestor gera o webhook sem sair da tela, sem perder o que digitou e sem pedir publicar de novo (I4 e I5)', async ({ page }) => {
