@@ -116,7 +116,7 @@ export class ConsultarVersoesUseCase {
   }
 
   /** O que o papel vê do perfil e os nomes do catálogo, para o comparador por etapa. */
-  private async contextoResumo(ctx: ContextoAcesso, perfil: PerfilAgente): Promise<ContextoResumo> {
+  async contextoResumo(ctx: ContextoAcesso, perfil: PerfilAgente): Promise<ContextoResumo> {
     const [habilidades, provedores] = await Promise.all([this.habilidades.listar(ctx), this.provedores.listarDisponiveis(ctx)]);
     const { permissoes, objetivos } = this.perfis.projetarParaPapel(perfil, ctx.papel);
     return {
@@ -128,7 +128,8 @@ export class ConsultarVersoesUseCase {
     };
   }
 
-  private configDaVersao(ctx: ContextoAcesso, perfil: PerfilAgente, bruto: unknown): Record<string, unknown> {
+  /** Config (da versão ou, na revisão final, do rascunho no mesmo formato) projetada para o papel, com as bases quando ele as vê. */
+  configDaVersao(ctx: ContextoAcesso, perfil: PerfilAgente, bruto: unknown): Record<string, unknown> {
     const { config, bases } = descongelarConfig(bruto);
     const projetada = this.perfis.projetarConfig(perfil, ctx.papel, config as unknown as Record<string, unknown>);
     const proj = this.perfis.projetarParaPapel(perfil, ctx.papel);

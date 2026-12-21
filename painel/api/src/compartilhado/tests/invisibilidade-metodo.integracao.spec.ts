@@ -208,7 +208,7 @@ describe('o método do perfil não chega ao cliente por nenhuma rota (CA-3 e CA-
     await percorrer([
       caso('GET /profiles', 200), caso('GET /profiles/:id', 200, { extra: '' }),
       caso('GET /agents', 200), caso('GET /agents/acesso', 200), caso('GET /agents/:id', 200),
-      caso('GET /agents/:id/validation', 200), caso('GET /agents/:id/versions', 200), caso('GET /agents/:id/versions/:n', 200),
+      caso('GET /agents/:id/validation', 200), caso('GET /agents/:id/review', 200), caso('GET /agents/:id/versions', 200), caso('GET /agents/:id/versions/:n', 200),
       caso('GET /agents/:id/versions/compare', 200, { extra: '?a=1&b=1' }), caso('GET /agents/:id/draft-revisions', 200),
       caso('GET /agents/:id/test', 200), caso('GET /agents/:id/webhook', 200), caso('GET /agents/:id/webhook/fila', 200),
       caso('GET /simulador/envios', 200),

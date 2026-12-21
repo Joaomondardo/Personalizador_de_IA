@@ -48,6 +48,7 @@ import { ObterAgenteUseCase } from '../application/use-cases/obter-agente.use-ca
 import { ObterAcessoUseCase } from '../application/use-cases/obter-acesso.use-case';
 import { ConferidorDestinos } from '../application/services/conferidor-destinos';
 import { ObterValidacaoUseCase } from '../application/use-cases/obter-validacao.use-case';
+import { RevisaoFinalUseCase } from '../application/use-cases/revisao-final.use-case';
 import { ProcessarBaseRevisadaUseCase } from '../application/use-cases/processar-base-revisada.use-case';
 import { PublicarAgenteUseCase } from '../application/use-cases/publicar-agente.use-case';
 import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empresa-prompt.use-case';
@@ -79,13 +80,15 @@ const empresasDados = new Map<string, { acessoHabilitado: boolean }>([
 // Dados da empresa: mutáveis, para provar que mudar a empresa não muda hash nem acende "desatualizado" (P3). `nome` é o nome fantasia
 // (o mesmo nas duas fontes deste fake, que só devolve o que recebeu; publicado e rascunho são separados em dados-empresa-instrucoes).
 const cadastro = { nome: 'Empresa Teste', setor: 'Varejo', produtos: 'Celulares', diferenciais: 'Entrega rápida', publicoAlvo: 'Consumidores' };
+/** Rascunho da empresa diferente do publicado, só para a revisão final. */
+let diferenciaisDoRascunho: string | null = null;
 const empresas = {
   acesso: async (_c: unknown, tenantId: string) => ({ tenantId, ...empresasDados.get(tenantId)! }),
   obterTenant: async (_c: unknown, id: string) => ({ id, company: 'demo', master: false, ativo: true, nome: cadastro.nome, nomeInterno: cadastro.nome, produtos: cadastro.produtos, ...empresasDados.get(id)! }),
-  dadosParaInstrucoes: async () => ({
+  dadosParaInstrucoes: async (_c: unknown, _t: string, fonte: 'publicado' | 'rascunho') => ({
     nomeInterno: 'Nome interno',
     produtos: cadastro.produtos,
-    dados: { razaoSocial: '', nomeFantasia: cadastro.nome, cnpj: '', setor: cadastro.setor, diferenciais: cadastro.diferenciais, publicoAlvo: cadastro.publicoAlvo },
+    dados: { razaoSocial: '', nomeFantasia: cadastro.nome, cnpj: '', setor: cadastro.setor, diferenciais: (fonte === 'rascunho' ? diferenciaisDoRascunho : null) ?? cadastro.diferenciais, publicoAlvo: cadastro.publicoAlvo },
   }),
 } as unknown as EmpresasApi;
 
@@ -148,6 +151,7 @@ let arquivamento: AlterarArquivamentoUseCase;
 let validacao: ObterValidacaoUseCase;
 let publicar: PublicarAgenteUseCase;
 let versoes: ConsultarVersoesUseCase;
+let revisaoFinal: RevisaoFinalUseCase;
 let restaurar: RestaurarVersaoUseCase;
 let webhooks: WebhooksAgenteUseCase;
 let consultaWebhook: ConsultarWebhookAgenteUseCase;
@@ -263,6 +267,7 @@ beforeAll(async () => {
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
   publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor);
   versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
+  revisaoFinal = new RevisaoFinalUseCase(servico, avaliador, validacao, versoes, empresas);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
   const filaRepo = new FilaPrismaRepository(prisma);
   const fila = new FilaApiService(new EnfileirarJobUseCase(filaRepo), new RegistroHandlers(), filaRepo);
@@ -1481,6 +1486,100 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+
+  describe('revisão final (DEV-366): GET /agents/:id/review', () => {
+    const daEtapa = (r: Awaited<ReturnType<RevisaoFinalUseCase['executar']>>, etapa: string) => r.etapas.find((e) => e.etapa === etapa)!;
+
+    it('primeira publicação: todas as etapas novas, com resumo e sem mudanças; depois de publicar, igual (casos 32 e 33)', async () => {
+      const a = await criarAgente(gestorA, 'Revisão primeira');
+      const antes = await revisaoFinal.executar(gestorA, a.id);
+      expect(antes).toMatchObject({ rascunhoRevisao: await revisaoAtual(gestorA, a.id), vigente: null, estado: 'primeira_publicacao', comportamentoMudou: true, soOrdemMudou: false, empresa: { situacao: 'publicada', podeEditar: true } });
+      expect(antes.etapas[0]!.etapa).toBe('quem');
+      expect(antes.etapas.every((e) => e.situacao === 'nova' && e.mudancas.length === 0 && e.resumo.length > 0)).toBe(true);
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      const depois = await revisaoFinal.executar(gestorA, a.id);
+      expect(depois).toMatchObject({ vigente: { numero: 1 }, estado: 'igual', comportamentoMudou: false, soOrdemMudou: false });
+      expect(depois.etapas.every((e) => e.situacao === 'igual' && e.mudancas.length === 0)).toBe(true);
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'De novo'))).codigo).toBe('SEM_ALTERACOES');
+      await limpar(gestorA);
+    });
+
+    it('alterado: só a etapa que mudou traz mudanças, e a pendência vai na etapa dela (caso 34); leitor vê o mesmo, sem editar', async () => {
+      const a = await criarAgente(gestorA, 'Revisão alterada');
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal', 'horarios.faixas': [] } });
+      const r = await revisaoFinal.executar(gestorA, a.id);
+      expect(r.estado).toBe('alterado');
+      expect(r.etapas.filter((e) => e.situacao === 'alterada').map((e) => [e.etapa, e.mudancas.map((m) => m.campo)])).toEqual([['tom', ['tom.preset']], ['horarios', ['horarios.faixas']]]);
+      expect(daEtapa(r, 'horarios').pendencias.some((p) => p.bloqueia === 'publicacao')).toBe(true);
+      expect(daEtapa(r, 'tom').pendencias).toEqual([]);
+      const leitor = await revisaoFinal.executar(leitorA, a.id);
+      expect(leitor.etapas.map((e) => e.mudancas)).toEqual(r.etapas.map((e) => e.mudancas));
+      expect(leitor.etapas.flatMap((e) => e.resumo).some((i) => i.editavel)).toBe(false);
+      expect(leitor.empresa.podeEditar).toBe(false);
+      await limpar(gestorA);
+    });
+
+    it('só a ordem mudou: nenhuma mudança e soOrdemMudou; campo oculto que mudou não é chamado de ordem nem aparece (casos 11 e 12)', async () => {
+      const a = await criarAgente(gestorA, 'Revisão ordem');
+      await rascunho.executar(gestorA, a.id, { patch: { 'regras.cliente': ['Regra um', 'Regra dois'] } });
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      await rascunho.executar(gestorA, a.id, { patch: { 'regras.cliente': ['Regra dois', 'Regra um'] } });
+      const ordem = await revisaoFinal.executar(gestorA, a.id);
+      expect(ordem).toMatchObject({ estado: 'alterado', comportamentoMudou: true, soOrdemMudou: true });
+      expect(ordem.etapas.flatMap((e) => e.mudancas)).toEqual([]);
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Segunda');
+      await gravarNoRascunho(a.id, 'ia.instrucoes', { ativas: true, texto: 'Texto interno da Upp' });
+      const oculto = await revisaoFinal.executar(gestorA, a.id);
+      expect(oculto).toMatchObject({ comportamentoMudou: true, soOrdemMudou: false });
+      expect(JSON.stringify(oculto)).not.toMatch(/Texto interno|ia\.instrucoes/);
+      await limpar(gestorA);
+    });
+
+    it('bases: troca de revisão, revisão mais nova e base arquivada (casos 26, 30 e 31)', async () => {
+      const a = await criarAgente(gestorA, 'Revisão bases');
+      const b = await novoBase(tenantA, 'Catálogo');
+      await conhecimentoUc.executar(gestorA, a.id, { vinculos: [{ baseId: b.baseId }] });
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      expect(daEtapa(await revisaoFinal.executar(gestorA, a.id), 'conhecimento').bases).toEqual([]);
+      const r2 = randomUUID();
+      await dono.query(`INSERT INTO knowledge_revisions (id, base_id, tenant_id, numero, modelo_embedding, autor_id) VALUES ($1,$2,$3,2,'demo-hash-v1',$4)`, [r2, b.baseId, tenantA, randomUUID()]);
+      b.revisoes.push({ id: r2, numero: 2 });
+      expect(daEtapa(await revisaoFinal.executar(gestorA, a.id), 'conhecimento').bases).toEqual([{ baseId: b.baseId, nome: 'Catálogo', situacao: 'REVISAO_NOVA' }]);
+      await conhecimentoUc.executar(gestorA, a.id, { vinculos: [{ baseId: b.baseId, revisaoId: r2 }] });
+      const trocou = daEtapa(await revisaoFinal.executar(gestorA, a.id), 'conhecimento');
+      expect(trocou.mudancas[0]!.itens).toEqual([{ tipo: 'editado', texto: 'Catálogo: revisão 1 → revisão 2' }]);
+      b.arquivada = true;
+      const arquivada = daEtapa(await revisaoFinal.executar(gestorA, a.id), 'conhecimento');
+      expect(arquivada.bases).toEqual([{ baseId: b.baseId, nome: 'Catálogo', situacao: 'BASE_ARQUIVADA' }]);
+      expect(arquivada.pendencias.some((p) => p.bloqueia)).toBe(true);
+      await limpar(gestorA);
+    });
+
+    it('empresa com alterações não publicadas (caso 38); agente de outra empresa não existe aqui', async () => {
+      const a = await criarAgente(gestorA, 'Revisão empresa');
+      diferenciaisDoRascunho = 'Outro diferencial';
+      try {
+        expect((await revisaoFinal.executar(gestorA, a.id)).empresa).toEqual({ situacao: 'alteracoes_nao_publicadas', podeEditar: true });
+      } finally {
+        diferenciaisDoRascunho = null;
+      }
+      expect((await falha(revisaoFinal.executar(gestorB, a.id))).codigo).toBe('AGENTE_NAO_ENCONTRADO');
+      await limpar(gestorA);
+    });
+
+    it('restaurar a versão 1: a revisão mostra o que muda em relação à vigente (caso 41)', async () => {
+      const a = await criarAgente(gestorA, 'Revisão restaurada');
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal' } });
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Segunda');
+      await restaurarNaRevisaoAtual(gestorA, a.id, 1, { confirmar: true });
+      const r = await revisaoFinal.executar(gestorA, a.id);
+      expect(r.vigente!.numero).toBe(2);
+      expect(daEtapa(r, 'tom').mudancas[0]).toMatchObject({ antes: { bruto: 'formal' }, depois: { bruto: 'proximo' } });
+      await limpar(gestorA);
+    });
+  });
 
   it('HIS-1: comparar versões devolve a lista por etapa do editor, com antes e depois, e quem publicou e quando (gestor e leitor)', async () => {
     const a = await criarAgente(gestorA, 'Compara por etapa');
