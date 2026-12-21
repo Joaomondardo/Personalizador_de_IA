@@ -51,9 +51,11 @@ Mantidas do catálogo anterior: Financeiro (3), SDR (interessado pronto), SDR co
 
 Ver a migração `0005_perguntas_por_agente` (só dados): o texto de "Detalhes do objetivo" vai para o **início** das regras do cliente, sem perda; versões publicadas e testes gravados são imutáveis e não mudam (o prompt publicado continua com o texto onde estava); `perguntasGuia` vira perguntas de texto curto (`pergunta-1`, `pergunta-2`...); as permissões de `objetivo.descricao` passam para `objetivo.id` e `objetivo.respostas`. Detalhes no PR.
 
+Ver também a migração `0007_perguntas_do_catalogo_no_servidor` (só dados, Frente C): nos perfis do catálogo que já estavam no servidor, as perguntas `pergunta-N` passam a ser as do seed. Financeiro e Recepcionista / Triagem só trocam os ids; no SDR saem as perguntas de regiões e de etapa do CRM e entra a de preço; no SDR consultivo sai a de categorias de produto e entra a de preço; o Vendedor recebe só a de preço. A migração só altera o perfil em que as perguntas ainda são exatamente as que a 0005 gerou: se a Upp já editou alguma, o perfil fica como está. A resposta já gravada de uma pergunta que ficou vai para o id novo; a de uma pergunta que saiu fica no rascunho, sem uso. Os textos PROPOSTA da tabela acima não são gravados.
+
 ## Em aberto
 
 1. Aprovação da Upp dos textos PROPOSTA acima.
-2. Os catálogos que já estão no servidor não recebem as perguntas novas pelo seed (o seed não sobrescreve perfil existente) nem pela migração (não grava texto PROPOSTA). Depois da aprovação, a Upp as cadastra pela aba "Catálogo", ou o João pede uma migração de dados.
+2. Os catálogos que já estão no servidor não recebem as perguntas PROPOSTA pelo seed (o seed não sobrescreve perfil existente) nem pelas migrações (a 0005 e a 0007 não gravam texto PROPOSTA; a 0007 levou só o que já estava decidido). Depois da aprovação, a Upp as cadastra pela aba "Catálogo", ou o João pede outra migração de dados.
 3. "Pré-vendas" e "Atendimento geral" saem do catálogo do cliente (G17, opção a: a Upp os marca como rascunho no servidor). O seed deles fica sem objetivos e `perfisDeProducao()` não foi alterado (fase 2).
 4. Perguntas em tela própria (G4) e Modelo de IA em 3 faixas (G5) não fazem parte desta frente: vão para uma frente nova depois do #39 e do #40.
