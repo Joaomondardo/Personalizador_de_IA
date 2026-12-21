@@ -49,7 +49,13 @@ export async function chamar<T>(metodo: string, caminho: string, opcoes: { corpo
   }
   if (resposta.status === 204) return undefined as T;
   const tipo = resposta.headers.get('content-type') ?? '';
-  const dados: unknown = tipo.includes('json') ? await resposta.json().catch(() => null) : await resposta.text();
+  // Pedido cancelado com o corpo ainda a caminho: segue como cancelamento, não como "corpo vazio" (ver lib/api.ts).
+  const dados: unknown = tipo.includes('json')
+    ? await resposta.json().catch((erro: unknown) => {
+        if (erro instanceof DOMException && erro.name === 'AbortError') throw erro;
+        return null;
+      })
+    : await resposta.text();
   if (!resposta.ok) {
     const e = (dados && typeof dados === 'object' ? dados : {}) as Partial<{ codigo: string; mensagem: string; campos: ProblemaCampo[]; detalhes: unknown }>;
     throw new ErroApiDetalhado(resposta.status, e.codigo ?? 'ERRO_DESCONHECIDO', e.mensagem ?? 'Algo deu errado. Tente novamente em instantes.', e.campos ?? [], e.detalhes);

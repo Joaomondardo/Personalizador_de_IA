@@ -44,12 +44,14 @@ export function useCarregar<T>(buscar: (sinal: AbortSignal) => Promise<T>, deps:
     buscarRef
       .current(ctl.signal)
       .then((r) => {
+        // Resposta de uma chamada já cancelada (veio outra depois): não vale mais.
+        if (ctl.signal.aborted) return;
         temDados.current = true;
         setDados(r);
         setErro(null);
       })
       .catch((e: unknown) => {
-        if (e instanceof DOMException && e.name === 'AbortError') return;
+        if (ctl.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) return;
         if (tratarErro(e)) return;
         setErro(e as Error);
       })
