@@ -38,6 +38,11 @@ export interface ContextoEditor {
   conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
   /** Grava a lista completa de vinculos de base (mesma fila do autosalvamento). */
   salvarVinculos: (vinculos: Array<{ baseId: string; revisaoId?: string }>) => Promise<void>;
+  /**
+   * QA de 21/12, achado 6: o erro de pergunta obrigatória sem resposta só aparece depois que a pessoa tenta avançar e a etapa trava
+   * (na criação). Em agente já publicado não há trava de avanço: o erro aparece direto.
+   */
+  mostrarObrigatorias: boolean;
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
   irParaEtapa: (id: string) => void;
   /** Busca o agente de novo (cards e vínculos), sem mexer no rascunho. */

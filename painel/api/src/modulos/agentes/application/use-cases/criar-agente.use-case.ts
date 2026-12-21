@@ -7,6 +7,7 @@ import { HabilidadesApi } from '../../../habilidades/application/api/habilidades
 import { PerfisApi } from '../../../perfis/application/api/perfis.api';
 import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho } from '../../domain/hash';
+import { ligarHabilidadesDoObjetivo } from '../../domain/habilidades-do-objetivo';
 import { habilidadesIniciais } from '../../domain/habilidades-iniciais';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { ControleAcesso } from '../services/controle-acesso';
@@ -60,6 +61,8 @@ export class CriarAgenteUseCase {
       config.habilidades.ativas = habilidadesIniciais(config.habilidades.ativas, perfil.habilidades, funcionais);
       // "Quem é o agente" (DEV-364): agente do catálogo com um objetivo só nasce com ele escolhido.
       if (perfil.objetivos.length === 1) config.objetivo.id = perfil.objetivos[0]!.id;
+      // O objetivo com que o agente nasce (o único do modelo ou o padrão do perfil) já liga a ação que ele pede (esteira, seção 3.1).
+      config.habilidades.ativas = ligarHabilidadesDoObjetivo(config.objetivo.id, config.habilidades.ativas, perfil.habilidades, funcionais);
       const agente = await repo.criar(
         ctx,
         { profileId: perfil.id, nome, rascunho: config, rascunhoHash: hashRascunho(config, [], perfil.objetivos), criadoPorId: autor.autorId },

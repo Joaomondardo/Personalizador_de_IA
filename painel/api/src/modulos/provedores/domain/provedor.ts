@@ -48,6 +48,8 @@ export interface ProvedorDisponivel {
   /** Tabela das 3 faixas do Modelo de IA (cada faixa aponta para um modelo e um raciocínio do provedor). `null` = sem faixas. */
   faixas: TabelaFaixas | null;
   temChave: boolean;
+  /** De quem é a chave de IA: da própria empresa ou da Upp (provedor global). A tela usa para dizer para onde vai o custo. */
+  origem: 'EMPRESA' | 'UPP';
   /** Só `https://`; `null` se vazia ou de outro esquema. */
   urlPrecos: string | null;
 }

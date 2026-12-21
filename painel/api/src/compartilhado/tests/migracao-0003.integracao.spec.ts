@@ -123,7 +123,12 @@ describe('0003 sobre o banco do servidor (0002 + bootstrap de 43d70cf)', () => {
   it('com as migrações seguintes e o bootstrap de hoje, o catálogo inteiro fica igual ao de uma instalação nova', async () => {
     const instalacaoNova = await catalogo(novo);
     expect(instalacaoNova).toHaveLength(11);
-    expect(await catalogo(atualizado)).toEqual(instalacaoNova);
+    // QA de 21/12 (achado 1): a instalação nova libera os modelos do catálogo para todas as empresas; o servidor que já tinha os perfis
+    // fica com o que tinha (o bootstrap não altera linha que existe; a Upp ajusta pela tela).
+    const semEmpresas = (linhas: Array<Record<string, unknown>>) => linhas.map(({ todas_empresas: _t, ...resto }) => resto);
+    expect(semEmpresas(await catalogo(atualizado))).toEqual(semEmpresas(instalacaoNova));
+    expect((await catalogo(atualizado)).every((l) => l.todas_empresas === false)).toBe(true);
+    expect(instalacaoNova.filter((l) => l.todas_empresas === true)).toHaveLength(9);
   });
 
   it('os 4 modelos recebem os cards da especificação de 18/12 e a situação não muda; o Gestor de Atendimento fica com 2', async () => {

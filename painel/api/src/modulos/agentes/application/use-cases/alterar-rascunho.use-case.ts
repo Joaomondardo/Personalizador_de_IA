@@ -3,10 +3,12 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { ErroAplicacao, ErroValidacao, type ProblemaCampo } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
+import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
 import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/domain/services/faixas';
 import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
-import { normalizarConfig } from '../../domain/config-padrao';
+import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
+import { ligarHabilidadesDoObjetivo } from '../../domain/habilidades-do-objetivo';
 import { hashRascunho, jsonCanonico } from '../../domain/hash';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
@@ -63,6 +65,7 @@ export class AlterarRascunhoUseCase {
     @Inject(PerfisApi) private readonly perfis: PerfisApi,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
     @Inject(ProvedoresApi) private readonly provedores: ProvedoresApi,
+    @Inject(HabilidadesApi) private readonly habilidades: HabilidadesApi,
   ) {}
 
   async executar(ctx0: ContextoAcesso, agenteId: string, entrada: { patch: Record<string, unknown>; revisaoBase?: number }): Promise<ResultadoRascunho> {
@@ -113,6 +116,18 @@ export class AlterarRascunhoUseCase {
       }
 
       const nova = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, atual, patch));
+      // Esteira, seção 3.1 (QA de 21/12, achado 3): escolher um objetivo que pede uma ação (SDR, "Qualificar e registrar no CRM") já liga a
+      // ação. Só na troca de objetivo, e só se o mesmo pedido não mexe nas ações. Voltar para outro objetivo não desliga nada.
+      if (typeof idObjetivo === 'string' && idObjetivo !== normalizarConfig(agente.rascunho).objetivo.id && patch['habilidades.ativas'] === undefined) {
+        const funcionais = new Set((await this.habilidades.listar(ctx, { apenasFuncionais: true })).map((h) => h.chave));
+        nova.habilidades.ativas = ligarHabilidadesDoObjetivo(idObjetivo, nova.habilidades.ativas, perfil.habilidades, funcionais);
+      }
+      // "Mensagem quando há um problema" em branco (QA de 21/12, achado 9): sem texto, o contato fica sem resposta nenhuma quando o agente
+      // falha (`decisao-pos-execucao.ts` não envia mensagem vazia). Em branco, volta o texto padrão do perfil; se o perfil também não tem,
+      // fica vazio e a validação avisa.
+      if (patch['problemas.mensagem'] !== undefined && !nova.problemas.mensagem.trim()) {
+        nova.problemas.mensagem = normalizarConfig(clonarJson(perfil.padroes)).problemas.mensagem.trim();
+      }
       // Escolha simples do modelo: a conta cliente só troca para um modelo que a Upp marcou para oferecer (ou o que o agente já usa e o
       // recomendado do perfil). A tela já mostra só esses; aqui a API recusa o resto, mesmo que alguém chame direto.
       if (!ctx.ehUpp && (patch['ia.modelo'] !== undefined || patch['ia.provedorId'] !== undefined)) await this.exigirModeloOferecido(ctx, nova.ia, normalizarConfig(agente.rascunho).ia, perfil.padroes);

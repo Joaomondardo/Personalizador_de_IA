@@ -66,14 +66,16 @@ test.describe('cliente: escolha por faixa', () => {
     await expect.poll(() => modeloGravado(id)).toBe('demo-avancado');
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toHaveCount(0);
 
-    // Econômica é mais barata que a recomendada (Equilibrada): o aviso aparece e nada muda até o "Estou ciente".
+    // Econômica é mais barata que a recomendada (Equilibrada): o aviso aparece, o botão já marca a faixa clicada (QA de 21/12, achado 7)
+    // e nada é gravado até o "Estou ciente".
     await grupo.locator('label.u-radiocard', { hasText: 'Econômica' }).click();
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toBeVisible();
     await expect(page.getByText(/custa menos do que a recomendada para este agente \(Equilibrada\)/)).toBeVisible();
     // Convive com o "Estou ciente" da esteira (#40): na etapa Modelo de IA há um aviso só, com um botão só.
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Estou ciente' })).toHaveCount(1);
-    await expect(grupo.getByRole('radio', { name: /Avançada/ })).toBeChecked();
+    await expect(grupo.getByRole('radio', { name: /Econômica/ })).toBeChecked();
+    await expect(page.getByText('A faixa Econômica só passa a valer depois do "Estou ciente".')).toBeVisible();
     await page.waitForTimeout(600);
     expect(await modeloGravado(id)).toBe('demo-avancado');
     await page.getByRole('button', { name: 'Estou ciente' }).click();

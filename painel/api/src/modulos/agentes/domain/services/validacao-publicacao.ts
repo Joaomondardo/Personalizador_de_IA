@@ -224,6 +224,10 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     ? null
     : avisoTetoTokensBaixo(c, f.promptCaracteres, f.consumo ? { tokensDoPrompt: f.consumo.tokensDoPrompt, minimo: f.consumo.estimativa } : undefined);
   if (avisoTeto) aviso('ia', 'ia.tetoTokens', 'TETO_TOKENS_BAIXO', avisoTeto);
+  // Aviso, nunca bloqueio (QA de 21/12, achado 9): sem a mensagem, nada é enviado ao contato quando o agente falha. PROPOSTA (texto para a Upp).
+  if (!c.problemas.mensagem.trim()) {
+    aviso(etapaDoCampo('problemas.mensagem'), 'problemas.mensagem', 'SEM_MENSAGEM_DE_PROBLEMA', 'Sem esta mensagem, a pessoa fica sem resposta quando o agente não consegue responder.');
+  }
   if (!f.canalConfigurado) {
     aviso('revisao', null, 'SEM_CANAL', 'O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso. Na lista de agentes, abra o menu "..." do cartão dele e escolha "Webhook".');
   }

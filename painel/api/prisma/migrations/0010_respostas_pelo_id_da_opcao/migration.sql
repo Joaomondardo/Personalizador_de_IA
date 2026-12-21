@@ -1,4 +1,4 @@
--- 0009: respostas guardadas pelo id da opção, opção "Outro" e tipo link (Frente T, PR T1, 21/12/2026). Só dados, sem mudança de esquema.
+-- 0010: respostas guardadas pelo id da opção, opção "Outro" e tipo link (Frente T, PR T1, 21/12/2026). Só dados, sem mudança de esquema.
 --
 -- Por quê: até a 0008 as opções das perguntas "escolha" e "multipla" eram só textos, e a resposta do agente guardava o texto marcado. Se a
 -- Upp trocasse o texto de uma opção, a resposta deixava de valer. Agora cada opção tem id estável e a resposta guarda o id.
@@ -11,7 +11,7 @@
 --    editou fica como está (só o passo 1 vale para ela).
 --      - SDR (catalogo-sdr), "O que o SDR descobre antes de passar para o vendedor?" (objetivos qualificar e registrar-crm).
 --      - Vendedor (catalogo-vendedor), "O que ele pergunta antes de oferecer?".
---      - Financeiro (catalogo-financeiro), "O que ele pede antes de passar para a equipe?" (objetivos segunda-via e comprovantes).
+--      - Financeiro (catalogo-financeiro), "O que ele pede antes de passar para a equipe?" (objetivo segunda-via; o comprovantes saiu na 0009).
 --      - Suporte (catalogo-suporte), "O que ele pergunta antes de orientar?" e "Página de status dos serviços (link)".
 -- 3. Respostas já gravadas, em `agents.rascunho.objetivo.respostas` e no padrão do perfil (`agent_profiles.padroes.objetivo.respostas`):
 --    a resposta de uma pergunta "escolha" ou "multipla" do objetivo escolhido que guarda o TEXTO de uma opção passa a guardar o id dela.
@@ -23,7 +23,7 @@
 -- Rodar de novo não muda nada: depois da primeira vez as opções já têm id e as respostas já guardam o id.
 
 -- Lista de textos -> lista de {id, texto}. Qualquer outra coisa (já convertida, vazia, misturada) volta como está.
-CREATE OR REPLACE FUNCTION pg_temp.opcoes_0009(opcoes jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION pg_temp.opcoes_0010(opcoes jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE
     WHEN jsonb_typeof(opcoes) = 'array' AND jsonb_array_length(opcoes) > 0
          AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(opcoes) AS e(v) WHERE jsonb_typeof(e.v) <> 'string')
@@ -34,7 +34,7 @@ CREATE OR REPLACE FUNCTION pg_temp.opcoes_0009(opcoes jsonb) RETURNS jsonb LANGU
 $$;
 
 -- `ajustes`: [{ "antes": pergunta como a 0008 gravou, "depois": a mesma pergunta com Outro ou com o tipo link }] do perfil.
-CREATE OR REPLACE FUNCTION pg_temp.perguntas_0009(perguntas jsonb, ajustes jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION pg_temp.perguntas_0010(perguntas jsonb, ajustes jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb;
   ajuste jsonb;
@@ -51,7 +51,7 @@ BEGIN
         END IF;
       END LOOP;
       IF p ->> 'tipo' IN ('escolha', 'multipla') AND p ? 'opcoes' THEN
-        p := jsonb_set(p, '{opcoes}', pg_temp.opcoes_0009(p -> 'opcoes'));
+        p := jsonb_set(p, '{opcoes}', pg_temp.opcoes_0010(p -> 'opcoes'));
       END IF;
     END IF;
     saida := saida || jsonb_build_array(p);
@@ -60,26 +60,26 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION pg_temp.objetivos_0009(objetivos jsonb, ajustes jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION pg_temp.objetivos_0010(objetivos jsonb, ajustes jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE
     WHEN jsonb_typeof(objetivos) IS DISTINCT FROM 'array' THEN objetivos
     ELSE COALESCE((
       SELECT jsonb_agg(CASE WHEN jsonb_typeof(a.o) = 'object' AND a.o ? 'perguntas'
-                            THEN jsonb_set(a.o, '{perguntas}', pg_temp.perguntas_0009(a.o -> 'perguntas', ajustes))
+                            THEN jsonb_set(a.o, '{perguntas}', pg_temp.perguntas_0010(a.o -> 'perguntas', ajustes))
                             ELSE a.o END ORDER BY a.n)
         FROM jsonb_array_elements(objetivos) WITH ORDINALITY AS a(o, n)), '[]'::jsonb)
   END
 $$;
 
 -- O id da opção para um valor guardado: o próprio id, ou o id da opção com esse texto. NULL = não bate com nenhuma opção.
-CREATE OR REPLACE FUNCTION pg_temp.id_da_opcao_0009(opcoes jsonb, valor text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION pg_temp.id_da_opcao_0010(opcoes jsonb, valor text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT COALESCE(
     (SELECT o ->> 'id' FROM jsonb_array_elements(opcoes) AS e(o) WHERE jsonb_typeof(o) = 'object' AND o ->> 'id' = btrim(valor) LIMIT 1),
     (SELECT o ->> 'id' FROM jsonb_array_elements(opcoes) AS e(o) WHERE jsonb_typeof(o) = 'object' AND o ->> 'texto' = btrim(valor) LIMIT 1))
 $$;
 
 -- Respostas de um objetivo com o texto das opções trocado pelo id. Só mexe em resposta de pergunta "escolha"/"multipla" do objetivo.
-CREATE OR REPLACE FUNCTION pg_temp.respostas_0009(respostas jsonb, perguntas jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION pg_temp.respostas_0010(respostas jsonb, perguntas jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE
   p jsonb;
   v jsonb;
@@ -94,7 +94,7 @@ BEGIN
                   OR jsonb_typeof(p -> 'opcoes') IS DISTINCT FROM 'array' OR NOT saida ? (p ->> 'id');
     v := saida -> (p ->> 'id');
     IF jsonb_typeof(v) = 'string' THEN
-      id := pg_temp.id_da_opcao_0009(p -> 'opcoes', v #>> '{}');
+      id := pg_temp.id_da_opcao_0010(p -> 'opcoes', v #>> '{}');
       IF id IS NOT NULL THEN
         saida := jsonb_set(saida, ARRAY[p ->> 'id'], to_jsonb(id));
       END IF;
@@ -104,7 +104,7 @@ BEGIN
         SELECT jsonb_agg(t.item ORDER BY t.n)
           FROM (SELECT x.item, x.n, row_number() OVER (PARTITION BY x.item ORDER BY x.n) AS vez
                   FROM (SELECT CASE WHEN jsonb_typeof(a.v) = 'string'
-                                    THEN COALESCE(to_jsonb(pg_temp.id_da_opcao_0009(p -> 'opcoes', a.v #>> '{}')), a.v)
+                                    THEN COALESCE(to_jsonb(pg_temp.id_da_opcao_0010(p -> 'opcoes', a.v #>> '{}')), a.v)
                                     ELSE a.v END AS item, a.n
                           FROM jsonb_array_elements(v) WITH ORDINALITY AS a(v, n)) AS x) AS t
          WHERE t.vez = 1), '[]'::jsonb));
@@ -115,14 +115,14 @@ END;
 $$;
 
 -- As perguntas do objetivo `objetivo` dentro de `objetivos` (NULL se não houver).
-CREATE OR REPLACE FUNCTION pg_temp.perguntas_do_objetivo_0009(objetivos jsonb, objetivo text) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+CREATE OR REPLACE FUNCTION pg_temp.perguntas_do_objetivo_0010(objetivos jsonb, objetivo text) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
   SELECT o -> 'perguntas' FROM jsonb_array_elements(CASE WHEN jsonb_typeof(objetivos) = 'array' THEN objetivos ELSE '[]'::jsonb END) AS e(o)
    WHERE jsonb_typeof(o) = 'object' AND o ->> 'id' = objetivo LIMIT 1
 $$;
 
 -- Passos 1 e 2: catálogo. Os ajustes de cada perfil usam as perguntas exatamente como a 0008 gravou.
 UPDATE public.agent_profiles AS ap
-   SET objetivos = pg_temp.objetivos_0009(ap.objetivos, aj.ajustes),
+   SET objetivos = pg_temp.objetivos_0010(ap.objetivos, aj.ajustes),
        atualizado_em = now()
   FROM (SELECT p.id, COALESCE(x.ajustes, '[]'::jsonb) AS ajustes
           FROM public.agent_profiles AS p
@@ -152,24 +152,24 @@ UPDATE public.agent_profiles AS ap
             }]$j$::jsonb)
           ) AS x(id, ajustes) ON x.id = p.id) AS aj
  WHERE ap.id = aj.id
-   AND pg_temp.objetivos_0009(ap.objetivos, aj.ajustes) IS DISTINCT FROM ap.objetivos;
+   AND pg_temp.objetivos_0010(ap.objetivos, aj.ajustes) IS DISTINCT FROM ap.objetivos;
 
 -- Passo 3: respostas no padrão do perfil (objetivo escolhido no padrão, perguntas do próprio perfil).
 UPDATE public.agent_profiles AS ap
    SET padroes = jsonb_set(ap.padroes, '{objetivo,respostas}',
-         pg_temp.respostas_0009(ap.padroes #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0009(ap.objetivos, ap.padroes #>> '{objetivo,id}'))),
+         pg_temp.respostas_0010(ap.padroes #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0010(ap.objetivos, ap.padroes #>> '{objetivo,id}'))),
        atualizado_em = now()
  WHERE jsonb_typeof(ap.padroes #> '{objetivo,respostas}') = 'object'
-   AND pg_temp.respostas_0009(ap.padroes #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0009(ap.objetivos, ap.padroes #>> '{objetivo,id}'))
+   AND pg_temp.respostas_0010(ap.padroes #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0010(ap.objetivos, ap.padroes #>> '{objetivo,id}'))
        IS DISTINCT FROM ap.padroes #> '{objetivo,respostas}';
 
 -- Passo 3: respostas no rascunho dos agentes (perguntas do perfil do agente, objetivo escolhido no rascunho). `atualizado_em` do agente
 -- não muda: o cliente não editou nada.
 UPDATE public.agents AS a
    SET rascunho = jsonb_set(a.rascunho, '{objetivo,respostas}',
-         pg_temp.respostas_0009(a.rascunho #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0009(p.objetivos, a.rascunho #>> '{objetivo,id}')))
+         pg_temp.respostas_0010(a.rascunho #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0010(p.objetivos, a.rascunho #>> '{objetivo,id}')))
   FROM public.agent_profiles AS p
  WHERE p.id = a.profile_id
    AND jsonb_typeof(a.rascunho #> '{objetivo,respostas}') = 'object'
-   AND pg_temp.respostas_0009(a.rascunho #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0009(p.objetivos, a.rascunho #>> '{objetivo,id}'))
+   AND pg_temp.respostas_0010(a.rascunho #> '{objetivo,respostas}', pg_temp.perguntas_do_objetivo_0010(p.objetivos, a.rascunho #>> '{objetivo,id}'))
        IS DISTINCT FROM a.rascunho #> '{objetivo,respostas}';

@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FabricaDeBancos, conectar } from '../../modulos/acesso/tests/banco-descartavel';
-import { cardsComoNa0009, objetivosComoNa0008, obrigatoriosComoNa0009 } from './catalogo-como-na-0008';
+import { cardsComoNa0010, objetivosComoNa0008, obrigatoriosComoNa0010 } from './catalogo-como-na-0008';
 
 interface Perfil {
   chave: string;
@@ -117,10 +117,16 @@ describe('0008 sobre o banco do servidor', () => {
     for (const p of seed.perfisDeProducao().filter((x) => x.chave.startsWith('catalogo-') && x.chave !== 'catalogo-gestor-relatorios')) {
       const l = linhaDe(depois, p.chave)!;
       expect(l.descricao, p.chave).toBe(p.descricao);
-      // O seed de hoje tem as opções com id (0009); a 0008 gravou o formato de antes.
-      expect(l.objetivos, p.chave).toEqual(objetivosComoNa0008(p.objetivos));
-      expect(l.cards_base, p.chave).toEqual(cardsComoNa0009(p.cardsBase));
-      expect(l.obrigatorios, p.chave).toEqual(obrigatoriosComoNa0009(p.chave, p.obrigatorios!));
+      // O seed de hoje tem as opções com id (0010); a 0008 gravou o formato de antes. O Financeiro saiu da 0008 com dois objetivos de
+      // perguntas iguais; o seed de hoje tem um só (QA de 21/12, migração 0009).
+      const como0008 = objetivosComoNa0008(p.objetivos) as Array<{ perguntas: unknown[] }>;
+      if (p.chave === 'catalogo-financeiro') {
+        const objetivos = l.objetivos as Array<{ id: string; perguntas: unknown[] }>;
+        expect(objetivos.map((o) => o.id)).toEqual(['segunda-via', 'comprovantes']);
+        for (const o of objetivos) expect(o.perguntas).toEqual(como0008[0]!.perguntas);
+      } else expect(l.objetivos, p.chave).toEqual(como0008);
+      expect(l.cards_base, p.chave).toEqual(cardsComoNa0010(p.cardsBase));
+      expect(l.obrigatorios, p.chave).toEqual(obrigatoriosComoNa0010(p.chave, p.obrigatorios!));
       expect(l.situacao, p.chave).toBe(p.situacaoCatalogo);
     }
     expect(linhaDe(depois, 'catalogo-sdr-consultivo')!.situacao).toBe('RASCUNHO');

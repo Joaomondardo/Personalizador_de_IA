@@ -179,10 +179,11 @@ function RotuloPergunta({ p }: { p: PerguntaObjetivo }) {
  * As perguntas do objetivo escolhido, uma por campo. Todas as respostas vão juntas em `objetivo.respostas` (o servidor guarda o conjunto
  * e descarta o que não pertence ao objetivo). Texto acima do limite fica na tela com o aviso e NÃO é enviado: o servidor segue com a última
  * resposta que valia, e os outros campos continuam sendo salvos. A pergunta obrigatória sem resposta mostra o erro com a pendência da
- * validação (PERGUNTA_OBRIGATORIA), e o erro some assim que há resposta, antes de a validação voltar.
+ * validação (PERGUNTA_OBRIGATORIA), na criação só depois de a pessoa tentar avançar, e o erro some assim que há resposta, antes de a
+ * validação voltar.
  */
 function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
-  const { config, alterar, errosCampo, pendenciaDoCampo, validacao } = useEditor();
+  const { config, alterar, errosCampo, pendenciaDoCampo, validacao, mostrarObrigatorias } = useEditor();
   const modo = useApresentacao('objetivo.respostas');
   const respostas: RespostasObjetivo = config.objetivo?.respostas ?? {};
   // O que o servidor tem de cada pergunta. Começa com o que está gravado, mesmo o que hoje não vale (um link antigo que não é link, uma
@@ -194,7 +195,8 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
   // A pendência geral do campo, sem repetir no fim o que já aparece em cada pergunta obrigatória.
   const pendencia = pendenciaDoCampo('objetivo.respostas');
   const problema = errosCampo['objetivo.respostas'] ?? (pendencia && !obrigatorias.some((p) => p.mensagem === pendencia) ? pendencia : undefined);
-  const erroDe = (p: PerguntaObjetivo) => (p.obrigatoria && faltando.has(p.id) && !perguntaRespondida(p, respostas[p.id]) ? ERRO_OBRIGATORIA : undefined);
+  // QA de 21/12, achado 6: na criação, o erro só aparece depois da tentativa de avançar; antes disso o * já diz que é obrigatória.
+  const erroDe = (p: PerguntaObjetivo) => (mostrarObrigatorias && p.obrigatoria && faltando.has(p.id) && !perguntaRespondida(p, respostas[p.id]) ? ERRO_OBRIGATORIA : undefined);
 
   const mudar = (p: PerguntaObjetivo, valor: Resposta | undefined, imediato = p.tipo !== 'texto' && p.tipo !== 'link') => {
     const local: RespostasObjetivo = { ...respostas };
