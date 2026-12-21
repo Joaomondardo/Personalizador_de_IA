@@ -15,7 +15,7 @@ export type {
   ViolacaoPatch,
 } from '../../domain/perfil';
 /** Regra da pergunta obrigatória do objetivo (esteira por agente): o agente confere as respostas na validação de publicação. */
-export { respondida } from '../../domain/catalogo';
+export { respondida, respostasPeloId } from '../../domain/catalogo';
 
 export interface PerfisApi {
   /**

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito, ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi, respostasPeloId } from '../../../perfis/application/api/perfis.api';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho, ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
@@ -88,13 +88,16 @@ export class RestaurarVersaoUseCase {
         config = normalizarConfig(this.perfis.aplicarPatch(perfil, ctx.papel, agente.rascunho as unknown as Record<string, unknown>, permitido));
         ordenados = restauraBases ? ordenados : ordenarVinculos(atuais);
       }
+      // Versão gravada antes de 21/12 guarda a opção escolhida pelo texto: ao voltar para o rascunho, passa a guardar o id (o hash não muda).
+      const { perfil: perfilDoAgente } = await this.servico.perfilParaLeitura(ctx, agente, t);
+      config = { ...config, objetivo: { ...config.objetivo, respostas: respostasPeloId(perfilDoAgente.objetivos, config.objetivo) } };
       const nome = config.identidade.nome.trim() || agente.nome;
       await repo.substituirVinculos(ctx, agente.id, ordenados, t);
       const aviso = await this.servico.calcularAvisoBase(ctx, ordenados, t);
       await repo.atualizarRascunho(
         ctx,
         agente.id,
-        { rascunho: config, rascunhoHash: hashRascunho(config, ordenados), nome, rascunhoOrigemVersaoId: versao.id, testeHash: null, avisoBase: aviso },
+        { rascunho: config, rascunhoHash: hashRascunho(config, ordenados, perfilDoAgente.objetivos), nome, rascunhoOrigemVersaoId: versao.id, testeHash: null, avisoBase: aviso },
         t,
       );
       const revisao = await this.servico.registrarRevisao(ctx, agente.id, config, ordenados, 'RESTAURACAO', t, versao.id);

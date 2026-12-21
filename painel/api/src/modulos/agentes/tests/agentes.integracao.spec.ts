@@ -455,7 +455,7 @@ describe('agentes (Postgres real)', () => {
       expect((await falha(patch({ periodo: 'Ano' }))).status).toBe(400);
       expect((await falha(patch({ inventada: 'x' }))).status).toBe(400);
       const r = await patch({ foco: '  Quem pede orçamento.  ', 'passa-preco': false, periodo: 'Dia' });
-      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' });
+      expect((r.config.objetivo as { respostas: unknown }).respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' }); // a opção é guardada pelo id (21/12)
       const snap = await api.compilarRascunho(gestorA, a.id);
       expect(snap.promptCompilado).toContain('## Objetivo do agente');
       expect(snap.promptCompilado).toContain('Resposta: Quem pede orçamento.');
@@ -464,7 +464,7 @@ describe('agentes (Postgres real)', () => {
       expect(snap.promptCompilado).not.toContain('Informe só preços da base.');
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
       await publicar.executar(gestorA, a.id, { nota: 'Com objetivo' });
-      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'Dia' } });
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
       // O cliente não vê as orientações da Upp (instrucaoSim/Nao) no perfil que recebe.
       expect(JSON.stringify((await obter.executar(gestorA, a.id)).perfil)).not.toContain('Informe só preços da base.');
     } finally {

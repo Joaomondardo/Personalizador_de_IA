@@ -568,7 +568,7 @@ describe('objetivo.respostas (respostas às perguntas do objetivo, Frente P)', (
         { id: 'foco', texto: 'Quem atender primeiro?', tipo: 'texto' as const },
         { id: 'curta', texto: 'Cidade?', tipo: 'texto' as const, limite: 10 },
         { id: 'passa-preco', texto: 'Pode passar preço?', tipo: 'sim_nao' as const, instrucaoSim: 'Só preço da base.', instrucaoNao: 'Não passe preço.' },
-        { id: 'canal', texto: 'Canal?', tipo: 'escolha' as const, opcoes: ['WhatsApp', 'E-mail'] },
+        { id: 'canal', texto: 'Canal?', tipo: 'escolha' as const, opcoes: [{ id: 'op-1', texto: 'WhatsApp' }, { id: 'op-2', texto: 'E-mail' }] },
       ],
     },
     { id: 'b', titulo: 'B', descricao: '', exemplos: [], perguntas: [{ id: 'passa-preco', texto: 'Pode passar preço?', tipo: 'sim_nao' as const }, { id: 'so-b', texto: 'Só do B?', tipo: 'texto' as const }] },

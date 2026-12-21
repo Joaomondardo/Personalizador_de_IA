@@ -49,6 +49,7 @@ async function restaurar(opcoes: { perfil: PerfilAgente; configCriar?: Record<st
     exigirAgente: vi.fn(async () => agente),
     exigirNaoArquivado: vi.fn(),
     exigirPerfil: vi.fn(async () => opcoes.perfil),
+    perfilParaLeitura: vi.fn(async () => ({ perfil: opcoes.perfil, indisponivel: false })),
     calcularAvisoBase: vi.fn(async () => null),
     registrarRevisao: vi.fn(async () => 2),
   };

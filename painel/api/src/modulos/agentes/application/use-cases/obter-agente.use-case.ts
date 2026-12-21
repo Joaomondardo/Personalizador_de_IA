@@ -59,7 +59,7 @@ export class ObterAgenteUseCase {
     let alteracoesPendentes = false;
     const frozen = versao ? descongelarConfig(versao.config) : null;
     if (versao && frozen) {
-      const hashVersao = frozen.meta?.rascunhoHash ?? hashRascunho(frozen.config, frozen.vinculos);
+      const hashVersao = frozen.meta?.rascunhoHash ?? hashRascunho(frozen.config, frozen.vinculos, perfil.objetivos);
       alteracoesPendentes = hashVersao !== agente.rascunhoHash;
     }
     // Reaproveita a compilação que o detalhe já faz (nada compilado duas vezes). `false` com alterações de rascunho: aí o motivo já é o rascunho.
