@@ -22,6 +22,7 @@ A ficha estruturada de produto (preço em centavos, unidade, disponibilidade etc
 | **Uma base de produtos por empresa**, vinculada aos agentes que precisarem | João, 21/12 |
 | O agente informa o **preço só pela consulta à base**; o conteúdo do card não entra nas instruções | João, 21/12 |
 | **Só a Upp** passa a empresa para o modelo novo | João, 21/12 |
+| **Ao reverter, o cadastro da empresa recebe o texto atual da base**, com o que foi editado depois do corte. Nada é cortado em silêncio | João, 21/12, 19h30 |
 | Publicar sem teste continua permitido (P14) | Luciano, 17/12 (respostas, seção 4); João, 21/12 |
 | `revisaoBase` é **obrigatório** na publicação e na restauração do agente | João, 21/12 |
 | A base é feita de **cards com campos**; arquivo é só complemento, nunca obrigatório | João, 18/12 (respostas, seção 5.4, item 42) |
@@ -78,7 +79,7 @@ Uma tabela pequena guarda onde cada empresa está (seção 5.3; decidido, 21/12/
 | `COPIADO` | O texto da empresa, **congelado** (origem preservada, só leitura) | A etapa mostra o texto com o aviso "Estamos levando este texto para a base" (texto na seção 7). O card da base já existe |
 | `CORTADO` | **Só a base.** A linha "Produtos e serviços:" **não entra** em "Dados da empresa" | A etapa some do editor; o card "Produtos e serviços" mostra o conteúdo da base |
 
-Transições: `ORIGEM → COPIADO` (copiar), `COPIADO → CORTADO` (cortar, depois da prévia e da validação), `CORTADO → COPIADO` (reverter), `COPIADO → ORIGEM` (descartar a cópia, só enquanto nenhum agente a vinculou; seção 4.3, regra 11). Nada apaga `Tenant.produtos`: a origem fica intacta nos três estados.
+Transições: `ORIGEM → COPIADO` (copiar), `COPIADO → CORTADO` (cortar, depois da prévia e da validação), `CORTADO → COPIADO` (reverter), `COPIADO → ORIGEM` (descartar a cópia, só enquanto nenhum agente a vinculou; seção 4.3, regra 11). Nada apaga `Tenant.produtos`. Copiar, cortar e descartar não mexem nele; só `reverter` grava nele, com o texto atual da base (seção 4.6).
 
 ### 4.3 Cópia repetível do texto atual de cada empresa
 
@@ -91,7 +92,7 @@ Regras da cópia (`copiar`), em ordem:
 5. **Copiar outro texto só depois de descartar.** Em `COPIADO` ninguém edita a origem nem o item, então não existe "segunda cópia com texto diferente". Para levar outro texto: descartar a cópia (regra 11), editar a origem e copiar de novo. Essa cópia **reaproveita a mesma base e o mesmo item** (mesmo `itemLogicoId`): se o texto mudou, cria a revisão seguinte; se não mudou e o item não está com erro, não cria revisão. Devolve `acao: 'atualizada'`. Nunca cria segundo item nem segunda base.
 6. **Texto vazio:** não cria nada e devolve `acao: 'sem_texto'`. A empresa fica em `ORIGEM`, e o corte fica indisponível até haver texto ou até o gestor preencher o card à mão (decidido, 21/12/2026).
 7. **Item ou base mexidos depois do descarte:** em `COPIADO` o item não pode ser editado nem arquivado, e a base não pode ser arquivada (409 `PRODUTOS_EM_MIGRACAO`). Com a cópia descartada, o gestor pode restaurar a base e arquivar o item; a cópia seguinte restaura a base, se preciso, e devolve o item **uma única vez**, com o mesmo `itemLogicoId`, sem duplicar.
-8. **Origem preservada:** a cópia nunca altera `Tenant.produtos`. Ele só deixa de ser lido pelas instruções no estado `CORTADO`.
+8. **Origem preservada:** a cópia, o corte e o descarte nunca alteram `Tenant.produtos`. Ele só deixa de ser lido pelas instruções no estado `CORTADO`.
 9. **Em `CORTADO`:** a cópia recusa com 409 `PRODUTOS_JA_NA_BASE` (reverter primeiro).
 10. **Custo e chave dos vetores:** processar o item gera vetores, com a **chave da empresa, se houver; senão, a da Upp**. É a regra que `chaveParaEmbedding` (`provedores/application/use-cases/consultar-provedores.use-case.ts`) já aplica a qualquer item da base; a cópia não cria regra própria. É chamada paga nos dois casos; por isso a cópia é por empresa, rodada pela Upp, e em demonstração usa o vetor de demonstração (`MODELO_DEMONSTRACAO`, sem chamada paga).
 11. **Descartar (`COPIADO → ORIGEM`):** só a Upp, e só enquanto **nenhum agente não arquivado** tem a base vinculada, no rascunho ou na versão publicada. Destino de cada coisa:
@@ -107,7 +108,7 @@ Regras da cópia (`copiar`), em ordem:
 
 - **Regra:** a linha `Produtos e serviços: …` do bloco "Dados da empresa" entra **se e somente se** o estado da empresa **não** é `CORTADO`. Em `CORTADO` ela nunca entra.
 - A base **não** entra nas instruções: o agente a consulta pela ferramenta de consulta da base, com a revisão fixada (`revisoes_base`). O conteúdo do card **não** é injetado nas instruções, e o preço vem **só pela consulta à base** (decidido, João, 21/12/2026). Assim, em nenhum estado o mesmo conteúdo aparece duas vezes no que o modelo lê.
-- **Enquanto `COPIADO`:** origem e cópia são idênticas e **as duas ficam congeladas** (a origem fica só leitura, 409 `PRODUTOS_NA_BASE`; o item da base não pode ser editado, 409 `PRODUTOS_EM_MIGRACAO`). Assim, mesmo que o agente consulte a base e também leia a linha, os dois dizem o mesmo. **Exceção:** depois de reverter um corte em que a base já foi editada, a origem pode estar mais velha que a base (risco 9, pergunta 9).
+- **Enquanto `COPIADO`:** origem e cópia são idênticas e **as duas ficam congeladas** (a origem fica só leitura, 409 `PRODUTOS_NA_BASE`; o item da base não pode ser editado, 409 `PRODUTOS_EM_MIGRACAO`). Assim, mesmo que o agente consulte a base e também leia a linha, os dois dizem o mesmo. Depois de reverter também: a origem recebe o texto atual da base (seção 4.6). A exceção é o agente que ainda está publicado numa revisão mais antiga (risco 9).
 - O "preenchido" do card passa a depender do estado: em `ORIGEM` e `COPIADO`, vale o atalho de hoje (`cardsPreenchidosComEmpresa`); em `CORTADO`, **só a base** conta. O atalho é desligado no corte. Com o card obrigatório sem item pronto, vale a pendência de hoje, `CARD_BASE_OBRIGATORIO` (`bloqueia: "publicacao"`).
 - Teste de aceite próprio (seção 9, caso 11): para cada estado, conta quantas vezes o texto dos produtos aparece nas instruções compiladas de uma mensagem. `ORIGEM` e `COPIADO`: uma. `CORTADO`: zero.
 
@@ -136,6 +137,17 @@ O corte muda a fonte **de todos os agentes da empresa de uma vez** (a linha sai 
 3. a empresa está em `COPIADO` e a assinatura da prévia confere (seção 5.2).
 
 O que sobrar vira "bloqueio" na prévia, com o nome do agente e o que fazer ("vincular a revisão 1 e publicar"). Códigos: `BASE_ARQUIVADA`, `ITEM_NAO_PRONTO`, `AGENTE_SEM_A_BASE` e `AGENTE_EM_REVISAO_ANTERIOR`. Agente que só tem rascunho (nunca publicado) aparece como informação, sem bloquear.
+
+**Reverter (`CORTADO → COPIADO`; decidido, João, 21/12/2026, 19h30):**
+
+1. O cadastro da empresa (`Tenant.produtos`) recebe o **texto atual do item da base**, com tudo o que foi editado depois do corte, na mesma transação que muda o estado. O texto de antes continua guardado na revisão antiga da base.
+2. A linha da tabela passa a apontar a revisão atual da base (`revisao_id`, `hash_origem`): origem e item voltam a ser idênticos e congelados. Para cortar de novo, os agentes precisam estar publicados nessa revisão ou em outra mais nova.
+3. **Nada é cortado em silêncio.** O campo antigo guarda um texto só, de até 5.000 caracteres. Se o conteúdo da base não couber nele, a reversão é **recusada** com 409 `PRODUTOS_NAO_CABEM_NO_CADASTRO` e **nada muda**: a empresa continua em `CORTADO`, com a base valendo. Motivos, em `detalhes.motivo`:
+   - `MAIS_DE_UM_ITEM`: a revisão atual da base tem outro item além do texto copiado (pergunta e resposta, PDF, link);
+   - `PASSA_DO_LIMITE`: o texto tem mais de 5.000 caracteres;
+   - `SEM_O_ITEM`: o texto copiado foi arquivado ou está vazio.
+
+   O que fazer nesses três casos (juntar os itens, escolher um, aumentar o campo) é **PENDENTE** (pergunta 9). Até lá, a saída é o gestor deixar na base só o texto, dentro do limite, e a Upp reverter de novo.
 
 ### 4.7 Preço diferente no histórico da conversa (decisão de 21/12)
 
@@ -173,7 +185,7 @@ Sem linha na tabela, ou com a cópia descartada: `{ "estado": "ORIGEM", "origemP
 | `POST /tenants/:id/produtos-na-base/copiar` | seção 4.3. Devolve `{ acao: 'criada' \| 'atualizada' \| 'nenhuma' \| 'sem_texto', baseId, revisaoId, numeroRevisao }` | 409 `PRODUTOS_JA_NA_BASE` (em `CORTADO`) |
 | `GET /tenants/:id/produtos-na-base/previa-corte` | devolve `{ pronto, assinatura, bloqueios: [{ codigo, agenteId?, agenteNome?, orientacao }], agentes: [{ agenteId, nome, status, publicada: { vinculada, numeroRevisao }, rascunho: { vinculada, numeroRevisao } }] }` | 409 `PRODUTOS_NAO_COPIADOS` |
 | `POST /tenants/:id/produtos-na-base/cortar` | corpo `{ assinatura }`. Grava `CORTADO`. A auditoria leva `{ quantidadeAgentes, assinatura }`, sem texto | 409 `PREVIA_DESATUALIZADA` (a assinatura não bate: alguém vinculou, desvinculou, publicou ou editou depois da prévia); 409 `CORTE_BLOQUEADO` com a lista de bloqueios; 409 `PRODUTOS_NAO_COPIADOS` (em `ORIGEM`); 409 `PRODUTOS_JA_NA_BASE` (já em `CORTADO`) |
-| `POST /tenants/:id/produtos-na-base/reverter` | `CORTADO → COPIADO`. A linha volta a entrar em "Dados da empresa" na **próxima mensagem**. Base, item e vínculos ficam | 409 `PRODUTOS_NAO_CORTADOS` |
+| `POST /tenants/:id/produtos-na-base/reverter` | `CORTADO → COPIADO`. Grava em `Tenant.produtos` o texto atual da base (seção 4.6). A linha volta a entrar em "Dados da empresa" na **próxima mensagem**. Base, item e vínculos ficam. A auditoria (`empresa.produtos_revertidos`) leva só ids e se o cadastro mudou | 409 `PRODUTOS_NAO_CORTADOS`; 409 `PRODUTOS_NAO_CABEM_NO_CADASTRO` com `{ motivo }` |
 | `POST /tenants/:id/produtos-na-base/descartar` | `COPIADO → ORIGEM` (seção 4.3, regra 11). Arquiva a base; item, revisões e linha ficam para a próxima cópia reaproveitar. A auditoria (`empresa.produtos_copia_descartada`) leva só ids | 409 `PRODUTOS_NAO_COPIADOS` (em `ORIGEM`, inclusive já descartada); 409 `PRODUTOS_JA_NA_BASE` (em `CORTADO`: reverter primeiro); 409 `PRODUTOS_VINCULADOS` com a lista de agentes `[{ agenteId, nome }]` que usam a base |
 
 `assinatura` é o resumo (hash) da prévia, no mesmo padrão da confirmação de consumo e da checagem de conflito (`dev-364-checagem-conflito.md`): se algo mudou entre a prévia e o corte, não corta. A conferência é refeita dentro da transação do corte; se a assinatura não bate, a resposta é `PREVIA_DESATUALIZADA`, e só com a assinatura certa os bloqueios viram `CORTE_BLOQUEADO`.
@@ -190,8 +202,8 @@ Tabela `produtos_na_base` (decidido, 21/12/2026; uma linha por empresa; RLS por 
 | `estado` | texto (`COPIADO`, `CORTADO`, `DESCARTADO`) | `ORIGEM` = sem linha ou `DESCARTADO` |
 | `base_id` | uuid | a base "Produtos e serviços" |
 | `item_logico_id` | uuid | o item copiado |
-| `revisao_id` | uuid | a revisão criada (ou reaproveitada) pela última cópia: dá o `numeroRevisaoDaCopia` |
-| `hash_origem` | texto | sha256 do texto aparado, no momento da última cópia |
+| `revisao_id` | uuid | a revisão criada (ou reaproveitada) pela última cópia, ou a atual da base no momento da reversão: dá o `numeroRevisaoDaCopia` |
+| `hash_origem` | texto | sha256 do texto aparado, no momento da última cópia ou reversão |
 | `copiado_em`, `cortado_em`, `revertido_em`, `descartado_em` | timestamptz, nulos | |
 | `atualizado_por_id`, `atualizado_por_nome` | | quem agiu (Upp); nunca vai para o cliente |
 | `revisao` | int | concorrência: quem age com revisão velha é recusado |
@@ -231,7 +243,7 @@ Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesm
 4. O teste do agente usa a revisão do **rascunho**; a conversa real usa a da **versão publicada** daquela hora.
 5. Publicar um agente não mexe nos outros que usam a mesma base.
 6. A linha de produtos de "Dados da empresa" entra se e somente se o estado não é `CORTADO` (seção 4.4).
-7. A cópia é repetível e nunca duplica, nem depois de descartar (seção 4.3). A primeira cópia já congela a origem e o item: outro texto só depois de descartar. O corte é por empresa, só pela Upp, com prévia e assinatura. A reversão é sempre possível enquanto `Tenant.produtos` existir (esta entrega não o apaga).
+7. A cópia é repetível e nunca duplica, nem depois de descartar (seção 4.3). A primeira cópia já congela a origem e o item: outro texto só depois de descartar. O corte é por empresa, só pela Upp, com prévia e assinatura. A reversão leva o texto atual da base para o cadastro e é recusada, sem mudar nada, quando ele não cabe (seção 4.6). Ela depende de `Tenant.produtos` existir (esta entrega não o apaga).
 8. Em `COPIADO`, origem e item copiado ficam congelados (editar em qualquer um dos dois: 409).
 9. **Restaurar uma versão cuja base foi arquivada** **não troca para outra revisão** e **não falha em silêncio**: o vínculo vem como estava na versão, o agente fica com a pendência `BASE_INDISPONIVEL` (que bloqueia a publicação, como hoje) e a resposta da restauração lista o vínculo em `vinculosIndisponiveis`, com o motivo `BASE_ARQUIVADA`. Quem restaura vê o que precisa remover ou trocar. **Revisão removida não é tratada** (decidido, João, 21/12/2026): nenhum caminho do sistema apaga uma revisão, e a chave estrangeira de `agent_knowledge_links.revisao_id` fica como proteção do banco.
 10. `revisaoBase` é obrigatório em `POST /agents/:id/publish` e em `POST /agents/:id/versions/:n/restore` (decisão de 21/12; trabalho da sessão dona desses arquivos, listada na seção 10).
@@ -254,6 +266,7 @@ Todos são sugestão, para a Upp aprovar. Marcados como "RASCUNHO PARA APROVAÇ�
 | Erro `PRODUTOS_JA_NA_BASE` | "Esta empresa já usa os produtos e serviços da base. Reverta antes de continuar." |
 | Erro `PRODUTOS_NAO_COPIADOS` | "Os produtos e serviços desta empresa ainda não foram copiados para a base." |
 | Erro `PRODUTOS_NAO_CORTADOS` | "Esta empresa ainda não usa os produtos e serviços da base." |
+| Erro `PRODUTOS_NAO_CABEM_NO_CADASTRO` | "O conteúdo da base não cabe no cadastro da empresa. Nada foi alterado. Deixe na base só o texto de produtos e serviços, com até 5.000 caracteres, e tente de novo." |
 | Erro `PRODUTOS_VINCULADOS` | "Há agentes usando esta base. Remova a base deles e publique antes de descartar a cópia." |
 | Erro `PREVIA_DESATUALIZADA` | "Algo mudou depois da prévia. Veja a prévia de novo antes de continuar." |
 | Erro `CORTE_BLOQUEADO` | "Ainda há pendências para usar os produtos e serviços da base." |
@@ -274,9 +287,9 @@ Todos são sugestão, para a Upp aprovar. Marcados como "RASCUNHO PARA APROVAÇ�
 5. `cortar` com a assinatura.
 
 **Reversão.**
-- Depois do corte: `reverter` volta a empresa a `COPIADO`; a linha volta nas instruções na próxima mensagem. Nenhum dado é perdido: `Tenant.produtos` nunca foi alterado.
+- Depois do corte: `reverter` volta a empresa a `COPIADO` e grava no cadastro o texto atual da base; a linha volta nas instruções na próxima mensagem. Nenhum dado é perdido: o texto de antes está na revisão antiga da base. Se o conteúdo não couber no campo, a reversão é recusada (seção 4.6).
 - Antes do corte: `descartar` (`COPIADO → ORIGEM`), só se **nenhum agente** vinculou a base. A base fica arquivada com o item dentro, a linha fica como `DESCARTADO`, e a cópia seguinte reaproveita os três (seção 4.3, regras 5 e 11).
-- **Rollback da migração de banco:** a tabela só é lida pelas regras desta especificação. Em um rollback de código, empresas em `CORTADO` perderiam a linha nas instruções; por isso o rollback de código **exige reverter antes** (passo de operação, `docs/operacao.md`).
+- **Rollback da migração de banco:** a tabela só é lida pelas regras desta especificação. Em um rollback de código, empresas em `CORTADO` perderiam a linha nas instruções; por isso o rollback de código **exige reverter antes** (passo de operação, `docs/operacao.md`), e uma empresa com reversão recusada precisa ser resolvida antes.
 - **Apagar `Tenant.produtos`:** **fora desta entrega.** Só depois de todas as empresas em `CORTADO` por um período decidido pelo João (PENDENTE, pergunta 5).
 
 ## 9. Testes de aceite
@@ -309,10 +322,12 @@ Os casos 1, 6 e 7 são conferidos no motor em modo de demonstração (vetor `dem
 | 13 | Copiar, tentar editar a origem, descartar, editar a origem e copiar de novo | A edição antes de descartar dá 409 `PRODUTOS_NA_BASE`. Depois de descartar, a 2ª cópia devolve `atualizada`: mesma base, mesmo `itemLogicoId`, R2. Com o texto igual, continua em R1. Descartar com agente vinculado: 409 `PRODUTOS_VINCULADOS` |
 | 14 | `copiar` com texto vazio | `sem_texto`; nada criado; estado continua `ORIGEM` |
 | 15 | `copiar` em `CORTADO` | 409 `PRODUTOS_JA_NA_BASE` |
-| 16 | `Tenant.produtos` depois da cópia e do corte | Idêntico ao de antes (origem preservada) |
+| 16 | `Tenant.produtos` depois da cópia, do corte e do descarte | Idêntico ao de antes (origem preservada) |
 | 17 | `previa-corte` com um agente publicado sem a base na versão publicada | `pronto: false`, bloqueio com o nome do agente. `cortar` devolve 409 `CORTE_BLOQUEADO` |
 | 18 | `cortar` com assinatura velha (alguém vinculou depois da prévia) | 409 `PREVIA_DESATUALIZADA` |
-| 19 | `reverter` depois de `cortar` | Estado `COPIADO`; a linha volta na próxima mensagem; nada apagado |
+| 19 | `reverter` depois de `cortar`, sem edição na base | Estado `COPIADO`; a linha volta na próxima mensagem; o cadastro continua igual; nada apagado |
+| 19a | `reverter` depois de editar o item da base (R$ 300 para R$ 330) | `Tenant.produtos` com R$ 330; as instruções trazem R$ 330 e não R$ 300; a cópia aponta R2; a auditoria não tem o texto |
+| 19b | `reverter` com a base com mais de um item, com o texto acima de 5.000 caracteres ou sem o item copiado | 409 `PRODUTOS_NAO_CABEM_NO_CADASTRO` com o motivo; o estado continua `CORTADO`; `Tenant.produtos` e a base intactos |
 | 20 | Cortar a empresa A não corta a empresa B | Estado e instruções da empresa B inalterados |
 | 21 | Gestor edita `produtos` em `COPIADO` ou `CORTADO` | 409 `PRODUTOS_NA_BASE` |
 | 22 | Editar o item da base em `COPIADO` | 409 `PRODUTOS_EM_MIGRACAO` |
@@ -365,7 +380,7 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API, motor e banco. **Fren
 6. **Duas edições simultâneas** do item da base e da origem: a congelação em `COPIADO` e a coluna `revisao` da tabela impedem; sem elas, o segundo a salvar vence.
 7. **Arquivos em disputa** (seção 10): `prompt-compiler.ts`, `restaurar-versao.use-case.ts`, `publicar-agente.use-case.ts` e `vocabulario.ts` estão com outras sessões. A ordem de merge precisa ser combinada com o João.
 8. **Reuso do vocabulário "revisão":** na base, "revisão" é a da base (R1, R2); no agente, `revisaoBase` é a revisão do **rascunho** do agente (concorrência otimista). São coisas diferentes; as telas e os erros precisam dizer qual.
-9. **Reverter depois de editar a base:** a origem guarda o texto de antes do corte. Se a base mudou, a linha das instruções e a consulta à base podem dizer preços diferentes até a empresa ser cortada de novo. Mitigação: reverter é ação só da Upp; o que fazer com a origem é a pergunta 9.
+9. **Reverter com agente publicado em revisão antiga:** o cadastro passa a ter o texto atual, mas o agente que ainda está publicado em R1 consulta R1. Entre a reversão e a publicação desse agente, a linha das instruções e a consulta à base podem dizer preços diferentes. Mitigação: reverter é ação só da Upp; a prévia mostra a revisão publicada de cada agente.
 
 ## 12. Perguntas: decididas e PENDENTES
 
@@ -379,4 +394,4 @@ A numeração é a original, para as referências continuarem valendo.
 6. **PENDENTE. Textos.** Os textos da seção 7 e o nome inicial da base: a Upp aprova. O aviso de preço mudado é aprovado em `feat/preco-atualizado`.
 7. **PENDENTE. Ficha estruturada de produto** (preço em centavos, unidade, disponibilidade): expansão futura, sem decisão nem prazo. Só citada.
 8. **"Revisão removida".** **Decidido (João, 21/12/2026):** fora desta entrega. Nenhum caminho apaga revisões e a chave estrangeira do vínculo fica. A regra 9 da seção 6 e o caso 9 tratam só da base arquivada.
-9. **PENDENTE. Reverter com a base já editada.** A origem deve continuar com o texto de antes do corte (é o que esta entrega faz) ou receber o texto atual da base? Pergunta para o João.
+9. **Reverter com a base já editada.** **Decidido (João, 21/12/2026, 19h30):** o cadastro da empresa recebe o texto **atual** da base, com o que foi editado depois (seção 4.6). **PENDENTE:** o que fazer quando o conteúdo não cabe no campo antigo (mais de um item, mais de 5.000 caracteres ou o texto copiado arquivado): juntar os itens num texto só, a Upp escolher o que vai ou aumentar o campo? Até a decisão, a reversão é recusada e nada muda.
