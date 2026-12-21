@@ -155,7 +155,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
     assert.deepEqual(cmp.corpo.etapas[0].mudancas.map((m) => [m.campo, m.para]), [['identidade.saudacao', `Olá, aqui é o atendimento ${sufixo}!`]]);
     assert.equal(cmp.corpo.versaoB.numero, 2);
     assert.equal(typeof cmp.corpo.versaoB.autorNome, 'string');
-    assert.deepEqual(cmp.corpo.diferencas.map((d) => d.campo), ['identidade.saudacao']);
+    assert.equal('diferencas' in cmp.corpo, false, 'a lista plana saiu (DEV-366): só as etapas');
   });
 
   it('o rascunho mudou: a próxima mensagem recomeça a conversa com aviso e valida o novo hash', async () => {

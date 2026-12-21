@@ -91,7 +91,8 @@ export class RevisaoFinalUseCase {
     return {
       rascunhoRevisao,
       vigente: vigente ? { numero: vigente.numero, criadoEm: vigente.criadoEm } : null,
-      estado: !vigente ? 'primeira_publicacao' : comportamentoMudou || mudancas.size > 0 ? 'alterado' : 'igual',
+      // A mesma regra que aceita ou recusa (`SEM_ALTERACOES`) a publicação: instruções antigas ("Publique de novo") contam, mesmo sem campo mudado.
+      estado: !vigente ? 'primeira_publicacao' : comportamentoMudou ? 'alterado' : 'igual',
       comportamentoMudou,
       soOrdemMudou: publicada !== null && comportamentoMudou && mudancas.size === 0 && compararConfigs(publicada, rascunho).length > 0,
       etapas: resumos.map(({ etapa, titulo, itens }) => ({

@@ -1594,6 +1594,57 @@ describe('agentes (Postgres real)', () => {
       await limpar(gestorA);
     });
 
+    it('instruções antigas (formato 2, aviso "Publique de novo"): os campos não mudaram, mas o estado é alterado e a publicação é aceita', async () => {
+      const a = await criarAgente(gestorA, 'Revisão formato 2');
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      expect((await revisaoFinal.executar(gestorA, a.id)).estado).toBe('igual');
+      const v2 = randomUUID();
+      await dono.query(
+        `INSERT INTO agent_versions (id, agent_id, tenant_id, numero, config, prompt_compilado, execucao, hash, nota, origem, autor_id, autor_nome)
+         SELECT $2, agent_id, tenant_id, 2, jsonb_set(config, '{meta,formatoVersao}', '2'), prompt_compilado, execucao, hash, 'Formato 2', origem, autor_id, autor_nome
+         FROM agent_versions WHERE agent_id = $1 AND numero = 1`,
+        [a.id, v2],
+      );
+      await dono.query('UPDATE agents SET versao_publicada_id = $2 WHERE id = $1', [a.id, v2]);
+      expect(await obter.executar(gestorA, a.id)).toMatchObject({ alteracoesPendentes: false, promptDesatualizado: true });
+      const r = await revisaoFinal.executar(gestorA, a.id);
+      expect(r).toMatchObject({ vigente: { numero: 2 }, estado: 'alterado', comportamentoMudou: true, soOrdemMudou: false });
+      expect(r.etapas.flatMap((e) => e.mudancas)).toEqual([]);
+      expect(r.etapas.flatMap((e) => e.pendencias).filter((p) => p.bloqueia)).toEqual([]);
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'De novo')).versao.numero).toBe(3);
+      expect((await revisaoFinal.executar(gestorA, a.id)).estado).toBe('igual');
+      await limpar(gestorA);
+    });
+
+    it('só o nome da base mudou: a API não aceita publicar, então o estado é igual', async () => {
+      const a = await criarAgente(gestorA, 'Revisão nome da base');
+      const b = await novoBase(tenantA, 'Nome antigo');
+      await conhecimentoUc.executar(gestorA, a.id, { vinculos: [{ baseId: b.baseId }] });
+      await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+      b.nome = 'Nome novo';
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'De novo'))).codigo).toBe('SEM_ALTERACOES');
+      expect(await revisaoFinal.executar(gestorA, a.id)).toMatchObject({ estado: 'igual', comportamentoMudou: false });
+      await limpar(gestorA);
+    });
+
+    it('Gestor de Relatórios só com "Agentes de IA", sem horário: a revisão não traz pendência de horário; com "Os dois relatórios", traz', async () => {
+      const objetivos = ['relatorio-agentes', 'relatorio-completo'].map((id) => ({ id, titulo: id, descricao: 'x', perguntas: [], exemplos: [] }));
+      await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
+      try {
+        const a = await criar.executar(gestorA, { perfilId, nome: 'Revisão do Gestor' });
+        const codigos = async (id: string) => {
+          await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': id } });
+          const r = await revisaoFinal.executar(gestorA, a.id);
+          return [...r.pendencias, ...r.etapas.flatMap((e) => e.pendencias)].filter((p) => p.bloqueia).map((p) => p.codigo);
+        };
+        expect(await codigos('relatorio-agentes')).toEqual([]);
+        expect(await codigos('relatorio-completo')).toEqual(['HORARIO_NAO_DEFINIDO']);
+      } finally {
+        await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+        await limpar(gestorA);
+      }
+    });
+
     it('empresa com alterações não publicadas (caso 38); agente de outra empresa não existe aqui', async () => {
       const a = await criarAgente(gestorA, 'Revisão empresa');
       diferenciaisDoRascunho = 'Outro diferencial';

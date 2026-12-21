@@ -1,8 +1,10 @@
 // DEV-366: o histórico e a revisão final mostram o mesmo resumo por etapa da API (docs/especificacoes/dev-366-comparador-por-etapa.md, seção 9).
 // Textos de tela: PROPOSTA (aguardam aprovação da Upp). "Outra aba" é a API mexendo no rascunho depois que a tela abriu.
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';
+import { comBancoLocal } from './preparar';
 
 let api: ClienteApi;
 let id: string;
@@ -214,6 +216,53 @@ test.describe('revisão final', () => {
     const tom = cartao(janela, 'Tom de voz: 1 alteração');
     await expect(tom.locator('.u-agente-diferencas__de')).toContainText('Formal e Objetivo');
     await expect(tom.locator('.u-agente-diferencas__para')).toContainText('Natural e Próximo');
+  });
+
+  test('aviso "Publique de novo" (publicado no formato 2): os campos não mudaram, e a janela deixa publicar', async ({ page }) => {
+    await publicar('Primeira');
+    // A versão publicada não muda (trava do banco): entra uma igual, com o formato antigo, e passa a ser a vigente.
+    const antiga = randomUUID();
+    await comBancoLocal(async (banco) => {
+      await banco.query(
+        `INSERT INTO agent_versions (id, agent_id, tenant_id, numero, config, prompt_compilado, execucao, hash, nota, origem, autor_id, autor_nome)
+         SELECT $2, agent_id, tenant_id, 2, jsonb_set(config, '{meta,formatoVersao}', '2'), prompt_compilado, execucao, hash, 'Formato 2', origem, autor_id, autor_nome
+         FROM agent_versions WHERE agent_id = $1 AND numero = 1`,
+        [id, antiga],
+      );
+      await banco.query('UPDATE agents SET versao_publicada_id = $2 WHERE id = $1', [id, antiga]);
+    });
+    await abrirEditor(page);
+    await expect(page.getByText('As instruções do agente foram atualizadas pelo sistema. Publique de novo para aplicar.')).toBeVisible();
+    const janela = await abrirRevisao(page);
+    await expect(janela.getByText('Os seus campos não mudaram. As instruções do agente foram atualizadas pelo sistema e esta publicação as aplica.')).toBeVisible();
+    await expect(janela.getByRole('heading', { name: /alteraç(ão|ões)$/ })).toHaveCount(0);
+    await expect(janela.getByText('Não há o que publicar.')).toHaveCount(0);
+    await janela.getByRole('textbox', { name: /nota|Nota/ }).fill('Instruções novas');
+    await janela.getByRole('button', { name: /^Publicar/ }).click();
+    await expect(janela).toBeHidden({ timeout: 30_000 });
+    expect((await detalhe()).versaoPublicada.numero).toBe(3);
+    await expect(page.getByText('Publique de novo para aplicar.')).toHaveCount(0);
+  });
+
+  test('Gestor de Relatórios só com "Agentes de IA", sem horário: nenhuma pendência de horário, e publica', async ({ page }) => {
+    await arquivarAgente(api, id);
+    const modelo = (await api.get('/profiles')).corpo.itens.find((p: { nome: string }) => p.nome === 'Gestor de Relatórios');
+    const r = await api.post('/agents', { perfilId: modelo.id, nome });
+    expect(r.status, JSON.stringify(r.corpo)).toBe(201);
+    id = r.corpo.id;
+    // As duas perguntas obrigatórias do objetivo entram respondidas: sobra só o horário para faltar.
+    const periodo = modelo.objetivos.find((o: { id: string }) => o.id === 'relatorio-agentes').perguntas.find((p: { id: string }) => p.id === 'periodo-padrao').opcoes[0].id;
+    await salvar({ 'objetivo.id': 'relatorio-agentes', 'objetivo.respostas': { 'quem-pode': 'A gerência', 'periodo-padrao': periodo } });
+    const faltam = ((await api.get(`/agents/${id}/validation`)).corpo.etapas as Array<{ pendencias: Array<{ bloqueia: unknown; mensagem: string }> }>).flatMap((e) => e.pendencias).filter((p) => p.bloqueia).map((p) => p.mensagem);
+    expect(faltam, 'nada mais impede publicar').toEqual([]);
+    await abrirEditor(page);
+    const janela = await abrirRevisao(page);
+    await expect(janela.locator('.u-revisao__etapa').first()).toBeVisible();
+    await expect(janela.locator('.u-revisao__pendencia')).toHaveCount(0);
+    await expect(janela.getByText(/Cadastre o horário/)).toHaveCount(0);
+    await page.screenshot({ path: process.env.FOTO_GESTOR ?? test.info().outputPath('gestor.png') });
+    await janela.getByRole('button', { name: /^Publicar/ }).click();
+    await expect(janela).toBeHidden({ timeout: 30_000 });
   });
 
   test('a revisão não carregou: avisa, e a publicação continua possível', async ({ page }) => {
