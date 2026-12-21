@@ -1,3 +1,4 @@
+import { escolherMensagemDeProblema, MENSAGEM_PROBLEMA_FIXA, type OrigemTextoProblema } from '../../../../compartilhado/domain/mensagem-problema';
 import type { CategoriaAtendimento } from '../atendimento';
 
 export interface SaidaParaDecidir {
@@ -19,14 +20,8 @@ export interface ConfigParaDecidir {
   problemaPadraoDoModelo?: string | null;
 }
 
-/** De onde veio o texto da mensagem de problemas: da versão publicada, do modelo do agente ou o texto fixo. */
-export type OrigemTextoProblema = 'agente' | 'padrao_do_modelo' | 'texto_fixo';
-
-/**
- * PROPOSTA (texto para a Upp ajustar): último recurso quando a versão publicada e o modelo do agente não têm mensagem de problema.
- * Curto e neutro: não promete retorno de uma pessoa nem prazo, porque nada garante que haverá.
- */
-export const MENSAGEM_PROBLEMA_FIXA = 'Desculpe, não consegui responder agora. Pode tentar de novo em alguns minutos?';
+// A regra mora em `compartilhado/domain/mensagem-problema.ts` (o chat de teste usa a mesma função); reexportada para quem já importa daqui.
+export { MENSAGEM_PROBLEMA_FIXA, type OrigemTextoProblema };
 
 /** O que enviar ao contato e o que fazer depois (spec 6.7). `texto = null` não envia nada. */
 export interface DecisaoEnvio {
@@ -44,17 +39,10 @@ export const ATRASO_MAXIMO_POR_MENSAGEM_S = 30;
 
 const textoOuNulo = (t: string): string | null => (t.trim() ? t : null);
 
-/**
- * Mensagem de problemas (PROPOSTA de regra, a Upp ajusta). A mensagem da versão publicada vale exatamente como está. Vazia ou só com espaços
- * (agente publicado antes do PR #50), vale o texto padrão atual do modelo do agente; sem ele, o texto fixo. Nunca fica sem nada: antes, a
- * mensagem vazia fazia o contato não receber resposta nenhuma quando o agente falhava. A versão publicada não muda.
- */
+/** Mensagem de problemas: a regra é `escolherMensagemDeProblema` (a mesma do chat de teste). A versão publicada não muda. */
 function problema(categoria: CategoriaAtendimento, c: ConfigParaDecidir): DecisaoEnvio {
-  const propria = textoOuNulo(c.problemas.mensagem);
-  if (propria) return { categoria, texto: propria, atrasoSegundos: 0, origemTextoProblema: 'agente' };
-  const padrao = (c.problemaPadraoDoModelo ?? '').trim();
-  if (padrao) return { categoria, texto: padrao, atrasoSegundos: 0, origemTextoProblema: 'padrao_do_modelo' };
-  return { categoria, texto: MENSAGEM_PROBLEMA_FIXA, atrasoSegundos: 0, origemTextoProblema: 'texto_fixo' };
+  const { texto, origem } = escolherMensagemDeProblema(c.problemas.mensagem, c.problemaPadraoDoModelo);
+  return { categoria, texto, atrasoSegundos: 0, origemTextoProblema: origem };
 }
 
 /**
