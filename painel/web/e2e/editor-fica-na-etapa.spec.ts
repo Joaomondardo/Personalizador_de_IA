@@ -91,7 +91,7 @@ test('criação: depois de "Adicionar resposta" num card, o editor continua na e
   // Primeira resposta: cria a base "Informações de <nome fantasia>" e vincula. Segunda: vai para a mesma base e recarrega o agente.
   await adicionar('Regiões atendidas', 'Quais cidades vocês atendem?', 'Atendemos a capital e a região metropolitana.');
   await expect(page.getByText(/Criamos a base "Informações de .+" para este agente\./)).toBeVisible();
-  await adicionar('O que perguntar ao interessado', 'Qual a sua cidade?', 'Perguntar a cidade antes de indicar a loja.');
+  await adicionar('Regiões atendidas', 'Vocês atendem o interior?', 'Atendemos as cidades da região metropolitana.');
 
   // Dá tempo para as recargas (a da tela e as do aviso em tempo real) terminarem, com o corpo lento.
   await page.waitForTimeout(6000);

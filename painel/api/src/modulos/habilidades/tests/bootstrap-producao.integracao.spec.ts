@@ -43,8 +43,8 @@ beforeEach(async () => {
 describe('bootstrap de produção: catálogo base', () => {
   it('cria só as habilidades implementadas e as settings padrão', async () => {
     const novas = await r.aplicarCatalogoBase(dono, { apenasImplementadas: true });
-    // Os 2 perfis de demonstração e os 8 modelos do catálogo (E1.2), estes em rascunho até a Upp publicar.
-    expect(novas).toEqual({ skills: 11, settings: 4, agent_profiles: 10 });
+    // Os 2 perfis de demonstração e os 9 modelos do catálogo (E1.2 e o Gestor de Relatórios, ficha 009).
+    expect(novas).toEqual({ skills: 11, settings: 4, agent_profiles: 11 });
 
     const skills = (await dono.query('SELECT chave, implementada, habilitada, ordem, tipo, fase FROM pg_temp.skills ORDER BY ordem')).rows;
     expect(skills.map((s) => s.chave)).toEqual(['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'interpretar_datas', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card']);
@@ -68,11 +68,13 @@ describe('bootstrap de produção: catálogo base', () => {
     const todos = (await dono.query('SELECT id, nome, ativo, todas_empresas, padroes, habilidades, situacao_catalogo FROM pg_temp.agent_profiles ORDER BY nome')).rows;
     const rows = todos.filter((p) => ['Atendimento geral', 'Pré-vendas'].includes(p.nome));
     expect(rows.map((p) => p.nome)).toEqual(['Atendimento geral', 'Pré-vendas']);
-    // Perfis de demonstração ficam publicados (contratos, E1: aceito pelo João, 18/12); os 8 modelos do catálogo nascem em rascunho.
-    expect(rows.every((p) => p.situacao_catalogo === 'PUBLICADO')).toBe(true);
+    // Esteira por agente (Ruda, 21/12): em produção os perfis de demonstração ficam fora do catálogo do cliente (rascunho) e os modelos
+    // nascem como na esteira: 8 publicados e o SDR consultivo em rascunho. Nenhum com vínculo com empresa (a Upp libera pela aba Empresas).
+    expect(rows.every((p) => p.situacao_catalogo === 'RASCUNHO')).toBe(true);
     const modelos = todos.filter((p) => !rows.includes(p));
-    expect(modelos).toHaveLength(8);
-    expect(modelos.every((p) => p.situacao_catalogo === 'RASCUNHO' && p.ativo && p.todas_empresas === false)).toBe(true);
+    expect(modelos).toHaveLength(9);
+    expect(modelos.filter((p) => p.situacao_catalogo === 'RASCUNHO').map((p) => p.nome)).toEqual(['SDR consultivo']);
+    expect(modelos.every((p) => p.ativo && p.todas_empresas === false)).toBe(true);
     for (const p of todos) expect(p.padroes.ia.tetoTokens).toEqual({ ativo: true, valor: 20000 });
     expect(rows.every((p) => p.ativo && p.todas_empresas === false)).toBe(true);
     const prevendas = rows.find((p) => p.nome === 'Pré-vendas');
@@ -87,9 +89,9 @@ describe('bootstrap de produção: catálogo base', () => {
     await r.aplicarCatalogoBase(dono, { apenasImplementadas: true });
     await dono.query(`UPDATE pg_temp.agent_profiles SET nome = 'Meu perfil', todas_empresas = true WHERE nome = 'Pré-vendas'`);
     expect(await r.aplicarCatalogoBase(dono, { apenasImplementadas: true })).toMatchObject({ agent_profiles: 0 });
-    const { rows } = await dono.query(`SELECT nome, todas_empresas FROM pg_temp.agent_profiles WHERE situacao_catalogo = 'PUBLICADO' ORDER BY nome`);
+    const { rows } = await dono.query(`SELECT nome, todas_empresas FROM pg_temp.agent_profiles WHERE nome IN ('Atendimento geral', 'Meu perfil', 'Pré-vendas') ORDER BY nome`);
     expect(rows).toEqual([{ nome: 'Atendimento geral', todas_empresas: false }, { nome: 'Meu perfil', todas_empresas: true }]);
-    expect((await dono.query('SELECT count(*)::int AS n FROM pg_temp.agent_profiles')).rows[0].n).toBe(10);
+    expect((await dono.query('SELECT count(*)::int AS n FROM pg_temp.agent_profiles')).rows[0].n).toBe(11);
   });
 
   it('rodar duas vezes não duplica nem sobrescreve o que a Upp ajustou', async () => {

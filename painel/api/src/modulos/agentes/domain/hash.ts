@@ -34,7 +34,7 @@ function ordenar(v: unknown): unknown {
 export function configParaHash<T>(config: T): T {
   const ehRegistro = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
   if (!ehRegistro(config)) return config;
-  const vazio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+  const vazio = (v: unknown) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
   // `objetivo.descricao` saiu (Frente P): config que ainda o traz tem o texto movido para as regras do cliente antes de entrar no hash.
   const saida: Record<string, unknown> = { ...moverDetalhesDoObjetivo(config) };
 

@@ -71,6 +71,11 @@ export interface FatosValidacao {
   obrigatorios?: readonly string[];
   /** Ids dos objetivos do agente do catálogo (DEV-364). Ausente: o objetivo escolhido não é conferido contra a lista. */
   objetivosCatalogo?: readonly string[];
+  /**
+   * Perguntas obrigatórias do objetivo escolhido que estão sem resposta válida (esteira por agente, 20/12). Cada uma bloqueia só a
+   * publicação, na etapa "Quem é o agente". Ausente: nenhuma pendência de pergunta.
+   */
+  perguntasSemResposta?: ReadonlyArray<{ id: string; texto: string }>;
   /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
   cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean }>;
   /** Ids dos cards com item pronto nas bases vinculadas (E3). */
@@ -152,6 +157,9 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   } else if (!idObjetivo && (listaObjetivos === undefined || listaObjetivos.length > 0)) {
     if (obrigatorios.has('objetivo.id')) bloqueio('objetivo.id', 'OBJETIVO_OBRIGATORIO', 'Escolha o objetivo do agente antes de publicar.', undefined, 'publicacao');
     else aviso('quem', 'objetivo.id', 'SEM_OBJETIVO', 'Escolha um objetivo para o agente saber o que priorizar.');
+  }
+  for (const p of f.perguntasSemResposta ?? []) {
+    bloqueio('objetivo.respostas', 'PERGUNTA_OBRIGATORIA', `Responda "${p.texto}" antes de continuar. É uma informação obrigatória para este agente.`, p.id, 'publicacao');
   }
 
 

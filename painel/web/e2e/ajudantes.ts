@@ -201,10 +201,13 @@ export async function irParaEtapa(page: Page, titulo: string): Promise<void> {
   await expect(atual).toBeVisible();
   if ((await atual.textContent())?.includes('Quem é')) await objetivos.first().waitFor({ timeout: 5_000 }).catch(() => undefined);
   if ((await objetivos.count()) > 0 && (await objetivos.evaluateAll((r) => r.every((x) => !(x as HTMLInputElement).checked)))) await objetivos.first().check({ force: true });
-  for (let i = 0; i < 9 && !(await alvo.isVisible()); i++) {
+  // Esteira por agente (21/12): pergunta obrigatória sem resposta trava a etapa "Quem é"; responde com a primeira opção (ou um texto).
+  const trava = page.getByRole('alert').filter({ hasText: 'Para continuar' });
+  for (let i = 0; i < 12 && !(await alvo.isVisible()); i++) {
     const antes = await atual.textContent();
     await page.getByRole('button', { name: 'Próxima etapa' }).click();
-    await expect.poll(async () => (await ciente.isVisible()) || (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => (await ciente.isVisible()) || (await trava.isVisible()) || (await atual.textContent()) !== antes, { timeout: 15_000 }).toBe(true);
+    if ((await atual.textContent()) === antes && (await trava.isVisible()) && (await responderObrigatorias(page)) > 0) continue;
     if (await ciente.isVisible()) {
       await ciente.click();
       await page.getByRole('button', { name: 'Próxima etapa' }).click();
@@ -227,6 +230,22 @@ export interface AgenteCriado {
 export async function acessoLiberado(api: ClienteApi): Promise<boolean> {
   const r = await api.get('/agents/acesso');
   return r.status === 200 && r.corpo.acessoHabilitado === true;
+}
+
+/** Responde as perguntas obrigatórias marcadas na etapa "Quem é": primeira opção, primeira caixa ou um texto curto. Devolve quantas respondeu. */
+async function responderObrigatorias(page: Page): Promise<number> {
+  const faltando = page.locator('.u-agente-pergunta, .u-field').filter({ has: page.getByText('Responda esta pergunta. Ela é obrigatória para este agente.') });
+  const total = await faltando.count();
+  for (let i = 0; i < total; i++) {
+    const p = faltando.first();
+    const salvou = page.waitForResponse((r) => r.url().includes('/draft') && r.request().method() === 'PATCH', { timeout: 15_000 }).catch(() => undefined);
+    if ((await p.getByRole('radio').count()) > 0) await p.getByRole('radio').first().check({ force: true });
+    else if ((await p.getByRole('checkbox').count()) > 0) await p.getByRole('checkbox').first().check({ force: true });
+    else await p.getByRole('textbox').first().fill('Resposta do teste e2e');
+    await salvou;
+    await expect(faltando).toHaveCount(total - i - 1);
+  }
+  return total;
 }
 
 /** Cria um agente rascunho (agente "Atendimento geral" do catalogo do seed) com nome unico. Quem chama e responsavel por arquivar. */

@@ -26,6 +26,9 @@ const CONGELADAS: Record<string, string> = {
   // Frente C: só dados. Perguntas do catálogo do servidor iguais às do seed (só em perfil que a Upp não editou), respostas levadas para os
   // ids novos e raciocínio padrão baixo em SDR e Recepcionista / Triagem. Teste em migracao-0007.integracao.spec.ts.
   '0007_perguntas_do_catalogo_no_servidor': '4e1f332c697b8e453a7102ae49ccc01bde2f8683bbec6f5383700e91574a8633',
+  // Esteira por agente (Ruda, 21/12): só dados. Catálogo do servidor igual ao seed (perguntas obrigatórias e de várias opções, cards,
+  // situação), ações do Customer Success e demonstração fora do catálogo. Teste em migracao-0008.integracao.spec.ts.
+  '0008_catalogo_da_esteira_por_agente': '0535c985043cc39cff30e6c53ad7970f2b6749d4d4b3b776620513b52a1bcc2c',
 };
 
 describe('migrações congeladas', () => {

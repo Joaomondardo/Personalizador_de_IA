@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { validarCards } from '../domain/catalogo';
+import { type PerguntaObjetivo, validarCards, validarCatalogo } from '../domain/catalogo';
 import { definicaoPerfilSchema } from '../presentation/schemas/perfil.schema';
 
 interface PerfilSeed {
@@ -34,6 +33,7 @@ describe('perfis padrão do bootstrap de produção', () => {
     expect(perfis.map((p) => p.nome)).toEqual([
       'Atendimento geral', 'Pré-vendas',
       'Financeiro', 'SDR', 'SDR consultivo', 'Recepcionista / Triagem', 'Vendedor', 'Customer Success', 'Suporte', 'Gestor de Atendimento',
+      'Gestor de Relatórios',
     ]);
     for (const p of perfis) {
       const corpo = {
@@ -50,29 +50,39 @@ describe('perfis padrão do bootstrap de produção', () => {
     }
   });
 
-  it('catálogo (18/12): em produção os 8 modelos nascem em rascunho (textos PENDENTE); no seed entram os 4 aprovados', async () => {
+  it('catálogo (esteira por agente, 21/12): 8 modelos publicados e o SDR consultivo em rascunho; em produção a demonstração fica fora', async () => {
     const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
-    const producao = seed.perfisDeProducao().filter((p) => p.chave.startsWith('catalogo-'));
-    expect(producao).toHaveLength(8);
-    expect(producao.every((p) => p.situacaoCatalogo === 'RASCUNHO')).toBe(true);
-    const publicados = seed.perfis({ provedorId: null, modelo: 'm', esforco: null }).filter((p) => p.chave.startsWith('catalogo-') && p.situacaoCatalogo === 'PUBLICADO');
-    expect(publicados.map((p) => p.nome)).toEqual(['Financeiro', 'SDR', 'SDR consultivo', 'Recepcionista / Triagem']);
-    for (const p of producao) {
+    const publicados = ['Financeiro', 'SDR', 'Recepcionista / Triagem', 'Vendedor', 'Customer Success', 'Suporte', 'Gestor de Atendimento', 'Gestor de Relatórios'];
+    const producao = seed.perfisDeProducao();
+    const catalogo = producao.filter((p) => p.chave.startsWith('catalogo-'));
+    expect(catalogo).toHaveLength(9);
+    expect(producao.filter((p) => p.situacaoCatalogo === 'PUBLICADO').map((p) => p.nome)).toEqual(publicados);
+    expect(producao.find((p) => p.chave === 'catalogo-sdr-consultivo')?.situacaoCatalogo).toBe('RASCUNHO');
+    // Atendimento geral e Pré-vendas são de demonstração: no seed (desenvolvimento e e2e) continuam publicados; em produção, em rascunho.
+    expect(producao.filter((p) => !p.chave.startsWith('catalogo-')).map((p) => p.situacaoCatalogo)).toEqual(['RASCUNHO', 'RASCUNHO']);
+    const doSeed = seed.perfis({ provedorId: null, modelo: 'm', esforco: null });
+    expect(doSeed.filter((p) => p.chave.startsWith('catalogo-') && p.situacaoCatalogo === 'PUBLICADO').map((p) => p.nome)).toEqual(publicados);
+    for (const p of catalogo) {
       expect(p.obrigatorios?.slice(0, 3)).toEqual(['identidade.nome', 'identidade.saudacao', 'horarios.faixas']);
       expect(p.obrigatorios).not.toContain('identidade.encerramento');
       expect(p.objetivos?.length).toBeGreaterThan(0);
+      expect(validarCatalogo({ objetivos: p.objetivos as never, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase as never, situacaoCatalogo: p.situacaoCatalogo as never }), p.nome).toEqual([]);
     }
   });
 
-  it('cards da base (E3, aprovados em 18/12): os 4 publicados têm 4 cards, de 1 a 3 obrigatórios, e passam na regra de publicar', async () => {
+  it('cards da base (esteira por agente): os publicados têm de 3 a 4 cards, ao menos 1 obrigatório, e passam na regra de publicar', async () => {
     const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
     const publicados = seed.perfis({ provedorId: null, modelo: 'm', esforco: null }).filter((p) => p.chave.startsWith('catalogo-') && p.situacaoCatalogo === 'PUBLICADO');
     const titulos = Object.fromEntries(publicados.map((p) => [p.nome, (p.cardsBase ?? []).map((c) => `${c.titulo}${c.obrigatorio ? ' *' : ''}`)]));
     expect(titulos).toEqual({
-      Financeiro: ['Como atender cada pedido *', 'Cobrança e negociação *', 'Identificação e sigilo *', 'Perguntas frequentes'],
-      SDR: ['Produtos e serviços *', 'Regiões atendidas *', 'O que perguntar ao interessado *', 'Perguntas frequentes'],
-      'SDR consultivo': ['Catálogo de produtos e aplicações *', 'Diagnóstico da necessidade *', 'Outros assuntos e limites *', 'Perguntas frequentes'],
+      Financeiro: ['Como atender cada pedido *', 'Regras de juros, multa e parcelamento', 'Perguntas frequentes'],
+      SDR: ['Produtos e serviços *', 'Regiões atendidas *', 'Perguntas frequentes'],
       'Recepcionista / Triagem': ['O que a empresa faz e seus setores *', 'Assuntos que chegam *', 'O que perguntar em cada assunto', 'Perguntas frequentes'],
+      Vendedor: ['Produtos e serviços *', 'Condições de compra *', 'Objeções e respostas', 'Perguntas frequentes'],
+      'Customer Success': ['O que o cliente contratou *', 'Dúvidas de uso *', 'Implantação', 'Jeito da empresa e cultura'],
+      Suporte: ['Produtos e serviços atendidos *', 'Procedimentos de solução *', 'Perguntas frequentes'],
+      'Gestor de Atendimento': ['Equipes e o que cada uma atende *', 'Como vocês leem os números', 'Critérios de qualidade'],
+      'Gestor de Relatórios': ['Equipes e o que cada uma atende *', 'Como vocês leem os números', 'Para que vocês usam os relatórios'],
     });
     for (const p of publicados) {
       expect(validarCards(p.cardsBase as never, 'PUBLICADO'), p.nome).toEqual([]);
@@ -83,30 +93,42 @@ describe('perfis padrão do bootstrap de produção', () => {
     expect(todos.some((t) => /horário|transfer|follow/.test(t))).toBe(false);
   });
 
-  it('cards dos 4 modelos em rascunho: iguais, campo a campo, à especificação aprovada; continuam em rascunho e o Gestor tem só 2', async () => {
+  it('perguntas (esteira por agente): as obrigatórias de cada agente e o aviso de cada opcional', async () => {
     const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
-    const doc = readFileSync(join(__dirname, '..', '..', '..', '..', '..', '..', 'docs', 'especificacoes', 'cards-base-modelos-em-rascunho.md'), 'utf8');
-    // Cada seção "## N. Modelo" do documento tem uma tabela com uma linha por card (a primeira célula é o id entre crases).
-    const daEspecificacao = (titulo: string) => {
-      const secao = doc.split(/^## /m).find((parte) => new RegExp(`^\\d+\\. ${titulo}\\r?\\n`).test(parte));
-      if (!secao) throw new Error(`Seção "${titulo}" não encontrada na especificação.`);
-      return secao.split(/\r?\n/).filter((linha) => linha.startsWith('| `')).map((linha) => {
-        const [id = '', tituloCard = '', paraQueServe = '', orientacoes = '', exemplo = '', obrigatorio = ''] = linha.split('|').slice(1).map((c) => c.trim());
-        return { id: id.replace(/`/g, ''), titulo: tituloCard, paraQueServe, exemplo, orientacoes: orientacoes.split('; '), obrigatorio: obrigatorio.startsWith('sim') };
-      });
-    };
-    const modelos = { Vendedor: 4, 'Customer Success': 4, Suporte: 4, 'Gestor de Atendimento': 2 };
-    for (const lista of [seed.perfisDeProducao(), seed.perfis({ provedorId: null, modelo: 'm', esforco: null })]) {
-      for (const [nome, quantos] of Object.entries(modelos)) {
-        const p = lista.find((x) => x.nome === nome);
-        expect(p?.situacaoCatalogo, nome).toBe('RASCUNHO');
-        expect(p?.cardsBase, nome).toHaveLength(quantos);
-        expect(p?.cardsBase, nome).toEqual(daEspecificacao(nome));
-        expect(validarCards(p?.cardsBase as never, 'RASCUNHO'), nome).toEqual([]);
+    const lista = seed.perfisDeProducao().filter((p) => p.situacaoCatalogo === 'PUBLICADO');
+    const resumo = Object.fromEntries(lista.map((p) => {
+      const perguntas = (p.objetivos as Array<{ perguntas: PerguntaObjetivo[] }>).flatMap((o) => o.perguntas);
+      const unicas = [...new Map(perguntas.map((q) => [q.id, q])).values()];
+      return [p.nome, unicas.map((q) => `${q.id}${q.obrigatoria ? ' *' : ''}`)];
+    }));
+    expect(resumo).toEqual({
+      Financeiro: ['pedidos-atendidos *', 'juros-parcelamento *', 'pede-antes', 'prazo-retorno'],
+      SDR: ['passa-preco *', 'o-que-descobre *', 'fora-da-area *', 'interessado-pronto'],
+      'Recepcionista / Triagem': ['setor-padrao *', 'prazo-retorno'],
+      Vendedor: ['como-compra *', 'passa-preco *', 'desconto *', 'antes-de-oferecer', 'quando-chamar-equipe'],
+      'Customer Success': ['tem-implantacao *', 'indicar-produtos *', 'cancelamento *', 'pedir-opiniao', 'prazo-retorno'],
+      Suporte: ['o-que-pergunta *', 'tentativas *', 'pagina-status', 'prazo-retorno'],
+      'Gestor de Atendimento': ['quem-pode *', 'equipes-acompanhadas', 'por-atendente *', 'mais-importa'],
+      'Gestor de Relatórios': ['quem-pode *', 'periodo-padrao *', 'equipes-acompanhadas', 'por-atendente *', 'comparar-anterior', 'agentes-incluidos'],
+    });
+    for (const p of lista) {
+      for (const q of (p.objetivos as Array<{ perguntas: PerguntaObjetivo[] }>).flatMap((o) => o.perguntas)) {
+        // Obrigatória não tem aviso (não dá para seguir sem ela); a múltipla tem máximo dentro das opções.
+        if (q.obrigatoria) expect(q.aviso, `${p.nome}: ${q.id}`).toBeUndefined();
+        if (q.tipo === 'multipla') expect(q.maximo ?? 0, `${p.nome}: ${q.id}`).toBeLessThanOrEqual(q.opcoes?.length ?? 0);
       }
     }
-    // O Gestor de Atendimento não tem perguntas frequentes e só o primeiro card é obrigatório (itens 92 e 94).
-    const gestor = seed.perfisDeProducao().find((x) => x.nome === 'Gestor de Atendimento');
-    expect(gestor?.cardsBase?.map((c) => `${c.id}${c.obrigatorio ? ' *' : ''}`)).toEqual(['equipes-responsaveis *', 'criterios-qualidade']);
+    // A pergunta opcional que muda o atendimento tem aviso ("Estou ciente"); as listas "deixe vazio para todas" não.
+    const semAviso = lista.flatMap((p) => (p.objetivos as Array<{ perguntas: PerguntaObjetivo[] }>).flatMap((o) => o.perguntas))
+      .filter((q) => !q.obrigatoria && !q.aviso).map((q) => q.id);
+    expect([...new Set(semAviso)].sort()).toEqual(['agentes-incluidos', 'equipes-acompanhadas']);
+  });
+
+  it('Customer Success: "Encerrar o atendimento" travada e ligada, "Anotar no card" já vem ligada', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    const cs = seed.perfisDeProducao().find((p) => p.chave === 'catalogo-customer-success');
+    expect(cs?.habilidades.concluir_atendimento).toBe('leitura');
+    expect(cs?.habilidades.anotar_card).toBe('edicao');
+    expect((cs?.padroes.habilidades as { ativas: string[] }).ativas).toEqual(['consultar_base', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento']);
   });
 });

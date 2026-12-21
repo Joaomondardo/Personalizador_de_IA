@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, GrupoRadio, Radio } from '@/componentes';
+import { AreaTexto, BloqueadoPelaUpp, Botao, CaixaSelecao, Campo, CartaoRadio, GrupoRadio, Icone, Radio } from '@/componentes';
 import { tamanhoTexto } from '@/lib/formatar';
 import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
 import { ValorLeitura, useApresentacao } from './Campos';
@@ -14,7 +14,9 @@ const TITULO_OBJETIVO = 'Objetivo do agente';
 const TEXTO_OBJETIVO = 'Escolha o que este agente precisa conseguir nas conversas.';
 const ROTULO_ESCOLHIDO = 'Objetivo escolhido';
 const TITULO_PERGUNTAS = 'Perguntas sobre o objetivo';
-const TEXTO_PERGUNTAS = 'Responda o que fizer sentido para a sua empresa. Nenhuma pergunta é obrigatória: sem resposta, o agente segue o padrão.';
+// Esteira por agente (21/12): perguntas obrigatórias marcadas com *; as outras, sem resposta, seguem o padrão (e podem gerar o aviso).
+const TEXTO_PERGUNTAS = 'Responda com os botões. As marcadas com * são obrigatórias; nas outras, sem resposta, o agente segue o padrão.';
+const ERRO_OBRIGATORIA = 'Responda esta pergunta. Ela é obrigatória para este agente.';
 const ROTULO_LIMPAR = 'Limpar resposta';
 const LIMITE_PADRAO_RESPOSTA = 300;
 const TITULO_EXEMPLOS = 'Exemplos:';
@@ -22,7 +24,8 @@ const TITULO_EXEMPLOS = 'Exemplos:';
 /**
  * Etapa "Quem é o agente" (DEV-364, seção 4.1): o agente do catálogo (só leitura), a escolha do objetivo na lista que a Upp
  * definiu e, depois de escolher, os exemplos e as perguntas desse objetivo (Frente P, decisão de 20/12): cada pergunta é um campo
- * (texto curto, sim ou não, ou escolha), nenhuma é obrigatória. O antigo campo "Detalhes do objetivo" saiu.
+ * (texto curto, sim ou não, escolha de uma opção ou várias opções). A Upp marca no catálogo as obrigatórias (esteira por agente, 21/12):
+ * sem resposta, a criação não passa desta etapa e o agente não publica. O antigo campo "Detalhes do objetivo" saiu.
  */
 export function EtapaQuem() {
   const { agente, config } = useEditor();
@@ -95,37 +98,78 @@ function ExemplosDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
 }
 
 const limiteDe = (p: PerguntaObjetivo) => p.limite ?? LIMITE_PADRAO_RESPOSTA;
-/** Resposta que o servidor aceita: texto cheio ou sem as pontas, até o limite; sim/não; opção da lista. Fora disso, não vale. */
-function respostaValida(p: PerguntaObjetivo, v: unknown): v is string | boolean {
+const maximoDe = (p: PerguntaObjetivo) => p.maximo ?? (p.opcoes ?? []).length;
+type Resposta = string | boolean | string[];
+/**
+ * Resposta que o servidor aceita: texto cheio ou sem as pontas, até o limite; sim/não; opção da lista; de 1 até o máximo de opções da
+ * lista, sem repetir. Fora disso, não vale.
+ */
+function respostaValida(p: PerguntaObjetivo, v: unknown): v is Resposta {
   if (p.tipo === 'sim_nao') return typeof v === 'boolean';
+  if (p.tipo === 'multipla') {
+    if (!Array.isArray(v) || v.length === 0 || v.length > maximoDe(p) || new Set(v).size !== v.length) return false;
+    return v.every((x) => typeof x === 'string' && (p.opcoes ?? []).includes(x));
+  }
   if (typeof v !== 'string' || v.trim() === '') return false;
   if (p.tipo === 'escolha') return (p.opcoes ?? []).includes(v.trim());
   return tamanhoTexto(v.trim()) <= limiteDe(p);
 }
-const textoDaResposta = (p: PerguntaObjetivo, v: unknown): string => (p.tipo === 'sim_nao' ? (v === true ? 'Sim' : v === false ? 'Não' : '') : typeof v === 'string' ? v : '');
+const textoDaResposta = (p: PerguntaObjetivo, v: unknown): string =>
+  p.tipo === 'sim_nao' ? (v === true ? 'Sim' : v === false ? 'Não' : '') : Array.isArray(v) ? v.join(', ') : typeof v === 'string' ? v : '';
+const limpa = (v: Resposta): Resposta => (typeof v === 'string' ? v.trim() : v);
+
+/** Erro da pergunta de botões, igual ao do `Campo` (ícone e texto). */
+function ErroPergunta({ texto }: { texto: string }) {
+  return (
+    <p className="u-error" role="alert">
+      <Icone nome="erro" tamanho={16} />
+      <span>{texto}</span>
+    </p>
+  );
+}
+
+/** Rótulo da pergunta com a marca de obrigatória (o * do `Campo`), para os grupos de botões. */
+function RotuloPergunta({ p }: { p: PerguntaObjetivo }) {
+  return (
+    <>
+      {p.texto}
+      {p.obrigatoria && (
+        <span className="u-label__req" aria-hidden="true">
+          *
+        </span>
+      )}
+    </>
+  );
+}
 
 /**
  * As perguntas do objetivo escolhido, uma por campo. Todas as respostas vão juntas em `objetivo.respostas` (o servidor guarda o conjunto
  * e descarta o que não pertence ao objetivo). Texto acima do limite fica na tela com o aviso e NÃO é enviado: o servidor segue com a última
- * resposta que valia, e os outros campos continuam sendo salvos.
+ * resposta que valia, e os outros campos continuam sendo salvos. A pergunta obrigatória sem resposta mostra o erro com a pendência da
+ * validação (PERGUNTA_OBRIGATORIA), e o erro some assim que há resposta, antes de a validação voltar.
  */
 function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
-  const { config, alterar, errosCampo, pendenciaDoCampo } = useEditor();
+  const { config, alterar, errosCampo, pendenciaDoCampo, validacao } = useEditor();
   const modo = useApresentacao('objetivo.respostas');
   const respostas: RespostasObjetivo = config.objetivo?.respostas ?? {};
   // O que o servidor tem de cada pergunta: o que vale hoje, para um texto grande demais não apagar a resposta anterior.
-  const enviadas = useRef<RespostasObjetivo>(Object.fromEntries(objetivo.perguntas.filter((p) => respostaValida(p, respostas[p.id])).map((p) => [p.id, typeof respostas[p.id] === 'string' ? String(respostas[p.id]).trim() : respostas[p.id]!])));
+  const enviadas = useRef<RespostasObjetivo>(Object.fromEntries(objetivo.perguntas.filter((p) => respostaValida(p, respostas[p.id])).map((p) => [p.id, limpa(respostas[p.id]!)])));
   if (modo === 'oculto') return null;
-  const problema = errosCampo['objetivo.respostas'] ?? pendenciaDoCampo('objetivo.respostas');
+  const obrigatorias = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => p.codigo === 'PERGUNTA_OBRIGATORIA');
+  const faltando = new Set(obrigatorias.map((p) => p.referencia).filter((r): r is string => Boolean(r)));
+  // A pendência geral do campo, sem repetir no fim o que já aparece em cada pergunta obrigatória.
+  const pendencia = pendenciaDoCampo('objetivo.respostas');
+  const problema = errosCampo['objetivo.respostas'] ?? (pendencia && !obrigatorias.some((p) => p.mensagem === pendencia) ? pendencia : undefined);
+  const erroDe = (p: PerguntaObjetivo) => (p.obrigatoria && faltando.has(p.id) && !respostaValida(p, respostas[p.id]) ? ERRO_OBRIGATORIA : undefined);
 
-  const mudar = (p: PerguntaObjetivo, valor: string | boolean | undefined) => {
+  const mudar = (p: PerguntaObjetivo, valor: Resposta | undefined) => {
     const local: RespostasObjetivo = { ...respostas };
     if (valor === undefined) delete local[p.id];
     else local[p.id] = valor;
     const enviar: RespostasObjetivo = {};
     for (const q of objetivo.perguntas) {
       const v = local[q.id];
-      if (respostaValida(q, v)) enviar[q.id] = typeof v === 'string' ? v.trim() : v;
+      if (respostaValida(q, v)) enviar[q.id] = limpa(v);
       else if (v !== undefined && q.id in enviadas.current) enviar[q.id] = enviadas.current[q.id]!;
     }
     enviadas.current = enviar;
@@ -142,26 +186,61 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
         const valor = respostas[p.id];
         if (modo === 'bloqueado') return <BloqueadoPelaUpp key={p.id} rotulo={p.texto} valor={textoDaResposta(p, valor) || 'Não informado'} />;
         if (modo === 'leitura') return <ValorLeitura key={p.id} rotulo={p.texto} valor={textoDaResposta(p, valor)} />;
+        const erro = erroDe(p);
         if (p.tipo === 'texto') {
           const texto = typeof valor === 'string' ? valor : '';
           const tamanho = tamanhoTexto(texto.trim());
           const max = limiteDe(p);
           return (
-            <Campo key={p.id} rotulo={p.texto} opcional contador={{ atual: tamanho, max }} erro={tamanho > max ? `Use no máximo ${max} caracteres. Enquanto passar disso, este texto não é salvo.` : undefined}>
+            <Campo
+              key={p.id}
+              rotulo={p.texto}
+              obrigatorio={p.obrigatoria}
+              opcional={!p.obrigatoria}
+              contador={{ atual: tamanho, max }}
+              erro={tamanho > max ? `Use no máximo ${max} caracteres. Enquanto passar disso, este texto não é salvo.` : erro}
+            >
               <AreaTexto value={texto} rows={2} onChange={(e) => mudar(p, e.target.value === '' ? undefined : e.target.value)} />
             </Campo>
+          );
+        }
+        if (p.tipo === 'multipla') {
+          const opcoes = p.opcoes ?? [];
+          const marcadas = Array.isArray(valor) ? opcoes.filter((o) => valor.includes(o)) : [];
+          const max = maximoDe(p);
+          const marcar = (o: string, sim: boolean) => {
+            const nova = sim ? opcoes.filter((x) => x === o || marcadas.includes(x)) : marcadas.filter((x) => x !== o);
+            mudar(p, nova.length > 0 ? nova : undefined);
+          };
+          return (
+            <fieldset key={p.id} className="u-radiogroup u-agente-pergunta" aria-describedby={`ajuda-${p.id}`}>
+              <legend className="u-label">
+                <RotuloPergunta p={p} />
+              </legend>
+              <p id={`ajuda-${p.id}`} className="u-help">
+                {max < opcoes.length ? `Marque até ${max} (${marcadas.length} de ${max}).` : 'Marque quantas quiser.'}
+              </p>
+              <div className="u-agente-opcoes">
+                {opcoes.map((o) => {
+                  const marcada = marcadas.includes(o);
+                  return <CaixaSelecao key={o} rotulo={o} checked={marcada} disabled={!marcada && marcadas.length >= max} onChange={(e) => marcar(o, e.target.checked)} />;
+                })}
+              </div>
+              {erro && <ErroPergunta texto={erro} />}
+            </fieldset>
           );
         }
         const opcoes = p.tipo === 'sim_nao' ? [{ v: 'sim', r: 'Sim' }, { v: 'nao', r: 'Não' }] : (p.opcoes ?? []).map((o) => ({ v: o, r: o }));
         const atual = p.tipo === 'sim_nao' ? (valor === true ? 'sim' : valor === false ? 'nao' : null) : typeof valor === 'string' && opcoes.some((o) => o.v === valor) ? valor : null;
         return (
           <div key={p.id} className="u-agente-pergunta">
-            <GrupoRadio rotulo={p.texto} valor={atual} aoMudar={(v) => mudar(p, p.tipo === 'sim_nao' ? v === 'sim' : v)}>
+            <GrupoRadio rotulo={<RotuloPergunta p={p} />} valor={atual} aoMudar={(v) => mudar(p, p.tipo === 'sim_nao' ? v === 'sim' : v)}>
               {opcoes.map((o) => (
                 <Radio key={o.v} valor={o.v} rotulo={o.r} />
               ))}
             </GrupoRadio>
-            {atual !== null && (
+            {erro && <ErroPergunta texto={erro} />}
+            {atual !== null && !p.obrigatoria && (
               <Botao variante="ghost" tamanho="sm" onClick={() => mudar(p, undefined)}>
                 {ROTULO_LIMPAR}
               </Botao>

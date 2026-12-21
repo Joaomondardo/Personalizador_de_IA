@@ -33,8 +33,8 @@ interface ContextoGrupo {
 const Grupo = createContext<ContextoGrupo | null>(null);
 
 interface PropsGrupoRadio {
-  /** Rotulo do grupo (legend). */
-  rotulo: string;
+  /** Rotulo do grupo (legend). Aceita a marca de obrigatório junto do texto. */
+  rotulo: ReactNode;
   valor: string | null;
   aoMudar: (valor: string) => void;
   desabilitado?: boolean;

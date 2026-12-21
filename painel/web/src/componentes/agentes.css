@@ -262,3 +262,6 @@ p.u-teste-fontes { display: inline-flex; align-items: flex-start; gap: var(--up-
 .u-agente-chips { display: flex; flex-wrap: wrap; gap: var(--up-space-2); list-style: none; padding: 0; margin: 0; }
 .u-agente-aviso { display: flex; align-items: flex-start; gap: var(--up-space-1); }
 .u-link--botao { text-align: left; }
+/* Pergunta de várias opções (esteira por agente, 21/12): as caixas ocupam a largura em colunas, sem sobra grande em tela larga. */
+.u-agente-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--up-space-2) var(--up-space-4); }
+.u-agente-pergunta > .u-help { margin: 0; }

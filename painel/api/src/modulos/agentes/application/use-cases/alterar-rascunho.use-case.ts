@@ -27,10 +27,12 @@ const MENSAGEM_VIOLACAO: Record<string, string> = {
   CAMPO_DESCONHECIDO: 'Campo não reconhecido.',
   TIPO_INVALIDO: 'Valor inválido para este campo.',
   OPCAO_INVALIDA: 'Escolha uma das opções da lista.',
+  OPCOES_DEMAIS: 'Marque menos opções.',
 };
 
 export function textoDaViolacao(v: ViolacaoPatch): string {
   const base = MENSAGEM_VIOLACAO[v.motivo] ?? 'Valor inválido.';
+  if (v.motivo === 'OPCOES_DEMAIS' && v.limite) return v.limite === 1 ? 'Marque só 1 opção.' : `Marque no máximo ${v.limite} opções.`;
   return v.motivo === 'LIMITE_EXCEDIDO' && v.limite ? `Use no máximo ${v.limite} caracteres.` : base;
 }
 
