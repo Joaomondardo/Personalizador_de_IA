@@ -1,4 +1,5 @@
 import { CAMPOS_PERMISSAO } from '../config-agente';
+import { CAMPOS_HORARIO } from '../../../../compartilhado/domain/horario';
 import { jsonCanonico } from '../hash';
 import { type ContextoResumo, type MudancasEtapa, diferenca } from './resumo-por-etapa';
 import { ETAPAS_DO_EDITOR } from './rotulos-campos';
@@ -24,7 +25,8 @@ function ler(config: Registro, campo: string): unknown {
  */
 export function compararConfigs(a: Registro, b: Registro): DiferencaCampo[] {
   const diferencas: DiferencaCampo[] = [];
-  for (const campo of CAMPOS_PERMISSAO) {
+  // O horário da equipe não tem folha de permissão (regra fixa, vale para todo perfil): entra na comparação depois das folhas do perfil.
+  for (const campo of [...CAMPOS_PERMISSAO, ...CAMPOS_HORARIO]) {
     let de = ler(a, campo);
     let para = ler(b, campo);
     if (de === undefined && para === undefined) continue;

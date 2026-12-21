@@ -2,6 +2,9 @@ import type { ConfigAgente } from '../domain/config-agente';
 import { normalizarConfig } from '../domain/config-padrao';
 import type { EntradaCompilador } from '../domain/services/prompt-compiler';
 
+/** Horário da equipe que torna a configuração publicável (PASSO 2 de 21/12): segunda a sexta, 08:00 às 18:00. A `configDeTeste` não o tem: é o agente de antes do horário. */
+export const HORARIO_DE_TESTE = { faixas: [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' })), mensagemFora: '' };
+
 export function configDeTeste(extra: Partial<ConfigAgente> = {}): ConfigAgente {
   return normalizarConfig({
     identidade: { nome: 'Lia' },
@@ -13,6 +16,10 @@ export function configDeTeste(extra: Partial<ConfigAgente> = {}): ConfigAgente {
     problemas: { mensagem: 'Tive um problema.' },
     ...extra,
   });
+}
+
+export function configPublicavel(extra: Partial<ConfigAgente> = {}): ConfigAgente {
+  return configDeTeste({ horarios: HORARIO_DE_TESTE, ...extra });
 }
 
 export function entradaDeTeste(config: ConfigAgente = configDeTeste(), extra: Partial<EntradaCompilador> = {}): EntradaCompilador {

@@ -28,6 +28,8 @@ export function configVazia(): ConfigAgente {
     },
     problemas: { mensagem: '' },
     memoria: { modo: 'sessao' },
+    // Horário da equipe (DEV-364): vazio até o cliente cadastrar. Sem faixas, o agente atende e transfere como sempre, sem aviso.
+    horarios: { faixas: [], mensagemFora: '' },
   };
 }
 

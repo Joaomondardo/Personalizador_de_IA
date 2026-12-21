@@ -15,6 +15,7 @@ from ..domain.dados_empresa import fuso_da_execucao
 from ..domain.dados_externos import delimitar
 from ..domain.datas import descrever_momento
 from ..domain.erros import ErroExecucao, ErroGateway, TempoEsgotado
+from ..domain.horario import dentro_do_horario, resumir_horario
 from ..domain.limites import ControleLimites
 from ..domain.retencao import ACOES_QUE_ENCERRAM
 from ..domain.tipos import (
@@ -107,6 +108,17 @@ DETALHE_SEM_RESULTADO = "Informe o resultado do card: ganho ou perdido."
 DETALHE_ACAO_JA_TENTADA = "Esta ação já foi tentada nesta mensagem e não pode ser repetida agora. Não tente de novo: siga a conversa sem afirmar que foi feita."
 # Quantas recusas corrigíveis o motor deixa o modelo repetir por ação em uma mesma execução (o gateway não as conta: não gravam histórico).
 MAX_CORRECOES_POR_ACAO = 3
+# Transferência fora do horário da EQUIPE (DEV-364, HOR-6; decisão do João, 21/12). O agente atende sempre; só a transferência olha o horário
+# da equipe (manifesto `horario`), nunca o horário da empresa. Fora do horário e sem despedida: a 1ª tentativa é recusada (sem gastar a ação),
+# a 2ª transfere de verdade com o aviso padrão abaixo. Com despedida escrita, ou dentro do horário, nada muda. Sem `horario` no manifesto
+# (agente publicado antes do horário, ou horário malformado e ignorado), a regra não existe.
+# PROPOSTA de texto (da Upp, rascunho parte 1, seções 4 e 5, ainda aguardando aprovação): o PENDENTE é o texto final de cada um.
+DETALHE_EQUIPE_FORA_DO_HORARIO = (
+    "A equipe está fora do horário de atendimento agora. Escreva uma despedida curta que avise o contato que o atendimento por pessoas "
+    "só acontece no horário da equipe, e tente a transferência de novo."
+)
+AVISO_FORA_DO_HORARIO_COM_HORARIO = "Vou passar você para a nossa equipe, que atende {horario}. Assim que ela voltar, responde por aqui."
+AVISO_FORA_DO_HORARIO_SEM_HORARIO = "Vou passar você para a nossa equipe. Ela está fora do horário agora, mas responde por aqui assim que voltar."
 # Consultas ao catálogo (contrato, seção 3.5): o gateway devolve até 100 itens de até 100 caracteres. O que volta ao MODELO é menor (o resultado
 # fica no histórico e é reenviado a cada chamada): até 25 itens, nome até 60 caracteres. O id nunca é encurtado.
 LIMITE_ITENS_LISTA = 25
@@ -338,6 +350,8 @@ class FerramentasExecucao:
         # Ações cuja tentativa foi gasta (chegaram ao gateway e não foram recusadas antes de agir) e quantas recusas corrigíveis cada uma já teve.
         self._gastas: set[str] = set()
         self._correcoes: dict[str, int] = {}
+        # Recusas por transferência sem despedida fora do horário da equipe: contador PRÓPRIO, separado das correções do gateway.
+        self._recusas_fora_do_horario = 0
 
     def houve_acao_com_efeito(self) -> bool:
         """Alguma ação que muda algo de verdade (não consulta) já teve sucesso nesta execução?"""
@@ -351,6 +365,10 @@ class FerramentasExecucao:
     @property
     def correcoes(self) -> dict[str, int]:
         return self.__dict__.setdefault("_correcoes", {})
+
+    @property
+    def recusas_fora_do_horario(self) -> int:
+        return self.__dict__.setdefault("_recusas_fora_do_horario", 0)
 
     # ---------- montagem ----------
 
@@ -595,10 +613,31 @@ class FerramentasExecucao:
             return self._recusa_local(DETALHE_SEM_ID_DESTINO)
         if len(despedida) > LIMITE_DESPEDIDA:
             return self._recusa_local(DETALHE_DESPEDIDA_LONGA)
+        if not despedida and self._equipe_fora_do_horario():
+            # 1ª tentativa sem despedida: recusa corrigível, sem efetivar nada. 2ª: transfere com o aviso padrão (o contato nunca fica sem transferência).
+            if self.recusas_fora_do_horario < 1:
+                self.__dict__["_recusas_fora_do_horario"] = self.recusas_fora_do_horario + 1
+                return self._recusa_local(DETALHE_EQUIPE_FORA_DO_HORARIO)
+            despedida = self._aviso_fora_do_horario()
         parametros = {"tipo": tipo, "id": id}
         if despedida:
             parametros["despedida"] = despedida
         return self._acao_pelo_gateway(TRANSFERIR_ATENDIMENTO, parametros)
+
+    def _equipe_fora_do_horario(self) -> bool:
+        """O manifesto tem horário da equipe e o momento da execução (o simulado, no teste) cai fora dele. Sem horário: nunca."""
+        horario = getattr(self._manifesto, "horario", None)
+        if not horario:
+            return False
+        # O horário simulado só vale no modo teste; em produção é sempre o relógio real (mesma regra de `interpretar_datas`).
+        simulado = self._entrada.agora if self._entrada.modo == MODO_TESTE else None
+        return not dentro_do_horario(horario, simulado or self._agora())
+
+    def _aviso_fora_do_horario(self) -> str:
+        """Aviso padrão com o horário resumido; passando de LIMITE_DESPEDIDA caracteres, vai a versão sem horário."""
+        resumo = resumir_horario(self._manifesto.horario or ())
+        completo = AVISO_FORA_DO_HORARIO_COM_HORARIO.format(horario=resumo) if resumo else ""
+        return completo if completo and len(completo) <= LIMITE_DESPEDIDA else AVISO_FORA_DO_HORARIO_SEM_HORARIO
 
     def _definir_concluir_atendimento(self) -> DefinicaoFerramenta:
         parametro = ParametroFerramenta(

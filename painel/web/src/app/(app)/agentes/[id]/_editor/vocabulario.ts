@@ -31,6 +31,8 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'problemas.mensagem': 'Mensagem quando há um problema',
   'memoria.modo': 'Memória da conversa',
   'conhecimento.bases': 'Bases de conhecimento',
+  'horarios.faixas': 'Horário da equipe',
+  'horarios.mensagemFora': 'Orientação para fora do horário',
 };
 
 /** Limite usado quando o perfil nao informa um para a folha (contrato da API: ate 4000 caracteres). */
@@ -64,6 +66,8 @@ export const ETAPAS: DefinicaoEtapa[] = [
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente', 'regras.temasEvitar', 'regras.informacoesMencionar'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
+  // PROPOSTA (etapa nova, PASSO 2 de 21/12; id `horarios` do contrato C2 e posição do passo 7 da esteira): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
+  { id: 'horarios', titulo: 'Horário da equipe', curto: 'Horário', descricao: 'Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe.', campos: ['horarios.faixas', 'horarios.mensagemFora'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
   // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
   // QA de 21/12, achado 12: a descrição citava divisão em mensagens, ritmo de envio e limites, que a conta cliente não vê nesta etapa. PROPOSTA de texto.
@@ -135,7 +139,7 @@ export function etapaObjetivoVisivel(perfil: PerfilDoAgente, config: ConfigAgent
 
 export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean, temObjetivo: boolean): boolean {
   // "Sobre este agente" aparece sempre, mesmo com o objetivo oculto pelo perfil (DEV-364, seção 4.1).
-  if (e.id === 'empresa' || e.id === 'quem') return true;
+  if (e.id === 'empresa' || e.id === 'quem' || e.id === 'horarios') return true;
   if (e.id === 'objetivo') return temObjetivo;
   if (e.id === 'conhecimento') return temConhecimento;
   if (e.id === 'habilidades') return e.campos.some((c) => campoVisivel(perfil, c)) || Object.keys(perfil.habilidades).length > 0;
@@ -145,8 +149,19 @@ export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhe
 /** Validacao local para nao enviar o que o servidor vai recusar.  */
 /** Maximo de caracteres de cada item das listas de texto (igual ao padrao da API). */
 const LIMITE_ITEM_LISTA = 300;
+/** Mesmo limite da API para a orientação de fora do horário. */
+export const LIMITE_MENSAGEM_FORA = 300;
+/** Dia da semana como a API guarda no horário da equipe: 0 = domingo. */
+export const NOME_DIA_EQUIPE = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
 export function validarCampo(campo: string, valor: unknown): string | null {
+  if (campo === 'horarios.mensagemFora' && typeof valor === 'string' && valor.trim().length > LIMITE_MENSAGEM_FORA) {
+    return `A orientação tem ${valor.trim().length} caracteres e o máximo é ${LIMITE_MENSAGEM_FORA}. Encurte para salvar.`;
+  }
+  if (campo === 'horarios.faixas' && Array.isArray(valor)) {
+    const ruim = (valor as Array<{ dia: number; inicio: string; fim: string }>).find((f) => !(f.inicio < f.fim));
+    if (ruim) return `Em ${NOME_DIA_EQUIPE[ruim.dia] ?? 'um dos dias'}, o fim da faixa precisa ser depois do início.`;
+  }
   if (Array.isArray(valor)) {
     const i = valor.findIndex((t) => typeof t === 'string' && t.length > LIMITE_ITEM_LISTA);
     if (i >= 0) return `O item "${String(valor[i]).slice(0, 30)}..." tem ${String(valor[i]).length} caracteres e o máximo é ${LIMITE_ITEM_LISTA}. Encurte para salvar; os outros campos continuam sendo salvos.`;
