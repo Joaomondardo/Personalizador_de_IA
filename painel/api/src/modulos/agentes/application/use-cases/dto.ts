@@ -40,6 +40,8 @@ export interface DetalheAgente {
   promptDesatualizado: boolean;
   testeValido: boolean;
   testeEm: Date | null;
+  /** `false`: o objetivo escolhido no rascunho dispensa o horário da equipe (`horario-do-objetivo.ts`) e o editor pula o passo. */
+  horarioEquipeObrigatorio: boolean;
   /** Revisão atual do rascunho: enviar como `revisaoBase` no PATCH para detectar edição concorrente. */
   revisaoRascunho: number;
   rascunhoAtualizadoEm: Date;

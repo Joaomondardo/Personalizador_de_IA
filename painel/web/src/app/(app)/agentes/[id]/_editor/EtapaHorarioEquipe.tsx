@@ -17,7 +17,7 @@ const TEXTO_SUGESTAO_FORA = 'Nossa equipe está fora do horário agora e volta a
  * Fuso de Brasília, sem feriados. Faixas que se sobrepõem ou se encostam são juntadas ao salvar (a API devolve o resultado e o aviso).
  */
 export function EtapaHorarioEquipe() {
-  const { config, alterar, podeEditar, errosCampo, pendenciaDoCampo, diasComFaixasJuntadas } = useEditor();
+  const { agente, config, alterar, podeEditar, errosCampo, pendenciaDoCampo, diasComFaixasJuntadas } = useEditor();
   const faixas: FaixaEquipe[] = config.horarios?.faixas ?? [];
   const mensagem = config.horarios?.mensagemFora ?? '';
   const erroFaixas = errosCampo['horarios.faixas'] ?? pendenciaDoCampo('horarios.faixas');
@@ -48,7 +48,8 @@ export function EtapaHorarioEquipe() {
         )}
         {podeEditar && faixas.length === 0 && (
           <div className="u-horario__vazio">
-            <p>Nenhum horário cadastrado. Sem ele, o agente não pode ser publicado.</p>
+            {/* PROPOSTA (texto do caso em que o objetivo dispensa o horário). */}
+            <p>{agente.horarioEquipeObrigatorio !== false ? 'Nenhum horário cadastrado. Sem ele, o agente não pode ser publicado.' : 'Nenhum horário cadastrado. Com este objetivo, ele não é obrigatório.'}</p>
             <Botao
               variante="secondary"
               tamanho="sm"

@@ -2,6 +2,7 @@ import type { MotivoPendencia, PendenciaOpcao, StatusAgente } from '../agente';
 import { limparNome } from '../../../../compartilhado/domain/assinatura';
 import { pendenciaDeConfigAcao } from '../../../../compartilhado/domain/config-acoes';
 import { type ConfigAgente, habilidadesAtivas } from '../config-agente';
+import { objetivoExigeHorario } from '../horario-do-objetivo';
 import type { PendenciaDestino } from './conferir-destinos';
 import { avisoTetoTokensBaixo } from './teto-tokens';
 import { pendenciasDosCards } from './cards-base-publicacao';
@@ -177,9 +178,10 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
   }
-  // Horário da equipe (DEV-364; decisão do João, 21/12): obrigatório em todo agente, bloqueia só a PUBLICAÇÃO (o teste segue liberado). O agente
+  // Horário da equipe (DEV-364; decisão do João, 21/12): obrigatório em todo agente, com uma exceção: o Gestor de Relatórios só com
+  // "Agentes de IA" (João, 21/12, 19h43; a regra mora em `horario-do-objetivo.ts`). Bloqueia só a PUBLICAÇÃO (o teste segue liberado). O agente
   // já publicado sem horário continua atendendo como sempre; a pendência só aparece na próxima publicação. PROPOSTA de texto (da Upp, rascunho parte 2, seção 4).
-  if ((c.horarios?.faixas ?? []).length === 0) {
+  if (objetivoExigeHorario(c.objetivo?.id) && (c.horarios?.faixas ?? []).length === 0) {
     bloqueio('horarios.faixas', 'HORARIO_NAO_DEFINIDO', 'Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.', undefined, 'publicacao');
   }
   // Objetivo (DEV-364; passo 2 da esteira): o objetivo escolhido que saiu da lista do catálogo bloqueia só a publicação; sem escolha, o agente do catálogo

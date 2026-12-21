@@ -213,6 +213,8 @@ export interface DetalheAgente {
   promptDesatualizado?: boolean;
   testeValido: boolean;
   testeEm: string | null;
+  /** `false`: o objetivo escolhido dispensa o horario da equipe e o editor pula o passo. A regra mora na API. Ausente = obrigatorio. */
+  horarioEquipeObrigatorio?: boolean;
   revisaoRascunho: number;
   rascunhoAtualizadoEm: string;
   restauradoDaVersao: number | null;
