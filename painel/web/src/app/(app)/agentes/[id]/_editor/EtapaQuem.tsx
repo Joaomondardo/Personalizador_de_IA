@@ -80,7 +80,7 @@ export function EtapaObjetivo() {
 }
 
 function EscolhaDoObjetivo({ objetivos, escolhido }: { objetivos: ObjetivoCatalogo[]; escolhido: ObjetivoCatalogo | null }) {
-  const { alterar, errosCampo, pendenciaDoCampo } = useEditor();
+  const { alterar, config, errosCampo, pendenciaDoCampo } = useEditor();
   const modo = useApresentacao('objetivo.id');
   // Objetivo que saiu do catálogo: a API marca a pendência OBJETIVO_INDISPONIVEL no campo; a lista atual fica para escolher outro.
   const problema = errosCampo['objetivo.id'] ?? pendenciaDoCampo('objetivo.id');
@@ -93,7 +93,15 @@ function EscolhaDoObjetivo({ objetivos, escolhido }: { objetivos: ObjetivoCatalo
       {modo === 'bloqueado' && <BloqueadoPelaUpp rotulo={ROTULO_ESCOLHIDO} valor={escolhido?.titulo ?? 'Não informado'} ajuda={escolhido?.descricao} />}
       {modo === 'leitura' && <ValorLeitura rotulo={ROTULO_ESCOLHIDO} valor={escolhido?.titulo ?? ''} ajuda={escolhido?.descricao} />}
       {modo === 'edicao' && (
-        <GrupoRadio rotulo={TEXTO_OBJETIVO} valor={escolhido?.id ?? ''} aoMudar={(id) => alterar('objetivo.id', id, { imediato: true })}>
+        <GrupoRadio rotulo={TEXTO_OBJETIVO} valor={escolhido?.id ?? ''} aoMudar={(id) => {
+          alterar('objetivo.id', id, { imediato: true });
+          // O servidor guarda só as respostas das perguntas do objetivo escolhido. A tela faz o mesmo: sem isto, uma resposta de um
+          // objetivo anterior reaparecia marcada ao voltar a uma pergunta repetida, mas não estava guardada (a pendência ficava sem campo de erro).
+          const novas = new Set((objetivos.find((o) => o.id === id)?.perguntas ?? []).map((p) => p.id));
+          const atuais = config.objetivo?.respostas ?? {};
+          const mantidas = Object.fromEntries(Object.entries(atuais).filter(([k]) => novas.has(k)));
+          if (Object.keys(mantidas).length !== Object.keys(atuais).length) alterar('objetivo.respostas', mantidas, { imediato: true });
+        }}>
           {objetivos.map((o) => (
             <CartaoRadio key={o.id} valor={o.id} rotulo={o.titulo} descricao={o.descricao} />
           ))}
