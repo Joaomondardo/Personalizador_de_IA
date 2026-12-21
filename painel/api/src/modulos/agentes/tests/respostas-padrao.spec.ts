@@ -7,7 +7,7 @@ import { compilarPrompt, identidadeDeComportamento } from '../domain/services/pr
 import { transferenciaValida } from '../domain/services/transferencia-valida';
 import { validarPublicacao, type FatosValidacao } from '../domain/services/validacao-publicacao';
 import { textosDoCliente } from '../domain/services/estimativa-consumo';
-import { configDeTeste, entradaDeTeste } from './fixtures';
+import { configDeTeste, configPublicavel, entradaDeTeste } from './fixtures';
 
 const COM_TRANSFERIR = ['consultar_contato', 'consultar_base', 'transferir_para_equipe'];
 const temas = ['negociação de dívida', 'política'];
@@ -16,7 +16,7 @@ const regras = (r: Partial<{ cliente: string[]; temasEvitar: string[]; informaco
 const prompt = (extra: Parameters<typeof configDeTeste>[0]) => compilarPrompt(entradaDeTeste(configDeTeste(extra))).prompt;
 
 describe('pendência TEMAS_SEM_TRANSFERENCIA', () => {
-  const base: FatosValidacao = { status: 'RASCUNHO', config: configDeTeste(), pendenciasOpcao: [], basesSemItemPronto: [], totalVinculos: 1, canalConfigurado: true, testeValido: true };
+  const base: FatosValidacao = { status: 'RASCUNHO', config: configPublicavel(), pendenciasOpcao: [], basesSemItemPronto: [], totalVinculos: 1, canalConfigurado: true, testeValido: true };
   const doTema = (f: FatosValidacao) =>
     validarPublicacao(f).etapas.flatMap((e) => e.pendencias.map((p) => ({ ...p, etapaDaLista: e.id }))).filter((p) => p.codigo === 'TEMAS_SEM_TRANSFERENCIA');
 
