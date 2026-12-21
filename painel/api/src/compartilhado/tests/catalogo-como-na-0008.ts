@@ -1,5 +1,5 @@
 // Os objetivos do seed no formato em que a 0008 os gravou no servidor (21/12/2026): opções como lista de textos, sem "Outro" e sem o tipo
-// link. A 0009 (respostas pelo id da opção) converte esse formato no de hoje; os testes das duas migrações usam isto para montar o ANTES.
+// link. A 0010 (respostas pelo id da opção) converte esse formato no de hoje; os testes das duas migrações usam isto para montar o ANTES.
 type Json = Record<string, unknown>;
 
 function perguntaComoNa0008(p: Json): Json {
