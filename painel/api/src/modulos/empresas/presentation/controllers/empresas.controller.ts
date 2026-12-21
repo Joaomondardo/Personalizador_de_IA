@@ -3,6 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { Ctx, Papeis, SomenteCliente } from '../../../../compartilhado/http/decorators';
 import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { AlterarAcessoUseCase } from '../../application/use-cases/alterar-acesso.use-case';
+import { AlterarLimiteVisaoUseCase } from '../../application/use-cases/alterar-limite-visao.use-case';
 import { AlterarDadosEmpresaUseCase } from '../../application/use-cases/alterar-dados-empresa.use-case';
 import { DadosEmpresaUseCase } from '../../application/use-cases/dados-empresa.use-case';
 import { CriarEmpresaUseCase } from '../../application/use-cases/criar-empresa.use-case';
@@ -11,6 +12,7 @@ import { ObterEmpresaUseCase } from '../../application/use-cases/obter-empresa.u
 import {
   type AlterarDadosDto,
   alterarAcessoSchema,
+  alterarLimiteVisaoSchema,
   alterarDadosSchema,
   type CompararVersoesEmpresaDto,
   compararVersoesEmpresaSchema,
@@ -41,6 +43,7 @@ export class EmpresasController {
     private readonly obter: ObterEmpresaUseCase,
     private readonly criar: CriarEmpresaUseCase,
     private readonly alterarAcesso: AlterarAcessoUseCase,
+    private readonly alterarLimiteVisao: AlterarLimiteVisaoUseCase,
     private readonly alterarDados: AlterarDadosEmpresaUseCase,
     private readonly dadosEmpresa: DadosEmpresaUseCase,
   ) {}
@@ -146,6 +149,16 @@ export class EmpresasController {
     return empresaParaUpp(await this.alterarAcesso.executar(ctx, tenantId, corpo.acessoHabilitado));
   }
 
+  /** Limite diário da leitura de imagem e PDF escaneado por IA. */
+  @Patch(':id/limite-visao')
+  @Papeis('MASTER')
+  async limiteVisao(
+    @Ctx() ctx: ContextoAcesso,
+    @Param('id', id()) tenantId: string,
+    @Body(new PipeZod(alterarLimiteVisaoSchema)) corpo: { limitePaginasVisao: number },
+  ) {
+    return empresaParaUpp(await this.alterarLimiteVisao.executar(ctx, tenantId, corpo.limitePaginasVisao));
+  }
 
   /** Nome interno da conta e produtos e serviços: cadastro da Upp, só o administrador (DEV-361, P13; dúvida fechada para a equipe). */
   @Patch(':id/dados')

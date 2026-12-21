@@ -20,7 +20,7 @@ export class CriarEmpresaUseCase {
 
   /**
    * `company` (uuid da conta no Uppchannel, informado pela Upp) vira o id do tenant; colisão = COMPANY_EM_USO.
-   * Nasce com acesso desabilitado e limite 0: só o master libera e define o limite. O servidor gera o slug (rótulo
+   * Nasce com acesso desabilitado: só o master libera. O servidor gera o slug (rótulo
    * interno); em colisão (rara) tenta de novo com outro sufixo, cada tentativa em sua própria transação porque uma
    * violação de unicidade aborta a transação do Postgres.
    */
@@ -50,7 +50,7 @@ export class CriarEmpresaUseCase {
           tenantId: empresa.id,
           entidade: 'tenant',
           entidadeId: empresa.id,
-          resumo: `Empresa ${empresa.nome} criada (acesso desabilitado, limite 0).`,
+          resumo: `Empresa ${empresa.nome} criada (acesso desabilitado).`,
           mudancas: { nome: empresa.nome },
         },
         t,

@@ -9,6 +9,7 @@ import { EMBEDDING_FACTORY } from './application/ports/embedding.port';
 import { LEITOR_IMAGEM } from './application/ports/leitor-imagem.port';
 import { EXTRATOR_OFFICE } from './application/ports/extrator-office.port';
 import { EXTRATOR_PDF } from './application/ports/extrator-pdf.port';
+import { LeituraVisaoService } from './application/leitura-visao.service';
 import { RevisaoService } from './application/revisao.service';
 import { AdicionarDocumentoUseCase } from './application/use-cases/adicionar-documento.use-case';
 import { AdicionarFaqUseCase } from './application/use-cases/adicionar-faq.use-case';
@@ -64,6 +65,7 @@ import { UploadDocumentoInterceptor } from './presentation/interceptors/upload-d
     LimparJobFalhadoUseCase,
     ConsultarVinculosUseCase,
     ConsultarEstadoParaTesteUseCase,
+    LeituraVisaoService,
     RevisaoService,
     EnfileirarProcessamento,
     // infraestrutura

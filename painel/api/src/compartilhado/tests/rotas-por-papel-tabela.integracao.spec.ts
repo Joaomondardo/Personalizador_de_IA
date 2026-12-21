@@ -67,6 +67,7 @@ const TABELA: Record<string, string> = {
   'POST /tenants/:id/agents/:agentId/webhook': 'M',
   'GET /tenants/:id/agents/:agentId/webhook/fila': 'M',
   'PATCH /tenants/:id/dados': 'M',
+  'PATCH /tenants/:id/limite-visao': 'M',
   'GET /tenants/:id/failed-messages': 'M',
   'POST /tenants/:id/failed-messages/:falhaId/discard': 'M',
   'POST /tenants/:id/failed-messages/:falhaId/reprocess': 'M',

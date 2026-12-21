@@ -231,9 +231,10 @@ describe('leituras para outros módulos e para o editor do cliente', () => {
   });
 });
 
-describe('chaveProprioParaVisao (só a chave OpenAI da própria empresa)', () => {
+describe('chaveParaVisao (leitura de imagem: a chave da empresa, se houver; senão, a da Upp)', () => {
   const empresa = ctx.exigirTenant();
   const outraEmpresa = randomUUID();
+  const DEMONSTRACAO = { modelo: 'demo-hash-v1', chave: null, provedorId: null, chaveDaEmpresa: false };
 
   function semear(m: ReturnType<typeof montar>, tenantId: string | null, extra: Partial<ProvedorArmazenado> = {}) {
     const p: ProvedorArmazenado = {
@@ -246,27 +247,44 @@ describe('chaveProprioParaVisao (só a chave OpenAI da própria empresa)', () =>
 
   it('openai ativo da própria empresa com credencial devolve a chave decifrada', async () => {
     const m = montar(false);
-    semear(m, empresa);
-    expect(await m.consultas.chaveProprioParaVisao(ctx)).toMatchObject({ modelo: 'text-embedding-3-small', chave: SEGREDO });
+    const p = semear(m, empresa);
+    expect(await m.consultas.chaveParaVisao(ctx)).toEqual({ modelo: 'text-embedding-3-small', chave: SEGREDO, provedorId: p.id, chaveDaEmpresa: true });
   });
 
-  it('chave global da Upp (tenantId null) NÃO serve, mesmo ativa e legível', async () => {
+  // Decisão do João, 21/12/2026: na v2 a empresa não tem onde cadastrar chave, então a leitura passa a usar a da Upp.
+  it('sem chave da empresa, usa a da Upp (tenantId null)', async () => {
     const m = montar(false);
-    semear(m, null);
-    await expect(m.consultas.chaveProprioParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE_PROPRIA' });
+    const p = semear(m, null);
+    expect(await m.consultas.chaveParaVisao(ctx)).toEqual({ modelo: 'text-embedding-3-small', chave: SEGREDO, provedorId: p.id, chaveDaEmpresa: false });
   });
 
-  it('modo demonstração sem chave própria NÃO cai no demo-hash: PROVEDOR_SEM_CHAVE_PROPRIA', async () => {
+  it('sem chave nenhuma: PROVEDOR_SEM_CHAVE', async () => {
+    const m = montar(false);
+    await expect(m.consultas.chaveParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
+  });
+
+  it('modo demonstração nunca devolve chave, nem com a da Upp ou a da empresa cadastradas (nenhuma chamada paga)', async () => {
     const m = montar(true);
-    await expect(m.consultas.chaveProprioParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE_PROPRIA' });
+    expect(await m.consultas.chaveParaVisao(ctx)).toEqual(DEMONSTRACAO);
     semear(m, null);
-    await expect(m.consultas.chaveProprioParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE_PROPRIA' });
+    expect(await m.consultas.chaveParaVisao(ctx)).toEqual(DEMONSTRACAO);
+    semear(m, empresa);
+    expect(await m.consultas.chaveParaVisao(ctx)).toEqual(DEMONSTRACAO);
   });
 
   it('provedor de OUTRA empresa não serve', async () => {
     const m = montar(false);
     semear(m, outraEmpresa);
-    await expect(m.consultas.chaveProprioParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE_PROPRIA' });
+    await expect(m.consultas.chaveParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
+  });
+
+  it('a chave de OUTRA empresa nunca passa na frente da chave da Upp, em nenhuma das leituras', async () => {
+    const m = montar(false);
+    semear(m, outraEmpresa, { credencialCifrada: m.cifra.cifrar('sk-de-outra-empresa'), modelos: montarModelos([{ id: 'm', nome: 'M', esforcos: [] }]) });
+    const daUpp = semear(m, null, { modelos: montarModelos([{ id: 'm', nome: 'M', esforcos: [] }]) });
+    expect(await m.consultas.chaveParaVisao(ctx)).toMatchObject({ chave: SEGREDO, provedorId: daUpp.id, chaveDaEmpresa: false });
+    expect(await m.consultas.chaveParaEmbedding(ctx)).toMatchObject({ chave: SEGREDO, provedorId: daUpp.id, chaveDaEmpresa: false });
+    expect(await m.consultas.provedorParaRespostaDeBase(ctx)).toMatchObject({ provedorId: daUpp.id });
   });
 
   it('provedor da empresa inativo, sem credencial ou de outro tipo não serve', async () => {
@@ -274,27 +292,28 @@ describe('chaveProprioParaVisao (só a chave OpenAI da própria empresa)', () =>
     semear(m, empresa, { ativo: false });
     semear(m, empresa, { credencialCifrada: null, credencialFinal: null });
     semear(m, empresa, { tipo: 'demonstracao' });
-    await expect(m.consultas.chaveProprioParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE_PROPRIA' });
+    await expect(m.consultas.chaveParaVisao(ctx)).rejects.toMatchObject({ codigo: 'PROVEDOR_SEM_CHAVE' });
   });
 
   it('com global e própria presentes, usa a própria', async () => {
     const m = montar(false);
     semear(m, null, { credencialCifrada: m.cifra.cifrar('sk-da-upp') });
     semear(m, empresa);
-    expect((await m.consultas.chaveProprioParaVisao(ctx)).chave).toBe(SEGREDO);
+    expect((await m.consultas.chaveParaVisao(ctx)).chave).toBe(SEGREDO);
   });
 
-  it('chave própria ilegível dá PROVEDOR_CHAVE_ILEGIVEL, sem vazar o conteúdo', async () => {
+  it('chave própria ilegível dá PROVEDOR_CHAVE_ILEGIVEL, sem vazar o conteúdo e sem gastar a da Upp no lugar', async () => {
     const m = montar(false);
+    semear(m, null);
     semear(m, empresa, { credencialCifrada: 'v1:a:b:c' });
-    const erro = await m.consultas.chaveProprioParaVisao(ctx).catch((e: unknown) => e);
+    const erro = await m.consultas.chaveParaVisao(ctx).catch((e: unknown) => e);
     expect(erro).toMatchObject({ codigo: 'PROVEDOR_CHAVE_ILEGIVEL' });
     expect(String((erro as Error).message)).not.toContain('v1:a:b:c');
   });
 
   it('contexto sem tenant lança', async () => {
     const m = montar(false);
-    await expect(m.consultas.chaveProprioParaVisao(ContextoAcesso.sistema())).rejects.toThrow(/tenantId/);
+    await expect(m.consultas.chaveParaVisao(ContextoAcesso.sistema())).rejects.toThrow(/tenantId/);
   });
 });
 

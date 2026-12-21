@@ -44,6 +44,9 @@ const CONGELADAS: Record<string, string> = {
   // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e no Gestor de Relatórios (teste em
   // migracao-0012.integracao.spec.ts).
   '0012_gestores_leem_os_agentes': '1ecaa4520012cd3a22cb775457cec4f43d545aa5ae61fd95608ab38d63001b88',
+  // Leitura de imagem com a chave da Upp (João, 21/12): limite diário de páginas por empresa e páginas no consumo. Teste em
+  // migracao-0013.integracao.spec.ts.
+  '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',
 };
 
 describe('migrações congeladas', () => {
