@@ -15,13 +15,11 @@ export type EtapaDoEditor = (typeof ETAPAS_DO_EDITOR)[number];
 
 /** Etapa do editor de um campo (id do C2): a da validação de publicação, com `ia` dentro de `respostas`, como na tela. */
 export function etapaDoEditor(campo: string): EtapaDoEditor {
-  // `etapaDoCampo` ainda não conhece a seção nova (mandaria para `ia`).
-  if (campo.startsWith('horarios.')) return 'horarios';
   const etapa = etapaDoCampo(campo);
   return etapa === 'ia' || etapa === 'revisao' ? 'respostas' : etapa;
 }
 
-/** Títulos da tela (`ETAPAS` do web); um teste confere os dois (caso 24). `horarios` ainda não tem tela. */
+/** Títulos da tela (`ETAPAS` do web); um teste confere os dois (caso 24). */
 export const TITULO_ETAPA: Readonly<Record<EtapaDoEditor, string>> = {
   quem: 'Quem é o agente',
   objetivo: 'O que o seu agente precisa conseguir?',
@@ -84,7 +82,7 @@ export const ROTULO_CAMPO: Readonly<Record<string, string>> = {
   'problemas.mensagem': 'Mensagem quando há um problema',
   'memoria.modo': 'Memória da conversa',
   'conhecimento.bases': 'Bases de conhecimento',
-  // Campos novos, ainda fora da config. "Temas a evitar" e "Sempre mencionar" vêm da especificação; os dois do horário são os da tela (João, 21/12).
+  // "Temas a evitar" e "Sempre mencionar" vêm da especificação; os dois do horário são os da tela (João, 21/12).
   'regras.temasEvitar': 'Temas a evitar',
   'regras.informacoesMencionar': 'Sempre mencionar',
   'horarios.faixas': 'Horário da equipe',

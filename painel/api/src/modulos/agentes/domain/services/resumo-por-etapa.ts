@@ -1,5 +1,5 @@
 import { HABILIDADE_TRANSFERIR_ATENDENTE, HABILIDADE_TRANSFERIR_EQUIPE } from '../../../../compartilhado/domain/config-acoes';
-import { faixaHorarioValida, juntarFaixas } from '../../../../compartilhado/domain/horario';
+import { ehCampoHorario, faixaHorarioValida, juntarFaixas } from '../../../../compartilhado/domain/horario';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
 import { CAMPOS_PERMISSAO } from '../config-agente';
 import { jsonCanonico } from '../hash';
@@ -244,6 +244,8 @@ const valorResumido = (campo: string, config: Registro, ctx: ContextoResumo): Va
 // --- Visibilidade -----------------------------------------------------------------------------------------------------------------
 
 const nivel = (campo: string, ctx: ContextoResumo) => {
+  // O horário da equipe não tem folha de permissão: vale para todo perfil (ver `visibilidade.ts`).
+  if (ehCampoHorario(campo)) return 'edicao';
   const folha = campo === CAMPO_ACOES ? 'habilidades.ativas' : campo;
   return Object.prototype.hasOwnProperty.call(ctx.permissoes, folha) ? ctx.permissoes[folha] : undefined;
 };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAMPOS_PERMISSAO } from '../domain/config-agente';
 import { configVazia, normalizarConfig } from '../domain/config-padrao';
 import { hashRascunho } from '../domain/hash';
 import { compararConfigs, compararPorEtapa } from '../domain/services/comparar-configs';
@@ -122,7 +123,10 @@ describe('comparar versões', () => {
     const para = comHorario('Volto às 8h.') as unknown as Record<string, unknown>;
     const campos = compararConfigs(de, para).map((d) => d.campo);
     expect(campos).toEqual(expect.arrayContaining(['horarios.faixas', 'horarios.mensagemFora']));
-    expect(compararPorEtapa(compararConfigs(de, para)).map((e) => e.etapa)).toEqual(['horarios']);
+    // As permissões do perfil não trazem o horário (não é folha): a etapa aparece mesmo assim, com os dois campos.
+    const ctx = { permissoes: Object.fromEntries(CAMPOS_PERMISSAO.map((c) => [c, 'edicao' as const])), objetivos: [], nomesHabilidades: {}, nomesProvedores: {} };
+    expect(compararPorEtapa(de, para, ctx).map((e) => [e.etapa, e.mudancas.map((m) => m.campo)])).toEqual([['horarios', ['horarios.faixas', 'horarios.mensagemFora']]]);
+    expect(compararPorEtapa(de, de, ctx)).toEqual([]);
     expect(compararConfigs(de, de)).toEqual([]);
   });
 });

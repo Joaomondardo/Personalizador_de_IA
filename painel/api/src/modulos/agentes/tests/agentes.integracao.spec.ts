@@ -898,7 +898,7 @@ describe('agentes (Postgres real)', () => {
     expect(antes.podeTestar).toBe(true);
     expect(antes.podePublicar).toBe(false);
     expect(antes.etapas.find((e) => e.id === 'horarios')!.pendencias).toEqual([expect.objectContaining({ campo: 'horarios.faixas', codigo: 'HORARIO_NAO_DEFINIDO', bloqueia: 'publicacao' })]);
-    expect((await falha(publicar.executar(gestorA, a.id, { nota: 'Sem horário' }))).codigo).toBe('PUBLICACAO_BLOQUEADA');
+    expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Sem horário'))).codigo).toBe('PUBLICACAO_BLOQUEADA');
 
     // Faixas que se sobrepõem ou se encostam viram uma só; o servidor devolve os dias juntados para a tela avisar.
     const r = await rascunho.executar(gestorA, a.id, {
@@ -936,8 +936,20 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [], 'horarios.mensagemFora': '' } });
     expect((await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash).toBe(hashSem);
     await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '18:00' }] } });
-    const pub = await publicar.executar(gestorA, a.id, { nota: 'Com horário' });
+    const pub = await publicarNaRevisaoAtual(gestorA, a.id, 'Com horário');
     expect(pub.versao.numero).toBe(1);
+
+    // Comparador por etapa (DEV-366): o horário não tem folha no perfil e mesmo assim aparece, com os dois campos, para quem vê o agente.
+    await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '17:00' }], 'horarios.mensagemFora': 'Voltamos amanhã.' } });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Horário menor');
+    for (const ctx of [gestorA, leitorA]) {
+      const { etapas } = await versoes.comparar(ctx, a.id, 1, 2);
+      expect(etapas.map((e) => [e.etapa, e.titulo, e.mudancas.map((m) => [m.campo, m.tipo])])).toEqual([
+        ['horarios', 'Horário da equipe', [['horarios.faixas', 'editado'], ['horarios.mensagemFora', 'adicionado']]],
+      ]);
+    }
+    const resumoV2 = (await versoes.obter(gestorA, a.id, 2)).resumo;
+    expect(resumoV2.find((e) => e.etapa === 'horarios')!.itens.map((i) => i.valor.texto)).toEqual(['1 dia com atendimento', 'Voltamos amanhã.']);
     await limpar(gestorA);
   });
 
@@ -1509,7 +1521,7 @@ describe('agentes (Postgres real)', () => {
     const publicarAgora = async (nota: string) => {
       const snap = await api.compilarRascunho(gestorA, a.id);
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
-      await publicar.executar(gestorA, a.id, { nota });
+      await publicarNaRevisaoAtual(gestorA, a.id, nota);
     };
     await publicarAgora('Primeira');
     // `ia.instrucoes` é oculto neste perfil: só a Upp vê que mudou.

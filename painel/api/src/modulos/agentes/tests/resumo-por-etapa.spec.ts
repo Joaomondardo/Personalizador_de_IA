@@ -8,7 +8,6 @@ import { ETAPAS_DO_EDITOR, ROTULO_CAMPO, TITULO_ETAPA, TITULO_OBJETIVO_ESTEIRA, 
 import { configDeTeste } from './fixtures';
 
 // Comparador por etapa (DEV-366, docs/especificacoes/dev-366-comparador-por-etapa.md, seção 9). O número no título é o do caso de aceite.
-// `horarios.*`, `regras.temasEvitar` e `regras.informacoesMencionar` ainda não existem na config: aqui entram à mão, direto na função.
 type Config = Record<string, any>;
 const NOVOS = ['regras.temasEvitar', 'regras.informacoesMencionar', 'horarios.faixas', 'horarios.mensagemFora'];
 
@@ -327,10 +326,10 @@ describe('9.3 etapas e campos novos', () => {
     expect(etapaDoEditor('horarios.mensagemFora')).toBe('horarios');
   });
 
-  it('enquanto os campos novos não existem na config, nenhuma etapa ou linha deles aparece', () => {
+  it('campo novo sem permissão no perfil não aparece; o horário da equipe não tem folha de permissão e aparece sempre', () => {
     const texto = JSON.stringify(resumoPorEtapa(copia(), sem(...NOVOS)));
-    for (const campo of NOVOS) expect(texto).not.toContain(campo);
-    expect(texto).not.toContain('Horário da equipe');
+    for (const campo of NOVOS) expect(texto.includes(campo), campo).toBe(campo.startsWith('horarios.'));
+    expect(texto).toContain('Horário da equipe');
   });
 
   it('24: todo campo tem rótulo na API, e o dicionário do web não tem rótulo diferente nem desconhecido', () => {
@@ -346,11 +345,10 @@ describe('9.3 etapas e campos novos', () => {
     const web = readFileSync(join(__dirname, '../../../../../web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts'), 'utf8');
     const bloco = /export const ETAPAS\b[^\n]*\[\n([\s\S]*?)\n\];/.exec(web)![1]!;
     const doWeb = Object.fromEntries([...bloco.matchAll(/\{ id: '(\w+)', titulo: '([^']*)'/g)].map((m) => [m[1]!, m[2]!]));
-    // A etapa da empresa não tem campos da config; o horário da equipe ainda não tem tela.
+    // A etapa da empresa não tem campos da config.
     const { empresa, ...daConfig } = doWeb;
-    const { horarios, ...daApi } = TITULO_ETAPA;
-    expect([empresa, horarios]).toEqual([expect.any(String), 'Horário da equipe']);
-    expect(daConfig).toEqual(daApi);
+    expect(empresa).toEqual(expect.any(String));
+    expect(daConfig).toEqual(TITULO_ETAPA);
   });
 
   it('etapa do objetivo: agente da esteira usa o título da esteira, igual à tela; fora dela, o genérico (João, 21/12)', () => {
