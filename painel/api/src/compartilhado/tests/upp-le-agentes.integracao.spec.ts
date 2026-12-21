@@ -1,5 +1,5 @@
 // DEV-361, entrega 2 (decisão do João, 21/12): a equipe Upp LÊ o trabalho de uma empresa em `/tenants/:id/...`: agentes, bases com itens e
-// revisões, catálogo, provedores sem chave e habilidades. Só leitura: sem rota de escrita, sem chat de teste. Os números dos cenários são os da
+// revisões, catálogo, provedores sem chave e habilidades. Aqui, só a leitura; sem chat de teste. Os números dos cenários são os da
 // seção 9 da especificação da DEV-361, cada um em TODAS as rotas novas. `AppModule` inteiro, HTTP real, banco DESCARTÁVEL e duas empresas.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -180,8 +180,10 @@ async function negadosDe(autorId: string, quantos: number): Promise<Record<strin
   );
 }
 
-it('as rotas são exatamente as da lista, só para MASTER e UPP; a única que não é GET é a estimativa, que só calcula', () => {
-  const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'));
+it('as rotas de leitura são exatamente as da lista, só para MASTER e UPP; a única que não é GET é a estimativa, que só calcula', () => {
+  const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'))
+    // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`.
+    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET'));
   expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: ['MASTER', 'UPP'] });
 });
