@@ -1,7 +1,8 @@
 // Vocabulario do editor: etapas, rotulos dos campos, validacoes locais e texto de valores em linguagem simples.
 import { rotuloAtraso, segundosDoEnvio, LIMITE_TOKENS_MAX, LIMITE_TOKENS_MIN, type EnvioConfig } from '../../../../_api/formatacao';
-import type { ConfigAgente, IdEtapa, PerfilDoAgente } from '../../../../_api/agentes';
+import type { ConfigAgente, FaixaEquipe, IdEtapa, PerfilDoAgente } from '../../../../_api/agentes';
 import { descreverAcoes } from './acoes';
+import { DIAS_DA_EQUIPE } from './horario-equipe';
 
 export const ROTULO_CAMPO: Record<string, string> = {
   'identidade.nome': 'Nome do agente',
@@ -216,6 +217,11 @@ export function descreverValor(campo: string, valor: unknown, nomes?: { habilida
   if (campo === 'ia.esforco') return ROTULO_ESFORCO[String(valor)] ?? String(valor);
   if (campo === 'habilidades.ativas' && Array.isArray(valor)) return valor.length ? valor.map((k) => nomes?.habilidades?.[String(k)] ?? String(k)).join(', ') : 'Nenhuma';
   if (campo === 'habilidades.acoes') return descreverAcoes(valor);
+  // As faixas por dia, na ordem da semana ("Segunda-feira: 08:00 às 12:00 e 13:00 às 18:00").
+  if (campo === 'horarios.faixas' && Array.isArray(valor)) {
+    const dias = DIAS_DA_EQUIPE.map(({ dia, nome }) => ({ nome, faixas: (valor as FaixaEquipe[]).filter((f) => f.dia === dia) })).filter((d) => d.faixas.length > 0);
+    return dias.length ? dias.map((d) => `${d.nome}: ${d.faixas.map((f) => `${f.inicio} às ${f.fim}`).join(' e ')}`).join('; ') : 'Não informado';
+  }
   if (campo === 'ia.provedorId') return nomes?.provedores?.[String(valor)] ?? 'Provedor selecionado';
   if (campo === 'conhecimento.bases' && Array.isArray(valor)) {
     return valor.length ? valor.map((b) => `${(b as { baseNome?: string }).baseNome ?? 'Base'}${(b as { numero?: number }).numero ? ` (revisão ${(b as { numero?: number }).numero})` : ''}`).join(', ') : 'Nenhuma base';
