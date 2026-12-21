@@ -196,7 +196,7 @@ Tabela `produtos_na_base` (decidido, 21/12/2026; uma linha por empresa; RLS por 
 | `atualizado_por_id`, `atualizado_por_nome` | | quem agiu (Upp); nunca vai para o cliente |
 | `revisao` | int | concorrência: quem age com revisão velha é recusado |
 
-Nenhuma coluna nova em `tenants`, `knowledge_bases` ou `agent_knowledge_links`. A chave estrangeira de `agent_knowledge_links.revisao_id` sai (seção 6, regra 9).
+Nenhuma coluna nova em `tenants`, `knowledge_bases` ou `agent_knowledge_links`. Nenhuma chave estrangeira sai: a de `agent_knowledge_links.revisao_id` continua (seção 6, regra 9).
 
 ### 5.4 Prévia de impacto da base (gestor, leitura)
 
@@ -233,7 +233,7 @@ Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesm
 6. A linha de produtos de "Dados da empresa" entra se e somente se o estado não é `CORTADO` (seção 4.4).
 7. A cópia é repetível e nunca duplica, nem depois de descartar (seção 4.3). A primeira cópia já congela a origem e o item: outro texto só depois de descartar. O corte é por empresa, só pela Upp, com prévia e assinatura. A reversão é sempre possível enquanto `Tenant.produtos` existir (esta entrega não o apaga).
 8. Em `COPIADO`, origem e item copiado ficam congelados (editar em qualquer um dos dois: 409).
-9. **Restaurar uma versão cuja revisão não existe mais** (ou cuja base foi arquivada) **não troca para a revisão atual** e **não falha em silêncio**: o vínculo vem como estava na versão, o agente fica com a pendência `BASE_INDISPONIVEL` (que bloqueia a publicação, como hoje) e a resposta da restauração lista o vínculo em `vinculosIndisponiveis`. Quem restaura vê o que precisa remover ou trocar. **Conferido no código:** `substituirVinculos` insere o vínculo com chave estrangeira em `revisao_id`; com a revisão removida, a inserção falha com erro de banco. A implementação retira essa chave estrangeira (a de `base_id` fica): a API já valida o par base e revisão em toda escrita e o papel da API não pode apagar revisões.
+9. **Restaurar uma versão cuja base foi arquivada** **não troca para outra revisão** e **não falha em silêncio**: o vínculo vem como estava na versão, o agente fica com a pendência `BASE_INDISPONIVEL` (que bloqueia a publicação, como hoje) e a resposta da restauração lista o vínculo em `vinculosIndisponiveis`, com o motivo `BASE_ARQUIVADA`. Quem restaura vê o que precisa remover ou trocar. **Revisão removida não é tratada** (decidido, João, 21/12/2026): nenhum caminho do sistema apaga uma revisão, e a chave estrangeira de `agent_knowledge_links.revisao_id` fica como proteção do banco.
 10. `revisaoBase` é obrigatório em `POST /agents/:id/publish` e em `POST /agents/:id/versions/:n/restore` (decisão de 21/12; trabalho da sessão dona desses arquivos, listada na seção 10).
 11. Uma base de produtos por empresa. O preço vem só pela consulta a ela, nunca do texto das instruções.
 12. Auditoria dos novos eventos: nunca grava o texto dos produtos. Só ids, contagens e a assinatura.
@@ -258,12 +258,12 @@ Todos são sugestão, para a Upp aprovar. Marcados como "RASCUNHO PARA APROVAÇ�
 | Erro `PREVIA_DESATUALIZADA` | "Algo mudou depois da prévia. Veja a prévia de novo antes de continuar." |
 | Erro `CORTE_BLOQUEADO` | "Ainda há pendências para usar os produtos e serviços da base." |
 | Autor da cópia, para o cliente | "Equipe Upp" |
-| Pendência após restaurar | "Uma base desta versão não existe mais ou foi arquivada. Troque ou remova a base para publicar." (a pendência `BASE_INDISPONIVEL` já tem texto em `validacao-publicacao.ts:105`; o texto acima só reforça o caso da restauração) |
+| Pendência após restaurar | "Uma base desta versão foi arquivada. Troque ou remova a base para publicar." (a pendência `BASE_INDISPONIVEL` já tem texto em `validacao-publicacao.ts:105`; o texto acima só reforça o caso da restauração) |
 | Instrução fixa de preço mudado (seção 4.7) | O texto está em `feat/preco-atualizado` e é aprovado lá |
 
 ## 8. Migração e reversão
 
-**Migração de banco.** Uma migração nova cria a tabela `produtos_na_base` com RLS e índice por `tenant_id`. Número: **0016**, conferido de novo na hora do push. A mesma migração retira a chave estrangeira de `agent_knowledge_links.revisao_id` (seção 6, regra 9). Não migra dado: a tabela nasce vazia, e a v2 começa do zero.
+**Migração de banco.** Uma migração nova cria a tabela `produtos_na_base` com RLS e índice por `tenant_id`. Número: **0016**, conferido de novo na hora do push. Ela só cria a tabela: não mexe em chave estrangeira nenhuma. Não migra dado: a tabela nasce vazia, e a v2 começa do zero.
 
 **Migração de conteúdo, por empresa.** É a cópia da seção 4.3, rodada pela Upp, empresa a empresa. Sequência:
 
@@ -295,7 +295,7 @@ Os casos usam dois agentes de uma mesma empresa e uma base "Produtos e serviços
 | 6 | Conversa nova com A | Responde **R$ 330** |
 | 7 | Conversa nova com B | Responde **R$ 300** |
 | 8 | Conversa em andamento com A que já ouviu R$ 300, cliente pergunta de novo o preço do mesmo produto, na mesma condição | O agente diz que o valor mudou para R$ 330 e oferece a equipe comercial; não troca o valor em silêncio nem diz que a oferta anterior perdeu a validade. Nada é gravado como "oferta" (nenhuma tabela nova de ofertas; auditoria sem texto). A instrução é testada em `feat/preco-atualizado` |
-| 9 | Restaurar em A a versão que tinha R1, depois de a revisão R1 ter sido removida pelo teste (SQL como dono do banco) | O vínculo vem como estava, A fica com `BASE_INDISPONIVEL` (`podePublicar: false`), a resposta lista `vinculosIndisponiveis` (regra 9) |
+| 9 | Restaurar em A a versão que tinha R1, depois de a base ter sido **arquivada** | O vínculo vem como estava (R1), A fica com `BASE_INDISPONIVEL` (`podePublicar: false`) e a resposta lista a base em `vinculosIndisponiveis`, com o motivo `BASE_ARQUIVADA` (regra 9) |
 | 10 | Restaurar sem `revisaoBase` | 400 (decisão de 21/12) |
 
 Os casos 1, 6 e 7 são conferidos no motor em modo de demonstração (vetor `demo-hash-v1`), perguntando com as mesmas palavras do item; a conferência real, com chave da empresa e modelo de IA, é manual e fora do desenvolvimento.
@@ -359,7 +359,7 @@ Legenda: **(a)** existe; **(c)** novo. **Frente A** = API, motor e banco. **Fren
 
 1. **Consulta não é injeção.** O agente acha o preço **consultando a base**; se a busca não trouxer o trecho, ele diz que não sabe. Antes, o texto estava sempre nas instruções. Mitigação: o card é pequeno e o item de texto é indexado inteiro quando cabe; o corte só acontece depois de a Upp conferir as respostas de uma lista de perguntas de produtos, empresa a empresa. Injetar o conteúdo do card nas instruções foi **descartado**: o preço vem só pela consulta à base (decidido, João, 21/12/2026).
 2. **O corte é global na empresa.** A linha sai de todos os agentes de uma vez. Mitigação: o corte só vale com todos os agentes publicados já vinculados à base na versão publicada, com prévia e assinatura.
-3. **Restaurar com revisão inexistente** falha no banco enquanto existir a chave estrangeira do vínculo (regra 9). Mitigação: a migração a retira, e o caso 9 prova.
+3. **Restaurar com a base arquivada** traz um vínculo que não pode ser publicado (regra 9). Mitigação: pendência `BASE_INDISPONIVEL` e `vinculosIndisponiveis` na resposta; o caso 9 prova. Revisão inexistente não acontece: a chave estrangeira impede.
 4. **Custo de vetores** na cópia (chamada paga com a chave da empresa, se houver; senão, com a da Upp). Mitigação: cópia por empresa, só a Upp, e vetor de demonstração fora de produção.
 5. **A instrução de preço mudado vale só por pedido ao modelo** (sem trava), como a regra do horário. A instrução é de `feat/preco-atualizado`. Mitigação: conferir na conversa de teste e no aceite manual.
 6. **Duas edições simultâneas** do item da base e da origem: a congelação em `COPIADO` e a coluna `revisao` da tabela impedem; sem elas, o segundo a salvar vence.
@@ -378,5 +378,5 @@ A numeração é a original, para as referências continuarem valendo.
 5. **PENDENTE. Apagar a origem.** Quando `Tenant.produtos` pode sair do banco: depois de quanto tempo com todas as empresas em `CORTADO`? (Esta entrega não apaga.)
 6. **PENDENTE. Textos.** Os textos da seção 7 e o nome inicial da base: a Upp aprova. O aviso de preço mudado é aprovado em `feat/preco-atualizado`.
 7. **PENDENTE. Ficha estruturada de produto** (preço em centavos, unidade, disponibilidade): expansão futura, sem decisão nem prazo. Só citada.
-8. **"Revisão removida".** **Decidido (21/12/2026), conforme a proposta deste documento:** o caso fica como proteção, com a regra 9 da seção 6 e o caso de teste 9, mesmo sem código que remova revisões hoje.
+8. **"Revisão removida".** **Decidido (João, 21/12/2026):** fora desta entrega. Nenhum caminho apaga revisões e a chave estrangeira do vínculo fica. A regra 9 da seção 6 e o caso 9 tratam só da base arquivada.
 9. **PENDENTE. Reverter com a base já editada.** A origem deve continuar com o texto de antes do corte (é o que esta entrega faz) ou receber o texto atual da base? Pergunta para o João.
