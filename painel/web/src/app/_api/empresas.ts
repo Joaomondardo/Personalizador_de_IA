@@ -22,6 +22,8 @@ export interface EmpresaUpp {
   master: boolean;
   ativo: boolean;
   acessoHabilitado: boolean;
+  /** Paginas de imagem e PDF escaneado que a IA pode ler por dia. Zero desliga a leitura. */
+  limitePaginasVisao: number;
   produtos: string;
   integracao: IntegracaoEmpresa;
   criadoEm: string;
@@ -136,5 +138,7 @@ export const empresasApi = {
   criar: (corpo: { company: string; nome: string; setor?: string; produtos?: string; diferenciais?: string; publicoAlvo?: string }) => api.post<EmpresaUpp>('/tenants', corpo),
   salvarDados: (id: string, corpo: CamposDadosEmpresa) => api.patch<EmpresaUpp>(`/tenants/${id}/dados`, corpo),
   alterarAcesso: (id: string, acessoHabilitado: boolean) => api.patch<EmpresaUpp>(`/tenants/${id}/acesso`, { acessoHabilitado }),
+  /** So o administrador da Upp. Inteiro de 0 a 10.000. */
+  alterarLimiteVisao: (id: string, limitePaginasVisao: number) => api.patch<EmpresaUpp>(`/tenants/${id}/limite-visao`, { limitePaginasVisao }),
   /** Encerra as sessoes abertas da empresa (quem estiver dentro precisa entrar de novo pelo Uppchannel). */
 };
