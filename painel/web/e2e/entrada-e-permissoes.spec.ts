@@ -69,6 +69,10 @@ test.describe('entrada no painel', () => {
     await expect(page.getByText('Aguarde um minuto e abra o painel de novo pelo Uppchannel.')).toBeVisible();
     await expect(page.getByText('Acesso indisponível')).toHaveCount(0);
     expect(page.url()).not.toMatch(/company=|sig=|nonce=/);
+    // O aviso nao fica colado no titulo: esta tela nao tem o texto de apoio, que da o espaco nas outras.
+    const titulo = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    const aviso = (await page.getByRole('status').filter({ hasText: 'Aguarde um minuto' }).boundingBox())!;
+    expect(aviso.y - (titulo.y + titulo.height), 'espaco entre o titulo e o aviso').toBeGreaterThanOrEqual(16);
 
     await page.unroute(/\/api\/auth\/entrar$/);
     await recusar(401, 'ACESSO_INDISPONIVEL');
