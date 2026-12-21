@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ABRE_TEXTO_CLIENTE, compilarPrompt, FECHA_TEXTO_CLIENTE, identidadeDeComportamento, INSTRUCAO_DADOS_EMPRESA, VERSAO_FORMATO, MARCADOR_DADO_EXTERNO, MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_PUBLICO_ALVO, montarDadosEmpresaDoPrompt, neutralizar, REGRAS_FIXAS_SISTEMA, REGRAS_PADRAO, SEM_PUBLICO_ALVO } from '../domain/services/prompt-compiler';
+import { ABRE_TEXTO_CLIENTE, compilarPrompt, FECHA_TEXTO_CLIENTE, identidadeDeComportamento, INSTRUCAO_DADOS_EMPRESA, INSTRUCAO_PRECO_ATUALIZADO, VERSAO_FORMATO, MARCADOR_DADO_EXTERNO, MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_PUBLICO_ALVO, montarDadosEmpresaDoPrompt, neutralizar, REGRAS_FIXAS_SISTEMA, REGRAS_PADRAO, SEM_PUBLICO_ALVO } from '../domain/services/prompt-compiler';
 import { hashRascunho, jsonCanonico, sha256 } from '../domain/hash';
 import type { ConfigAgente } from '../domain/config-agente';
 import { normalizarConfig } from '../domain/config-padrao';
@@ -315,7 +315,9 @@ describe('PromptCompiler', () => {
       // Campos personalizados (limite do atualizar contato) continuam no prompt; destinos, etiquetas e ids não.
       expect(r.prompt).toContain('cidade');
       expect(r.prompt).toContain('Floripa');
-      for (const naoVai of ['eq-9', 'at-3', 't-1', 'Comercial', 'Maria', 'VIP', 'comercial']) expect(r.prompt).not.toContain(naoVai);
+      // A instrução fixa de preço atualizado cita a "equipe comercial" (texto do sistema): fica fora da conferência dos dados de destino.
+      const semInstrucaoDePreco = r.prompt.replace(INSTRUCAO_PRECO_ATUALIZADO, '');
+      for (const naoVai of ['eq-9', 'at-3', 't-1', 'Comercial', 'Maria', 'VIP', 'comercial']) expect(semInstrucaoDePreco).not.toContain(naoVai);
     });
 
     it('sem configuração (sem limite) o prompt não fala em limite e o manifesto leva as consultas', () => {

@@ -19,6 +19,7 @@ export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
   { numero: 1, data: '2026-12-15', motivo: 'Habilidades separadas: uma por ação, com liga e desliga próprio.' },
   { numero: 2, data: '2026-12-16', motivo: 'Descrição das habilidades só na definição da ferramenta: o prompt traz uma linha de uso por habilidade e uma regra comum das ações.' },
   { numero: 3, data: '2026-12-19', motivo: 'Consultar a base não impede mais responder com os dados da empresa: a linha de uso da habilidade passa a citar "Dados da empresa" como fonte válida.' },
+  { numero: 4, data: '2026-12-21', motivo: 'Preço atualizado: quando o valor de agora difere do que o agente já disse na conversa para o mesmo produto, serviço e condição, ele avisa a atualização e oferece confirmar com a equipe comercial.' },
 ];
 
 /** Derivada do registro: nunca desalinha dele. */

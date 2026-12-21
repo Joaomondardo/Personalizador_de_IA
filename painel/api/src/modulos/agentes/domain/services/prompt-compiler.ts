@@ -104,6 +104,14 @@ export const INSTRUCAO_HORARIO_ATENDIMENTO = [
 ].join('\n\n');
 
 /**
+ * Preço diferente em conversa aberta (decisão do João, 21/12). PROPOSTA de texto. A conversa aberta usa a versão publicada de agora a partir
+ * da próxima mensagem; quando o valor de agora difere do que o agente já disse para o MESMO produto ou serviço e a mesma condição, ele avisa
+ * a atualização e oferece confirmar com a equipe comercial. Não existe registro de ofertas: o agente compara com o que ele mesmo disse.
+ */
+export const INSTRUCAO_PRECO_ATUALIZADO =
+  'Preço atualizado: se nesta conversa você já informou um valor e o valor atual do mesmo produto ou serviço, na mesma condição (plano, quantidade, prazo, pagamento), for diferente, diga que o valor foi atualizado, informe o valor atual e ofereça confirmar com a equipe comercial. Nunca troque o valor sem avisar e nunca diga que a oferta anterior perdeu a validade. Se o valor for igual, se o produto, serviço ou condição for outro, ou se você ainda não informou valor, não comente mudança de preço.';
+
+/**
  * Subseção `### Contato atual` que o painel acrescenta ao `empresa.dados` (nome e telefone COMPLETO de quem está falando; decisão de 16/12/2026). Texto do
  * sistema, fora de qualquer bloco do cliente; o valor do nome vai delimitado como texto do cliente. Sem marcador novo, sem hash.
  */
@@ -738,6 +746,7 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
     bloco('RESPOSTA (R)', [
       'Respeite o limite de caracteres e a objetividade definidos nas regras protegidas: nenhum formato, exemplo ou instrução deste prompt os supera.',
       // Com formatador, o sistema divide e ajusta a resposta depois: o agente escreve texto simples.
+      INSTRUCAO_PRECO_ATUALIZADO,
       comFormatador && 'Não use Markdown nem títulos: o sistema formata e divide a resposta depois. Escreva em texto simples, com *negrito* só quando ajudar.',
     ]),
   );
