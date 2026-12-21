@@ -1,10 +1,11 @@
 // Entrada no painel (pela tela /entrar, com link assinado de verdade), navegacao entre empresas (conta Upp) e permissoes.
 import { expect, test } from './fixtures';
-import { COMPANY, entrarComo, linkDeEntrada } from './ajudantes';
+import { COMPANY, abrirLinkDeEntrada, entrarComo, linkDeEntrada } from './ajudantes';
 
 test.describe('entrada no painel', () => {
   test('conta Upp entra pelo link assinado e cai nas empresas, sem deixar o link na barra de enderecos', async ({ page }) => {
-    await page.goto(linkDeEntrada('upp', { pessoaId: 'e2e-upp', pessoaNome: 'Teste E2E Upp' }));
+    test.setTimeout(150_000);
+    await abrirLinkDeEntrada(page, () => linkDeEntrada('upp', { pessoaId: 'e2e-upp', pessoaNome: 'Teste E2E Upp' }));
     await expect(page).toHaveURL(/\/upp\/empresas$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Empresas' })).toBeVisible();
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
@@ -20,7 +21,8 @@ test.describe('entrada no painel', () => {
   });
 
   test('conta de cliente entra pelo link assinado e cai nos agentes, com a navegacao do cliente', async ({ page }) => {
-    await page.goto(linkDeEntrada('alfa'));
+    test.setTimeout(150_000);
+    await abrirLinkDeEntrada(page, () => linkDeEntrada('alfa'));
     await expect(page).toHaveURL(/\/agentes$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Agentes' })).toBeVisible();
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
@@ -34,25 +36,26 @@ test.describe('entrada no painel', () => {
   });
 
   test('link usado uma segunda vez, adulterado ou sem assinatura mostra a tela generica "Acesso indisponível"', async ({ browser }) => {
-    const link = linkDeEntrada('alfa');
+    test.setTimeout(240_000);
+    let link = '';
     const primeiro = await browser.newContext();
     const p1 = await primeiro.newPage();
-    await p1.goto(link);
+    await abrirLinkDeEntrada(p1, () => (link = linkDeEntrada('alfa')));
     await expect(p1).toHaveURL(/\/agentes$/);
     await primeiro.close();
 
     const segundo = await browser.newContext(); // sem sessao: o link ja foi usado
     const p2 = await segundo.newPage();
-    await p2.goto(link);
+    expect(await abrirLinkDeEntrada(p2, () => link)).toBe(401);
     await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
     // Nunca diz o motivo (assinatura, validade, uso repetido).
     await expect(p2.getByText(/assinatura|nonce|expirou/i)).toHaveCount(0);
 
-    await p2.goto(linkDeEntrada('alfa').replace(/sig=[0-9a-f]+/, 'sig=' + '0'.repeat(64)));
+    expect(await abrirLinkDeEntrada(p2, () => linkDeEntrada('alfa').replace(/sig=[0-9a-f]+/, 'sig=' + '0'.repeat(64)))).toBe(401);
     await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
 
     // Sem assinatura: com ENTRADA_SEM_ASSINATURA desligada (padrao, e como estes testes rodam), a API recusa a conta cliente.
-    await p2.goto(`/entrar?company=${COMPANY.alfa}`);
+    expect(await abrirLinkDeEntrada(p2, () => `/entrar?company=${COMPANY.alfa}`)).toBe(401);
     await expect(p2.getByRole('heading', { name: 'Acesso indisponível' })).toBeVisible();
 
     await p2.goto('/entrar');

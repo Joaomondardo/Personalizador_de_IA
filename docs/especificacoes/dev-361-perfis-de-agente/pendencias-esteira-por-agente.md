@@ -474,7 +474,7 @@
 - **Opções:** (a) exceção para esse caso; (b) card "Como vocês leem os números" vira obrigatório.
 - **Sugestão:** (a).
 - **Quem decide:** João.
-- **Decisão:**
+- **Decisão:** (a). Card: feito na migração 0011. Horário: João, 21/12/2026, 19h43, publica sem o horário da equipe e o passo é pulado (`dev-364-horarios.md`, seção 1).
 
 **GR-5. Retenção do resumo das conversas (A CONFERIR)**
 - **O que é:** o período máximo do relatório segue a retenção (ações e consumo, 365 dias; rastro, 90 dias). Falta confirmar a do `ConversationTraceSummary`.

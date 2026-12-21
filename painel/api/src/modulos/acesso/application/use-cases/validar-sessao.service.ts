@@ -31,7 +31,7 @@ interface Resultado {
  * - Conta cliente: `CLIENTE_GESTOR`. Chave do cache `tenantId|tipo` (clientes com `pessoaId` diferentes compartilham a entrada).
  * - Conta Upp sem assinatura: exige `sub = tid`, nunca consulta o livro, `UPP_SEM_ACESSO`.
  * - Conta Upp assinada: exige `sub = atorDaEntrada(tid, pessoa.id)`, lê o livro e aplica `papelDaSessao`.
- * - Falha ao ler o livro: 503 e nada no cache (C4). Nunca devolve `MASTER` por engano.
+ * - Falha ao ler o livro: 503 e nada no cache (C4). Nunca dá acesso por engano.
  *
  * Cache em memória de 15 s com contador de geração: uma consulta só grava no cache se nenhuma invalidação ocorreu durante
  * o `await` (SEC-6). Limpo na hora pelas mudanças feitas neste processo; em mais de um processo, vale o teto de 15 s (C10).
@@ -90,8 +90,8 @@ export class ValidarSessaoService {
       aceitaFicticios: this.aceitaFicticios,
     });
     if (papel === null) return null;
-    if (papel === 'MASTER') {
-      // SEC-9: o nome do autor MASTER vem do livro, não do link.
+    if (papel === 'MASTER' || papel === 'UPP') {
+      // SEC-9: o nome do autor da conta Upp vem do livro, não do link.
       return { papel, usuarioId: dados.ator, usuarioNome: r.concessao?.rotulo ?? '' };
     }
     return { papel, usuarioId: dados.ator, usuarioNome: dados.nome };

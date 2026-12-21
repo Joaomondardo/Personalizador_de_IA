@@ -1,12 +1,15 @@
 import { TOLERANCIA_RELOGIO_S } from './link-entrada';
 
+/** Acessos que o livro `upp_role_grants` concede: administrador (`MASTER`) e equipe (`UPP`, DEV-361, P13). Uma pessoa tem um só. */
+export type PapelConcedido = 'MASTER' | 'UPP';
+
 /** Estado de uma pessoa no livro `upp_role_grants`: o que a validação de sessão precisa saber. */
 export interface ConcessaoDaPessoa {
-  /** A última linha da pessoa no livro é `CONCEDER`. */
-  vigente: boolean;
+  /** Acesso vigente (a última linha da pessoa é `CONCEDER`), ou `null`. */
+  papel: PapelConcedido | null;
   /** Instante (ms) da última revogação da pessoa, ou `null` se nunca foi revogada. */
   ultimaRevogacaoEmMs: number | null;
-  /** Rótulo da última concessão (nome do autor MASTER na auditoria; nunca vem do link). */
+  /** Rótulo da última concessão (nome do autor na auditoria; nunca vem do link). */
   rotulo: string | null;
 }
 
@@ -24,8 +27,8 @@ export interface EntradaPapelDaSessao {
   aceitaFicticios: boolean;
 }
 
-/** Papéis que a regra pode devolver. `UPP` nunca nasce nesta rodada. `null` = sessão inválida (401). */
-export type PapelResolvido = 'MASTER' | 'UPP_SEM_ACESSO' | 'CLIENTE_GESTOR';
+/** Papéis que a regra pode devolver. `null` = sessão inválida (401). */
+export type PapelResolvido = PapelConcedido | 'UPP_SEM_ACESSO' | 'CLIENTE_GESTOR';
 
 const PREFIXOS_RESERVADOS = ['demo-', 'aceite-', 'e2e-'] as const;
 
@@ -50,7 +53,8 @@ export function rotuloReservado(rotulo: string): boolean {
 
 /**
  * Regra do papel da conta Upp (ADR sessao-administrativa-e-papel-master §5.1). Pura e total.
- * Conta cliente: `CLIENTE_GESTOR`. Conta master: `MASTER` só com assinatura, `pessoaId` e concessão vigente; senão `UPP_SEM_ACESSO`.
+ * Conta cliente: `CLIENTE_GESTOR`. Conta master: o papel concedido no livro, só com assinatura, `pessoaId` e concessão vigente; senão
+ * `UPP_SEM_ACESSO`. Lista positiva: valor que a regra não conhece nunca vira acesso.
  */
 export function papelDaSessao(e: EntradaPapelDaSessao): PapelResolvido | null {
   if (!e.contaMaster) return 'CLIENTE_GESTOR';
@@ -60,6 +64,6 @@ export function papelDaSessao(e: EntradaPapelDaSessao): PapelResolvido | null {
     if (e.emitidaEmMs < e.concessao.ultimaRevogacaoEmMs + TOLERANCIA_RELOGIO_S * 1000) return null;
   }
   if (pessoaId && pessoaReservada(pessoaId) && !e.aceitaFicticios) return 'UPP_SEM_ACESSO';
-  if (e.assinada && pessoaId && e.concessao?.vigente) return 'MASTER';
+  if (e.assinada && pessoaId && (e.concessao?.papel === 'MASTER' || e.concessao?.papel === 'UPP')) return e.concessao.papel;
   return 'UPP_SEM_ACESSO';
 }

@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { EmpresaDetalhada } from '../../domain/empresa';
 import type { GravacaoProdutosNaBase, ProdutosNaBase } from '../../domain/produtos-na-base';
 import { EMPRESA_REPOSITORIO, type EmpresaRepositorio } from '../../domain/repositories/empresa-repositorio';
 import { PRODUTOS_NA_BASE_REPOSITORIO, type ProdutosNaBaseRepositorio } from '../../domain/repositories/produtos-na-base-repositorio';
@@ -21,8 +20,9 @@ export class ProdutosNaBaseApiService implements ProdutosNaBaseApi {
 
   async travar(ctx: ContextoAcesso, tenantId: string, t: TransacaoCtx): Promise<{ produtos: string; linha: ProdutosNaBase | null }> {
     await this.repositorio.travar(ctx, tenantId, t);
-    const { produtos } = await this.empresa(ctx, tenantId, t);
-    return { produtos, linha: await this.repositorio.obter(ctx, tenantId, t) };
+    const empresa = await this.empresas.buscarPorId(ctx, tenantId, t);
+    if (!empresa) throw new ErroNaoEncontrado('Empresa não encontrada.');
+    return { produtos: empresa.produtos, linha: await this.repositorio.obter(ctx, tenantId, t) };
   }
 
   gravar(ctx: ContextoAcesso, tenantId: string, dados: GravacaoProdutosNaBase, t: TransacaoCtx): Promise<void> {
@@ -31,16 +31,5 @@ export class ProdutosNaBaseApiService implements ProdutosNaBaseApi {
 
   async gravarTextoNoCadastro(ctx: ContextoAcesso, tenantId: string, texto: string, t: TransacaoCtx): Promise<void> {
     await this.empresas.atualizar(ctx, tenantId, { produtos: texto }, t);
-  }
-
-  async exigirEmpresa(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<void> {
-    await this.empresa(ctx, tenantId, t);
-  }
-
-  private async empresa(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<EmpresaDetalhada> {
-    const e = await this.empresas.buscarPorId(ctx, tenantId, t);
-    // A conta Upp não é empresa: some, como em `contextoDaEmpresa` (feat/upp-le-agentes), que assume esta conferência quando entrar.
-    if (!e || e.master) throw new ErroNaoEncontrado('Empresa não encontrada.');
-    return e;
   }
 }

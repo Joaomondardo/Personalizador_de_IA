@@ -11,7 +11,7 @@ import type {
   NovaLinhaLivro,
   PaginaHistorico,
 } from '../../domain/repositories/administradores-upp-repositorio';
-import type { ConcessaoDaPessoa } from '../../domain/services/papel-da-sessao';
+import type { ConcessaoDaPessoa, PapelConcedido } from '../../domain/services/papel-da-sessao';
 
 /** R-B2: a trava global do livro espera pouco e a escrita não prende a conexão. Valores técnicos provisórios. */
 export const LOCK_TIMEOUT_LIVRO = '5s';
@@ -22,10 +22,12 @@ const SQLSTATE_TRAVA_INDISPONIVEL = '55P03';
 const SQLSTATE_CANCELADA_POR_TEMPO = '57014';
 const SQLSTATE_GATILHO = 'P0001';
 
-/** Códigos do gatilho `upp_role_grants_conferir` (0047 e 0047a). A mensagem do gatilho é só o código, sem pessoa_id. */
+/** Códigos do gatilho `upp_role_grants_conferir` (0001 e 0018). A mensagem do gatilho é só o código, sem pessoa_id. */
 const CODIGOS_DO_GATILHO = [
   'MASTER_JA_CONCEDIDO',
   'MASTER_NAO_CONCEDIDO',
+  'EQUIPE_JA_CONCEDIDA',
+  'EQUIPE_NAO_CONCEDIDA',
   'ULTIMO_MASTER',
   'RESPONSAVEL_NAO_MASTER',
   'RESPONSAVEL_RESERVADO',
@@ -53,7 +55,7 @@ export function sqlstateDe(erro: unknown): string | undefined {
 
 interface LinhaEstado {
   escopo: string | null;
-  ultima: string | null;
+  papel: string | null;
   revogacao_ms: number | null;
   rotulo: string | null;
 }
@@ -70,13 +72,13 @@ export class AdministradoresUppPrismaRepository implements AdministradoresUppRep
       const [linha] = await this.prisma.executar(ctx, undefined, (tx) =>
         tx.$queryRaw<LinhaEstado[]>`
           SELECT app_escopo() AS escopo,
-            (SELECT g.acao FROM upp_role_grants g WHERE g.pessoa_id = ${pessoaId} ORDER BY g.ordem DESC LIMIT 1) AS ultima,
+            (SELECT CASE WHEN g.acao = 'CONCEDER' THEN g.papel END FROM upp_role_grants g WHERE g.pessoa_id = ${pessoaId} ORDER BY g.ordem DESC LIMIT 1) AS papel,
             (SELECT (extract(epoch FROM max(g.criado_em)) * 1000)::float8 FROM upp_role_grants g WHERE g.pessoa_id = ${pessoaId} AND g.acao = 'REVOGAR') AS revogacao_ms,
             (SELECT g.pessoa_rotulo FROM upp_role_grants g WHERE g.pessoa_id = ${pessoaId} AND g.acao = 'CONCEDER' ORDER BY g.ordem DESC LIMIT 1) AS rotulo`,
       );
       if (!linha || linha.escopo !== 'global') throw new Error('escopo');
       return {
-        vigente: linha.ultima === 'CONCEDER',
+        papel: linha.papel === 'MASTER' || linha.papel === 'UPP' ? linha.papel : null,
         ultimaRevogacaoEmMs: linha.revogacao_ms === null ? null : Number(linha.revogacao_ms),
         rotulo: linha.rotulo,
       };
@@ -89,15 +91,16 @@ export class AdministradoresUppPrismaRepository implements AdministradoresUppRep
 
   async listarVigentes(ctx: ContextoAcesso): Promise<AdministradorVigente[]> {
     const linhas = await this.prisma.executar(ctx, undefined, (tx) =>
-      tx.$queryRaw<Array<{ pessoa_id: string; pessoa_rotulo: string | null; criado_em: Date; responsavel: string; por_operador: boolean }>>`
-        SELECT g.pessoa_id, g.pessoa_rotulo, g.criado_em, g.responsavel, (g.responsavel_pessoa_id IS NULL) AS por_operador
-          FROM upp_masters_vigentes_efetivos() v
+      tx.$queryRaw<Array<{ pessoa_id: string; papel: PapelConcedido; pessoa_rotulo: string | null; criado_em: Date; responsavel: string; por_operador: boolean }>>`
+        SELECT g.pessoa_id, v.papel, g.pessoa_rotulo, g.criado_em, g.responsavel, (g.responsavel_pessoa_id IS NULL) AS por_operador
+          FROM upp_acessos_vigentes_efetivos() v
           JOIN LATERAL (SELECT x.* FROM upp_role_grants x WHERE x.pessoa_id = v.pessoa_id AND x.acao = 'CONCEDER' ORDER BY x.ordem DESC LIMIT 1) g ON true
-         ORDER BY g.ordem`,
+         ORDER BY (v.papel = 'MASTER') DESC, g.ordem`,
     );
     return linhas.map((l) => ({
       pessoaId: l.pessoa_id,
       pessoaRotulo: l.pessoa_rotulo ?? '',
+      papel: l.papel,
       concedidoEm: l.criado_em,
       concedidoPorNome: l.responsavel,
       concedidoPorOperador: l.por_operador,
@@ -112,8 +115,8 @@ export class AdministradoresUppPrismaRepository implements AdministradoresUppRep
     }
     const filtro = ordemMaxima === undefined ? Prisma.empty : Prisma.sql`WHERE g.ordem < ${ordemMaxima}`;
     const linhas = await this.prisma.executar(ctx, undefined, (tx) =>
-      tx.$queryRaw<Array<{ ordem: string; acao: 'CONCEDER' | 'REVOGAR'; pessoa_id: string; pessoa_rotulo: string | null; responsavel: string; por_operador: boolean; motivo: string; criado_em: Date }>>`
-        SELECT g.ordem::text AS ordem, g.acao, g.pessoa_id,
+      tx.$queryRaw<Array<{ ordem: string; acao: 'CONCEDER' | 'REVOGAR'; papel: PapelConcedido; pessoa_id: string; pessoa_rotulo: string | null; responsavel: string; por_operador: boolean; motivo: string; criado_em: Date }>>`
+        SELECT g.ordem::text AS ordem, g.acao, g.papel, g.pessoa_id,
                COALESCE(g.pessoa_rotulo, (SELECT c.pessoa_rotulo FROM upp_role_grants c WHERE c.pessoa_id = g.pessoa_id AND c.acao = 'CONCEDER' AND c.ordem < g.ordem ORDER BY c.ordem DESC LIMIT 1)) AS pessoa_rotulo,
                g.responsavel, (g.responsavel_pessoa_id IS NULL) AS por_operador, g.motivo, g.criado_em
           FROM upp_role_grants g
@@ -124,6 +127,7 @@ export class AdministradoresUppPrismaRepository implements AdministradoresUppRep
     const pagina = linhas.slice(0, limite);
     const itens: LinhaHistorico[] = pagina.map((l) => ({
       acao: l.acao,
+      papel: l.papel,
       pessoaId: l.pessoa_id,
       pessoaRotulo: l.pessoa_rotulo,
       responsavelNome: l.responsavel,
@@ -146,7 +150,7 @@ export class AdministradoresUppPrismaRepository implements AdministradoresUppRep
             pessoaId: linha.pessoaId,
             pessoaRotulo: linha.pessoaRotulo,
             acao: linha.acao,
-            papel: 'MASTER',
+            papel: linha.papel,
             responsavelId: linha.responsavelId,
             responsavelPessoaId: linha.responsavelPessoaId,
             responsavel: linha.responsavel,
@@ -173,10 +177,14 @@ export class AdministradoresUppPrismaRepository implements AdministradoresUppRep
         return new ErroConflito('Esta pessoa já é MASTER.', codigo);
       case 'MASTER_NAO_CONCEDIDO':
         return new ErroConflito('Esta pessoa não é MASTER.', codigo);
+      case 'EQUIPE_JA_CONCEDIDA':
+        return new ErroConflito('Esta pessoa já tem o acesso de equipe. Tire esse acesso antes de dar outro.', codigo);
+      case 'EQUIPE_NAO_CONCEDIDA':
+        return new ErroConflito('Esta pessoa não tem o acesso de equipe.', codigo);
       case 'ULTIMO_MASTER':
         return new ErroConflito('Não é possível revogar o último MASTER. Conceda MASTER a outra pessoa antes.', codigo);
       case 'RESPONSAVEL_NAO_MASTER':
-        return new ErroProibido('Só um MASTER vigente pode conceder ou revogar MASTER.', codigo);
+        return new ErroProibido('Só um MASTER vigente pode dar ou tirar acesso.', codigo);
       case 'RESPONSAVEL_RESERVADO':
       case 'QUEBRA_DE_VIDRO_OPERADOR_INVALIDO':
         // A API nunca deveria receber estes códigos: grava o alerta (sem pessoaId) e recusa.

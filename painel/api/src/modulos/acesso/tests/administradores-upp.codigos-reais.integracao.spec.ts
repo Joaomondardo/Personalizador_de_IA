@@ -18,7 +18,7 @@ let dono: pg.Client;
 let comoPainel: PrismaService;
 let comoDono: PrismaService;
 const ctx = ContextoAcesso.deUsuario({ usuarioId: '22222222-2222-4222-8222-222222222222', usuarioNome: 'Maria', tenantId: '11111111-1111-4111-8111-111111111111', papel: 'MASTER', requestId: 'r' });
-const linha = { pessoaId: 'pessoa-secreta-i17', pessoaRotulo: 'Rotulo', acao: 'CONCEDER' as const, responsavelId: ctx.usuarioId as string, responsavelPessoaId: 'pessoa-p' as string | null, responsavel: 'Maria', motivo: 'motivo de teste' };
+const linha = { pessoaId: 'pessoa-secreta-i17', pessoaRotulo: 'Rotulo', papel: 'MASTER' as const, acao: 'CONCEDER' as const, responsavelId: ctx.usuarioId as string, responsavelPessoaId: 'pessoa-p' as string | null, responsavel: 'Maria', motivo: 'motivo de teste' };
 
 type Falha = { status?: number; codigo?: string; message: string };
 async function falhaDe(p: Promise<unknown>): Promise<Falha> {

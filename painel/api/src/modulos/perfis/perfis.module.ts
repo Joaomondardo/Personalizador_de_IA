@@ -10,11 +10,12 @@ import { ObterPerfilDetalheUseCase } from './application/use-cases/obter-perfil-
 import { ObterPerfilDisponivelUseCase } from './application/use-cases/obter-perfil-disponivel.use-case';
 import { PerfisPrismaRepository } from './infrastructure/repositories/perfis.prisma-repository';
 import { PerfisController } from './presentation/controllers/perfis.controller';
+import { PerfisUppController } from './presentation/controllers/perfis-upp.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [PerfisController],
+  controllers: [PerfisController, PerfisUppController],
   providers: [
     ListarPerfisUseCase,
     ObterPerfilDetalheUseCase,
