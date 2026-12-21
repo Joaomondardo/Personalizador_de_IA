@@ -4,9 +4,8 @@
 // (Equilibrada, que também é a faixa recomendada do perfil).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, irParaEtapa, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
-const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 const NOME_DO_GRUPO = 'Faixa do Modelo de IA do agente';
 
 let api: ClienteApi;
@@ -28,7 +27,8 @@ async function abrirModeloDeIA(page: Page, grupo = NOME_DO_GRUPO): Promise<strin
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/agentes/${a.id}`);
   await aguardarCasca(page);
-  await etapa(page, /Modelo de IA/).click();
+  // Agente novo: as etapas abrem em ordem (esteira do #40). O ajudante avança com o "Próxima etapa" e o "Estou ciente".
+  await irParaEtapa(page, 'Modelo de IA');
   await expect(page.getByRole('group', { name: grupo })).toBeVisible();
   return a.id;
 }
@@ -70,6 +70,9 @@ test.describe('cliente: escolha por faixa', () => {
     await grupo.locator('label.u-radiocard', { hasText: 'Econômica' }).click();
     await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toBeVisible();
     await expect(page.getByText(/custa menos do que a recomendada para este agente \(Equilibrada\)/)).toBeVisible();
+    // Convive com o "Estou ciente" da esteira (#40): na etapa Modelo de IA há um aviso só, com um botão só.
+    await expect(page.getByText('Antes de continuar, veja o que pode acontecer com o atendimento:')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Estou ciente' })).toHaveCount(1);
     await expect(grupo.getByRole('radio', { name: /Avançada/ })).toBeChecked();
     await page.waitForTimeout(600);
     expect(await modeloGravado(id)).toBe('demo-avancado');

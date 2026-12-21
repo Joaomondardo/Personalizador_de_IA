@@ -236,7 +236,9 @@ function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; t
           rotulo="Aviso"
           acao={
             <>
-              <Botao onClick={() => aplicar(pendente)}>Estou ciente</Botao>
+              <Botao variante="outline-primary" tamanho="sm" onClick={() => aplicar(pendente)}>
+                Estou ciente
+              </Botao>
               <span> Ou </span>
               <Botao variante="ghost" tamanho="sm" onClick={() => aplicar(recomendada)}>
                 usar a faixa recomendada ({ROTULO_FAIXA[recomendada]})
@@ -245,9 +247,9 @@ function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; t
           }
         >
           <p>Antes de continuar, veja o que pode acontecer com o atendimento:</p>
-          <ul>
+          <ul className="u-agente-resumo__lista">
             <li>
-              Modelo de IA: a faixa {ROTULO_FAIXA[pendente]} custa menos do que a recomendada para este agente ({ROTULO_FAIXA[recomendada]}). As respostas podem
+              <strong>Modelo de IA:</strong> a faixa {ROTULO_FAIXA[pendente]} custa menos do que a recomendada para este agente ({ROTULO_FAIXA[recomendada]}). As respostas podem
               ficar menos precisas, e o agente pode errar mais nas conversas difíceis.
             </li>
           </ul>
