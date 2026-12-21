@@ -1,0 +1,22 @@
+// Dois papéis não saem do validador de sessão de hoje: `papelDaSessao` nunca devolve `UPP` (só existe concessão de `MASTER`), e não há leitor por
+// conta. Para exercitá-los por HTTP, envolve o validador REAL e troca o papel só das contas marcadas; todo o resto segue o validador de verdade.
+import type { INestApplicationContext } from '@nestjs/common';
+import { RegistroValidadorSessao, type DadosSessao, type ResolucaoSessao } from '../http/sessao.service';
+
+export interface ContasMarcadas {
+  /** Nome no cookie da conta cliente que vira `CLIENTE_LEITOR`. */
+  leitor: string;
+  /** Pessoa da conta Upp que vira `UPP`. */
+  upp: { pessoaId: string; nome: string };
+}
+
+export function simularPapeis(app: INestApplicationContext, marcadas: ContasMarcadas): void {
+  const registro = app.get(RegistroValidadorSessao) as unknown as { resolvedor: (d: DadosSessao) => Promise<ResolucaoSessao | null> };
+  const real = registro.resolvedor.bind(registro);
+  registro.resolvedor = async (d) => {
+    const r = await real(d);
+    if (r && d.tipo === 'CLIENTE' && d.nome === marcadas.leitor) return { ...r, papel: 'CLIENTE_LEITOR' };
+    if (r && d.tipo === 'UPP' && d.pessoa?.id === marcadas.upp.pessoaId) return { ...r, papel: 'UPP', usuarioNome: marcadas.upp.nome };
+    return r;
+  };
+}

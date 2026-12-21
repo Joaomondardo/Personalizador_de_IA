@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { nomeParaOCliente } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito, ErroNaoEncontrado, ErroProibido } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
@@ -42,9 +43,10 @@ export class ServicoAgente {
     return perfil ? { perfil, indisponivel: false } : { perfil: perfilIndisponivel(agente.profileId), indisponivel: true };
   }
 
+  /** Autor de versões e revisões. O cliente lê o nome (a Upp aparece como "Equipe Upp"); o id nunca sai na resposta. */
   autor(ctx: ContextoAcesso): { autorId: string; autorNome: string } {
     if (!ctx.usuarioId) throw new ErroProibido('Esta ação exige um usuário autenticado.');
-    return { autorId: ctx.usuarioId, autorNome: ctx.usuarioNome };
+    return { autorId: ctx.usuarioId, autorNome: nomeParaOCliente(ctx) };
   }
 
   /** Grava uma revisão imutável do rascunho (config e vínculos) e devolve o número dela. */

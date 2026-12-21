@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { nomeParaOCliente } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao, ErroConflito, ErroNaoEncontrado, ErroProibido, ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao, type TransacaoCtx } from '../../../../compartilhado/domain/transacao';
@@ -212,7 +213,7 @@ export class DadosEmpresaUseCase {
 
   private autor(ctx: ContextoAcesso): { id: string; nome: string } {
     if (!ctx.usuarioId) throw new ErroProibido('Esta ação exige um usuário autenticado.');
-    return { id: ctx.usuarioId, nome: ctx.usuarioNome };
+    return { id: ctx.usuarioId, nome: nomeParaOCliente(ctx) };
   }
 
   /**
@@ -237,7 +238,7 @@ export class DadosEmpresaUseCase {
   }
 
   private async gravar(ctx: ContextoAcesso, tenantId: string, dados: DadosEmpresa, atual: RascunhoEmpresa, t: TransacaoCtx): Promise<RascunhoEmpresa> {
-    const gravado = await this.repositorio.gravarRascunho(ctx, tenantId, dados, atual.revisao, { id: ctx.usuarioId, nome: ctx.usuarioNome }, t);
+    const gravado = await this.repositorio.gravarRascunho(ctx, tenantId, dados, atual.revisao, { id: ctx.usuarioId, nome: nomeParaOCliente(ctx) }, t);
     // A linha está travada nesta transação: só não grava se a revisão mudou por fora dela.
     if (!gravado) {
       throw new ErroAplicacao('RASCUNHO_DESATUALIZADO', 'Os dados da empresa foram alterados por outra pessoa. Atualize a tela para ver a versão mais recente.', 409);

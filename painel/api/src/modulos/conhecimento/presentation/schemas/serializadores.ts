@@ -49,7 +49,8 @@ export function serializarRevisao(r: RevisaoComAutor) {
     id: r.id,
     numero: r.numero,
     resumo: r.resumo,
-    autor: { id: r.autorId, nome: r.autorNome },
+    // Só o nome: o cliente lê esta resposta, e o id da pessoa não sai (DEV-361).
+    autor: { nome: r.autorNome },
     modeloEmbedding: r.modeloEmbedding,
     quantidadeItens: r.quantidadeItens,
     atual: r.atual,

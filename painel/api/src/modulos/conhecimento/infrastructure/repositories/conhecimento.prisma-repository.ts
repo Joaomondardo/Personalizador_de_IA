@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { nomeParaOCliente } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
@@ -357,7 +358,7 @@ export class ConhecimentoPrismaRepository implements ConhecimentoRepositorio {
     if (!autorId) throw new Error('Revisão de base exige um usuário autor.');
     return this.prisma.executar(ctx, t, async (tx) => {
       const revisao = await tx.knowledgeRevision.create({
-        data: { baseId: nova.baseId, tenantId, numero: nova.numero, modeloEmbedding: nova.modeloEmbedding, resumo: nova.resumo, autorId, autorNome: ctx.usuarioNome.slice(0, 200) },
+        data: { baseId: nova.baseId, tenantId, numero: nova.numero, modeloEmbedding: nova.modeloEmbedding, resumo: nova.resumo, autorId, autorNome: nomeParaOCliente(ctx).slice(0, 200) },
       });
       if (nova.itens.length) {
         await tx.knowledgeRevisionItem.createMany({ data: nova.itens.map((i) => ({ revisaoId: revisao.id, itemId: i.itemId, tenantId })) });

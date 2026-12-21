@@ -185,10 +185,10 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
 
   it('a Upp publica a versão 2; a lista vem inteira, da mais nova para a mais antiga', async () => {
     const v = await uc.publicar(upp, idA, { nota: 'Setor ajustado' });
-    expect(v.publicada).toMatchObject({ numero: 2, autorNome: 'Upp Fictícia', dados: { setor: 'Varejo e serviços' } });
+    expect(v.publicada).toMatchObject({ numero: 2, autorNome: 'Equipe Upp', dados: { setor: 'Varejo e serviços' } });
     const lista = await uc.listarVersoes(leitorA, idA);
     expect(lista.map((x) => ({ numero: x.numero, nota: x.nota, autorNome: x.autorNome, vigente: x.vigente }))).toEqual([
-      { numero: 2, nota: 'Setor ajustado', autorNome: 'Upp Fictícia', vigente: true },
+      { numero: 2, nota: 'Setor ajustado', autorNome: 'Equipe Upp', vigente: true },
       { numero: 1, nota: 'Primeira publicação', autorNome: 'Gestora A', vigente: false },
     ]);
     expect(lista[0].criadoEm).toBeInstanceOf(Date);
@@ -215,7 +215,7 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     const lista = await uc.listarVersoes(gestorA, idA);
     for (const ctx of [gestorA, leitorA, upp, master]) {
       const cmp = await uc.compararVersoes(ctx, idA, 1, 2);
-      expect(cmp).toMatchObject({ a: 1, b: 2, versaoA: { numero: 1, autorNome: 'Gestora A' }, versaoB: { numero: 2, autorNome: 'Upp Fictícia' } });
+      expect(cmp).toMatchObject({ a: 1, b: 2, versaoA: { numero: 1, autorNome: 'Gestora A' }, versaoB: { numero: 2, autorNome: 'Equipe Upp' } });
       expect(cmp.versaoB.criadoEm).toEqual(lista.find((v) => v.numero === 2)!.criadoEm);
       expect(cmp.etapas).toEqual([{ etapa: 'empresa', mudancas: [{ campo: 'empresa.setor', de: 'Varejo', para: 'Varejo e serviços' }] }]);
     }
@@ -242,7 +242,7 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
     await expect(uc.restaurar(upp, idA, 2, {})).rejects.toMatchObject({ status: 409, codigo: 'CONFIRMACAO_NECESSARIA' });
     expect((await uc.obter(upp, idA)).rascunho.dados.setor).toBe('Varejo');
     const v = await uc.restaurar(upp, idA, 2, { confirmar: true });
-    expect(v.rascunho).toMatchObject({ dados: { setor: 'Varejo e serviços' }, atualizadoPorNome: 'Upp Fictícia' });
+    expect(v.rascunho).toMatchObject({ dados: { setor: 'Varejo e serviços' }, atualizadoPorNome: 'Equipe Upp' });
     expect(v.temAlteracoes).toBe(false);
   });
 
