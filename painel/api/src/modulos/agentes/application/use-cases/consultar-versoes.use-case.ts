@@ -6,7 +6,7 @@ import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/pe
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
 import type { ManifestoExecucao } from '../../domain/config-agente';
 import type { AgenteRegistro, RevisaoRascunhoRegistro } from '../../domain/registros';
-import { type DiferencaCampo, compararConfigs, compararPorEtapa } from '../../domain/services/comparar-configs';
+import { compararPorEtapa } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
 import { type ContextoResumo, type MudancasEtapa, type ResumoEtapa, resumoPorEtapa } from '../../domain/services/resumo-por-etapa';
 import { escopoDaEmpresa } from '../permissoes';
@@ -47,8 +47,6 @@ export interface ComparacaoVersoes {
   versaoB: AutoriaVersao;
   /** HIS-1, C10 (João, 18/12, itens 45 e 57): por etapa do editor, na ordem da tela, só as etapas que mudaram, com antes e depois. */
   etapas: MudancasEtapa[];
-  /** Lista plana de antes (a tela de versões ainda a usa). Compara o valor bruto: mostra, por exemplo, mudança só de ordem, que `etapas` não conta. */
-  diferencas: DiferencaCampo[];
 }
 
 /** Histórico de versões e de revisões do rascunho (leitura para qualquer papel da empresa). */
@@ -84,7 +82,7 @@ export class ConsultarVersoesUseCase {
       this.contextoResumo(ctx, perfil),
     ]);
     const autoria = (v: ItemVersao): AutoriaVersao => ({ numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm });
-    return { a, b, versaoA: autoria(va), versaoB: autoria(vb), etapas: compararPorEtapa(va.config, vb.config, contexto), diferencas: compararConfigs(va.config, vb.config) };
+    return { a, b, versaoA: autoria(va), versaoB: autoria(vb), etapas: compararPorEtapa(va.config, vb.config, contexto) };
   }
 
   async revisoesDoRascunho(ctx0: ContextoAcesso, agenteId: string): Promise<RevisaoRascunhoRegistro[]> {

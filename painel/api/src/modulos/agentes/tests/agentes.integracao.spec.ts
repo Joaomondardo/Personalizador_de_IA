@@ -1607,8 +1607,8 @@ describe('agentes (Postgres real)', () => {
       });
       expect(cmp.versaoB).toEqual({ numero: 2, autorNome: v2.autorNome, criadoEm: v2.criadoEm });
       expect(cmp.versaoA.numero).toBe(1);
-      // A lista plana continua (a tela atual a usa) e tem as mesmas mudanças.
-      expect(cmp.diferencas.map((d) => d.campo).sort()).toEqual(['identidade.saudacao', 'tom.preset']);
+      // A lista plana saiu (DEV-366, pergunta 6): as telas leem só `etapas`.
+      expect(cmp).not.toHaveProperty('diferencas');
     }
     expect((await versoes.comparar(gestorA, a.id, 2, 2)).etapas).toEqual([]);
     expect((await falha(versoes.comparar(gestorA, a.id, 1, 9))).codigo).toBe('VERSAO_NAO_ENCONTRADA');

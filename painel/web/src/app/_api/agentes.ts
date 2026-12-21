@@ -360,18 +360,11 @@ export interface DetalheVersao extends VersaoAgente {
   resumo: Array<{ etapa: IdEtapa; titulo: string; itens: ItemDeResumo[] }>;
 }
 
-export interface DiferencaCampo {
-  campo: string;
-  de: unknown;
-  para: unknown;
-}
-
 export interface Comparacao {
   a: number;
   b: number;
   /** Só as etapas que mudaram, na ordem da tela. */
   etapas: Array<{ etapa: IdEtapa; titulo: string; mudancas: Mudanca[] }>;
-  diferencas: DiferencaCampo[];
 }
 
 export interface ProvedorDisponivel {
