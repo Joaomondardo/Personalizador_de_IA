@@ -1,3 +1,5 @@
+import type { TabelaFaixas } from './services/faixas';
+
 export type TipoProvedor = 'openai' | 'demonstracao';
 
 export type CustoModelo = 'baixo' | 'medio' | 'alto';
@@ -29,6 +31,7 @@ export interface Provedor {
   tipo: TipoProvedor;
   ativo: boolean;
   modelos: ModeloProvedor[];
+  faixas: TabelaFaixas | null;
   possuiCredencial: boolean;
   /** Mesmo valor de `possuiCredencial`, com o nome usado nas respostas HTTP. */
   temChave: boolean;
@@ -42,6 +45,8 @@ export interface ProvedorDisponivel {
   nome: string;
   tipo: TipoProvedor;
   modelos: ModeloProvedor[];
+  /** Tabela das 3 faixas do Modelo de IA (cada faixa aponta para um modelo e um raciocínio do provedor). `null` = sem faixas. */
+  faixas: TabelaFaixas | null;
   temChave: boolean;
   /** Só `https://`; `null` se vazia ou de outro esquema. */
   urlPrecos: string | null;
@@ -55,6 +60,7 @@ export interface ProvedorDaEmpresa {
   origem: 'EMPRESA' | 'UPP';
   ativo: boolean;
   modelos: ModeloProvedor[];
+  faixas: TabelaFaixas | null;
   urlPrecos: string;
   temChave: boolean;
   /** Os 4 finais da chave, só para provedor da empresa. O da Upp nunca expõe a chave nem o final. */
@@ -72,6 +78,7 @@ export interface ProvedorAdmin {
   tipo: TipoProvedor;
   ativo: boolean;
   modelos: ModeloProvedor[];
+  faixas: TabelaFaixas | null;
   temChave: boolean;
   credencialFinal: string | null;
   urlPrecos: string;
@@ -90,6 +97,7 @@ export interface ProvedorArmazenado {
   credencialCifrada: string | null;
   credencialFinal: string | null;
   modelos: ModeloProvedor[];
+  faixas: TabelaFaixas | null;
   urlPrecos: string;
   criadoEm: Date;
   atualizadoEm: Date;

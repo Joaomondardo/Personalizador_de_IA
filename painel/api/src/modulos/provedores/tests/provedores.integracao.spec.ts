@@ -38,6 +38,7 @@ const novo = (extra: Partial<NovoProvedor> = {}): NovoProvedor => ({
   credencialCifrada: cifra.cifrar(SEGREDO),
   credencialFinal: SEGREDO.slice(-4),
   modelos: montarModelos([{ id: 'gpt-5-mini', nome: 'GPT-5 mini', esforcos: ['low', 'medium'] }]),
+  faixas: null,
   urlPrecos: 'https://openai.com/api/pricing/',
   ...extra,
 });
@@ -74,6 +75,36 @@ describe('provedores (Postgres real)', () => {
     expect(openai?.modelos.map((m) => m.id)).toEqual(expect.arrayContaining(['gpt-5-mini', 'gpt-5']));
     expect(openai?.modelos.every((m) => typeof m.raciocinio === 'boolean' && Array.isArray(m.esforcos))).toBe(true);
     if (ambiente.MODO_DEMONSTRACAO) expect(lista.some((p) => p.tipo === 'demonstracao')).toBe(true);
+  });
+
+  it('faixas do Modelo de IA: gravam como JSON, voltam iguais, a Upp troca e apaga a tabela, e o provedor sem tabela devolve null (migração 0006)', async () => {
+    await desfeita(async (t) => {
+      const faixas = {
+        economica: { modelo: 'gpt-5-mini', esforco: 'low' },
+        equilibrada: { modelo: 'gpt-5-mini', esforco: 'medium' },
+        avancada: { modelo: 'gpt-5-mini', esforco: 'medium' },
+      };
+      const semTabela = await repo.criar(upp, novo(), t);
+      expect(semTabela.faixas).toBeNull();
+      const { id, faixas: gravadas } = await repo.criar(upp, novo({ faixas }), t);
+      expect(gravadas).toEqual(faixas);
+      expect((await repo.obter(upp, id, t))!.faixas).toEqual(faixas);
+      const trocada = { ...faixas, avancada: { modelo: 'gpt-5-mini', esforco: 'high' } };
+      expect((await repo.atualizar(upp, id, { faixas: trocada }, t))!.faixas).toEqual(trocada);
+      // Sem `faixas` no pedido, a tabela fica; `null` apaga.
+      expect((await repo.atualizar(upp, id, { nome: 'ZZ outro nome' }, t))!.faixas).toEqual(trocada);
+      expect((await repo.atualizar(upp, id, { faixas: null }, t))!.faixas).toBeNull();
+      // Lixo no banco (formato que a API não grava) vira "sem tabela", sem quebrar a listagem.
+      await prisma.executar(upp, t, (tx) => tx.$executeRaw`UPDATE providers SET faixas = '{"economica":"x"}'::jsonb WHERE id = ${id}::uuid`);
+      expect((await repo.obter(upp, id, t))!.faixas).toBeNull();
+    });
+  });
+
+  it('o seed traz a tabela de faixas do OpenAI, e o cliente a vê em listarDisponiveis', async () => {
+    const openai = (await repo.listar(upp)).find((p) => p.tipo === 'openai' && p.nome === 'OpenAI');
+    expect(openai?.faixas).toMatchObject({ economica: { modelo: expect.any(String) }, equilibrada: { modelo: expect.any(String) }, avancada: { modelo: expect.any(String) } });
+    const ids = new Set(openai!.modelos.map((m) => m.id));
+    for (const f of ['economica', 'equilibrada', 'avancada'] as const) expect(ids.has(openai!.faixas![f].modelo)).toBe(true);
   });
 
   it('atualizar troca credencial, modelos, ativo e apaga a credencial (remoção lógica)', async () => {

@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Alerta, Alternador, AreaTexto, BloqueadoPelaUpp, Botao, Campo, CartaoRadio, Entrada, GrupoRadio, Selo, Select, useCampo } from '@/componentes';
 import type { ProvedorDisponivel } from '../../../../_api/agentes';
+import { DESCRICAO_FAIXA, FAIXAS, ROTULO_FAIXA, SIMBOLO_FAIXA, configDaFaixa, ehMaisBarata, faixaDe, faixaRecomendada, type FaixaId, type TabelaFaixas } from '../../../../_api/faixas';
 import { CampoTexto, Grupo, ValorLeitura, useApresentacao } from './Campos';
 import { DESCRICAO_ESFORCO, DESCRICAO_MEMORIA, MODOS_MEMORIA, ROTULO_CAMPO, ROTULO_CUSTO, ROTULO_ESFORCO, ROTULO_MEMORIA, TEMPERATURA_PADRAO_CONTROLE, descreverValor, faixaTemperatura } from './vocabulario';
 import { useEditor } from './contexto';
@@ -166,10 +167,112 @@ function EscolhaDoModelo() {
   );
 }
 
+/**
+ * Escolha do Modelo de IA em 3 faixas (Frente F, G5 do Ruda), para a conta cliente: Econômica, Equilibrada e Avançada. O cliente não vê o nome do
+ * modelo nem o nível de raciocínio: cada faixa aponta, na tabela do provedor (feita pela Upp), para um modelo e um raciocínio. A faixa do agente sai
+ * do modelo + raciocínio que ele já usa; se não bater com nenhuma (ex.: um modelo que saiu da escolha), a tela diz que a configuração é da Upp e
+ * deixa escolher uma faixa. A recomendada vem do perfil. Escolher uma faixa mais barata que a recomendada pede o "Estou ciente" (PROPOSTA).
+ * Todos os textos novos desta função são PROPOSTA (texto para a Upp).
+ */
+function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; tabela: TabelaFaixas }) {
+  const { agente, config, alterarVarios, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
+  const [escolhida, setEscolhida] = useState<FaixaId | null>(null);
+  const [pendente, setPendente] = useState<FaixaId | null>(null);
+  const rec = agente.iaRecomendada ?? null;
+  const recomendada = faixaRecomendada(tabela, rec && rec.provedorId === provedor.id ? rec : null);
+  const noProvedor = config.ia?.provedorId === provedor.id;
+  const derivada = noProvedor ? faixaDe(tabela, config.ia?.modelo, config.ia?.esforco) : null;
+  const atual = escolhida ?? derivada;
+  const definidaPelaUpp = !atual && noProvedor && Boolean(config.ia?.modelo);
+  const edita = podeEditar && nivel('ia.modelo') === 'edicao' && nivel('ia.provedorId') === 'edicao';
+
+  function aplicar(faixa: FaixaId) {
+    const alvo = configDaFaixa(tabela, faixa);
+    if (!alvo) return;
+    setEscolhida(faixa);
+    setPendente(null);
+    // `ia.faixa` leva a escolha à API, que grava modelo e raciocínio da tabela (mesmo se o perfil esconde o raciocínio do cliente).
+    alterarVarios({ 'ia.provedorId': provedor.id, 'ia.modelo': alvo.modelo, 'ia.esforco': alvo.esforco, 'ia.faixa': faixa }, { imediato: true });
+  }
+  function escolher(valor: string) {
+    const faixa = FAIXAS.find((f) => f === valor);
+    if (!faixa || faixa === atual) {
+      setPendente(null);
+      return;
+    }
+    // Mais barata que a recomendada: só aplica depois do "Estou ciente".
+    if (ehMaisBarata(faixa, recomendada)) setPendente(faixa);
+    else aplicar(faixa);
+  }
+
+  return (
+    <Grupo titulo="Modelo de IA" descricao="Quem gera as respostas do agente. Escolha a faixa que combina com o seu atendimento: a Upp cuida do resto.">
+      {edita ? (
+        <Campo rotulo="Faixa" erro={errosCampo['ia.faixa'] ?? errosCampo['ia.modelo'] ?? pendenciaDoCampo('ia.modelo') ?? errosCampo['ia.provedorId'] ?? pendenciaDoCampo('ia.provedorId')}>
+          <GrupoRadio rotulo="Faixa do Modelo de IA do agente" valor={atual} aoMudar={escolher}>
+            {FAIXAS.map((f) => (
+              <CartaoRadio
+                key={f}
+                valor={f}
+                rotulo={
+                  <>
+                    {ROTULO_FAIXA[f]} <span aria-hidden="true">{SIMBOLO_FAIXA[f]}</span> {f === recomendada && <Selo status="ativo">Recomendado</Selo>}
+                  </>
+                }
+                descricao={DESCRICAO_FAIXA[f]}
+              />
+            ))}
+          </GrupoRadio>
+        </Campo>
+      ) : (
+        <Fixo campo="ia.modelo" rotulo="Faixa" texto={atual ? ROTULO_FAIXA[atual] : definidaPelaUpp ? 'Configuração definida pela Upp' : 'Não informado'} />
+      )}
+      {edita && definidaPelaUpp && pendente === null && (
+        <Alerta tom="info">Configuração definida pela Upp. Escolha uma faixa se quiser trocar.</Alerta>
+      )}
+      {edita && pendente !== null && (
+        <Alerta
+          tom="warning"
+          rotulo="Aviso"
+          acao={
+            <>
+              <Botao variante="outline-primary" tamanho="sm" onClick={() => aplicar(pendente)}>
+                Estou ciente
+              </Botao>
+              <span> Ou </span>
+              <Botao variante="ghost" tamanho="sm" onClick={() => aplicar(recomendada)}>
+                usar a faixa recomendada ({ROTULO_FAIXA[recomendada]})
+              </Botao>
+            </>
+          }
+        >
+          <p>Antes de continuar, veja o que pode acontecer com o atendimento:</p>
+          <ul className="u-agente-resumo__lista">
+            <li>
+              <strong>Modelo de IA:</strong> a faixa {ROTULO_FAIXA[pendente]} custa menos do que a recomendada para este agente ({ROTULO_FAIXA[recomendada]}). As respostas podem
+              ficar menos precisas, e o agente pode errar mais nas conversas difíceis.
+            </li>
+          </ul>
+        </Alerta>
+      )}
+    </Grupo>
+  );
+}
+
+/** Conta cliente: 3 faixas quando o provedor do agente (ou, sem provedor ainda, o primeiro liberado) tem tabela de faixas; senão, os cartões por modelo. */
+function BlocoModeloIACliente() {
+  const { config, provedores } = useEditor();
+  const lista = provedores.dados ?? [];
+  const doAgente = lista.find((p) => p.id === (config.ia?.provedorId ?? ''));
+  const candidato = doAgente ?? lista.find((p) => p.faixas && (p.tipo === 'demonstracao' || p.temChave));
+  if (candidato?.faixas) return <EscolhaPorFaixa provedor={candidato} tabela={candidato.faixas} />;
+  return <EscolhaDoModelo />;
+}
+
 /** Bloco "Modelo de IA" da etapa "IA e formatacao": cartoes para a conta cliente; provedor, modelo e temperatura em listas para a Upp. */
 export function BlocoModeloIA() {
   const { sessao } = useSessao();
-  return ehContaUpp(sessao) ? <BlocoModeloIAUpp /> : <EscolhaDoModelo />;
+  return ehContaUpp(sessao) ? <BlocoModeloIAUpp /> : <BlocoModeloIACliente />;
 }
 
 function BlocoModeloIAUpp() {

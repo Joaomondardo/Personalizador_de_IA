@@ -1,6 +1,7 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { ModeloProvedor, ProvedorArmazenado, TipoProvedor } from '../../domain/provedor';
+import type { TabelaFaixas } from '../../domain/services/faixas';
 
 export interface NovoProvedor {
   nome: string;
@@ -8,6 +9,7 @@ export interface NovoProvedor {
   credencialCifrada: string | null;
   credencialFinal: string | null;
   modelos: ModeloProvedor[];
+  faixas: TabelaFaixas | null;
   urlPrecos: string;
 }
 
@@ -18,6 +20,8 @@ export interface AlteracaoProvedor {
   credencialCifrada?: string | null;
   credencialFinal?: string | null;
   modelos?: ModeloProvedor[];
+  /** `null` apaga a tabela de faixas. */
+  faixas?: TabelaFaixas | null;
   urlPrecos?: string;
 }
 

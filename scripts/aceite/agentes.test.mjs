@@ -195,6 +195,32 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     assert.equal(item.tomRotulo, tom.rotulo);
   });
 
+  it('Modelo de IA em faixas (Frente F): o cliente escolhe por faixa, a tabela do provedor vira modelo e raciocínio, e a faixa recomendada vem do perfil', async () => {
+    const r = await criar(alfa, 'faixas');
+    assert.equal(r.status, 201, JSON.stringify(r.corpo));
+    const id = r.corpo.id;
+    const provedores = (await alfa.get('/providers/disponiveis')).corpo.itens;
+    const provedor = provedores.find((p) => p.id === r.corpo.iaRecomendada?.provedorId);
+    assert.ok(provedor?.faixas, 'o provedor padrão do perfil deveria ter a tabela de faixas (seed)');
+    // A faixa recomendada do perfil sai do modelo + raciocínio padrão dele, pela tabela; "Atendimento geral" do seed cai na Equilibrada.
+    const { modelo, esforco } = r.corpo.iaRecomendada;
+    assert.deepEqual(provedor.faixas.equilibrada, { modelo, esforco: esforco ?? null });
+
+    let revisao = (await alfa.get(`/agents/${id}`)).corpo.revisaoRascunho;
+    for (const faixa of ['avancada', 'economica', 'equilibrada']) {
+      const ok = await alfa.patch(`/agents/${id}/draft`, { patch: { 'ia.provedorId': provedor.id, 'ia.faixa': faixa }, revisaoBase: revisao });
+      assert.equal(ok.status, 200, JSON.stringify(ok.corpo));
+      revisao = ok.corpo.revisao;
+      const ia = (await alfa.get(`/agents/${id}`)).corpo.config.ia;
+      assert.deepEqual({ modelo: ia.modelo, esforco: ia.esforco ?? null }, { modelo: provedor.faixas[faixa].modelo, esforco: provedor.faixas[faixa].esforco ?? null }, `faixa ${faixa}`);
+    }
+    // Faixa que não existe: 400, e nada é gravado.
+    const ruim = await alfa.patch(`/agents/${id}/draft`, { patch: { 'ia.faixa': 'premium' }, revisaoBase: revisao });
+    assert.equal(ruim.status, 400);
+    assert.equal(ruim.corpo.codigo, 'FAIXA_INVALIDA');
+    assert.equal((await alfa.get(`/agents/${id}`)).corpo.revisaoRascunho, revisao);
+  });
+
   it('PATCH sem revisaoBase é recusado (400)', async () => {
     const r = await alfa.patch(`/agents/${criados[0].id}/draft`, { patch: { 'identidade.saudacao': 'x' } });
     assert.equal(r.status, 400);
