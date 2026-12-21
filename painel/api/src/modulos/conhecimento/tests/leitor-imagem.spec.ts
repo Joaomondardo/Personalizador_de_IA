@@ -157,20 +157,30 @@ describe('LeitorImagemOpenAi: erros do provedor', () => {
 });
 
 describe('LeitorImagemOpenAi: prazo e marcadores', () => {
-  it('prazo estourado (TimeoutError) é transitório e não vaza a chave', async () => {
+  it('prazo estourado (TimeoutError) é definitivo, pede para dividir o arquivo e não vaza a chave', async () => {
     const { leitor } = montar(() => {
       throw Object.assign(new Error(`timeout Bearer ${CHAVE}`), { name: 'TimeoutError' });
     });
     const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
-    expect(e.transitorio).toBe(true);
-    expect(e.message).not.toContain(CHAVE);
+    expect(e.transitorio).toBe(false);
+    expect(e.message).toBe('A leitura deste arquivo demorou demais. Divida o arquivo em partes menores e envie de novo.');
   });
 
-  it('abort (AbortError) também é transitório', async () => {
+  it('prazo estourado no meio da resposta dá o mesmo erro', async () => {
+    const { leitor } = montar(() => {
+      // Os cabeçalhos chegam, mas o corpo não termina a tempo.
+      return new Response(new ReadableStream({ pull: (c) => c.error(new DOMException('prazo', 'TimeoutError')) }));
+    });
+    const e = await falha(leitor.lerTexto(ctx, conteudo, 'image/png'));
+    expect(e.message).toMatch(/demorou demais/);
+    expect(e.transitorio).toBe(false);
+  });
+
+  it('abort (AbortError) também é definitivo', async () => {
     const { leitor } = montar(() => {
       throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     });
-    expect((await falha(leitor.lerTexto(ctx, conteudo, 'image/png'))).transitorio).toBe(true);
+    expect((await falha(leitor.lerTexto(ctx, conteudo, 'image/png'))).transitorio).toBe(false);
   });
 
   it('marcadores de dado externo na saída do modelo são neutralizados', async () => {

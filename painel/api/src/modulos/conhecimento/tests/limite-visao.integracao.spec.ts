@@ -14,6 +14,7 @@ import { conectar, FabricaDeBancos } from '../../acesso/tests/banco-descartavel'
 import type { AuditoriaApi, EventoAuditoria } from '../../auditoria/application/api/auditoria.api';
 import { EmpresasApiService } from '../../empresas/application/api/empresas-api.service';
 import { EmpresaPrismaRepository } from '../../empresas/infrastructure/repositories/empresa.prisma-repository';
+import { JobAdiado } from '../../fila/application/api/fila.api';
 import { ProvedoresApiService } from '../../provedores/application/api/provedores-api.service';
 import { ConsultarProvedoresUseCase } from '../../provedores/application/use-cases/consultar-provedores.use-case';
 import { ProvedoresPrismaRepository } from '../../provedores/infrastructure/repositories/provedores.prisma-repository';
@@ -129,6 +130,7 @@ beforeEach(async () => {
   ({ id: empresa, base } = await novaEmpresa(100));
   responder = async () => resposta('Texto lido da imagem.');
   chaves = [];
+  arquivos.clear();
   auditados = [];
 });
 afterEach(() => {
@@ -183,20 +185,68 @@ describe('limite diário', () => {
     expect(chaves).toHaveLength(2);
   });
 
-  it('prazo estourado: cada nova tentativa do mesmo PDF conta de novo, até não caber mais', async () => {
+  it('prazo estourado: erro na primeira vez, sem repetir, e as páginas contam uma vez só', async () => {
     responder = async () => { throw new DOMException('prazo', 'TimeoutError'); };
+    expect(await ler(pdfComPaginas(40, false), { tentativa: 1 })).toEqual({ status: 'ERRO', erro: 'A leitura deste arquivo demorou demais. Divida o arquivo em partes menores e envie de novo.' });
+    expect(chaves).toHaveLength(1);
+    expect(await usadas()).toBe(40);
+    expect(arquivos.size).toBe(0);
+  });
+
+  it('falha de conexão antes do envio continua repetindo: item em processamento, arquivo guardado e nada gasto', async () => {
+    responder = async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }); };
+    expect(await ler(PNG, { tentativa: 1 })).toEqual({ status: 'PROCESSANDO', erro: null });
+    expect(arquivos.size).toBe(1);
+    expect(await usadas()).toBe(0);
+  });
+
+  it('no máximo duas leituras ao mesmo tempo: a terceira espera sem erro, sem reservar páginas e com o arquivo guardado', async () => {
+    const soltar: Array<() => void> = [];
+    responder = () => new Promise((r) => soltar.push(() => r(resposta('Texto lido da imagem.'))));
+    const uc = montar();
+    const lendo = [ler(PNG, { uc }), ler(PNG, { uc })];
+    await vi.waitFor(() => expect(soltar).toHaveLength(2));
+
     const ctx = ctxDe(empresa);
-    const item = await repo.inserirItem(ctx, { baseId: base, itemLogicoId: randomUUID(), tipo: 'DOCUMENTO', titulo: 'a.pdf', origem: 'a.pdf', tamanhoBytes: 1 });
-    arquivos.set(item.id, pdfComPaginas(40, false));
-    const contagem: number[] = [];
-    for (const tentativa of [1, 2, 3]) {
-      await montar().executar(ctx, { baseId: base, itemId: item.id, modelo: 'm', arquivo: item.id }, tentativa).catch(() => undefined);
-      contagem.push(await usadas());
+    const lerArquivo = vi.spyOn(armazenamento, 'ler');
+    const esperas: Array<{ id: string; rodar: () => Promise<void> }> = [];
+    for (const conteudo of [PNG, pdfComPaginas(3, false)]) {
+      const nome = conteudo === PNG ? 'c.png' : 'c.pdf';
+      const item = await repo.inserirItem(ctx, { baseId: base, itemLogicoId: randomUUID(), tipo: 'DOCUMENTO', titulo: nome, origem: nome, tamanhoBytes: 1 });
+      arquivos.set(item.id, conteudo);
+      esperas.push({ id: item.id, rodar: () => uc.executar(ctx, { baseId: base, itemId: item.id, modelo: 'm', arquivo: item.id }, 5) });
     }
-    expect(contagem).toEqual([40, 80, 80]);
+    for (const e of esperas) await expect(e.rodar()).rejects.toBeInstanceOf(JobAdiado);
+    expect(lerArquivo).toHaveBeenCalledTimes(2);
+    // Enquanto não há vaga, nem abre o arquivo de novo.
+    for (const e of esperas) await expect(e.rodar()).rejects.toBeInstanceOf(JobAdiado);
+    expect(lerArquivo).toHaveBeenCalledTimes(2);
+    const situacao = async () => (await dono.query('SELECT status, erro FROM knowledge_items WHERE id = ANY($1)', [esperas.map((e) => e.id)])).rows;
+    expect(await situacao()).toEqual(Array(2).fill({ status: 'PROCESSANDO', erro: null }));
+    expect(esperas.every((e) => arquivos.has(e.id))).toBe(true);
+    expect(await usadas()).toBe(2);
     expect(chaves).toHaveLength(2);
-    expect(arquivos.has(item.id)).toBe(false);
-    expect((await dono.query('SELECT erro FROM knowledge_items WHERE id = $1', [item.id])).rows[0].erro).toMatch(/tem 40 páginas e não cabe no que resta/);
+
+    // PDF com texto não usa a IA: passa mesmo com as duas vagas ocupadas.
+    expect(await ler(pdfComPaginas(2), { uc })).toEqual(PRONTO);
+
+    soltar.forEach((f) => f());
+    expect(await Promise.all(lendo)).toEqual([PRONTO, PRONTO]);
+    responder = async () => resposta('Texto lido da imagem.');
+    for (const e of esperas) await e.rodar();
+    expect(await situacao()).toEqual(Array(2).fill(PRONTO));
+    expect(await usadas()).toBe(6);
+  });
+
+  it('leitura que falha libera a vaga', async () => {
+    const uc = montar();
+    responder = async () => resposta('', 400);
+    for (let i = 0; i < 3; i++) await ler(PNG, { uc });
+    await mudarLimite(0);
+    for (let i = 0; i < 3; i++) await ler(PNG, { uc });
+    await mudarLimite(100);
+    responder = async () => resposta('Texto lido da imagem.');
+    expect(await ler(PNG, { uc })).toEqual(PRONTO);
   });
 
   it('PDF maior que o limite inteiro diz isso, e não "tente amanhã"', async () => {

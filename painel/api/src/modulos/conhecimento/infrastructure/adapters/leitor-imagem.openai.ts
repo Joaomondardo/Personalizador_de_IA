@@ -8,7 +8,7 @@ import { ErroLeituraCobrada, ErroProcessamento } from '../../domain/erros-item';
 import { MARCA_SEM_CONTEUDO, PROMPT_LEITURA } from '../../domain/prompt-leitura';
 export { MARCA_SEM_CONTEUDO, PROMPT_LEITURA };
 import { erroChaveRecusada, type OrigemChave } from '../chave-recusada';
-import { MENSAGEM_LEITURA_CORTADA, MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_INDISPONIVEL, MODELO_OPENAI } from '../../domain/tipos';
+import { MENSAGEM_LEITURA_CORTADA, MENSAGEM_LEITURA_DEMOROU, MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_INDISPONIVEL, MODELO_OPENAI } from '../../domain/tipos';
 
 const URL_CHAT = 'https://api.openai.com/v1/chat/completions';
 const MAX_TOKENS_SAIDA = 8000;
@@ -18,6 +18,10 @@ export const REQUISITOR_LEITOR_IMAGEM = Symbol('REQUISITOR_LEITOR_IMAGEM');
 
 /** Conexão que nem chegou a abrir: o provedor não recebeu o arquivo e nada foi pago. */
 const SEM_CONEXAO = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
+
+const prazoEstourado = (erro: unknown) => erro instanceof Error && (erro.name === 'TimeoutError' || erro.name === 'AbortError');
+/** Repetir gastaria limite (e talvez dinheiro) para estourar de novo: erro definitivo. O provedor pode ter lido e cobrado o arquivo. */
+const erroDemorou = () => new ErroLeituraCobrada(MENSAGEM_LEITURA_DEMOROU, false, null);
 
 const inteiro = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 
@@ -56,11 +60,12 @@ export class LeitorImagemOpenAi implements LeitorImagem {
         signal: AbortSignal.timeout(this.ambiente.VISAO_TIMEOUT_MS),
       });
     } catch (erro) {
+      if (prazoEstourado(erro)) throw erroDemorou();
       const mensagem = 'Não foi possível falar com o provedor de IA agora. Vamos tentar de novo.';
       const causa = (erro as { cause?: { code?: unknown } } | null)?.cause;
       // AggregateError: o Node tentou todos os endereços do provedor e nenhum abriu (o código é só o da primeira falha).
       if (causa instanceof AggregateError || SEM_CONEXAO.has(String(causa?.code))) throw new ErroProcessamento(mensagem, true);
-      // Prazo estourado ou conexão caída no meio: o provedor pode ter lido (e cobrado) o arquivo.
+      // Conexão caída no meio: o provedor pode ter lido (e cobrado) o arquivo.
       throw new ErroLeituraCobrada(mensagem, true, null);
     }
     if (resposta.status === 401 || resposta.status === 403) throw erroChaveRecusada(resposta.status, origem, 'leitura de imagem');
@@ -70,7 +75,10 @@ export class LeitorImagemOpenAi implements LeitorImagem {
     if (!resposta.ok) {
       throw new ErroProcessamento('O provedor de IA não conseguiu ler este arquivo. Ele pode estar corrompido, ter páginas demais (o limite é 100) ou ser grande demais.', false);
     }
-    const corpo = (await resposta.json().catch(() => null)) as { choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } }>; usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null;
+    const corpo = (await resposta.json().catch((erro: unknown) => {
+      if (prazoEstourado(erro)) throw erroDemorou();
+      return null;
+    })) as { choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown; refusal?: unknown } }>; usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null;
     const consumo = corpo && {
       modelo: this.ambiente.MODELO_VISAO_DOCUMENTOS,
       tokensEntrada: inteiro(corpo.usage?.prompt_tokens),

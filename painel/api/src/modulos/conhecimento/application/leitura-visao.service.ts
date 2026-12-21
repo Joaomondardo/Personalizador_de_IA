@@ -3,10 +3,15 @@ import type { ContextoAcesso } from '../../../compartilhado/domain/contexto-aces
 import { Transacao } from '../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../auditoria/application/api/auditoria.api';
 import { EmpresasApi } from '../../empresas/application/api/empresas.api';
+import { JobAdiado } from '../../fila/application/api/fila.api';
 import { type ConsumoLeitura, ErroLeituraCobrada, ErroProcessamento } from '../domain/erros-item';
 import { type ItemParaProcessar, MENSAGEM_LIMITE_VISAO_ATINGIDO, MENSAGEM_VISAO_DESLIGADA, mensagemPdfMaiorQueOLimite, mensagemPdfNaoCabeHoje } from '../domain/tipos';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from './ports/conhecimento-repositorio.port';
 import { LEITOR_IMAGEM, type LeituraImagem, type LeitorImagem, type MidiaLida } from './ports/leitor-imagem.port';
+
+/** Cada leitura segura o arquivo inteiro na memória (até 20 MB, mais a cópia em base64): quatro juntas derrubavam a API de 640 MB. */
+const LEITURAS_SIMULTANEAS = 2;
+const ESPERA_VAGA_MS = 3_000;
 
 export interface ArquivoParaLer {
   conteudo: Buffer;
@@ -22,6 +27,9 @@ export interface ArquivoParaLer {
 @Injectable()
 export class LeituraVisaoService {
   private readonly logger = new Logger('LeituraVisao');
+  private emCurso = 0;
+  /** Itens que já se sabe que precisam da IA: enquanto não há vaga, nem se abre o arquivo de novo. */
+  private readonly naEspera = new Set<string>();
 
   constructor(
     @Inject(CONHECIMENTO_REPOSITORIO) private readonly repositorio: ConhecimentoRepositorio,
@@ -31,11 +39,31 @@ export class LeituraVisaoService {
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
   ) {}
 
+  /** Item que já esperava e continua sem vaga volta para a fila. Chame antes de carregar o arquivo. */
+  conferirVaga(itemId: string): void {
+    if (this.naEspera.has(itemId) && this.emCurso >= LEITURAS_SIMULTANEAS) throw new JobAdiado(ESPERA_VAGA_MS);
+  }
+
+  /** Sem vaga, lança `JobAdiado` sem reservar nada; com vaga, reserva as páginas e lê. */
+  async ler(ctx: ContextoAcesso, item: ItemParaProcessar, arquivo: ArquivoParaLer): Promise<string> {
+    if (this.emCurso >= LEITURAS_SIMULTANEAS) {
+      this.naEspera.add(item.id);
+      throw new JobAdiado(ESPERA_VAGA_MS);
+    }
+    this.naEspera.delete(item.id);
+    this.emCurso++;
+    try {
+      return await this.lerComVaga(ctx, item, arquivo);
+    } finally {
+      this.emCurso--;
+    }
+  }
+
   /**
    * Registra o consumo e a auditoria `conhecimento.item_lido_por_ia`; falha ao registrar nunca derruba o item. O texto lido é guardado logo
    * em seguida por quem chama, então nova tentativa da fila e reprocessamento usam o texto guardado e não leem (nem auditam) de novo.
    */
-  async ler(ctx: ContextoAcesso, item: ItemParaProcessar, arquivo: ArquivoParaLer): Promise<string> {
+  private async lerComVaga(ctx: ContextoAcesso, item: ItemParaProcessar, arquivo: ArquivoParaLer): Promise<string> {
     const dia = await this.reservar(ctx, arquivo);
     const inicio = Date.now();
     let leitura: LeituraImagem;

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
-import { ErroJobPermanente } from '../../../fila/application/api/fila.api';
+import { ErroJobPermanente, JobAdiado } from '../../../fila/application/api/fila.api';
 import { dividirEmTrechos } from '../../domain/divisor-trechos';
 import { ErroProcessamento } from '../../domain/erros-item';
 import { eventoItemStatus } from '../../domain/eventos/item-status';
@@ -109,6 +109,8 @@ export class ProcessarItemUseCase {
         this.eventos.emitir(eventoItemStatus({ tenantId: item.tenantId, baseId: item.baseId, itemId: item.id, status: 'PRONTO', erro: null }), t);
       });
     } catch (erro) {
+      // Sem vaga para a leitura por IA: nada foi feito, o item segue em processamento e o arquivo fica no disco.
+      if (erro instanceof JobAdiado) throw erro;
       await this.tratarFalha(ctx, item, erro, tentativa, textoGuardado ? undefined : payload.arquivo);
     }
   }
@@ -121,6 +123,7 @@ export class ProcessarItemUseCase {
 
   private async extrairDocumento(ctx: ContextoAcesso, item: ItemParaProcessar, payload: Payload): Promise<string> {
     if (!payload.arquivo) throw new ErroProcessamento(MENSAGEM_ARQUIVO_PERDIDO);
+    this.leituraVisao.conferirVaga(item.id);
     let conteudo: Buffer;
     try {
       conteudo = await this.armazenamento.ler(payload.arquivo);
