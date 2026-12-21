@@ -342,7 +342,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
   });
 
   test('todo nome citado entre aspas no guia foi visto na tela', () => {
-    const faltando = TAREFAS_UPP.flatMap((t) => t.passos.flatMap((p) => [...p.matchAll(/"([^"]+)"/g)].map((m) => m[1])).filter((r) => !FORA_DA_TELA.includes(r) && !vistos.has(dobrar(r))).map((r) => `${t.id}: ${r}`));
+    const faltando = TAREFAS_UPP.flatMap((t) => t.blocos.flatMap((b) => (b.tipo === 'passos' ? b.passos : [])).flatMap((p) => [...p.matchAll(/"([^"]+)"/g)].map((m) => m[1])).filter((r) => !FORA_DA_TELA.includes(r) && !vistos.has(dobrar(r))).map((r) => `${t.id}: ${r}`));
     expect(faltando).toEqual([]);
   });
 });
