@@ -180,7 +180,7 @@ export function ConteudoPerfil() {
       />
       <div role="tabpanel" id={`perfil-painel-${aba}`} aria-labelledby={`perfil-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
         {aba === 'geral' && <AbaGeral def={def} mudar={mudar} erros={erros} />}
-        {aba === 'catalogo' && <AbaCatalogo def={def} mudar={mudar} modelo={modelo.dados} erros={erros} />}
+        {aba === 'catalogo' && <AbaCatalogo def={def} mudar={mudar} modelo={modelo.dados} erros={erros} nomesHabilidades={Object.fromEntries(habs.dados.itens.map((h) => [h.chave, h.nome]))} />}
         {aba === 'permissoes' && <AbaMatriz def={def} mudar={mudar} modelo={modelo.dados} erros={erros} />}
         {aba === 'limites' && <AbaLimites def={def} mudar={mudar} modelo={modelo.dados} erros={erros} />}
         {aba === 'habilidades' && <AbaHabilidades def={def} mudar={mudar} habilidades={habs.dados.itens} erros={erros} />}

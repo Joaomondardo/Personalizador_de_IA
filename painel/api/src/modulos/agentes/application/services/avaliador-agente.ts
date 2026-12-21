@@ -45,6 +45,8 @@ export interface Avaliacao {
   cardsPreenchidos?: string[];
   /** `empresa.produtos` (etapa "Produtos e serviços") tem texto: o card `produtos-servicos` conta como preenchido sem item na base. */
   produtosDaEmpresaPreenchidos?: boolean;
+  /** Site do rascunho de "Sobre a empresa" (`canais.site`); `''` sem site. Só é lido quando o perfil tem objetivo que exige o site (PR T2). */
+  siteDaEmpresa?: string;
   compilacao: ResultadoCompilacao;
 }
 
@@ -194,13 +196,16 @@ export class AvaliadorAgente {
     const preenchidosNaBase = perfil.cardsBase.length && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
     // QA 19/12: o texto de `empresa.produtos` (etapa "Produtos e serviços") já responde ao card de mesmo nome; não pede de novo na base.
     let produtosDaEmpresa = '';
-    if (this.empresas && ctx.tenantId && perfil.cardsBase.some((c) => c.id === CARD_PRODUTOS_SERVICOS)) {
+    let siteDaEmpresa = '';
+    const exigeSite = perfil.objetivos.some((o) => (o.exige ?? []).some((e) => e.campo === 'empresa.site'));
+    if (this.empresas && ctx.tenantId && (exigeSite || perfil.cardsBase.some((c) => c.id === CARD_PRODUTOS_SERVICOS))) {
       const origem = await this.empresas.dadosParaInstrucoes(ctx, ctx.tenantId, 'rascunho', t);
       produtosDaEmpresa = origem?.produtos ?? '';
+      siteDaEmpresa = origem?.dados?.canais?.site ?? '';
     }
     const produtosDaEmpresaPreenchidos = produtosDaEmpresa.trim().length > 0;
     const cardsPreenchidos = cardsPreenchidosComEmpresa(preenchidosNaBase, produtosDaEmpresa);
 
-    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, produtosDaEmpresaPreenchidos, compilacao };
+    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, produtosDaEmpresaPreenchidos, siteDaEmpresa, compilacao };
   }
 }

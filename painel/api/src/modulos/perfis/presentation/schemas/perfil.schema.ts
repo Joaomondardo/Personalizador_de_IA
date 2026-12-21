@@ -28,6 +28,10 @@ const regraSchema = z.object({
 const textoCurto = z.string().trim().min(1).max(300);
 
 // O que o tipo não usa é descartado ao normalizar (`normalizarPergunta`); a consistência por tipo é conferida em `validarCatalogo`.
+// Condição simples do "obrigatório se" (PR T2): a resposta de uma pergunta, ou os objetivos escolhidos. Sem E/OU.
+const respostaDaCondicao = z.object({ pergunta: z.string().trim().min(1).max(40), resposta: z.union([z.string().trim().min(1).max(40), z.boolean()]) });
+const condicaoSchema = z.union([respostaDaCondicao, z.object({ objetivos: z.array(z.string().trim().min(1).max(40)).min(1).max(20) })]);
+
 const perguntaSchema = z.object({
   id: z.string().trim().min(1).max(40),
   texto: z.string().trim().min(1).max(MAXIMO_TEXTO_PERGUNTA),
@@ -44,6 +48,7 @@ const perguntaSchema = z.object({
   instrucaoNao: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
   maximo: z.number().int().min(1).max(MAXIMO_OPCOES_PERGUNTA + 1).optional(),
   obrigatoria: z.boolean().optional(),
+  obrigatoriaSe: condicaoSchema.optional(),
   aviso: z.string().trim().max(MAXIMO_TEXTO_PERGUNTA).optional(),
 });
 
@@ -53,6 +58,7 @@ const objetivoSchema = z.object({
   descricao: z.string().trim().max(500).default(''),
   perguntas: z.array(perguntaSchema).max(MAXIMO_PERGUNTAS_OBJETIVO).default([]),
   exemplos: z.array(textoCurto).max(MAXIMO_ITENS_OBJETIVO).default([]),
+  exige: z.array(z.object({ campo: z.string().trim().min(1).max(60), se: respostaDaCondicao.optional() })).max(10).optional(),
 });
 
 const cardSchema = z.object({
@@ -62,6 +68,7 @@ const cardSchema = z.object({
   exemplo: z.string().trim().max(300).default(''),
   orientacoes: z.array(textoCurto).max(MAXIMO_ORIENTACOES_CARD).default([]),
   obrigatorio: z.boolean().default(false),
+  obrigatorioSe: condicaoSchema.optional(),
 });
 
 const corpoBase = z.object({

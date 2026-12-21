@@ -3,6 +3,7 @@
 import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, Select } from '@/componentes';
 import { LIMITES_PERGUNTA, ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo, type OpcaoPergunta, type PerguntaObjetivo, type TipoPergunta } from '../../../../_api/perfis';
 import type { Erros, Mudar } from './abas-simples';
+import { EditorCondicao, EditorCondicaoDosCards, EditorExigencias } from './EditorCondicao';
 
 /** Uma linha por item: exemplos e opcoes das perguntas sao listas curtas. */
 const paraLinhas = (itens: string[]) => itens.join('\n');
@@ -26,7 +27,7 @@ function idSugerido(titulo: string, existentes: string[]): string {
  * Catalogo (E1.1, decisoes de 18/12): o perfil e o agente do catalogo. Aqui a Upp decide se ele aparece para o cliente escolher,
  * quais campos sao obrigatorios para publicar (ids da lista C2) e quais objetivos o cliente pode escolher.
  */
-export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfil; mudar: Mudar; modelo: ModeloPerfil; erros: Erros }) {
+export function AbaCatalogo({ def, mudar, modelo, erros, nomesHabilidades = {} }: { def: DefinicaoPerfil; mudar: Mudar; modelo: ModeloPerfil; erros: Erros; nomesHabilidades?: Record<string, string> }) {
   const fixos = modelo.obrigatoriosFixos ?? [];
   const obrigaveis = modelo.idsObrigaveis ?? [];
   const marcados = new Set([...fixos, ...(def.obrigatorios ?? [])]);
@@ -109,6 +110,17 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
                 <AreaTexto value={o.descricao} rows={2} onChange={(e) => mudarObjetivo(i, { descricao: e.target.value })} />
               </Campo>
               <EditorPerguntas perguntas={o.perguntas ?? []} base={`objetivos.${i}.perguntas`} erros={erros} aoMudar={(perguntas) => mudarObjetivo(i, { perguntas })} />
+              <EditorExigencias
+                exige={o.exige ?? []}
+                perguntas={o.perguntas ?? []}
+                habilidades={Object.keys(def.habilidades).map((chave) => ({ chave, nome: nomesHabilidades[chave] ?? chave }))}
+                onde={`objetivos.${i}.exige`}
+                erros={erros}
+                aoMudar={(exige) => {
+                  const { exige: _e, ...resto } = o;
+                  mudar({ objetivos: objetivos.map((x, j) => (j === i ? (exige.length > 0 ? { ...resto, exige } : resto) : x)) });
+                }}
+              />
               <Campo rotulo="Exemplos" opcional erro={erros[`objetivos.${i}.exemplos`]} ajuda="Um por linha, até 10. Sem dados de clientes reais.">
                 <AreaTexto value={paraLinhas(o.exemplos)} rows={3} onChange={(e) => mudarObjetivo(i, { exemplos: deLinhas(e.target.value) })} />
               </Campo>
@@ -116,6 +128,16 @@ export function AbaCatalogo({ def, mudar, modelo, erros }: { def: DefinicaoPerfi
           ))}
         </div>
       </Cartao>
+
+      {/* PR T2: título e descrição deste cartão são PROPOSTA. */}
+      {(def.cardsBase ?? []).length > 0 && (
+        <Cartao
+          titulo="Cards da base"
+          descricao="Cada card pode ser obrigatório sempre ou só numa condição: uma resposta do passo 2 ou um dos objetivos escolhido. Para publicar, pelo menos um card tem de ser obrigatório, sempre ou com condição."
+        >
+          <EditorCondicaoDosCards cards={def.cardsBase ?? []} objetivos={objetivos} erros={erros} aoMudar={(cardsBase) => mudar({ cardsBase })} />
+        </Cartao>
+      )}
     </div>
   );
 }
@@ -256,6 +278,22 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
                 }}
               />
             </div>
+            {p.obrigatoria !== true && (
+              <EditorCondicao
+                rotulo="Obrigatória se"
+                nome={`Pergunta ${j + 1}`}
+                ajuda="Vira obrigatória só quando outra pergunta deste objetivo tem a resposta escolhida. Com a condição falsa, volta a ser opcional."
+                valor={p.obrigatoriaSe}
+                perguntas={perguntas.filter((_, k) => k !== j)}
+                objetivos={[]}
+                permiteObjetivo={false}
+                aoMudar={(v) => {
+                  const { obrigatoriaSe: _o, ...resto } = p;
+                  mudarPergunta(j, v ? { ...resto, obrigatoriaSe: v } : resto);
+                }}
+                {...(erros[`${onde}.obrigatoriaSe`] ? { erro: erros[`${onde}.obrigatoriaSe`] } : {})}
+              />
+            )}
             {p.obrigatoria !== true && (
               <Campo rotulo="Risco de deixar sem resposta" opcional erro={erros[`${onde}.aviso`]} ajuda='Aparece para o cliente no aviso "Estou ciente" quando ele segue sem responder. Não vai ao prompt.' contador={{ atual: (p.aviso ?? '').length, max: LIMITES_PERGUNTA.texto }}>
                 <AreaTexto value={p.aviso ?? ''} rows={2} onChange={(e) => mudarPergunta(j, { ...p, aviso: e.target.value })} />

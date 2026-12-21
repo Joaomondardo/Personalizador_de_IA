@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FabricaDeBancos, conectar } from '../../modulos/acesso/tests/banco-descartavel';
-import { objetivosComoNa0008 } from './catalogo-como-na-0008';
+import { cardsComoNa0010, objetivosComoNa0008, objetivosComoNa0010, obrigatoriosComoNa0010 } from './catalogo-como-na-0008';
 
 interface Pergunta {
   id: string;
@@ -23,6 +23,8 @@ interface Objetivo {
 interface Perfil {
   chave: string;
   objetivos?: Objetivo[];
+  cardsBase?: unknown[];
+  obrigatorios?: string[];
   [k: string]: unknown;
 }
 interface Seed {
@@ -170,7 +172,10 @@ describe('0010 sobre o banco do servidor', () => {
 
   it('os modelos que a Upp não editou ficam com os objetivos do seed (opções com id, "Outro" e link)', () => {
     for (const p of seed.perfisDeProducao().filter((x) => x.chave.startsWith('catalogo-') && x.chave !== 'catalogo-vendedor')) {
-      expect(linhaDe(depois, p.chave).objetivos, p.chave).toEqual(p.objetivos);
+      // O seed de hoje também tem o "obrigatório se" (0011): a 0010 não o conhece.
+      expect(linhaDe(depois, p.chave).objetivos, p.chave).toEqual(objetivosComoNa0010(p.objetivos));
+      expect(linhaDe(depois, p.chave).cards_base, p.chave).toEqual(cardsComoNa0010(p.cardsBase));
+      expect(linhaDe(depois, p.chave).obrigatorios, p.chave).toEqual(obrigatoriosComoNa0010(p.chave, p.obrigatorios!));
     }
   });
 
