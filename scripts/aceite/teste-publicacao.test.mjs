@@ -3,7 +3,7 @@
 // Suba antes: API (WORKER_ATIVO=true), motor com GATEWAY_URL apontando para essa API, e exporte ACEITE_API_URL.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi } from './ajudantes.mjs';
+import { COMPANY, exigirApi, revisaoDoRascunho } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const FATO = 'O plano Aurora é entregue em 3 dias úteis.';
@@ -129,11 +129,11 @@ describe('chat de teste e publicação (F8/F9)', () => {
   });
 
   it('publica a versão 1 testada; sem mudança não publica de novo; editar invalida o teste e publicar sem novo teste é permitido', async () => {
-    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Primeira versão' });
+    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Primeira versão', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.ok([200, 201].includes(p.status), JSON.stringify(p.corpo));
     assert.equal(p.corpo.versao.numero, 1);
     assert.equal(await testadaNaAuditoria(1), true);
-    const repetida = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Nada novo' });
+    const repetida = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Nada novo', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.equal(repetida.status, 409, JSON.stringify(repetida.corpo));
     assert.equal(repetida.corpo.codigo, 'SEM_ALTERACOES');
     const antes = await rascunho();
@@ -142,7 +142,7 @@ describe('chat de teste e publicação (F8/F9)', () => {
     const e = await gestor.get(`/agents/${agenteId}/test`);
     assert.equal(e.corpo.desatualizada, true);
     assert.equal(e.corpo.testeValido, false);
-    const semTeste = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Sem novo teste' });
+    const semTeste = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Sem novo teste', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.ok([200, 201].includes(semTeste.status), JSON.stringify(semTeste.corpo));
     assert.equal(semTeste.corpo.versao.numero, 2);
     assert.equal(await testadaNaAuditoria(2), false);
@@ -166,20 +166,20 @@ describe('chat de teste e publicação (F8/F9)', () => {
     assert.equal(e.corpo.mensagens[0].papel, 'sistema');
     assert.equal(e.corpo.mensagens[0].texto, 'O rascunho mudou. O teste recomeçou com a versão atual.');
     // A versão 2 já tem estas configurações: testar depois não cria nada novo para publicar.
-    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Segunda versão de novo' });
+    const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Segunda versão de novo', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.equal(p.status, 409, JSON.stringify(p.corpo));
     assert.equal(p.corpo.codigo, 'SEM_ALTERACOES');
   });
 
   it('restaurar a versão 1 gera rascunho e não publica; o teste fica inválido e publicar sem teste é permitido', async () => {
-    const r = await gestor.post(`/agents/${agenteId}/versions/1/restore`, { confirmar: true });
+    const r = await gestor.post(`/agents/${agenteId}/versions/1/restore`, { confirmar: true, revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.equal(r.status, 200, JSON.stringify(r.corpo));
     const a = await rascunho();
     assert.equal(a.versaoPublicada.numero, 2, 'a versão 2 continua atendendo');
     const e = await gestor.get(`/agents/${agenteId}/test`);
     assert.equal(e.corpo.testeValido, false);
     assert.equal(e.corpo.desatualizada, true);
-    const semTeste = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Restaurada sem teste' });
+    const semTeste = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Restaurada sem teste', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.ok([200, 201].includes(semTeste.status), JSON.stringify(semTeste.corpo));
     assert.equal(semTeste.corpo.versao.numero, 3);
     assert.equal(await testadaNaAuditoria(3), false);
@@ -187,6 +187,27 @@ describe('chat de teste e publicação (F8/F9)', () => {
     const testa = await enviar(PERGUNTA, conversa2);
     assert.equal(testa.status, 200, JSON.stringify(testa.corpo));
     assert.equal(testa.corpo.testeValido, true);
+  });
+
+  it('revisão obrigatória: sem ela, publicar e restaurar dão 400; com a de uma aba antiga, 409; nada muda', async () => {
+    const antes = await rascunho();
+    const abaAntiga = antes.revisaoRascunho;
+    const ed = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.saudacao': `Olá, a outra aba salvou ${sufixo}!` }, revisaoBase: abaAntiga });
+    assert.equal(ed.status, 200, JSON.stringify(ed.corpo));
+    const versoesAntes = (await gestor.get(`/agents/${agenteId}/versions`)).corpo;
+    const vigente = await rascunho();
+    const casos = [
+      [{}, 400, 'REVISAO_OBRIGATORIA'],
+      [{ revisaoBase: abaAntiga }, 409, 'RASCUNHO_DESATUALIZADO'],
+    ];
+    for (const [extra, status, codigo] of casos) {
+      const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Tela desatualizada', ...extra });
+      assert.deepEqual([p.status, p.corpo.codigo], [status, codigo], JSON.stringify(p.corpo));
+      const r = await gestor.post(`/agents/${agenteId}/versions/1/restore`, { confirmar: true, ...extra });
+      assert.deepEqual([r.status, r.corpo.codigo], [status, codigo], JSON.stringify(r.corpo));
+    }
+    assert.deepEqual((await gestor.get(`/agents/${agenteId}/versions`)).corpo, versoesAntes);
+    assert.deepEqual(await rascunho(), vigente, 'o rascunho e a versão que atende ficam iguais');
   });
 
   it('reiniciar zera a conversa; validação de entrada e isolamento de papel e empresa', async () => {
