@@ -12,10 +12,18 @@ import { configDeTeste } from './fixtures';
 type Config = Record<string, any>;
 const NOVOS = ['regras.temasEvitar', 'regras.informacoesMencionar', 'horarios.faixas', 'horarios.mensagemFora'];
 
+const PERGUNTAS: ContextoResumo['objetivos'][number]['perguntas'] = [
+  { id: 'cidade', texto: 'Em que cidade?', tipo: 'texto' },
+  { id: 'sabado', texto: 'Atende no sábado?', tipo: 'sim_nao' },
+  { id: 'canais', texto: 'Quais canais?', tipo: 'multipla', opcoes: [{ id: 'a', texto: 'WhatsApp' }, { id: 'b', texto: 'Telefone' }] },
+  { id: 'prazo', texto: 'Qual o prazo?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Uma semana' }, { id: 'op-2', texto: 'Um mês' }] },
+  { id: 'assuntos', texto: 'O que perguntar?', tipo: 'multipla', opcoes: [{ id: 'op-1', texto: 'Orçamento' }, { id: 'op-2', texto: 'Urgência' }, { id: 'op-3', texto: 'Endereço' }] },
+  { id: 'agenda', texto: 'Link da agenda', tipo: 'link' },
+];
 const contexto = (extra: Partial<ContextoResumo> = {}): ContextoResumo => ({
   permissoes: Object.fromEntries([...CAMPOS_PERMISSAO, ...NOVOS].map((c) => [c, 'edicao' as const])),
   objetivos: [
-    { id: 'agendar', titulo: 'Agendar visitas', perguntas: [{ id: 'cidade', texto: 'Em que cidade?' }, { id: 'sabado', texto: 'Atende no sábado?' }, { id: 'canais', texto: 'Quais canais?' }] },
+    { id: 'agendar', titulo: 'Agendar visitas', perguntas: PERGUNTAS },
     { id: 'vender', titulo: 'Vender mais', perguntas: [] },
   ],
   nomesHabilidades: { consultar_base: 'Consultar base de conhecimento', consultar_contato: 'Consultar contato', transferir_para_equipe: 'Transferir para equipe' },
@@ -162,6 +170,65 @@ describe('9.1 adição, remoção, edição e ordem', () => {
   });
 });
 
+describe('respostas do objetivo guardadas pelo id da opção (21/12)', () => {
+  const R = 'objetivo.respostas';
+  const linhas = (respostas: Config, ctx = contexto()) => itemDoResumo(com(R, respostas, com('objetivo.id', 'agendar')), R, ctx)!.valor.itens;
+
+  it('escolha: mostra o texto da opção, no resumo e na mudança', () => {
+    expect(linhas({ prazo: 'op-1' })).toEqual(['Qual o prazo?: Uma semana']);
+    expect(itens(R, { prazo: 'op-1' }, { prazo: 'op-2' })).toEqual([['editado', 'Qual o prazo?: Uma semana → Um mês']]);
+  });
+
+  it('várias opções: o texto de cada uma, na ordem do catálogo, sem contar mudança de ordem', () => {
+    expect(linhas({ assuntos: ['op-3', 'op-1'] })).toEqual(['O que perguntar?: Orçamento, Endereço']);
+    expect(itens(R, { assuntos: ['op-3', 'op-1'] }, { assuntos: ['op-1', 'op-3'] })).toEqual([]);
+    expect(itens(R, { assuntos: ['op-1'] }, { assuntos: ['op-1', 'op-2'] })).toEqual([['editado', 'O que perguntar?: Orçamento → Orçamento, Urgência']]);
+  });
+
+  it('"Outro": mostra o texto digitado, por último e sem o prefixo; vazio não conta', () => {
+    expect(linhas({ assuntos: ['outro:  Tem   garagem? ', 'op-2'] })).toEqual(['O que perguntar?: Urgência, Tem garagem?']);
+    expect(itens(R, { assuntos: ['outro:Garagem'] }, { assuntos: ['outro:Quintal'] })).toEqual([['editado', 'O que perguntar?: Garagem → Quintal']]);
+    expect(itens(R, { assuntos: ['op-1', 'outro: '] }, { assuntos: ['op-1'] })).toEqual([]);
+  });
+
+  it('link e texto livre saem como foram escritos, mesmo começando por "outro:"', () => {
+    expect(linhas({ agenda: ' https://exemplo.com/a ', cidade: 'outro: Campinas' })).toEqual(['Link da agenda: https://exemplo.com/a', 'Em que cidade?: outro: Campinas']);
+    expect(itens(R, { agenda: 'https://exemplo.com/a' }, { agenda: 'https://exemplo.com/b' })).toEqual([['editado', 'Link da agenda: https://exemplo.com/a → https://exemplo.com/b']]);
+  });
+
+  it('versão antiga com o texto e nova com o id da mesma opção: nenhuma mudança', () => {
+    expect(mudar(R, { prazo: 'Uma semana', assuntos: ['Endereço', 'Orçamento'] }, { prazo: 'op-1', assuntos: ['op-1', 'op-3'] })).toEqual([]);
+    expect(itens(R, { prazo: 'Uma semana' }, { prazo: 'op-2' })).toEqual([['editado', 'Qual o prazo?: Uma semana → Um mês']]);
+  });
+
+  it('opção que saiu do catálogo: texto neutro, nunca o id', () => {
+    expect(linhas({ prazo: 'op-9', assuntos: ['op-7', 'op-1', 'op-8'] })).toEqual(['Qual o prazo?: Opção indisponível', 'O que perguntar?: Orçamento, Opção indisponível']);
+    expect(itens(R, { prazo: 'op-9' }, { prazo: 'op-1' })).toEqual([['editado', 'Qual o prazo?: Opção indisponível → Uma semana']]);
+    expect(itens(R, { prazo: 'op-9' }, { prazo: 'op-9' })).toEqual([]);
+    // Duas opções diferentes que saíram: mudou, sem repetir o mesmo antes e depois.
+    expect(itens(R, { prazo: 'op-8' }, { prazo: 'op-9' })).toEqual([['editado', 'Qual o prazo?: resposta alterada']]);
+  });
+
+  it('pergunta que saiu do catálogo: o texto livre aparece, o id de opção não', () => {
+    expect(linhas({ antiga: 'Campinas', velha: 'op-a1b2c3', marcadas: ['op-1', 'outro:Garagem'] })).toEqual([
+      'Pergunta do objetivo: Campinas',
+      'Pergunta do objetivo: Opção indisponível',
+      'Pergunta do objetivo: Garagem, Opção indisponível',
+    ]);
+    // A Upp trocou o tipo da pergunta de escolha para texto: o id guardado também não aparece.
+    expect(linhas({ cidade: 'op-1' })).toEqual(['Em que cidade?: Opção indisponível']);
+  });
+
+  it('a mesma pergunta em dois objetivos com opções diferentes: vale a do objetivo escolhido em cada versão', () => {
+    const pergunta = (texto: string) => [{ id: 'prazo', texto: 'Qual o prazo?', tipo: 'escolha' as const, opcoes: [{ id: 'op-1', texto }] }];
+    const ctx = contexto({ objetivos: [{ id: 'agendar', titulo: 'Agendar visitas', perguntas: pergunta('Um dia') }, { id: 'vender', titulo: 'Vender mais', perguntas: pergunta('Um ano') }] });
+    const config = (objetivo: string) => com(R, { prazo: 'op-1' }, com('objetivo.id', objetivo));
+    expect(itemDoResumo(config('vender'), R, ctx)!.valor.itens).toEqual(['Qual o prazo?: Um ano']);
+    const mudanca = compararPorEtapa(config('agendar'), config('vender'), ctx)[0]!.mudancas.find((m) => m.campo === R)!;
+    expect(mudanca.itens).toEqual([{ tipo: 'editado', texto: 'Qual o prazo?: Um dia → Um ano' }]);
+  });
+});
+
 describe('9.2 papel e modelo', () => {
   it('12 e 13: campo oculto não aparece nem é contado; com todos ocultos, a etapa some', () => {
     const [a, b] = [com('ia.temperatura', 0.3), com('ia.temperatura', 0.7)];
@@ -273,6 +340,17 @@ describe('9.3 etapas e campos novos', () => {
     const doWeb = [...bloco.matchAll(/'([\w.]+)': '([^']*)'/g)].map((m) => [m[1]!, m[2]!] as const);
     expect(doWeb.length).toBeGreaterThan(20);
     for (const [campo, rotulo] of doWeb) expect(ROTULO_CAMPO[campo], campo).toBe(rotulo);
+  });
+
+  it('24: os títulos das etapas são os da tela', () => {
+    const web = readFileSync(join(__dirname, '../../../../../web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts'), 'utf8');
+    const bloco = /export const ETAPAS\b[^\n]*\[\n([\s\S]*?)\n\];/.exec(web)![1]!;
+    const doWeb = Object.fromEntries([...bloco.matchAll(/\{ id: '(\w+)', titulo: '([^']*)'/g)].map((m) => [m[1]!, m[2]!]));
+    // A etapa da empresa não tem campos da config; o horário da equipe ainda não tem tela.
+    const { empresa, ...daConfig } = doWeb;
+    const { horarios, ...daApi } = TITULO_ETAPA;
+    expect([empresa, horarios]).toEqual([expect.any(String), 'Horário da equipe']);
+    expect(daConfig).toEqual(daApi);
   });
 
   it('25: rótulos decididos', () => {

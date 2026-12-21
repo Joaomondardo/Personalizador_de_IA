@@ -3,7 +3,7 @@ import { faixaHorarioValida, juntarFaixas } from '../../../../compartilhado/doma
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
 import { CAMPOS_PERMISSAO } from '../config-agente';
 import { jsonCanonico } from '../hash';
-import { type CatalogosDoResumo, DIAS_DA_SEMANA, ETAPAS_DO_EDITOR, type EtapaDoEditor, ROTULO_CAMPO, TEXTOS, TITULO_ETAPA, etapaDoEditor, textoDaAcao, textoDoEscalar } from './rotulos-campos';
+import { type CatalogosDoResumo, DIAS_DA_SEMANA, ETAPAS_DO_EDITOR, type EtapaDoEditor, type PerguntaDoResumo, ROTULO_CAMPO, TEXTOS, TITULO_ETAPA, etapaDoEditor, textoDaAcao, textoDoEscalar } from './rotulos-campos';
 
 // Comparador único por etapa (DEV-366, contrato C10; docs/especificacoes/dev-366-comparador-por-etapa.md). `resumo` diz o que a etapa tem;
 // `diferenca` diz o que mudou de A para B. As duas usam a mesma normalização, para as telas nunca discordarem. Funções puras: recebem a
@@ -137,13 +137,44 @@ function canonizarAcao(v: unknown): unknown {
   return Object.fromEntries(Object.entries(v).filter(([k, x]) => !ehPadrao(k, x)).map(([k, x]) => [k, canonizarAcao(x)]));
 }
 
-function textoDaResposta(v: unknown): string {
-  if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
-  return Array.isArray(v) ? textos(v).map(limpar).join(', ') : typeof v === 'string' ? limpar(v) : '';
+// Mesmo valor de `perfis/domain/catalogo.ts` (PREFIXO_OUTRO): o domínio de agentes não importa outro módulo.
+const PREFIXO_OUTRO = 'outro:';
+/** Formato do id de opção. Os gerados pelo sistema começam por `op-`. */
+const FORMATO_ID_OPCAO = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const ID_OPCAO_GERADO = /^op-[a-z0-9-]+$/;
+
+/**
+ * Partes da resposta a uma pergunta do objetivo, em texto. A resposta guarda o id da opção (antes de 21/12, o texto dela): sai o texto de hoje
+ * da opção, na ordem do catálogo, e o "Outro" digitado por último. Opção que saiu do catálogo vira um texto neutro; `guardado` a distingue das
+ * outras, só para comparar. Sem a pergunta no catálogo não dá para saber se o valor é texto ou id: o que tem cara de id não aparece.
+ */
+function partesDaResposta(p: PerguntaDoResumo | undefined, v: unknown): Array<{ texto: string; guardado: string }> {
+  if (typeof v === 'boolean') return [{ texto: v ? 'Sim' : 'Não', guardado: '' }];
+  const opcoes = p?.opcoes ?? [];
+  const indisponivel = (guardado: string) => ({ texto: TEXTOS.opcaoIndisponivel, guardado });
+  if (typeof v === 'string' && (p?.tipo === 'texto' || p?.tipo === 'link')) {
+    const texto = limpar(v);
+    return !texto ? [] : ID_OPCAO_GERADO.test(texto) ? [indisponivel(texto)] : [{ texto, guardado: '' }];
+  }
+  const marcadas = new Set<string>();
+  const outros: string[] = [];
+  const fora: string[] = [];
+  for (const valor of textos(Array.isArray(v) ? v : [v]).map((t) => t.trim())) {
+    const opcao = opcoes.find((o) => o.id === valor) ?? opcoes.find((o) => o.texto === valor);
+    if (opcao) marcadas.add(opcao.id);
+    else if (valor.startsWith(PREFIXO_OUTRO)) outros.push(valor.slice(PREFIXO_OUTRO.length).replace(/\s+/g, ' ').trim());
+    else if (p?.tipo === 'escolha' || p?.tipo === 'multipla' || FORMATO_ID_OPCAO.test(valor)) fora.push(valor);
+    else outros.push(limpar(valor));
+  }
+  return [
+    ...opcoes.filter((o) => marcadas.has(o.id)).map((o) => ({ texto: limpar(o.texto), guardado: '' })),
+    ...outros.filter(Boolean).map((texto) => ({ texto, guardado: '' })),
+    ...fora.sort().map(indisponivel),
+  ];
 }
 
 /** Como ler cada campo de lista. Campo fora daqui é escalar. */
-const LISTAS: Readonly<Record<string, (bruto: unknown, ctx: ContextoResumo) => Elemento[]>> = {
+const LISTAS: Readonly<Record<string, (bruto: unknown, ctx: ContextoResumo, config: Registro) => Elemento[]>> = {
   'regras.cliente': listaDeTextos,
   'regras.temasEvitar': listaDeTextos,
   'regras.informacoesMencionar': listaDeTextos,
@@ -155,11 +186,15 @@ const LISTAS: Readonly<Record<string, (bruto: unknown, ctx: ContextoResumo) => E
       if (!ehRegistro(canonica) || Object.keys(canonica).length === 0) return [];
       return [{ chave, conteudo: jsonCanonico(canonica), nome: ctx.nomesHabilidades[chave] ?? TEXTOS.habilidadeIndisponivel, valor: textoDaAcao(chave, config as Registro) }];
     }),
-  'objetivo.respostas': (bruto, ctx) => {
-    const perguntas = new Map(ctx.objetivos.flatMap((o) => o.perguntas).map((p) => [p.id, p.texto]));
+  'objetivo.respostas': (bruto, ctx, config) => {
+    // A mesma pergunta pode existir em dois objetivos, com opções diferentes: vale primeiro a do objetivo escolhido nesta config.
+    const escolhido = lerCampo(config, 'objetivo.id');
+    const perguntas = [...ctx.objetivos.filter((o) => o.id === escolhido), ...ctx.objetivos].flatMap((o) => o.perguntas);
     return Object.entries(ehRegistro(bruto) ? bruto : {}).flatMap(([chave, v]) => {
-      const valor = textoDaResposta(v);
-      return valor ? [{ chave, conteudo: Array.isArray(v) ? jsonCanonico(textos(v).map(limpar).sort()) : valor, nome: perguntas.get(chave) ?? TEXTOS.perguntaIndisponivel, valor }] : [];
+      const pergunta = perguntas.find((p) => p.id === chave);
+      const partes = partesDaResposta(pergunta, v);
+      if (partes.length === 0) return [];
+      return [{ chave, conteudo: jsonCanonico(partes), nome: pergunta?.texto ?? TEXTOS.perguntaIndisponivel, valor: [...new Set(partes.map((x) => x.texto))].join(', ') }];
     });
   },
   'conhecimento.bases': (bruto) =>
@@ -200,9 +235,10 @@ function valorDoEscalar(campo: string, bruto: unknown, ctx: ContextoResumo): Val
   return { texto: cortar(textoDoEscalar(campo, normalizarEscalar(campo, bruto), ctx)), ...(bruto === undefined ? {} : { bruto }) };
 }
 
-const valorResumido = (campo: string, bruto: unknown, ctx: ContextoResumo): ValorResumido => {
+const valorResumido = (campo: string, config: Registro, ctx: ContextoResumo): ValorResumido => {
   const lista = LISTAS[campo];
-  return lista ? valorDaLista(campo, porChave(lista(bruto, ctx))) : valorDoEscalar(campo, bruto, ctx);
+  const bruto = lerCampo(config, campo);
+  return lista ? valorDaLista(campo, porChave(lista(bruto, ctx, config))) : valorDoEscalar(campo, bruto, ctx);
 };
 
 // --- Visibilidade -----------------------------------------------------------------------------------------------------------------
@@ -244,7 +280,7 @@ export function resumo(etapa: EtapaDoEditor, config: Registro, ctx: ContextoResu
   const itens = camposVisiveis(etapa, config, ctx).map((campo) => ({
     campo,
     rotulo: ROTULO_CAMPO[campo] ?? campo,
-    valor: valorResumido(campo, lerCampo(config, campo), ctx),
+    valor: valorResumido(campo, config, ctx),
     editavel: nivel(campo, ctx) === 'edicao',
   }));
   return itens.length > 0 ? { etapa, titulo: TITULO_ETAPA[etapa], itens } : null;
@@ -265,17 +301,18 @@ function mudancasDosItens(campo: string, a: Map<string, Elemento>, b: Map<string
     if (antes && !depois) return [{ tipo: 'removido', texto: campo === 'horarios.faixas' ? `${linha(antes)} → ${TEXTOS.semAtendimento}` : solto(antes) }];
     if (!antes && depois) return [{ tipo: 'adicionado', texto: solto(depois) }];
     if (!antes || !depois || antes.conteudo === depois.conteudo) return [];
-    return [{ tipo: 'editado', texto: antes.valor === depois.valor ? `${depois.nome}: ${TEXTOS.configuracaoAlterada}` : `${depois.nome}: ${antes.valor} → ${depois.valor}` }];
+    return [{ tipo: 'editado', texto: antes.valor === depois.valor ? `${depois.nome}: ${campo === 'objetivo.respostas' ? TEXTOS.respostaAlterada : TEXTOS.configuracaoAlterada}` : `${depois.nome}: ${antes.valor} → ${depois.valor}` }];
   });
 }
 
-function mudancaDoCampo(campo: string, de: unknown, para: unknown, ctx: ContextoResumo): Mudanca | null {
+function mudancaDoCampo(campo: string, configA: Registro, configB: Registro, ctx: ContextoResumo): Mudanca | null {
+  const [de, para] = [lerCampo(configA, campo), lerCampo(configB, campo)];
   const lista = LISTAS[campo];
   let vazioAntes: boolean;
   let vazioDepois: boolean;
   let itens: Mudanca['itens'];
   if (lista) {
-    const [a, b] = [porChave(lista(de, ctx)), porChave(lista(para, ctx))];
+    const [a, b] = [porChave(lista(de, ctx, configA)), porChave(lista(para, ctx, configB))];
     itens = mudancasDosItens(campo, a, b);
     if (itens.length === 0) return null;
     [vazioAntes, vazioDepois] = [a.size === 0, b.size === 0];
@@ -288,8 +325,8 @@ function mudancaDoCampo(campo: string, de: unknown, para: unknown, ctx: Contexto
     campo,
     rotulo: ROTULO_CAMPO[campo] ?? campo,
     tipo: vazioAntes ? 'adicionado' : vazioDepois ? 'removido' : 'editado',
-    ...(vazioAntes ? {} : { antes: valorResumido(campo, de, ctx) }),
-    ...(vazioDepois ? {} : { depois: valorResumido(campo, para, ctx) }),
+    ...(vazioAntes ? {} : { antes: valorResumido(campo, configA, ctx) }),
+    ...(vazioDepois ? {} : { depois: valorResumido(campo, configB, ctx) }),
     ...(itens ? { itens } : {}),
     de: de ?? null,
     para: para ?? null,
@@ -303,7 +340,7 @@ function mudancaDoCampo(campo: string, de: unknown, para: unknown, ctx: Contexto
 export function diferenca(etapa: EtapaDoEditor, a: Registro, b: Registro, ctx: ContextoResumo): MudancasEtapa | null {
   if (!etapaExiste(etapa, a, ctx) && !etapaExiste(etapa, b, ctx)) return null;
   const mudancas = camposVisiveis(etapa, b, ctx)
-    .map((campo) => mudancaDoCampo(campo, lerCampo(a, campo), lerCampo(b, campo), ctx))
+    .map((campo) => mudancaDoCampo(campo, a, b, ctx))
     .filter((m): m is Mudanca => m !== null);
   return mudancas.length > 0 ? { etapa, titulo: TITULO_ETAPA[etapa], mudancas } : null;
 }

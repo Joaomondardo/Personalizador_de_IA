@@ -21,7 +21,7 @@ export function etapaDoEditor(campo: string): EtapaDoEditor {
   return etapa === 'ia' || etapa === 'revisao' ? 'respostas' : etapa;
 }
 
-/** Títulos da tela (`ETAPAS` do web). PENDENTE: `regras` pode passar a se chamar "Respostas padrão" (especificação, seção 12, item 1). */
+/** Títulos da tela (`ETAPAS` do web); um teste confere os dois (caso 24). `horarios` ainda não tem tela. */
 export const TITULO_ETAPA: Readonly<Record<EtapaDoEditor, string>> = {
   quem: 'Quem é o agente',
   objetivo: 'O que o seu agente precisa conseguir?',
@@ -74,6 +74,8 @@ export const TEXTOS = {
   regraIndisponivel: 'Regra indisponível',
   objetivoIndisponivel: 'Objetivo indisponível',
   perguntaIndisponivel: 'Pergunta do objetivo',
+  opcaoIndisponivel: 'Opção indisponível',
+  respostaAlterada: 'resposta alterada',
   baseSemNome: 'Base',
   configuracaoAlterada: 'configuração alterada',
 } as const;
@@ -89,9 +91,17 @@ export const DIAS_DA_SEMANA = [
   { dia: 0, nome: 'Domingo' },
 ] as const;
 
+/** Pergunta do objetivo, com o que é preciso para mostrar a resposta: ela guarda o id da opção, não o texto. */
+export interface PerguntaDoResumo {
+  id: string;
+  texto: string;
+  tipo: 'texto' | 'sim_nao' | 'escolha' | 'multipla' | 'link';
+  opcoes?: ReadonlyArray<{ id: string; texto: string }>;
+}
+
 /** Nomes que não estão na config. Só o que o papel pode ver. */
 export interface CatalogosDoResumo {
-  objetivos: ReadonlyArray<{ id: string; titulo: string; perguntas: ReadonlyArray<{ id: string; texto: string }> }>;
+  objetivos: ReadonlyArray<{ id: string; titulo: string; perguntas: readonly PerguntaDoResumo[] }>;
   nomesHabilidades: Readonly<Record<string, string>>;
   nomesProvedores: Readonly<Record<string, string>>;
 }
