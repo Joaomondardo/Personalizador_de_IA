@@ -5,7 +5,7 @@ import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-condut
 import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi, cardObrigatorioAgora } from '../../../perfis/application/api/perfis.api';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { estadoExibicao } from '../../domain/estado';
 import { hashRascunho } from '../../domain/hash';
@@ -72,7 +72,8 @@ export class ObterAgenteUseCase {
       vinculosBrutos.map((v) => ({ baseId: v.baseId, baseNome: '', revisaoId: v.revisaoId, numeroRevisao: null, revisaoAtualId: null, situacao: 'OK' as const }));
     const verBases = campoVisivel(perfilProj, ehUpp, 'conhecimento.bases');
     const preenchidos = new Set(avaliacao?.cardsPreenchidos ?? []);
-    const cards: CardDoAgente[] = perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id), ...(c.id === CARD_PRODUTOS_SERVICOS && avaliacao?.produtosDaEmpresaPreenchidos ? { preenchidoPelaEmpresa: true } : {}) }));
+    // A condição só segue para a tela quando o card não é obrigatório sempre: assim a tela recalcula o nível a cada resposta (PR T2, B5).
+    const cards: CardDoAgente[] = perfil.cardsBase.map(({ obrigatorioSe, ...c }) => ({ ...c, obrigatorio: cardObrigatorioAgora({ obrigatorio: c.obrigatorio, ...(obrigatorioSe ? { obrigatorioSe } : {}) }, perfil.objetivos, normalizarConfig(agente.rascunho).objetivo), ...(obrigatorioSe && !c.obrigatorio ? { obrigatorioSe } : {}), orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id), ...(c.id === CARD_PRODUTOS_SERVICOS && avaliacao?.produtosDaEmpresaPreenchidos ? { preenchidoPelaEmpresa: true } : {}) }));
     const conhecimento = verBases
       ? { permissao: (ehUpp ? 'edicao' : perfilProj.permissoes['conhecimento.bases'] ?? 'leitura') as 'edicao' | 'leitura', vinculos, cards }
       : null;

@@ -161,13 +161,22 @@ export interface VinculoBase {
 }
 
 /** Card da base do agente do catalogo (E3): o que o agente precisa saber. `preenchido`: ha item pronto dele na revisao vinculada. */
+/** Condição simples do catálogo (PR T2): uma pergunta do objetivo com certa resposta, ou um dos objetivos escolhido. */
+export type CondicaoDoCatalogo = { pergunta: string; resposta: string | boolean } | { objetivos: string[] };
+
 export interface CardBaseAgente {
   id: string;
   titulo: string;
   paraQueServe: string;
   exemplo: string;
   orientacoes: string[];
+  /** Obrigatório hoje: de base, ou porque a condição do catálogo vale agora (PR T2). */
   obrigatorio: boolean;
+  /**
+   * Card que só é obrigatório quando a condição do catálogo vale (PR T2). Só vem quando o card não é obrigatório sempre: a tela recalcula
+   * `obrigatorio` a cada resposta (`condicaoVale`, em `_editor/respostas.ts`). Condição falsa: nem obrigatório nem aviso.
+   */
+  obrigatorioSe?: CondicaoDoCatalogo;
   preenchido: boolean;
   /** Preenchido pelo texto da etapa "Produtos e serviços" (só o card `produtos-servicos`): a tela mostra "Editar" em vez de pedir conteúdo. */
   preenchidoPelaEmpresa?: boolean;

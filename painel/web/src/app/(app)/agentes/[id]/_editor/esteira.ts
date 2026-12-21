@@ -158,13 +158,10 @@ const AVISOS_CARD: Readonly<Partial<Record<TipoAgente, Readonly<Record<string, s
     [FAQ]: 'Ela vai passar para um setor dúvidas simples que poderia responder sozinha.',
   },
   financeiro: {
-    // Na esteira é obrigatório quando o agente pode informar juros (passo 2); o catálogo não tem card que dependa de resposta.
-    'cobranca-negociacao': 'Sem as regras escritas, ele não tem o que repetir quando o cliente perguntar de juros, multa ou parcelamento, e passa para a equipe.',
     [FAQ]: 'Ele vai passar para a equipe dúvidas simples que poderia responder sozinho.',
   },
   suporte: { [FAQ]: 'Ele vai passar para um técnico dúvidas simples que poderia responder sozinho.' },
   cs: {
-    implantacao: 'Se seus clientes passam por implantação, sem isso ele não consegue orientar os primeiros passos depois de contratar.',
     'jeito-e-cultura': 'Sem isso, ele atende de um jeito genérico, sem o jeito da sua empresa de cuidar do cliente.',
   },
   'gestor-atendimento': {
@@ -197,9 +194,6 @@ const AVISOS_HABILIDADE: Readonly<Partial<Record<TipoAgente, Readonly<Record<str
   suporte: { [HAB_VER_CONTATO]: AVISO_CONTATO, [HAB_ENCERRAR]: AVISO_ENCERRAR },
   cs: { [HAB_VER_CONTATO]: AVISO_CONTATO, [HAB_ENCERRAR]: AVISO_ENCERRAR, [HAB_ANOTAR]: 'Desligado, a opinião e as pendências do cliente não ficam registradas.' },
 };
-
-/** SDR com o objetivo "Registrar o interessado no CRM": o card no CRM é o que o objetivo pede (seção 3.1, passo 8). */
-const AVISO_SDR_CRM = 'O objetivo escolhido é registrar o interessado no CRM, mas esta ação está desligada: o interessado não vai para o CRM.';
 
 // ---------------------------------------------------------------- montagem
 
@@ -239,7 +233,8 @@ export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade }:
 
   const doCard = AVISOS_CARD[tipo] ?? {};
   for (const c of cards) {
-    if (c.obrigatorio || c.preenchido) continue;
+    // "Obrigatório se" (PR T2): o card condicional é obrigatório (pendência que bloqueia, vinda da validação) ou não se aplica agora; nunca é aviso.
+    if (c.obrigatorio || c.preenchido || c.obrigatorioSe) continue;
     const risco = c.id in doCard ? doCard[c.id] : AVISO_CARD_PADRAO;
     if (risco) itens.push({ chave: `card.${c.id}`, etapa: 'conhecimento', rotulo: c.titulo, risco });
   }
@@ -248,9 +243,6 @@ export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade }:
   const podeLigar = (chave: string) => perfil.habilidades[chave] === 'edicao';
   for (const [chave, risco] of Object.entries(AVISOS_HABILIDADE[tipo] ?? {})) {
     if (podeLigar(chave) && !ativas.includes(chave)) itens.push({ chave: `habilidade.${chave}`, etapa: 'habilidades', rotulo: nomeHabilidade(chave), risco });
-  }
-  if (tipo === 'sdr' && config.objetivo?.id === 'registrar-crm' && podeLigar(HAB_CARD_CRM) && !ativas.includes(HAB_CARD_CRM)) {
-    itens.push({ chave: `habilidade.${HAB_CARD_CRM}`, etapa: 'habilidades', rotulo: nomeHabilidade(HAB_CARD_CRM), risco: AVISO_SDR_CRM });
   }
   return itens;
 }

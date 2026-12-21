@@ -3,7 +3,7 @@
 // das marcadas como `outro:<texto>`; o link só vale com http:// ou https:// e domínio válido.
 import { tamanhoTexto } from '@/lib/formatar';
 import { linkHttpValido } from '@/lib/link';
-import type { PerguntaObjetivo } from '../../../../_api/agentes';
+import type { CondicaoDoCatalogo, ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
 
 export const PREFIXO_OUTRO = 'outro:';
 export const LIMITE_OUTRO = 60;
@@ -116,4 +116,20 @@ export function textoDaResposta(p: PerguntaObjetivo, v: unknown): string {
     return id === null ? '' : (p.opcoes ?? []).find((o) => o.id === id)!.texto;
   }
   return v;
+}
+
+/**
+ * A condição do catálogo vale para o que está na tela agora (PR T2). Mesma regra da API (`condicaoVale`, em perfis/domain/catalogo.ts): é a
+ * API que decide as pendências; a tela usa isto só para mostrar o nível do card sem esperar a validação voltar.
+ */
+export function condicaoVale(c: CondicaoDoCatalogo, objetivos: readonly ObjetivoCatalogo[], escolha: { id?: string | null; respostas?: RespostasObjetivo } | undefined): boolean {
+  if (!escolha?.id) return false;
+  if ('objetivos' in c) return c.objetivos.includes(escolha.id);
+  const p = objetivos.find((o) => o.id === escolha.id)?.perguntas.find((x) => x.id === c.pergunta);
+  if (!p) return false;
+  const valor = escolha.respostas?.[p.id];
+  if (p.tipo === 'sim_nao') return typeof c.resposta === 'boolean' && valor === c.resposta;
+  if (typeof c.resposta !== 'string') return false;
+  if (p.tipo === 'multipla') return marcadasDe(p, valor).ids.includes(c.resposta);
+  return typeof valor === 'string' && idDaOpcao(p, valor) === c.resposta;
 }

@@ -540,6 +540,66 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('PR T2: "obrigatório se" em pergunta, card e objetivo; /validation segue a resposta de agora (verdadeiro e falso)', async () => {
+    const a = await criarAgente(gestorA, 'Obrigatório se');
+    const objetivos = [
+      {
+        id: 'cobrar',
+        titulo: 'Cobrar',
+        descricao: 'x',
+        exemplos: [],
+        perguntas: [
+          { id: 'juros', texto: 'Pode informar os juros?', tipo: 'sim_nao' },
+          { id: 'detalhe', texto: 'Qual a regra?', tipo: 'texto', obrigatoriaSe: { pergunta: 'juros', resposta: true } },
+          { id: 'fora', texto: 'E quem é de fora?', tipo: 'escolha', opcoes: [{ id: 'op-1', texto: 'Passar' }, { id: 'op-2', texto: 'Indicar o site' }] },
+        ],
+        exige: [{ campo: 'empresa.site', se: { pergunta: 'fora', resposta: 'op-2' } }],
+      },
+      { id: 'relatorio', titulo: 'Relatório', descricao: 'x', exemplos: [], perguntas: [] },
+    ];
+    const card = (id: string, obrigatorioSe: unknown) => ({ id, titulo: `Card ${id}`, paraQueServe: 'x', exemplo: 'x', orientacoes: [], obrigatorio: false, obrigatorioSe });
+    const cardsAntes = (await dono.query(`SELECT cards_base FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].cards_base;
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2, cards_base = $3 WHERE id = $1`, [
+      perfilId,
+      JSON.stringify(objetivos),
+      JSON.stringify([card('card-juros', { pergunta: 'juros', resposta: true }), card('card-relatorio', { objetivos: ['relatorio'] })]),
+    ]);
+    const pendencias = async () =>
+      (await validacao.executar(gestorA, a.id)).etapas.flatMap((e) => e.pendencias.map((p) => `${e.id}:${p.codigo}:${p.referencia ?? ''}:${p.bloqueia ?? ''}`)).filter((p) => /PERGUNTA_OBRIGATORIA|CARD_BASE_OBRIGATORIO|EXIGENCIA_DO_OBJETIVO/.test(p));
+    const patch = (p: Record<string, unknown>) => rascunho.executar(gestorA, a.id, { patch: p });
+    try {
+      await patch({ 'objetivo.id': 'cobrar' });
+      // Tudo falso: nada obrigatório.
+      await patch({ 'objetivo.respostas': { juros: false, fora: 'op-1' } });
+      expect(await pendencias()).toEqual([]);
+      // Juros = Sim: a pergunta "detalhe" e o card do juros viram obrigatórios.
+      await patch({ 'objetivo.respostas': { juros: true, fora: 'op-1' } });
+      expect(await pendencias()).toEqual([
+        'objetivo:PERGUNTA_OBRIGATORIA:detalhe:publicacao',
+        'conhecimento:CARD_BASE_OBRIGATORIO:card-juros:publicacao',
+      ]);
+      // A pergunta respondida sai; o card continua (sem base).
+      await patch({ 'objetivo.respostas': { juros: true, detalhe: '2% ao mês', fora: 'op-1' } });
+      expect(await pendencias()).toEqual(['conhecimento:CARD_BASE_OBRIGATORIO:card-juros:publicacao']);
+      // "Indicar o site" com a empresa sem site: a exigência do objetivo.
+      await patch({ 'objetivo.respostas': { juros: false, fora: 'op-2' } });
+      expect(await pendencias()).toEqual(['conhecimento:EXIGENCIA_DO_OBJETIVO:empresa.site:publicacao']);
+      expect((await validacao.executar(gestorA, a.id)).podePublicar).toBe(false);
+      // Outro objetivo: só o card que depende dele.
+      await patch({ 'objetivo.id': 'relatorio' });
+      expect(await pendencias()).toEqual(['conhecimento:CARD_BASE_OBRIGATORIO:card-relatorio:publicacao']);
+      // O detalhe do agente leva o nível de agora e a condição, para a tela recalcular.
+      const cards = (await obter.executar(gestorA, a.id)).conhecimento!.cards;
+      expect(cards.map((c) => [c.id, c.obrigatorio, c.obrigatorioSe])).toEqual([
+        ['card-juros', false, { pergunta: 'juros', resposta: true }],
+        ['card-relatorio', true, { objetivos: ['relatorio'] }],
+      ]);
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb, cards_base = $2 WHERE id = $1`, [perfilId, JSON.stringify(cardsAntes)]);
+    }
+    await limpar(gestorA);
+  });
+
   it('PR T1: link, id de opção e "Outro" são conferidos ao gravar o rascunho; a resposta segue valendo com o texto novo da opção', async () => {
     const a = await criarAgente(gestorA, 'Respostas por id');
     const pergunta = (opcaoTexto: string) => [
