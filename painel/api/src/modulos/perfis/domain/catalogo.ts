@@ -5,9 +5,24 @@ export const SITUACOES_CATALOGO = ['RASCUNHO', 'PUBLICADO'] as const;
 /** Só `PUBLICADO` aparece ao cliente para escolher. Separada de `ativo`: um modelo em rascunho continua servindo os agentes que já nasceram dele. */
 export type SituacaoCatalogo = (typeof SITUACOES_CATALOGO)[number];
 
-export const TIPOS_PERGUNTA = ['texto', 'sim_nao', 'escolha', 'multipla'] as const;
-/** Texto curto, sim ou não, escolha de uma opção ou de várias opções (`multipla`, esteira por agente de 20/12), definidas pela Upp. */
+import { linkHttpValido } from '../../../compartilhado/domain/link';
+
+export const TIPOS_PERGUNTA = ['texto', 'sim_nao', 'escolha', 'multipla', 'link'] as const;
+/**
+ * Texto curto, sim ou não, escolha de uma opção ou de várias opções (`multipla`, esteira por agente de 20/12), definidas pela Upp, ou
+ * link (`link`, 21/12: só endereço que começa com http:// ou https://).
+ */
 export type TipoPergunta = (typeof TIPOS_PERGUNTA)[number];
+
+/**
+ * Opção de pergunta de escolha ou de várias opções (João, 21/12). A resposta do agente guarda o `id`, que não muda quando a Upp troca o
+ * `texto`. Opção gravada antes disto (só o texto) é lida com o id pela posição (`op-1`, `op-2`...), o mesmo que a migração grava.
+ */
+export interface OpcaoPergunta {
+  /** Mesmo formato do id de objetivo. Estável. */
+  id: string;
+  texto: string;
+}
 
 /**
  * Pergunta de um objetivo (Frente P, decisão do João em 20/12/2026). Cada pergunta vira um campo da etapa do objetivo (passo 2 da esteira); ninguém é
@@ -21,9 +36,14 @@ export interface PerguntaObjetivo {
   /** Só `texto`: máximo de caracteres da resposta. Ausente = `LIMITE_RESPOSTA_PADRAO`. */
   limite?: number;
   /** Só `escolha` e `multipla`: as opções que a Upp definiu (2 a `MAXIMO_OPCOES_PERGUNTA`). */
-  opcoes?: string[];
-  /** Só `multipla`: quantas opções o cliente pode marcar, no máximo (1 a o número de opções). Ausente = todas. */
+  opcoes?: OpcaoPergunta[];
+  /** Só `multipla`: quantas opções o cliente pode marcar, no máximo (1 a o número de opções; o "Outro" conta). Ausente = todas. */
   maximo?: number;
+  /**
+   * Só `multipla`: o cliente pode marcar "Outro" e escrever um texto de até `LIMITE_OUTRO` caracteres (esteira: "Outro (texto, até 60)").
+   * O "Outro" conta para o máximo de marcações. Ausente = não pode.
+   */
+  permiteOutro?: boolean;
   /**
    * Obrigatória (esteira por agente, 20/12; PROPOSTA do Ruda): sem resposta, o agente não publica e, na criação, a etapa do objetivo
    * (passo 2 da esteira, G4) não avança. Ausente = opcional (a regra da Frente P).
@@ -39,18 +59,73 @@ export interface PerguntaObjetivo {
   instrucaoNao?: string;
 }
 
+/** O "Outro" de uma pergunta de várias opções vai na lista de marcadas como `outro:<texto>` (o id de opção nunca tem dois-pontos). */
+export const PREFIXO_OUTRO = 'outro:';
+export const LIMITE_OUTRO = 60;
+export const LIMITE_LINK = 300;
+
+const umaLinhaSo = (t: string) => t.trim().replace(/\s+/g, ' ');
+export const ehOutro = (valor: string): boolean => valor.trimStart().startsWith(PREFIXO_OUTRO);
+/** O texto digitado no "Outro", numa linha só e sem os espaços das pontas (`''` = marcado e vazio). */
+export const textoDoOutro = (valor: string): string => umaLinhaSo(valor.trimStart().slice(PREFIXO_OUTRO.length));
+
+/**
+ * O id da opção de hoje para o valor guardado: o próprio id ou, no formato antigo, o texto da opção. `null` = não é opção desta pergunta
+ * (a opção saiu do catálogo, ou o texto antigo não bate com nenhuma).
+ */
+export function idDaOpcao(p: Pick<PerguntaObjetivo, 'opcoes'>, valor: string): string | null {
+  const v = valor.trim();
+  const opcoes = p.opcoes ?? [];
+  return (opcoes.find((o) => o.id === v) ?? opcoes.find((o) => o.texto === v))?.id ?? null;
+}
+
+/** O texto de hoje da opção guardada (pelo id ou, no formato antigo, pelo texto). `null` = a opção não existe mais. */
+export function textoDaOpcao(p: Pick<PerguntaObjetivo, 'opcoes'>, valor: string): string | null {
+  const id = idDaOpcao(p, valor);
+  return id === null ? null : ((p.opcoes ?? []).find((o) => o.id === id)?.texto ?? null);
+}
+
+/**
+ * O que vale, hoje, de uma resposta de várias opções: os ids das opções que ainda existem (na ordem em que foram marcadas, sem repetir)
+ * e o texto do "Outro" (só quando a pergunta permite e há texto).
+ */
+export function marcadasDaResposta(p: PerguntaObjetivo, valor: unknown): { ids: string[]; outro: string | null } {
+  const ids: string[] = [];
+  let outro: string | null = null;
+  for (const v of Array.isArray(valor) ? valor : []) {
+    if (typeof v !== 'string') continue;
+    if (ehOutro(v)) {
+      const t = textoDoOutro(v);
+      if (p.permiteOutro === true && t !== '' && tamanho(t) <= LIMITE_OUTRO && outro === null) outro = t;
+      continue;
+    }
+    const id = idDaOpcao(p, v);
+    if (id !== null && !ids.includes(id)) ids.push(id);
+  }
+  return { ids, outro };
+}
+
 /**
  * A pergunta tem resposta que serve ao tipo dela (vale para a obrigatória): sim ou não respondido (o "Não" conta), texto com conteúdo,
- * escolha entre as opções, ou ao menos uma opção marcada da lista. Resposta de outro tipo (a Upp trocou o tipo da pergunta) não conta.
+ * link válido, escolha entre as opções de hoje, ou ao menos uma opção de hoje marcada (ou o "Outro" com texto). Resposta de outro tipo (a
+ * Upp trocou o tipo da pergunta) e opção que saiu do catálogo não contam.
  */
 export function respondida(p: PerguntaObjetivo, valor: unknown): boolean {
   if (p.tipo === 'sim_nao') return typeof valor === 'boolean';
-  if (p.tipo === 'multipla') return Array.isArray(valor) && valor.some((v) => typeof v === 'string' && (p.opcoes ?? []).includes(v.trim()));
+  if (p.tipo === 'multipla') {
+    const { ids, outro } = marcadasDaResposta(p, valor);
+    return ids.length > 0 || outro !== null;
+  }
   if (typeof valor !== 'string' || valor.trim() === '') return false;
-  return p.tipo === 'texto' || (p.opcoes ?? []).includes(valor.trim());
+  if (p.tipo === 'link') return tamanho(valor.trim()) <= LIMITE_LINK && linkHttpValido(valor);
+  return p.tipo === 'texto' || idDaOpcao(p, valor) !== null;
 }
 
-/** Resposta do cliente: texto (curto ou a opção escolhida), sim/não (true/false) ou as opções marcadas (`multipla`). Sem resposta, sem chave. */
+/**
+ * Resposta do cliente: texto curto, link, o id da opção escolhida, sim/não (true/false) ou a lista dos ids das opções marcadas
+ * (`multipla`, com o "Outro" como `outro:<texto>`). Sem resposta, sem chave. Resposta gravada antes de 21/12 traz o texto da opção no
+ * lugar do id: é lida do mesmo jeito e vira id na próxima gravação (e na migração).
+ */
 export type RespostaObjetivo = string | boolean | string[];
 export type RespostasObjetivo = Record<string, RespostaObjetivo>;
 
@@ -195,7 +270,29 @@ export function lerCards(valor: unknown): CardBase[] {
     }));
 }
 
-const tamanho = (t: string) => Array.from(t).length;
+function tamanho(t: string): number {
+  return Array.from(t).length;
+}
+
+/**
+ * Lê as opções de uma pergunta, no formato de hoje (`{ id, texto }`) ou no antigo (só o texto). Opção sem id recebe o próximo `op-N` livre
+ * (o maior N já usado mais 1): numa lista só de textos isso dá `op-1`, `op-2`... pela posição, como a migração grava no banco.
+ */
+export function lerOpcoes(valor: unknown): OpcaoPergunta[] {
+  if (!Array.isArray(valor)) return [];
+  const itens = valor
+    .map((o): { id?: string; texto: string } | null => {
+      if (typeof o === 'string') return { texto: o };
+      if (o !== null && typeof o === 'object' && typeof (o as Record<string, unknown>).texto === 'string') {
+        const r = o as Record<string, unknown>;
+        return { ...(typeof r.id === 'string' && r.id.trim() !== '' ? { id: r.id.trim() } : {}), texto: r.texto as string };
+      }
+      return null;
+    })
+    .filter((o): o is { id?: string; texto: string } => o !== null);
+  let proximo = Math.max(0, ...itens.map((o) => Number(/^op-(\d+)$/.exec(o.id ?? '')?.[1] ?? 0))) + 1;
+  return itens.map((o) => ({ id: o.id ?? `op-${proximo++}`, texto: o.texto.trim() }));
+}
 
 /** Conferência da definição das perguntas de um objetivo (o que a Upp grava no catálogo). */
 export function validarPerguntas(perguntas: PerguntaObjetivo[] | undefined, base: string): ProblemaCatalogo[] {
@@ -209,16 +306,21 @@ export function validarPerguntas(perguntas: PerguntaObjetivo[] | undefined, base
     else if (vistos.has(p.id)) problemas.push({ campo: `${onde}.id`, mensagem: 'Já existe uma pergunta com este id neste objetivo.' });
     vistos.add(p.id);
     if (p.texto.trim().length === 0 || tamanho(p.texto) > MAXIMO_TEXTO_PERGUNTA) problemas.push({ campo: `${onde}.texto`, mensagem: `Use de 1 a ${MAXIMO_TEXTO_PERGUNTA} caracteres.` });
-    if (!TIPOS_PERGUNTA.includes(p.tipo)) problemas.push({ campo: `${onde}.tipo`, mensagem: 'Use texto, sim_nao, escolha ou multipla.' });
+    if (!TIPOS_PERGUNTA.includes(p.tipo)) problemas.push({ campo: `${onde}.tipo`, mensagem: 'Use texto, sim_nao, escolha, multipla ou link.' });
+    if (p.permiteOutro === true && p.tipo !== 'multipla') problemas.push({ campo: `${onde}.permiteOutro`, mensagem: 'Só a pergunta de várias opções pode ter a opção "Outro".' });
     if (p.tipo === 'texto' && p.limite !== undefined && (!Number.isInteger(p.limite) || p.limite < 1 || p.limite > LIMITE_RESPOSTA_MAXIMO)) {
       problemas.push({ campo: `${onde}.limite`, mensagem: `Use um número inteiro de 1 a ${LIMITE_RESPOSTA_MAXIMO}.` });
     }
     if (p.tipo === 'escolha' || p.tipo === 'multipla') {
-      const opcoes = (p.opcoes ?? []).map((o) => o.trim());
+      const lista = p.opcoes ?? [];
+      const opcoes = lista.map((o) => o.texto.trim());
+      const ids = lista.map((o) => o.id);
       if (opcoes.length < 2 || opcoes.length > MAXIMO_OPCOES_PERGUNTA) problemas.push({ campo: `${onde}.opcoes`, mensagem: `Informe de 2 a ${MAXIMO_OPCOES_PERGUNTA} opções.` });
       else if (opcoes.some((o) => o.length === 0 || tamanho(o) > MAXIMO_TEXTO_OPCAO)) problemas.push({ campo: `${onde}.opcoes`, mensagem: `Cada opção tem de 1 a ${MAXIMO_TEXTO_OPCAO} caracteres.` });
       else if (new Set(opcoes).size !== opcoes.length) problemas.push({ campo: `${onde}.opcoes`, mensagem: 'Não repita opções.' });
-      if (p.tipo === 'multipla' && p.maximo !== undefined && (!Number.isInteger(p.maximo) || p.maximo < 1 || p.maximo > opcoes.length)) {
+      else if (ids.some((id) => !ID_OBJETIVO.test(id)) || new Set(ids).size !== ids.length) problemas.push({ campo: `${onde}.opcoes`, mensagem: 'Cada opção precisa de um id próprio, com letras minúsculas, números e hífen (até 40).' });
+      const marcaveis = opcoes.length + (p.tipo === 'multipla' && p.permiteOutro === true ? 1 : 0);
+      if (p.tipo === 'multipla' && p.maximo !== undefined && (!Number.isInteger(p.maximo) || p.maximo < 1 || p.maximo > marcaveis)) {
         problemas.push({ campo: `${onde}.maximo`, mensagem: 'Use um número inteiro de 1 até o número de opções.' });
       }
     }
@@ -235,15 +337,18 @@ export function validarPerguntas(perguntas: PerguntaObjetivo[] | undefined, base
 export const limiteDaPergunta = (p: PerguntaObjetivo): number => p.limite ?? LIMITE_RESPOSTA_PADRAO;
 
 /**
- * Pergunta só com o que o tipo usa (limite só no texto, opções só na escolha e na múltipla, máximo só na múltipla, orientações só no sim ou
- * não), com os textos aparados. `obrigatoria` só quando verdadeira; `aviso` só na pergunta opcional e com texto.
+ * Pergunta só com o que o tipo usa (limite só no texto, opções só na escolha e na múltipla, máximo e "Outro" só na múltipla, orientações
+ * só no sim ou não; o link não tem nada além do texto), com os textos aparados. `obrigatoria` só quando verdadeira; `aviso` só na pergunta
+ * opcional e com texto.
  */
 export function normalizarPergunta(p: PerguntaObjetivo): PerguntaObjetivo {
   const aviso = p.obrigatoria ? '' : (p.aviso ?? '').trim();
   const base = { id: p.id, texto: p.texto.trim(), tipo: p.tipo, ...(p.obrigatoria ? { obrigatoria: true } : {}), ...(aviso ? { aviso } : {}) };
   if (p.tipo === 'texto') return { ...base, ...(p.limite !== undefined ? { limite: p.limite } : {}) };
-  if (p.tipo === 'escolha') return { ...base, opcoes: (p.opcoes ?? []).map((o) => o.trim()) };
-  if (p.tipo === 'multipla') return { ...base, opcoes: (p.opcoes ?? []).map((o) => o.trim()), ...(p.maximo !== undefined ? { maximo: p.maximo } : {}) };
+  if (p.tipo === 'link') return base;
+  const opcoes = (p.opcoes ?? []).map((o) => ({ id: o.id, texto: o.texto.trim() }));
+  if (p.tipo === 'escolha') return { ...base, opcoes };
+  if (p.tipo === 'multipla') return { ...base, opcoes, ...(p.maximo !== undefined ? { maximo: p.maximo } : {}), ...(p.permiteOutro === true ? { permiteOutro: true } : {}) };
   const sim = p.instrucaoSim?.trim();
   const nao = p.instrucaoNao?.trim();
   return { ...base, ...(sim ? { instrucaoSim: sim } : {}), ...(nao ? { instrucaoNao: nao } : {}) };
@@ -265,8 +370,9 @@ export function lerPerguntas(valor: unknown, legado?: unknown): PerguntaObjetivo
           texto: texto(p.texto),
           tipo: p.tipo as TipoPergunta,
           ...(typeof p.limite === 'number' ? { limite: p.limite } : {}),
-          ...(Array.isArray(p.opcoes) ? { opcoes: p.opcoes.filter((o): o is string => typeof o === 'string') } : {}),
+          ...(Array.isArray(p.opcoes) ? { opcoes: lerOpcoes(p.opcoes) } : {}),
           ...(typeof p.maximo === 'number' ? { maximo: p.maximo } : {}),
+          ...(p.permiteOutro === true ? { permiteOutro: true } : {}),
           ...(p.obrigatoria === true ? { obrigatoria: true } : {}),
           ...(typeof p.aviso === 'string' ? { aviso: p.aviso } : {}),
           ...(typeof p.instrucaoSim === 'string' ? { instrucaoSim: p.instrucaoSim } : {}),
@@ -283,19 +389,24 @@ export function lerPerguntas(valor: unknown, legado?: unknown): PerguntaObjetivo
 export interface ProblemaResposta {
   /** Id da pergunta (ou `''` quando o problema é do conjunto). */
   pergunta: string;
-  motivo: 'TIPO_INVALIDO' | 'LIMITE_EXCEDIDO' | 'OPCAO_INVALIDA' | 'OPCOES_DEMAIS' | 'PERGUNTA_DESCONHECIDA';
+  motivo: 'TIPO_INVALIDO' | 'LIMITE_EXCEDIDO' | 'OPCAO_INVALIDA' | 'OPCOES_DEMAIS' | 'LINK_INVALIDO' | 'PERGUNTA_DESCONHECIDA';
   limite?: number;
 }
 
-/** Máximo de opções que a pergunta de várias opções aceita. */
-export const maximoDaPergunta = (p: PerguntaObjetivo): number => p.maximo ?? (p.opcoes ?? []).length;
+/** Máximo de marcações que a pergunta de várias opções aceita (o "Outro" conta como uma). */
+export const maximoDaPergunta = (p: PerguntaObjetivo): number => p.maximo ?? (p.opcoes ?? []).length + (p.permiteOutro === true ? 1 : 0);
+
+const mesmaResposta = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * Confere as respostas contra as perguntas do objetivo. Texto curto: texto de até o limite (em caracteres, sem os espaços das pontas);
- * sim ou não: verdadeiro ou falso; escolha: uma das opções; várias opções: lista de opções da pergunta, sem repetir, até o máximo.
- * `null`, texto vazio e lista vazia apagam a resposta (valem como sem resposta).
+ * sim ou não: verdadeiro ou falso; link: endereço http(s) de até `LIMITE_LINK`; escolha: o id de uma das opções; várias opções: lista de
+ * ids das opções da pergunta, sem repetir, até o máximo, com o "Outro" (`outro:<texto>`, até `LIMITE_OUTRO`) quando a pergunta permite.
+ * No lugar do id vale também o texto da opção (formato antigo). `null`, texto vazio e lista vazia apagam a resposta (valem como sem
+ * resposta). Com `atuais` (o que o rascunho já guarda), a resposta que não mudou não é conferida de novo: a que deixou de servir quando a
+ * Upp mudou a pergunta (um texto antigo que não é link, por exemplo) fica como está, sem contar, até o cliente trocar.
  */
-export function validarRespostas(perguntas: readonly PerguntaObjetivo[], respostas: unknown): ProblemaResposta[] {
+export function validarRespostas(perguntas: readonly PerguntaObjetivo[], respostas: unknown, atuais?: Readonly<Record<string, unknown>>): ProblemaResposta[] {
   if (respostas === null || typeof respostas !== 'object' || Array.isArray(respostas)) return [{ pergunta: '', motivo: 'TIPO_INVALIDO' }];
   const problemas: ProblemaResposta[] = [];
   for (const [id, valor] of Object.entries(respostas as Record<string, unknown>)) {
@@ -305,19 +416,27 @@ export function validarRespostas(perguntas: readonly PerguntaObjetivo[], respost
       continue;
     }
     if (valor === null || valor === undefined) continue;
+    if (atuais && Object.prototype.hasOwnProperty.call(atuais, id) && mesmaResposta(atuais[id], valor)) continue;
     if (p.tipo === 'sim_nao') {
       if (typeof valor !== 'boolean') problemas.push({ pergunta: id, motivo: 'TIPO_INVALIDO' });
     } else if (p.tipo === 'multipla') {
       if (!Array.isArray(valor) || valor.some((v) => typeof v !== 'string')) problemas.push({ pergunta: id, motivo: 'TIPO_INVALIDO' });
       else {
         const marcadas = valor.map((v: string) => v.trim()).filter((v) => v !== '');
-        if (marcadas.some((v) => !(p.opcoes ?? []).includes(v)) || new Set(marcadas).size !== marcadas.length) problemas.push({ pergunta: id, motivo: 'OPCAO_INVALIDA' });
+        const outros = marcadas.filter(ehOutro).map(textoDoOutro);
+        const ids = marcadas.filter((v) => !ehOutro(v)).map((v) => idDaOpcao(p, v));
+        if (ids.some((x) => x === null) || new Set(ids).size !== ids.length) problemas.push({ pergunta: id, motivo: 'OPCAO_INVALIDA' });
+        else if (outros.length > 0 && (p.permiteOutro !== true || outros.length > 1 || outros[0] === '')) problemas.push({ pergunta: id, motivo: 'OPCAO_INVALIDA' });
+        else if (outros.length === 1 && tamanho(outros[0]!) > LIMITE_OUTRO) problemas.push({ pergunta: id, motivo: 'LIMITE_EXCEDIDO', limite: LIMITE_OUTRO });
         else if (marcadas.length > maximoDaPergunta(p)) problemas.push({ pergunta: id, motivo: 'OPCOES_DEMAIS', limite: maximoDaPergunta(p) });
       }
     } else if (typeof valor !== 'string') {
       problemas.push({ pergunta: id, motivo: 'TIPO_INVALIDO' });
     } else if (p.tipo === 'escolha') {
-      if (valor.trim() !== '' && !(p.opcoes ?? []).includes(valor.trim())) problemas.push({ pergunta: id, motivo: 'OPCAO_INVALIDA' });
+      if (valor.trim() !== '' && idDaOpcao(p, valor) === null) problemas.push({ pergunta: id, motivo: 'OPCAO_INVALIDA' });
+    } else if (p.tipo === 'link') {
+      if (tamanho(valor.trim()) > LIMITE_LINK) problemas.push({ pergunta: id, motivo: 'LIMITE_EXCEDIDO', limite: LIMITE_LINK });
+      else if (valor.trim() !== '' && !linkHttpValido(valor)) problemas.push({ pergunta: id, motivo: 'LINK_INVALIDO' });
     } else if (tamanho(valor.trim()) > limiteDaPergunta(p)) {
       problemas.push({ pergunta: id, motivo: 'LIMITE_EXCEDIDO', limite: limiteDaPergunta(p) });
     }
@@ -325,18 +444,40 @@ export function validarRespostas(perguntas: readonly PerguntaObjetivo[], respost
   return problemas;
 }
 
-/** Respostas como ficam gravadas: textos sem os espaços das pontas; vazio e `null` somem. Com `manter`, só as perguntas dessa lista ficam. */
+/**
+ * Respostas como ficam gravadas: textos sem os espaços das pontas; vazio e `null` somem. Com `manter`, só as perguntas dessa lista ficam
+ * e a opção guardada pelo texto (formato antigo) passa a ser guardada pelo id; o que não bate com nenhuma opção de hoje fica como está
+ * (não conta como resposta). O "Outro" fica como `outro:<texto numa linha só>`; marcado e vazio some.
+ */
 export function normalizarRespostas(respostas: unknown, manter?: readonly PerguntaObjetivo[]): RespostasObjetivo {
   if (respostas === null || typeof respostas !== 'object' || Array.isArray(respostas)) return {};
   const saida: RespostasObjetivo = {};
   for (const [id, valor] of Object.entries(respostas as Record<string, unknown>)) {
-    if (manter && !manter.some((p) => p.id === id)) continue;
+    const p = manter?.find((x) => x.id === id);
+    if (manter && !p) continue;
+    const comOpcoes = p && (p.tipo === 'escolha' || p.tipo === 'multipla') ? p : undefined;
+    const item = (v: string): string => {
+      if (comOpcoes?.tipo === 'multipla' && ehOutro(v)) return textoDoOutro(v) === '' ? '' : `${PREFIXO_OUTRO}${textoDoOutro(v)}`;
+      return (comOpcoes && idDaOpcao(comOpcoes, v)) ?? v.trim();
+    };
     if (typeof valor === 'boolean') saida[id] = valor;
-    else if (typeof valor === 'string' && valor.trim() !== '') saida[id] = valor.trim();
+    else if (typeof valor === 'string' && valor.trim() !== '') saida[id] = item(valor);
     else if (Array.isArray(valor)) {
-      const marcadas = [...new Set(valor.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter((v) => v !== ''))];
+      const marcadas = [...new Set(valor.filter((v): v is string => typeof v === 'string').map(item).filter((v) => v !== ''))];
       if (marcadas.length > 0) saida[id] = marcadas;
     }
   }
   return saida;
+}
+
+/**
+ * As respostas de um rascunho com as opções guardadas pelo id: usada quando uma configuração gravada antes de 21/12 (a de uma versão
+ * antiga, por exemplo) volta para o rascunho. Só troca o texto da opção pelo id quando o texto bate com uma opção de hoje do objetivo
+ * escolhido; resposta de pergunta que não existe mais e texto que não bate ficam como estão.
+ */
+export function respostasPeloId(objetivos: readonly ObjetivoCatalogo[] | undefined, objetivo: { id?: string | null; respostas?: unknown } | undefined): RespostasObjetivo {
+  const respostas = objetivo?.respostas;
+  if (respostas === null || typeof respostas !== 'object' || Array.isArray(respostas)) return {};
+  const perguntas = (objetivos ?? []).find((o) => o.id === objetivo?.id)?.perguntas ?? [];
+  return { ...(respostas as RespostasObjetivo), ...normalizarRespostas(respostas, perguntas) };
 }

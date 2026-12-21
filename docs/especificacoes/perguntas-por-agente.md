@@ -53,6 +53,15 @@ Ver a migração `0005_perguntas_por_agente` (só dados): o texto de "Detalhes d
 
 Ver também a migração `0007_perguntas_do_catalogo_no_servidor` (só dados, Frente C): nos perfis do catálogo que já estavam no servidor, as perguntas `pergunta-N` passam a ser as do seed. Financeiro e Recepcionista / Triagem só trocam os ids; no SDR saem as perguntas de regiões e de etapa do CRM e entra a de preço; no SDR consultivo sai a de categorias de produto e entra a de preço; o Vendedor recebe só a de preço. A migração só altera o perfil em que as perguntas ainda são exatamente as que a 0005 gerou: se a Upp já editou alguma, o perfil fica como está. A resposta já gravada de uma pergunta que ficou vai para o id novo; a de uma pergunta que saiu fica no rascunho, sem uso. Os textos PROPOSTA da tabela acima não são gravados.
 
+## Opções com id, "Outro" e link (PR T1, João, 21/12/2026)
+
+- Cada opção de "escolha" e "várias opções" é `{ id, texto }`. A Upp troca o texto na aba Catálogo e o id fica; opção nova ganha um id que nunca foi usado. O catálogo antigo (opções só com texto) é lido com os ids `op-1`, `op-2`... na ordem.
+- A resposta guarda o **id**: `"op-2"` na escolha; `["op-1", "op-3"]` nas várias opções. Resposta gravada antes trazia o texto da opção: é lida do mesmo jeito (primeiro pelo id, depois pelo texto) e vira id na próxima gravação. Opção que a Upp removeu deixa de contar; na obrigatória, volta a pendência `PERGUNTA_OBRIGATORIA`.
+- O prompt usa sempre o texto de hoje da opção. O hash do rascunho e a identidade do teste são calculados sobre o texto, então a troca do texto pelo id não muda nenhum dos dois.
+- **"Outro"** (`permiteOutro`, só em várias opções): última opção da lista; marcada, abre um campo de até 60 caracteres. Vai na lista como `"outro:<texto>"`, conta para o máximo e, no prompt, entra o texto digitado, como as respostas de texto. Marcado e vazio não conta. Ligado nas 4 perguntas em que a esteira traz "Outro (texto, até 60)": SDR, Vendedor, Financeiro e Suporte.
+- **Link** (tipo `link`): só endereço com http:// ou https:// e domínio válido, até 300 caracteres; a mesma conferência do Site da empresa e do link da base de conhecimento (`compartilhado/domain/link.ts`). Inválido: a API recusa com 400 em `objetivo.respostas` (`LINK_INVALIDO`). Resposta antiga que não é link não é apagada: aparece com o erro e não entra no prompt. A "Página de status dos serviços (link)" do Suporte é desse tipo.
+- Migração `0010_respostas_pelo_id_da_opcao` (só dados): opções do catálogo com id, "Outro" e link nas perguntas que estão como a 0008 gravou, e respostas guardadas pelo texto levadas para o id quando o texto bate. Não toca versões publicadas, testes gravados nem revisões; uma versão antiga restaurada tem as respostas convertidas ao voltar para o rascunho.
+
 ## Em aberto
 
 1. Aprovação da Upp dos textos PROPOSTA acima.

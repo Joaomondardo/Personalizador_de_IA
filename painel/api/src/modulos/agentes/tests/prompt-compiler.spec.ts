@@ -18,7 +18,7 @@ const PERGUNTAS_DE_TESTE = [
     instrucaoSim: 'Pode informar preço, mas só os que estiverem na base de conhecimento.',
     instrucaoNao: 'Não informe preço. Diga que a equipe comercial passa o valor e encaminhe o contato.',
   },
-  { id: 'canal', texto: 'Qual canal a equipe prefere?', tipo: 'escolha' as const, opcoes: ['WhatsApp', 'E-mail'] },
+  { id: 'canal', texto: 'Qual canal a equipe prefere?', tipo: 'escolha' as const, opcoes: [{ id: 'op-1', texto: 'WhatsApp' }, { id: 'op-2', texto: 'E-mail' }] },
 ];
 const OBJETIVOS_DE_TESTE = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Entende o interesse e passa para a equipe.', perguntas: PERGUNTAS_DE_TESTE }];
 /** Entrada com o agente do catálogo que tem o objetivo "qualificar" e as perguntas acima. */

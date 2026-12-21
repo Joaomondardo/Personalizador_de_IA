@@ -282,14 +282,19 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
 export const OBRIGATORIOS_FIXOS = ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'];
 
 // Perguntas do objetivo (Frente P, 20/12; esteira por agente, 21/12): cada uma vira um campo da etapa do objetivo (passo 2, G4).
-// Tipos: 'texto' (limite padrão 300), 'sim_nao', 'escolha' (uma opção) e 'multipla' (várias opções, até `maximo`).
+// Tipos: 'texto' (limite padrão 300), 'sim_nao', 'escolha' (uma opção), 'multipla' (várias opções, até `maximo`) e 'link' (só http(s)).
+// Opções (21/12): cada uma tem id estável (`op-1`, `op-2`... pela posição) e texto; a resposta do agente guarda o id. Opção nova entra no
+// FIM da lista, para os ids das que já existem não mudarem. `PERMITE_OUTRO`: a pergunta de várias opções aceita "Outro (texto, até 60)".
 // `obrigatoria`: sem resposta, o agente não publica e a criação não passa da etapa. `aviso`: o risco de deixar a opcional vazia, mostrado
 // no aviso "Estou ciente" (não vai ao prompt).
 const texto = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'texto', ...extra });
 const simNao = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'sim_nao', ...extra });
-const escolha = (id, pergunta, opcoes, extra = {}) => ({ id, texto: pergunta, tipo: 'escolha', opcoes, ...extra });
-const multipla = (id, pergunta, opcoes, maximo, extra = {}) => ({ id, texto: pergunta, tipo: 'multipla', opcoes, maximo, ...extra });
+const opcoesComId = (textos) => textos.map((t, i) => ({ id: `op-${i + 1}`, texto: t }));
+const escolha = (id, pergunta, opcoes, extra = {}) => ({ id, texto: pergunta, tipo: 'escolha', opcoes: opcoesComId(opcoes), ...extra });
+const multipla = (id, pergunta, opcoes, maximo, extra = {}) => ({ id, texto: pergunta, tipo: 'multipla', opcoes: opcoesComId(opcoes), maximo, ...extra });
+const link = (id, pergunta, extra = {}) => ({ id, texto: pergunta, tipo: 'link', ...extra });
 const OBRIGATORIA = { obrigatoria: true };
+const PERMITE_OUTRO = { permiteOutro: true };
 const objetivo = (id, titulo, descricao, perguntas = [], exemplos = []) => ({ id, titulo, descricao, perguntas, exemplos });
 
 /**
@@ -405,7 +410,7 @@ const CARDS_BASE = {
 const PERGUNTAS_SDR = [
   perguntaPreco('O SDR pode passar preço?', OBRIGATORIA),
   multipla('o-que-descobre', 'O que o SDR descobre antes de passar para o vendedor?',
-    ['Cidade ou região', 'Produto de interesse', 'Para quando precisa', 'Tamanho ou quantidade', 'Pessoa ou empresa'], 3, OBRIGATORIA),
+    ['Cidade ou região', 'Produto de interesse', 'Para quando precisa', 'Tamanho ou quantidade', 'Pessoa ou empresa'], 3, { ...OBRIGATORIA, ...PERMITE_OUTRO }),
   escolha('fora-da-area', 'E quem é de fora da área que vocês atendem?',
     ['Passar para o vendedor mesmo assim', 'Indicar o site ou a loja online', 'Agradecer e não passar adiante'], OBRIGATORIA),
   texto('interessado-pronto', 'Quem vale a pena passar para o vendedor?', {
@@ -421,6 +426,7 @@ const PERGUNTAS_FINANCEIRO = [
     instrucaoNao: 'Não informe regras de juros, multa nem parcelamento. Diga que quem passa essas informações é a equipe do financeiro.',
   }),
   multipla('pede-antes', 'O que ele pede antes de passar para a equipe?', ['CPF ou CNPJ', 'Número da nota ou do boleto', 'Mês de referência'], 3, {
+    ...PERMITE_OUTRO,
     aviso: 'Sem isso, sua equipe recebe o pedido sem os dados e precisa perguntar tudo de novo ao cliente.',
   }),
   perguntaPrazo('Em quanto tempo a equipe dá retorno?'),
@@ -518,6 +524,7 @@ const DEFINICOES_CATALOGO = [
         perguntaPreco('O Vendedor pode passar preço?', OBRIGATORIA),
         escolha('desconto', 'Pode oferecer desconto?', ['Nunca oferecer desconto', 'Pode oferecer os descontos da base'], OBRIGATORIA),
         multipla('antes-de-oferecer', 'O que ele pergunta antes de oferecer?', ['Para quem é', 'O que precisa resolver', 'Quantidade', 'Para quando precisa', 'Quanto pretende investir'], 3, {
+          ...PERMITE_OUTRO,
           aviso: 'Sem isso, ele pode oferecer o produto antes de entender o que o cliente precisa, e a chance de venda cai.',
         }),
         texto('quando-chamar-equipe', 'Quando chamar alguém da equipe?', {
@@ -574,9 +581,9 @@ const DEFINICOES_CATALOGO = [
     objetivos: [
       objetivo('resolver', 'Orientar e encaminhar problemas', 'Resolve com a base o que for possível e encaminha o resto.', [
         multipla('o-que-pergunta', 'O que ele pergunta antes de orientar?',
-          ['O que o cliente tentou fazer', 'O que apareceu na tela', 'Desde quando acontece', 'Em qual aparelho ou sistema', 'Print ou foto do problema'], 3, OBRIGATORIA),
+          ['O que o cliente tentou fazer', 'O que apareceu na tela', 'Desde quando acontece', 'Em qual aparelho ou sistema', 'Print ou foto do problema'], 3, { ...OBRIGATORIA, ...PERMITE_OUTRO }),
         escolha('tentativas', 'Quantas vezes ele tenta resolver antes de chamar um técnico?', ['1 tentativa', '2 tentativas', '3 tentativas'], OBRIGATORIA),
-        texto('pagina-status', 'Página de status dos serviços (link)', {
+        link('pagina-status', 'Página de status dos serviços (link)', {
           aviso: 'Sem isso, quando algo cair para todos, ele trata como problema de um cliente só e sua equipe recebe vários chamados iguais.',
         }),
         perguntaPrazo('Em quanto tempo a equipe dá retorno?'),

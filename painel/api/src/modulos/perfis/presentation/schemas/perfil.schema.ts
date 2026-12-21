@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TETO_METODO_PERFIL } from '../../domain/campos';
 import {
   LIMITE_RESPOSTA_MAXIMO,
+  lerOpcoes,
   MAXIMO_INSTRUCAO_PERGUNTA,
   MAXIMO_ITENS_OBJETIVO,
   MAXIMO_OPCOES_PERGUNTA,
@@ -32,10 +33,16 @@ const perguntaSchema = z.object({
   texto: z.string().trim().min(1).max(MAXIMO_TEXTO_PERGUNTA),
   tipo: z.enum(TIPOS_PERGUNTA),
   limite: z.number().int().min(1).max(LIMITE_RESPOSTA_MAXIMO).optional(),
-  opcoes: z.array(z.string().trim().min(1).max(MAXIMO_TEXTO_OPCAO)).max(MAXIMO_OPCOES_PERGUNTA).optional(),
+  // Opção com id estável (21/12). Sem id (opção nova, ou o formato antigo, só o texto), recebe o próximo `op-N` livre.
+  opcoes: z
+    .array(z.union([z.string().trim().min(1).max(MAXIMO_TEXTO_OPCAO), z.object({ id: z.string().trim().min(1).max(40).optional(), texto: z.string().trim().min(1).max(MAXIMO_TEXTO_OPCAO) })]))
+    .max(MAXIMO_OPCOES_PERGUNTA)
+    .transform(lerOpcoes)
+    .optional(),
+  permiteOutro: z.boolean().optional(),
   instrucaoSim: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
   instrucaoNao: z.string().trim().max(MAXIMO_INSTRUCAO_PERGUNTA).optional(),
-  maximo: z.number().int().min(1).max(MAXIMO_OPCOES_PERGUNTA).optional(),
+  maximo: z.number().int().min(1).max(MAXIMO_OPCOES_PERGUNTA + 1).optional(),
   obrigatoria: z.boolean().optional(),
   aviso: z.string().trim().max(MAXIMO_TEXTO_PERGUNTA).optional(),
 });
