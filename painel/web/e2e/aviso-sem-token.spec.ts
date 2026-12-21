@@ -4,7 +4,7 @@
 // Só tela: a situação do token e a publicação são simuladas na resposta, no navegador (nada é publicado nem enviado ao Uppchannel).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type AgenteCriado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, limparSobrasE2E, sufixo, acessoLiberado, type AgenteCriado, type ClienteApi } from './ajudantes';
 
 const TITULO = 'Publicado, mas as respostas não chegam ao cliente';
 const CORPO = 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.';
@@ -50,6 +50,7 @@ let rascunho: AgenteCriado;
 test.beforeAll(async () => {
   api = await clienteApi('alfa');
   await limparSobrasE2E(api);
+  await garantirEmpresaPublicada(api); // publicar o agente exige a empresa publicada (EMP-5)
   if (!(await acessoLiberado(api))) return;
   publicado = await criarAgenteRascunho(api, `E2E Sem token publicado ${sufixo()}`);
   rascunho = await criarAgenteRascunho(api, `E2E Sem token rascunho ${sufixo()}`);

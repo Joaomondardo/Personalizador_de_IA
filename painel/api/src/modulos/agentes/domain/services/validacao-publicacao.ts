@@ -14,7 +14,7 @@ export type { Bloqueio } from './obrigatorios-publicacao';
 
 // Passos 1 e 2 da esteira (G4; João, 20/12 e 21/12): `quem` é o agente escolhido e o nome dele (`identidade.nome`); `objetivo` é a tela própria
 // do objetivo e das perguntas dele, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
-export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
@@ -23,7 +23,9 @@ export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'tom', titulo: 'Tom' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
+  { id: 'horarios', titulo: 'Horário da equipe' },
   { id: 'habilidades', titulo: 'Habilidades' },
+  // PROPOSTA (título da etapa nova): horário da equipe humana do agente (DEV-364, dev-364-horarios.md).
   { id: 'respostas', titulo: 'Formatação da mensagem' },
   { id: 'ia', titulo: 'Ajustes de IA' },
   { id: 'revisao', titulo: 'Revisão, teste e publicação' },
@@ -145,6 +147,8 @@ export function etapaDoCampo(campo: string): EtapaId {
       return 'regras';
     case 'habilidades':
       return 'habilidades';
+    case 'horarios':
+      return 'horarios';
     default:
       return 'ia';
   }
@@ -172,6 +176,11 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   }
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
+  }
+  // Horário da equipe (DEV-364; decisão do João, 21/12): obrigatório em todo agente, bloqueia só a PUBLICAÇÃO (o teste segue liberado). O agente
+  // já publicado sem horário continua atendendo como sempre; a pendência só aparece na próxima publicação. PROPOSTA de texto (da Upp, rascunho parte 2, seção 4).
+  if ((c.horarios?.faixas ?? []).length === 0) {
+    bloqueio('horarios.faixas', 'HORARIO_NAO_DEFINIDO', 'Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.', undefined, 'publicacao');
   }
   // Objetivo (DEV-364; passo 2 da esteira): o objetivo escolhido que saiu da lista do catálogo bloqueia só a publicação; sem escolha, o agente do catálogo
   // que exige o objetivo bloqueia só a publicação e o que não exige só avisa. Catálogo sem objetivos: nada a escolher, nenhuma pendência.

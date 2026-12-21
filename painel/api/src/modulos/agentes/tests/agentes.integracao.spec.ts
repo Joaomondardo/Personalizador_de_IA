@@ -36,6 +36,7 @@ import { AlterarArquivamentoUseCase } from '../application/use-cases/alterar-arq
 import { AlterarConhecimentoUseCase } from '../application/use-cases/alterar-conhecimento.use-case';
 import { AlterarRascunhoUseCase } from '../application/use-cases/alterar-rascunho.use-case';
 import { CompilarRascunhoUseCase } from '../application/use-cases/compilar-rascunho.use-case';
+import { serializarDetalheVersao } from '../presentation/schemas/serializadores';
 import { ConsultarVersoesUseCase } from '../application/use-cases/consultar-versoes.use-case';
 import { ConsultasInternasUseCase } from '../application/use-cases/consultas-internas.use-case';
 import { ConsultarWebhookAgenteUseCase } from '../application/use-cases/consultar-webhook-agente.use-case';
@@ -197,7 +198,10 @@ const gravarNoRascunho = (agenteId: string, caminho: string, valor: unknown) =>
 
 /** Cria o agente como a criação o entrega: o nome dado no passo 1 já é o nome do agente (`identidade.nome`) e o nome da lista (G4, 21/12). */
 async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`, opcoes: { perfil?: string } = {}) {
-  return criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
+  const agente = await criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
+  // Publicar exige o horário da equipe (PASSO 2 de 21/12): o agente de teste nasce com segunda a sexta, 08:00 às 18:00.
+  await gravarNoRascunho(agente.id, 'horarios', { faixas: [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' })), mensagemFora: '' });
+  return agente;
 }
 
 /** Arquiva tudo que sobrou de testes anteriores no tenant. */
@@ -261,7 +265,7 @@ beforeAll(async () => {
   const conferidor = new ConferidorDestinos({ listarCatalogo: async () => ({ itens: [] }) } as never);
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
   publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor, new ChecagemConflitoService(new VerificadorConflitosDemonstracao(), new ChecagensConflitoPrismaRepository(prisma), carregarAmbiente()));
-  versoes = new ConsultarVersoesUseCase(servico, perfis);
+  versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
   const filaRepo = new FilaPrismaRepository(prisma);
   const fila = new FilaApiService(new EnfileirarJobUseCase(filaRepo), new RegistroHandlers(), filaRepo);
@@ -271,7 +275,7 @@ beforeAll(async () => {
   webhooks = criarWebhooks({ ...carregarAmbiente(), MODO_DEMONSTRACAO: false });
   consultaWebhook = new ConsultarWebhookAgenteUseCase(servico, auditoria);
   baseRevisada = new ProcessarBaseRevisadaUseCase(servico, transacao, bus, auditoria);
-  api = new AgentesApiService(new CompilarRascunhoUseCase(servico, avaliador), new ConsultasInternasUseCase(servico, new DadosEmpresaPromptUseCase(empresas)), new RegistrarTesteValidoUseCase(servico, avaliador, transacao, new DadosEmpresaPromptUseCase(empresas)), new DadosEmpresaPromptUseCase(empresas));
+  api = new AgentesApiService(new CompilarRascunhoUseCase(servico, avaliador), new ConsultasInternasUseCase(servico, new DadosEmpresaPromptUseCase(empresas), perfis), new RegistrarTesteValidoUseCase(servico, avaliador, transacao, new DadosEmpresaPromptUseCase(empresas)), new DadosEmpresaPromptUseCase(empresas));
 });
 
 afterAll(async () => {
@@ -541,7 +545,11 @@ describe('agentes (Postgres real)', () => {
       expect(snap.promptCompilado).not.toContain('Informe só preços da base.');
       await api.registrarTesteValido(gestorA, a.id, snap.identidade);
       await publicarNaRevisaoAtual(gestorA, a.id, 'Com objetivo');
-      expect((await api.obterVersaoPublicada(gestorA, a.id))!.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
+      const publicada = (await api.obterVersaoPublicada(gestorA, a.id))!;
+      expect(publicada.config.objetivo).toEqual({ id: 'qualificar', respostas: { foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' } });
+      // O gateway confere o acesso dos Gestores (GA-1) pelas respostas da versão publicada, nunca pelas do rascunho.
+      await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.respostas': { foco: 'Mudou só no rascunho.', 'passa-preco': false, periodo: 'op-1' } } });
+      expect((await api.obterSnapshotParaAcao(gestorA, publicada.versaoId, 'producao'))!.respostas).toEqual({ foco: 'Quem pede orçamento.', 'passa-preco': false, periodo: 'op-1' });
       // O cliente não vê as orientações da Upp (instrucaoSim/Nao) no perfil que recebe.
       expect(JSON.stringify((await obter.executar(gestorA, a.id)).perfil)).not.toContain('Informe só preços da base.');
     } finally {
@@ -725,6 +733,61 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('versão publicada com mensagem de problema vazia: a leitura traz o texto padrão ATUAL do modelo, sem mudar versões, snapshots nem revisões', async () => {
+    const a = await criarAgente(gestorA, 'Versão antiga');
+    // Agente publicado antes do PR #50: a versão guardou a mensagem vazia. Hoje o editor não deixa salvar vazio; aqui o rascunho é esvaziado
+    // direto no banco, antes de publicar, como estava nos agentes antigos (agent_versions é imutável e não é tocada).
+    await dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, '{problemas,mensagem}', '"  "'::jsonb) WHERE id = $1`, [a.id]);
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Sem mensagem de problema');
+    const marca = async () => {
+      const r = await dono.query(
+        `SELECT (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.id), '')) FROM agent_versions v WHERE v.agent_id = $1) AS versoes,
+                (SELECT md5(coalesce(string_agg(s::text, '|' ORDER BY s.id), '')) FROM test_snapshots s WHERE s.agent_id = $1) AS snapshots,
+                (SELECT md5(coalesce(string_agg(d::text, '|' ORDER BY d.id), '')) FROM draft_revisions d WHERE d.agent_id = $1) AS revisoes,
+                (SELECT count(*)::int FROM agent_versions v WHERE v.agent_id = $1) AS n`,
+        [a.id],
+      );
+      return r.rows[0];
+    };
+    const antes = await marca();
+    expect(antes.n).toBe(1);
+    const padraoOriginal = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    try {
+      const v = (await api.obterVersaoPublicada(gestorA, a.id))!;
+      expect(v.config.problemas.mensagem.trim()).toBe('');
+      expect(v.problemaPadraoDoModelo).toBe(padraoOriginal.trim());
+      // O texto é o padrão ATUAL do modelo: a Upp muda o perfil e o próximo atendimento já usa o novo, sem republicar.
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"  Outro padrão do modelo.  "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.problemaPadraoDoModelo).toBe('Outro padrão do modelo.');
+      // Modelo sem texto padrão: nulo (o atendimento usa o texto fixo).
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"   "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect((await api.obterVersaoPublicada(gestorA, a.id))!.problemaPadraoDoModelo).toBeNull();
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', to_jsonb($2::text)) WHERE id = $1`, [perfilId, padraoOriginal]);
+    }
+    expect(await marca()).toEqual(antes);
+    await limpar(gestorA);
+  });
+
+  it('problemaPadraoDoModelo (chat de teste): texto ATUAL do modelo do agente, sem espaços nas pontas; nulo sem texto, sem agente ou de outra empresa', async () => {
+    const a = await criarAgente(gestorA, 'Padrão no teste');
+    const padraoOriginal = (await dono.query(`SELECT padroes->'problemas'->>'mensagem' AS m FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0].m as string;
+    try {
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBe(padraoOriginal.trim());
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"  Outro padrão do modelo.  "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBe('Outro padrão do modelo.');
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', '"   "'::jsonb) WHERE id = $1`, [perfilId]);
+      expect(await api.problemaPadraoDoModelo(gestorA, a.id)).toBeNull();
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET padroes = jsonb_set(padroes, '{problemas,mensagem}', to_jsonb($2::text)) WHERE id = $1`, [perfilId, padraoOriginal]);
+    }
+    expect(await api.problemaPadraoDoModelo(gestorA, randomUUID())).toBeNull();
+    expect(await api.problemaPadraoDoModelo(gestorB, a.id)).toBeNull();
+    await limpar(gestorA);
+  });
+
   it('tom (TOM-2): só tom.preset; preset válido grava, inválido e os campos removidos dão 400; publicar guarda o tom na versão e no hash', async () => {
     const a = await criarAgente(gestorA, 'Só o tom');
     expect((await obter.executar(gestorA, a.id)).config.tom).toEqual({ preset: 'proximo' });
@@ -812,7 +875,8 @@ describe('agentes (Postgres real)', () => {
   });
 
   it('quem é o agente: rascunho gravado antes da mudança, com comportamento, carrega e compila sem ele', async () => {
-    const a = await criarAgente(gestorA, 'Formato antigo');
+    // Sem horário da equipe, como o agente gravado antes dele: o hash gravado na criação tem de bater com o de depois de editar e desfazer.
+    const a = await criar.executar(gestorA, { perfilId, nome: 'Formato antigo' });
     const hashAntes = (await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash;
     await dono.query(`UPDATE agents SET rascunho = rascunho || '{"comportamento":{"descricao":"Roteiro antigo"}}'::jsonb WHERE id = $1`, [a.id]);
     expect((await obter.executar(gestorA, a.id)).config).not.toHaveProperty('comportamento');
@@ -823,6 +887,72 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Algo' } });
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': original } });
     expect((await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash).toBe(hashAntes);
+    await limpar(gestorA);
+  });
+
+  it('horário da equipe: faixas juntadas ao salvar com aviso, publicar sem horário bloqueia só a publicação, e o agente sem horário mantém o hash', async () => {
+    // Agente sem horário, como os gravados antes dele: o hash da criação continua o mesmo depois de editar e desfazer o horário.
+    const a = await criar.executar(gestorA, { perfilId, nome: 'Horário da equipe' });
+    const hashSem = (await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash;
+    expect((await obter.executar(gestorA, a.id)).config.horarios).toEqual({ faixas: [], mensagemFora: '' });
+
+    // Sem faixas: bloqueia SÓ a publicação, na etapa do horário; o teste segue liberado. O aviso é da conta, que não decide o horário da empresa.
+    const antes = await validacao.executar(gestorA, a.id);
+    expect(antes.podeTestar).toBe(true);
+    expect(antes.podePublicar).toBe(false);
+    expect(antes.etapas.find((e) => e.id === 'horarios')!.pendencias).toEqual([expect.objectContaining({ campo: 'horarios.faixas', codigo: 'HORARIO_NAO_DEFINIDO', bloqueia: 'publicacao' })]);
+    expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Sem horário'))).codigo).toBe('PUBLICACAO_BLOQUEADA');
+
+    // Faixas que se sobrepõem ou se encostam viram uma só; o servidor devolve os dias juntados para a tela avisar.
+    const r = await rascunho.executar(gestorA, a.id, {
+      patch: {
+        'horarios.faixas': [
+          { dia: 1, inicio: '13:00', fim: '18:00' },
+          { dia: 1, inicio: '08:00', fim: '12:00' },
+          { dia: 1, inicio: '12:00', fim: '13:00' },
+          { dia: 2, inicio: '22:00', fim: '24:00' },
+        ],
+        'horarios.mensagemFora': '  Voltamos amanhã.  ',
+      },
+    });
+    expect(r.diasComFaixasJuntadas).toEqual([1]);
+    expect(r.config.horarios).toEqual({
+      faixas: [
+        { dia: 1, inicio: '08:00', fim: '18:00' },
+        { dia: 2, inicio: '22:00', fim: '24:00' },
+      ],
+      mensagemFora: 'Voltamos amanhã.',
+    });
+
+    // Limites e formato: 29 faixas, orientação com mais de 300 caracteres, faixa invertida.
+    const muitas = Array.from({ length: 29 }, (_, i) => ({ dia: i % 7, inicio: `0${i % 5}:00`, fim: `0${i % 5}:30` })).map((f, i) => ({ ...f, inicio: `${String(i % 24).padStart(2, '0')}:00`, fim: `${String(i % 24).padStart(2, '0')}:30`, dia: Math.floor(i / 7) % 7 }));
+    expect([400, 422]).toContain((await falha(rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [...muitas, ...muitas.map((f) => ({ ...f, dia: (f.dia + 4) % 7 }))].slice(0, 40) } }))).status);
+    expect([400, 422]).toContain((await falha(rascunho.executar(gestorA, a.id, { patch: { 'horarios.mensagemFora': 'x'.repeat(301) } }))).status);
+    expect([400, 422]).toContain((await falha(rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '18:00', fim: '08:00' }] } }))).status);
+
+    // Conta somente leitura não altera o horário.
+    expect((await falha(rascunho.executar(leitorA, a.id, { patch: { 'horarios.mensagemFora': 'Outra' } }))).status).toBe(403);
+
+    // Com horário, publica; apagar o horário volta ao hash de antes.
+    const depois = await validacao.executar(gestorA, a.id);
+    expect(depois.etapas.find((e) => e.id === 'horarios')!.pendencias.filter((p) => p.bloqueia)).toEqual([]);
+    await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [], 'horarios.mensagemFora': '' } });
+    expect((await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash).toBe(hashSem);
+    await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '18:00' }] } });
+    const pub = await publicarNaRevisaoAtual(gestorA, a.id, 'Com horário');
+    expect(pub.versao.numero).toBe(1);
+
+    // Comparador por etapa (DEV-366): o horário não tem folha no perfil e mesmo assim aparece, com os dois campos, para quem vê o agente.
+    await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '17:00' }], 'horarios.mensagemFora': 'Voltamos amanhã.' } });
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Horário menor');
+    for (const ctx of [gestorA, leitorA]) {
+      const { etapas } = await versoes.comparar(ctx, a.id, 1, 2);
+      expect(etapas.map((e) => [e.etapa, e.titulo, e.mudancas.map((m) => [m.campo, m.tipo])])).toEqual([
+        ['horarios', 'Horário da equipe', [['horarios.faixas', 'editado'], ['horarios.mensagemFora', 'adicionado']]],
+      ]);
+    }
+    const resumoV2 = (await versoes.obter(gestorA, a.id, 2)).resumo;
+    expect(resumoV2.find((e) => e.etapa === 'horarios')!.itens.map((i) => i.valor.texto)).toEqual(['1 dia com atendimento', 'Voltamos amanhã.']);
     await limpar(gestorA);
   });
 
@@ -1371,8 +1501,14 @@ describe('agentes (Postgres real)', () => {
     for (const ctx of [gestorA, leitorA]) {
       const cmp = await versoes.comparar(ctx, a.id, 1, 2);
       expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade', 'tom']);
-      expect(cmp.etapas[0]!.mudancas).toEqual([{ campo: 'identidade.saudacao', de: expect.any(String), para: 'Agendar visitas.' }]);
-      expect(cmp.etapas[1]!.mudancas).toEqual([{ campo: 'tom.preset', de: 'proximo', para: 'formal' }]);
+      expect(cmp.etapas[0]!.mudancas).toEqual([
+        { campo: 'identidade.saudacao', rotulo: 'Saudação', tipo: 'editado', antes: { texto: expect.any(String), bruto: expect.any(String) }, depois: { texto: 'Agendar visitas.', bruto: 'Agendar visitas.' }, de: expect.any(String), para: 'Agendar visitas.' },
+      ]);
+      expect(cmp.etapas[1]).toEqual({
+        etapa: 'tom',
+        titulo: 'Tom de voz',
+        mudancas: [{ campo: 'tom.preset', rotulo: 'Estilo de tom', tipo: 'editado', antes: { texto: 'Natural e Próximo', bruto: 'proximo' }, depois: { texto: 'Formal e Objetivo', bruto: 'formal' }, de: 'proximo', para: 'formal' }],
+      });
       expect(cmp.versaoB).toEqual({ numero: 2, autorNome: v2.autorNome, criadoEm: v2.criadoEm });
       expect(cmp.versaoA.numero).toBe(1);
       // A lista plana continua (a tela atual a usa) e tem as mesmas mudanças.
@@ -1380,6 +1516,36 @@ describe('agentes (Postgres real)', () => {
     }
     expect((await versoes.comparar(gestorA, a.id, 2, 2)).etapas).toEqual([]);
     expect((await falha(versoes.comparar(gestorA, a.id, 1, 9))).codigo).toBe('VERSAO_NAO_ENCONTRADA');
+    await limpar(gestorA);
+  });
+
+  it('comparador por etapa: resumo da versão, e campo oculto sem valor, rótulo nem contagem para o cliente (casos 12, 14, 18 e 39)', async () => {
+    const a = await criarAgente(gestorA, 'Resumo por etapa');
+    const publicarAgora = async (nota: string) => {
+      const snap = await api.compilarRascunho(gestorA, a.id);
+      await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+      await publicarNaRevisaoAtual(gestorA, a.id, nota);
+    };
+    await publicarAgora('Primeira');
+    // `ia.instrucoes` é oculto neste perfil: só a Upp vê que mudou.
+    await gravarNoRascunho(a.id, 'ia.instrucoes', { ativas: true, texto: 'Texto interno da Upp' });
+    await publicarAgora('Segunda');
+
+    const v1 = serializarDetalheVersao(await versoes.obter(gestorA, a.id, 1));
+    expect(v1.resumo[0]).toEqual({ etapa: 'quem', titulo: 'Quem é o agente', itens: [{ campo: 'identidade.nome', rotulo: 'Nome do agente', valor: { texto: 'Resumo por etapa', bruto: 'Resumo por etapa' }, editavel: true }] });
+
+    const itemDe = (v: { resumo: Array<{ itens: Array<{ campo: string; editavel: boolean }> }> }, campo: string) => v.resumo.flatMap((e) => e.itens).find((i) => i.campo === campo);
+    const doGestor = await versoes.comparar(gestorA, a.id, 1, 2);
+    expect(doGestor.etapas).toEqual([]);
+    expect(await versoes.comparar(leitorA, a.id, 1, 2)).toEqual(doGestor);
+    for (const ctx of [gestorA, leitorA]) {
+      const v2 = await versoes.obter(ctx, a.id, 2);
+      expect(JSON.stringify([v2, await versoes.comparar(ctx, a.id, 1, 2)])).not.toMatch(/Texto interno|Instruções adicionais|ia\.instrucoes/);
+      expect(itemDe(v2, 'problemas.mensagem')).toMatchObject({ editavel: false });
+      expect(itemDe(v2, 'tom.preset')).toMatchObject({ editavel: ctx === gestorA });
+    }
+    const daUpp = await versoes.comparar(uppEmA, a.id, 1, 2);
+    expect(daUpp.etapas.flatMap((e) => e.mudancas.map((m) => [e.etapa, m.campo, m.depois?.texto]))).toEqual([['respostas', 'ia.instrucoes', 'Ativadas: Texto interno da Upp']]);
     await limpar(gestorA);
   });
 

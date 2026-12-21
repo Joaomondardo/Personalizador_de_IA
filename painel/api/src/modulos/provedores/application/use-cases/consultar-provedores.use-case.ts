@@ -8,6 +8,10 @@ import type { ChaveEmbedding, Provedor, ProvedorArmazenado, ProvedorDisponivel, 
 import { paraProvedor, paraProvedorDisponivel } from '../../domain/services/visoes-provedor';
 import { PROVEDORES_REPOSITORIO, type ProvedoresRepositorio } from '../ports/provedores-repositorio.port';
 
+type ProvedorComChave = ProvedorArmazenado & { credencialCifrada: string };
+
+const DEMONSTRACAO_SEM_CHAVE: ChaveEmbedding = { modelo: 'demo-hash-v1', chave: null, provedorId: null, chaveDaEmpresa: false };
+
 /** Leituras usadas por outros módulos e pelo editor do cliente. Nenhuma devolve a credencial. */
 @Injectable()
 export class ConsultarProvedoresUseCase {
@@ -30,33 +34,23 @@ export class ConsultarProvedoresUseCase {
       .map(paraProvedorDisponivel);
   }
 
-  /** Só a chave OpenAI da própria empresa (`tenantId` preenchido). Nunca cai na chave global da Upp nem no modo demonstração. */
-  async chaveProprioParaVisao(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
-    const tenantId = ctx.exigirTenant();
-    const ativos = await this.repositorio.listarAtivos(ctx, t);
-    const propria = ativos.find((p) => p.tipo === 'openai' && p.tenantId === tenantId && p.credencialCifrada !== null);
-    if (!propria?.credencialCifrada) {
-      throw new ErroConflito('Cadastre a chave OpenAI da sua empresa em Provedores para ler imagens e PDF escaneado.', 'PROVEDOR_SEM_CHAVE_PROPRIA');
-    }
-    try {
-      return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(propria.credencialCifrada), provedorId: propria.id, chaveDaEmpresa: true };
-    } catch {
-      throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
-    }
+  /**
+   * Chave OpenAI da leitura de imagem e de PDF escaneado: a mesma escolha de `chaveParaEmbedding` (a da empresa, se houver; senão, a da
+   * Upp). Cada leitura é paga: em modo demonstração não devolve chave nenhuma, nem a que estiver cadastrada.
+   */
+  async chaveParaVisao(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
+    ctx.exigirTenant();
+    if (this.ambiente.MODO_DEMONSTRACAO) return { ...DEMONSTRACAO_SEM_CHAVE };
+    const openai = this.escolherOpenaiComChave(ctx, await this.repositorio.listarAtivos(ctx, t));
+    if (!openai) throw new ErroConflito('Nenhuma chave OpenAI está cadastrada para ler imagens e PDF escaneado.', 'PROVEDOR_SEM_CHAVE');
+    return this.abrirChave(openai);
   }
 
   /** OpenAI com chave cadastrada; senão `demo-hash-v1` em modo demonstração; senão erro claro. */
   async chaveParaEmbedding(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
-    const ativos = await this.repositorio.listarAtivos(ctx, t);
-    const openai = this.escolherOpenaiComChave(ativos);
-    if (openai?.credencialCifrada) {
-      try {
-        return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(openai.credencialCifrada), provedorId: openai.id, chaveDaEmpresa: openai.tenantId !== null };
-      } catch {
-        throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
-      }
-    }
-    if (this.ambiente.MODO_DEMONSTRACAO) return { modelo: 'demo-hash-v1', chave: null, provedorId: null, chaveDaEmpresa: false };
+    const openai = this.escolherOpenaiComChave(ctx, await this.repositorio.listarAtivos(ctx, t));
+    if (openai) return this.abrirChave(openai);
+    if (this.ambiente.MODO_DEMONSTRACAO) return { ...DEMONSTRACAO_SEM_CHAVE };
     throw new ErroConflito('Cadastre a chave do provedor OpenAI em Provedores para processar bases de conhecimento.', 'PROVEDOR_SEM_CHAVE');
   }
 
@@ -66,16 +60,9 @@ export class ConsultarProvedoresUseCase {
    * de demonstração: em demonstração a checagem nem pede chave (o adaptador de demonstração não a usa). Sem chave: PROVEDOR_SEM_CHAVE.
    */
   async chaveParaChecagem(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
-    const ativos = await this.repositorio.listarAtivos(ctx, t);
-    const openai = this.escolherOpenaiComChave(ativos);
-    if (!openai?.credencialCifrada) {
-      throw new ErroConflito('Não há chave do provedor OpenAI para conferir as regras.', 'PROVEDOR_SEM_CHAVE');
-    }
-    try {
-      return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(openai.credencialCifrada), provedorId: openai.id, chaveDaEmpresa: openai.tenantId !== null };
-    } catch {
-      throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
-    }
+    const openai = this.escolherOpenaiComChave(ctx, await this.repositorio.listarAtivos(ctx, t));
+    if (!openai) throw new ErroConflito('Não há chave do provedor OpenAI para conferir as regras.', 'PROVEDOR_SEM_CHAVE');
+    return this.abrirChave(openai);
   }
 
   /**
@@ -85,7 +72,7 @@ export class ConsultarProvedoresUseCase {
    */
   async provedorParaRespostaDeBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ProvedorParaRespostaDeBase | null> {
     const ativos = await this.repositorio.listarAtivos(ctx, t);
-    const openai = this.escolherOpenaiComChave(ativos);
+    const openai = this.escolherOpenaiComChave(ctx, ativos);
     if (openai) {
       const modelo = openai.modelos.find((m) => m.formatacao) ?? openai.modelos[0];
       if (!modelo) return null;
@@ -97,9 +84,18 @@ export class ConsultarProvedoresUseCase {
     return null;
   }
 
-  /** Chave da empresa primeiro, depois a da Upp; nunca a de outra empresa (a visibilidade já filtra). */
-  private escolherOpenaiComChave(ativos: ProvedorArmazenado[]): ProvedorArmazenado | undefined {
-    const comChave = ativos.filter((p) => p.tipo === 'openai' && p.credencialCifrada !== null);
-    return comChave.find((p) => p.tenantId !== null) ?? comChave[0];
+  /** Chave da empresa do contexto primeiro, depois a da Upp (`tenantId` nulo); nunca a de outra empresa, mesmo que a consulta a traga. */
+  private escolherOpenaiComChave(ctx: ContextoAcesso, ativos: ProvedorArmazenado[]): ProvedorComChave | undefined {
+    const comChave = ativos.filter((p): p is ProvedorComChave => p.tipo === 'openai' && p.credencialCifrada !== null);
+    return comChave.find((p) => p.tenantId !== null && p.tenantId === ctx.tenantId) ?? comChave.find((p) => p.tenantId === null);
+  }
+
+  /** Chave ilegível é erro, e não motivo para usar a da Upp no lugar da chave da empresa. */
+  private abrirChave(p: ProvedorComChave): ChaveEmbedding {
+    try {
+      return { modelo: 'text-embedding-3-small', chave: this.cifra.decifrar(p.credencialCifrada), provedorId: p.id, chaveDaEmpresa: p.tenantId !== null };
+    } catch {
+      throw new ErroConflito('A chave do provedor OpenAI não pôde ser lida. Cadastre a chave novamente em Provedores.', 'PROVEDOR_CHAVE_ILEGIVEL');
+    }
   }
 }

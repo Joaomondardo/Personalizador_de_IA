@@ -58,7 +58,8 @@ export class ChecagemConflitoService {
     const modelo = this.ambiente.MODO_DEMONSTRACAO ? 'demonstracao' : this.ambiente.CHECAGEM_CONFLITO_MODELO;
     const assinatura = assinaturaDaEntrada(entrada, VERSAO_INSTRUCAO, modelo);
     if (!this.ambiente.CHECAGEM_CONFLITO_ATIVA) {
-      return this.naoRodou(ctx, agenteId, rascunhoHash, assinatura, modelo, 'DESLIGADA', 0, 'DESLIGADA');
+      // Desligada não chama nada e não grava linha (especificação 4.3 e 5.1): a publicação só registra, na auditoria dela, que a checagem estava desligada.
+      return { estado: 'DESLIGADA', registro: null, assinatura, conflitos: [], motivo: 'DESLIGADA', duracaoMs: 0 };
     }
     const chave = `${ctx.exigirTenant()}:${agenteId}:${assinatura}`;
     const jaAndando = this.emVoo.get(chave);
@@ -104,22 +105,28 @@ export class ChecagemConflitoService {
       });
       const feito = await Promise.race([this.verificador.verificar(ctx, entrada, controle.signal), prazo]);
       const validada = validarResposta(feito.resposta, entrada);
-      const registro = await this.repositorio.registrar(ctx, {
-        agentId: agenteId,
-        assinatura,
-        rascunhoHash,
-        situacao: validada.conflitos.length > 0 ? 'COM_CONFLITO' : 'SEM_CONFLITO',
-        motivoNaoRodou: null,
-        modo: feito.modo,
-        modelo: feito.modelo,
-        versaoInstrucao: VERSAO_INSTRUCAO,
-        resultado: validada,
-        tokensEntrada: feito.tokensEntrada,
-        tokensSaida: feito.tokensSaida,
-        duracaoMs: Date.now() - inicio,
-        provedorId: feito.provedorId,
-      });
-      return this.doRegistro(registro, assinatura);
+      try {
+        const registro = await this.repositorio.registrar(ctx, {
+          agentId: agenteId,
+          assinatura,
+          rascunhoHash,
+          situacao: validada.conflitos.length > 0 ? 'COM_CONFLITO' : 'SEM_CONFLITO',
+          motivoNaoRodou: null,
+          modo: feito.modo,
+          modelo: feito.modelo,
+          versaoInstrucao: VERSAO_INSTRUCAO,
+          resultado: validada,
+          tokensEntrada: feito.tokensEntrada,
+          tokensSaida: feito.tokensSaida,
+          duracaoMs: Date.now() - inicio,
+          provedorId: feito.provedorId,
+        });
+        return this.doRegistro(registro, assinatura);
+      } catch (erroDeGravacao) {
+        // A IA respondeu (e foi paga) e só a gravação falhou: o conflito achado vale mesmo sem linha. Sem linha não há reaproveitamento.
+        this.logger.warn(`Checagem de conflito: a resposta não foi gravada (${erroDeGravacao instanceof Error ? erroDeGravacao.name : 'erro'}).`);
+        return { estado: validada.conflitos.length > 0 ? 'COM_CONFLITO' : 'SEM_CONFLITO', registro: null, assinatura, conflitos: validada.conflitos };
+      }
     } catch (erro) {
       const motivo: MotivoNaoRodou = erro instanceof ErroChecagem ? erro.motivo : 'ERRO_PROVEDOR';
       // Só o motivo e o nome do erro vão ao log: a mensagem pode trazer trecho da regra, da resposta ou da chave.

@@ -9,7 +9,7 @@ import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente
 import { PrismaService } from '../../../compartilhado/infrastructure/prisma.service';
 import { RegistroHandlers } from '../application/registro-handlers';
 import { ProcessarFilaUseCase } from '../application/use-cases/processar-fila.use-case';
-import { ErroJobPermanente } from '../domain/job';
+import { ErroJobPermanente, JobAdiado } from '../domain/job';
 import { RunnerFila } from '../infrastructure/jobs/runner-fila';
 import { FilaPrismaRepository } from '../infrastructure/repositories/fila.prisma-repository';
 
@@ -104,6 +104,30 @@ describe('fila (Postgres real)', () => {
     }
     expect(contextos.every((c) => c.escopo === 'tenant' && c.tenantId === tenantId && c.papel === 'SISTEMA')).toBe(true);
     expect(emissor.eventos.map((e) => e.nome)).toEqual(['fila.job_falhou']);
+  });
+
+  it('JobAdiado volta a esperar, sem gastar tentativa, sem erro e sem evento, quantas vezes for', async () => {
+    const tipo = `teste.adiado.${sufixo}`;
+    const { id } = await repo.inserir(ctxTenant, tenantId, { tipo, payload: { texto: 'x' }, camposSensiveis: ['texto'] });
+    const registro = new RegistroHandlers();
+    const tentativas: number[] = [];
+    registro.registrar(tipo, async (_c, _p, job) => {
+      tentativas.push(job.tentativa);
+      if (tentativas.length <= 7) throw new JobAdiado(60_000);
+    });
+    const emissor = new EmissorFalso();
+    const uc = new ProcessarFilaUseCase(repo, registro, emissor);
+    for (let i = 0; i < 7; i++) {
+      await uc.executarJob((await uc.reivindicar(1))[0]!);
+      const { rows } = await dono.query('SELECT status, tentativas, erro, payload, bloqueado_ate, executar_apos > now() + interval \'50 seconds\' AS espera FROM jobs WHERE id = $1', [id]);
+      expect(rows[0]).toEqual({ status: 'PENDENTE', tentativas: 0, erro: null, payload: { texto: 'x' }, bloqueado_ate: null, espera: true });
+      expect(await uc.reivindicar(1)).toEqual([]);
+      await dono.query('UPDATE jobs SET executar_apos = now() WHERE id = $1', [id]);
+    }
+    await uc.executarJob((await uc.reivindicar(1))[0]!);
+    expect(tentativas).toEqual(Array(8).fill(1));
+    expect((await dono.query('SELECT status FROM jobs WHERE id = $1', [id])).rows[0].status).toBe('CONCLUIDO');
+    expect(emissor.eventos).toEqual([]);
   });
 
   it('ErroJobPermanente falha na primeira tentativa; sucesso conclui', async () => {
@@ -244,6 +268,7 @@ describe('fila (Postgres real)', () => {
     expect(await repo.concluir(sistema, id, 1)).toBe(false);
     expect(await repo.reagendar(sistema, id, 1, new Date(), 'x')).toBe(false);
     expect(await repo.falhar(sistema, id, 1, 'x')).toBe(false);
+    expect(await repo.adiar(sistema, id, 1, new Date())).toBe(false);
     expect(await repo.estenderLease(sistema, id, 1, 60_000)).toBe(false);
     let estado = (await dono.query('SELECT status, tentativas FROM jobs WHERE id = $1', [id])).rows[0];
     expect(estado).toMatchObject({ status: 'EXECUTANDO', tentativas: 2 });

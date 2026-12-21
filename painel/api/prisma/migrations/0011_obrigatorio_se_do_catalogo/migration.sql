@@ -15,13 +15,15 @@
 -- Não toca os agentes, `agent_versions`, `test_snapshots` nem `draft_revisions`. Agente já publicado não muda: a pendência nova só aparece
 -- na próxima publicação. Rodar de novo não muda nada: depois da primeira vez os itens já não são os que a 0008 gravou.
 
--- Troca o card `antes` por `depois` no perfil. Devolve true se trocou.
+-- Troca o card `antes` por `depois` no perfil. Devolve true se trocou. A comparação é por igualdade: `@>` diria que o card com um item a mais
+-- (uma orientação que a Upp acrescentou) ainda é o da 0008.
 CREATE OR REPLACE FUNCTION pg_temp.card_0011(perfil uuid, antes jsonb, depois jsonb) RETURNS boolean LANGUAGE plpgsql AS $$
 DECLARE
   atuais jsonb;
 BEGIN
   SELECT cards_base INTO atuais FROM public.agent_profiles WHERE id = perfil FOR UPDATE;
-  IF NOT FOUND OR atuais IS NULL OR jsonb_typeof(atuais) <> 'array' OR NOT atuais @> jsonb_build_array(antes) THEN
+  IF NOT FOUND OR atuais IS NULL OR jsonb_typeof(atuais) <> 'array'
+     OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(atuais) AS e(c) WHERE e.c = antes) THEN
     RETURN false;
   END IF;
   UPDATE public.agent_profiles

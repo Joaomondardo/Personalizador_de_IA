@@ -2,34 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ErroProcessamento } from '../domain/erros-item';
 import { MENSAGEM_PDF_ILEGIVEL } from '../domain/tipos';
 import { ExtratorPdfUnpdf } from '../infrastructure/adapters/extrator-pdf.unpdf';
-
-/** PDF mínimo e válido com `n` páginas, cada uma com um texto. */
-function pdfComPaginas(n: number): Buffer {
-  const objetos: string[] = [];
-  const idsPaginas: number[] = [];
-  objetos.push('<< /Type /Catalog /Pages 2 0 R >>'); // 1
-  objetos.push(''); // 2 (preenchido depois)
-  objetos.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'); // 3
-  for (let i = 1; i <= n; i++) {
-    const idPagina = objetos.length + 1;
-    const idConteudo = idPagina + 1;
-    idsPaginas.push(idPagina);
-    objetos.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${idConteudo} 0 R >>`);
-    const fluxo = `BT /F1 12 Tf 20 100 Td (Pagina ${i} do teste) Tj ET`;
-    objetos.push(`<< /Length ${fluxo.length} >>\nstream\n${fluxo}\nendstream`);
-  }
-  objetos[1] = `<< /Type /Pages /Kids [${idsPaginas.map((id) => `${id} 0 R`).join(' ')}] /Count ${n} >>`;
-  let saida = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  objetos.forEach((o, i) => {
-    offsets.push(saida.length);
-    saida += `${i + 1} 0 obj\n${o}\nendobj\n`;
-  });
-  const xref = saida.length;
-  saida += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
-  saida += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(saida, 'latin1');
-}
+import { pdfComPaginas } from './pdf-de-teste';
 
 const nomeModulo = 'unpdf'; // variável: o TypeScript (CommonJS) não resolve os tipos do pacote só ESM
 const carregarModulo = () => import(nomeModulo);
@@ -62,5 +35,11 @@ describe('ExtratorPdfUnpdf (PDF real)', () => {
     const erro = await extrator().extrairTexto(Buffer.from('%PDF-1.4 lixo sem estrutura')).catch((e: unknown) => e);
     expect(erro).toBeInstanceOf(ErroProcessamento);
     expect((erro as ErroProcessamento).message).toBe(MENSAGEM_PDF_ILEGIVEL);
+  });
+
+  it('conta as páginas sem extrair texto; arquivo corrompido ou com zero página é ilegível', async () => {
+    expect(await extrator().contarPaginas(pdfComPaginas(3, false))).toBe(3);
+    await expect(extrator().contarPaginas(pdfComPaginas(0))).rejects.toThrow(MENSAGEM_PDF_ILEGIVEL);
+    await expect(extrator().contarPaginas(Buffer.from('%PDF-1.4 lixo'))).rejects.toThrow(MENSAGEM_PDF_ILEGIVEL);
   });
 });

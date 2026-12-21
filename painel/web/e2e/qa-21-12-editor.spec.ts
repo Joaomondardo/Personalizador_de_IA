@@ -44,12 +44,9 @@ test('achado 2: o Financeiro nasce com o objetivo único já escolhido e o passo
   await page.getByRole('button', { name: 'Próxima etapa' }).click();
   // Passo 2: a primeira pergunta do objetivo já está na tela, sem a pessoa escolher nada.
   await expect(page.getByText(financeiro!.objetivos![0]!.perguntas[0]!.texto).first()).toBeVisible();
-  // PENDENTE (EtapaQuem.tsx é da Frente T): o cartão do objetivo único ainda aparece, já marcado; não há o que escolher.
-  const objetivos = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio');
-  if ((await objetivos.count()) > 0) {
-    await expect(objetivos).toHaveCount(1);
-    await expect(objetivos.first()).toBeChecked();
-  }
+  // Com um objetivo só e já marcado, não há o que escolher: o cartão do objetivo não aparece.
+  await expect(page.getByRole('group', { name: /Escolha o que este agente/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Objetivo do agente' })).toHaveCount(0);
 });
 
 test('achado 4: a etapa "Habilidades" usa os nomes da tela "Habilidades", mesmo com o modelo fora do catálogo da conta', async ({ page }) => {
@@ -89,8 +86,8 @@ for (const caso of [
     });
     await abrirEditor(page, a.id);
     const bloco = page.locator('details.u-editor__resumo').first();
-    // Só o resumo do próprio bloco: dentro dele há outro ("Ver de onde vem esse total") quando a estimativa já carregou.
-    await bloco.locator('> summary').click();
+    // Só o resumo do próprio bloco: com consumo, há um segundo <summary> dentro dele ("Ver de onde vem esse total") e o modo estrito falhava.
+    await bloco.locator(':scope > summary').click();
     await expect(bloco.getByText(caso.texto)).toBeVisible();
     await expect(bloco.getByText(caso.fora)).toHaveCount(0);
   });

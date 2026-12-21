@@ -1,6 +1,6 @@
 // Revisão obrigatória ao publicar e ao restaurar: tela desatualizada (outra aba, outra pessoa) não publica nem substitui o rascunho.
 // "Outra aba" é a API mexendo no rascunho depois que a tela abriu. Textos da tela de versões: PROPOSTA (aguardam aprovação do João).
-import { arquivarAgente, aguardarCasca, clienteApi, criarAgenteRascunho, entrarComo, sufixo, type ClienteApi } from './ajudantes';
+import { arquivarAgente, aguardarCasca, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';
 
 let api: ClienteApi;
@@ -18,6 +18,7 @@ async function publicarPelaApi(nota: string) {
 
 test.beforeEach(async ({ context }) => {
   api = await clienteApi('alfa');
+  await garantirEmpresaPublicada(api); // publicar o agente exige a empresa publicada (EMP-5)
   id = (await criarAgenteRascunho(api, `E2E revisao ${sufixo()}`)).id;
   await entrarComo(context, 'alfa');
 });

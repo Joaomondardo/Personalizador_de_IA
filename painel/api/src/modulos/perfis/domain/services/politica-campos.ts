@@ -9,6 +9,8 @@ import type {
   ResultadoValidacaoPatch,
   ViolacaoPatch,
 } from '../perfil';
+import { CAMPOS_HORARIO, ehCampoHorario } from '../../../../compartilhado/domain/horario';
+import { gravarValorHorario, validarCampoHorario } from './horario-equipe';
 import { validarConfigAcoes, validarValorCampo } from './valor-campo';
 
 // PoliticaCampos (docs/architecture.md, seção 4): funções puras. Regras fixas:
@@ -17,6 +19,7 @@ import { validarConfigAcoes, validarValorCampo } from './valor-campo';
 //  - editar pressupõe visualizar: `edicao` já inclui ver;
 //  - nível efetivo da habilidade = o menor entre o da habilidade e o de `habilidades.ativas`;
 //  - `habilidades.acoes` (config das ações) não tem folha própria: vale o nível de `habilidades.ativas` e, por entrada, o da habilidade;
+//  - `horarios.*` (horário da equipe) não tem folha de permissão: vale para todo perfil e todo agente (obrigatório fixo); quem edita o rascunho edita o horário;
 //  - MASTER e UPP veem e editam tudo (mas não escapam dos limites);
 //  - CLIENTE_LEITOR e SISTEMA nunca editam: `edicao` vira `leitura` e todo patch é recusado.
 
@@ -165,6 +168,11 @@ export function projetarConfig(perfil: PerfilAgente, papel: PapelContexto, confi
       gravarCampo(saida, campo, clonar(valor));
     }
   }
+  // Horário da equipe: regra fixa, todo papel que lê o agente vê.
+  for (const campo of CAMPOS_HORARIO) {
+    const valor = lerCampo(config, campo);
+    if (valor !== undefined) gravarCampo(saida, campo, clonar(valor));
+  }
   // Config das ações: segue `habilidades.ativas`; cada entrada só aparece se a habilidade for visível.
   const acoes = lerCampo(config, CAMPO_CONFIG_ACOES);
   if (ehRegistro(acoes) && nivelEfetivoCampo(perfil, papel, CAMPOS_DERIVADOS[CAMPO_CONFIG_ACOES]) !== 'oculto') {
@@ -239,6 +247,11 @@ export function validarPatch(
 ): ResultadoValidacaoPatch {
   const violacoes: ViolacaoPatch[] = [];
   for (const [campo, valor] of Object.entries(patch)) {
+    if (ehCampoHorario(campo)) {
+      const invalidoHorario = podeEditar(papel) ? validarCampoHorario(campo, valor) : { campo, motivo: 'SOMENTE_LEITURA' as const };
+      if (invalidoHorario) violacoes.push(invalidoHorario);
+      continue;
+    }
     const derivado = ehCampoDerivado(campo);
     if (!derivado && !ehCampoConhecido(campo)) {
       violacoes.push({ campo, motivo: 'CAMPO_DESCONHECIDO' });
@@ -312,6 +325,10 @@ export function aplicarPatch(perfil: PerfilAgente, papel: PapelContexto, atual: 
   for (const [campo, valor] of Object.entries(patch)) {
     if (ehCampoDerivado(campo)) {
       aplicarConfigAcoes(perfil, papel, saida, atual, campo, valor as Config);
+      continue;
+    }
+    if (ehCampoHorario(campo)) {
+      gravarCampo(saida, campo, gravarValorHorario(campo, valor));
       continue;
     }
     if (!ehCampoConhecido(campo)) continue;

@@ -27,6 +27,7 @@ import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
 import { EtapaHabilidades } from './_editor/EtapaHabilidades';
+import { EtapaHorarioEquipe } from './_editor/EtapaHorarioEquipe';
 import { irParaBloco } from './_editor/AcoesHabilidades';
 import { lerTodosDestinos } from './_editor/acoes';
 import { EtapaRegras } from './_editor/EtapaRegras';
@@ -177,15 +178,23 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     carga.recarregar();
   }
 
-  // Alerta de base (SSE): a base do agente mudou ou foi arquivada.
+  // Tempo real (SSE): a base do agente mudou ou foi arquivada; um item de base vinculada terminou de processar (os cards da base contam so
+  // item pronto). So relê o agente: a revisao vinculada continua a que a pessoa fixou. Item que fica pronto enquanto o vinculo ainda esta
+  // sendo salvo nao se perde: salvar o vinculo tambem relê o agente logo depois. Conexao que caiu e voltou: relê, porque pode ter perdido aviso.
+  const basesVinculadas = useRef<ReadonlySet<string>>(new Set());
+  basesVinculadas.current = new Set(agente.conhecimento?.vinculos.map((v) => v.baseId));
   useEffect(() => {
     const fechar = abrirTempoRealSeguro(
       {
         'agente.alerta_base': (d) => {
           if (d.agenteId === agenteId) atualizarEstado();
         },
+        'item.status': (d) => {
+          if (d.status !== 'PROCESSANDO' && basesVinculadas.current.has(String(d.baseId))) atualizarEstado();
+        },
       },
       marcarExpirada,
+      { aoReconectar: atualizarEstado },
     );
     return fechar;
   }, [agenteId, atualizarEstado, marcarExpirada]);
@@ -221,6 +230,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     config: rascunho.config,
     alterar: rascunho.alterar,
     alterarVarios: rascunho.alterarVarios,
+    alterarRespostas: rascunho.alterarRespostas,
     errosCampo: rascunho.errosCampo,
     podeEditar,
     nivel: (campo) => nivelDoCampo(perfil, campo),
@@ -236,6 +246,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
     mostrarObrigatorias,
+    diasComFaixasJuntadas: rascunho.diasComFaixasJuntadas,
     recarregarAgente: () => {
       carga.recarregar();
       recarregarValidacaoRef.current();
@@ -393,6 +404,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
+      leNumerosDosAgentes={rascunho.config.habilidades?.ativas?.includes('ler_atividade_agentes') ?? false}
+      faixasEquipe={rascunho.config.horarios?.faixas ?? []}
       etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
       aoIrParaEtapa={(id) => {
         // Na tela estreita o teste cobre o editor: fecha para a etapa aparecer.
@@ -804,6 +817,8 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return <EtapaFormatacao />;
     case 'habilidades':
       return <EtapaHabilidades />;
+    case 'horarios':
+      return <EtapaHorarioEquipe />;
     case 'ia': // etapa antiga: o conteudo vive em 'respostas'
       return null;
     case 'revisao':

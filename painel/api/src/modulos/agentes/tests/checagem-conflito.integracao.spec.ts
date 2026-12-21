@@ -163,7 +163,7 @@ beforeAll(async () => {
   await dono.query(
     `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas, situacao_catalogo, atualizado_em)
      VALUES ($1,$2,'',$3,'português do Brasil',$4,$5,$6,$7,$8,true,false,'PUBLICADO',now())`,
-    [perfilId, `ZZ Perfil checagem ${sufixo}`, 'Função interna do perfil', JSON.stringify(REGRAS_PROTEGIDAS_PADRAO), JSON.stringify({ ...configBase(), regras: { cliente: [], conduta: ['direta', 'foco'], temasEvitar: [], informacoesMencionar: [] }, habilidades: { ativas: ['consultar_base', 'consultar_contato'] } }), JSON.stringify(base.permissoes), JSON.stringify(base.habilidades), JSON.stringify(LIMITES_BASE)],
+    [perfilId, `ZZ Perfil checagem ${sufixo}`, 'Função interna do perfil', JSON.stringify(REGRAS_PROTEGIDAS_PADRAO), JSON.stringify({ ...configBase(), regras: { cliente: [], conduta: ['direta', 'foco'], temasEvitar: [], informacoesMencionar: [] }, horarios: { faixas: [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' })), mensagemFora: '' }, habilidades: { ativas: ['consultar_base', 'consultar_contato'] } }), JSON.stringify(base.permissoes), JSON.stringify(base.habilidades), JSON.stringify(LIMITES_BASE)],
   );
   for (const t of [tenantA, tenantB]) await dono.query(`INSERT INTO profile_tenants (profile_id, tenant_id) VALUES ($1,$2)`, [perfilId, t]);
 
@@ -185,7 +185,7 @@ beforeAll(async () => {
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
   const servicoChecagem = new ChecagemConflitoService(verificador, checagens, ambienteChecagem);
   publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor, servicoChecagem);
-  versoes = new ConsultarVersoesUseCase(servico, perfis);
+  versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
 });
 
@@ -418,12 +418,43 @@ describe('falha, demora e demonstração: a publicação segue (casos 10 a 13 e 
     await publicouComNaoRodou(await agenteComListas(), 'SEM_CHAVE');
   });
 
-  it('caso 15: CHECAGEM_CONFLITO_ATIVA desligada: publica sem chamar ninguém; checagem = desligada', async () => {
+  it('caso 15: CHECAGEM_CONFLITO_ATIVA desligada: publica sem chamar ninguém, sem linha e sem aviso de "não rodou"; checagem = desligada', async () => {
     ambienteChecagem.CHECAGEM_CONFLITO_ATIVA = false;
     comportamento = comConflito();
     const a = await agenteComListas();
-    await publicouComNaoRodou(a, 'DESLIGADA', 'desligada');
+    const r = await publicarAgora(gestorA, a.id);
+    expect(r.checagem).toBe('desligada');
     expect(chamadas).toHaveLength(0);
+    expect(await linhas(a.id)).toHaveLength(0);
+    expect(auditoriasDe(a.id, 'agente.checagem_nao_rodou')).toHaveLength(0);
+    expect(mudancasDoPublicado(a.id)).toMatchObject({ checagem: 'desligada', conflitoConfirmado: false });
+  });
+
+  it('o horário da equipe continua exigido antes de chamar a IA: 400 HORARIO_NAO_DEFINIDO, nenhuma chamada, nenhuma linha', async () => {
+    comportamento = comConflito();
+    const a = await agenteComListas();
+    await patch(a.id, { 'horarios.faixas': [] });
+    const e = await falha(publicarAgora(gestorA, a.id));
+    expect(e).toMatchObject({ codigo: 'PUBLICACAO_BLOQUEADA', status: 400 });
+    expect(JSON.stringify(e.detalhes)).toContain('HORARIO_NAO_DEFINIDO');
+    expect(chamadas).toHaveLength(0);
+    expect(await linhas(a.id)).toHaveLength(0);
+  });
+
+  it('a IA respondeu e a gravação falhou: o conflito achado aparece no 409 mesmo sem linha (checagemId nulo), e dá para confirmar', async () => {
+    comportamento = comConflito();
+    const a = await agenteComListas();
+    const espiao = vi.spyOn(checagens, 'registrar').mockRejectedValueOnce(new Error('banco caiu'));
+    const e = await falha(publicarAgora(gestorA, a.id));
+    espiao.mockRestore();
+    expect(e).toMatchObject({ codigo: 'REGRAS_EM_CONFLITO', status: 409 });
+    const d = e.detalhes as { checagemId: string | null; assinatura: string; conflitos: unknown[] };
+    expect(d.checagemId).toBeNull();
+    expect(d.conflitos).toHaveLength(1);
+    expect(await linhas(a.id)).toHaveLength(0);
+    expect(auditoriasDe(a.id, 'agente.checagem_nao_rodou')).toHaveLength(0);
+    const r = await publicarAgora(gestorA, a.id, 'Confirmado', { confirmar: true, assinatura: d.assinatura });
+    expect(r.checagem).toBe('com_conflito_confirmado');
   });
 
   it('desligada com as listas do cliente vazias: continua dispensada (sem linha, sem aviso)', async () => {

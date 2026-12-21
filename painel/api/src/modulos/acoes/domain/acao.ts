@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { DadosAtividade } from './atividade-agentes';
 
 /**
  * Registro ÚNICO das ações do gateway. Acrescentar uma ação é acrescentar uma entrada em `DEFINICOES_ACAO` (metadados e esquema
@@ -54,9 +55,13 @@ const parametrosResultadoCard = z.object({ resultado: textoBruto, motivo_id: tex
 const parametrosListar = z.object({ busca: textoBruto }).strict();
 const parametrosConsultarPainel = z.object({ painel_id: textoBruto, busca: textoBruto }).strict();
 
+// Números dos agentes de IA da empresa: leitura. O telefone e a empresa nunca vêm do modelo.
+const parametrosLerAtividade = z.object({ periodo: textoBruto, inicio: textoBruto, fim: textoBruto, comparar: textoBruto }).strict();
+
 /** Quantas vezes cada consulta ao catálogo pode aparecer por execução (as consultas não entram no teto das ações com efeito). */
 export const LIMITE_CONSULTAS_POR_EXECUCAO = 2;
 export const LIMITE_CONSULTA_PAINEL_POR_EXECUCAO = 3;
+export const LIMITE_LEITURA_ATIVIDADE_POR_EXECUCAO = 3;
 
 export const DEFINICOES_ACAO = {
   consultar_contato: { comEfeito: false, encerra: false, limitePorExecucao: null, parametros: parametrosConsultarContato },
@@ -65,6 +70,7 @@ export const DEFINICOES_ACAO = {
   listar_etiquetas: { comEfeito: false, encerra: false, limitePorExecucao: LIMITE_CONSULTAS_POR_EXECUCAO, parametros: parametrosListar },
   listar_paineis_crm: { comEfeito: false, encerra: false, limitePorExecucao: LIMITE_CONSULTAS_POR_EXECUCAO, parametros: parametrosListar },
   consultar_painel_crm: { comEfeito: false, encerra: false, limitePorExecucao: LIMITE_CONSULTA_PAINEL_POR_EXECUCAO, parametros: parametrosConsultarPainel },
+  ler_atividade_agentes: { comEfeito: false, encerra: false, limitePorExecucao: LIMITE_LEITURA_ATIVIDADE_POR_EXECUCAO, parametros: parametrosLerAtividade },
   concluir_atendimento: { comEfeito: true, encerra: true, limitePorExecucao: 1, parametros: parametrosConcluir },
   transferir_atendimento: { comEfeito: true, encerra: true, limitePorExecucao: 1, parametros: parametrosTransferir },
   atualizar_contato: { comEfeito: true, encerra: false, limitePorExecucao: 1, parametros: parametrosAtualizarContato },
@@ -84,6 +90,7 @@ export interface DadosPorAcao {
   listar_etiquetas: DadosLista;
   listar_paineis_crm: DadosLista;
   consultar_painel_crm: DadosPainel;
+  ler_atividade_agentes: DadosAtividade;
 }
 
 /** Lista de `id` + `nome` já saneada (nome limpo e curto, id seguro), até `MAXIMO_ITENS_LISTA` itens. `total` = quantos casaram com a busca. */

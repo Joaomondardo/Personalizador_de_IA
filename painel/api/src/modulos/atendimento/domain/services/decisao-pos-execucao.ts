@@ -1,3 +1,4 @@
+import { escolherMensagemDeProblema, MENSAGEM_PROBLEMA_FIXA, type OrigemTextoProblema } from '../../../../compartilhado/domain/mensagem-problema';
 import type { CategoriaAtendimento } from '../atendimento';
 
 export interface SaidaParaDecidir {
@@ -12,7 +13,15 @@ export interface SaidaParaDecidir {
 export interface ConfigParaDecidir {
   problemas: { mensagem: string };
   envio: { modo: 'imediato' | 'atraso'; atrasoSegundos: number };
+  /**
+   * Texto padrão ATUAL de mensagem de problema do modelo (perfil) do agente. Só é usado quando a mensagem da versão publicada está vazia
+   * (agentes publicados antes do PR #50). Nulo ou ausente: o modelo não tem texto padrão e vale MENSAGEM_PROBLEMA_FIXA.
+   */
+  problemaPadraoDoModelo?: string | null;
 }
+
+// A regra mora em `compartilhado/domain/mensagem-problema.ts` (o chat de teste usa a mesma função); reexportada para quem já importa daqui.
+export { MENSAGEM_PROBLEMA_FIXA, type OrigemTextoProblema };
 
 /** O que enviar ao contato e o que fazer depois (spec 6.7). `texto = null` não envia nada. */
 export interface DecisaoEnvio {
@@ -21,6 +30,8 @@ export interface DecisaoEnvio {
   atrasoSegundos: number;
   /** Só `respondido` e `encerrado` com mais de uma mensagem formatada; ausente = uma mensagem só (`texto`). */
   partes?: string[];
+  /** Só quando o texto é a mensagem de problemas: de onde ele veio (vai para a auditoria do atendimento, sem o texto). */
+  origemTextoProblema?: OrigemTextoProblema;
 }
 
 /** Teto do atraso de digitação por mensagem; valores antigos maiores, já gravados, são limitados aqui. */
@@ -28,8 +39,10 @@ export const ATRASO_MAXIMO_POR_MENSAGEM_S = 30;
 
 const textoOuNulo = (t: string): string | null => (t.trim() ? t : null);
 
+/** Mensagem de problemas: a regra é `escolherMensagemDeProblema` (a mesma do chat de teste). A versão publicada não muda. */
 function problema(categoria: CategoriaAtendimento, c: ConfigParaDecidir): DecisaoEnvio {
-  return { categoria, texto: textoOuNulo(c.problemas.mensagem), atrasoSegundos: 0 };
+  const { texto, origem } = escolherMensagemDeProblema(c.problemas.mensagem, c.problemaPadraoDoModelo);
+  return { categoria, texto, atrasoSegundos: 0, origemTextoProblema: origem };
 }
 
 /**

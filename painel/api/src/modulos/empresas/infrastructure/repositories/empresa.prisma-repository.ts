@@ -35,6 +35,7 @@ function paraEmpresa(t: TenantComNome): EmpresaDetalhada {
     master: t.master,
     ativo: t.ativo,
     acessoHabilitado: t.acessoHabilitado,
+    limitePaginasVisao: t.limitePaginasVisao,
     produtos: t.produtos,
     integracao: {
       uppchannelConfigurada: t.uppchannelTokenCifrado !== null,
@@ -85,7 +86,7 @@ export class EmpresaPrismaRepository implements EmpresaRepositorio {
       // O id (uuid da conta no Uppchannel) é informado pela Upp: repetido é erro de negócio, não de geração.
       const existente = await this.prisma.executar(ctx, t, (tx) => tx.tenant.findUnique({ where: { id: dados.id }, select: { id: true } }));
       if (existente) throw new ErroConflito('Já existe uma empresa com este uuid de conta.', 'COMPANY_EM_USO');
-      // Nasce com acesso desabilitado e limite 0 (padrões do schema): só o master libera.
+      // Nasce com acesso desabilitado (padrão do schema): só o master libera.
       const linha = await this.prisma.executar(ctx, t, (tx) => tx.tenant.create({ data: { ...dadosTenant, company: slug, empresaRascunho: { create: rascunho } }, include: COM_NOME }));
       return paraEmpresa(linha);
     } catch (erro) {

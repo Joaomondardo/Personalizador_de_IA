@@ -44,6 +44,11 @@ export interface VersaoPublicada {
   config: ConfigAgente;
   promptCompilado: string;
   execucao: ManifestoExecucao;
+  /**
+   * Texto padrão ATUAL de mensagem de problema do modelo (perfil) do agente, sem espaços nas pontas; nulo se o modelo não tem texto ou não
+   * está disponível para a empresa. Não faz parte da versão (que não muda): o atendimento usa só quando a mensagem da versão está vazia.
+   */
+  problemaPadraoDoModelo?: string | null;
 }
 
 /** Resultado da resolução do webhook por agente (`POST /webhooks/agent/:webhookId`). */
@@ -83,4 +88,6 @@ export interface SnapshotAcao {
   assinatura: string | null;
   /** `config.habilidades.acoes` da versão congelada (uma entrada por chave de habilidade); `{}` quando não há. Mesmo formato em produção e no teste. */
   configAcoes: Record<string, Record<string, unknown>>;
+  /** `config.objetivo.respostas` da versão congelada: as respostas do cliente às perguntas do objetivo. Pode ter dado pessoal: não registrar em log. */
+  respostas?: Record<string, unknown>;
 }

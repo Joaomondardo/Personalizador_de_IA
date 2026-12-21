@@ -3,8 +3,7 @@ import { z } from 'zod';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
-import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
-import { ErroJobPermanente } from '../../../fila/application/api/fila.api';
+import { ErroJobPermanente, JobAdiado } from '../../../fila/application/api/fila.api';
 import { dividirEmTrechos } from '../../domain/divisor-trechos';
 import { ErroProcessamento } from '../../domain/erros-item';
 import { eventoItemStatus } from '../../domain/eventos/item-status';
@@ -16,11 +15,11 @@ import { extrairTextoRtf } from '../../domain/extracao-rtf';
 import { extrairTextoSvg } from '../../domain/extracao-svg';
 import { ehPdf, extensaoDe, midiaDaImagem, TIPO_POR_EXTENSAO } from '../../domain/validacao-upload';
 import { type ItemParaProcessar, MENSAGEM_SEM_TEXTO, TENTATIVAS_MAXIMAS_JOB, type TipoItem } from '../../domain/tipos';
+import { LeituraVisaoService } from '../leitura-visao.service';
 import { ARMAZENAMENTO_UPLOAD, type ArmazenamentoUpload } from '../ports/armazenamento-upload.port';
 import { BUSCADOR_LINK, type BuscadorLink } from '../ports/buscador-link.port';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 import { EMBEDDING_FACTORY, type EmbeddingFactory } from '../ports/embedding.port';
-import { LEITOR_IMAGEM, type LeituraImagem, type LeitorImagem, type MidiaLida } from '../ports/leitor-imagem.port';
 import { EXTRATOR_OFFICE, type ExtratorOffice } from '../ports/extrator-office.port';
 import { EXTRATOR_PDF, type ExtratorPdf } from '../ports/extrator-pdf.port';
 
@@ -61,12 +60,11 @@ export class ProcessarItemUseCase {
     @Inject(ARMAZENAMENTO_UPLOAD) private readonly armazenamento: ArmazenamentoUpload,
     @Inject(EXTRATOR_PDF) private readonly extratorPdf: ExtratorPdf,
     @Inject(EXTRATOR_OFFICE) private readonly extratorOffice: ExtratorOffice,
-    @Inject(LEITOR_IMAGEM) private readonly leitorImagem: LeitorImagem,
+    private readonly leituraVisao: LeituraVisaoService,
     @Inject(BUSCADOR_LINK) private readonly buscadorLink: BuscadorLink,
     @Inject(EMBEDDING_FACTORY) private readonly embeddings: EmbeddingFactory,
     private readonly transacao: Transacao,
     private readonly eventos: EmissorEventos,
-    @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
   ) {}
 
   async executar(ctx: ContextoAcesso, bruto: Record<string, unknown>, tentativa: number): Promise<void> {
@@ -111,6 +109,8 @@ export class ProcessarItemUseCase {
         this.eventos.emitir(eventoItemStatus({ tenantId: item.tenantId, baseId: item.baseId, itemId: item.id, status: 'PRONTO', erro: null }), t);
       });
     } catch (erro) {
+      // Sem vaga para a leitura por IA: nada foi feito, o item segue em processamento e o arquivo fica no disco.
+      if (erro instanceof JobAdiado) throw erro;
       await this.tratarFalha(ctx, item, erro, tentativa, textoGuardado ? undefined : payload.arquivo);
     }
   }
@@ -123,6 +123,7 @@ export class ProcessarItemUseCase {
 
   private async extrairDocumento(ctx: ContextoAcesso, item: ItemParaProcessar, payload: Payload): Promise<string> {
     if (!payload.arquivo) throw new ErroProcessamento(MENSAGEM_ARQUIVO_PERDIDO);
+    this.leituraVisao.conferirVaga(item.id);
     let conteudo: Buffer;
     try {
       conteudo = await this.armazenamento.ler(payload.arquivo);
@@ -138,7 +139,7 @@ export class ProcessarItemUseCase {
     if (TIPO_POR_EXTENSAO[extensao] === 'IMAGEM') {
       const midia = midiaDaImagem(conteudo);
       if (!midia) throw new ErroProcessamento('Este arquivo não é uma imagem PNG ou JPG válida.');
-      return this.lerPorVisao(ctx, conteudo, midia, item);
+      return this.leituraVisao.ler(ctx, item, { conteudo, midia, paginas: 1 });
     }
     if (TIPO_POR_EXTENSAO[extensao] === 'ZIP') return this.extratorOffice.extrairTexto(conteudo, extensao);
     const texto = decodificarTexto(conteudo);
@@ -148,53 +149,12 @@ export class ProcessarItemUseCase {
     return texto;
   }
 
-  /** PDF com texto usa o extrator local; PDF sem texto (escaneado) cai no modelo de visão, que custa por arquivo. */
+  /** PDF com texto usa o extrator local; PDF sem texto (escaneado) cai no modelo de visão, que é pago e conta no limite diário da empresa. */
   private async extrairPdf(ctx: ContextoAcesso, conteudo: Buffer, item: ItemParaProcessar): Promise<string> {
     // PDF corrompido ou protegido vira erro definitivo do extrator, sem chamada paga; só o PDF válido sem texto vai ao modelo.
     const texto = await this.extratorPdf.extrairTexto(conteudo);
     if (texto.trim().length >= TEXTO_MINIMO_PDF) return texto;
-    return this.lerPorVisao(ctx, conteudo, 'application/pdf', item);
-  }
-
-  /**
-   * Lê por visão e registra o consumo (tokens) da empresa e a auditoria `conhecimento.item_lido_por_ia`; falha ao registrar nunca derruba o item.
-   * Um registro por leitura paga: o texto lido é guardado logo em seguida, então nova tentativa da fila e reprocessamento usam o texto
-   * guardado e não leem (nem auditam) de novo.
-   */
-  private async lerPorVisao(ctx: ContextoAcesso, conteudo: Buffer, midia: MidiaLida, item: ItemParaProcessar): Promise<string> {
-    const inicio = Date.now();
-    const leitura = await this.leitorImagem.lerTexto(ctx, conteudo, midia);
-    try {
-      await this.repositorio.registrarUsoVisao(ctx, {
-        tenantId: item.tenantId,
-        baseId: item.baseId,
-        itemId: item.id,
-        modelo: leitura.modelo,
-        midia,
-        tokensEntrada: leitura.tokensEntrada,
-        tokensSaida: leitura.tokensSaida,
-        duracaoMs: Date.now() - inicio,
-      });
-    } catch (erro) {
-      this.logger.error(`Não foi possível registrar o consumo da leitura por IA (${erro instanceof Error ? erro.name : 'erro'}).`);
-    }
-    await this.auditarLeituraPorIa(ctx, item, midia, leitura);
-    return leitura.texto;
-  }
-
-  /** Só números e códigos fixos: nunca o texto lido, o nome do arquivo nem o título do item (podem ter dado pessoal). */
-  private async auditarLeituraPorIa(ctx: ContextoAcesso, item: ItemParaProcessar, midia: MidiaLida, leitura: LeituraImagem): Promise<void> {
-    try {
-      await this.auditoria.registrar(ctx, {
-        tipo: 'conhecimento.item_lido_por_ia',
-        entidade: 'knowledge_item',
-        entidadeId: item.id,
-        resumo: midia === 'application/pdf' ? 'PDF escaneado lido por IA' : 'Imagem lida por IA',
-        mudancas: { baseId: item.baseId, midia, modelo: leitura.modelo, tokensEntrada: leitura.tokensEntrada, tokensSaida: leitura.tokensSaida },
-      });
-    } catch (erro) {
-      this.logger.error(`Não foi possível gravar a auditoria da leitura por IA (${erro instanceof Error ? erro.name : 'erro'}).`);
-    }
+    return this.leituraVisao.ler(ctx, item, { conteudo, midia: 'application/pdf', paginas: await this.extratorPdf.contarPaginas(conteudo) });
   }
 
   private async extrairLink(item: ItemParaProcessar): Promise<string> {

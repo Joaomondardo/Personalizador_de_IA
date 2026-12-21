@@ -153,7 +153,7 @@ export class PublicarAgenteUseCase {
               formatoVersao: versaoFormato,
               identidade,
               // A marca só existe quando alguém publicou mesmo assim (a versão é imutável: não dá para marcar depois).
-              ...(confirmou && resultadoChecagem.registro ? { conflitoConfirmado: true as const, checagemId: resultadoChecagem.registro.id } : {}),
+              ...(confirmou ? { conflitoConfirmado: true as const, ...(resultadoChecagem.registro ? { checagemId: resultadoChecagem.registro.id } : {}) } : {}),
             },
             consumo,
           ),
@@ -199,7 +199,7 @@ export class PublicarAgenteUseCase {
           t,
         );
       }
-      if (resultadoChecagem.estado === 'NAO_RODOU' || resultadoChecagem.estado === 'DESLIGADA') {
+      if (resultadoChecagem.estado === 'NAO_RODOU') {
         await this.auditoria.registrar(
           ctx,
           {

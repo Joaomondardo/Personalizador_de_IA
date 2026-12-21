@@ -66,7 +66,8 @@ test.describe('última etapa do editor', () => {
 
   test('no celular, o botão abre o teste em tela cheia', async ({ page }) => {
     await abrirEditor(page, CELULAR);
-    for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    // Oito avanços: a etapa "Horário da equipe" entrou entre "Conhecimento" e "Habilidades".
+    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Modelo de IA' })).toBeVisible();
     await page.getByRole('button', { name: 'Testar o agente' }).click();
     await expect(page.getByRole('dialog', { name: 'Testar o agente' })).toBeVisible();

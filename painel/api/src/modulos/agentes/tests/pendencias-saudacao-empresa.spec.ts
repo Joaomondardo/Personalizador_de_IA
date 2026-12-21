@@ -1,15 +1,15 @@
 // PASSO 3 (João, 21/12/2026): saudação vazia (SAU-3) e empresa nunca publicada (EMP-5) bloqueiam só a publicação; o teste segue liberado.
 import { describe, expect, it } from 'vitest';
 import { validarPublicacao, type FatosValidacao } from '../domain/services/validacao-publicacao';
-import { configDeTeste } from './fixtures';
+import { configPublicavel } from './fixtures';
 
 const base = (extra: Partial<FatosValidacao> = {}): FatosValidacao => ({
-  status: 'RASCUNHO', config: configDeTeste(), pendenciasOpcao: [], basesSemItemPronto: [], totalVinculos: 1, canalConfigurado: true, testeValido: true, ...extra,
+  status: 'RASCUNHO', config: configPublicavel(), pendenciasOpcao: [], basesSemItemPronto: [], totalVinculos: 1, canalConfigurado: true, testeValido: true, ...extra,
 });
 const pendencias = (f: FatosValidacao, codigo: string) =>
   validarPublicacao(f).etapas.flatMap((e) => e.pendencias.map((p) => ({ ...p, etapaDaLista: e.id }))).filter((p) => p.codigo === codigo);
 const comSaudacao = (saudacao: string) => {
-  const c = configDeTeste();
+  const c = configPublicavel();
   return { ...c, identidade: { ...c.identidade, saudacao } };
 };
 

@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
+import type { GuiaUpp } from '../src/app/_api/guia-upp';
 
 const RAIZ = join(__dirname, '..', '..', '..');
 
@@ -180,6 +181,16 @@ async function clienteApiComSessao({ cookie }: { cookie: { name: string; value: 
 }
 export type ClienteApi = Awaited<ReturnType<typeof clienteApi>>;
 
+/**
+ * Guia da equipe Upp, como a API o entrega a uma conta da Upp. O texto nao esta no codigo do painel (guia-separado.spec.ts): os testes que
+ * comparam a tela com o guia o leem daqui.
+ */
+export async function guiaDaUpp(): Promise<GuiaUpp> {
+  const r = await (await clienteApi('upp')).get<GuiaUpp>('/upp-guide');
+  expect(r.status, 'GET /upp-guide com a conta da Upp').toBe(200);
+  return r.corpo;
+}
+
 /** Sufixo unico por execucao: os dados criados pelos testes nunca colidem com os do seed nem entre execucoes. */
 export const sufixo = () => `${Date.now().toString(36)}${randomBytes(2).toString('hex')}`;
 
@@ -253,14 +264,27 @@ async function responderObrigatorias(page: Page): Promise<number> {
 }
 
 /** Cria um agente rascunho (agente "Atendimento geral" do catalogo do seed) com nome unico. Quem chama e responsavel por arquivar. */
-export async function criarAgenteRascunho(api: ClienteApi, nome: string): Promise<AgenteCriado> {
+/** Horário da equipe dos agentes de teste (publicar exige o horário, PASSO 2 de 21/12): segunda a sexta, 08:00 às 18:00. */
+export const HORARIO_EQUIPE_E2E = [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' }));
+
+/** `semHorario`: o agente fica como nasce, sem o horário da equipe (a publicação fica bloqueada). */
+export async function criarAgenteRascunho(api: ClienteApi, nome: string, opcoes: { semHorario?: boolean } = {}): Promise<AgenteCriado> {
   const perfis = await api.get('/profiles');
   const perfil = perfis.corpo?.itens?.find((p: { nome: string }) => p.nome === 'Atendimento geral');
   if (!perfil) throw new Error('Agente "Atendimento geral" do seed nao esta publicado no catalogo da conta.');
   const r = await api.post('/agents', { perfilId: perfil.id, nome });
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
   // Passo 1 da esteira (G4, 21/12): o nome dado na criação já é o nome do agente (`identidade.nome`) e o nome da lista.
-  return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
+  if (opcoes.semHorario) return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
+  return { id: r.corpo.id as string, nome, revisaoRascunho: await definirHorarioEquipe(api, r.corpo.id) };
+}
+
+/** Grava o horário da equipe (publicar exige) no agente que já existe, como o criado pela tela. Devolve a revisão nova do rascunho. */
+export async function definirHorarioEquipe(api: ClienteApi, id: string): Promise<number> {
+  const revisaoBase = (await api.get(`/agents/${id}`)).corpo?.revisaoRascunho;
+  const h = await api.patch(`/agents/${id}/draft`, { patch: { 'horarios.faixas': HORARIO_EQUIPE_E2E }, revisaoBase });
+  if (h.status !== 200) throw new Error(`Nao foi possivel gravar o horario da equipe do agente de teste (${h.status}): ${JSON.stringify(h.corpo)}`);
+  return h.corpo.revisao;
 }
 
 /**

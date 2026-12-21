@@ -128,8 +128,15 @@ async function idDoPerfil(cliente, nome) {
 }
 
 /**
+ * Campos do Modelo de IA no rascunho. O modelo de formatação não vai: desde 19/12 a conta cliente não o vê nem o altera, e o painel usa
+ * o modelo que o provedor marca com `formatacao` (chave.mjs marca o da grade). Demonstração: o modelo da grade é ignorado, nada muda.
+ */
+export const patchDoModelo = (modo, config, provedorId) =>
+  modo === 'real' ? { 'ia.provedorId': provedorId, 'ia.modelo': config.modelo, 'ia.esforco': config.esforco ?? null } : {};
+
+/**
  * Cria o agente a partir do perfil e aplica o rascunho do cenário e da configuração.
- * `ids`: { modo: 'demonstracao' | 'real', provedorId?, formatacao?, baseId? }.
+ * `ids`: { modo: 'demonstracao' | 'real', provedorId?, baseId? }.
  * Devolve o id do agente e a previsão da tela (token-estimate), quando houver.
  */
 export async function prepararAgente(cliente, cenario, config, ids) {
@@ -140,17 +147,7 @@ export async function prepararAgente(cliente, cenario, config, ids) {
     const atual = exigir(await cliente.get(`/agents/${agenteId}`), 'ler o agente');
     const cfg = atual.config;
     const a = cenario.agente;
-    const patch = {};
-
-    if (ids.modo === 'real') {
-      patch['ia.provedorId'] = ids.provedorId;
-      patch['ia.modelo'] = config.modelo;
-      patch['ia.esforco'] = config.esforco ?? null;
-      patch['formatacao.modelo'] = ids.formatacao;
-    } else {
-      // Demonstração: o modelo da grade é ignorado; o agente fica no provedor de demonstração do perfil.
-      patch['formatacao.modelo'] = cfg.ia.modelo;
-    }
+    const patch = patchDoModelo(ids.modo, config, ids.provedorId);
     if (a.tom) patch['tom.preset'] = a.tom;
     if (a.regrasCliente) patch['regras.cliente'] = a.regrasCliente.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 

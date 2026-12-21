@@ -2,11 +2,13 @@
  * Integração REAL com o motor Python (critério de aceite "Motor"): ExecucaoApi.executar -> motor (8100,
  * modo demonstração) -> ferramenta -> POST /internal/acoes desta API (3115) -> resposta.
  *
+ * Exceção: o modelo de demonstração não sabe pedir `ler_atividade_agentes`. Ela é testada direto no gateway (ver o bloco dela).
+ *
  * Só roda com E2E_MOTOR=1 (sobe o motor e uma API própria; as outras suítes não devem fazer isso).
  * `AgentesApi` é um DUBLÊ de teste (o módulo `agentes` é do Lote 2A): o resto é real (Nest, Postgres,
  * EmpresasApi, ExecucaoApi, CanaisApi em demonstração, gateway, fila desligada).
  */
-import { type ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { type INestApplication, Logger, Module } from '@nestjs/common';
@@ -22,6 +24,7 @@ import { middlewareRequestId } from '../../../compartilhado/http/request-id.midd
 import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente';
 import { AgentesApi, type SnapshotAcao } from '../../agentes/application/api/agentes.api';
 import { AtendimentoModule } from '../../atendimento/atendimento.module';
+import { JOB_PROCESSAR_MENSAGEM } from '../../atendimento/domain/atendimento';
 import { AuditoriaModule } from '../../auditoria/auditoria.module';
 import { CanaisModule } from '../../canais/canais.module';
 import { ConhecimentoModule } from '../../conhecimento/conhecimento.module';
@@ -35,6 +38,7 @@ import { ProvedoresModule } from '../../provedores/provedores.module';
 import { TempoRealModule } from '../../tempo-real/tempo-real.module';
 import { AcoesApi } from '../application/api/acoes.api';
 import { AcoesModule } from '../acoes.module';
+import { RECUSA_SEM_ACESSO } from '../domain/atividade-agentes';
 
 Logger.overrideLogger(false);
 
@@ -95,10 +99,17 @@ async function esperarMotor(ms: number): Promise<void> {
   }
 }
 
+/** `uv run` cria um processo filho: encerra os dois (senão o python segura a porta). Quem chama espera a porta com `esperarPortaDoMotorLivre`. */
 function pararMotor(): void {
   if (!motor?.pid) return;
-  // `uv run` cria um processo filho: mata a árvore inteira (senão o python segura a porta).
-  spawn('taskkill', ['/PID', String(motor.pid), '/T', '/F'], { stdio: 'ignore' });
+  const pid = String(motor.pid);
+  if (process.platform === 'win32') {
+    spawn('taskkill', ['/PID', pid, '/T', '/F'], { stdio: 'ignore' });
+  } else {
+    // O filho primeiro: com o uv encerrado, não daria mais para achá-lo.
+    spawnSync('pkill', ['-KILL', '-P', pid]);
+    motor.kill('SIGKILL');
+  }
   motor = null;
 }
 
@@ -109,6 +120,15 @@ async function portaLivre(porta: number): Promise<boolean> {
   } catch {
     return true;
   }
+}
+
+/** O sistema leva um instante para soltar a porta depois de encerrar o motor. */
+async function esperarPortaDoMotorLivre(): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    if (await portaLivre(PORTA_MOTOR)) return;
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
+  throw new Error(`A porta ${PORTA_MOTOR} continua ocupada depois de encerrar o motor.`);
 }
 
 const E2E = process.env.E2E_MOTOR === '1';
@@ -170,12 +190,13 @@ afterAll(async () => {
   await app?.close();
   if (dono) {
     await dono.query('SET session_replication_role = replica');
-    for (const t of ['action_logs', 'token_audits', 'jobs', 'test_snapshots', 'agent_versions', 'agents']) await dono.query(`DELETE FROM ${t} WHERE tenant_id = ANY($1)`, [[tenantId, outroTenantId]]);
+    for (const t of ['conversation_trace_summaries', 'execution_traces', 'action_logs', 'token_audits', 'jobs', 'test_snapshots', 'agent_versions', 'agents']) await dono.query(`DELETE FROM ${t} WHERE tenant_id = ANY($1)`, [[tenantId, outroTenantId]]);
     await dono.query('DELETE FROM agent_profiles WHERE id = $1', [perfilId]);
     await dono.query('DELETE FROM audit_logs WHERE tenant_id = ANY($1)', [[tenantId, outroTenantId]]);
     await dono.query('SET session_replication_role = DEFAULT');
     await dono.query('DELETE FROM tenants WHERE id = ANY($1)', [[tenantId, outroTenantId]]);
     await dono.end();
+    await esperarPortaDoMotorLivre(); // por último: se falhar, a limpeza do banco já foi feita
   }
 }, 30_000);
 
@@ -233,9 +254,108 @@ describe.runIf(E2E)('motor Python real + gateway de ações', () => {
     expect(await invalido.json()).toMatchObject({ sucesso: false });
   });
 
+  // Contrato, §3.7. O modelo de demonstração só sabe pedir `consultar_base` (motor/motor/infrastructure/modelo_demonstracao.py), então o motor
+  // nunca aciona esta habilidade aqui. Ela é testada direto no gateway, com o mesmo pedido HTTP que o motor faz (gateway_http.py).
+  describe('ler_atividade_agentes, a habilidade do Gestor de Relatórios', () => {
+    const gestorId = randomUUID();
+    const versaoGestorId = randomUUID();
+    const vendasId = randomUUID();
+    /** Dia já encerrado em São Paulo, a qualquer hora em que o teste rode. */
+    const DIA = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    /** O que o agente de vendas fez nesse dia. Valores todos diferentes, para um número trocado de lugar aparecer. */
+    const NUMEROS = { conversas_atendidas: 4, problemas: 3, transferencias: 2, conclusoes: 1, cards_criados: 0, tokens_ia: 120 };
+    const SEM_MEDIDA = Object.fromEntries(Object.keys(NUMEROS).map((indicador) => [indicador, null]));
+
+    beforeAll(async () => {
+      for (const [id, nome, versao, habilidades] of [[gestorId, 'Gestor', versaoGestorId, ['ler_atividade_agentes']], [vendasId, 'Vendas', randomUUID(), TODAS]] as const) {
+        await dono.query(`INSERT INTO agents (id, tenant_id, profile_id, nome, rascunho, rascunho_hash, criado_por_id, atualizado_em) VALUES ($1, $2, $3, $4, '{}', 'h', $5, now())`, [id, tenantId, perfilId, nome, randomUUID()]);
+        await dono.query(
+          `INSERT INTO agent_versions (id, agent_id, tenant_id, numero, config, prompt_compilado, execucao, hash, nota, autor_id, autor_nome, criado_em) VALUES ($1, $2, $3, 1, '{}', 'PROMPT', $4, $5, 'e2e', $6, 'E2E', now() - interval '5 days')`,
+          [versao, id, tenantId, JSON.stringify(manifesto([...habilidades])), randomUUID(), randomUUID()],
+        );
+        await dono.query('UPDATE agents SET versao_publicada_id = $2 WHERE id = $1', [id, versao]);
+      }
+      snapshots.set(versaoGestorId, { ...snapBase, agenteId: gestorId, snapshotId: versaoGestorId, habilidades: ['ler_atividade_agentes'], respostas: { 'quem-pode': '(11) 98888-0001' } });
+
+      const quando = `${DIA}T15:00:00Z`;
+      for (const [n, status] of ['ok', 'ok', 'ok', 'ok', 'falha', 'falha', 'falha'].entries()) {
+        await dono.query(
+          `INSERT INTO execution_traces (tenant_id, agent_id, versao_id, versao_numero, canal_tipo, conversa_id, mensagem_id, request_id, categoria, status, conteudo_cifrado, criado_em) VALUES ($1, $2, $2, 1, 'uppchannel', $3, $3, $3, $4, $5, 'cifrado', $6)`,
+          [tenantId, vendasId, `vendas-${n}`, status === 'ok' ? 'respondido' : 'falha', status, quando],
+        );
+      }
+      for (const acao of ['transferir_atendimento', 'transferir_atendimento', 'concluir_atendimento']) {
+        await dono.query(`INSERT INTO action_logs (id, tenant_id, agent_id, snapshot_id, modo, conversa_id, acao, simulada, sucesso, request_id, criado_em) VALUES (gen_random_uuid(), $1, $2, $2, 'PRODUCAO', 'c', $3, false, true, $4, $5)`, [tenantId, vendasId, acao, randomUUID(), quando]);
+      }
+      await dono.query(`INSERT INTO token_audits (id, tenant_id, agent_id, snapshot_id, modo, modelo, tokens_entrada, tokens_saida, chamadas_modelo, duracao_ms, status, demonstracao, criado_em) VALUES (gen_random_uuid(), $1, $2, $2, 'PRODUCAO', 'm', 100, 20, 1, 1, 'ok', false, $3)`, [tenantId, vendasId, quando]);
+    });
+
+    /** Põe a conversa em atendimento: é do job em execução que o gateway tira o telefone de quem pergunta. */
+    const atender = async (telefone: string): Promise<string> => {
+      const conversaId = `conv-${randomUUID().slice(0, 6)}`;
+      await dono.query(`INSERT INTO jobs (id, tenant_id, tipo, payload, status, agente_id, bloqueado_ate, atualizado_em) VALUES (gen_random_uuid(), $1, $2, $3, 'EXECUTANDO', $4, now() + interval '10 minutes', now())`, [tenantId, JOB_PROCESSAR_MENSAGEM, JSON.stringify({ conversaId, contato: { id: 'ct-1', nome: 'Ana', telefone } }), gestorId]);
+      return conversaId;
+    };
+    const lerPeloGateway = async (conversaId: string) => {
+      const r = await fetch(URL_GATEWAY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${carregarAmbiente().GATEWAY_TOKEN_SERVICO}`, 'X-Request-Id': `e2e-gestor-${conversaId}` },
+        body: JSON.stringify({ tenant_id: tenantId, agente_id: gestorId, snapshot_id: versaoGestorId, modo: 'producao', conversa_id: conversaId, acao: 'ler_atividade_agentes', parametros: { inicio: DIA, fim: DIA } }),
+      });
+      expect(r.status).toBe(200);
+      return r.json();
+    };
+
+    it('o motor real atende o Gestor, mas em demonstração não aciona a habilidade', async () => {
+      const conversaId = await atender('+5511988880001');
+      const r = await execucao.executar(ctx(), entrada({ agenteId: gestorId, snapshotId: versaoGestorId, conversaId, mensagem: 'Quantas conversas os agentes atenderam ontem?' }));
+      expect(r).toMatchObject({ status: 'ok', codigoFalha: null, demonstracao: true, acoes: [] });
+      expect(await logs(conversaId)).toHaveLength(0);
+    });
+
+    // `toEqual` na resposta inteira: um campo a mais (nome ou telefone do contato, id de conversa) também reprova.
+    it('telefone autorizado: recebe os números do dia, sem o Gestor na conta, e a leitura fica registrada sem o telefone', async () => {
+      const conversaId = await atender('+5511988880001');
+      expect(await lerPeloGateway(conversaId)).toEqual({
+        sucesso: true,
+        simulada: true,
+        detalhe: 'Números dos agentes de IA consultados.',
+        dados: {
+          situacao: 'ok',
+          coletado_em: expect.any(String),
+          fuso: 'America/Sao_Paulo',
+          demonstracao: true,
+          periodo: {
+            nome: 'personalizado', inicio: DIA, fim: DIA, em_andamento: false,
+            fontes: { rastro: { estado: 'completo' }, acoes: { estado: 'completo' }, consumo: { estado: 'completo' } },
+            total: NUMEROS,
+            // O "Agente e2e" só foi publicado agora: sem número medido (nulo), nunca zero.
+            agentes: [{ nome: 'Vendas', ...NUMEROS }, { nome: 'Agente e2e', situacao: 'nao_publicado_no_periodo', ...SEM_MEDIDA }],
+          },
+          gestores_fora_da_conta: 1,
+        },
+      });
+      const registro = await logs(conversaId);
+      expect(registro).toMatchObject([{ acao: 'ler_atividade_agentes', modo: 'PRODUCAO', sucesso: true, simulada: true }]);
+      expect(JSON.stringify(registro)).not.toContain('88880001');
+    });
+
+    it.each([
+      ['fora da lista', () => atender('+5511977770002')],
+      ['desconhecido, sem atendimento em curso', async () => 'conv-sem-atendimento'],
+    ])('telefone %s: recebe só a recusa aprovada, sem nenhum número', async (_caso, abrirConversa) => {
+      expect(await lerPeloGateway(await abrirConversa())).toEqual({
+        sucesso: true,
+        simulada: true,
+        detalhe: 'Acesso negado: o telefone do contato não está na lista de quem pode conversar com o Gestor.',
+        dados: { situacao: 'sem_acesso', resposta: RECUSA_SEM_ACESSO },
+      });
+    });
+  });
+
   it('motor parado: erro_interno sem exceção, e a porta 8100 fica livre', async () => {
     pararMotor();
-    for (let i = 0; i < 40 && !(await portaLivre(PORTA_MOTOR)); i++) await new Promise((ok) => setTimeout(ok, 250));
+    await esperarPortaDoMotorLivre();
     const r = await execucao.executar(ctx(), entrada());
     expect(r).toMatchObject({ status: 'falha', codigoFalha: 'erro_interno', resposta: '', encerramento: null });
     expect((await execucao.saudeMotor()).disponivel).toBe(false);

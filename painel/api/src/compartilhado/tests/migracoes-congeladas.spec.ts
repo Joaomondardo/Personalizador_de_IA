@@ -37,9 +37,14 @@ const CONGELADAS: Record<string, string> = {
   '0010_respostas_pelo_id_da_opcao': '5e409c43cb974810fba0178da5c186aa47b2f974ab8d0d6f7f4164996c9eaed4',
   // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
   // Teste em migracao-0011.integracao.spec.ts.
-  '0011_obrigatorio_se_do_catalogo': '238f919fd78c380a23625f4e7f56849d24ec3559e69058c9e95c1779397e71de',
+  '0011_obrigatorio_se_do_catalogo': '454221c8a8ae4a1ecfd8af41b00aa163257cd1f8529fa3ef5a85c72dbce35ebd',
+  // GA-1 (Gestores): só dados. Habilidade "Ler o que os agentes de IA fizeram" no catálogo e no Gestor de Relatórios (teste em
+  // migracao-0012.integracao.spec.ts).
+  '0012_gestores_leem_os_agentes': '1ecaa4520012cd3a22cb775457cec4f43d545aa5ae61fd95608ab38d63001b88',
+  // Leitura de imagem com a chave da Upp (João, 21/12): limite diário de páginas por empresa e páginas no consumo. Teste em
+  // migracao-0013.integracao.spec.ts.
+  '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',
   // Frente T (DEV-364): tabela `checagens_conflito` (checagem de conflito entre regras ao publicar), com RLS, e `expurgar_vencidos` com o prazo dela.
-  // A 0012 e a 0013 são de outras frentes. Teste em checagem-conflito.integracao.spec.ts.
   '0014_checagens_conflito': 'c15bd9da2684fac88606b8e4dc053faa562b787e1541270009a49cf9bfb645cb',
 };
 
