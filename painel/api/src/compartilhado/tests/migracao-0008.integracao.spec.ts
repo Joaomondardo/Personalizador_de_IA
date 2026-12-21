@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FabricaDeBancos, conectar } from '../../modulos/acesso/tests/banco-descartavel';
-import { objetivosComoNa0008 } from './catalogo-como-na-0008';
+import { cardsComoNa0009, objetivosComoNa0008, obrigatoriosComoNa0009 } from './catalogo-como-na-0008';
 
 interface Perfil {
   chave: string;
@@ -119,8 +119,8 @@ describe('0008 sobre o banco do servidor', () => {
       expect(l.descricao, p.chave).toBe(p.descricao);
       // O seed de hoje tem as opções com id (0009); a 0008 gravou o formato de antes.
       expect(l.objetivos, p.chave).toEqual(objetivosComoNa0008(p.objetivos));
-      expect(l.cards_base, p.chave).toEqual(p.cardsBase);
-      expect(l.obrigatorios, p.chave).toEqual(p.obrigatorios);
+      expect(l.cards_base, p.chave).toEqual(cardsComoNa0009(p.cardsBase));
+      expect(l.obrigatorios, p.chave).toEqual(obrigatoriosComoNa0009(p.chave, p.obrigatorios!));
       expect(l.situacao, p.chave).toBe(p.situacaoCatalogo);
     }
     expect(linhaDe(depois, 'catalogo-sdr-consultivo')!.situacao).toBe('RASCUNHO');

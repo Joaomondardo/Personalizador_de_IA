@@ -32,6 +32,9 @@ const CONGELADAS: Record<string, string> = {
   // Frente T (PR T1): só dados. Opções do catálogo com id, "Outro" nas 4 perguntas da esteira, página de status do Suporte como link e
   // respostas guardadas pelo texto levadas para o id. Teste em migracao-0009.integracao.spec.ts.
   '0009_respostas_pelo_id_da_opcao': '9e9eda8b55e9d1fc665b852f7e2639e571b1b4ff5a5557c80fde77f2e31a920a',
+  // Frente T (PR T2): só dados. "Obrigatório se" no catálogo: cards do Financeiro, Customer Success e Gestor de Relatórios e exigências do SDR.
+  // Teste em migracao-0010.integracao.spec.ts.
+  '0010_obrigatorio_se_do_catalogo': '4e8835fc26376aa84d56f17226928e0a06021a2d7f692c0b99eca2f8fa4fc21f',
 };
 
 describe('migrações congeladas', () => {

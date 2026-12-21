@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import { PerfisApi, type PerfilProjetado, respondida } from '../../../perfis/application/api/perfis.api';
+import { PerfisApi, type PerfilProjetado, cardObrigatorioAgora, exigenciasNaoAtendidas, perguntaObrigatoriaAgora, respondida } from '../../../perfis/application/api/perfis.api';
 import type { PendenciaDestino } from '../../domain/services/conferir-destinos';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { type FatosValidacao, type ResultadoValidacao, type PendenciaPublicacao, validarPublicacao } from '../../domain/services/validacao-publicacao';
@@ -32,14 +32,29 @@ function perguntasObrigatoriasSemResposta(avaliacao: Avaliacao): Array<{ id: str
   const objetivo = avaliacao.config.objetivo;
   const perguntas = objetivo?.id ? (avaliacao.perfil.objetivos.find((o) => o.id === objetivo.id)?.perguntas ?? []) : [];
   const respostas: Record<string, unknown> = objetivo?.respostas ?? {};
-  return perguntas.filter((p) => p.obrigatoria === true && !respondida(p, respostas[p.id])).map((p) => ({ id: p.id, texto: p.texto }));
+  // "Obrigatória se" (PR T2): a pergunta pode ser obrigatória só quando outra resposta pede.
+  return perguntas.filter((p) => perguntaObrigatoriaAgora(p, avaliacao.perfil.objetivos, objetivo) && !respondida(p, respostas[p.id])).map((p) => ({ id: p.id, texto: p.texto }));
+}
+
+/** Exigências do objetivo escolhido (base, site da empresa, habilidade) que valem agora e ainda não foram atendidas (PR T2). */
+function exigenciasDoObjetivo(avaliacao: Avaliacao, nomeDaHabilidade?: (chave: string) => string | undefined): NonNullable<FatosValidacao['exigencias']> {
+  const nao = exigenciasNaoAtendidas(avaliacao.perfil.objetivos, avaliacao.config.objetivo, {
+    site: avaliacao.siteDaEmpresa ?? '',
+    habilidades: avaliacao.config.habilidades.ativas,
+    totalVinculos: avaliacao.vinculos.length,
+  });
+  return nao.map((e) => {
+    const chave = e.campo.startsWith('habilidade:') ? e.campo.slice('habilidade:'.length) : undefined;
+    const rotulo = chave ? nomeDaHabilidade?.(chave) : undefined;
+    return { campo: e.campo, ...(rotulo ? { rotulo } : {}) };
+  });
 }
 
 /**
  * Junta os fatos do agente (já levantados pelo avaliador) e aplica a validação pura. `impressaoEmpresa`: impressão do rascunho da empresa
  * de agora (`impressaoDaEmpresa`), porque o teste vale para o agente junto com esse rascunho (EMP-4; João, 18/12, item 56).
  */
-export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impressaoEmpresa: string, destinosCanal?: PendenciaDestino[], consumo?: FatosValidacao['consumo']): ResultadoValidacao {
+export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impressaoEmpresa: string, destinosCanal?: PendenciaDestino[], consumo?: FatosValidacao['consumo'], nomeDaHabilidade?: (chave: string) => string | undefined): ResultadoValidacao {
   return validarPublicacao({
     status: agente.status,
     config: avaliacao.config,
@@ -49,7 +64,8 @@ export function validarAgente(agente: AgenteRegistro, avaliacao: Avaliacao, impr
     obrigatorios: avaliacao.perfil.obrigatorios,
     objetivosCatalogo: avaliacao.perfil.objetivos.map((o) => o.id),
     perguntasSemResposta: perguntasObrigatoriasSemResposta(avaliacao),
-    cardsBase: avaliacao.perfil.cardsBase,
+    exigencias: exigenciasDoObjetivo(avaliacao, nomeDaHabilidade),
+    cardsBase: avaliacao.perfil.cardsBase.map((c) => ({ ...c, obrigatorio: cardObrigatorioAgora(c, avaliacao.perfil.objetivos, avaliacao.config.objetivo) })),
     cardsPreenchidos: avaliacao.cardsPreenchidos ?? [],
     canalConfigurado: agente.webhookId !== null,
     promptCaracteres: avaliacao.compilacao.prompt.length,
@@ -81,6 +97,6 @@ export class ObterValidacaoUseCase {
     const dadosEmpresa = await this.estimador.carregarDadosEmpresa(ctx, t);
     const r = this.estimador.estimar(avaliacao, dadosEmpresa);
     const consumo = r ? { estimativa: r.comAcoes.estimativa, tokensDoPrompt: r.promptTokens } : undefined;
-    return mascararValidacao(validarAgente(agente, avaliacao, impressaoDaEmpresa(dadosEmpresa), destinos, consumo), this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
+    return mascararValidacao(validarAgente(agente, avaliacao, impressaoDaEmpresa(dadosEmpresa), destinos, consumo, (chave) => catalogos.habilidades.find((h) => h.chave === chave)?.nome), this.perfis.projetarParaPapel(perfil, ctx.papel), ctx.ehUpp);
   }
 }

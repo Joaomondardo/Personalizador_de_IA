@@ -25,6 +25,13 @@ export interface OpcaoPergunta {
 }
 
 /**
+ * Condição simples do "obrigatório se" (PR T2; G13, opção (a) do Ruda, 21/12): ou uma pergunta do objetivo escolhido tem certa resposta
+ * (`resposta` é o id da opção na escolha e na várias opções; `true` ou `false` no sim ou não), ou o objetivo escolhido é um dos da lista.
+ * Sem E/OU: uma condição só.
+ */
+export type CondicaoObrigatorio = { pergunta: string; resposta: string | boolean } | { objetivos: string[] };
+
+/**
  * Pergunta de um objetivo (Frente P, decisão do João em 20/12/2026). Cada pergunta vira um campo da etapa do objetivo (passo 2 da esteira); ninguém é
  * obrigado a responder. A Upp define o texto, o tipo e, conforme o tipo, o limite do texto curto ou as opções.
  */
@@ -49,6 +56,11 @@ export interface PerguntaObjetivo {
    * (passo 2 da esteira, G4) não avança. Ausente = opcional (a regra da Frente P).
    */
   obrigatoria?: boolean;
+  /**
+   * Obrigatória se (PR T2, G13): a pergunta passa a ser obrigatória quando a condição vale (outra pergunta do mesmo objetivo tem certa
+   * resposta). Condição falsa: volta ao nível que tinha (`obrigatoria`). Só o texto de uma condição simples; sem E/OU.
+   */
+  obrigatoriaSe?: CondicaoObrigatorio;
   /**
    * Só pergunta opcional: o risco de deixar sem resposta, mostrado ao cliente no aviso "Estou ciente" (esteira, seção 1.4). Texto da Upp,
    * vai à tela do cliente e nunca ao prompt.
@@ -146,7 +158,21 @@ export interface ObjetivoCatalogo {
   /** Perguntas que o cliente responde depois de escolher o objetivo (antes eram só dicas, `perguntasGuia`). */
   perguntas: PerguntaObjetivo[];
   exemplos: string[];
+  /**
+   * O que este objetivo exige do agente para publicar (PR T2): base de conhecimento, site da empresa ou uma habilidade ligada. Cada
+   * exigência pode ter a sua condição (uma resposta do próprio objetivo). Sem `exige`, nada além do que o perfil já pede.
+   */
+  exige?: ExigenciaDoObjetivo[];
 }
+
+/** Campo que um objetivo pode exigir: a base, o site da empresa ou `habilidade:<chave>`. */
+export interface ExigenciaDoObjetivo {
+  campo: string;
+  /** Só vale quando a pergunta do objetivo tem esta resposta. Ausente = vale sempre que o objetivo é o escolhido. */
+  se?: { pergunta: string; resposta: string | boolean };
+}
+export const CAMPOS_EXIGIVEIS = ['conhecimento.bases', 'empresa.site'] as const;
+const campoExigivelValido = (campo: string): boolean => (CAMPOS_EXIGIVEIS as readonly string[]).includes(campo) || /^habilidade:[a-z0-9_]{1,40}$/.test(campo);
 
 /**
  * Ids da lista C2 (`docs/contratos/c2-lista-de-ids.md`) que podem ser marcados como obrigatórios num agente do catálogo.
@@ -191,6 +217,8 @@ export interface CardBase {
   orientacoes: string[];
   /** Obrigatório bloqueia a publicação do agente enquanto não houver item pronto no card; recomendado não bloqueia. */
   obrigatorio: boolean;
+  /** Obrigatório se (PR T2): com a condição verdadeira o card é obrigatório; falsa, volta ao nível de `obrigatorio`. */
+  obrigatorioSe?: CondicaoObrigatorio;
 }
 
 /**
@@ -230,9 +258,90 @@ export function validarCatalogo(dados: { objetivos?: ObjetivoCatalogo[]; obrigat
     else if (vistos.has(o.id)) problemas.push({ campo: `objetivos.${i}.id`, mensagem: 'Já existe um objetivo com este id.' });
     vistos.add(o.id);
     problemas.push(...validarPerguntas(o.perguntas, `objetivos.${i}.perguntas`));
+    (o.perguntas ?? []).forEach((p, j) => {
+      if (!p.obrigatoriaSe) return;
+      const onde = `objetivos.${i}.perguntas.${j}.obrigatoriaSe`;
+      // A pergunta só depende de outra do MESMO objetivo, nunca de si mesma.
+      if ('pergunta' in p.obrigatoriaSe && p.obrigatoriaSe.pergunta === p.id) problemas.push({ campo: onde, mensagem: 'A pergunta não pode depender da própria resposta.' });
+      else if ('objetivos' in p.obrigatoriaSe) problemas.push({ campo: onde, mensagem: 'Na pergunta, a condição é a resposta de outra pergunta do mesmo objetivo.' });
+      else problemas.push(...validarCondicao(p.obrigatoriaSe, onde, [o]));
+    });
+    (o.exige ?? []).forEach((e, j) => {
+      const onde = `objetivos.${i}.exige.${j}`;
+      if (!campoExigivelValido(e.campo)) problemas.push({ campo: `${onde}.campo`, mensagem: 'Use conhecimento.bases, empresa.site ou habilidade:<chave>.' });
+      if (e.se) problemas.push(...validarCondicao(e.se, `${onde}.se`, [o]));
+    });
+  });
+  (dados.cardsBase ?? []).forEach((c, i) => {
+    if (c.obrigatorioSe) problemas.push(...validarCondicao(c.obrigatorioSe, `cardsBase.${i}.obrigatorioSe`, objetivos));
   });
   problemas.push(...validarCards(dados.cardsBase, dados.situacaoCatalogo));
   return problemas;
+}
+
+/** Confere uma condição contra os objetivos: a pergunta existe e a resposta é do tipo dela; os objetivos existem. */
+export function validarCondicao(c: CondicaoObrigatorio, onde: string, objetivos: readonly ObjetivoCatalogo[]): ProblemaCatalogo[] {
+  if ('objetivos' in c) {
+    if (c.objetivos.length === 0) return [{ campo: onde, mensagem: 'Escolha ao menos um objetivo.' }];
+    return c.objetivos.some((id) => !objetivos.some((o) => o.id === id)) ? [{ campo: onde, mensagem: 'Um dos objetivos da condição não existe neste agente.' }] : [];
+  }
+  const p = objetivos.flatMap((o) => o.perguntas ?? []).find((x) => x.id === c.pergunta);
+  if (!p) return [{ campo: onde, mensagem: 'A pergunta da condição não existe neste agente.' }];
+  if (p.tipo === 'sim_nao') return typeof c.resposta === 'boolean' ? [] : [{ campo: onde, mensagem: 'Nesta pergunta a resposta da condição é Sim ou Não.' }];
+  if (p.tipo === 'escolha' || p.tipo === 'multipla') {
+    return typeof c.resposta === 'string' && (p.opcoes ?? []).some((o) => o.id === c.resposta) ? [] : [{ campo: onde, mensagem: 'A resposta da condição precisa ser uma das opções da pergunta.' }];
+  }
+  return [{ campo: onde, mensagem: 'Use uma pergunta de sim ou não, de escolha ou de várias opções.' }];
+}
+
+/** O objetivo escolhido e as respostas do agente, como a condição os lê. */
+export interface EscolhaDoAgente {
+  id?: string | null;
+  respostas?: Readonly<Record<string, unknown>>;
+}
+
+/** A condição vale hoje? Sem objetivo escolhido, ou com pergunta que o objetivo escolhido não tem, não vale. */
+export function condicaoVale(c: CondicaoObrigatorio, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): boolean {
+  if (!escolha?.id) return false;
+  if ('objetivos' in c) return c.objetivos.includes(escolha.id);
+  const p = objetivos.find((o) => o.id === escolha.id)?.perguntas?.find((x) => x.id === c.pergunta);
+  if (!p) return false;
+  const valor = escolha.respostas?.[p.id];
+  if (p.tipo === 'sim_nao') return typeof c.resposta === 'boolean' && valor === c.resposta;
+  if (typeof c.resposta !== 'string') return false;
+  if (p.tipo === 'multipla') return marcadasDaResposta(p, valor).ids.includes(c.resposta);
+  return typeof valor === 'string' && idDaOpcao(p, valor) === c.resposta;
+}
+
+/** O nível de hoje do card: obrigatório de base, ou obrigatório porque a condição vale (PR T2). */
+export function cardObrigatorioAgora(card: Pick<CardBase, 'obrigatorio' | 'obrigatorioSe'>, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): boolean {
+  return card.obrigatorio || (card.obrigatorioSe !== undefined && condicaoVale(card.obrigatorioSe, objetivos, escolha));
+}
+
+/** A pergunta é obrigatória hoje: de base, ou porque a condição vale (PR T2). */
+export function perguntaObrigatoriaAgora(p: Pick<PerguntaObjetivo, 'obrigatoria' | 'obrigatoriaSe'>, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): boolean {
+  return p.obrigatoria === true || (p.obrigatoriaSe !== undefined && condicaoVale(p.obrigatoriaSe, objetivos, escolha));
+}
+
+/** O que o agente já tem, para conferir as exigências do objetivo. */
+export interface FatosDeExigencia {
+  /** Site da empresa (rascunho de "Sobre a empresa"). */
+  site: string;
+  /** Chaves das habilidades ligadas no rascunho. */
+  habilidades: readonly string[];
+  totalVinculos: number;
+}
+
+/** As exigências do objetivo escolhido que valem agora e que o agente ainda não atende. */
+export function exigenciasNaoAtendidas(objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined, fatos: FatosDeExigencia): ExigenciaDoObjetivo[] {
+  if (!escolha?.id) return [];
+  const exige = objetivos.find((o) => o.id === escolha.id)?.exige ?? [];
+  return exige.filter((e) => {
+    if (e.se && !condicaoVale(e.se, objetivos, escolha)) return false;
+    if (e.campo === 'conhecimento.bases') return fatos.totalVinculos === 0;
+    if (e.campo === 'empresa.site') return fatos.site.trim() === '';
+    return e.campo.startsWith('habilidade:') && !fatos.habilidades.includes(e.campo.slice('habilidade:'.length));
+  });
 }
 
 /** Cards ausentes no corpo não são conferidos (o PUT preserva os gravados). O mínimo de 3 e o de 1 obrigatório só valem para publicar com cards. */
@@ -242,7 +351,7 @@ export function validarCards(cards: CardBase[] | undefined, situacao: SituacaoCa
   if (cards.length > MAXIMO_CARDS) problemas.push({ campo: 'cardsBase', mensagem: `Use no máximo ${MAXIMO_CARDS} cards da base por agente.` });
   const obrigatorios = cards.filter((c) => c.obrigatorio).length;
   if (obrigatorios > MAXIMO_CARDS_OBRIGATORIOS) problemas.push({ campo: 'cardsBase', mensagem: `Marque no máximo ${MAXIMO_CARDS_OBRIGATORIOS} cards como obrigatórios.` });
-  if (situacao === 'PUBLICADO' && cards.length > 0 && (cards.length < MINIMO_CARDS_PUBLICADO || obrigatorios < 1)) {
+  if (situacao === 'PUBLICADO' && cards.length > 0 && (cards.length < MINIMO_CARDS_PUBLICADO || obrigatorios + cards.filter((c) => !c.obrigatorio && c.obrigatorioSe).length < 1)) {
     problemas.push({ campo: 'cardsBase', mensagem: `Para publicar no catálogo, o agente precisa de ${MINIMO_CARDS_PUBLICADO} a ${MAXIMO_CARDS} cards da base, com pelo menos 1 obrigatório.` });
   }
   const vistos = new Set<string>();
@@ -267,7 +376,30 @@ export function lerCards(valor: unknown): CardBase[] {
       exemplo: texto(c.exemplo),
       orientacoes: Array.isArray(c.orientacoes) ? c.orientacoes.filter((o): o is string => typeof o === 'string') : [],
       obrigatorio: c.obrigatorio === true,
+      ...(lerCondicao(c.obrigatorioSe) ? { obrigatorioSe: lerCondicao(c.obrigatorioSe)! } : {}),
     }));
+}
+
+/** Lê as exigências gravadas no objetivo (JSON); descarta o que não tem o formato esperado. */
+export function lerExigencias(valor: unknown): ExigenciaDoObjetivo[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.flatMap((e): ExigenciaDoObjetivo[] => {
+    if (e === null || typeof e !== 'object' || typeof (e as Record<string, unknown>).campo !== 'string') return [];
+    const se = lerCondicao((e as Record<string, unknown>).se);
+    return [{ campo: (e as { campo: string }).campo, ...(se && 'pergunta' in se ? { se } : {}) }];
+  });
+}
+
+/** Lê a condição gravada (JSON); `undefined` se não tem o formato de uma condição simples. */
+export function lerCondicao(v: unknown): CondicaoObrigatorio | undefined {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  if (Array.isArray(o.objetivos)) {
+    const lista = o.objetivos.filter((x): x is string => typeof x === 'string');
+    return lista.length > 0 ? { objetivos: lista } : undefined;
+  }
+  if (typeof o.pergunta === 'string' && (typeof o.resposta === 'string' || typeof o.resposta === 'boolean')) return { pergunta: o.pergunta, resposta: o.resposta };
+  return undefined;
 }
 
 function tamanho(t: string): number {
@@ -343,7 +475,8 @@ export const limiteDaPergunta = (p: PerguntaObjetivo): number => p.limite ?? LIM
  */
 export function normalizarPergunta(p: PerguntaObjetivo): PerguntaObjetivo {
   const aviso = p.obrigatoria ? '' : (p.aviso ?? '').trim();
-  const base = { id: p.id, texto: p.texto.trim(), tipo: p.tipo, ...(p.obrigatoria ? { obrigatoria: true } : {}), ...(aviso ? { aviso } : {}) };
+  const condicao = p.obrigatoriaSe ? lerCondicao(p.obrigatoriaSe) : undefined;
+  const base = { id: p.id, texto: p.texto.trim(), tipo: p.tipo, ...(p.obrigatoria ? { obrigatoria: true } : {}), ...(condicao ? { obrigatoriaSe: condicao } : {}), ...(aviso ? { aviso } : {}) };
   if (p.tipo === 'texto') return { ...base, ...(p.limite !== undefined ? { limite: p.limite } : {}) };
   if (p.tipo === 'link') return base;
   const opcoes = (p.opcoes ?? []).map((o) => ({ id: o.id, texto: o.texto.trim() }));
@@ -374,6 +507,7 @@ export function lerPerguntas(valor: unknown, legado?: unknown): PerguntaObjetivo
           ...(typeof p.maximo === 'number' ? { maximo: p.maximo } : {}),
           ...(p.permiteOutro === true ? { permiteOutro: true } : {}),
           ...(p.obrigatoria === true ? { obrigatoria: true } : {}),
+          ...(lerCondicao(p.obrigatoriaSe) ? { obrigatoriaSe: lerCondicao(p.obrigatoriaSe)! } : {}),
           ...(typeof p.aviso === 'string' ? { aviso: p.aviso } : {}),
           ...(typeof p.instrucaoSim === 'string' ? { instrucaoSim: p.instrucaoSim } : {}),
           ...(typeof p.instrucaoNao === 'string' ? { instrucaoNao: p.instrucaoNao } : {}),

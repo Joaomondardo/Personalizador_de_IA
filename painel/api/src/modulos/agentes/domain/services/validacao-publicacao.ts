@@ -79,6 +79,11 @@ export interface FatosValidacao {
    * publicação, na etapa do objetivo (passo 2 da esteira, G4). Ausente: nenhuma pendência de pergunta.
    */
   perguntasSemResposta?: ReadonlyArray<{ id: string; texto: string }>;
+  /**
+   * Exigências do objetivo escolhido que valem agora e que o agente ainda não atende (PR T2): base de conhecimento, site da empresa ou
+   * uma habilidade ligada. `rotulo` é o nome da habilidade. Ausente: nenhuma. Bloqueiam só a publicação.
+   */
+  exigencias?: ReadonlyArray<{ campo: string; rotulo?: string }>;
   /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
   cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean }>;
   /** Ids dos cards com item pronto nas bases vinculadas (E3). */
@@ -176,6 +181,16 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   // Obrigatórios do agente do catálogo (E1.4). Os campos com regra própria não se repetem aqui (ver `REGRA_DO_OBRIGATORIO`).
   for (const p of pendenciasDosObrigatorios([...obrigatorios], c, { totalVinculos: f.totalVinculos })) {
     bloqueio(p.campo, p.codigo, p.mensagem, undefined, p.bloqueia);
+  }
+
+  // Exigências do objetivo escolhido (PR T2, "obrigatório se"). Textos PROPOSTA.
+  for (const e of f.exigencias ?? []) {
+    if (e.campo === 'conhecimento.bases') bloqueio('conhecimento.bases', 'EXIGENCIA_DO_OBJETIVO', 'Este objetivo precisa de uma base de conhecimento. Vincule uma antes de publicar.', undefined, 'publicacao');
+    else if (e.campo === 'empresa.site') {
+      lista.push({ etapa: 'conhecimento', campo: null, codigo: 'EXIGENCIA_DO_OBJETIVO', mensagem: 'Este objetivo precisa do site da empresa. Preencha o Site em "Sobre a empresa" antes de publicar.', bloqueia: 'publicacao', referencia: 'empresa.site' });
+    } else if (e.campo.startsWith('habilidade:')) {
+      bloqueio('habilidades.ativas', 'EXIGENCIA_DO_OBJETIVO', `Este objetivo precisa da habilidade "${e.rotulo ?? e.campo.slice('habilidade:'.length)}" ligada. Ligue-a antes de publicar.`, e.campo.slice('habilidade:'.length), 'publicacao');
+    }
   }
 
   // Card obrigatório da base sem item pronto (E3): bloqueia só a publicação; o teste continua liberado, como nos outros obrigatórios.

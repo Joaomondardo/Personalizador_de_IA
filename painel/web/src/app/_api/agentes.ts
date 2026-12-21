@@ -167,7 +167,10 @@ export interface CardBaseAgente {
   paraQueServe: string;
   exemplo: string;
   orientacoes: string[];
+  /** Obrigatório hoje: de base, ou porque a condição do catálogo vale agora (PR T2). */
   obrigatorio: boolean;
+  /** Card que só é obrigatório quando a condição do catálogo vale (PR T2). Condição falsa: nem obrigatório nem aviso. */
+  obrigatorioSe?: unknown;
   preenchido: boolean;
   /** Preenchido pelo texto da etapa "Produtos e serviços" (só o card `produtos-servicos`): a tela mostra "Editar" em vez de pedir conteúdo. */
   preenchidoPelaEmpresa?: boolean;
