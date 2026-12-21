@@ -3,8 +3,7 @@
 // Cria uma empresa e um perfil próprios (o perfil fica inativo no fim). Nada é enviado para fora: canal simulado e motor em demonstração.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { TAREFAS_UPP } from '../src/app/_guias/tarefas';
-import { aguardarCasca, clienteApi, clienteApiDaEmpresa, entrarComo, entrarComoEmpresa, irParaEtapa, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
+import { aguardarCasca, clienteApi, clienteApiDaEmpresa, entrarComo, entrarComoEmpresa, guiaDaUpp, irParaEtapa, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';
 
 /** O guia escreve o nome do canal com C maiúsculo no meio (regra do João para os textos do guia); as telas, não. Compara sem caixa. */
@@ -358,8 +357,9 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await expect(linha.getByText('Não configurado')).toBeVisible();
   });
 
-  test('todo nome citado entre aspas no guia foi visto na tela', () => {
-    const faltando = TAREFAS_UPP.flatMap((t) => t.blocos.flatMap((b) => (b.tipo === 'passos' ? b.passos : [])).flatMap((p) => [...p.matchAll(/"([^"]+)"/g)].map((m) => m[1])).filter((r) => !FORA_DA_TELA.includes(r) && !vistos.has(dobrar(r))).map((r) => `${t.id}: ${r}`));
+  test('todo nome citado entre aspas no guia foi visto na tela', async () => {
+    const { tarefas } = await guiaDaUpp();
+    const faltando = tarefas.flatMap((t) => t.blocos.flatMap((b) => (b.tipo === 'passos' ? b.passos : [])).flatMap((p) => [...p.matchAll(/"([^"]+)"/g)].map((m) => m[1])).filter((r) => !FORA_DA_TELA.includes(r) && !vistos.has(dobrar(r))).map((r) => `${t.id}: ${r}`));
     expect(faltando).toEqual([]);
   });
 });

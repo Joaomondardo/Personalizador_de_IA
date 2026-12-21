@@ -110,6 +110,8 @@ Observação sobre o exemplo 2: o Ruda diz que o que fazer **sem PDF** depende d
 
 **Decisão do Ruda (21/12):** o conteúdo do guia do cliente é o "Guia funcional · Personalizador de Agentes" do Mateus (cópia em `docs/referencia/guia-funcional-cliente-2026-12-21.pdf`), passado para o painel **fiel ao documento**: mesma ordem, mesmo texto, mesmas capturas, tabelas e quadros. Os 2 exemplos da seção 6 saíram (o documento cobre tom de voz na tarefa 5 e envio de documento nas tarefas 8 e 9). **João: isso muda a regra da seção 1** (agora há blocos, subtítulos e quadros), por isso o aviso.
 
+**Onde fica o texto:** o do cliente, em `painel/web/src/app/_guias/tarefas.ts`. O da equipe Upp, na API (`painel/api/src/modulos/guias/domain/guia-upp.ts`), no mesmo formato, e só sai para uma conta da Upp (`GET /upp-guide`). Não leve o texto da Upp para o painel: o que está lá qualquer pessoa baixa, mesmo sem entrar.
+
 **Uma entrada = uma página do documento.** Campos (`painel/web/src/app/_guias/tipos.ts`):
 
 | Campo | Regra |

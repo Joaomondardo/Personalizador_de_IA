@@ -1,6 +1,6 @@
 # DEV-368: Guia por tarefa com busca (E8.1)
 
-> Especificação. Só documentação. O guia é só web; o ponto de partida é o web na `main`, depois da etapa 4 (linhas conferidas em 870dd44). **A confirmar quando a base terminar** onde a base puder mudar.
+> Especificação. Só documentação. O guia do cliente é só web; o da equipe Upp vem da API desde 21/12 (seção 3). O ponto de partida é o web na `main`, depois da etapa 4 (linhas conferidas em 870dd44). **A confirmar quando a base terminar** onde a base puder mudar.
 > Decisões: `docs/respostas-luciano-2026-12-17.md` (seção 5, decisão 7; seção 5.3, decisões do João de 18/12). Formato detalhado: `docs/mapeamentos/formato-guia.md` (na `main` desde 18/12, já com a decisão 7 fechada). Este arquivo **não traz o conteúdo do guia**: é **PENDENTE**.
 
 ## 1. Objetivo e decisões que valem
@@ -21,7 +21,7 @@ Guia curto, organizado por tarefa, com busca que leva ao passo, para o cliente e
 
 ## 2. Modelo de dados
 
-**Sem banco.** O guia é conteúdo estático do painel (arquivos no web), como na `main` (`_guias/cliente.ts`, `_guias/upp.ts`). Nenhuma migração.
+**Sem banco.** O guia do cliente é conteúdo estático do painel (`painel/web/src/app/_guias/tarefas.ts`). O da equipe Upp é conteúdo estático da API (`painel/api/src/modulos/guias/domain/guia-upp.ts`), no mesmo formato. Nenhuma migração.
 
 Forma proposta da entrada (substitui `Guia{id,titulo,resumo,blocos}`, `_guias/tipos.ts:9-13` na `main`):
 
@@ -39,7 +39,11 @@ Sai: `blocos` de cinco tipos (`p`, `titulo`, `passos`, `lista`, `aviso`). A conf
 
 ## 3. API
 
-**Nenhuma.** Não há rota, papel nem erro de servidor. As duas páginas continuam sendo páginas do painel: cliente (todos os papéis do cliente, inclusive leitor) e equipe Upp (MASTER e UPP). A separação de público é por rota/layout, como hoje (`(app)/guias` e `(upp)/upp/guias`); **a confirmar quando a base terminar** (a base pode renomear as áreas).
+**Guia do cliente: nenhuma.** Não há rota, papel nem erro de servidor.
+
+**Guia da equipe Upp (21/12): `GET /upp-guide`**, só para MASTER e UPP. Devolve `{ descricao, tarefas }`, com `Cache-Control: no-store`. Sem sessão, 401; conta de cliente ou pessoa da Upp sem acesso administrativo, 403. Motivo: o que fica no painel (HTML e JavaScript) qualquer pessoa baixa sem entrar, então o texto do guia da Upp só pode sair depois que a API confirma a conta (conferido em `e2e/guia-separado.spec.ts`).
+
+As duas páginas continuam sendo páginas do painel: cliente (todos os papéis do cliente, inclusive leitor) e equipe Upp (MASTER e UPP). A separação de público é por rota/layout, como hoje (`(app)/guias` e `(upp)/upp/guias`); **a confirmar quando a base terminar** (a base pode renomear as áreas).
 
 ## 4. Telas
 
