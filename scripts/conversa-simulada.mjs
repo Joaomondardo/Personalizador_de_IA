@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPANY, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './aceite/ajudantes.mjs';
+import { COMPANY, definirHorarioEquipe, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './aceite/ajudantes.mjs';
 import { entrarAlfa, entrarUpp } from './aceite/ajudantes-acesso.mjs';
 
 const env = lerEnv();
@@ -77,6 +77,7 @@ async function main() {
     const rascunho = (await alfa.get(`/agents/${agenteId}`)).corpo;
     const v = await alfa.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId }], revisaoBase: rascunho.revisaoRascunho });
     assert.equal(v.status, 200, `vincular base: ${JSON.stringify(v.corpo)}`);
+    await definirHorarioEquipe(alfa, agenteId); // publicar também exige o horário da equipe
     // EMP-5: publicar o agente exige os dados da empresa publicados ao menos uma vez (dados fictícios).
     const empresa = (await alfa.get('/tenants/atual/empresa')).corpo;
     if (!empresa.publicada) {
