@@ -29,6 +29,7 @@ import { ObterValidacaoUseCase } from './application/use-cases/obter-validacao.u
 import { ProcessarBaseRevisadaUseCase } from './application/use-cases/processar-base-revisada.use-case';
 import { PublicarAgenteUseCase } from './application/use-cases/publicar-agente.use-case';
 import { RegistrarTesteValidoUseCase } from './application/use-cases/registrar-teste-valido.use-case';
+import { RevisaoFinalUseCase } from './application/use-cases/revisao-final.use-case';
 import { RestaurarVersaoUseCase } from './application/use-cases/restaurar-versao.use-case';
 import { CodificadorTokensGpt } from './infrastructure/adapters/codificador-tokens';
 import { BaseRevisadaListener } from './infrastructure/adapters/base-revisada.listener';
@@ -69,6 +70,7 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     EstimarConsumoUseCase,
     PublicarAgenteUseCase,
     ConsultarVersoesUseCase,
+    RevisaoFinalUseCase,
     RestaurarVersaoUseCase,
     WebhooksAgenteUseCase,
     ConsultarWebhookAgenteUseCase,
