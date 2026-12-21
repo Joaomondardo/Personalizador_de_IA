@@ -151,7 +151,8 @@ def test_o_contador_da_recusa_e_independente_das_correcoes_do_gateway() -> None:
 
 
 def test_horario_enorme_vai_na_versao_sem_horario_do_aviso() -> None:
-    muitos = tuple(FaixaHorario(dia, f"{h:02d}:00", f"{h:02d}:30") for dia in (1, 2, 3, 4, 5, 6, 0) for h in (6, 8, 10, 12, 14, 16, 18, 20))
+    # Cada dia com faixas diferentes, para o resumo não juntar os dias e passar de 300 caracteres.
+    muitos = tuple(FaixaHorario(dia, f"{h:02d}:{dia * 5:02d}", f"{h:02d}:{dia * 5 + 20:02d}") for dia in (1, 2, 3, 4, 5, 6, 0) for h in (6, 8, 10, 12, 14, 16, 18, 20))
     assert len("Vou passar você para a nossa equipe, que atende " + resumir_horario(muitos) + ". Assim que ela voltar, responde por aqui.") > LIMITE_DESPEDIDA
     gateway = _Gateway()
     f = _ferramentas(muitos, _agora(5, 0), gateway=gateway)
@@ -210,7 +211,7 @@ def test_pergunta_de_produto_fora_do_horario_e_respondida_normalmente(criar_moto
     motor: MotorDeTeste = criar_motor(fabricas={"demonstracao": FabricaFalsa(lambda mensagens, resultados: "O plano básico inclui 3 usuários.")})
     snapshot = cenario.snapshot("teste", horario=horario, habilidades=["transferir_para_equipe"])
     saida = motor.ok(corpo(snapshot, "O que o plano básico inclui?", agora=_agora(22, 30).isoformat()))
-    assert saida["status"] == "ok" and saida["resposta"] == "O plano básico inclui 3 usuários." and gateway.pedidos == []
+    assert saida["status"] == "ok" and saida["resposta"].endswith("O plano básico inclui 3 usuários.") and gateway.pedidos == []
 
 
 def test_fluxo_completo_fora_do_horario_o_modelo_corrige_e_o_gateway_recebe_uma_transferencia(

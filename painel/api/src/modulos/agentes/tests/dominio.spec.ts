@@ -11,7 +11,7 @@ import { comportamentoDaVersaoMudou, congelarConfig, descongelarConfig, type Met
 import { REGISTRO_VERSOES_FORMATO, VERSAO_FORMATO } from '../domain/services/versao-formato';
 import { avisoTetoTokensBaixo, minimoTetoTokens } from '../domain/services/teto-tokens';
 import { etapaDoCampo, validarPublicacao, type FatosValidacao } from '../domain/services/validacao-publicacao';
-import { configDeTeste, entradaDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste, entradaDeTeste } from './fixtures';
 
 describe('máquina de estados do agente', () => {
   it('publicar vale para rascunho e publicado, nunca para arquivado', () => {
@@ -85,7 +85,7 @@ const fatos = (extra: Partial<FatosValidacao> = {}): FatosValidacao => ({
 describe('hash estável com as folhas novas (dados gravados antes delas)', () => {
   // Formato antigo: JSON do rascunho sem a folha. Hash de referência calculado "à mão", como era antes da funcionalidade.
   const antigo = (() => {
-    const { objetivo: _o, formatacao: _fm, memoria: _mem, identidade, tom, regras, ia, ...resto } = configDeTeste();
+    const { objetivo: _o, formatacao: _fm, memoria: _mem, horarios: _hor, identidade, tom, regras, ia, ...resto } = configDeTeste();
     const { assinar: _s, ...identidadeAntiga } = identidade;
     const { conduta: _k, ...regrasAntigas } = regras;
     const { temperatura: _t, ...iaAntiga } = ia;
@@ -194,7 +194,7 @@ describe('validação de publicação', () => {
     const r = validarPublicacao(fatos());
     expect(r).toMatchObject({ podePublicar: true, podeTestar: true, testeValido: true });
     expect(r).not.toHaveProperty('prontoParaPublicar');
-    expect(r.etapas).toHaveLength(10);
+    expect(r.etapas).toHaveLength(11); // a etapa "Horário da equipe" entrou entre "Conhecimento" e "Habilidades"
   });
 
   it('assinar ligado com nome que fica vazio depois de limpo bloqueia em identidade.nome; nome normal ou sem assinar não', () => {

@@ -798,7 +798,7 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return <EtapaFormatacao />;
     case 'habilidades':
       return <EtapaHabilidades />;
-    case 'horario':
+    case 'horarios':
       return <EtapaHorarioEquipe />;
     case 'ia': // etapa antiga: o conteudo vive em 'respostas'
       return null;

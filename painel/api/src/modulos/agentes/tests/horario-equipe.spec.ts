@@ -90,7 +90,7 @@ describe('publicação', () => {
 
   it('sem faixas: pendência que bloqueia SÓ a publicação, na etapa do horário; o teste continua liberado', () => {
     const r = validarPublicacao(fatos());
-    expect(pendencia(r)).toMatchObject({ etapa: 'horario', campo: 'horarios.faixas', bloqueia: 'publicacao' });
+    expect(pendencia(r)).toMatchObject({ etapa: 'horarios', campo: 'horarios.faixas', bloqueia: 'publicacao' });
     expect(r.podePublicar).toBe(false);
     expect(r.podeTestar).toBe(true);
   });
@@ -103,9 +103,10 @@ describe('publicação', () => {
 
   it('a etapa existe na ordem do editor, depois das habilidades, e os campos pertencem a ela', () => {
     const ids = ETAPAS.map((e) => e.id);
-    expect(ids.indexOf('horario')).toBe(ids.indexOf('habilidades') + 1);
-    expect(etapaDoCampo('horarios.faixas')).toBe('horario');
-    expect(etapaDoCampo('horarios.mensagemFora')).toBe('horario');
+    expect(ids.indexOf('horarios')).toBe(ids.indexOf('conhecimento') + 1);
+    expect(ids.indexOf('habilidades')).toBe(ids.indexOf('horarios') + 1);
+    expect(etapaDoCampo('horarios.faixas')).toBe('horarios');
+    expect(etapaDoCampo('horarios.mensagemFora')).toBe('horarios');
   });
 
   it('config antiga sem a seção (versão velha) também gera a pendência, sem quebrar', () => {
@@ -121,7 +122,7 @@ describe('comparar versões', () => {
     const para = comHorario('Volto às 8h.') as unknown as Record<string, unknown>;
     const campos = compararConfigs(de, para).map((d) => d.campo);
     expect(campos).toEqual(expect.arrayContaining(['horarios.faixas', 'horarios.mensagemFora']));
-    expect(compararPorEtapa(compararConfigs(de, para)).map((e) => e.etapa)).toEqual(['horario']);
+    expect(compararPorEtapa(compararConfigs(de, para)).map((e) => e.etapa)).toEqual(['horarios']);
     expect(compararConfigs(de, de)).toEqual([]);
   });
 });

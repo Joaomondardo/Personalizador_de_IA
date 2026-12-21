@@ -146,3 +146,14 @@ export function criarCliente(baseUrl = URL_API) {
     },
   };
 }
+
+/**
+ * Cadastra o horário da equipe (segunda a sexta, 08:00 às 18:00) no rascunho do agente. Publicar exige o horário (PASSO 2 de 21/12):
+ * os fluxos que publicam chamam isto ANTES de testar, porque o horário entra no hash do teste.
+ */
+export async function definirHorarioEquipe(cliente, agenteId) {
+  const detalhe = (await cliente.get(`/agents/${agenteId}`)).corpo;
+  const faixas = [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' }));
+  const r = await cliente.patch(`/agents/${agenteId}/draft`, { patch: { 'horarios.faixas': faixas }, revisaoBase: detalhe.revisaoRascunho });
+  if (r.status !== 200) throw new Error(`não gravou o horário da equipe: ${r.status} ${JSON.stringify(r.corpo)}`);
+}

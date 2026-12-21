@@ -4,7 +4,7 @@ import { validarPublicacao, type FatosValidacao } from '../domain/services/valid
 import { mascararValidacao } from '../application/use-cases/obter-validacao.use-case';
 import { campoVisivel } from '../application/services/visibilidade';
 import type { PerfilProjetado } from '../../perfis/application/api/perfis.api';
-import { configDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste } from './fixtures';
 
 const fatos = (config = configDeTeste()): FatosValidacao => ({
   status: 'RASCUNHO', config, pendenciasOpcao: [], basesSemItemPronto: [], totalVinculos: 1, canalConfigurado: true, testeValido: true,

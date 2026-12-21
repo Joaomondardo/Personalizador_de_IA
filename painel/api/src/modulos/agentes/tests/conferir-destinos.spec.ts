@@ -5,7 +5,7 @@ import { mascararValidacao } from '../application/use-cases/obter-validacao.use-
 import { ConferidorDestinos } from '../application/services/conferidor-destinos';
 import type { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import type { PerfilProjetado } from '../../perfis/application/api/perfis.api';
-import { configDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste } from './fixtures';
 
 const com = (ativas: string[], acoes?: Record<string, unknown>) => configDeTeste({ habilidades: { ativas, ...(acoes ? { acoes } : {}) } as never });
 const it_ = (id: string, nome = id): ItemRef => ({ id, nome });

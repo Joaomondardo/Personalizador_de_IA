@@ -99,7 +99,7 @@ test('criação: o agente nasce com o nome dado; nome vazio (agente antigo) não
   await expect(page.getByRole('alert').filter({ hasText: 'Para continuar' })).toHaveCount(0);
 
   // O resto da esteira abre em ordem; onde há campo recomendado vazio, o "Estou ciente" libera o avanço.
-  for (const proximaEtapa of ['Produtos', 'Regras', 'Conhecimento', 'Habilidades', 'Modelo de IA']) {
+  for (const proximaEtapa of ['Produtos', 'Regras', 'Conhecimento', 'Horário', 'Habilidades', 'Modelo de IA']) {
     await proxima(page).click();
     // Ou o aviso aparece (e o "Estou ciente" libera o avanço), ou a etapa seguinte abre direto.
     const ciente = page.getByRole('button', { name: 'Estou ciente' });

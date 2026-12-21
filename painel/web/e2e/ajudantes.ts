@@ -253,14 +253,21 @@ async function responderObrigatorias(page: Page): Promise<number> {
 }
 
 /** Cria um agente rascunho (agente "Atendimento geral" do catalogo do seed) com nome unico. Quem chama e responsavel por arquivar. */
-export async function criarAgenteRascunho(api: ClienteApi, nome: string): Promise<AgenteCriado> {
+/** Horário da equipe dos agentes de teste (publicar exige o horário, PASSO 2 de 21/12): segunda a sexta, 08:00 às 18:00. */
+export const HORARIO_EQUIPE_E2E = [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' }));
+
+/** `semHorario`: o agente fica como nasce, sem o horário da equipe (a publicação fica bloqueada). */
+export async function criarAgenteRascunho(api: ClienteApi, nome: string, opcoes: { semHorario?: boolean } = {}): Promise<AgenteCriado> {
   const perfis = await api.get('/profiles');
   const perfil = perfis.corpo?.itens?.find((p: { nome: string }) => p.nome === 'Atendimento geral');
   if (!perfil) throw new Error('Agente "Atendimento geral" do seed nao esta publicado no catalogo da conta.');
   const r = await api.post('/agents', { perfilId: perfil.id, nome });
   if (r.status !== 201) throw new Error(`Nao foi possivel criar o agente de teste (${r.status}): ${JSON.stringify(r.corpo)}`);
   // Passo 1 da esteira (G4, 21/12): o nome dado na criação já é o nome do agente (`identidade.nome`) e o nome da lista.
-  return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
+  if (opcoes.semHorario) return { id: r.corpo.id as string, nome, revisaoRascunho: r.corpo.revisaoRascunho };
+  const h = await api.patch(`/agents/${r.corpo.id}/draft`, { patch: { 'horarios.faixas': HORARIO_EQUIPE_E2E }, revisaoBase: r.corpo.revisaoRascunho });
+  if (h.status !== 200) throw new Error(`Nao foi possivel gravar o horario da equipe do agente de teste (${h.status}): ${JSON.stringify(h.corpo)}`);
+  return { id: r.corpo.id as string, nome, revisaoRascunho: h.corpo.revisao };
 }
 
 /** Limpeza: arquiva (nunca apaga) o agente, devolvendo a vaga da empresa. Ignora falha para nao mascarar o resultado do teste. */

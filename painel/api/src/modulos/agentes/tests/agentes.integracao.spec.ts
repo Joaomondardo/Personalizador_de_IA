@@ -187,7 +187,10 @@ const gravarNoRascunho = (agenteId: string, caminho: string, valor: unknown) =>
 
 /** Cria o agente como a criação o entrega: o nome dado no passo 1 já é o nome do agente (`identidade.nome`) e o nome da lista (G4, 21/12). */
 async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`, opcoes: { perfil?: string } = {}) {
-  return criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
+  const agente = await criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
+  // Publicar exige o horário da equipe (PASSO 2 de 21/12): o agente de teste nasce com segunda a sexta, 08:00 às 18:00.
+  await gravarNoRascunho(agente.id, 'horarios', { faixas: [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' })), mensagemFora: '' });
+  return agente;
 }
 
 /** Arquiva tudo que sobrou de testes anteriores no tenant. */
@@ -627,7 +630,8 @@ describe('agentes (Postgres real)', () => {
   });
 
   it('quem é o agente: rascunho gravado antes da mudança, com comportamento, carrega e compila sem ele', async () => {
-    const a = await criarAgente(gestorA, 'Formato antigo');
+    // Sem horário da equipe, como o agente gravado antes dele: o hash gravado na criação tem de bater com o de depois de editar e desfazer.
+    const a = await criar.executar(gestorA, { perfilId, nome: 'Formato antigo' });
     const hashAntes = (await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash;
     await dono.query(`UPDATE agents SET rascunho = rascunho || '{"comportamento":{"descricao":"Roteiro antigo"}}'::jsonb WHERE id = $1`, [a.id]);
     expect((await obter.executar(gestorA, a.id)).config).not.toHaveProperty('comportamento');
@@ -638,6 +642,60 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': 'Algo' } });
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.saudacao': original } });
     expect((await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash).toBe(hashAntes);
+    await limpar(gestorA);
+  });
+
+  it('horário da equipe: faixas juntadas ao salvar com aviso, publicar sem horário bloqueia só a publicação, e o agente sem horário mantém o hash', async () => {
+    // Agente sem horário, como os gravados antes dele: o hash da criação continua o mesmo depois de editar e desfazer o horário.
+    const a = await criar.executar(gestorA, { perfilId, nome: 'Horário da equipe' });
+    const hashSem = (await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash;
+    expect((await obter.executar(gestorA, a.id)).config.horarios).toEqual({ faixas: [], mensagemFora: '' });
+
+    // Sem faixas: bloqueia SÓ a publicação, na etapa do horário; o teste segue liberado. O aviso é da conta, que não decide o horário da empresa.
+    const antes = await validacao.executar(gestorA, a.id);
+    expect(antes.podeTestar).toBe(true);
+    expect(antes.podePublicar).toBe(false);
+    expect(antes.etapas.find((e) => e.id === 'horarios')!.pendencias).toEqual([expect.objectContaining({ campo: 'horarios.faixas', codigo: 'HORARIO_NAO_DEFINIDO', bloqueia: 'publicacao' })]);
+    expect((await falha(publicar.executar(gestorA, a.id, { nota: 'Sem horário' }))).codigo).toBe('PUBLICACAO_BLOQUEADA');
+
+    // Faixas que se sobrepõem ou se encostam viram uma só; o servidor devolve os dias juntados para a tela avisar.
+    const r = await rascunho.executar(gestorA, a.id, {
+      patch: {
+        'horarios.faixas': [
+          { dia: 1, inicio: '13:00', fim: '18:00' },
+          { dia: 1, inicio: '08:00', fim: '12:00' },
+          { dia: 1, inicio: '12:00', fim: '13:00' },
+          { dia: 2, inicio: '22:00', fim: '24:00' },
+        ],
+        'horarios.mensagemFora': '  Voltamos amanhã.  ',
+      },
+    });
+    expect(r.diasComFaixasJuntadas).toEqual([1]);
+    expect(r.config.horarios).toEqual({
+      faixas: [
+        { dia: 1, inicio: '08:00', fim: '18:00' },
+        { dia: 2, inicio: '22:00', fim: '24:00' },
+      ],
+      mensagemFora: 'Voltamos amanhã.',
+    });
+
+    // Limites e formato: 29 faixas, orientação com mais de 300 caracteres, faixa invertida.
+    const muitas = Array.from({ length: 29 }, (_, i) => ({ dia: i % 7, inicio: `0${i % 5}:00`, fim: `0${i % 5}:30` })).map((f, i) => ({ ...f, inicio: `${String(i % 24).padStart(2, '0')}:00`, fim: `${String(i % 24).padStart(2, '0')}:30`, dia: Math.floor(i / 7) % 7 }));
+    expect([400, 422]).toContain((await falha(rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [...muitas, ...muitas.map((f) => ({ ...f, dia: (f.dia + 4) % 7 }))].slice(0, 40) } }))).status);
+    expect([400, 422]).toContain((await falha(rascunho.executar(gestorA, a.id, { patch: { 'horarios.mensagemFora': 'x'.repeat(301) } }))).status);
+    expect([400, 422]).toContain((await falha(rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '18:00', fim: '08:00' }] } }))).status);
+
+    // Conta somente leitura não altera o horário.
+    expect((await falha(rascunho.executar(leitorA, a.id, { patch: { 'horarios.mensagemFora': 'Outra' } }))).status).toBe(403);
+
+    // Com horário, publica; apagar o horário volta ao hash de antes.
+    const depois = await validacao.executar(gestorA, a.id);
+    expect(depois.etapas.find((e) => e.id === 'horarios')!.pendencias.filter((p) => p.bloqueia)).toEqual([]);
+    await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [], 'horarios.mensagemFora': '' } });
+    expect((await dono.query<{ rascunho_hash: string }>(`SELECT rascunho_hash FROM agents WHERE id = $1`, [a.id])).rows[0]!.rascunho_hash).toBe(hashSem);
+    await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '18:00' }] } });
+    const pub = await publicar.executar(gestorA, a.id, { nota: 'Com horário' });
+    expect(pub.versao.numero).toBe(1);
     await limpar(gestorA);
   });
 

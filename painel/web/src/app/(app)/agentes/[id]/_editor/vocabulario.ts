@@ -63,9 +63,9 @@ export const ETAPAS: DefinicaoEtapa[] = [
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
+  // PROPOSTA (etapa nova, PASSO 2 de 21/12; id `horarios` do contrato C2 e posição do passo 7 da esteira): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
+  { id: 'horarios', titulo: 'Horário da equipe', curto: 'Horário', descricao: 'Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe.', campos: ['horarios.faixas', 'horarios.mensagemFora'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
-  // PROPOSTA (etapa nova, PASSO 2 de 21/12): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
-  { id: 'horario', titulo: 'Horário da equipe', curto: 'Horário', descricao: 'Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe.', campos: ['horarios.faixas', 'horarios.mensagemFora'] },
   // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
   // QA de 21/12, achado 12: a descrição citava divisão em mensagens, ritmo de envio e limites, que a conta cliente não vê nesta etapa. PROPOSTA de texto.
   { id: 'respostas', titulo: 'Modelo de IA', curto: 'Modelo de IA', descricao: 'Quem gera as respostas do agente e o que ele diz quando não consegue responder.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
@@ -136,7 +136,7 @@ export function etapaObjetivoVisivel(perfil: PerfilDoAgente, config: ConfigAgent
 
 export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean, temObjetivo: boolean): boolean {
   // "Sobre este agente" aparece sempre, mesmo com o objetivo oculto pelo perfil (DEV-364, seção 4.1).
-  if (e.id === 'empresa' || e.id === 'quem' || e.id === 'horario') return true;
+  if (e.id === 'empresa' || e.id === 'quem' || e.id === 'horarios') return true;
   if (e.id === 'objetivo') return temObjetivo;
   if (e.id === 'conhecimento') return temConhecimento;
   if (e.id === 'habilidades') return e.campos.some((c) => campoVisivel(perfil, c)) || Object.keys(perfil.habilidades).length > 0;

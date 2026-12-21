@@ -14,7 +14,7 @@ export type { Bloqueio } from './obrigatorios-publicacao';
 
 // Passos 1 e 2 da esteira (G4; João, 20/12 e 21/12): `quem` é o agente escolhido e o nome dele (`identidade.nome`); `objetivo` é a tela própria
 // do objetivo e das perguntas dele, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
-export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horario' | 'ia' | 'revisao';
+export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
@@ -23,9 +23,9 @@ export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'tom', titulo: 'Tom' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
+  { id: 'horarios', titulo: 'Horário da equipe' },
   { id: 'habilidades', titulo: 'Habilidades' },
   // PROPOSTA (título da etapa nova): horário da equipe humana do agente (DEV-364, dev-364-horarios.md).
-  { id: 'horario', titulo: 'Horário da equipe' },
   { id: 'respostas', titulo: 'Formatação da mensagem' },
   { id: 'ia', titulo: 'Ajustes de IA' },
   { id: 'revisao', titulo: 'Revisão, teste e publicação' },
@@ -134,7 +134,7 @@ export function etapaDoCampo(campo: string): EtapaId {
     case 'habilidades':
       return 'habilidades';
     case 'horarios':
-      return 'horario';
+      return 'horarios';
     default:
       return 'ia';
   }

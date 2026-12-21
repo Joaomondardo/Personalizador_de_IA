@@ -215,7 +215,7 @@ export interface DetalheAgente {
   atualizadoEm: string;
 }
 
-export type IdEtapa = 'quem' | 'objetivo' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horario' | 'ia' | 'revisao';
+export type IdEtapa = 'quem' | 'objetivo' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export interface PendenciaValidacao {
   etapa: IdEtapa;

@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, consultarAuditoria, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
+import { COMPANY, consultarAuditoria, definirHorarioEquipe, exigirApi, lerEnv, URL_API } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, esperarAuditoria, sufixoUnico } from './ajudantes-acesso.mjs';
 
 const env = lerEnv();
@@ -107,6 +107,7 @@ describe('atendimento: webhook por agente, fila, motor e envio (F10)', () => {
       if (r.corpo.itens?.[0]?.status === 'PRONTO') break;
       await esperar(300);
     }
+    await definirHorarioEquipe(gestor, agenteId);
     const base0 = (await gestor.get(`/agents/${agenteId}`)).corpo;
     const vinc = await gestor.put(`/agents/${agenteId}/knowledge`, { vinculos: [{ baseId: item.baseId }], revisaoBase: base0.revisaoRascunho });
     assert.equal(vinc.status, 200, JSON.stringify(vinc.corpo));

@@ -133,12 +133,12 @@ test.describe('cadastro e edicao (rascunho)', () => {
     expect(detalhe.corpo.estado).toBe('RASCUNHO');
   });
 
-  test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
+  test('as nove etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
     // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu. Esteira por agente (DEV-361, 20/12): identidade e tom
     // vêm antes de "Produtos e serviços".
-    const titulos = ['Quem é', 'Identidade', 'Tom', 'Produtos', 'Regras', 'Conhecimento', 'Habilidades', 'Modelo de IA'];
+    const titulos = ['Quem é', 'Identidade', 'Tom', 'Produtos', 'Regras', 'Conhecimento', 'Horário', 'Habilidades', 'Modelo de IA'];
     const menu = page.getByRole('navigation', { name: 'Etapas do agente' }).locator('.u-editor__etapa-nome');
     await expect(menu).toHaveText(titulos);
     const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
