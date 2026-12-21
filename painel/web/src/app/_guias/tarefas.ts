@@ -455,7 +455,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'destaque',
         titulo: 'O agente ainda usa informações antigas?',
-        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão mais recente**, confira as respostas e publique o agente novamente.',
+        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão** com o número novo, confira as respostas e publique o agente novamente.',
       },
     ],
     etapa: 'conhecimento',
