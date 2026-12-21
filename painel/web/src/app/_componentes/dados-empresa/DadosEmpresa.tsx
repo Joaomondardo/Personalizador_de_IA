@@ -351,7 +351,7 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
                   {T.publicar}
                 </Botao>
                 {semOQuePublicar && (
-                  <p id="empresa-publicar-motivo" className="u-apoio u-empresa__motivo">{T.publicarSemAlteracoes}</p>
+                  <p id="empresa-publicar-motivo" className="u-apoio u-empresa__motivo">{publicada ? T.publicarSemAlteracoes : T.publicarSemDados}</p>
                 )}
               </div>
             ) : undefined

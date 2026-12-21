@@ -87,6 +87,8 @@ export const TEXTOS_DADOS_EMPRESA = {
   publicar: 'Publicar',
   /** [PROPOSTA] QA de 21/12, achado 15: por que o botao "Publicar" esta desativado (nada mudou desde a ultima publicacao). */
   publicarSemAlteracoes: 'Não há alterações para publicar: os dados são os mesmos da versão publicada.',
+  /** [PROPOSTA] QA de 21/12, achado 15: o mesmo aviso quando a empresa ainda não publicou nada e não há nada salvo para publicar. */
+  publicarSemDados: 'Ainda não há dados para publicar: preencha os campos primeiro.',
   /** [RASCUNHO p1 §6] titulo da confirmacao. */
   publicarTitulo: 'Publicar os dados da empresa?',
   /** [RASCUNHO p1 §6] texto da confirmacao. */

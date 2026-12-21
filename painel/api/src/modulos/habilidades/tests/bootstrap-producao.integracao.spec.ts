@@ -76,6 +76,8 @@ describe('bootstrap de produção: catálogo base', () => {
     expect(modelos).toHaveLength(9);
     expect(modelos.filter((p) => p.situacao_catalogo === 'RASCUNHO').map((p) => p.nome)).toEqual(['SDR consultivo']);
     expect(modelos.every((p) => p.ativo && p.todas_empresas === true)).toBe(true);
+    // O cliente de uma empresa nova vê os 8 da esteira: publicados, ativos e para todas as empresas.
+    expect(modelos.filter((p) => p.ativo && p.todas_empresas === true && p.situacao_catalogo === 'PUBLICADO')).toHaveLength(8);
     expect(modelos.find((p) => p.nome === 'Gestor de Relatórios')).toMatchObject({ todas_empresas: true, situacao_catalogo: 'PUBLICADO' });
     for (const p of todos) expect(p.padroes.ia.tetoTokens).toEqual({ ativo: true, valor: 20000 });
     expect(rows.every((p) => p.ativo && p.todas_empresas === false)).toBe(true);

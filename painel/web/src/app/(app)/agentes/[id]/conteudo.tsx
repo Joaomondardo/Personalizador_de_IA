@@ -193,6 +193,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // ----- permissoes e contexto -----
   const arquivado = agente.estado === 'ARQUIVADO';
   const podeEditar = agente.permissoes.editar && !arquivado;
+  // QA de 21/12, achado 6: na criação (agente nunca publicado, editável) o erro das perguntas obrigatórias espera a tentativa de avançar.
+  const [tentouAvancar, setTentouAvancar] = useState(false);
+  const mostrarObrigatorias = tentouAvancar || Boolean(agente.versaoPublicada) || !podeEditar;
   const perfil = agente.perfil;
   // Nomes da tela Habilidades (QA de 21/12, achado 4): valem também quando o modelo do agente não está mais no catálogo do cliente.
   const nomesHabilidades = useNomesHabilidades();
@@ -232,6 +235,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     conhecimento: agente.conhecimento,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
+    mostrarObrigatorias,
     recarregarAgente: () => {
       carga.recarregar();
       recarregarValidacaoRef.current();
@@ -327,6 +331,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     }
     if (travas > 0) {
       setTravaVisivel(etapa.id);
+      setTentouAvancar(true);
       window.setTimeout(() => travaRef.current?.scrollIntoView({ block: 'center' }), 50);
       return;
     }
