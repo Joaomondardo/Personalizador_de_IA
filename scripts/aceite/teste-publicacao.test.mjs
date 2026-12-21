@@ -189,6 +189,27 @@ describe('chat de teste e publicação (F8/F9)', () => {
     assert.equal(testa.corpo.testeValido, true);
   });
 
+  it('revisão obrigatória: sem ela, publicar e restaurar dão 400; com a de uma aba antiga, 409; nada muda', async () => {
+    const antes = await rascunho();
+    const abaAntiga = antes.revisaoRascunho;
+    const ed = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.saudacao': `Olá, a outra aba salvou ${sufixo}!` }, revisaoBase: abaAntiga });
+    assert.equal(ed.status, 200, JSON.stringify(ed.corpo));
+    const versoesAntes = (await gestor.get(`/agents/${agenteId}/versions`)).corpo;
+    const vigente = await rascunho();
+    const casos = [
+      [{}, 400, 'REVISAO_OBRIGATORIA'],
+      [{ revisaoBase: abaAntiga }, 409, 'RASCUNHO_DESATUALIZADO'],
+    ];
+    for (const [extra, status, codigo] of casos) {
+      const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Tela desatualizada', ...extra });
+      assert.deepEqual([p.status, p.corpo.codigo], [status, codigo], JSON.stringify(p.corpo));
+      const r = await gestor.post(`/agents/${agenteId}/versions/1/restore`, { confirmar: true, ...extra });
+      assert.deepEqual([r.status, r.corpo.codigo], [status, codigo], JSON.stringify(r.corpo));
+    }
+    assert.deepEqual((await gestor.get(`/agents/${agenteId}/versions`)).corpo, versoesAntes);
+    assert.deepEqual(await rascunho(), vigente, 'o rascunho e a versão que atende ficam iguais');
+  });
+
   it('reiniciar zera a conversa; validação de entrada e isolamento de papel e empresa', async () => {
     const r = await gestor.post(`/agents/${agenteId}/test/restart`, {});
     assert.equal(r.status, 200);

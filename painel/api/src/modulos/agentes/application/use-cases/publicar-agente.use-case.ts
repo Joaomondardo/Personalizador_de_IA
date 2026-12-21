@@ -15,6 +15,7 @@ import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
 import { ConferidorDestinos } from '../services/conferidor-destinos';
 import { EstimadorConsumo } from '../services/estimador-consumo';
+import { exigirRevisaoDaTela } from '../services/revisao-da-tela';
 import { ServicoAgente } from '../services/servico-agente';
 import type { ResumoVersaoPublicada } from './dto';
 import { mascararValidacao, validarAgente } from './obter-validacao.use-case';
@@ -40,7 +41,7 @@ export class PublicarAgenteUseCase {
     private readonly conferidor: ConferidorDestinos,
   ) {}
 
-  async executar(ctx0: ContextoAcesso, agenteId: string, entrada: { nota: string; revisaoBase?: number }): Promise<{ versao: ResumoVersaoPublicada; hash: string }> {
+  async executar(ctx0: ContextoAcesso, agenteId: string, entrada: { nota: string; revisaoBase: number }): Promise<{ versao: ResumoVersaoPublicada; hash: string }> {
     exigirEscrita(ctx0);
     const ctx = escopoDaEmpresa(ctx0);
     const tenantId = ctx.exigirTenant();
@@ -64,12 +65,7 @@ export class PublicarAgenteUseCase {
         throw new ErroConflito('O rascunho foi alterado enquanto o agente era conferido. Tente publicar de novo.', 'RASCUNHO_ALTERADO');
       }
       // A tela que publica diz qual revisao do rascunho ela esta mostrando: se outra aba ou pessoa alterou, nao publica o que a tela nao mostra.
-      if (entrada.revisaoBase !== undefined) {
-        const revisaoAtual = await repo.contarRevisoesRascunho(ctx, agente.id, t);
-        if (entrada.revisaoBase !== revisaoAtual) {
-          throw new ErroAplicacao('RASCUNHO_DESATUALIZADO', 'Este agente foi alterado por outra pessoa ou em outra aba. Atualize a tela para ver a versão mais recente antes de publicar.', 409, { revisaoAtual });
-        }
-      }
+      await exigirRevisaoDaTela(repo, ctx, agente.id, entrada.revisaoBase, 'publicar', t);
       const r = transicionar(agente.status, 'PUBLICAR', agente.versaoPublicadaId !== null);
       if (!r.ok) throw new ErroConflito('Este agente está arquivado. Restaure-o para publicar.', 'AGENTE_ARQUIVADO');
       const acesso = await this.empresas.acesso(ctx, tenantId, t);
