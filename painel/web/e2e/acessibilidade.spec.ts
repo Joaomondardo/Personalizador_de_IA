@@ -169,8 +169,10 @@ test.describe('axe: telas principais (conta de cliente)', () => {
     await expect(janela).toBeHidden();
 
     // A tela de versões precisa de uma versão publicada: publica pela API (a janela já foi auditada acima).
-    const { revisaoRascunho } = (await api.get(`/agents/${agenteId}`)).corpo;
-    const pub = await api.post(`/agents/${agenteId}/publish`, { nota: 'Versão publicada pelo teste de acessibilidade.', revisaoBase: revisaoRascunho });
+    // `revisaoBase` é a revisão do rascunho AGORA (o editor pode ter salvo algo sozinho desde a criação).
+    const atual = await api.get(`/agents/${agenteId}`);
+    expect(atual.status, JSON.stringify(atual.corpo)).toBe(200);
+    const pub = await api.post(`/agents/${agenteId}/publish`, { revisaoBase: atual.corpo.revisaoRascunho, nota: 'Versão publicada pelo teste de acessibilidade.' });
     expect(pub.status, JSON.stringify(pub.corpo)).toBe(200);
     await page.goto(`/agentes/${agenteId}/versoes`);
     await expect(page.getByRole('heading', { level: 1, name: 'Histórico de versões' })).toBeVisible();
@@ -217,6 +219,11 @@ test.describe('axe: telas principais (conta de cliente)', () => {
       await aguardarCasca(page);
       await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText(titulo);
       await a.tela(nome);
+      if (rota === '/empresa') {
+        // As duas seções da página são irmãs, logo abaixo do título (h1): nenhum nível de título pulado (axe heading-order, que é "moderate").
+        expect(a.outras.filter((x) => x.regra === 'heading-order'), 'níveis de título em sequência').toEqual([]);
+        for (const secao of ['Canais de contato', 'Horário de funcionamento']) await expect(page.getByRole('heading', { level: 2, name: secao })).toBeVisible();
+      }
     }
     // Uma base por dentro: criada aqui (a conta de demonstração pode não ter nenhuma) e arquivada no fim.
     const base = await api.post('/knowledge-bases', { nome: `E2E axe base ${sufixo()}`, descricao: 'Criada pelo teste de acessibilidade.', tipo: 'FAQ' });
