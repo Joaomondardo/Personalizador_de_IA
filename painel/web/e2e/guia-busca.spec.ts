@@ -313,8 +313,8 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
     }
   });
 
-  test('guia da Upp: 19 tarefas gerais, um bloco de 3 a 6 passos, sinonimos que nao repetem o titulo, sem chave de exemplo', () => {
-    expect(TAREFAS_UPP).toHaveLength(19);
+  test('guia da Upp: 26 tarefas gerais, um bloco de 3 a 6 passos, sinonimos que nao repetem o titulo, sem chave de exemplo', () => {
+    expect(TAREFAS_UPP).toHaveLength(26);
     for (const t of TAREFAS_UPP) {
       expect(t.id).toMatch(/^upp-/);
       expect([t.etapa, t.etapasRelacionadas, t.irParaEtapa], t.id).toEqual([undefined, undefined, undefined]);

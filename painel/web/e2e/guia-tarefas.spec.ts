@@ -224,9 +224,9 @@ test.describe('GUI-2: guia por tarefa', () => {
     for (const t of (await guiaDaUpp()).tarefas) await expect(page.getByText(t.titulo, { exact: true })).toHaveCount(0);
   });
 
-  test('guia da Upp separado: as 19 tarefas dela, na ordem, sem etapa nem "Ir para", e nenhuma do cliente', async ({ page, context }) => {
+  test('guia da Upp separado: as 26 tarefas dela, na ordem, sem etapa nem "Ir para", e nenhuma do cliente', async ({ page, context }) => {
     const { tarefas } = await guiaDaUpp();
-    expect(tarefas).toHaveLength(19);
+    expect(tarefas).toHaveLength(26);
     await entrarComo(context, 'upp');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/upp/guias');
@@ -265,7 +265,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     await expect(page.locator('article.u-guia')).toHaveCount(0);
     falhar = false;
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
-    await expect(page.locator('article.u-guia')).toHaveCount(19);
+    await expect(page.locator('article.u-guia')).toHaveCount(26);
   });
 
   test.describe('Guia rápido no editor', () => {

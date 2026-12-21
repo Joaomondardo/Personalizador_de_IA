@@ -15,7 +15,7 @@ describe('guia da equipe Upp: controller', () => {
 
   it('a checagem do papel não depende só do guard: MASTER e UPP recebem o guia, qualquer outro papel é recusado', () => {
     const c = new GuiaUppController();
-    for (const papel of ['MASTER', 'UPP'] as const) expect(c.obter(de(papel)).tarefas, papel).toHaveLength(19);
+    for (const papel of ['MASTER', 'UPP'] as const) expect(c.obter(de(papel)).tarefas, papel).toHaveLength(26);
     for (const papel of ['CLIENTE_GESTOR', 'CLIENTE_LEITOR', 'UPP_SEM_ACESSO'] as const) expect(() => c.obter(de(papel)), papel).toThrow(ErroProibido);
   });
 });

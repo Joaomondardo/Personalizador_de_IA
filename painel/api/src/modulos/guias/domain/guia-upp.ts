@@ -2,8 +2,8 @@
 // com ou sem sessão, e este guia só pode sair daqui para uma conta da Upp (GET /upp-guide).
 //
 // PROPOSTA (textos aguardam a aprovação do João), escrita em 21/12 com as telas desse dia e conferida na tela por
-// painel/web/e2e/guia-upp-passos.spec.ts. Faltam UPP-11 (consumo), UPP-12 (auditoria), UPP-13 (diagnóstico) e UPP-14 (publicação e
-// recuperação): dependem de telas que ainda vão mudar.
+// painel/web/e2e/guia-upp-passos.spec.ts. UPP-11 a UPP-14 cobrem só o que já está na main; o que falta está anotado em
+// docs/mapeamentos/formato-guia.md, "Pendências".
 
 /** Uma tarefa, no formato que a página Guias do painel lê (`Tarefa`, em painel/web/src/app/_guias/tipos.ts). */
 export interface TarefaGuiaUpp {
@@ -28,7 +28,7 @@ const daUpp = ({ passos, ...t }: Pick<TarefaGuiaUpp, 'id' | 'titulo' | 'sinonimo
   publico: 'upp',
 });
 
-/** A página mostra as tarefas nesta ordem (UPP-01 a UPP-10 e UPP-15). */
+/** A página mostra as tarefas nesta ordem (UPP-01 a UPP-15). */
 const TAREFAS: readonly TarefaGuiaUpp[] = [
   // UPP-01: estrutura e funcionamento da UppIA
   daUpp({
@@ -255,6 +255,93 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'No terminal, rode: npm run regua -- --rodada ensaio-demo --grade ensaio --repeticoes 1 --paralelo 1 --max-execucoes 50 --modo demonstracao',
       'Abra o arquivo "relatorio.md" na pasta "var/regua/ensaio-demo".',
       'Confira se há zero falhas de infraestrutura. Em demonstração as respostas são simuladas: o acerto não mede qualidade.',
+    ],
+  }),
+  // UPP-11: consumo
+  daUpp({
+    id: 'upp-ver-consumo',
+    titulo: 'Como ver quanto um agente gasta por mensagem?',
+    sinonimos: ['consumo', 'tokens', 'custo', 'estimativa', 'créditos'],
+    passos: [
+      'Entre no painel pela conta da empresa no Uppchannel e abra o agente.',
+      'Abra o bloco "Consumo e webhook", perto do topo do editor.',
+      'Leia "Estimativa por mensagem". É uma previsão em tokens, não a cobrança do provedor.',
+      'Abra "Ver de onde vem esse total" para saber o que mais pesa, como a base de conhecimento ou as habilidades.',
+      'Depois de mudar o agente, olhe de novo: o número é refeito quando o rascunho é salvo.',
+    ],
+  }),
+  daUpp({
+    id: 'upp-limitar-leitura-de-imagens',
+    titulo: 'Como limitar a leitura de imagens por IA de uma empresa?',
+    sinonimos: ['PDF escaneado', 'páginas por dia', 'foto', 'desligar leitura', 'cota'],
+    passos: [
+      'Em "Empresas", abra a empresa e vá para a aba "Acesso". Só administradores veem esta aba.',
+      'Em "Leitura de imagens", mude o número em "Páginas por dia". Cada imagem conta como uma página.',
+      'Para desligar a leitura, use zero.',
+      'Clique em "Salvar".',
+    ],
+  }),
+  // UPP-12: auditoria
+  daUpp({
+    id: 'upp-historico-de-acessos',
+    titulo: 'Como ver quem deu ou tirou um acesso da Upp?',
+    sinonimos: ['auditoria', 'registro', 'concessão', 'revogação', 'responsável'],
+    passos: [
+      'Abra "Administradores" e desça até "Histórico". Só administradores veem esta tela.',
+      'Em "Quando" e "O que aconteceu", ache a concessão ou a revogação.',
+      'Em "Pessoa", veja de quem é o acesso. Em "Por", veja quem fez a mudança.',
+      'Leia o "Motivo" escrito na hora. Este registro é permanente: ninguém apaga nem altera.',
+    ],
+  }),
+  daUpp({
+    id: 'upp-quem-publicou',
+    titulo: 'Como saber quem publicou uma mudança e quando?',
+    sinonimos: ['auditoria', 'autor', 'nota da publicação', 'quem mudou', 'data'],
+    passos: [
+      'Para um agente, entre no painel pela conta da empresa no Uppchannel e abra o agente.',
+      'Em "Mais ações", escolha "Histórico de versões". Cada versão mostra quem publicou, a data e a nota.',
+      'Clique em "Ver" para conferir o que a versão tem.',
+      'Para os dados da empresa, abra a empresa em "Empresas", vá para a aba "Dados da empresa" e desça até "Histórico de versões".',
+    ],
+  }),
+  // UPP-13: diagnóstico
+  daUpp({
+    id: 'upp-mensagem-sem-resposta',
+    titulo: 'O que fazer quando o agente não respondeu a uma mensagem?',
+    sinonimos: ['falha', 'erro', 'diagnóstico', 'reprocessar', 'cliente sem retorno', 'tempo esgotado'],
+    passos: [
+      'Em "Empresas", abra a empresa e vá para a aba "Falhas". Só administradores veem esta aba, e ela não mostra o conteúdo da conversa.',
+      'Leia o motivo: "Falha no provedor de IA", "Tempo esgotado" ou "Erro interno".',
+      'Se for falha no provedor, confira a chave e o saldo dele antes de tentar de novo.',
+      'Clique em "Reprocessar" para o agente responder. O contato recebe uma mensagem de verdade, com a versão publicada atual.',
+      'Se a mensagem não precisa mais de resposta, clique em "Descartar". Isso não pode ser desfeito.',
+      'Olhe "Expira em": cada falha fica guardada por 24 horas. Se a mensagem não está na lista, confira o webhook e o token da empresa.',
+    ],
+  }),
+  // UPP-14: publicação e recuperação
+  daUpp({
+    id: 'upp-voltar-versao-do-agente',
+    titulo: 'Como voltar um agente para uma versão anterior?',
+    sinonimos: ['restaurar', 'desfazer publicação', 'recuperar', 'versão antiga', 'rollback'],
+    passos: [
+      'Entre no painel pela conta da empresa no Uppchannel e abra o agente.',
+      'Em "Mais ações", escolha "Histórico de versões".',
+      'Na versão que você quer, clique em "Restaurar para o rascunho" e confirme. A versão no ar continua atendendo.',
+      'Se aparecer um aviso de que ela voltou só em parte, leia o que ficou de fora.',
+      'No editor, confira as etapas e teste o agente.',
+      'Clique em "Publicar". Só então os clientes passam a falar com a versão recuperada.',
+    ],
+  }),
+  daUpp({
+    id: 'upp-voltar-dados-da-empresa',
+    titulo: 'Como recuperar uma versão anterior dos dados da empresa?',
+    sinonimos: ['restaurar', 'desfazer', 'cadastro errado', 'horário errado', 'versão antiga'],
+    passos: [
+      'Em "Empresas", abra a empresa e vá para a aba "Dados da empresa".',
+      'Desça até "Histórico de versões" e ache a versão pela data e pela nota.',
+      'Clique em "Restaurar para o rascunho" e confirme. Isso ainda não muda o que os agentes usam.',
+      'Confira os campos e clique em "Publicar".',
+      'Escreva a "Nota da publicação" e confirme. Os agentes passam a usar estes dados nas próximas mensagens.',
     ],
   }),
   // UPP-15: checklist de entrada em produção

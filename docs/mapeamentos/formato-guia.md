@@ -123,7 +123,7 @@ Observação sobre o exemplo 2: o Ruda diz que o que fazer **sem PDF** depende d
 | **Etapa** | Opcional. A etapa do editor da tarefa ("Etapa: X" na página e filtro do Guia rápido). Tarefas gerais (visão geral, lista de agentes, publicação, integração) não têm. |
 | **Etapas relacionadas** | Opcional. Outras etapas em que a tarefa aparece no Guia rápido (ex.: "Identidade e Tom" aparece em Identidade e em Tom). |
 | **Ir para a etapa** | Opcional. O botão "Ir para" no Guia rápido. |
-| **Público** | `cliente` ou `upp`. As 19 tarefas da equipe Upp usam o mesmo formato: um bloco `passos` cada, sem capítulo e sem etapa. |
+| **Público** | `cliente` ou `upp`. As 26 tarefas da equipe Upp usam o mesmo formato: um bloco `passos` cada, sem capítulo e sem etapa. |
 
 No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](criar-agente)` é link para outra tarefa.
 
@@ -145,4 +145,8 @@ No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](cr
 **Pendências:**
 - Aprovação da Upp do texto do Mateus (o painel mostra o documento como está).
 - Quando uma tela mudar, a captura e o texto da tarefa precisam mudar junto (o teste não confere a imagem contra a tela).
-- Guia da equipe Upp: faltam UPP-11 (consumo), UPP-12 (auditoria), UPP-13 (diagnóstico) e UPP-14 (publicação e recuperação), que dependem de telas que ainda vão mudar.
+- Guia da equipe Upp, UPP-11 a UPP-14 (21/12): escritas só com o que já está na `main`. **Pendente**, para quando cada tela entrar:
+  - UPP-11 (consumo): não há tela com o consumo real por empresa ou por período; o guia cobre a estimativa por mensagem e o limite de leitura de imagens.
+  - UPP-12 (auditoria): não há tela da auditoria geral (os registros ficam no banco); o guia cobre o histórico de acessos e o de versões.
+  - UPP-13 (diagnóstico): não há tela do rastro de uma conversa nem da saúde do motor; o guia cobre a aba "Falhas".
+  - UPP-14 (publicação e recuperação): a revisão final por etapa e a comparação de versões por etapa (DEV-366) estão em `feat/comparador-por-etapa-telas`, ainda fora da `main`. Atualizar o servidor e restaurar o banco continuam em `docs/operacao.md`.
