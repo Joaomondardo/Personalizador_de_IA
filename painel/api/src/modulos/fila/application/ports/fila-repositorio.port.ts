@@ -13,6 +13,8 @@ export interface FilaRepositorio {
    */
   concluir(ctx: ContextoAcesso, jobId: string, tentativa: number): Promise<boolean>;
   reagendar(ctx: ContextoAcesso, jobId: string, tentativa: number, executarApos: Date, erro: string): Promise<boolean>;
+  /** Volta a PENDENTE até `executarApos` e devolve a tentativa: o handler não chegou a trabalhar. */
+  adiar(ctx: ContextoAcesso, jobId: string, tentativa: number, executarApos: Date): Promise<boolean>;
   falhar(ctx: ContextoAcesso, jobId: string, tentativa: number, erro: string): Promise<boolean>;
   /** Heartbeat: estende `bloqueado_ate` enquanto o handler roda. `false` se a execução foi substituída. */
   estenderLease(ctx: ContextoAcesso, jobId: string, tentativa: number, leaseMs: number): Promise<boolean>;

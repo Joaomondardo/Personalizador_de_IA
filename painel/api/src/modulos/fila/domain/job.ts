@@ -110,3 +110,14 @@ export class ErroJobPermanente extends Error {
     this.name = 'ErroJobPermanente';
   }
 }
+
+/**
+ * O handler ainda não pode rodar este job (ex.: todas as vagas de um recurso ocupadas). Não é falha: o job volta a esperar por `esperaMs`,
+ * sem gastar tentativa, sem erro gravado e sem ocupar uma vaga da fila. Lance antes de qualquer efeito.
+ */
+export class JobAdiado extends Error {
+  constructor(readonly esperaMs: number) {
+    super('Job adiado');
+    this.name = 'JobAdiado';
+  }
+}

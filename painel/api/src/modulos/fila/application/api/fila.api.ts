@@ -2,12 +2,13 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { EntradaJob, FiltroRepasse, GravacaoRepasse, InfoJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
 
-export { ErroJobPermanente, MAX_TENTATIVAS } from '../../domain/job';
+export { ErroJobPermanente, JobAdiado, MAX_TENTATIVAS } from '../../domain/job';
 export type { EntradaJob, FiltroRepasse, GravacaoRepasse, InfoJob, JobEnfileirado, ResultadoCancelamento, ResumoFilaAgente } from '../../domain/job';
 
 /**
  * O handler reentra em escopo de tenant do job (`ctx.escopo === 'tenant'`, papel SISTEMA).
- * Se lançar erro, o job é repetido com backoff até 5 tentativas; `ErroJobPermanente` falha de vez.
+ * Se lançar erro, o job é repetido com backoff até 5 tentativas; `ErroJobPermanente` falha de vez;
+ * `JobAdiado` só espera, sem gastar tentativa.
  */
 export type HandlerJob = (ctx: ContextoAcesso, payload: Record<string, unknown>, job: InfoJob) => Promise<void>;
 

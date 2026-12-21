@@ -26,6 +26,9 @@ export type CriarEmpresaDto = z.infer<typeof criarEmpresaSchema>;
 
 export const alterarAcessoSchema = z.object({ acessoHabilitado: z.boolean() }).strict();
 
+/** Páginas de imagem e PDF escaneado por dia; zero desliga. O teto só evita erro de digitação. */
+export const alterarLimiteVisaoSchema = z.object({ limitePaginasVisao: z.number().int().min(0).max(10_000) }).strict();
+
 
 /**
  * Rota de transição `/tenants/.../dados`. Desde o EMP-4 (DEV-364) só aceita o nome interno da conta (só a Upp altera; o cliente recebe
