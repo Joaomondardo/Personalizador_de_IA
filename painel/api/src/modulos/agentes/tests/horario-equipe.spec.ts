@@ -130,3 +130,15 @@ describe('comparar versões', () => {
     expect(compararConfigs(de, de)).toEqual([]);
   });
 });
+
+// Cruzamento do #73 com o #74: tema a evitar fora do horário da equipe. As duas orientações precisam conviver: transferir sempre, e fora do
+// horário com a despedida que avisa (o motor garante a despedida: test_transferencia_fora_do_horario.py).
+it('temas a evitar com horário da equipe: a instrução de transferir e a da despedida fora do horário vão juntas, e o manifesto leva o horário', () => {
+  const base = comHorario('Diga que voltamos amanhã.');
+  const saida = compilarPrompt(entradaDeTeste({ ...base, habilidades: { ...base.habilidades, ativas: ['transferir_para_equipe'] }, regras: { ...base.regras, temasEvitar: ['política'] } }));
+  expect(saida.prompt).toContain('diga com educação que vai passar o atendimento para uma pessoa da equipe e transfira');
+  expect(saida.prompt).toContain(INSTRUCAO_HORARIO_ATENDIMENTO);
+  expect(saida.prompt).toContain('Diga que voltamos amanhã.');
+  expect(saida.prompt).toContain('política');
+  expect(saida.execucao).toMatchObject({ horario: { faixas: COMERCIAL } });
+});
