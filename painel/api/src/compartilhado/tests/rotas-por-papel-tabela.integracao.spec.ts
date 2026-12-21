@@ -125,6 +125,7 @@ const TABELA: Record<string, string> = {
   'GET /agents': 'GL',
   'GET /agents/:id': 'GL',
   'GET /agents/:id/draft-revisions': 'GL',
+  'GET /agents/:id/review': 'GL',
   'POST /agents/:id/token-estimate': 'GL',
   'GET /agents/:id/validation': 'GL',
   'GET /agents/:id/versions': 'GL',
