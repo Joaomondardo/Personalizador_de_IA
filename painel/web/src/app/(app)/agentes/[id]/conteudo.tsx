@@ -27,6 +27,7 @@ import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
 import { EtapaHabilidades } from './_editor/EtapaHabilidades';
+import { EtapaHorarioEquipe } from './_editor/EtapaHorarioEquipe';
 import { irParaBloco } from './_editor/AcoesHabilidades';
 import { lerTodosDestinos } from './_editor/acoes';
 import { EtapaRegras } from './_editor/EtapaRegras';
@@ -245,6 +246,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
     mostrarObrigatorias,
+    diasComFaixasJuntadas: rascunho.diasComFaixasJuntadas,
     recarregarAgente: () => {
       carga.recarregar();
       recarregarValidacaoRef.current();
@@ -402,6 +404,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
+      leNumerosDosAgentes={rascunho.config.habilidades?.ativas?.includes('ler_atividade_agentes') ?? false}
+      faixasEquipe={rascunho.config.horarios?.faixas ?? []}
       etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
       aoIrParaEtapa={(id) => {
         // Na tela estreita o teste cobre o editor: fecha para a etapa aparecer.
@@ -554,7 +558,16 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
             {bloqueantesGerais.length > 0 && (
               <ul className="u-agente-resumo__lista u-help">
                 {bloqueantesGerais.map((p, i) => (
-                  <li key={i}>{p.mensagem}</li>
+                  <li key={i}>
+                    {p.mensagem}
+                    {/* EMP-5: a pendência de empresa nunca publicada leva a "Sobre a empresa". Rótulo PROPOSTA (para a Upp). */}
+                    {p.referencia === 'empresa' && (
+                      <>
+                        {' '}
+                        <Link href="/empresa">Abrir os dados da empresa</Link>
+                      </>
+                    )}
+                  </li>
                 ))}
               </ul>
             )}
@@ -804,6 +817,8 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return <EtapaFormatacao />;
     case 'habilidades':
       return <EtapaHabilidades />;
+    case 'horarios':
+      return <EtapaHorarioEquipe />;
     case 'ia': // etapa antiga: o conteudo vive em 'respostas'
       return null;
     case 'revisao':

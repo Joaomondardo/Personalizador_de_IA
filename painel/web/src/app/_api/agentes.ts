@@ -133,7 +133,7 @@ export interface ConfigAgente {
     /** Configuracao de cada habilidade de atendimento (transferir, concluir, atualizar contato), por chave de habilidade. */
     acoes?: Record<string, Record<string, unknown>>;
   };
-  regras?: { cliente?: string[]; conduta?: string[] };
+  regras?: { cliente?: string[]; conduta?: string[]; temasEvitar?: string[]; informacoesMencionar?: string[] };
   ia?: {
     provedorId?: string | null;
     modelo?: string;
@@ -147,6 +147,15 @@ export interface ConfigAgente {
   problemas?: { mensagem?: string };
   /** Memória da conversa: só durante o atendimento (padrão) ou por contato, por 30 dias. Ausente = sessão. */
   memoria?: { modo?: 'sessao' | 'contato' };
+  /** Horário da equipe humana (fuso de Brasília): guia a transferência. Independe do horário de funcionamento da empresa. */
+  horarios?: { faixas?: FaixaEquipe[]; mensagemFora?: string };
+}
+
+/** Uma faixa do horário da equipe: `dia` 0 (domingo) a 6 (sábado), `inicio` e `fim` em HH:MM (o fim vai até 24:00). */
+export interface FaixaEquipe {
+  dia: number;
+  inicio: string;
+  fim: string;
 }
 
 export type SituacaoBase = 'OK' | 'REVISAO_NOVA' | 'BASE_ARQUIVADA' | 'INDISPONIVEL';
@@ -226,7 +235,7 @@ export interface DetalheAgente {
   atualizadoEm: string;
 }
 
-export type IdEtapa = 'quem' | 'objetivo' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+export type IdEtapa = 'quem' | 'objetivo' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export interface PendenciaValidacao {
   etapa: IdEtapa;
@@ -277,6 +286,8 @@ export interface ResultadoRascunho {
   atualizadoEm: string;
   alterado: boolean;
   config: ConfigAgente;
+  /** Dias (0 a 6) em que faixas que se sobrepunham ou se encostavam foram juntadas ao salvar. */
+  diasComFaixasJuntadas?: number[];
 }
 
 export interface VersaoAgente {

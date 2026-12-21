@@ -38,6 +38,8 @@ function lerPermissoes(json: Prisma.JsonValue): Record<string, NivelPermissao> {
   if (!('objetivo.id' in niveis) && antigo !== undefined) niveis['objetivo.id'] = antigo;
   // As respostas às perguntas do objetivo (Frente P) herdam o nível da escolha do objetivo nos perfis gravados antes da folha existir.
   if (!('objetivo.respostas' in niveis) && 'objetivo.id' in niveis) niveis['objetivo.respostas'] = niveis['objetivo.id']!;
+  // As listas das Respostas padrão (Passo 2) herdam o nível de `regras.cliente` nos perfis gravados antes das folhas existirem (sem migração).
+  for (const folha of ['regras.temasEvitar', 'regras.informacoesMencionar']) if (!(folha in niveis) && 'regras.cliente' in niveis) niveis[folha] = niveis['regras.cliente']!;
   return niveis;
 }
 

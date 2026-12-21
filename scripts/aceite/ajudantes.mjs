@@ -153,3 +153,25 @@ export async function revisaoDoRascunho(cliente, agenteId) {
   if (r.status !== 200) throw new Error(`Não foi possível ler a revisão do rascunho (${r.status}): ${JSON.stringify(r.corpo)}`);
   return r.corpo.revisaoRascunho;
 }
+
+/**
+ * Cadastra o horário da equipe (segunda a sexta, 08:00 às 18:00) no rascunho do agente. Publicar exige o horário (PASSO 2 de 21/12):
+ * os fluxos que publicam chamam isto ANTES de testar, porque o horário entra no hash do teste.
+ */
+export async function definirHorarioEquipe(cliente, agenteId) {
+  const detalhe = (await cliente.get(`/agents/${agenteId}`)).corpo;
+  const faixas = [1, 2, 3, 4, 5].map((dia) => ({ dia, inicio: '08:00', fim: '18:00' }));
+  const r = await cliente.patch(`/agents/${agenteId}/draft`, { patch: { 'horarios.faixas': faixas }, revisaoBase: detalhe.revisaoRascunho });
+  if (r.status !== 200) throw new Error(`não gravou o horário da equipe: ${r.status} ${JSON.stringify(r.corpo)}`);
+}
+
+/** Publicar um agente exige os dados da empresa publicados ao menos uma vez (EMP-5). Dados fictícios; não faz nada se já houver versão. */
+export async function garantirEmpresaPublicada(cliente) {
+  const empresa = (await cliente.get('/tenants/atual/empresa')).corpo;
+  if (empresa.publicada) return;
+  const nome = (await cliente.get('/auth/sessao')).corpo.conta.nome;
+  const g = await cliente.patch('/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, setor: 'Varejo', razaoSocial: `${nome} Ltda`, nomeFantasia: nome, cnpj: '11222333000181' });
+  if (g.status !== 200) throw new Error(`não gravou os dados da empresa: ${g.status} ${JSON.stringify(g.corpo)}`);
+  const p = await cliente.post('/tenants/atual/empresa/publish', { nota: 'Preparo do aceite' });
+  if (![200, 201].includes(p.status)) throw new Error(`não publicou a empresa: ${p.status} ${JSON.stringify(p.corpo)}`);
+}

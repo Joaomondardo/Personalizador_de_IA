@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, observarHosts, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, garantirEmpresaPublicada, limparSobrasE2E, linkDeEntrada, observarHosts, PASTA_EVIDENCIAS, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const PASTA = join(PASTA_EVIDENCIAS, 'roteiro');
 let passo = 0;
@@ -31,6 +31,7 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
 
   test.beforeAll(async () => {
     api = await clienteApi('alfa');
+    await garantirEmpresaPublicada(api);
     await limparSobrasE2E(api);
   });
 

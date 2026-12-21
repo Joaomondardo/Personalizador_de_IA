@@ -11,6 +11,8 @@ import { NOMES_ACAO, TEXTO_ENCERRAMENTO, testeApi, type AcaoSimulada, type Consu
 import { SimularSituacao, errosDaSimulacao, type ValoresSimulacao } from './SimularSituacao';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { etapaDaPendencia } from '../_editor/vocabulario';
+import { brasiliaLocal, instanteDeBrasilia } from '../_editor/horario-equipe';
+import type { FaixaEquipe } from '../../../../_api/agentes';
 
 type ItemChat =
   | { tipo: 'mensagem'; m: MensagemTeste }
@@ -41,7 +43,11 @@ interface Props {
   atrasoDigitacao?: number;
   /** Destinos do limite de transferencia do rascunho (pode estar vazio): ajudam a nomear o marcador "Atendimento transferido para ...". */
   destinos?: Array<{ chave: string; nome: string }>;
+  /** O agente le os numeros dos agentes de IA (Gestores): no teste a lista de quem pode conversar nao e conferida, e a nota avisa. */
+  leNumerosDosAgentes?: boolean;
   aoFechar?: () => void;
+  /** Faixas do horário da equipe do rascunho: o chat mostra se a equipe está dentro ou fora, pelo horário simulado. */
+  faixasEquipe?: FaixaEquipe[];
 }
 
 const HORA = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -214,7 +220,7 @@ function textoFormatacaoNaoAplicada(motivo: string | null): string {
 let contador = 0;
 const idLocal = () => `local-${(contador += 1)}`;
 
-export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = [], aoIrParaEtapa, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], aoFechar }: Props) {
+export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = [], aoIrParaEtapa, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], leNumerosDosAgentes = false, aoFechar, faixasEquipe = [] }: Props) {
   const { tratarErro } = useSessao();
   const [rodada, setRodada] = useState(0);
   const estado = useCarregar((s) => testeApi.obter(agenteId, s), [agenteId, rodada]);
@@ -231,7 +237,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
   const [consumos, setConsumos] = useState<Record<string, ConsumoTeste>>({});
   const [reiniciando, setReiniciando] = useState(false);
   // Simulacao da sessao: contato. `aplicada` e o que a API ja tem (para avisar que a mudanca vale na proxima mensagem).
-  const [sim, setSim] = useState<ValoresSimulacao>({ nome: '', telefone: '' });
+  const [sim, setSim] = useState<ValoresSimulacao>({ nome: '', telefone: '', agora: '' });
   const [simAplicada, setSimAplicada] = useState<ValoresSimulacao | null>(null);
   const [envios, setEnvios] = useState(0);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -250,7 +256,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
     setConversaId(d.conversaId);
     setRascunhoMudou(d.desatualizada);
     setConsumos({});
-    const doServidorSim: ValoresSimulacao = { nome: d.contatoTeste?.nome ?? '', telefone: d.contatoTeste?.telefone ?? '' };
+    const doServidorSim: ValoresSimulacao = { nome: d.contatoTeste?.nome ?? '', telefone: d.contatoTeste?.telefone ?? '', agora: brasiliaLocal(d.agoraSimulado) };
     setSim(doServidorSim);
     setSimAplicada(doServidorSim);
     const doServidor: ItemChat[] = d.mensagens.map((m) => (m.papel === 'sistema' ? { tipo: 'sistema', id: m.id, texto: m.texto } : { tipo: 'mensagem', m }));
@@ -278,7 +284,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
   const bloqueado = !podeTestar || pendenciasServidor.length > 0;
   const errosSim = errosDaSimulacao(sim);
   const simInvalida = Object.keys(errosSim).length > 0;
-  const simAlterada = simAplicada !== null && (sim.nome.trim() !== simAplicada.nome.trim() || sim.telefone.trim() !== simAplicada.telefone.trim());
+  const simAlterada = simAplicada !== null && (sim.nome.trim() !== simAplicada.nome.trim() || sim.telefone.trim() !== simAplicada.telefone.trim() || sim.agora !== simAplicada.agora);
   const motivos: Array<{ mensagem: string; etapa?: string }> = motivosBloqueio.length ? motivosBloqueio : pendenciasServidor.map((p) => ({ mensagem: p.mensagem, etapa: p.etapa ? etapaDaPendencia(p.etapa, etapas) : undefined }));
 
   const enviar = useCallback(async () => {
@@ -291,7 +297,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
     setDigitando(true);
     try {
       await aoAguardarSalvamento();
-      const r = await testeApi.enviar(agenteId, mensagem, conversaId, { contatoTeste: { nome: sim.nome, telefone: sim.telefone } });
+      const r = await testeApi.enviar(agenteId, mensagem, conversaId, { contatoTeste: { nome: sim.nome, telefone: sim.telefone }, ...(sim.agora ? { agoraSimulado: instanteDeBrasilia(sim.agora) } : {}) });
       setSimAplicada(sim);
       setEnvios((x) => x + 1);
       // A API abriu outra sessao (rascunho mudou, memoria perdida): o historico antigo nao vale mais.
@@ -401,8 +407,10 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
         <p className="u-teste__legenda u-teste__nota">O rascunho mudou depois desta conversa. Ao enviar a próxima mensagem, o teste recomeça com a versão atual.</p>
       )}
       {demonstracao && <div className="u-teste__demo"><Icone nome="info" />Respostas simuladas: ambiente de demonstração.</div>}
+      {/* GA-1: texto aprovado pelo João em 21/12/2026. */}
+      {leNumerosDosAgentes && <p className="u-teste__legenda u-teste__nota">No teste você vê os números. No WhatsApp, só os telefones de &ldquo;Quem pode conversar com o Gestor?&rdquo; recebem.</p>}
 
-      {podeEnviar && simAplicada && <SimularSituacao valores={sim} aoMudar={setSim} alterado={simAlterada} desabilitado={digitando || bloqueado} recolherQuando={envios} />}
+      {podeEnviar && simAplicada && <SimularSituacao faixasEquipe={faixasEquipe} valores={sim} aoMudar={setSim} alterado={simAlterada} desabilitado={digitando || bloqueado} recolherQuando={envios} />}
 
       <div className="u-teste__corpo">
         {estado.carregando ? (

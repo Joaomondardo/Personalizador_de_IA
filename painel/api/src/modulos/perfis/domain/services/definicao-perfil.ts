@@ -106,6 +106,8 @@ export function validarDefinicaoPerfil(def: DefinicaoPerfil): ProblemaDefinicao[
     const valor = lerFolha(def.padroes, campo);
     // As respostas às perguntas do objetivo começam vazias: perfil sem a folha nos padrões vale vazio (Frente P).
     if (valor === undefined && campo === 'objetivo.respostas') continue;
+    // As listas das Respostas padrão (Passo 2) começam vazias: perfil gravado antes delas existirem vale vazio, sem migração.
+    if (valor === undefined && (campo === 'regras.temasEvitar' || campo === 'regras.informacoesMencionar')) continue;
     if (valor === undefined) {
       problemas.push({ campo: `padroes.${campo}`, mensagem: 'Informe o valor padrão deste campo.' });
       continue;

@@ -3,7 +3,7 @@
 // O canal é o simulado da demonstração: nada chega ao Uppchannel. O agente criado é ARQUIVADO no fim.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi, lerEnv, revisaoDoRascunho, URL_API } from './ajudantes.mjs';
+import { COMPANY, definirHorarioEquipe, exigirApi, garantirEmpresaPublicada, lerEnv, revisaoDoRascunho, URL_API } from './ajudantes.mjs';
 import { entrarAlfa, sufixoUnico } from './ajudantes-acesso.mjs';
 
 describe('CRM: resultado liberado em marcar_resultado_card', () => {
@@ -26,6 +26,7 @@ describe('CRM: resultado liberado em marcar_resultado_card', () => {
   before(async () => {
     await exigirApi();
     gestor = await entrarAlfa();
+    await garantirEmpresaPublicada(gestor);
     const perfil = (await gestor.get('/profiles')).corpo.itens.find((p) => p.nome === 'Atendimento geral');
     assert.ok(perfil, 'perfil do seed ausente');
     const a = await gestor.post('/agents', { perfilId: perfil.id, nome: `Aceite resultado ${sufixo}` });
@@ -49,6 +50,7 @@ describe('CRM: resultado liberado em marcar_resultado_card', () => {
   });
 
   it('publicado com só ganho: o gateway recusa perdido (sem gastar a tentativa) e aceita ganho', async () => {
+    await definirHorarioEquipe(gestor, agenteId);
     const p = await gestor.post(`/agents/${agenteId}/publish`, { nota: 'Só ganho', revisaoBase: await revisaoDoRascunho(gestor, agenteId) });
     assert.ok([200, 201].includes(p.status), JSON.stringify(p.corpo));
     const versoes = (await gestor.get(`/agents/${agenteId}/versions`)).corpo;

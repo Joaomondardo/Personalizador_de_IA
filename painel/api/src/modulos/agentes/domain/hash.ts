@@ -110,6 +110,17 @@ export function configParaHash<T>(config: T, objetivos?: ObjetivosParaHash): T {
   if (memoria !== undefined) {
     if (!ehRegistro(memoria) || memoria.modo === undefined || memoria.modo === null || memoria.modo === 'sessao') delete saida.memoria;
   }
+  // Horário da equipe sem faixas e sem orientação conta como AUSENTE: todo agente gravado antes de o horário existir mantém o mesmo hash.
+  const horarios = saida.horarios;
+  if (horarios !== undefined) {
+    if (!ehRegistro(horarios)) delete saida.horarios;
+    else {
+      const { faixas, mensagemFora, ...resto } = horarios;
+      const novo = { ...resto, ...(vazio(faixas) ? {} : { faixas }), ...(vazio(mensagemFora) ? {} : { mensagemFora }) };
+      if (Object.keys(novo).length === 0) delete saida.horarios;
+      else saida.horarios = novo;
+    }
+  }
   // Configuração das ações (`habilidades.acoes`) ausente, vazia ou só com entradas vazias conta como AUSENTE: o que foi gravado antes
   // dela existir (e todo agente sem ação configurada) mantém o mesmo hash.
   const habilidades = saida.habilidades;
@@ -129,6 +140,13 @@ export function configParaHash<T>(config: T, objetivos?: ObjetivosParaHash): T {
     const conduta = copia.conduta;
     if (conduta === undefined || conduta === null || (Array.isArray(conduta) && [...conduta].sort().join() === [...IDS_CONDUTA].sort().join())) delete copia.conduta;
     else if (Array.isArray(conduta)) copia.conduta = [...conduta].sort(); // a ordem em que se liga não muda o prompt
+    saida.regras = copia;
+  }
+  // Respostas padrão (Passo 2): lista vazia conta como AUSENTE, para o hash do que foi gravado antes dos campos existirem continuar igual.
+  const regrasDoHash = saida.regras;
+  if (ehRegistro(regrasDoHash)) {
+    const copia = { ...regrasDoHash };
+    for (const lista of ['temasEvitar', 'informacoesMencionar']) if (vazio(copia[lista])) delete copia[lista];
     saida.regras = copia;
   }
   return saida as T;

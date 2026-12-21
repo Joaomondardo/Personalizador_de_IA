@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type AppDescartavel, chamar, cookieDeCliente, subirApp } from '../../acesso/tests/app-descartavel';
 import { REGRAS_PROTEGIDAS_PADRAO } from '../../perfis/domain/campos';
+import { HORARIO_DE_TESTE } from './fixtures';
 import { configBase, LIMITES_BASE, perfilBase } from '../../perfis/tests/fixtures';
 
 let a: AppDescartavel;
@@ -63,6 +64,12 @@ beforeAll(async () => {
      VALUES ($1, 'Perfil da revisão', '', 'Função fictícia', 'português do Brasil', $2, $3, $4, $5, $6, true, true, 'PUBLICADO', now())`,
     [perfilId, JSON.stringify(REGRAS_PROTEGIDAS_PADRAO), JSON.stringify(padroes), JSON.stringify(perfil.permissoes), JSON.stringify(perfil.habilidades), JSON.stringify(LIMITES_BASE)],
   );
+  // Publicar exige os dados da empresa publicados (21/12); dados fictícios.
+  const empresa = await get('/tenants/atual/empresa');
+  const g = await chamar(a, cookie, 'PATCH', '/tenants/atual/empresa', { revisaoBase: empresa.rascunho.revisao, razaoSocial: 'Empresa da Revisão Ltda', nomeFantasia: 'Empresa da Revisão', cnpj: '11222333000181' });
+  expect(g.status, JSON.stringify(g.corpo)).toBe(200);
+  const p = await post('/tenants/atual/empresa/publish', { nota: 'Preparo do teste' });
+  expect([200, 201], JSON.stringify(p.corpo)).toContain(p.status);
 }, 240_000);
 
 afterAll(async () => {
@@ -73,6 +80,9 @@ beforeEach(async () => {
   const r = await post('/agents', { perfilId, nome: `Revisão ${randomUUID().slice(0, 6)}` });
   expect(r.status, JSON.stringify(r.corpo)).toBe(201);
   agenteId = r.corpo.id as string;
+  // Publicar exige o horário da equipe (21/12).
+  const h = await chamar(a, cookie, 'PATCH', `/agents/${agenteId}/draft`, { patch: { 'horarios.faixas': HORARIO_DE_TESTE.faixas }, revisaoBase: await revisao() });
+  expect(h.status, JSON.stringify(h.corpo)).toBe(200);
 });
 
 /** Agente com a versão 1 publicada e o rascunho já diferente dela. */
