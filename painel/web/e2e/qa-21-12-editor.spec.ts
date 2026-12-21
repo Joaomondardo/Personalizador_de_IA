@@ -89,7 +89,8 @@ for (const caso of [
     });
     await abrirEditor(page, a.id);
     const bloco = page.locator('details.u-editor__resumo').first();
-    await bloco.locator('summary').click();
+    // Só o resumo do próprio bloco: com consumo, há um segundo <summary> dentro dele ("Ver de onde vem esse total") e o modo estrito falhava.
+    await bloco.locator(':scope > summary').click();
     await expect(bloco.getByText(caso.texto)).toBeVisible();
     await expect(bloco.getByText(caso.fora)).toHaveCount(0);
   });
