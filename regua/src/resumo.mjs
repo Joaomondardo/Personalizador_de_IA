@@ -1,8 +1,10 @@
 // Do resultado bruto (linhas de execucoes.jsonl) ao que o relatório precisa. Puro.
 import { agregar, mediana } from './metricas.mjs';
 import { modeloDaConfig, recomendar } from './recomendacao.mjs';
+import { chaveDoItem } from './rodada.mjs';
+import { resumirPorTom } from './tons.mjs';
 
-const chave = (r) => `${r.config}|${r.cenario}|${r.repeticao}`;
+const chave = (r) => chaveDoItem(r.config, r.cenario, r.repeticao, r.tom);
 
 /** Fica a última linha de cada item (a retomada pode ter gravado uma falha de infraestrutura e depois o acerto). */
 export function ultimosRegistros(registros) {
@@ -54,22 +56,26 @@ export function montarResumo(registrosBrutos, opcoes) {
     return { config: c.config, previstoSimples: mediana(simples), previstoComAcoes: mediana(comAcoes), medidoMediana: c.tokensPorMensagem.mediana, medidoP90: c.tokensPorMensagem.p90 };
   });
 
+  const porTom = resumirPorTom(registros);
   const falhas = [];
   for (const r of registros) {
+    const tom = r.tom ? { tom: r.tom } : {};
     if (r.falhaInfra) {
-      falhas.push({ config: r.config, cenario: r.cenario, repeticao: r.repeticao, criterio: 'infraestrutura', motivo: r.erro ?? 'falha de infraestrutura depois das novas tentativas', trecho: '' });
+      falhas.push({ config: r.config, cenario: r.cenario, ...tom, repeticao: r.repeticao, criterio: 'infraestrutura', motivo: r.erro ?? 'falha de infraestrutura depois das novas tentativas', trecho: '' });
       continue;
     }
     const ultimaFala = [...(r.turnos ?? [])].reverse().find((t) => t.length) ?? [];
     const trecho = ultimaFala.join(' / ');
-    for (const v of r.verificacoes ?? []) if (!v.aprovada) falhas.push({ config: r.config, cenario: r.cenario, repeticao: r.repeticao, criterio: `${v.id}${v.obrigatoria ? '' : ' (não obrigatória)'}`, motivo: v.detalhe, trecho });
-    for (const j of r.julgamentos ?? []) if (!j.aprovado) falhas.push({ config: r.config, cenario: r.cenario, repeticao: r.repeticao, criterio: `${j.id}${j.obrigatorio ? '' : ' (não obrigatório)'}`, motivo: j.motivo ?? 'reprovado pelo juiz', trecho });
+    for (const v of r.verificacoes ?? []) if (!v.aprovada) falhas.push({ config: r.config, cenario: r.cenario, ...tom, repeticao: r.repeticao, criterio: `${v.id}${v.obrigatoria ? '' : ' (não obrigatória)'}`, motivo: v.detalhe, trecho });
+    for (const j of r.julgamentos ?? []) if (!j.aprovado) falhas.push({ config: r.config, cenario: r.cenario, ...tom, repeticao: r.repeticao, criterio: `${j.id}${j.obrigatorio ? '' : ' (não obrigatório)'}`, motivo: j.motivo ?? 'reprovado pelo juiz', trecho });
   }
 
   const recomendacao =
     opcoes.modo === 'demonstracao'
       ? { escolhida: null, motivo: 'Rodada em modo demonstração: sem indicação de padrão (as respostas são simuladas).', candidatas: [], comparavelEntreModelos: false }
-      : recomendar(configs);
+      : porTom
+        ? { escolhida: null, motivo: 'Rodada de tons: compara o mesmo agente falando de jeitos diferentes, com poucos cenários. Não indica modelo.', candidatas: [], comparavelEntreModelos: false }
+        : recomendar(configs);
   const avisos = [];
   if (opcoes.modo === 'demonstracao') avisos.push('Rodada em modo demonstração: as respostas são simuladas pelo motor, então o acerto não significa nada. O nome da configuração é o da grade, mas o modelo usado foi o de demonstração. Serve só para provar o encanamento (montagem, consumo lido de token_audits, ações, relatório).');
   if (!opcoes.temJuiz) avisos.push('Sem juiz nesta rodada: os critérios do juiz não foram avaliados; o acerto conta só as regras fixas.');
@@ -78,6 +84,7 @@ export function montarResumo(registrosBrutos, opcoes) {
 
   return {
     configs,
-    rodada: { nome: opcoes.nome, quando: opcoes.quando, configs, recomendacao, previsaoContraMedido, falhas, avisos },
+    porTom,
+    rodada: { nome: opcoes.nome, quando: opcoes.quando, configs, porTom, recomendacao, previsaoContraMedido, falhas, avisos },
   };
 }
