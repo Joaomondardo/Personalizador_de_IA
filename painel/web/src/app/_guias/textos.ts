@@ -5,15 +5,14 @@
 //   [SISTEMA]        texto que ja existe no painel (a origem vem ao lado), reaproveitado sem mudanca.
 //   [PENDENTE]       nao existe nos rascunhos nem no sistema: provisorio, ate a Upp escrever o texto.
 //   [GUIA MATEUS 21/12] docs/referencia/guia-funcional-cliente-2026-12-21.pdf.
-// O conteudo das tarefas do cliente fica em tarefas.ts e vem do guia do Mateus.
+// O conteudo das tarefas do cliente fica em tarefas.ts e vem do guia do Mateus. O do guia da Upp fica na API (painel/api/src/modulos/guias),
+// inclusive a descricao da pagina: este arquivo vai para o navegador de qualquer pessoa.
 
 export const TEXTOS_GUIA = {
   /** [SISTEMA] titulo das paginas Guias (menu e paginas de hoje). */
   titulo: 'Guias',
   /** [GUIA MATEUS 21/12] descricao da pagina Guias do cliente: subtitulo da capa do "Guia funcional". */
   descricaoCliente: 'Como configurar o atendimento da sua empresa, testar as respostas e publicar seu agente no Uppchannel.',
-  /** [SISTEMA] descricao da pagina Guias da Upp. */
-  descricaoUpp: 'Guias de uso para a equipe da Upp.',
   /** [PENDENTE] nome do guia no topo do editor: "Guia rapido" e o nome do documento do Ruda (formato-guia.md, secao 3). */
   guiaRapido: 'Guia rápido',
   /** [PENDENTE] rotulo acessivel da busca. */

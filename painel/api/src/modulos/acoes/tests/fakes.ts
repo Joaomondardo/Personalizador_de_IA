@@ -137,6 +137,7 @@ export interface Montagem {
   uc: ExecutarAcaoUseCase;
   registros: NovoRegistroAcao[];
   canal: { concluir: ReturnType<typeof vi.fn>; consultarContato: ReturnType<typeof vi.fn> };
+  canais: { obterCredenciais: ReturnType<typeof vi.fn> };
   agentes: { obterSnapshotParaAcao: ReturnType<typeof vi.fn> };
   auditoria: { registrar: ReturnType<typeof vi.fn> };
   atendimento: { telefoneDoContatoEmAtendimento: ReturnType<typeof vi.fn>; contatoIdEmAtendimento: ReturnType<typeof vi.fn> };
@@ -146,7 +147,7 @@ export interface Montagem {
 }
 
 /** Use case com dublês de tudo que é de outro módulo e repositório em memória. */
-export function montar(opcoes: { falsas?: number; demo?: boolean; snapshot?: SnapshotAcao | null; repositorio?: AcaoLogRepositorio; trava?: TravaExclusiva } = {}): Montagem {
+export function montar(opcoes: { falsas?: number; demo?: boolean; snapshot?: SnapshotAcao | null; repositorio?: AcaoLogRepositorio; trava?: TravaExclusiva; estrategias?: EstrategiaAcaoFactory } = {}): Montagem {
   const registros: NovoRegistroAcao[] = [];
   const repoMemoria: AcaoLogRepositorio = {
     inserir: async (_c, r) => {
@@ -183,9 +184,9 @@ export function montar(opcoes: { falsas?: number; demo?: boolean; snapshot?: Sna
     repo,
     { MODO_DEMONSTRACAO: opcoes.demo ?? false } as Ambiente,
     consultaTeste,
-    new FabricaDeTeste(opcoes.falsas ?? 0),
+    opcoes.estrategias ?? new FabricaDeTeste(opcoes.falsas ?? 0),
     opcoes.trava ?? new TravaMemoria(),
     vinculos,
   );
-  return { uc, registros, canal, agentes, auditoria, atendimento, vinculos, consultaTeste, tipoCanal };
+  return { uc, registros, canal, canais, agentes, auditoria, atendimento, vinculos, consultaTeste, tipoCanal };
 }

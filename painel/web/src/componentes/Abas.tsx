@@ -51,7 +51,9 @@ export function Abas<V extends string>({ itens, ativa, aoMudar, rotulo, variante
           type="button"
           role="tab"
           id={`${prefixo}-aba-${it.id}`}
-          aria-controls={`${prefixo}-painel-${it.id}`}
+          // Só a aba ativa aponta para o painel: os painéis das outras não existem na página, e `aria-controls` para id inexistente é inválido (axe).
+          // E só quando quem usa passou `prefixoId` (prometendo o painel com esse id); sem ele não há painel nenhum.
+          aria-controls={prefixoId && it.id === ativa ? `${prefixo}-painel-${it.id}` : undefined}
           aria-selected={it.id === ativa}
           tabIndex={it.id === ativa ? 0 : -1}
           disabled={it.desabilitada}

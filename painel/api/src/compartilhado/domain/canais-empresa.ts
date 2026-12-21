@@ -3,6 +3,10 @@
 // PROPOSTA (aguarda aprovação do João): telefone e WhatsApp brasileiros (DDD + número); e-mail e site conferidos; endereço em partes;
 // redes Instagram, Facebook, TikTok, LinkedIn e até 3 "outras" (nome e link).
 
+import { linkHttpValido } from './link';
+
+export { linkHttpValido };
+
 export interface EnderecoEmpresa {
   rua: string;
   numero: string;
@@ -77,13 +81,9 @@ export function normalizarLink(valor: string): string | null {
   const v = valor.trim();
   if (!v) return '';
   const comEsquema = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
-  try {
-    const url = new URL(comEsquema);
-    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || /\s/.test(v)) return null;
-    return url.pathname === '/' && !url.search && !url.hash ? url.origin : url.toString();
-  } catch {
-    return null;
-  }
+  if (!linkHttpValido(comEsquema)) return null;
+  const url = new URL(comEsquema);
+  return url.pathname === '/' && !url.search && !url.hash ? url.origin : url.toString();
 }
 
 /**

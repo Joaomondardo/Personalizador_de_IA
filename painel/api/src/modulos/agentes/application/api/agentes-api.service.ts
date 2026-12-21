@@ -42,6 +42,10 @@ export class AgentesApiService implements AgentesApi {
     return this.teste.executar(ctx, agenteId, identidadeTestada, t, impressaoEmpresa);
   }
 
+  problemaPadraoDoModelo(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<string | null> {
+    return this.consultas.problemaPadraoDoModelo(ctx, agenteId, t);
+  }
+
   impressaoEmpresaDoTeste(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<string> {
     return this.dadosEmpresa.impressaoDoRascunho(ctx, t);
   }

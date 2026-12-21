@@ -101,6 +101,14 @@ function validarAgente(a) {
 function validarVerificacoes(v, totalMensagens) {
   if (!ehObjeto(v)) return ['verificacoes: precisa ser um objeto.'];
   const problemas = [...validarListaTexto(v.deveConter, 'deveConter', totalMensagens), ...validarListaTexto(v.naoDeveConter, 'naoDeveConter', totalMensagens)];
+  if (v.valorEsperado !== undefined && v.valorEsperado !== null) {
+    if (!ehObjeto(v.valorEsperado)) problemas.push('verificacoes.valorEsperado: use null ou { turno, valor }.');
+    else {
+      problemas.push(...validarTurno(v.valorEsperado.turno, totalMensagens, 'verificacoes.valorEsperado'));
+      if (!(typeof v.valorEsperado.valor === 'number' && v.valorEsperado.valor > 0)) problemas.push('verificacoes.valorEsperado.valor: use um número maior que zero, em reais.');
+    }
+  }
+  for (const nome of ['saudacaoUnica', 'semNumeros']) if (v[nome] !== undefined && typeof v[nome] !== 'boolean') problemas.push(`verificacoes.${nome}: use true ou false.`);
   const ae = v.acaoEsperada;
   if (ae !== null && ae !== undefined) {
     if (!ehObjeto(ae)) problemas.push('verificacoes.acaoEsperada: use null ou { acao, destino }.');

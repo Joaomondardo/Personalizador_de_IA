@@ -5,7 +5,7 @@
 // (decisão do dono, 16/12): o caminho feliz sem teste está em `teste-publicacao.test.mjs`.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { COMPANY, exigirApi } from './ajudantes.mjs';
+import { COMPANY, exigirApi, revisaoDoRascunho } from './ajudantes.mjs';
 import { entrarAlfa, entrarBeta, entrarUpp, sufixoUnico } from './ajudantes-acesso.mjs';
 
 describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
@@ -265,7 +265,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const v = await alfa.get(`/agents/${id}/validation`);
     assert.equal(v.status, 200);
     assert.equal(v.corpo.podePublicar, false, JSON.stringify(v.corpo));
-    const r = await alfa.post(`/agents/${id}/publish`, { nota: 'Primeira tentativa' });
+    const r = await alfa.post(`/agents/${id}/publish`, { nota: 'Primeira tentativa', revisaoBase: await revisaoDoRascunho(alfa, id) });
     assert.equal(r.status, 400, JSON.stringify(r.corpo));
     assert.equal(r.corpo.codigo, 'PUBLICACAO_BLOQUEADA');
     const pendencias = r.corpo.detalhes?.pendencias ?? r.corpo.pendencias ?? [];

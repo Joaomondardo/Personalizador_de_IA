@@ -26,8 +26,10 @@ import {
   transferirParaTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { idDoCanalSeguro } from '../../../../compartilhado/domain/id-canal-seguro';
+import { HABILIDADE_LER_ATIVIDADE, PERGUNTA_QUEM_PODE } from '../atividade-agentes';
 import { type AcaoGateway, DEFINICOES_ACAO, type DefinicaoAcao, type PedidoAcao, type ResultadoAcao } from '../acao';
 import { type ItemBruto, MAXIMO_BUSCA } from './lista-catalogo';
+import { compararDaResposta, type PedidoPeriodo, PERIODO_PADRAO, periodoDaResposta } from './periodo-atividade';
 import { emailValido, limparLinha, limparMensagem, neutralizarFormula, normalizarNumero, tamanhoCodePoints } from './texto-acao';
 
 /** Configuração das ações no agente (`config.habilidades.acoes`), congelada na versão: uma entrada por chave de habilidade. */
@@ -43,6 +45,8 @@ export interface SnapshotDaAcao {
   assinatura: string | null;
   /** Config das ações da versão congelada. Define os ids permitidos (equipe, atendente, funil...): o modelo escolhe dentro deles e o id escolhido é conferido contra ela. */
   configAcoes: ConfigAcoesSnapshot;
+  /** Respostas do cliente às perguntas do objetivo, da versão congelada (`config.objetivo.respostas`). Ausente = nenhuma. */
+  respostas?: Readonly<Record<string, unknown>>;
 }
 
 /** O que a regra decidiu fazer. Regras futuras acrescentam aqui os ids já resolvidos a partir de `configAcoes`. */
@@ -676,6 +680,39 @@ export const regraConsultarPainel: RegraAcao = {
   textoSucesso: () => 'Painel do CRM consultado.',
 };
 
+// ---------- números dos agentes de IA (contrato/README.md, seção 3.7) ----------
+
+export interface PlanoLerAtividade extends PlanoAcao {
+  readonly acao: typeof HABILIDADE_LER_ATIVIDADE;
+  /** Resposta crua de "Quem pode conversar com o Gestor?". Tem telefones: só serve para a comparação, nunca vai a log nem ao modelo. */
+  readonly quemPode: unknown;
+  readonly periodo: PedidoPeriodo;
+  readonly comparar: boolean;
+  readonly agentesIncluidos: unknown;
+}
+
+export const regraLerAtividade: RegraAcao = {
+  acao: HABILIDADE_LER_ATIVIDADE,
+  ...DEFINICOES_ACAO.ler_atividade_agentes,
+  planejar: (pedido, snapshot) => {
+    if (!snapshot.habilidades.includes(HABILIDADE_LER_ATIVIDADE)) return recusa(RECUSAS.habilidadeAusente);
+    const respostas = snapshot.respostas ?? {};
+    const { periodo, inicio, fim, comparar } = Object.fromEntries(Object.entries(pedido.parametros).map(([k, v]) => [k, v.trim()])) as Partial<Record<string, string>>;
+    const plano: PlanoLerAtividade = {
+      acao: HABILIDADE_LER_ATIVIDADE,
+      quemPode: respostas[PERGUNTA_QUEM_PODE],
+      // O que o gestor pediu na conversa vale mais do que a resposta gravada.
+      periodo: inicio || fim ? { inicio, fim } : { periodo: periodo || (periodoDaResposta(respostas['periodo-padrao']) ?? PERIODO_PADRAO) },
+      comparar: compararDaResposta(comparar || respostas['comparar-anterior']),
+      agentesIncluidos: respostas['agentes-incluidos'],
+    };
+    return { ok: true, plano };
+  },
+  // Nunca usada: a leitura é interna e também roda de verdade no teste (`consultarInterno` da estratégia).
+  simular: () => simulado('Números dos agentes de IA consultados.', 'Números dos agentes de IA consultados.'),
+  textoSucesso: () => 'Números dos agentes de IA consultados.',
+};
+
 /** Factory das regras: uma por habilidade. */
 const REGRAS: ReadonlyMap<AcaoGateway, RegraAcao> = new Map<AcaoGateway, RegraAcao>(
   [
@@ -685,6 +722,7 @@ const REGRAS: ReadonlyMap<AcaoGateway, RegraAcao> = new Map<AcaoGateway, RegraAc
     regraListarEtiquetas,
     regraListarPaineis,
     regraConsultarPainel,
+    regraLerAtividade,
     regraConcluirAtendimento,
     regraTransferirAtendimento,
     regraAtualizarContato,

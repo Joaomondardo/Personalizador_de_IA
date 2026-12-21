@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { agentesApi, registrarGravacaoDeSaida, type ConfigAgente, type DetalheAgente, type ViolacaoCampo } from '../../../../_api/agentes';
+import { agentesApi, registrarGravacaoDeSaida, type ConfigAgente, type DetalheAgente, type PerguntaObjetivo, type RespostasObjetivo, type ViolacaoCampo } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { respostasParaEnviar } from './respostas';
 import { CAMPO_PERMISSAO, validarCampo } from './vocabulario';
 
 export type EstadoSalvamento = 'ocioso' | 'pendente' | 'salvando' | 'salvo' | 'erro';
@@ -46,16 +47,21 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [conflito, setConflito] = useState(false);
+  const [diasComFaixasJuntadas, setDiasComFaixasJuntadas] = useState<number[]>([]);
 
   const revisao = useRef(inicial.revisaoRascunho);
   const pendentes = useRef<Record<string, unknown>>({});
+  // As respostas do objetivo que o servidor tem e as que estão a caminho. A tela não serve para saber: ela guarda também a que não vale.
+  const respostasSalvas = useRef<RespostasObjetivo>(inicial.config.objetivo?.respostas ?? {});
+  const respostasACaminho = useRef<RespostasObjetivo | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const emVoo = useRef(0);
   // So campos que o perfil libera para edicao vao ao servidor (campo oculto ou so de leitura nunca sai daqui).
   const permissoesRef = useRef(inicial.perfil.permissoes);
   permissoesRef.current = inicial.perfil.permissoes;
-  const podeGravar = useCallback((campo: string) => permissoesRef.current[CAMPO_PERMISSAO[campo] ?? campo] === 'edicao', []);
+  // O horário da equipe não tem folha de permissão: vale para quem edita o rascunho (a tela só chama `alterar` nesse caso).
+  const podeGravar = useCallback((campo: string) => campo.startsWith('horarios.') || permissoesRef.current[CAMPO_PERMISSAO[campo] ?? campo] === 'edicao', []);
   const conflitoRef = useRef(false);
   const errosRef = useRef(errosCampo);
   errosRef.current = errosCampo;
@@ -83,18 +89,25 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         return;
       }
       pendentes.current = {};
+      respostasACaminho.current = patch['objetivo.respostas'] as RespostasObjetivo | undefined;
       emVoo.current += 1;
       setEstado('salvando');
       setErroGeral(null);
       try {
         const r = await agentesApi.alterarRascunho(agenteId, patch, revisao.current);
         revisao.current = r.revisao;
+        respostasSalvas.current = r.config.objetivo?.respostas ?? {};
         // O que o servidor ajusta sozinho ao gravar outro campo entra na tela na hora, se o cliente não mexeu nele nesse meio tempo:
         // escolher o objetivo pode ligar uma ação (SDR: "registrar no CRM" liga "Criar card no CRM") e a mensagem de problema em branco
         // volta ao texto padrão do modelo (QA de 21/12, achados 3 e 9).
         const doServidor: Array<[string, unknown]> = [];
         if ('objetivo.id' in patch && !('habilidades.ativas' in patch) && r.config.habilidades?.ativas) doServidor.push(['habilidades.ativas', r.config.habilidades.ativas]);
         if (typeof patch['problemas.mensagem'] === 'string' && !patch['problemas.mensagem'].trim() && r.config.problemas?.mensagem) doServidor.push(['problemas.mensagem', r.config.problemas.mensagem]);
+        // Faixas do horário da equipe: o servidor junta as que se sobrepõem ou se encostam; a tela mostra o resultado e avisa.
+        if ('horarios.faixas' in patch) {
+          doServidor.push(['horarios.faixas', r.config.horarios?.faixas ?? []]);
+          setDiasComFaixasJuntadas(r.diasComFaixasJuntadas ?? []);
+        }
         const adotar = doServidor.filter(([campo]) => !(campo in pendentes.current));
         if (adotar.length) setConfig((c) => adotar.reduce((acc, [campo, valor]) => definirCaminho(acc, campo, valor), c));
         jaSalvou.current = true;
@@ -140,6 +153,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         setEstado('erro');
       } finally {
         emVoo.current -= 1;
+        respostasACaminho.current = undefined;
       }
     });
   }, [agenteId, executar, podeGravar]);
@@ -195,6 +209,16 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     [agendar, podeGravar],
   );
 
+  /** Respostas do objetivo: a tela fica com tudo o que a pessoa fez; para o servidor vai só o que ele aceita (`respostasParaEnviar`). */
+  const alterarRespostas = useCallback(
+    (perguntas: readonly PerguntaObjetivo[], respostas: RespostasObjetivo, imediato: boolean) => {
+      const esperando = pendentes.current['objetivo.respostas'] as RespostasObjetivo | undefined;
+      const enviar = respostasParaEnviar(perguntas, respostas, respostasACaminho.current ?? respostasSalvas.current, esperando);
+      alterar('objetivo.respostas', respostas, { enviar, imediato });
+    },
+    [alterar],
+  );
+
   /** Grava os vinculos de base na mesma fila dos campos. Devolve o agente atualizado; erros sobem para a tela. */
   const salvarConhecimento = useCallback(
     async (vinculos: Array<{ baseId: string; revisaoId?: string }>): Promise<DetalheAgente> => {
@@ -229,6 +253,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     pendentes.current = {};
     conflitoRef.current = false;
     revisao.current = d.revisaoRascunho;
+    respostasSalvas.current = d.config.objetivo?.respostas ?? {};
     setConfig(d.config);
     setConflito(false);
     setErrosCampo({});
@@ -281,5 +306,5 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   /** Revisao do rascunho que esta tela conhece (a que a publicacao confere no servidor). */
   const revisaoAtual = useCallback(() => revisao.current, []);
 
-  return { revisaoAtual, config, estado, salvoEm, errosCampo, erroGeral, conflito, alterar, alterarVarios, salvarConhecimento, descarregar, tentarDeNovo, aplicar, haNaoSalvo };
+  return { revisaoAtual, diasComFaixasJuntadas, config, estado, salvoEm, errosCampo, erroGeral, conflito, alterar, alterarVarios, alterarRespostas, salvarConhecimento, descarregar, tentarDeNovo, aplicar, haNaoSalvo };
 }

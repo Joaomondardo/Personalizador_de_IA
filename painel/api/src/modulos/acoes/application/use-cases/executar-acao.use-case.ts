@@ -176,6 +176,8 @@ export class ExecutarAcaoUseCase {
   private async agir(ctxT: ContextoAcesso, pedido: PedidoAcao, d: Decidido): Promise<Execucao> {
     const estrategia = this.estrategias.obter(pedido.acao);
 
+    if (estrategia.consultarInterno) return this.consultarInterno(ctxT, pedido, d);
+
     // Modo teste: sempre simulado, o canal nem é chamado. Ação que depende de estado da conversa (CRM) tem a sua própria simulação.
     if (pedido.modo === 'teste') return this.simularNoTeste(ctxT, pedido, d);
 
@@ -216,6 +218,30 @@ export class ExecutarAcaoUseCase {
       // Exceção inesperada depois de chamar o canal: não se sabe se a ação aconteceu. Nunca "sucesso" falso.
       this.logger.error('Falha inesperada ao executar a ação no canal.', erro instanceof Error ? erro.message : String(erro));
       return { sucesso: false, simulada, detalhe: marcarNaoConfirmada('Falha inesperada ao falar com o canal.'), dados: null };
+    }
+  }
+
+  /** Consulta que só lê o banco do painel: sem canal e sem credenciais. O telefone vale também na demonstração, onde a guarda é a mesma. */
+  private async consultarInterno(ctxT: ContextoAcesso, pedido: PedidoAcao, d: Decidido): Promise<Execucao> {
+    const simulada = pedido.modo === 'teste' || this.ambiente.MODO_DEMONSTRACAO;
+    try {
+      const r = await this.estrategias.obter(pedido.acao).consultarInterno!(d.plano, {
+        ctx: ctxT,
+        usuarioDoPainel: pedido.modo === 'teste',
+        demonstracao: this.ambiente.MODO_DEMONSTRACAO,
+        telefone: () => this.telefoneDoContato(ctxT, pedido),
+      });
+      return {
+        sucesso: r.sucesso,
+        simulada,
+        detalhe: r.detalhe,
+        dados: r.sucesso ? r.dados : null,
+        ...(r.detalheModelo ? { detalheModelo: r.detalheModelo } : {}),
+        ...(r.repetivel ? { repetivel: true } : {}),
+      };
+    } catch (erro) {
+      this.logger.error('Falha inesperada na consulta interna.', erro instanceof Error ? erro.message : String(erro));
+      return { sucesso: false, simulada, detalhe: 'A consulta não está disponível agora.', dados: null };
     }
   }
 

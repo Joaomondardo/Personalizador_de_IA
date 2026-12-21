@@ -12,6 +12,17 @@ export interface FaixaHorario {
   fim: string;
 }
 
+/** As duas folhas do rascunho do agente que guardam o horário da equipe. Regra fixa para todo perfil (não passam pela tabela de permissões). */
+export const CAMPOS_HORARIO = ['horarios.faixas', 'horarios.mensagemFora'] as const;
+export type CampoHorario = (typeof CAMPOS_HORARIO)[number];
+
+export function ehCampoHorario(campo: string): campo is CampoHorario {
+  return (CAMPOS_HORARIO as readonly string[]).includes(campo);
+}
+
+/** Limite da orientação de fora do expediente (decisão do João, 21/12): 300 caracteres, contados no texto sem os espaços das pontas. */
+export const LIMITE_MENSAGEM_FORA = 300;
+
 /** Máximo de faixas, contadas depois de juntar (valor de 5d5ef71, ainda a confirmar). */
 export const MAXIMO_FAIXAS = 28;
 
@@ -76,4 +87,41 @@ export function juntarFaixas(faixas: readonly FaixaHorario[]): { faixas: FaixaHo
 /** O limite de faixas conta depois de juntar. */
 export function excedeMaximoFaixas(faixas: readonly FaixaHorario[]): boolean {
   return juntarFaixas(faixas).faixas.length > MAXIMO_FAIXAS;
+}
+
+/** Fuso fixo do horário da equipe (decisão de 17/12: Brasília, sem campo de fuso na tela). */
+export const FUSO_HORARIO_EQUIPE = 'America/Sao_Paulo';
+
+const NOME_DO_DIA = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'] as const;
+const DIA_PELA_SIGLA: Readonly<Record<string, number>> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+const FORMATO_BRASILIA = new Intl.DateTimeFormat('en-US', { timeZone: FUSO_HORARIO_EQUIPE, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/**
+ * Dia da semana (0 = domingo) e minutos desde 00:00 de `agora` no horário de Brasília. Mesma conta do motor
+ * (`motor/motor/domain/horario.py`): quem decide a transferência é o motor, esta cópia só serve para mostrar o estado no teste.
+ */
+export function momentoEmBrasilia(agora: Date): { dia: number; minutos: number } {
+  const partes = Object.fromEntries(FORMATO_BRASILIA.formatToParts(agora).map((p) => [p.type, p.value]));
+  return { dia: DIA_PELA_SIGLA[partes.weekday ?? ''] ?? 0, minutos: Number(partes.hour) * 60 + Number(partes.minute) };
+}
+
+/** A equipe está atendendo em `agora`? Faixa vale [início, fim). Sem faixas, devolve `false`: quem chama só consulta com horário cadastrado. */
+export function dentroDoHorarioEquipe(faixas: readonly FaixaHorario[], agora: Date): boolean {
+  const { dia, minutos } = momentoEmBrasilia(agora);
+  return faixas.some((f) => f.dia === dia && minutosDoHorario(f.inicio) <= minutos && minutos < minutosDoHorario(f.fim));
+}
+
+/** Uma linha por dia, de domingo a sábado, para o prompt: "Segunda-feira: 08:00 às 12:00 e 13:00 às 18:00" ou "Sábado: sem atendimento". */
+export function linhasDoHorarioEquipe(faixas: readonly FaixaHorario[]): string[] {
+  const { faixas: juntas } = juntarFaixas(faixas);
+  return NOME_DO_DIA.map((nome, dia) => {
+    const doDia = juntas.filter((f) => f.dia === dia).map((f) => `${f.inicio} às ${f.fim}`);
+    return `${nome}: ${doDia.length ? doDia.join(' e ') : 'sem atendimento'}`;
+  });
+}
+
+/** Dias (0 a 6) em que o pedido do cliente tinha faixas que se encontravam e foram juntadas ao salvar: a tela mostra o aviso curto. */
+export function diasComFaixasJuntadas(valor: unknown): number[] {
+  return Array.isArray(valor) && valor.every(faixaHorarioValida) ? juntarFaixas(valor).diasJuntados : [];
 }

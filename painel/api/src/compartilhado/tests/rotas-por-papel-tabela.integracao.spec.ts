@@ -135,11 +135,8 @@ const TABELA: Record<string, string> = {
   'GET /tenants/atual/empresa/versions': 'GL',
   'GET /tenants/atual/empresa/versions/:numero': 'GL',
   'GET /tenants/atual/empresa/versions/compare': 'GL',
-  // Guia da Upp: entrou na `main` depois desta branch.
   'GET /upp-guide': 'MU',
 };
-/** Rotas que ainda não estão nesta branch e já existem na `main`: valem quando as duas se juntarem. */
-const SO_NA_MAIN = ['GET /upp-guide'];
 /** `@SessaoBasica`: a própria sessão, também para quem não tem acesso. */
 const SESSAO_BASICA = 'GET /auth/sessao';
 
@@ -187,7 +184,7 @@ describe('tabela rota x papel', () => {
   it('a tabela tem todas as rotas da API, e só elas', () => {
     const daApi = rotas.map((r) => r.rotulo);
     expect(daApi.filter((r) => r !== SESSAO_BASICA && !(r in TABELA)), 'rotas fora da tabela').toEqual([]);
-    expect(Object.keys(TABELA).filter((r) => !daApi.includes(r) && !SO_NA_MAIN.includes(r)), 'linhas sem rota').toEqual([]);
+    expect(Object.keys(TABELA).filter((r) => !daApi.includes(r)), 'linhas sem rota').toEqual([]);
   });
 
   it.each([

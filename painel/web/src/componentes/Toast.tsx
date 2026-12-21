@@ -90,7 +90,7 @@ export function ProvedorToast({ children }: { children: ReactNode }) {
   return (
     <Contexto.Provider value={api}>
       {children}
-      <div className="u-toast-host" aria-label="Notificações">
+      <div className="u-toast-host" role="region" aria-label="Notificações">
         {itens.map((i) => (
           <Toast key={i.id} item={i} aoFechar={fechar} />
         ))}
