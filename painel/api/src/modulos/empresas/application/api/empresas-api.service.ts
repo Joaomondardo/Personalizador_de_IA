@@ -6,6 +6,7 @@ import { CifraCredenciais } from '../../../../compartilhado/infrastructure/cifra
 import type { CredenciaisEmpresa, Empresa, EquipeEmpresa, AcessoEmpresa } from '../../domain/empresa';
 import { DADOS_EMPRESA_REPOSITORIO, type DadosEmpresaRepositorio } from '../../domain/repositories/dados-empresa-repositorio';
 import { EMPRESA_REPOSITORIO, type EmpresaRepositorio } from '../../domain/repositories/empresa-repositorio';
+import { PRODUTOS_NA_BASE_REPOSITORIO, type ProdutosNaBaseRepositorio } from '../../domain/repositories/produtos-na-base-repositorio';
 import type { DadosEmpresaParaInstrucoes, EmpresasApi, FonteDadosEmpresa } from './empresas.api';
 
 @Injectable()
@@ -14,13 +15,16 @@ export class EmpresasApiService implements EmpresasApi {
     @Inject(EMPRESA_REPOSITORIO) private readonly repositorio: EmpresaRepositorio,
     @Inject(DADOS_EMPRESA_REPOSITORIO) private readonly dadosEmpresa: DadosEmpresaRepositorio,
     private readonly cifra: CifraCredenciais,
+    @Inject(PRODUTOS_NA_BASE_REPOSITORIO) private readonly produtosNaBase?: ProdutosNaBaseRepositorio,
   ) {}
 
   async dadosParaInstrucoes(ctx: ContextoAcesso, tenantId: string, fonte: FonteDadosEmpresa, t?: TransacaoCtx): Promise<DadosEmpresaParaInstrucoes | null> {
+    // O estado é lido ANTES do texto: numa reversão ao mesmo tempo, nunca sai o texto antigo do cadastro.
+    const cortado = (await this.produtosNaBase?.obter(ctx, tenantId, t))?.estado === 'CORTADO';
     const e = await this.repositorio.buscarPorId(ctx, tenantId, t);
     if (!e) return null;
     const dados = fonte === 'publicado' ? (await this.dadosEmpresa.ultimaVersao(ctx, tenantId, t))?.dados : (await this.dadosEmpresa.obterRascunho(ctx, tenantId, {}, t))?.dados;
-    return { nomeInterno: e.nomeInterno, produtos: e.produtos, dados: dados ?? null };
+    return { nomeInterno: e.nomeInterno, produtos: cortado ? '' : e.produtos, dados: dados ?? null };
   }
 
   async obterTenant(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<Empresa | null> {

@@ -14,6 +14,7 @@ import { ArquivarItemUseCase } from '../../application/use-cases/arquivar-item.u
 import { AtualizarBaseUseCase } from '../../application/use-cases/atualizar-base.use-case';
 import { CriarBaseUseCase } from '../../application/use-cases/criar-base.use-case';
 import { EditarItemUseCase } from '../../application/use-cases/editar-item.use-case';
+import { EditarTextoCopiadoUseCase } from '../../application/use-cases/editar-texto-copiado.use-case';
 import { ListarBasesUseCase } from '../../application/use-cases/listar-bases.use-case';
 import { ListarRevisoesUseCase } from '../../application/use-cases/listar-revisoes.use-case';
 import { ObterBaseUseCase } from '../../application/use-cases/obter-base.use-case';
@@ -22,7 +23,7 @@ import { MENSAGEM_CARD_INVALIDO, normalizarCardId } from '../../domain/card-do-i
 import { UploadDocumentoInterceptor } from '../interceptors/upload-documento.interceptor';
 import {
   type AtualizarBaseEntrada, atualizarBaseSchema, type ConsultaBasesEntrada, consultaBasesSchema, type CriarBaseEntrada,
-  criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema,
+  criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema, type TextoCopiadoEntrada, textoCopiadoSchema,
 } from '../schemas/conhecimento.schema';
 import { serializarBase, serializarDetalhe, serializarItem, serializarRevisao } from '../schemas/serializadores';
 
@@ -33,6 +34,15 @@ class PipeUuid implements PipeTransform<string, string> {
   transform(valor: string): string {
     if (!UUID.test(valor)) throw new ErroNaoEncontrado('Não encontramos o que você procura.');
     return valor.toLowerCase();
+  }
+}
+
+/** `PUT` do item: `{ texto }` para o texto copiado do cadastro; pergunta e resposta para os demais. */
+class PipeEdicaoDeItem implements PipeTransform<unknown, FaqEntrada | TextoCopiadoEntrada> {
+  private readonly texto = new PipeZod(textoCopiadoSchema);
+  private readonly faq = new PipeZod(faqSchema);
+  transform(valor: unknown): FaqEntrada | TextoCopiadoEntrada {
+    return typeof valor === 'object' && valor !== null && 'texto' in valor ? this.texto.transform(valor) : this.faq.transform(valor);
   }
 }
 
@@ -55,6 +65,7 @@ export class ConhecimentoController {
     private readonly arquivarItem: ArquivarItemUseCase,
     private readonly reprocessarItem: ReprocessarItemUseCase,
     private readonly listarRevisoes: ListarRevisoesUseCase,
+    private readonly textoCopiado: EditarTextoCopiadoUseCase,
   ) {}
 
   @Get()
@@ -140,10 +151,16 @@ export class ConhecimentoController {
     @Ctx() ctx: ContextoAcesso,
     @Param('id', PipeUuid) id: string,
     @Param('itemId', PipeUuid) itemId: string,
-    @Body(new PipeZod(faqSchema)) corpo: FaqEntrada,
+    @Body(new PipeEdicaoDeItem()) corpo: FaqEntrada | TextoCopiadoEntrada,
   ) {
-    const r = await this.editarItem.executar(ctx, id, itemId, corpo);
+    const r = 'texto' in corpo ? await this.textoCopiado.executar(ctx, id, itemId, corpo.texto) : await this.editarItem.executar(ctx, id, itemId, corpo);
     return { item: serializarItem(r.item), revisao: r.revisao };
+  }
+
+  /** Texto do item copiado do cadastro, para abrir a edição. */
+  @Get(':id/items/:itemId/texto')
+  textoDoItem(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string, @Param('itemId', PipeUuid) itemId: string) {
+    return this.textoCopiado.obter(ctx, id, itemId);
   }
 
   @Post(':id/items/:itemId/archive')

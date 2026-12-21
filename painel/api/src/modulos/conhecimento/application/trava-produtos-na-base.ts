@@ -22,6 +22,12 @@ export class TravaProdutosNaBase {
     if (linha?.estado === 'COPIADO' && linha.baseId === baseId) this.recusar();
   }
 
+  /** O item é o texto de produtos copiado do cadastro, em qualquer estado. */
+  async ehItemCopiado(ctx: ContextoAcesso, baseId: string, itemLogicoId: string, t?: TransacaoCtx): Promise<boolean> {
+    const linha = await this.produtos.obter(ctx, ctx.exigirTenant(), t);
+    return linha !== null && linha.baseId === baseId && linha.itemLogicoId === itemLogicoId;
+  }
+
   private recusar(): never {
     // Texto PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
     throw new ErroConflito('Este conteúdo está sendo levado para a base. Tente de novo em instantes.', 'PRODUTOS_EM_MIGRACAO');

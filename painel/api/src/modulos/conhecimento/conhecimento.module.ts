@@ -23,6 +23,7 @@ import { ConsultarVinculosUseCase } from './application/use-cases/consultar-vinc
 import { CopiarProdutosParaBaseUseCase } from './application/use-cases/copiar-produtos-para-base.use-case';
 import { CriarBaseUseCase } from './application/use-cases/criar-base.use-case';
 import { EditarItemUseCase } from './application/use-cases/editar-item.use-case';
+import { EditarTextoCopiadoUseCase } from './application/use-cases/editar-texto-copiado.use-case';
 import { EnfileirarProcessamento } from './application/use-cases/enfileirar-processamento';
 import { ListarBasesUseCase } from './application/use-cases/listar-bases.use-case';
 import { LimparJobFalhadoUseCase } from './application/use-cases/limpar-job-falhado.use-case';
@@ -60,6 +61,7 @@ import { UploadDocumentoInterceptor } from './presentation/interceptors/upload-d
     AdicionarLinkUseCase,
     AdicionarFaqUseCase,
     EditarItemUseCase,
+    EditarTextoCopiadoUseCase,
     ArquivarItemUseCase,
     ReprocessarItemUseCase,
     ListarRevisoesUseCase,
