@@ -94,7 +94,10 @@ const respostasNaApi = async (id: string) => (await api.get(`/agents/${id}`)).co
 
 async function escolherObjetivo(page: Page, id: string, titulo: string) {
   const resposta = salvou(page, id);
-  await page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio', { name: new RegExp(titulo) }).check({ force: true });
+  const objetivo = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio', { name: new RegExp(titulo) });
+  // Logo depois de abrir o editor, as pendências chegam e o aviso da etapa empurra a lista de objetivos para baixo. Um clique dado
+  // nesse instante cai fora do botão e não marca nada ("Clicking the checkbox did not change its state"). Repete até marcar.
+  await expect(async () => objetivo.check({ force: true, timeout: 2_000 })).toPass();
   await resposta;
 }
 
