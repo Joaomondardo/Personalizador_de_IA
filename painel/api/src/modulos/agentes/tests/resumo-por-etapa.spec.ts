@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMPOS_PERMISSAO } from '../domain/config-agente';
 import { compararConfigs, compararPorEtapa } from '../domain/services/comparar-configs';
 import { type ContextoResumo, diferenca, resumo, resumoPorEtapa } from '../domain/services/resumo-por-etapa';
-import { ETAPAS_DO_EDITOR, ROTULO_CAMPO, TITULO_ETAPA, etapaDoEditor } from '../domain/services/rotulos-campos';
+import { ETAPAS_DO_EDITOR, ROTULO_CAMPO, TITULO_ETAPA, TITULO_OBJETIVO_ESTEIRA, etapaDoEditor } from '../domain/services/rotulos-campos';
 import { configDeTeste } from './fixtures';
 
 // Comparador por etapa (DEV-366, docs/especificacoes/dev-366-comparador-por-etapa.md, seção 9). O número no título é o do caso de aceite.
@@ -353,9 +353,32 @@ describe('9.3 etapas e campos novos', () => {
     expect(daConfig).toEqual(daApi);
   });
 
+  it('etapa do objetivo: agente da esteira usa o título da esteira, igual à tela; fora dela, o genérico (João, 21/12)', () => {
+    const web = readFileSync(join(__dirname, '../../../../../web/src/app/(app)/agentes/[id]/_editor/esteira.ts'), 'utf8');
+    const mapa = (nome: string) => {
+      const bloco = new RegExp(`const ${nome}\\b[^\\n]*\\{\\n([\\s\\S]*?)\\n\\};`).exec(web)![1]!;
+      return [...bloco.matchAll(/^\s*'?([\w-]+)'?: '([^']*)'/gm)].map((m) => [m[1]!, m[2]!] as const);
+    };
+    const titulos = Object.fromEntries(mapa('TITULO_DO_OBJETIVO'));
+    const daTela = mapa('TIPO_DO_OBJETIVO').map(([objetivo, tipo]) => [objetivo, titulos[tipo]!] as const);
+    expect(daTela.length).toBeGreaterThanOrEqual(12);
+    expect(new Set(daTela.map(([, titulo]) => titulo)).size).toBe(Object.keys(titulos).length);
+    expect(Object.fromEntries(daTela)).toEqual(TITULO_OBJETIVO_ESTEIRA);
+
+    const comObjetivos = (...ids: string[]) => contexto({ objetivos: ids.map((id) => ({ id, titulo: id, perguntas: PERGUNTAS })) });
+    const titulo = (...ids: string[]) => resumo('objetivo', copia(), comObjetivos(...ids))!.titulo;
+    for (const [id, esperado] of daTela) expect(titulo('outro', id), id).toBe(esperado);
+    // Vale o primeiro objetivo da esteira na ordem do catálogo, qualquer que seja o escolhido.
+    expect(titulo('qualificar', 'vender')).toBe('O que o seu SDR precisa conseguir?');
+    expect(titulo('agendar', 'constructor')).toBe('O que o seu agente precisa conseguir?');
+    expect(diferenca('objetivo', com('objetivo.id', 'outro'), com('objetivo.id', 'qualificar'), comObjetivos('outro', 'qualificar'))!.titulo).toBe('O que o seu SDR precisa conseguir?');
+  });
+
   it('25: rótulos decididos', () => {
     expect(TITULO_ETAPA.respostas).toBe('Modelo de IA');
     expect(TITULO_ETAPA.horarios).toBe('Horário da equipe');
+    expect(ROTULO_CAMPO['horarios.faixas']).toBe('Horário da equipe');
+    expect(ROTULO_CAMPO['horarios.mensagemFora']).toBe('Orientação para fora do horário');
     expect(ROTULO_CAMPO['ia.esforco']).toBe('Nível de raciocínio');
     expect(mudar('ia.esforco', 'low', 'high')[0]).toMatchObject({ antes: { texto: 'Baixo' }, depois: { texto: 'Alto' } });
     expect(itemDoResumo(copia(), 'ia.provedorId')!.valor.texto).toBe('OpenAI');

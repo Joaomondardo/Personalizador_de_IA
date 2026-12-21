@@ -34,6 +34,31 @@ export const TITULO_ETAPA: Readonly<Record<EtapaDoEditor, string>> = {
   respostas: 'Modelo de IA',
 };
 
+/**
+ * Título da etapa do objetivo nos agentes da esteira, pelo id dos objetivos do catálogo (João, 21/12: igual à tela). Junta
+ * `TIPO_DO_OBJETIVO` e `TITULO_DO_OBJETIVO` do web (esteira.ts); um teste confere.
+ */
+export const TITULO_OBJETIVO_ESTEIRA: Readonly<Record<string, string>> = {
+  qualificar: 'O que o seu SDR precisa conseguir?',
+  'registrar-crm': 'O que o seu SDR precisa conseguir?',
+  vender: 'Como o seu Vendedor vende?',
+  triagem: 'Para onde a sua Recepcionista encaminha?',
+  'segunda-via': 'O que o seu Financeiro atende?',
+  comprovantes: 'O que o seu Financeiro atende?',
+  resolver: 'Como o seu Suporte ajuda?',
+  acompanhar: 'Como o seu CS acompanha os clientes?',
+  resumir: 'O que o seu Gestor acompanha?',
+  'relatorio-atendimento': 'Quais relatórios o seu Gestor entrega?',
+  'relatorio-agentes': 'Quais relatórios o seu Gestor entrega?',
+  'relatorio-completo': 'Quais relatórios o seu Gestor entrega?',
+};
+
+/** Título da etapa para este modelo. Na do objetivo vale o primeiro objetivo da esteira, na ordem do catálogo; sem nenhum, o genérico. */
+export function tituloDaEtapa(etapa: EtapaDoEditor, objetivos: ReadonlyArray<{ id: string }>): string {
+  const daEsteira = etapa === 'objetivo' ? objetivos.find((o) => Object.hasOwn(TITULO_OBJETIVO_ESTEIRA, o.id)) : undefined;
+  return (daEsteira && TITULO_OBJETIVO_ESTEIRA[daEsteira.id]) ?? TITULO_ETAPA[etapa];
+}
+
 export const ROTULO_CAMPO: Readonly<Record<string, string>> = {
   'identidade.nome': 'Nome do agente',
   'identidade.assinar': 'Assinar a conversa',
@@ -59,14 +84,14 @@ export const ROTULO_CAMPO: Readonly<Record<string, string>> = {
   'problemas.mensagem': 'Mensagem quando há um problema',
   'memoria.modo': 'Memória da conversa',
   'conhecimento.bases': 'Bases de conhecimento',
-  // Campos novos, ainda fora da config. "Temas a evitar" e "Sempre mencionar" vêm da especificação; os dois do horário são PROPOSTA.
+  // Campos novos, ainda fora da config. "Temas a evitar" e "Sempre mencionar" vêm da especificação; os dois do horário são os da tela (João, 21/12).
   'regras.temasEvitar': 'Temas a evitar',
   'regras.informacoesMencionar': 'Sempre mencionar',
-  'horarios.faixas': 'Dias e horários',
-  'horarios.mensagemFora': 'Mensagem fora do horário',
+  'horarios.faixas': 'Horário da equipe',
+  'horarios.mensagemFora': 'Orientação para fora do horário',
 };
 
-/** Textos do comparador que não existiam na tela. PROPOSTA: aguardam a aprovação da Upp. */
+/** Textos do comparador que não existiam na tela. Aprovados pelo João (21/12). */
 export const TEXTOS = {
   naoInformado: 'Não informado',
   semAtendimento: 'Sem atendimento',

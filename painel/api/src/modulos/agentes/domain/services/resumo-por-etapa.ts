@@ -3,7 +3,7 @@ import { faixaHorarioValida, juntarFaixas } from '../../../../compartilhado/doma
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
 import { CAMPOS_PERMISSAO } from '../config-agente';
 import { jsonCanonico } from '../hash';
-import { type CatalogosDoResumo, DIAS_DA_SEMANA, ETAPAS_DO_EDITOR, type EtapaDoEditor, type PerguntaDoResumo, ROTULO_CAMPO, TEXTOS, TITULO_ETAPA, etapaDoEditor, textoDaAcao, textoDoEscalar } from './rotulos-campos';
+import { type CatalogosDoResumo, DIAS_DA_SEMANA, ETAPAS_DO_EDITOR, type EtapaDoEditor, type PerguntaDoResumo, ROTULO_CAMPO, TEXTOS, etapaDoEditor, textoDaAcao, textoDoEscalar, tituloDaEtapa } from './rotulos-campos';
 
 // Comparador único por etapa (DEV-366, contrato C10; docs/especificacoes/dev-366-comparador-por-etapa.md). `resumo` diz o que a etapa tem;
 // `diferenca` diz o que mudou de A para B. As duas usam a mesma normalização, para as telas nunca discordarem. Funções puras: recebem a
@@ -283,7 +283,7 @@ export function resumo(etapa: EtapaDoEditor, config: Registro, ctx: ContextoResu
     valor: valorResumido(campo, config, ctx),
     editavel: nivel(campo, ctx) === 'edicao',
   }));
-  return itens.length > 0 ? { etapa, titulo: TITULO_ETAPA[etapa], itens } : null;
+  return itens.length > 0 ? { etapa, titulo: tituloDaEtapa(etapa, ctx.objetivos), itens } : null;
 }
 
 export function resumoPorEtapa(config: Registro, ctx: ContextoResumo): ResumoEtapa[] {
@@ -342,5 +342,5 @@ export function diferenca(etapa: EtapaDoEditor, a: Registro, b: Registro, ctx: C
   const mudancas = camposVisiveis(etapa, b, ctx)
     .map((campo) => mudancaDoCampo(campo, a, b, ctx))
     .filter((m): m is Mudanca => m !== null);
-  return mudancas.length > 0 ? { etapa, titulo: TITULO_ETAPA[etapa], mudancas } : null;
+  return mudancas.length > 0 ? { etapa, titulo: tituloDaEtapa(etapa, ctx.objetivos), mudancas } : null;
 }
