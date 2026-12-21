@@ -77,6 +77,8 @@ model Tenant {
   master             Boolean  @default(false)
   ativo              Boolean  @default(true)
   acessoHabilitado   Boolean  @default(false) @map("acesso_habilitado")
+  /// Páginas de imagem e PDF escaneado que a IA pode ler por dia (dia de Brasília). Zero desliga. Só o administrador da Upp altera (0013).
+  limitePaginasVisao Int      @default(100) @map("limite_paginas_visao")
   // Setor, diferenciais e público-alvo vivem só no rascunho e nas versões da empresa (DEV-364, EMP-4). produtos fica aqui até a E3.
   produtos           String   @default("")
   // Segredo protegido: token da API Uppchannel, cifrado com CHAVE_CREDENCIAIS.
@@ -102,6 +104,7 @@ model Tenant {
   rastrosExecucao ExecutionTrace[]
   conversationTraceSummaries ConversationTraceSummary[]
   visionUsages VisionUsage[]
+  visionDailyPages VisionDailyPages[]
   empresaRascunho EmpresaRascunho?
   empresaVersoes  EmpresaVersao[]
 
@@ -828,12 +831,27 @@ model VisionUsage {
   tokensEntrada Int      @map("tokens_entrada")
   tokensSaida   Int      @map("tokens_saida")
   duracaoMs     Int      @map("duracao_ms")
+  /// Páginas lidas (imagem = 1). Vazio nas linhas anteriores à 0013.
+  paginas       Int?
   criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, criadoEm], map: "vision_usages_tenant_id_criado_em_idx")
   @@map("vision_usages")
+}
+
+/// Páginas de leitura por IA reservadas por empresa e dia de Brasília (0013). É a conta do limite diário; o consumo pago fica em VisionUsage.
+model VisionDailyPages {
+  tenantId     String   @map("tenant_id") @db.Uuid
+  dia          DateTime @db.Date
+  paginas      Int
+  atualizadoEm DateTime @default(now()) @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, dia])
+  @@map("vision_daily_pages")
 }
 
 /// Livro imutável de quem tem acesso à conta Upp: administrador (MASTER) ou equipe (UPP, migração 0018; DEV-361, P13), um por pessoa (ADR sessao-administrativa-e-papel-master §6). Só inserção.
