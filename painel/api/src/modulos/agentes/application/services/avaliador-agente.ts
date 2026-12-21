@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroAplicacao, ErroConflito } from '../../../../compartilhado/domain/erros';
+import { ErroAplicacao } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
 import { ConhecimentoApi } from '../../../conhecimento/application/api/conhecimento.api';
@@ -14,6 +14,7 @@ import type { AgenteRegistro } from '../../domain/registros';
 import { CHAVE_LIMITE_RESPOSTA, habilidadesAtivas } from '../../domain/config-agente';
 import { CARD_PRODUTOS_SERVICOS, cardsPreenchidosComEmpresa } from '../../domain/services/cards-base-publicacao';
 import { compilarPrompt, type ResultadoCompilacao } from '../../domain/services/prompt-compiler';
+import { erroPerfilIndisponivel } from '../erros-do-agente';
 import { AGENTES_REPOSITORIO, type AgentesRepositorio, CONFIGURACAO_MOTOR, type ConfiguracaoMotor } from '../ports/agentes-repositorio.port';
 
 export type SituacaoBase = 'OK' | 'REVISAO_NOVA' | 'BASE_ARQUIVADA' | 'INDISPONIVEL';
@@ -94,7 +95,7 @@ export class AvaliadorAgente {
     ctx.exigirTenant();
     const perfil = perfilJaCarregado ?? (await this.perfis.obterPerfil(ctx, agente.profileId, t));
     if (!perfil) {
-      throw new ErroConflito('O perfil deste agente não está mais disponível para a sua empresa. Fale com a Upp.', 'PERFIL_INDISPONIVEL');
+      throw erroPerfilIndisponivel(ctx);
     }
     const config = agente.rascunho;
     const pendencias: PendenciaOpcao[] = [];
