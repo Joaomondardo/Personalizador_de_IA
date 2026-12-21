@@ -215,3 +215,19 @@ export const TEXTOS_CANAIS = {
   removerOutra: (n: number) => `Remover a outra rede ${n}`,
   adicionarOutra: 'Adicionar outra rede',
 } as const;
+
+/** Nomes dos campos no quadro "Registro" da area da Upp. */
+export const ROTULOS_DO_REGISTRO: Readonly<Record<string, string>> = {
+  razaoSocial: TEXTOS_DADOS_EMPRESA.razaoSocial,
+  nomeFantasia: TEXTOS_DADOS_EMPRESA.nomeFantasia,
+  cnpj: TEXTOS_DADOS_EMPRESA.cnpj,
+  setor: TEXTOS_DADOS_EMPRESA.setor,
+  diferenciais: TEXTOS_DADOS_EMPRESA.diferenciais,
+  publicoAlvo: TEXTOS_DADOS_EMPRESA.publicoAlvo,
+  horario: TEXTOS_HORARIO.titulo,
+  canais: TEXTOS_CANAIS.titulo,
+  /** [PROPOSTA] */
+  nome: 'Nome interno',
+  /** [SISTEMA] FormularioDadosEmpresa.tsx. */
+  produtos: 'Produtos e serviços',
+};
