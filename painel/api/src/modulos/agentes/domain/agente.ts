@@ -88,4 +88,6 @@ export interface SnapshotAcao {
   assinatura: string | null;
   /** `config.habilidades.acoes` da versão congelada (uma entrada por chave de habilidade); `{}` quando não há. Mesmo formato em produção e no teste. */
   configAcoes: Record<string, Record<string, unknown>>;
+  /** `config.objetivo.respostas` da versão congelada: as respostas do cliente às perguntas do objetivo. Pode ter dado pessoal: não registrar em log. */
+  respostas?: Record<string, unknown>;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardsPreenchidosComEmpresa, mensagemCardObrigatorio, pendenciasDosCards } from '../domain/services/cards-base-publicacao';
 import { bloqueiaPublicacao, validarPublicacao, type FatosValidacao, type PendenciaPublicacao } from '../domain/services/validacao-publicacao';
-import { configDeTeste } from './fixtures';
+import { configPublicavel as configDeTeste } from './fixtures';
 
 // E3: card obrigatório da base sem item pronto numa base vinculada vira pendência que bloqueia só a publicação (contrato C3).
 

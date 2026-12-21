@@ -101,6 +101,8 @@ export const HABILIDADES = [
   { chave: 'gerir_sequencia', nome: 'Adicionar ou remover contato de sequência autorizada', descricao: 'Inclui ou retira o contato de uma sequência de mensagens autorizada.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'programar_followup', nome: 'Programar follow-up por ausência de resposta', descricao: 'Agenda um acompanhamento quando o contato para de responder.', tipo: 'escrita', fase: 2, implementada: false },
   { chave: 'acionar_fluxo_chatbot', nome: 'Acionar fluxo de chatbot', descricao: 'Dispara um fluxo de chatbot existente.', tipo: 'escrita', fase: 2, implementada: false },
+  // Só do Gestor de Relatórios (GA-1). No fim da lista: a `ordem` das outras não muda no servidor. Nome, descrição e ordem são os da migração 0012.
+  { chave: 'ler_atividade_agentes', nome: 'Ler o que os agentes de IA fizeram', descricao: 'Conversas atendidas, transferências, atendimentos concluídos, cards no CRM e uso de IA de cada agente.', tipo: 'leitura', fase: 1, implementada: true },
 ];
 
 /**
@@ -183,7 +185,7 @@ export const CAMPOS_PERMISSAO = [
   'tom.preset',
   'objetivo.id', 'objetivo.respostas',
   'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens',
-  'habilidades.ativas', 'regras.cliente', 'regras.conduta',
+  'habilidades.ativas', 'regras.cliente', 'regras.conduta', 'regras.temasEvitar', 'regras.informacoesMencionar',
   'ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'ia.instrucoes', 'ia.tetoTokens', 'ia.envio',
   'problemas.mensagem',
   'memoria.modo',
@@ -221,7 +223,7 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
         objetivo: { id: null, respostas: {} },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base'] },
-        regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+        regras: { cliente: [], conduta: [...IDS_CONDUTA], temasEvitar: [], informacoesMencionar: [] },
         ia: ia({}),
         memoria: { modo: 'sessao' },
         problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },
@@ -251,7 +253,7 @@ export function perfis({ provedorId, modelo, esforco, economico = { modelo, esfo
         objetivo: { id: null, respostas: {} },
         formatacao: FORMATACAO_PADRAO(),
         habilidades: { ativas: ['consultar_base', 'consultar_contato'] },
-        regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+        regras: { cliente: [], conduta: [...IDS_CONDUTA], temasEvitar: [], informacoesMencionar: [] },
         ia: ia({ tetoTokens: { ativo: true, valor: 20000 } }),
         memoria: { modo: 'sessao' },
         problemas: { mensagem: 'Não consegui responder agora. Tente novamente em instantes ou procure a equipe comercial pelos canais da empresa.' },
@@ -620,14 +622,15 @@ const DEFINICOES_CATALOGO = [
     cardsBase: CARDS_BASE.gestor,
   },
   {
-    // Ficha 009 (Ruda, 20/12). A leitura dos números do Uppchannel e dos registros dos agentes ainda não existe como habilidade: por ora
-    // ele trabalha com o que estiver na base de conhecimento.
+    // Ficha 009 (Ruda, 20/12). "Ler o que os agentes de IA fizeram" é travada e quem a liga é o objetivo (`habilidades-do-objetivo.ts`). A
+    // leitura dos números do Uppchannel ainda não existe como habilidade: esses vêm da base de conhecimento.
     chave: 'catalogo-gestor-relatorios',
     nome: 'Gestor de Relatórios',
     situacaoCatalogo: 'PUBLICADO',
     descricao: 'Entrega relatórios do atendimento e dos agentes de IA por período, com comparação e destaques. Não decide pelo gestor.',
     funcao: 'Você prepara relatórios para o gestor da empresa. Usa só os números das fontes liberadas, informa sempre período, fonte e o que faltou, e compara períodos só quando as regras forem as mesmas. Não inventa números nem causas, não avalia pessoas e não toma decisões: mostra o que mudou, e o gestor decide.',
-    habilidades: ['consultar_base'],
+    habilidades: ['consultar_base', 'ler_atividade_agentes'],
+    travadas: ['ler_atividade_agentes'],
     // GR-4 (PR T2): no relatório dos agentes não há card obrigatório e a base não é exigida; nos que incluem o atendimento, o card das equipes é.
     obrigatorios: ['objetivo.id'],
     objetivos: (() => {
@@ -671,7 +674,7 @@ function modelosCatalogo(ia, iaEconomica) {
       objetivo: { id: null, respostas: {} },
       formatacao: FORMATACAO_PADRAO(),
       habilidades: { ativas: m.habilidades.filter((h) => h === 'consultar_base' || h === 'transferir_para_equipe' || (m.ativas ?? []).includes(h)) },
-      regras: { cliente: [], conduta: [...IDS_CONDUTA] },
+      regras: { cliente: [], conduta: [...IDS_CONDUTA], temasEvitar: [], informacoesMencionar: [] },
       ia: FAIXA_ECONOMICA_NO_CATALOGO.has(m.chave) ? iaEconomica({}) : ia({}),
       memoria: { modo: 'sessao' },
       problemas: { mensagem: 'Tive um problema para responder agora. Tente novamente em instantes ou procure a equipe pelos canais da empresa.' },

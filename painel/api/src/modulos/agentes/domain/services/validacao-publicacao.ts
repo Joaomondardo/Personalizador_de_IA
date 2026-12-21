@@ -14,7 +14,7 @@ export type { Bloqueio } from './obrigatorios-publicacao';
 
 // Passos 1 e 2 da esteira (G4; João, 20/12 e 21/12): `quem` é o agente escolhido e o nome dele (`identidade.nome`); `objetivo` é a tela própria
 // do objetivo e das perguntas dele, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
-export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
@@ -23,7 +23,9 @@ export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'tom', titulo: 'Tom' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
+  { id: 'horarios', titulo: 'Horário da equipe' },
   { id: 'habilidades', titulo: 'Habilidades' },
+  // PROPOSTA (título da etapa nova): horário da equipe humana do agente (DEV-364, dev-364-horarios.md).
   { id: 'respostas', titulo: 'Formatação da mensagem' },
   { id: 'ia', titulo: 'Ajustes de IA' },
   { id: 'revisao', titulo: 'Revisão, teste e publicação' },
@@ -68,6 +70,8 @@ export interface FatosValidacao {
   /** Bases vinculadas e válidas, mas sem nenhum item pronto. */
   basesSemItemPronto: Array<{ baseId: string; nome: string }>;
   totalVinculos: number;
+  /** Os dados da empresa já foram publicados alguma vez (EMP-5). Ausente = não se sabe: não gera pendência. */
+  empresaPublicada?: boolean;
   canalConfigurado: boolean;
   testeValido: boolean;
   /** Obrigatórios do agente do catálogo (perfil, E1.1; ids da C2). Ausente: nenhuma pendência de obrigatório (E1.4). */
@@ -84,6 +88,13 @@ export interface FatosValidacao {
    * uma habilidade ligada. `rotulo` é o nome da habilidade. Ausente: nenhuma. Bloqueiam só a publicação.
    */
   exigencias?: ReadonlyArray<{ campo: string; rotulo?: string }>;
+  /**
+   * Respostas padrão (Passo 2, 21/12/2026): quantos "temas a evitar" o agente tem e se a transferência é válida (permitida no catálogo, ligada
+   * no agente e com destino válido; ver `transferencia-valida.ts`). Com tema e sem transferência válida: `TEMAS_SEM_TRANSFERENCIA`. Ausentes:
+   * a pendência não é avaliada.
+   */
+  temasEvitar?: number;
+  transferenciaValida?: boolean;
   /** Cards da base do agente do catálogo (E3). Ausente: nenhuma pendência de card. */
   cardsBase?: ReadonlyArray<{ id: string; titulo: string; obrigatorio: boolean; motivo?: string }>;
   /** Ids dos cards com item pronto nas bases vinculadas (E3). */
@@ -136,6 +147,8 @@ export function etapaDoCampo(campo: string): EtapaId {
       return 'regras';
     case 'habilidades':
       return 'habilidades';
+    case 'horarios':
+      return 'horarios';
     default:
       return 'ia';
   }
@@ -155,8 +168,19 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   }
 
   if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente. É assim que ele se apresenta.', undefined, 'publicacao'); // PROPOSTA (texto para a Upp)
+  // SAU-3 (João, 21/12): saudação vazia bloqueia só a publicação; o teste segue liberado. Texto PROPOSTA (para a Upp).
+  if (!(c.identidade.saudacao ?? '').trim()) bloqueio('identidade.saudacao', 'SAUDACAO_OBRIGATORIA', 'Escreva a saudação que o agente usa no início da conversa.', undefined, 'publicacao');
+  // EMP-5 (João, 21/12): empresa nunca publicada bloqueia só a publicação. Pendência geral (etapa revisão); `referencia: 'empresa'` leva a "Sobre a empresa". Texto PROPOSTA.
+  if (f.empresaPublicada === false) {
+    lista.push({ etapa: 'revisao', campo: null, codigo: 'EMPRESA_NAO_PUBLICADA', mensagem: 'Publique os dados da empresa antes de publicar o agente.', bloqueia: 'publicacao', referencia: 'empresa' });
+  }
   if (c.identidade.nome.trim() && c.identidade.assinar === true && !limparNome(c.identidade.nome)) {
     bloqueio('identidade.nome', 'NOME_INVALIDO_PARA_ASSINAR', 'O nome do agente não pode ser só símbolos para assinar a conversa. Use letras ou números no nome.');
+  }
+  // Horário da equipe (DEV-364; decisão do João, 21/12): obrigatório em todo agente, bloqueia só a PUBLICAÇÃO (o teste segue liberado). O agente
+  // já publicado sem horário continua atendendo como sempre; a pendência só aparece na próxima publicação. PROPOSTA de texto (da Upp, rascunho parte 2, seção 4).
+  if ((c.horarios?.faixas ?? []).length === 0) {
+    bloqueio('horarios.faixas', 'HORARIO_NAO_DEFINIDO', 'Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.', undefined, 'publicacao');
   }
   // Objetivo (DEV-364; passo 2 da esteira): o objetivo escolhido que saiu da lista do catálogo bloqueia só a publicação; sem escolha, o agente do catálogo
   // que exige o objetivo bloqueia só a publicação e o que não exige só avisa. Catálogo sem objetivos: nada a escolher, nenhuma pendência.
@@ -183,6 +207,12 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   // Obrigatórios do agente do catálogo (E1.4). Os campos com regra própria não se repetem aqui (ver `REGRA_DO_OBRIGATORIO`).
   for (const p of pendenciasDosObrigatorios([...obrigatorios], c, { totalVinculos: f.totalVinculos })) {
     bloqueio(p.campo, p.codigo, p.mensagem, undefined, p.bloqueia);
+  }
+
+  // Respostas padrão (Passo 2): o rascunho com temas e sem transferência SALVA; a pendência bloqueia só a publicação (o teste segue liberado).
+  // Religar a transferência com destino válido a resolve. Texto PROPOSTA (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md, 1.6).
+  if ((f.temasEvitar ?? 0) > 0 && f.transferenciaValida === false) {
+    bloqueio('regras.temasEvitar', 'TEMAS_SEM_TRANSFERENCIA', 'Os temas a evitar precisam da transferência de atendimento. Ligue a transferência ou apague os temas.', undefined, 'publicacao');
   }
 
   // Exigências do objetivo escolhido (PR T2, "obrigatório se"). Textos PROPOSTA.

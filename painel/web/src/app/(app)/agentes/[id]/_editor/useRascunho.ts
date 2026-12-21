@@ -50,6 +50,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   const [errosCampo, setErrosCampo] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [conflito, setConflito] = useState(false);
+  const [diasComFaixasJuntadas, setDiasComFaixasJuntadas] = useState<number[]>([]);
 
   const revisao = useRef(inicial.revisaoRascunho);
   const pendentes = useRef<Record<string, unknown>>({});
@@ -67,7 +68,8 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   // So campos que o perfil libera para edicao vao ao servidor (campo oculto ou so de leitura nunca sai daqui).
   const permissoesRef = useRef(inicial.perfil.permissoes);
   permissoesRef.current = inicial.perfil.permissoes;
-  const podeGravar = useCallback((campo: string) => permissoesRef.current[CAMPO_PERMISSAO[campo] ?? campo] === 'edicao', []);
+  // O horário da equipe não tem folha de permissão: vale para quem edita o rascunho (a tela só chama `alterar` nesse caso).
+  const podeGravar = useCallback((campo: string) => campo.startsWith('horarios.') || permissoesRef.current[CAMPO_PERMISSAO[campo] ?? campo] === 'edicao', []);
   const conflitoRef = useRef(false);
   const errosRef = useRef(errosCampo);
   errosRef.current = errosCampo;
@@ -112,6 +114,11 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         const doServidor: Array<[string, unknown]> = [];
         if ('objetivo.id' in patch && !('habilidades.ativas' in patch) && r.config.habilidades?.ativas) doServidor.push(['habilidades.ativas', r.config.habilidades.ativas]);
         if (typeof patch['problemas.mensagem'] === 'string' && !patch['problemas.mensagem'].trim() && r.config.problemas?.mensagem) doServidor.push(['problemas.mensagem', r.config.problemas.mensagem]);
+        // Faixas do horário da equipe: o servidor junta as que se sobrepõem ou se encostam; a tela mostra o resultado e avisa.
+        if ('horarios.faixas' in patch) {
+          doServidor.push(['horarios.faixas', r.config.horarios?.faixas ?? []]);
+          setDiasComFaixasJuntadas(r.diasComFaixasJuntadas ?? []);
+        }
         const adotar = doServidor.filter(([campo]) => !(campo in pendentes.current));
         if (adotar.length) setConfig((c) => adotar.reduce((acc, [campo, valor]) => definirCaminho(acc, campo, valor), c));
         jaSalvou.current = true;
@@ -375,5 +382,5 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   /** Revisao do rascunho que esta tela conhece (a que a publicacao confere no servidor). */
   const revisaoAtual = useCallback(() => revisao.current, []);
 
-  return { revisaoAtual, config, estado: estadoNaTela, salvoEm, errosCampo, erroGeral, conflito, alterar, alterarVarios, alterarRespostas, confirmarLinks, salvarConhecimento, descarregar, descarregarOuFalhar, tentarDeNovo, aplicar, publicarEspera, linkVaiSerGravado };
+  return { revisaoAtual, diasComFaixasJuntadas, config, estado: estadoNaTela, salvoEm, errosCampo, erroGeral, conflito, alterar, alterarVarios, alterarRespostas, confirmarLinks, salvarConhecimento, descarregar, descarregarOuFalhar, tentarDeNovo, aplicar, publicarEspera, linkVaiSerGravado };
 }

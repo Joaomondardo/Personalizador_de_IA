@@ -47,6 +47,8 @@ export interface ContextoEditor {
    * (na criação). Em agente já publicado não há trava de avanço: o erro aparece direto.
    */
   mostrarObrigatorias: boolean;
+  /** Dias (0 a 6) em que o servidor juntou faixas do horário da equipe no último salvamento. */
+  diasComFaixasJuntadas: number[];
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
   irParaEtapa: (id: string) => void;
   /** Busca o agente de novo (cards e vínculos), sem mexer no rascunho. */

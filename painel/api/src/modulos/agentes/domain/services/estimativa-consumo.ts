@@ -1,5 +1,6 @@
 import type { ConfigAgente, ManifestoExecucao } from '../config-agente';
 import { type Codificacao, type Codificador, codificacaoDoModelo, contarTokens, type MetodoContagem, type ModeloParaContagem } from './contagem-tokens';
+import { temasEvitarValem } from './prompt-compiler';
 import { FERRAMENTAS_DE_LEITURA, tokensDaFerramenta } from './ferramentas-tokens';
 import { chamadasPorResposta, CHAMADAS_POR_RESPOSTA } from './teto-tokens';
 
@@ -110,6 +111,9 @@ export function textosDoCliente(config: ConfigAgente): Array<{ campo: string; te
     // As respostas do objetivo (Frente P): os textos digitados e as opções escolhidas; o sim e o não ficam de fora (o texto vem do catálogo).
     { campo: 'objetivo.respostas', texto: Object.values(config.objetivo?.respostas ?? {}).flatMap((v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? [v.join(', ')] : [])).join('\n'), noPrompt: true },
     { campo: 'regras.cliente', texto: (config.regras?.cliente ?? []).join('\n'), noPrompt: true },
+    // Respostas padrão (Passo 2): os temas só vão ao prompt com a transferência ligada, mas o contador do editor conta o texto escrito.
+    { campo: 'regras.temasEvitar', texto: (config.regras?.temasEvitar ?? []).join('\n'), noPrompt: temasEvitarValem(config) },
+    { campo: 'regras.informacoesMencionar', texto: (config.regras?.informacoesMencionar ?? []).join('\n'), noPrompt: true },
     { campo: 'ia.instrucoes', texto: config.ia?.instrucoes?.texto ?? '', noPrompt: config.ia?.instrucoes?.ativas === true },
     { campo: 'formatacao.instrucoes', texto: config.formatacao?.instrucoes?.texto ?? '', noPrompt: false },
   ];

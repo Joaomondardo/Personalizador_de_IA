@@ -115,6 +115,7 @@ export class ConsultasInternasUseCase {
       habilidades: versao.execucao.habilidades,
       assinatura: nomeQueAssina(config.identidade),
       configAcoes: configAcoesDe(config),
+      respostas: config.objetivo.respostas,
     };
   }
 }
