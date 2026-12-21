@@ -42,6 +42,11 @@ describe('pendências e fontes', () => {
     expect(p?.mensagem).toContain('chave');
     expect(etapaDoCampo('conhecimento.bases')).toBe('conhecimento');
     expect(etapaDoCampo('desconhecido.x')).toBe('revisao');
+    // Passos 1 e 2 da esteira (G4): o nome é de "Quem é o agente"; o objetivo e as perguntas têm etapa própria.
+    expect(etapaDoCampo('identidade.nome')).toBe('quem');
+    expect(etapaDoCampo('identidade.saudacao')).toBe('identidade');
+    expect(etapaDoCampo('objetivo.id')).toBe('objetivo');
+    expect(etapaDoCampo('objetivo.respostas')).toBe('objetivo');
   });
   it('trecho só aparece quando recebido (Upp)', () => {
     const f = [{ tipo: 'faq', nome: 'Qual o horário?', revisao: 1 }];

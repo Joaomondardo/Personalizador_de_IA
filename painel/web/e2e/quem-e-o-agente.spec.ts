@@ -1,5 +1,6 @@
-// "Quem é o agente" (DEV-364 + Frente P, perguntas por agente): a primeira etapa do editor mostra o agente do catálogo, a escolha do
-// objetivo na lista da Upp e, depois de escolher, os exemplos e UM CAMPO POR PERGUNTA do objetivo (texto curto, sim ou não, escolha).
+// "Quem é o agente" e o objetivo (DEV-364 + Frente P, perguntas por agente; passos 1 e 2 da esteira, G4): a primeira etapa do editor mostra
+// o agente do catálogo e o nome; a etapa seguinte (o objetivo) mostra a escolha do objetivo na lista da Upp e, depois de escolher, os
+// exemplos e UM CAMPO POR PERGUNTA do objetivo (texto curto, sim ou não, escolha).
 // Nenhuma pergunta é obrigatória; "Detalhes do objetivo" saiu. Para não depender do que está no banco de desenvolvimento, os testes criam
 // o próprio perfil de catálogo (como a Upp, pela API), liberam para todas as empresas e o desativam no fim.
 import type { Page } from '@playwright/test';
@@ -86,7 +87,17 @@ async function novoAgente(page: Page): Promise<string> {
   await page.goto(`/agentes/${r.corpo.id}`);
   await aguardarCasca(page);
   await expect(etapa(page, /Quem é/)).toHaveAttribute('aria-current', 'step');
+  // O agente do catálogo fica no passo 1; o objetivo e as perguntas, na etapa seguinte (passo 2).
+  await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toBeVisible();
+  await abrirObjetivo(page);
   return r.corpo.id as string;
+}
+
+async function abrirObjetivo(page: Page) {
+  await etapa(page, /Objetivo/).click();
+  await expect(etapa(page, /Objetivo/)).toHaveAttribute('aria-current', 'step');
+  // O id `qualificar` é do SDR: o título do passo 2 é o da esteira para esse agente.
+  await expect(page.getByRole('heading', { level: 2, name: 'O que o seu SDR precisa conseguir?' })).toBeVisible();
 }
 
 const salvou = (page: Page, id: string) => page.waitForResponse((r) => r.url().includes(`/agents/${id}/draft`) && r.request().method() === 'PATCH' && r.ok());
@@ -103,7 +114,7 @@ async function escolherObjetivo(page: Page, id: string, titulo: string) {
 
 test('escolhe o objetivo na lista e aparece um campo por pergunta, nenhum obrigatório; não existe mais "Detalhes do objetivo"', async ({ page }) => {
   const id = await novoAgente(page);
-  await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sobre este agente' })).toHaveCount(0);
   const grupo = page.getByRole('group', { name: /Escolha o que este agente/ });
   await expect(grupo.getByRole('radio')).toHaveCount(OBJETIVOS.length);
   // Antes de escolher: nenhuma pergunta e nenhum campo de detalhes.
@@ -128,8 +139,8 @@ test('escolhe o objetivo na lista e aparece um campo por pergunta, nenhum obriga
 
   // Nenhuma é obrigatória: a etapa não acusa pendência de resposta.
   const v = await api.get(`/agents/${id}/validation`);
-  const quem = (v.corpo.etapas as Array<{ id: string; pendencias: Array<{ codigo: string; campo?: string }> }>).find((e) => e.id === 'quem');
-  expect(quem?.pendencias.filter((p) => p.campo === 'objetivo.respostas')).toEqual([]);
+  const doObjetivo = (v.corpo.etapas as Array<{ id: string; pendencias: Array<{ codigo: string; campo?: string }> }>).find((e) => e.id === 'objetivo');
+  expect(doObjetivo?.pendencias.filter((p) => p.campo === 'objetivo.respostas')).toEqual([]);
   expect(await respostasNaApi(id)).toEqual({});
   // As orientações da Upp para o sim e o não não chegam à tela do cliente.
   await expect(page.getByText(INSTRUCAO_SIM)).toHaveCount(0);
@@ -158,7 +169,7 @@ test('responde cada tipo de pergunta, salva sozinho e as respostas continuam dep
 
   await page.reload();
   await aguardarCasca(page);
-  await etapa(page, /Quem é/).click();
+  await abrirObjetivo(page);
   await expect(page.getByRole('textbox', { name: new RegExp(PERGUNTA_TEXTO) })).toHaveValue('Quem pede orçamento para entrega na região.');
   await expect(page.getByRole('group', { name: PERGUNTA_PRECO }).getByRole('radio', { name: 'Não' })).toBeChecked();
   await expect(page.getByRole('group', { name: PERGUNTA_ESCOLHA }).getByRole('radio', { name: 'Da semana' })).toBeChecked();

@@ -25,12 +25,47 @@ const TIPO_DO_OBJETIVO: Readonly<Record<string, TipoAgente>> = {
   'relatorio-completo': 'gestor-relatorios',
 };
 
-export function tipoDoAgente(perfil: PerfilDoAgente): TipoAgente | null {
+export function tipoDoAgente(perfil: { objetivos?: ReadonlyArray<{ id: string }> }): TipoAgente | null {
   for (const o of perfil.objetivos ?? []) {
     const tipo = TIPO_DO_OBJETIVO[o.id];
     if (tipo) return tipo;
   }
   return null;
+}
+
+// ---------------------------------------------------------------- passos 1 e 2 (G4; João, 20/12 e 21/12)
+
+/**
+ * Título do passo 2 (a etapa do objetivo) de cada agente da esteira (seção 3, "Passo 2" de cada agente). PROPOSTA de regra: o agente da
+ * esteira usa o título dela; modelo fora da esteira (SDR consultivo, Pré-vendas, Atendimento geral) usa o genérico de `ETAPAS`.
+ * O Gestor de Relatórios entrou no catálogo com a migração 0008 (esteira, seção 3.8).
+ */
+const TITULO_DO_OBJETIVO: Readonly<Record<TipoAgente, string>> = {
+  sdr: 'O que o seu SDR precisa conseguir?',
+  vendedor: 'Como o seu Vendedor vende?',
+  recepcionista: 'Para onde a sua Recepcionista encaminha?',
+  financeiro: 'O que o seu Financeiro atende?',
+  suporte: 'Como o seu Suporte ajuda?',
+  cs: 'Como o seu CS acompanha os clientes?',
+  'gestor-atendimento': 'O que o seu Gestor acompanha?',
+  'gestor-relatorios': 'Quais relatórios o seu Gestor entrega?',
+};
+
+/** `null` = modelo fora da esteira: vale o título genérico da etapa. */
+export function tituloDoObjetivo(perfil: { objetivos?: ReadonlyArray<{ id: string }> }): string | null {
+  const tipo = tipoDoAgente(perfil);
+  return tipo ? TITULO_DO_OBJETIVO[tipo] : null;
+}
+
+/**
+ * Dica do campo "Nome do agente" no passo 1 (esteira, seção 2, passo 1). PROPOSTA de texto. Os Gestores (de Atendimento e de
+ * Relatórios) não falam com clientes: quem conversa com eles é a própria empresa. Sem modelo escolhido (o diálogo de criação antes da escolha), vale a dica dos demais.
+ */
+export const DICA_NOME = 'É o nome que o cliente vê no WhatsApp.';
+export const DICA_NOME_GESTOR = 'É o nome que aparece quando você conversa com ele.';
+export function dicaDoNome(perfil?: { objetivos?: ReadonlyArray<{ id: string }> } | null): string {
+  const tipo = perfil ? tipoDoAgente(perfil) : null;
+  return tipo === 'gestor-atendimento' || tipo === 'gestor-relatorios' ? DICA_NOME_GESTOR : DICA_NOME;
 }
 
 /** Um campo vazio que gera aviso ao tentar avançar: o nome do campo e o risco, no formato "Campo: risco". */
@@ -189,11 +224,12 @@ export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade }:
   const itens: ItemAviso[] = [];
 
   // Perguntas opcionais do objetivo escolhido com o risco escrito pela Upp no catálogo (vale para qualquer agente, inclusive os novos).
+  // O aviso é da etapa do objetivo (passo 2, G4), onde as perguntas ficam.
   const objetivo = (perfil.objetivos ?? []).find((o) => o.id === config.objetivo?.id);
   const respostas = config.objetivo?.respostas ?? {};
   if (nivelDoCampo(perfil, 'objetivo.respostas') === 'edicao') {
     for (const p of objetivo?.perguntas ?? []) {
-      if (!p.obrigatoria && p.aviso && !perguntaRespondida(p, respostas[p.id])) itens.push({ chave: `pergunta.${p.id}`, etapa: 'quem', rotulo: p.texto, risco: p.aviso });
+      if (!p.obrigatoria && p.aviso && !perguntaRespondida(p, respostas[p.id])) itens.push({ chave: `pergunta.${p.id}`, etapa: 'objetivo', rotulo: p.texto, risco: p.aviso });
     }
   }
 

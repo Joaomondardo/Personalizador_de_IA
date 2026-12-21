@@ -34,11 +34,12 @@ import { SobreAEmpresa } from './_editor/SobreAEmpresa';
 import { AvisoEmpresaNaoPublicada } from './_editor/AvisoEmpresaNaoPublicada';
 import { AvisoSemTokenUppchannel } from './_editor/AvisoSemTokenUppchannel';
 import { EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
-import { EtapaQuem } from './_editor/EtapaQuem';
+import { EtapaObjetivo, EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
 import { segundosDoEnvio } from '../../../_api/formatacao';
-import { ETAPAS, LIMITE_PADRAO, TEXTO_HABILIDADE_ACAO, etapaDaTela, etapaVisivel, nivelDoCampo } from './_editor/vocabulario';
+import { ETAPAS, LIMITE_PADRAO, TEXTO_HABILIDADE_ACAO, etapaDaPendencia, etapaDaTela, etapaObjetivoVisivel, etapaVisivel, nivelDoCampo, type DefinicaoEtapa } from './_editor/vocabulario';
+import { tituloDoObjetivo } from './_editor/esteira';
 import { gravarCiencia, itensDeAviso, lerCiencia } from './_editor/esteira';
 import { AvisoEstouCiente } from './_editor/AvisoEstouCiente';
 import { ProvedorEditor, type ContextoEditor } from './_editor/contexto';
@@ -113,12 +114,14 @@ export function ConteudoEditorAgente() {
 /**
  * Pendências que travam o avanço na esteira de criação, por etapa da tela. Conta só as que a pessoa resolve: as de campo que o perfil
  * deixa oculto ou só de leitura não travam (senão a criação ficaria parada num item que só a Upp muda).
- * O nome vazio (`NOME_OBRIGATORIO`) também não trava a navegação: o agente nasce sem nome e a pendência só impede a publicação (decisão do João, 20/12).
+ * O nome vazio (`NOME_OBRIGATORIO`) também não trava a navegação: a pendência só impede a publicação (decisão do João, 20/12). Desde o G4
+ * (21/12) o agente nasce com o nome dado na criação; o nome vazio fica nos agentes criados antes e em quem apagar o nome no passo 1.
+ * PENDENTE: se o nome vazio deve travar o passo 1 na criação.
  */
-function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['perfil']): Map<IdEtapa, number> {
+function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['perfil'], naTela: ReadonlyArray<{ id: string }>): Map<IdEtapa, number> {
   const mapa = new Map<IdEtapa, number>();
   for (const e of validacao?.etapas ?? []) {
-    const id = etapaDaTela(e.id);
+    const id = etapaDaPendencia(e.id, naTela);
     const n = e.pendencias.filter((p) => p.bloqueia && p.codigo !== 'NOME_OBRIGATORIO' && !(p.campo && nivelDoCampo(perfil, p.campo) !== 'edicao')).length;
     mapa.set(id, (mapa.get(id) ?? 0) + n);
   }
@@ -236,7 +239,13 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   };
 
   // ----- etapas -----
-  const etapas = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null));
+  // A etapa do objetivo (passo 2) que apareceu ao abrir o editor fica até sair dele: escolher o objetivo único sem perguntas não a tira da
+  // tela com a pessoa dentro dela. Ela aparece também se passar a ter o que decidir (ex.: o objetivo escolhido saiu do catálogo).
+  const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
+  const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
+  const etapas = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
+  /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
+  const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
   const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapas[0]?.id ?? 'empresa');
   // Etapa 'ia' (antiga) cai na etapa unida "IA e formatacao".
   const setEtapaId = useCallback((id: string) => setEtapaIdBruto(etapaDaTela(id)), []);
@@ -256,11 +265,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     const mapa = new Map<IdEtapa, number>();
     // A API separa 'respostas' e 'ia'; na tela sao uma etapa so, com a soma das pendencias.
     for (const e of validacaoCarga.dados?.etapas ?? []) {
-      const id = etapaDaTela(e.id);
+      const id = etapaDaPendencia(e.id, etapas);
       mapa.set(id, (mapa.get(id) ?? 0) + e.pendencias.filter((p) => p.bloqueia).length);
     }
     return mapa;
-  }, [validacaoCarga.dados]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [validacaoCarga.dados, temObjetivo]);
 
   // ----- esteira de criação (DEV-361, esteira-por-agente.md, seções 1.3 e 1.4; PROPOSTA, fase 1 só na tela) -----
   // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
@@ -281,7 +291,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const [ciencia, setCiencia] = useState<string[]>([]);
   useEffect(() => setCiencia(lerCiencia(agenteId)), [agenteId]);
   const avisoDaEtapa = (id: IdEtapa) => itensAviso.filter((i) => i.etapa === id && !ciencia.includes(i.chave));
-  const bloqueios = useMemo(() => bloqueiosPorEtapa(validacaoCarga.dados, perfil), [validacaoCarga.dados, perfil]);
+  const bloqueios = useMemo(() => bloqueiosPorEtapa(validacaoCarga.dados, perfil, etapas), [validacaoCarga.dados, perfil, temObjetivo]); // eslint-disable-line react-hooks/exhaustive-deps
   const primeiraAberta = modoCriacao ? etapas.findIndex((e) => (bloqueios.get(e.id) ?? 0) > 0 || avisoDaEtapa(e.id).length > 0) : -1;
   const etapaLiberada = (i: number) => primeiraAberta === -1 || i <= primeiraAberta;
   const [avisoAberto, setAvisoAberto] = useState<IdEtapa | null>(null);
@@ -308,7 +318,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       await rascunho.descarregar();
       const nova = await agentesApi.validacao(agenteId);
       validacaoCarga.setDados(nova);
-      travas = bloqueiosPorEtapa(nova, perfil).get(etapa.id) ?? 0;
+      travas = bloqueiosPorEtapa(nova, perfil, etapas).get(etapa.id) ?? 0;
     } catch (e) {
       // Sem a conferência, vale o que a tela já sabe.
       if (tratarErro(e)) return;
@@ -357,8 +367,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   }, []);
   // Cada pendencia que bloqueia o teste leva a etapa onde se resolve (a de /validation, na forma da tela), para o botao "Ir para a etapa".
   const motivosBloqueio = useMemo(
-    () => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias.filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => ({ mensagem: p.mensagem, etapa: etapaDaTela(e.id) }))),
-    [validacaoCarga.dados],
+    () => (validacaoCarga.dados?.etapas ?? []).flatMap((e) => e.pendencias.filter((p) => p.bloqueia === 'teste_e_publicacao').map((p) => ({ mensagem: p.mensagem, etapa: etapaDaPendencia(e.id, etapas) }))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [validacaoCarga.dados, temObjetivo],
   );
   /** Abre o teste (ao lado, ou em tela cheia na tela estreita) e leva o foco para a caixa de mensagem. */
   const abrirTeste = () => {
@@ -626,18 +637,18 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           <div className="u-editor__miolo">
             <div className="u-editor__seletor">
               <Campo rotulo={`Etapa ${indice + 1} de ${etapas.length}`}>
-                <Select valor={etapa.id} opcoes={etapas.map((e, i) => ({ valor: e.id, desabilitada: !etapaLiberada(i), rotulo: `${i + 1}. ${e.titulo}${!etapaLiberada(i) ? ' (bloqueada)' : (pendenciasPorEtapa.get(e.id) ?? 0) > 0 ? ' (com pendências)' : ''}` }))} aoMudar={(x) => x && setEtapaId(x as IdEtapa)} />
+                <Select valor={etapa.id} opcoes={etapas.map((e, i) => ({ valor: e.id, desabilitada: !etapaLiberada(i), rotulo: `${i + 1}. ${tituloDe(e)}${!etapaLiberada(i) ? ' (bloqueada)' : (pendenciasPorEtapa.get(e.id) ?? 0) > 0 ? ' (com pendências)' : ''}` }))} aoMudar={(x) => x && setEtapaId(x as IdEtapa)} />
               </Campo>
             </div>
             <section className="u-card u-editor__cartao" aria-labelledby="titulo-etapa">
               <header className="u-card__head">
                 <div className="u-break">
-                  <h2 id="titulo-etapa" ref={tituloEtapa} tabIndex={-1} className="u-card__titulo">{etapa.titulo}</h2>
+                  <h2 id="titulo-etapa" ref={tituloEtapa} tabIndex={-1} className="u-card__titulo">{tituloDe(etapa)}</h2>
                   <p className="u-card__desc">{etapa.descricao}</p>
                 </div>
               </header>
               <div className="u-card__body">
-                <PendenciasDaEtapa id={etapa.id} />
+                <PendenciasDaEtapa id={etapa.id} naTela={etapas} />
                 {/* Fica montado para nao perder o que foi digitado ao trocar de etapa (este formulario salva por botao). */}
                 <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} /></div>
                 <ConteudoEtapa id={etapa.id} />
@@ -718,11 +729,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
 import { useEditor } from './_editor/contexto';
 
 /** Pendencias da etapa vindas de /validation, menos as que ja aparecem marcadas no proprio campo. */
-function PendenciasDaEtapa({ id }: { id: IdEtapa }) {
+function PendenciasDaEtapa({ id, naTela }: { id: IdEtapa; naTela: ReadonlyArray<{ id: string }> }) {
   const { validacao, agente } = useEditor();
   if (id === 'revisao' || id === 'empresa') return null; // 'revisao' ainda vem de /validation, mas nao e mais uma etapa da tela
   const camposMarcados = new Set(agente.pendencias.map((p) => p.campo).filter(Boolean));
-  const lista = (validacao?.etapas.filter((e) => etapaDaTela(e.id) === id).flatMap((e) => e.pendencias) ?? []).filter((p) => !(p.campo && camposMarcados.has(p.campo)));
+  // A etapa do objetivo escondida neste agente: a pendência dela aparece no passo 1.
+  const lista = (validacao?.etapas.filter((e) => etapaDaPendencia(e.id, naTela) === id).flatMap((e) => e.pendencias) ?? []).filter((p) => !(p.campo && camposMarcados.has(p.campo)));
   const bloqueantes = lista.filter((p) => p.bloqueia);
   const avisos = lista.filter((p) => !p.bloqueia);
   if (lista.length === 0) return null;
@@ -762,6 +774,8 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
   switch (id) {
     case 'quem':
       return <EtapaQuem />;
+    case 'objetivo':
+      return <EtapaObjetivo />;
     case 'empresa':
       return null;
     case 'identidade':

@@ -11,7 +11,7 @@ export interface PendenciaOrigem {
 const ETAPA_POR_SECAO: Record<string, string> = {
   identidade: 'identidade',
   tom: 'tom',
-  objetivo: 'quem',
+  objetivo: 'objetivo',
   respostas: 'respostas',
   formatacao: 'respostas',
   habilidades: 'habilidades',
@@ -35,6 +35,8 @@ const MENSAGENS: Record<string, string> = {
 const MENSAGEM_PADRAO = 'Há uma opção do rascunho que precisa ser corrigida antes de testar.';
 
 export function etapaDoCampo(campo: string): string {
+  // Passo 1 da esteira (G4): o nome do agente é da etapa "Quem é o agente"; o resto da identidade segue na etapa Identidade.
+  if (campo === 'identidade.nome') return 'quem';
   const secao = campo.split('.')[0] ?? '';
   return ETAPA_POR_SECAO[secao] ?? 'revisao';
 }

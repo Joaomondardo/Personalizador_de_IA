@@ -241,13 +241,14 @@ async function comEstimativa(page: Page, estimativa: number) {
   });
 }
 
-test('diálogo de criação: a dica do nome diz o mesmo que a etapa Identidade (o agente se apresenta com esse nome)', async ({ page }) => {
+test('diálogo de criação: a dica do nome diz para que ele serve (é o nome que o cliente vê no WhatsApp), como no passo 1 do editor', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/agentes');
   await aguardarCasca(page);
   await page.getByRole('button', { name: 'Escolher no catálogo' }).first().click();
   const modal = page.getByRole('dialog', { name: 'Escolher no catálogo' });
-  await expect(modal.getByText('O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois.')).toBeVisible();
+  // PROPOSTA (G4, passo 1): antes, "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois."
+  await expect(modal.getByText('É o nome que o cliente vê no WhatsApp. Pode mudar depois.')).toBeVisible();
   await expect(modal.getByText(/É como você reconhece o agente na lista/)).toHaveCount(0);
 });
 

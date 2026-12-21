@@ -65,7 +65,7 @@
 - **Opções:** (a) fazer tudo; (b) fazer só a ordem e manter as telas como estão.
 - **Sugestão:** (a).
 - **Quem decide:** João. Avisar o Wesley.
-- **Decisão:**
+- **Decisão:** em parte, decidido pelo João: as perguntas do agente ganham tela própria no passo 2 (20/12) e o nome do agente sobe para o passo 1 (21/12), digitado uma vez na criação. Continuam em aberto: identidade e tom na mesma tela (passo 3) e a empresa como passo 4.
 
 **G5. Inteligência em 3 faixas**
 - **O que é:** a etapa `respostas` ("Modelo de IA") vira 3 botões: Econômica, Equilibrada e Avançada. O modelo, o nível de raciocínio e os demais campos (formatação, envio, memória, teto) ficam com a Upp.
@@ -542,7 +542,7 @@ Sem mexer na API nem no banco, só no `painel/web`:
 
 Decisões do Ruda (21/12), já no código e na migração `0008_catalogo_da_esteira_por_agente`:
 - **Catálogo do cliente:** publicados Financeiro, SDR, Recepcionista / Triagem, Vendedor, Customer Success, Suporte, Gestor de Atendimento e Gestor de Relatórios (novo, ficha 009). Em rascunho: SDR consultivo (SDR-1, decisão do Ruda). Atendimento geral e Pré-vendas saem do catálogo do cliente no servidor (G17); no banco de desenvolvimento continuam publicados, porque os testes e2e usam esses perfis.
-- **Perguntas do passo 2:** as da esteira, com os textos da esteira. Tipo novo **"Várias opções"** (`multipla`, com máximo de marcações). Pergunta **obrigatória** (`obrigatoria`): sem resposta, a criação não passa da etapa "Quem é o agente" e o agente não publica (pendência `PERGUNTA_OBRIGATORIA`). Pergunta opcional com **risco** (`aviso`): entra no aviso "Estou ciente" (G2: o texto agora vem do catálogo e a Upp edita na aba Catálogo). Parte de G13 feita.
+- **Perguntas do passo 2:** as da esteira, com os textos da esteira. Tipo novo **"Várias opções"** (`multipla`, com máximo de marcações). Pergunta **obrigatória** (`obrigatoria`): sem resposta, a criação não passa da etapa do objetivo (passo 2, a tela própria das perguntas, G4) e o agente não publica (pendência `PERGUNTA_OBRIGATORIA`). Pergunta opcional com **risco** (`aviso`): entra no aviso "Estou ciente" (G2: o texto agora vem do catálogo e a Upp edita na aba Catálogo). Parte de G13 feita.
 - **Cards:** os da esteira, dentro do limite do catálogo (até 4, pelo menos 3 para publicar).
 - **Customer Success:** "Encerrar o atendimento" travada e ligada; "Anotar no card" já vem ligada.
 

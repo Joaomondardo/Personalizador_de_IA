@@ -1,5 +1,3 @@
-import type { ConfigAgente } from '../domain/config-agente';
-import { hashRascunho } from '../domain/hash';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import pg from 'pg';
@@ -187,22 +185,9 @@ async function novoBase(tenantId: string, nome: string): Promise<BaseFalsa> {
 const gravarNoRascunho = (agenteId: string, caminho: string, valor: unknown) =>
   dono.query(`UPDATE agents SET rascunho = jsonb_set(rascunho, $1::text[], $2::jsonb) WHERE id = $3`, [caminho.split('.'), JSON.stringify(valor), agenteId]);
 
-/**
- * Cria o agente já com o nome de identidade preenchido (QA 19/12: o agente nasce com o nome de identidade vazio, e sem nome ele não publica).
- * O nome entra direto no rascunho, sem gerar revisão nova, para as contagens de revisão dos testes seguirem as de antes.
- * `semNomeDeIdentidade` devolve o agente exatamente como a criação o entrega.
- */
-async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`, opcoes: { semNomeDeIdentidade?: boolean; perfil?: string } = {}) {
-  const criado = await criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
-  if (opcoes.semNomeDeIdentidade) return criado;
-  await new TransacaoPrisma(prisma).executar(ctx, async (t) => {
-    // Parte do rascunho guardado (a resposta da API é a visão do cliente e não traz todos os campos).
-    const guardado = (await repo.obter(ctx, criado.id, {}, t))!.rascunho as unknown as ConfigAgente;
-    const config = { ...guardado, identidade: { ...guardado.identidade, nome } } as ConfigAgente;
-    const vinculos = await repo.obterVinculos(ctx, criado.id, t);
-    await repo.atualizarRascunho(ctx, criado.id, { rascunho: config, rascunhoHash: hashRascunho(config, vinculos) }, t);
-  });
-  return obter.executar(ctx, criado.id);
+/** Cria o agente como a criação o entrega: o nome dado no passo 1 já é o nome do agente (`identidade.nome`) e o nome da lista (G4, 21/12). */
+async function criarAgente(ctx = gestorA, nome = `Agente ${randomUUID().slice(0, 6)}`, opcoes: { perfil?: string } = {}) {
+  return criar.executar(ctx, { perfilId: opcoes.perfil ?? perfilId, nome });
 }
 
 /** Arquiva tudo que sobrou de testes anteriores no tenant. */
@@ -287,12 +272,15 @@ afterAll(async () => {
 });
 
 describe('agentes (Postgres real)', () => {
-  it('cria a partir do perfil: config inicial = padrões, nome de identidade vazio (QA 19/12), revisão 1, rascunho, sem canal', async () => {
-    const a = await criarAgente(gestorA, 'Lia Teste', { semNomeDeIdentidade: true });
+  it('cria a partir do perfil: config inicial = padrões + o nome dado no passo 1 (nome do agente e da lista, G4), revisão 1, rascunho, sem canal', async () => {
+    const a = await criarAgente(gestorA, '  Lia Teste  ');
     expect(a.estado).toBe('RASCUNHO');
     expect(a.nome).toBe('Lia Teste');
-    // QA 19/12: o nome da lista não vira o nome de identidade; ele nasce vazio e vira pendência da etapa Identidade.
-    expect((a.config.identidade as { nome: string }).nome).toBe('');
+    // G4 (João, 21/12): o nome digitado na criação é o nome do agente, uma vez só. Substitui o "nasce vazio" de 19/12.
+    expect((a.config.identidade as { nome: string }).nome).toBe('Lia Teste');
+    // Com o nome dado, o passo 1 não tem pendência de nome.
+    const passo1 = (await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'quem')!;
+    expect(passo1.pendencias.map((p) => p.codigo)).not.toContain('NOME_OBRIGATORIO');
     expect(a.revisaoRascunho).toBe(1);
     expect(a.versaoPublicada).toBeNull();
     expect(auditados).toContain('agente.criado');
@@ -587,7 +575,7 @@ describe('agentes (Postgres real)', () => {
     const det = await obter.executar(gestorA, a.id);
     expect(det.config.objetivo).toEqual({ id: null, respostas: {} });
     expect(det.config).not.toHaveProperty('comportamento');
-    expect((await validacao.executar(gestorA, a.id)).etapas.map((e) => e.id).slice(0, 5)).toEqual(['quem', 'identidade', 'tom', 'regras', 'conhecimento']);
+    expect((await validacao.executar(gestorA, a.id)).etapas.map((e) => e.id).slice(0, 6)).toEqual(['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento']);
 
     // O campo saiu: patch com ele é campo desconhecido.
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'comportamento.descricao': 'x' } }))).status).toBe(400);
@@ -602,17 +590,17 @@ describe('agentes (Postgres real)', () => {
     const objetivos = [{ id: 'qualificar', titulo: 'Qualificar contatos', descricao: 'Entende o interesse e passa para a equipe.', perguntas: [{ id: 'foco', texto: 'Quem priorizar?', tipo: 'texto', limite: 300 }], exemplos: [] }];
     await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
     try {
-      expect((await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'quem')!.pendencias.map((p) => p.codigo)).toEqual(['SEM_OBJETIVO']);
+      expect((await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'objetivo')!.pendencias.map((p) => p.codigo)).toEqual(['SEM_OBJETIVO']);
       await rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': 'qualificar', 'objetivo.respostas': { foco: 'Priorize quem já é cliente.' } } });
       const snap = await api.compilarRascunho(gestorA, a.id);
       expect(snap.promptCompilado).toContain('Objetivo escolhido: Qualificar contatos');
       expect(snap.promptCompilado).toContain('Priorize quem já é cliente.');
       expect(snap.promptCompilado).not.toContain('## Comportamento da conversa');
-      expect((await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'quem')!.pendencias).toEqual([]);
+      expect((await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'objetivo')!.pendencias).toEqual([]);
 
       // Objetivo retirado do catálogo: bloqueia só a publicação.
       await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify([{ ...objetivos[0], id: 'outro' }])]);
-      const quem = (await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'quem')!;
+      const quem = (await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'objetivo')!;
       expect(quem.pendencias).toEqual([expect.objectContaining({ campo: 'objetivo.id', codigo: 'OBJETIVO_INDISPONIVEL', bloqueia: 'publicacao' })]);
     } finally {
       await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
@@ -647,7 +635,7 @@ describe('agentes (Postgres real)', () => {
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.assinar': true, 'identidade.nome': '***' } });
     const v = await validacao.executar(gestorA, a.id);
     expect(v.podePublicar).toBe(false);
-    expect(v.etapas.find((e) => e.id === 'identidade')!.pendencias.filter((p) => p.bloqueia)).toEqual([
+    expect(v.etapas.find((e) => e.id === 'quem')!.pendencias.filter((p) => p.bloqueia)).toEqual([
       expect.objectContaining({ campo: 'identidade.nome', codigo: 'NOME_INVALIDO_PARA_ASSINAR', bloqueia: 'teste_e_publicacao' }),
     ]);
 

@@ -6,6 +6,7 @@ import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { agentesApi, type DetalheAgente } from '../../../_api/agentes';
+import { dicaDoNome } from '../[id]/_editor/esteira';
 
 interface Props {
   aberto: boolean;
@@ -18,6 +19,8 @@ const LIMITE_NOME_PADRAO = 120;
 /**
  * Catalogo (E1.2/E7.1, decisao de 18/12): o cliente escolhe um agente do catalogo da Upp (CartaoRadio com nome e descricao) e da um
  * nome. Cria o rascunho e abre o editor. Sem limite de agentes: dois do mesmo modelo, pelo "Duplicar".
+ * Passo 1 da esteira (G4, João, 21/12): o nome digitado aqui e o nome do agente (`identidade.nome`, o que o cliente ve no WhatsApp) e o da
+ * lista; no editor ele aparece de novo em "Quem e o agente", ja preenchido.
  */
 export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
   const { tratarErro } = useSessao();
@@ -124,7 +127,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
               </p>
             )}
             <div className="u-agente-espaco-topo">
-              <Campo rotulo="Nome do agente" obrigatorio erro={erroNome} contador={escolhido ? { atual: nome.length, max: limite } : undefined} ajuda="O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois.">
+              <Campo rotulo="Nome do agente" obrigatorio erro={erroNome} contador={escolhido ? { atual: nome.length, max: limite } : undefined} ajuda={`${dicaDoNome(escolhido)} Pode mudar depois.`} /* PROPOSTA (G4). Antes: "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois." */>
                 <Entrada value={nome} onChange={(e) => { setNome(e.target.value); setErroNome(null); }} placeholder="Ex.: Atendimento da loja" autoComplete="off" />
               </Campo>
             </div>

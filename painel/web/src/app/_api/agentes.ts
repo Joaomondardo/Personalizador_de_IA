@@ -94,7 +94,7 @@ export interface PerfilDoAgente {
   permissoes: Record<string, NivelCampo>;
   habilidades: Record<string, NivelCampo>;
   limites: Record<string, number>;
-  /** Objetivos que o cliente escolhe na etapa "Quem é o agente" (DEV-364). Vazio quando a Upp não cadastrou ou o campo está oculto. */
+  /** Objetivos que o cliente escolhe na etapa do objetivo, o passo 2 da esteira (DEV-364). Vazio quando a Upp não cadastrou ou o campo está oculto. */
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar. */
   obrigatorios: string[];
@@ -206,7 +206,7 @@ export interface DetalheAgente {
   atualizadoEm: string;
 }
 
-export type IdEtapa = 'quem' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
+export type IdEtapa = 'quem' | 'objetivo' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'ia' | 'revisao';
 
 export interface PendenciaValidacao {
   etapa: IdEtapa;

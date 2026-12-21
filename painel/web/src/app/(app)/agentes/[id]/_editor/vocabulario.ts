@@ -44,10 +44,17 @@ export interface DefinicaoEtapa {
 
 // Ordem da esteira por agente (DEV-361, esteira-por-agente.md, seção 1.1; PROPOSTA do Ruda, 20/12, sobre os itens 2 e 5 do retorno
 // do Luciano de 19/12): o agente, depois como ele se apresenta (identidade e tom), depois a empresa, regras, base e habilidades.
+// Passos 1 e 2 (G4; João, 20/12 e 21/12): "Quem é o agente" fica com o agente escolhido e o nome dele (`identidade.nome`); o objetivo e
+// as perguntas dele ganham a etapa própria `objetivo`, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
 export const ETAPAS: DefinicaoEtapa[] = [
-  // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome, nome curto e descrição: [PROPOSTA] da parte 3, seção 2.1.
-  { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas.', campos: ['objetivo.id', 'objetivo.respostas'] },
-  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.nome', 'identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
+  // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome e nome curto: [PROPOSTA] da parte 3, seção 2.1.
+  // PROPOSTA (descrição, G4). Antes: "O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas."
+  { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o nome do agente.', campos: ['identidade.nome'] },
+  // PROPOSTA (título, nome curto e descrição da etapa nova, G4). O título daqui vale para os modelos fora da esteira; os agentes da esteira
+  // usam o título dela (`tituloDoObjetivo`, esteira.ts). A descrição é a frase da esteira sem o "Responda com botões", que ainda não é verdade.
+  { id: 'objetivo', titulo: 'O que o seu agente precisa conseguir?', curto: 'Objetivo', descricao: 'É isso que faz o agente trabalhar do jeito da sua empresa.', campos: ['objetivo.id', 'objetivo.respostas'] },
+  // PROPOSTA (descrição, G4). Antes: "O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede."
+  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Como o agente assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
   { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
@@ -67,6 +74,15 @@ export function etapaDaTela(id: string): IdEtapa {
   // 'comportamento' saiu na DEV-364: link ou estado antigo cai em "Quem é o agente".
   if (id === 'comportamento') return 'quem';
   return (id === 'ia' ? 'respostas' : id) as IdEtapa;
+}
+
+/**
+ * Etapa da tela onde aparece uma pendência de /validation. A etapa do objetivo pode não estar na tela deste agente
+ * (`etapaObjetivoVisivel`); a pendência dela cai então em "Quem é o agente", que aparece sempre.
+ */
+export function etapaDaPendencia(id: string, naTela: ReadonlyArray<{ id: string }>): IdEtapa {
+  const etapa = etapaDaTela(id);
+  return etapa === 'objetivo' && !naTela.some((e) => e.id === 'objetivo') ? 'quem' : etapa;
 }
 
 /** Campos derivados nao tem folha propria no perfil: valem o nivel de outro (a config das acoes segue `habilidades.ativas`). */
@@ -98,9 +114,25 @@ export function campoVisivel(perfil: PerfilDoAgente, campo: string): boolean {
   return nivelDoCampo(perfil, campo) !== 'oculto';
 }
 
-export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean): boolean {
+/**
+ * A etapa do objetivo (passo 2 da esteira, G4) aparece quando há o que decidir nela. PROPOSTA de regra: não aparece quando o modelo não
+ * tem objetivos (ou o perfil esconde o campo), nem quando o modelo tem um objetivo só, já escolhido e sem perguntas para o cliente.
+ * Nesses casos o passo 1 leva direto à etapa seguinte.
+ */
+export function etapaObjetivoVisivel(perfil: PerfilDoAgente, config: ConfigAgente): boolean {
+  const objetivos = perfil.objetivos ?? [];
+  if (objetivos.length === 0 || !campoVisivel(perfil, 'objetivo.id')) return false;
+  if (objetivos.length > 1) return true;
+  const unico = objetivos[0];
+  // Objetivo único ainda não escolhido (ou o escolhido saiu do catálogo): a etapa aparece para o cliente escolher.
+  if ((config.objetivo?.id ?? null) !== unico.id) return true;
+  return unico.perguntas.length > 0 && campoVisivel(perfil, 'objetivo.respostas');
+}
+
+export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean, temObjetivo: boolean): boolean {
   // "Sobre este agente" aparece sempre, mesmo com o objetivo oculto pelo perfil (DEV-364, seção 4.1).
   if (e.id === 'empresa' || e.id === 'quem') return true;
+  if (e.id === 'objetivo') return temObjetivo;
   if (e.id === 'conhecimento') return temConhecimento;
   if (e.id === 'habilidades') return e.campos.some((c) => campoVisivel(perfil, c)) || Object.keys(perfil.habilidades).length > 0;
   return e.campos.some((c) => campoVisivel(perfil, c));

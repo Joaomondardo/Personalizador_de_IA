@@ -1,5 +1,6 @@
-// Esteira de criação (DEV-361, fase 1) sobre o editor que veio do #38 e do #39: perguntas na etapa "Quem é o agente", cards com "Adicionar
-// resposta" e o nome vazio como pendência de publicação. O nome vazio NÃO trava o "Próxima etapa" na criação: só trava a publicação.
+// Esteira de criação (DEV-361, fase 1) sobre o editor que veio do #38 e do #39: perguntas do objetivo, cards com "Adicionar resposta" e o
+// nome como pendência de publicação. Passos 1 e 2 (G4, 20/12 e 21/12): o agente nasce com o nome dado na criação; o objetivo e as perguntas
+// ficam na etapa própria, logo depois de "Quem é o agente". O nome vazio (agente antigo) NÃO trava o "Próxima etapa": só trava a publicação.
 // O teste cria o próprio perfil de catálogo (como a Upp, pela API) para não depender do banco de desenvolvimento.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -47,25 +48,37 @@ test.beforeEach(async ({ context }) => {
   await entrarComo(context, 'alfa');
 });
 
-test('criação: o nome vazio não trava o "Próxima etapa", só a publicação; as respostas da etapa "Quem é" seguem junto', async ({ page }) => {
-  const r = await api.post('/agents', { perfilId, nome: `E2E esteira ${sufixo()}` });
+test('criação: o agente nasce com o nome dado; nome vazio (agente antigo) não trava o "Próxima etapa", só a publicação; as respostas do objetivo seguem junto', async ({ page }) => {
+  const nome = `E2E esteira ${sufixo()}`;
+  const r = await api.post('/agents', { perfilId, nome });
   expect(r.status, JSON.stringify(r.corpo)).toBe(201);
   const id = r.corpo.id as string;
   criados.push(id);
-  expect(r.corpo.config.identidade.nome).toBe('');
+  // Passo 1 da esteira (G4, 21/12): o nome dado na criação é o nome do agente. Substitui o "nasce vazio" de 19/12.
+  expect(r.corpo.config.identidade.nome).toBe(nome);
+
+  // Agente criado antes desta mudança: o nome do agente ficou vazio. Fica como está; a pendência aponta para o passo 1.
+  const semNome = await api.patch(`/agents/${id}/draft`, { patch: { 'identidade.nome': '' }, revisaoBase: r.corpo.revisaoRascunho });
+  expect(semNome.status, JSON.stringify(semNome.corpo)).toBe(200);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/agentes/${id}`);
   await aguardarCasca(page);
   await expect(etapaAtual(page)).toHaveText('Quem é');
 
-  // O nome vazio é pendência que só trava a publicação.
+  // O nome vazio é pendência do passo 1 que só trava a publicação.
   const v = (await api.get(`/agents/${id}/validation`)).corpo;
-  const pendencias = (v.etapas as Array<{ pendencias: Array<{ codigo: string; bloqueia?: string }> }>).flatMap((e) => e.pendencias);
-  expect(pendencias.find((p) => p.codigo === 'NOME_OBRIGATORIO')?.bloqueia).toBe('publicacao');
+  const passo1 = (v.etapas as Array<{ id: string; pendencias: Array<{ codigo: string; bloqueia?: string }> }>).find((e) => e.id === 'quem')!;
+  expect(passo1.pendencias.find((p) => p.codigo === 'NOME_OBRIGATORIO')?.bloqueia).toBe('publicacao');
   expect(v.podePublicar).toBe(false);
 
-  // Etapa "Quem é o agente": escolhe o objetivo, responde a pergunta e segue.
+  // Passo 1 com o nome vazio: o "Próxima etapa" avança para a etapa do objetivo, sem mensagem de trava.
+  await expect(page.getByRole('textbox', { name: /Nome do agente/ })).toHaveValue('');
+  await proxima(page).click();
+  await expect(etapaAtual(page)).toHaveText('Objetivo');
+  await expect(page.getByRole('alert').filter({ hasText: 'Para continuar' })).toHaveCount(0);
+
+  // Etapa do objetivo (passo 2): escolhe o objetivo, responde a pergunta e segue.
   // Com um objetivo só o catálogo já o escolhe; se não estiver escolhido, escolhe aqui.
   const objetivo = page.getByRole('group', { name: /Escolha o que este agente/ }).getByRole('radio', { name: /Qualificar contatos/ });
   if (!(await objetivo.isChecked())) {
@@ -79,8 +92,8 @@ test('criação: o nome vazio não trava o "Próxima etapa", só a publicação;
   await proxima(page).click();
   await expect(etapaAtual(page)).toHaveText('Identidade');
 
-  // Identidade com o nome vazio: o "Próxima etapa" avança para o Tom, sem mensagem de trava.
-  await expect(page.getByRole('textbox', { name: /Nome do agente/ })).toHaveValue('');
+  // A Identidade não pede mais o nome; segue para o Tom.
+  await expect(page.getByRole('textbox', { name: /Nome do agente/ })).toHaveCount(0);
   await proxima(page).click();
   await expect(etapaAtual(page)).toHaveText('Tom');
   await expect(page.getByRole('alert').filter({ hasText: 'Para continuar' })).toHaveCount(0);

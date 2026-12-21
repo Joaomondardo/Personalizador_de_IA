@@ -15,7 +15,8 @@ describe('comparação por etapa do editor (HIS-1)', () => {
     b.ia.temperatura = 0.9;
     b.formatacao.instrucoes = 'Outra';
     const etapas = compararPorEtapa(compararConfigs(a, b));
-    expect(etapas.map((e) => e.etapa)).toEqual(['identidade', 'tom', 'respostas']);
+    // O nome do agente é do passo 1 ("Quem é o agente", G4).
+    expect(etapas.map((e) => e.etapa)).toEqual(['quem', 'tom', 'respostas']);
     expect(etapas[0]!.mudancas).toEqual([{ campo: 'identidade.nome', de: a.identidade.nome, para: 'Outro nome' }]);
     expect(etapas[1]!.mudancas).toEqual([{ campo: 'tom.preset', de: a.tom.preset, para: 'formal' }]);
     // Na tela, a IA e a formatação são uma etapa só ("respostas"); a ordem dentro da etapa segue a dos campos.
@@ -26,9 +27,10 @@ describe('comparação por etapa do editor (HIS-1)', () => {
     expect(compararPorEtapa(compararConfigs(copia(), copia()))).toEqual([]);
   });
 
-  it('cada campo cai na etapa do editor: objetivo em quem; saudação em identidade; IA, memória e problemas em respostas', () => {
-    expect(etapaDoEditor('objetivo.respostas')).toBe('quem');
-    expect(etapaDoEditor('objetivo.id')).toBe('quem');
+  it('cada campo cai na etapa do editor: nome em quem; objetivo e perguntas em objetivo; saudação em identidade; IA, memória e problemas em respostas', () => {
+    expect(etapaDoEditor('identidade.nome')).toBe('quem');
+    expect(etapaDoEditor('objetivo.respostas')).toBe('objetivo');
+    expect(etapaDoEditor('objetivo.id')).toBe('objetivo');
     expect(etapaDoEditor('identidade.saudacao')).toBe('identidade');
     expect(etapaDoEditor('identidade.encerramento')).toBe('identidade');
     expect(etapaDoEditor('ia.modelo')).toBe('respostas');
