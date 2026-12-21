@@ -14,11 +14,12 @@ O agente atende 24 horas, 7 dias por semana. O horário cadastrado é o da **equ
 | Horário por dia, com mais de uma faixa no mesmo dia | 1ª rodada |
 | **Sem feriados** na v2 | 1ª rodada |
 | Obrigatório para publicar | 1ª rodada |
+| **Exceção:** o Gestor de Relatórios só com "Agentes de IA" (objetivo `relatorio-agentes`) publica **sem** o horário, e o passo é pulado no editor. Com "Os dois relatórios", ou qualquer outro objetivo ou agente, continua obrigatório | João, 21/12/2026, 19h43 (`esteira-por-agente.md`, 3.8, passo 7) |
 | O agente avisa do horário **ao transferir** e **quando o cliente pergunta** | 1ª rodada |
 | O agente **nunca repete a mesma resposta** na conversa; em **outro assunto não volta ao horário** | 1ª rodada |
 | A "mensagem fora do expediente" continua: é a orientação que o cliente escreve, vai às instruções **entre delimitadores, como dado**; texto padrão = rascunho, seção 2 | 1ª rodada ("orientação para o agente, não texto fixo"); time, revisão das especificações |
 | Fuso fixo de Brasília (`America/Sao_Paulo`), sem campo de fuso na tela | 2ª rodada |
-| O horário é igual para todos os departamentos | 2ª rodada |
+| O horário é igual para todos os departamentos (exceção acima, 21/12) | 2ª rodada |
 | O horário mora no agente: entra na versão, mudar exige publicar | 2ª rodada |
 | O campo antigo "Horário de atendimento da equipe" sai, sem migração e sem texto de referência (v2 do zero, só clientes novos) | 2ª e 3ª rodadas |
 | Fora do horário, a transferência sem despedida é recusada **uma vez**; na 2ª tentativa transfere com o aviso padrão. O cliente nunca fica sem transferência | 3ª rodada |
@@ -66,7 +67,7 @@ Validações (ponto de partida: regras de 5d5ef71, ajustadas pela 4ª rodada):
 - **Faixas sobrepostas no mesmo dia são juntadas ao salvar, sem erro** (ex.: 08:00–12:00 e 11:00–14:00 viram 08:00–14:00). Faixas que só encostam também são juntadas (08:00–12:00 e 12:00–14:00 viram 08:00–14:00; decisão do João).
 - No máximo 28 faixas, contadas depois de juntar (`MAXIMO_FAIXAS`, 5d5ef71 `perfis/domain/campos.ts:83`; valor **a confirmar**).
 - Dia sem faixa = sem atendimento humano naquele dia.
-- Pendência bloqueante quando não há nenhuma faixa (nome proposto `HORARIO_NAO_DEFINIDO`), para todos os departamentos. Em 5d5ef71 isso era só aviso (`SEM_HORARIOS`, l.136-137), e com outro sentido ("sempre fora").
+- Pendência bloqueante quando não há nenhuma faixa (`HORARIO_NAO_DEFINIDO`), para todos os departamentos, menos na exceção da seção 1. A regra usa o id do objetivo e fica só em `painel/api/src/modulos/agentes/domain/horario-do-objetivo.ts`; o detalhe do agente a leva ao editor em `horarioEquipeObrigatorio`. Trocar o objetivo volta a exigir o horário e nunca apaga o que já foi preenchido. Em 5d5ef71 isso era só aviso (`SEM_HORARIOS`, l.136-137), e com outro sentido ("sempre fora").
 - `mensagemFora`: limite de caracteres pelo perfil (em 5d5ef71 estava em `CAMPOS_COM_LIMITE`); valor **a conferir**.
 
 ## 4. Telas
@@ -79,6 +80,7 @@ Etapa de horários do editor, a partir de `EtapaHorarios.tsx` de 5d5ef71, sem o 
 | Rascunho | faixas por dia, "Sem atendimento" por dia, marca "alterado, não publicado"; "Fecha às" aceita 24:00; faixas sobrepostas ou que só encostam aparecem já juntadas depois de salvar, com o aviso curto de faixas juntadas junto do dia |
 | Publicado | igual, mais a versão em que entrou |
 | Bloqueado | Publicar desabilitado, com a pendência (sem horário) listada |
+| Pulado | Só na exceção da seção 1 e sem nada preenchido: a etapa não aparece, não trava as seguintes e não conta como pendente. Com horário ou orientação já preenchidos, a etapa continua à vista, sem ser obrigatória |
 
 Mensagens: orientação de fora do expediente (rascunho parte 1, seção 2); recusa (parte 1, seção 4); aviso padrão (parte 1, seção 5); pendência de horário não definido (parte 2, seção 4); erro de faixa (parte 2, seção 5; em 5d5ef71 era "A faixa de horário N é inválida: o início precisa ser antes do fim."); aviso de faixas juntadas (parte 2, seção 5: "As faixas de {dia} se encontravam e foram juntadas em uma só."). Todos aguardam a aprovação da Upp.
 

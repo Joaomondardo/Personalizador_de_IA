@@ -36,6 +36,8 @@ export interface EmpresasApi {
   obterEquipe(ctx: ContextoAcesso, equipeId: string, t?: TransacaoCtx): Promise<EquipeEmpresa | null>;
   /** Liberação do acesso ao Personalizador (empresa ativa e acesso habilitado). */
   acesso(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<AcessoEmpresa>;
+  /** Páginas que a IA pode ler por dia nesta empresa (imagem e PDF escaneado). Zero = leitura desligada. */
+  limitePaginasVisao(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<number>;
   /** Adição ao documento: token Uppchannel (decifrado), para `canais`/`atendimento`. */
   obterCredenciais(ctx: ContextoAcesso, tenantId: string, t?: TransacaoCtx): Promise<CredenciaisEmpresa>;
 }

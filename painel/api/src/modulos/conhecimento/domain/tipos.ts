@@ -14,7 +14,20 @@ export const TENTATIVAS_MAXIMAS_JOB = 5;
 export const MODELO_OPENAI = 'text-embedding-3-small';
 export const MODELO_DEMONSTRACAO = 'demo-hash-v1';
 
-export const MENSAGEM_VISAO_SEM_CHAVE_PROPRIA = 'Para ler imagens e PDF escaneado, cadastre a chave OpenAI da sua empresa em Provedores.';
+// Leitura de imagem e PDF escaneado: textos aprovados pelo João em 21/12/2026. O cliente não tem a tela "Provedores", então nenhum texto o manda para lá.
+export const MENSAGEM_VISAO_INDISPONIVEL = 'A leitura de imagens e de PDF escaneado não está disponível agora. Fale com a Upp.';
+export const MENSAGEM_LIMITE_VISAO_ATINGIDO = 'O limite de leitura de imagens de hoje acabou. Tente de novo amanhã.';
+export const MENSAGEM_VISAO_DESLIGADA = 'A leitura de imagens está desligada para a sua empresa. Fale com a Upp.';
+/** PDF que não caberia nem num dia inteiro: "tente amanhã" seria mentira. */
+export const mensagemPdfMaiorQueOLimite = (paginas: number, limite: number): string =>
+  `Este PDF escaneado tem ${paginas} páginas, e o limite é de ${limite} ${limite === 1 ? 'página' : 'páginas'} por dia. Divida o arquivo em partes menores.`;
+/** Ainda restam páginas hoje, mas menos do que o PDF tem. */
+export const mensagemPdfNaoCabeHoje = (paginas: number): string =>
+  `Este PDF escaneado tem ${paginas} páginas e não cabe no que resta do limite de hoje. Divida o arquivo em partes menores ou envie de novo amanhã.`;
+/** Decisão do João (21/12/2026): leitura cortada é erro, para o agente não responder com documento incompleto. */
+export const MENSAGEM_LEITURA_CORTADA = 'Este arquivo tem texto demais e a IA não conseguiu ler tudo. Divida o arquivo em partes menores e envie de novo.';
+/** A leitura passou de VISAO_TIMEOUT_MS. */
+export const MENSAGEM_LEITURA_DEMOROU = 'A leitura deste arquivo demorou demais. Divida o arquivo em partes menores e envie de novo.';
 export const MENSAGEM_PDF_ILEGIVEL = 'Não foi possível ler este PDF. Ele pode estar corrompido ou protegido por senha.';
 export const MENSAGEM_SEM_TEXTO = 'Não foi possível extrair texto deste arquivo.';
 export const MENSAGEM_SEM_CHAVE = 'A Upp ainda não configurou a chave do provedor para processar documentos.';

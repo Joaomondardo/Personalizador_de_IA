@@ -258,10 +258,15 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // tela com a pessoa dentro dela. Ela aparece também se passar a ter o que decidir (ex.: o objetivo escolhido saiu do catálogo).
   const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
   const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
-  const etapas = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
+  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
   /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
   const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
-  const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapas[0]?.id ?? 'empresa');
+  const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapasDoPerfil[0]?.id ?? 'empresa');
+  // Horário da equipe: o passo é pulado quando o objetivo o dispensa (esteira-por-agente.md, 3.8, passo 7). Com horário ou orientação já
+  // preenchidos ele continua à vista, porque seguem valendo e a pessoa precisa poder mudá-los; e não some com a pessoa dentro dele.
+  const { faixas: faixasEquipe = [], mensagemFora = '' } = rascunho.config.horarios ?? {};
+  const temHorario = agente.horarioEquipeObrigatorio !== false || faixasEquipe.length > 0 || mensagemFora.trim() !== '' || etapaId === 'horarios';
+  const etapas = etapasDoPerfil.filter((e) => e.id !== 'horarios' || temHorario);
   // Etapa 'ia' (antiga) cai na etapa unida "IA e formatacao".
   const setEtapaId = useCallback((id: string) => setEtapaIdBruto(etapaDaTela(id)), []);
   const indice = Math.max(0, etapas.findIndex((e) => e.id === etapaId));
