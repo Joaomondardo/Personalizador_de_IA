@@ -953,6 +953,44 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('Gestor de Relatórios só com "Agentes de IA" publica sem horário; trocar o objetivo volta a exigir, e o horário preenchido fica', async () => {
+    const objetivos = ['relatorio-atendimento', 'relatorio-agentes', 'relatorio-completo'].map((id) => ({ id, titulo: id, descricao: 'x', perguntas: [], exemplos: [] }));
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2 WHERE id = $1`, [perfilId, JSON.stringify(objetivos)]);
+    try {
+      const a = await criar.executar(gestorA, { perfilId, nome: 'Gestor sem horário' });
+      const escolher = (id: string) => rascunho.executar(gestorA, a.id, { patch: { 'objetivo.id': id } });
+      const pendencias = async () => (await validacao.executar(gestorA, a.id)).etapas.find((e) => e.id === 'horarios')!.pendencias.map((p) => p.codigo);
+      const obrigatorio = async () => (await obter.executar(gestorA, a.id)).horarioEquipeObrigatorio;
+
+      for (const id of ['relatorio-atendimento', 'relatorio-completo']) {
+        await escolher(id);
+        expect([id, await pendencias(), await obrigatorio()]).toEqual([id, ['HORARIO_NAO_DEFINIDO'], true]);
+        expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Sem horário'))).codigo).toBe('PUBLICACAO_BLOQUEADA');
+      }
+      await escolher('relatorio-agentes');
+      expect([await pendencias(), await obrigatorio()]).toEqual([[], false]);
+      expect((await publicarNaRevisaoAtual(gestorA, a.id, 'Só agentes de IA')).versao.numero).toBe(1);
+      expect((await obter.executar(gestorA, a.id)).promptDesatualizado).toBe(false);
+
+      // Outro objetivo volta a exigir, mesmo com uma versão já publicada sem horário.
+      await escolher('relatorio-completo');
+      expect([await pendencias(), await obrigatorio()]).toEqual([['HORARIO_NAO_DEFINIDO'], true]);
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Os dois'))).codigo).toBe('PUBLICACAO_BLOQUEADA');
+
+      // Horário preenchido não é apagado pela troca de objetivo.
+      const faixas = [{ dia: 1, inicio: '08:00', fim: '18:00' }];
+      await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': faixas, 'horarios.mensagemFora': 'Voltamos amanhã.' } });
+      for (const id of ['relatorio-agentes', 'relatorio-atendimento']) {
+        await escolher(id);
+        expect((await obter.executar(gestorA, a.id)).config.horarios).toEqual({ faixas, mensagemFora: 'Voltamos amanhã.' });
+      }
+      expect(await pendencias()).toEqual([]);
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+      await limpar(gestorA);
+    }
+  });
+
   it('assinar: grava no rascunho, nome só de símbolos bloqueia, apelido removido é campo desconhecido, e o prompt reflete a folha', async () => {
     const a = await criarAgente(gestorA, 'Com assinatura');
     const det = await obter.executar(gestorA, a.id);

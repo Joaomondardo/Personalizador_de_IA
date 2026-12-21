@@ -96,6 +96,23 @@ describe('publicação', () => {
     expect(r.podeTestar).toBe(true);
   });
 
+  // Exceção (João, 21/12, 19h43): o Gestor de Relatórios só com "Agentes de IA". Vale pelo id do objetivo, nunca pelo texto.
+  const gestor = (id: string | null, faixas: typeof COMERCIAL = []) =>
+    fatos(configDeTeste({ objetivo: { id, respostas: {} }, horarios: { faixas, mensagemFora: '' } }), { objetivosCatalogo: ['relatorio-atendimento', 'relatorio-agentes', 'relatorio-completo', 'resumir', 'qualificar'] });
+
+  it('relatório só dos agentes de IA: publica sem horário', () => {
+    const r = validarPublicacao(gestor('relatorio-agentes'));
+    expect(pendencia(r)).toBeUndefined();
+    expect(r.podePublicar).toBe(true);
+    expect(r.etapas.find((e) => e.id === 'horarios')).toMatchObject({ ok: true, pendencias: [] });
+  });
+
+  it.each(['relatorio-completo', 'relatorio-atendimento', 'resumir', 'qualificar', 'Relatório dos agentes de IA', null])('objetivo %s: continua obrigatório', (id) => {
+    const r = validarPublicacao(gestor(id));
+    expect(pendencia(r)).toMatchObject({ bloqueia: 'publicacao' });
+    expect(r.podePublicar).toBe(false);
+  });
+
   it('com faixa, a pendência some', () => {
     const r = validarPublicacao(fatos(comHorario()));
     expect(pendencia(r)).toBeUndefined();
