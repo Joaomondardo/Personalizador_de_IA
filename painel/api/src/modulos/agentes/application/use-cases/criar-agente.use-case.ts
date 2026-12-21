@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroNaoEncontrado, ErroValidacao } from '../../../../compartilhado/domain/erros';
+import { ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
@@ -9,6 +9,7 @@ import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
 import { hashRascunho } from '../../domain/hash';
 import { ligarHabilidadesDoObjetivo } from '../../domain/habilidades-do-objetivo';
 import { habilidadesIniciais } from '../../domain/habilidades-iniciais';
+import { erroForaDoCatalogo } from '../erros-do-agente';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { ControleAcesso } from '../services/controle-acesso';
 import { ServicoAgente } from '../services/servico-agente';
@@ -49,7 +50,7 @@ export class CriarAgenteUseCase {
     const agenteId = await this.transacao.executar(ctx, async (t) => {
       await this.acesso.exigir(ctx, t);
       const perfil = await this.perfis.obterModeloDoCatalogo(ctx, entrada.perfilId, t);
-      if (!perfil) throw new ErroNaoEncontrado('Este agente não está disponível no catálogo da sua empresa.', 'PERFIL_NAO_ENCONTRADO');
+      if (!perfil) throw erroForaDoCatalogo(ctx);
       const nome = validarNomeAgente(entrada.nome, perfil.limites['identidade.nome'] ?? LIMITE_NOME_PADRAO);
 
       const config = normalizarConfig(clonarJson(perfil.padroes));
