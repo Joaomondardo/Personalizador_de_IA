@@ -749,7 +749,7 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 | Guia do cliente, tarefa 9, "Como liberar os itens obrigatórios", passo 2 | Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente, ou **Adicionar conteúdo** para enviar texto, PDF, imagem ou link. Se o agente ainda não tiver uma base, o painel cria uma. Se o card mostrar **Erro no conteúdo**, clique em **Abrir base** e leia o motivo. Se aparecer **Usar a revisão**, clique para o agente usar o que mudou na base. (o final do passo não mudou) | _guias/tarefas.ts |
 | Guia do cliente, tarefa 9, "O agente ainda usa informações antigas?" | Cada mudança cria uma revisão da base. A resposta dada por **Adicionar resposta** já vale no rascunho do agente aberto. Para o que mudou na tela da base, escolha **Usar a revisão** com o número novo em Conhecimento. Depois, confira as respostas e publique o agente novamente. | _guias/tarefas.ts |
 
-## 30. Em quais agentes cada base é usada (DEV-363, E3.2, 22/12)
+## 32. Em quais agentes cada base é usada (DEV-363, E3.2, 22/12)
 
 **PROPOSTA, ainda sem aprovação.** As frases de situação ("revisão 1, publicada" e as outras) já estavam aprovadas e não mudaram. Tudo aparece para o cliente e para a Upp na área do cliente.
 
