@@ -197,7 +197,7 @@ A lista fecha arquivo por arquivo durante as etapas 2 e 4. Cada relatório de et
 
 - **Conversas:** saíram os dois controllers. O caso de uso de leitura (`atendimento/application/use-cases/conversas.use-case.ts`) ficou: os testes da gravação do rastro leem por ele para conferir o que foi gravado. Nenhuma rota o expõe.
 - **Atividade e ações:** saiu o controller. O caso de uso `listar-action-logs.use-case.ts` ficou pelo mesmo motivo (o teste de integração das ações lê por ele). Nenhuma rota o expõe.
-- **Auditoria:** saíram o controller e a exportação em CSV (`domain/csv.ts`). A consulta (`listar-auditoria.use-case.ts`) ficou porque a `AuditoriaApi`, usada por outros módulos, depende dela.
+- **Auditoria:** saíram o controller e a exportação em CSV (`domain/csv.ts`). A consulta (`listar-auditoria.use-case.ts`) ficou porque a `AuditoriaApi`, usada por outros módulos, depende dela. Desde a DEV-361 (entrega 7, 21/12/2026) ela atende o registro da Upp, em `API/modulos/registro/`: três rotas só para `MASTER` e `UPP` (`GET /tenants/:id/empresa/registro`, `/agents/:agentId/registro` e `/knowledge-bases/:baseId/registro`), com lista fechada de ações e sem conteúdo. A tela geral de auditoria continua fora.
 - **Ambiente:** o controller **ficou**. A aba de webhooks das empresas (`AbaWebhooks.tsx`) usa essa rota. Na etapa 4 sai só a tela `upp/ambiente`.
 - **Consumo:** além do caso de uso e do controller, saíram `execucao/domain/custo.ts`, `domain/consumo.ts`, o esquema da rota e os dois métodos de soma do repositório (`agregarPorDia`, `agregarTokensPorModelo`), que só a tela usava.
 - **Provedores do cliente:** saíram o controller e `provedores-da-empresa.use-case.ts`.
