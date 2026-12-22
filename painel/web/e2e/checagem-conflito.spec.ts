@@ -48,9 +48,8 @@ async function abrirModal(page: Page, id: string) {
   // Agente novo nasce sem modelo de formatação: abrir a etapa faz o editor pré-preencher o recomendado (como agentes.spec.ts).
   await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Modelo de IA/ }).click();
   const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
-  await expect(publicar).toBeVisible();
-  const bloqueado = await publicar.isDisabled();
-  test.fixme(bloqueado, 'Publicar bloqueado pelo próprio produto neste ambiente (pendência de configuração).');
+  // Desabilitado enquanto a tela salva e confere o agente: espera, em vez de olhar uma vez e pular o teste.
+  await expect(publicar).toBeEnabled();
   await publicar.click();
   const modal = page.getByRole('dialog', { name: 'Publicar o agente' });
   await expect(modal).toBeVisible();

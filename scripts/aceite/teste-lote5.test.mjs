@@ -86,8 +86,9 @@ describe('Lote 5: chat de teste (horário simulado, contato, cota) e consumo', (
   it('cota diária: ao acabar, 429 COTA_TESTE_ATINGIDA e a mensagem não é gravada; depois de restaurar a cota, volta a funcionar', async (t) => {
     if (!banco) return t.skip('DATABASE_URL_DONO ausente: sem como ajustar a cota por segundos.');
     const usadas = (await banco.query(
-      `SELECT count(*)::int AS n FROM test_messages m JOIN tenants t ON t.id = m.tenant_id
-       WHERE t.id = '${COMPANY.alfa}' AND m.papel = 'usuario'
+      // As conversas da Upp têm cota própria (DEV-361, entrega 6): não entram na da empresa.
+      `SELECT count(*)::int AS n FROM test_messages m JOIN tenants t ON t.id = m.tenant_id JOIN test_sessions s ON s.id = m.sessao_id
+       WHERE t.id = '${COMPANY.alfa}' AND m.papel = 'usuario' AND NOT s.da_upp
          AND m.criado_em >= (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')`,
     )).rows[0].n;
     await banco.query(`INSERT INTO settings (chave, valor, atualizado_em) VALUES ($1, $2::jsonb, now()) ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor`, [CHAVE_COTA, JSON.stringify(usadas + 1)]);
