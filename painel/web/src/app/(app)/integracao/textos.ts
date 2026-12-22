@@ -1,8 +1,7 @@
 // Textos do passo a passo da ligação com o Uppchannel, num lugar só: a tela Integração e a janela do endereço leem daqui.
-// PENDENTE (Upp): os dois caminhos exatos no Uppchannel, para completar em `gerarChave` e em `cadastrarEndereco`. Nenhum nome de menu é escrito
-// antes da resposta. O nome técnico fica só aqui, entre parênteses (E7.3).
-const gerarChave = 'Gere a chave de acesso (no Uppchannel, "token").';
-const cadastrarEndereco = 'Cadastre o endereço no canal (no Uppchannel, "webhook").';
+// Caminhos no Uppchannel: docs/mapeamentos/caminhos-no-uppchannel.md (22/12). O nome técnico fica só aqui, entre parênteses (E7.3).
+const gerarChave = 'Gere a chave de acesso (no Uppchannel, "token"): em Ajustes > Integrações, abra “Integração via API”, clique em “Configurar” e depois em “Novo”.';
+const cadastrarEndereco = 'Cadastre o endereço no canal (no Uppchannel, "webhook"): em Apps > Chatbot, abra o chatbot do canal e cole o endereço no passo que envia as mensagens.';
 
 export const PASSOS = {
   /** Integração, enquanto não há chave guardada. */

@@ -1,6 +1,8 @@
-# E7.5: roteiro do teste com pessoa não técnica **PENDENTE**
+# E7.5: roteiro do teste com pessoa não técnica
 
-> Roteiro escrito pelo Deivity, para aprovação. Dono da E7.5 desde o item 84 das respostas (João, 18/12): o João. Base: DEV-367, seção 3.2 (`docs/especificacoes/dev-367-autonomia-do-cliente.md`), contrato C13 do plano (`docs/plano-v2-joao.md`) e as respostas do João de 18/12 no PR #6.
+> **Atualizado em 22/12/2026 (aprovado pelo João, 06h05).** Teste ainda **não realizado**. Rodar só depois de publicados: habilidades (E4.8 e E4.9), ajustes de tela (E6.1, E7.1, E7.2 e E7.3) e a busca do guia (E8.1). Sem isso, a pessoa trava em pontos que já conhecemos.
+
+> Roteiro escrito pelo Deivity. Dono da E7.5 desde o item 84 das respostas (João, 18/12): o João. Base: DEV-367, seção 3.2 (`docs/especificacoes/dev-367-autonomia-do-cliente.md`), contrato C13 do plano (`docs/plano-v2-joao.md`) e as respostas do João de 18/12 no PR #6.
 > **Nenhum dado real de cliente.** A empresa, os produtos e as perguntas do teste são inventados (seção 2).
 
 ## 1. Objetivo e participante
@@ -17,7 +19,7 @@ Ver se uma pessoa que nunca usou o painel consegue, **sozinha**, escolher um age
 | Item | Como |
 |---|---|
 | Empresa de teste | Uma empresa fictícia, **"Padaria Pão de Ontem"** (nome inventado), com o acesso liberado e os dados da empresa publicados. Sem nenhum agente criado. |
-| Catálogo | Os 4 agentes publicados (Financeiro, SDR, SDR consultivo, Recepcionista / Triagem). |
+| Catálogo | Os 8 agentes publicados: SDR, Vendedor, Financeiro, Recepcionista / Triagem, Suporte, Customer Success, Gestor de Atendimento e Gestor de Relatórios. O esperado para a tarefa 1 é Recepcionista / Triagem, mas anote o que ela escolher e por quê. |
 | Quando rodar | **Depois do teste de homologação da transferência**, ou no **modo demonstração**. Transferir e concluir contam como "escrever no Uppchannel" e só são liberadas depois da homologação; no modo demonstração essa trava não vale (João, 18/12). Sem isso, a tarefa 6 não fecha. |
 | Entrada | Link de entrada assinado para a empresa de teste, gerado pela Upp (`implantacao/gerar-link.sh` ou o ambiente de homologação). A pessoa já começa dentro do painel. |
 | Cartão da empresa | Uma folha impressa com o que a pessoa precisa "saber" da padaria (seção 2.1). É a única fonte dela. |
@@ -53,9 +55,9 @@ Cada tarefa diz o que a pessoa recebe no papel, o que conta como concluída e o 
 | 3 | "A padaria fala de um jeito simpático e próximo. Ajuste isso." [tom] | Tom escolhido e salvo. | Se os nomes dos tons fazem sentido; se percebe o que muda nas sugestões ao trocar o tom. |
 | 4 | "Cadastre o horário em que a equipe atende." [horários] | Horário de segunda a sábado e de domingo cadastrado. | Se entende que o agente atende sempre e o horário é o da equipe; como lida com dois horários diferentes na semana. |
 | 5 | "A Lia precisa saber dos produtos, da entrega e do pagamento. Passe essas informações para ela." [base] | Base com as informações do cartão, ligada à Lia. | Se encontra onde ensinar o agente; se entende "base de conhecimento"; se percebe que precisa ligar a base à Lia; se acha que arquivo é obrigatório. |
-| 6 | "Quando o cliente quiser encomendar um bolo, a Lia deve passar para a equipe." [habilidades] | Habilidade de transferir ligada. | Se entende as opções de sim ou não; se procura em outro lugar (menu "Habilidades" ou etapa Comportamento). |
+| 6 | "Quando o cliente quiser encomendar um bolo, a Lia deve passar para a equipe." [habilidades] | Habilidade de transferir ligada. | Se entende as opções de sim ou não; se entende quando o agente usa a habilidade; se procura em outra etapa. |
 | 7 | "Antes de colocar a Lia para atender, veja como ela responde a um cliente perguntando se vocês entregam no domingo." [respostas] | Conversa de teste feita. | Se acha a conversa de teste; se entende que é uma simulação; se confia no que a Lia respondeu. |
-| 8 | "Agora deixe a Lia pronta para atender os clientes de verdade." | Agente publicado. | Se entende o que falta quando a publicação é recusada (pendências); se entende a diferença entre salvar, testar e publicar. |
+| 8 | "Agora deixe a Lia pronta para atender os clientes de verdade." | Agente publicado. | Se entende o que falta quando a publicação é recusada (pendências); se lê a revisão final ou só rola até o botão; se entende a diferença entre salvar, testar e publicar. |
 | 9 | "Mudaram de ideia sobre a saudação. Veja o que foi mudado na Lia e volte a saudação para como estava." [histórico] | Mudança encontrada no histórico e saudação de volta. | Se acha o histórico; se entende o "antes e depois". |
 | 10 | "Você ficou com uma dúvida sobre como a Lia passa o cliente para a equipe. Ache a resposta no próprio painel." [guia] | Guia certo aberto. | Onde procura ajuda primeiro; se a busca do guia encontra o que ela digitou. |
 
@@ -92,9 +94,7 @@ No fim de cada tarefa, marque também:
 - **Lista para a E7.2:** os termos que a pessoa não entendeu, para a revisão da linguagem.
 - **Sem dado pessoal:** o resumo não leva o nome da pessoa (ela é "participante 1"). A gravação fica fora do repositório e é apagada depois do resumo.
 
-## 8. Pendente de aprovação
+## 8. Pendente
 
-- Este roteiro inteiro, em especial as tarefas da seção 4 e o critério de dica da seção 3.
-- O cartão da empresa (seção 2.1): nomes e dados inventados.
-- Quem conduz o teste e quando ele acontece.
-- Se as tarefas 9 e 10 entram, caso o histórico ou o guia ainda não estejam prontos na data.
+- Quem é a pessoa do teste.
+- Quem conduz e quando acontece.

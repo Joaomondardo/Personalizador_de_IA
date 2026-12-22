@@ -69,6 +69,9 @@ const CONGELADAS: Record<string, string> = {
   // DEV-364 (E4.8 e E4.9): coluna `quando_usar` em `agent_profiles` com os 21 textos aprovados, ações do Customer Success e IA padrão do Gestor
   // de Relatórios. Teste em migracao-0024.integracao.spec.ts.
   '0024_quando_usar_das_habilidades': '552c9c51662199ec8874573e73f143707400cd5a602dac5a80b8c43f8056baf6',
+  // DEV-361 (E1.1): só dados. "Método" de SDR, Suporte e Recepcionista, onde está vazio. Teste em migracao-0025-metodo.integracao.spec.ts. A 0024 é das
+  // habilidades.
+  '0025_metodo_dos_agentes': 'f02440f37863d540a345ddb230da9afbea90bb8c101e05c2e72a82ae0fb09219',
 };
 
 describe('migrações congeladas', () => {
