@@ -3,7 +3,7 @@
 // Cria uma empresa e um perfil próprios (o perfil fica inativo no fim). Nada é enviado para fora: canal simulado e motor em demonstração.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { abrirLinkDeEntrada, aguardarCasca, clienteApi, clienteApiDaEmpresa, entrarComo, entrarComoEmpresa, guiaDaUpp, irParaEtapa, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
+import { abrirLinkDeEntrada, aguardarCasca, clienteApi, clienteApiDaEmpresa, definirHorarioEquipe, entrarComo, entrarComoEmpresa, guiaDaUpp, irParaEtapa, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';
 
 /** O guia escreve o nome do canal com C maiúsculo no meio (regra do João para os textos do guia); as telas, não. Compara sem caixa. */
@@ -343,6 +343,120 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     vistos.add('revogar webhook');
     await page.getByRole('dialog').getByRole('button', { name: 'Revogar webhook' }).click();
     await expect(linha.getByText('Não configurado')).toBeVisible();
+  });
+
+  test('UPP-11 e UPP-12: consumo do agente, limite de leitura de imagens e histórico de acessos', async ({ page, context }) => {
+    await entrarComoEmpresa(context, empresa.id);
+    await page.goto(`/agentes/${agenteId}`);
+    await aguardarCasca(page);
+    await page.getByText('Consumo e webhook', { exact: true }).click();
+    vistos.add('consumo e webhook');
+    await expect(page.getByText(/^Estimativa por mensagem: [\d.]+ tokens\./)).toBeVisible();
+    vistos.add('estimativa por mensagem');
+    await page.getByText('Ver de onde vem esse total', { exact: true }).click();
+    vistos.add('ver de onde vem esse total');
+    await expect(page.getByText(/^Base de conhecimento: [\d.]+ tokens$/)).toBeVisible();
+
+    await context.clearCookies();
+    await entrarComo(context, 'upp');
+    await page.goto(`/upp/empresas/${empresa.id}`);
+    await aguardarCasca(page);
+    await aba(page, 'Acesso');
+    const leitura = page.locator('form', { has: page.getByLabel('Páginas por dia') });
+    await ver(page, 'Leitura de imagens');
+    vistos.add('páginas por dia');
+    await leitura.getByLabel('Páginas por dia').fill('7');
+    await leitura.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(page.getByText('Limite de leitura de imagens salvo.')).toBeVisible();
+    expect((await upp.get(`/tenants/${empresa.id}`)).corpo.limitePaginasVisao).toBe(7);
+
+    await menu(page, 'Administradores');
+    await expect(page.getByRole('heading', { name: 'Histórico', exact: true })).toBeVisible();
+    vistos.add('histórico');
+    for (const coluna of ['Quando', 'O que aconteceu', 'Pessoa', 'Por', 'Motivo']) {
+      await expect(page.getByRole('columnheader', { name: coluna, exact: true }).last()).toBeVisible();
+      vistos.add(dobrar(coluna));
+    }
+    await expect(page.getByText('Acesso concedido', { exact: true }).first()).toBeVisible();
+  });
+
+  test('UPP-13: falha de mensagem, reprocessar e descartar (lista simulada; nada é enviado)', async ({ page, context }) => {
+    const agora = Date.now();
+    const falha = (id: string, codigo: string) => ({ id, agenteId, agenteNome: nomeAgente, canalTipo: 'simulado', codigo, status: 'PENDENTE', tentativasReprocesso: 0, reprocessavel: true, motivoBloqueio: null, criadoEm: new Date(agora - 3_600_000).toISOString(), expiraEm: new Date(agora + 80_000_000).toISOString() });
+    await page.route('**/failed-messages*', (rota) => rota.fulfill({ json: { itens: ['erro_provedor', 'tempo_esgotado', 'erro_interno'].map((c) => falha(randomUUID(), c)), proximoCursor: null } }));
+    await entrarComo(context, 'upp');
+    await page.goto(`/upp/empresas/${empresa.id}`);
+    await aguardarCasca(page);
+    await aba(page, 'Falhas');
+    await expect(page.getByRole('columnheader', { name: 'Expira em' })).toBeVisible();
+    vistos.add('expira em');
+    await ver(page, 'Falha no provedor de IA', 'Tempo esgotado', 'Erro interno');
+    await expect(page.getByRole('button', { name: /^Descartar a falha/ }).first()).toHaveText('Descartar');
+    vistos.add('descartar');
+    const reprocessar = page.getByRole('button', { name: /^Reprocessar a falha/ }).first();
+    await expect(reprocessar).toHaveText('Reprocessar');
+    vistos.add('reprocessar');
+    await reprocessar.click();
+    await expect(page.getByRole('dialog').getByText('O contato receberá uma resposta nova do agente, usando a versão publicada atual.')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  });
+
+  test('UPP-12 e UPP-14: quem publicou e como voltar uma versão, no agente e nos dados da empresa', async ({ page, context }) => {
+    await definirHorarioEquipe(gestor, agenteId);
+    const publicar = async (nota: string) => {
+      const r = await gestor.post(`/agents/${agenteId}/publish`, { nota, revisaoBase: (await gestor.get(`/agents/${agenteId}`)).corpo.revisaoRascunho });
+      expect(r.status, JSON.stringify(r.corpo)).toBe(200);
+    };
+    await publicar('Primeira do guia');
+    const r = await gestor.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.saudacao': 'Olá! Saudação nova do guia.' }, revisaoBase: (await gestor.get(`/agents/${agenteId}`)).corpo.revisaoRascunho });
+    expect(r.status, JSON.stringify(r.corpo)).toBe(200);
+    await publicar('Segunda do guia');
+
+    await entrarComoEmpresa(context, empresa.id);
+    await page.goto(`/agentes/${agenteId}`);
+    await aguardarCasca(page);
+    const mais = page.getByRole('button', { name: /^Mais ações/ });
+    await expect(mais).toContainText('Mais ações');
+    vistos.add('mais ações');
+    await mais.click();
+    await page.getByRole('menuitem', { name: 'Histórico de versões' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Histórico de versões' })).toBeVisible();
+    // Cada versão diz quem publicou, quando e a nota.
+    await expect(page.getByText(/^Por .+ em \d{2}\/\d{2}\/\d{4}/).first()).toBeVisible();
+    await expect(page.getByText('Primeira do guia')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ver', exact: true }).first()).toBeVisible();
+    vistos.add('ver');
+    for (const n of [1, 2]) await page.getByRole('checkbox', { name: `Marcar a versão ${n} para comparar` }).check({ force: true });
+    await clicar(page, 'Comparar as 2 versões marcadas');
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 3 }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await clicar(page, 'Restaurar para o rascunho');
+    await page.getByRole('dialog').getByRole('button', { name: 'Restaurar para o rascunho' }).click();
+    await expect(page).toHaveURL(new RegExp(`/agentes/${agenteId}$`));
+    // Nada foi publicado: a versão 2 continua no ar até publicar de novo.
+    expect((await gestor.get(`/agents/${agenteId}`)).corpo.versaoPublicada.numero).toBe(2);
+    await clicar(page, 'Publicar');
+    await expect(page.getByRole('dialog').getByText('Revise antes de publicar', { exact: true })).toBeVisible();
+    vistos.add('revise antes de publicar');
+    await page.keyboard.press('Escape');
+
+    // Dados da empresa, na Área da Upp: com uma segunda versão, a primeira pode voltar.
+    const e = (await gestor.get('/tenants/atual/empresa')).corpo;
+    expect((await gestor.patch('/tenants/atual/empresa', { revisaoBase: e.rascunho.revisao, diferenciais: 'Texto do guia' })).status).toBe(200);
+    const p = await gestor.post('/tenants/atual/empresa/publish', { nota: 'Segunda da empresa', revisaoBase: (await gestor.get('/tenants/atual/empresa')).corpo.rascunho.revisao });
+    expect(p.status, JSON.stringify(p.corpo)).toBeLessThan(300);
+    await context.clearCookies();
+    await entrarComo(context, 'upp');
+    await page.goto(`/upp/empresas/${empresa.id}`);
+    await aguardarCasca(page);
+    await aba(page, 'Dados da empresa');
+    const historico = page.locator('section', { has: page.getByRole('heading', { name: 'Histórico de versões' }) });
+    await expect(historico.getByText(/ em \d{2}\/\d{2}\/\d{4}/).first()).toBeVisible();
+    await expect(historico.getByText('Segunda da empresa')).toBeVisible();
+    await historico.getByRole('button', { name: 'Restaurar para o rascunho' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Restaurar para o rascunho' }).click();
+    await expect(page.getByText('Versão 1 copiada para o rascunho. Nada foi publicado: publique para valer.')).toBeVisible();
+    await expect(botao(page, 'Publicar')).toBeEnabled();
   });
 
   test('todo nome citado entre aspas no guia foi visto na tela', async () => {
