@@ -38,7 +38,7 @@ const ROTULO_LIMPAR = 'Limpar resposta';
 const ROTULO_OUTRO = 'Outro';
 const ROTULO_TEXTO_OUTRO = 'Qual?';
 const TITULO_EXEMPLOS = 'Exemplos:';
-// PROPOSTA (E4.1, o objetivo no passo 1; docs/especificacoes/textos-para-aprovar.md, seção 29).
+// Aprovado pelo João em 22/12 (E4.1, o objetivo no passo 1; docs/especificacoes/textos-para-aprovar.md, seção 29).
 const TEXTO_SEM_ESCOLHA = 'O objetivo é escolhido na próxima etapa.';
 const ROTULO_TROCAR_OBJETIVO = 'Trocar o objetivo';
 const ROTULO_ESCOLHER_OBJETIVO = 'Escolher o objetivo';

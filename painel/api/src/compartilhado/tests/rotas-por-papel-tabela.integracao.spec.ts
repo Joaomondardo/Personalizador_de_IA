@@ -46,6 +46,8 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/knowledge-bases': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/registro': 'MU',
+  'GET /tenants/:id/knowledge-bases/:baseId/uso': 'MU',
+  'GET /tenants/:id/knowledge-bases/uso/agentes': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
   // A conversa de teste do agente pela Upp (DEV-361, entrega 6).
   'GET /tenants/:id/agents/:agentId/test': 'MU',
@@ -166,6 +168,7 @@ const TABELA: Record<string, string> = {
   'GET /knowledge-bases/:id/items/:itemId/texto': 'GL',
   'GET /knowledge-bases/:id/revisions': 'GL',
   'GET /knowledge-bases/:id/uso': 'GL',
+  'GET /knowledge-bases/uso/agentes': 'GL',
   'GET /providers/disponiveis': 'GL',
   'GET /tenant/integration': 'GL',
   'GET /tenant/skills': 'GL',

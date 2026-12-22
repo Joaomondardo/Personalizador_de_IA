@@ -689,9 +689,9 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 
 ## 29. Objetivo na etapa "Quem é o agente" (DEV-364, E4.1)
 
-**PROPOSTA: aguarda a aprovação do João.**
+**Aprovado pelo João em 22/12, 02h23.**
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto | Arquivo |
 | --- | --- | --- |
 | Etapa 1, "Sobre este agente", nenhum objetivo escolhido | O objetivo é escolhido na próxima etapa. | EtapaQuem.tsx |
 | Etapa 1, atalho para a etapa do objetivo, com um objetivo escolhido e mais de um na lista | Trocar o objetivo | EtapaQuem.tsx |
@@ -708,9 +708,9 @@ Textos já aprovados que passam a aparecer também na etapa 1: "Objetivo do agen
 | Sugestão de saudação | Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento? |
 | Sugestão de encerramento | (vazio) |
 
-**PROPOSTA: aguarda a aprovação do João.**
+**Aprovado pelo João em 22/12, 02h23.**
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto | Arquivo |
 | --- | --- | --- |
 | Título da etapa (antes: "Identidade" e "Tom de voz") | Como o seu agente se apresenta | vocabulario.ts, rotulos-campos.ts, validacao-publicacao.ts |
 | Nome curto da etapa, no menu (antes: "Identidade" e "Tom") | Tom e identidade | vocabulario.ts |
@@ -748,3 +748,20 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 | Tela da base, quando não foi possível vincular (com "Tentar de novo" / "Tentando...") | Não foi possível colocar esta base no agente. O conteúdo está salvo. {motivo da API} | CardEmFoco.tsx |
 | Guia do cliente, tarefa 9, "Como liberar os itens obrigatórios", passo 2 | Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente, ou **Adicionar conteúdo** para enviar texto, PDF, imagem ou link. Se o agente ainda não tiver uma base, o painel cria uma. Se o card mostrar **Erro no conteúdo**, clique em **Abrir base** e leia o motivo. Se aparecer **Usar a revisão**, clique para o agente usar o que mudou na base. (o final do passo não mudou) | _guias/tarefas.ts |
 | Guia do cliente, tarefa 9, "O agente ainda usa informações antigas?" | Cada mudança cria uma revisão da base. A resposta dada por **Adicionar resposta** já vale no rascunho do agente aberto. Para o que mudou na tela da base, escolha **Usar a revisão** com o número novo em Conhecimento. Depois, confira as respostas e publique o agente novamente. | _guias/tarefas.ts |
+
+## 32. Em quais agentes cada base é usada (DEV-363, E3.2, 22/12)
+
+**PROPOSTA, ainda sem aprovação.** As frases de situação ("revisão 1, publicada" e as outras) já estavam aprovadas e não mudaram. Tudo aparece para o cliente e para a Upp na área do cliente.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Tela da base, título da seção | Agentes que usam esta base | AgentesDaBase.tsx |
+| Seção, selo do agente com revisão antiga no rascunho ou na versão publicada | Revisão antiga | AgentesDaBase.tsx |
+| Seção, para quem pode editar, quando há revisão antiga | A revisão atual é a {N}. Para um agente passar a usá-la, abra o agente, escolha essa revisão em Conhecimento e publique. | AgentesDaBase.tsx |
+| Seção, a leitura falhou (com "Tentar de novo" / "Tentando...") | Não foi possível conferir quais agentes usam esta base. | AgentesDaBase.tsx |
+| Seção de base arquivada e janela "Arquivar esta base?", sem agente | Nenhum agente usa esta base. | AgentesDaBase.tsx |
+| Seção de base arquivada e janela de arquivar, quando há agente publicado com a base | Agente já publicado com esta base continua respondendo com ela, mesmo arquivada. | AgentesDaBase.tsx |
+| Janela "Arquivar esta base?", antes dos nomes | 1 agente usa esta base: / {N} agentes usam esta base: | AgentesDaBase.tsx |
+| Janela "Arquivar esta base?", a leitura falhou | Não foi possível conferir quais agentes usam esta base. Você ainda pode arquivá-la. | AgentesDaBase.tsx |
+| Lista de bases, no cartão | Nenhum agente usa / Usada por 1 agente / Usada por {N} agentes | bases/conteudo.tsx |
+| Guia do cliente, tarefa "Como criar uma base e inserir conteúdo", fim do primeiro parágrafo | Se já houver uma base sobre o mesmo assunto, abra a base e confira a lista **Agentes que usam esta base** antes de editar. | _guias/tarefas.ts |

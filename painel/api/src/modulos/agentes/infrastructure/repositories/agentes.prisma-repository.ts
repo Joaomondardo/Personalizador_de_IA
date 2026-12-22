@@ -272,6 +272,27 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
     }));
   }
 
+  async contarAgentesPorBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<Array<{ baseId: string; agentes: number }>> {
+    const tenantId = ctx.exigirTenant();
+    // O UNION tira a repetição de quem usa a base no rascunho e na publicada. As duas metades seguem as mesmas junções de `usoDaBase`.
+    return this.prisma.executar(ctx, t, (tx) => tx.$queryRaw<Array<{ baseId: string; agentes: number }>>`
+      SELECT u.base_id AS "baseId", count(*)::int AS agentes
+      FROM (
+        SELECT a.id, l.base_id::text AS base_id
+        FROM agents a
+        JOIN agent_knowledge_links l ON l.agent_id = a.id AND l.tenant_id = a.tenant_id
+        WHERE a.tenant_id = ${tenantId}::uuid AND a.status <> 'ARQUIVADO'
+        UNION
+        SELECT a.id, b ->> 'baseId'
+        FROM agents a
+        JOIN agent_versions v ON v.id = a.versao_publicada_id AND v.tenant_id = a.tenant_id
+        CROSS JOIN LATERAL jsonb_array_elements(coalesce(v.config #> '{conhecimento,bases}', '[]'::jsonb)) b
+        WHERE a.tenant_id = ${tenantId}::uuid AND a.status <> 'ARQUIVADO' AND b ->> 'baseId' IS NOT NULL AND b ->> 'revisaoId' IS NOT NULL
+      ) u
+      GROUP BY u.base_id
+      ORDER BY u.base_id`);
+  }
+
   async travarAgentes(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void> {
     const tenantId = ctx.exigirTenant();
     await this.prisma.executar(ctx, t, (tx) => tx.$queryRaw`SELECT id FROM agents WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`);
