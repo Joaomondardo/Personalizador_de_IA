@@ -274,6 +274,19 @@ describe('caminho principal (casos 1 a 5)', () => {
     expect(mudancasDoPublicado(a.id)).toMatchObject({ checagem: 'com_conflito_confirmado', conflitoConfirmado: true });
   });
 
+  it('a equipe Upp publica no agente do cliente (DEV-361): o conflito também para, e a confirmação guarda o id e o papel da pessoa; o nome fica "Equipe Upp"', async () => {
+    comportamento = comConflito();
+    const upp = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'Pessoa da Upp', tenantId: randomUUID(), papel: 'UPP', requestId: 'teste-checagem' }).paraTenant(tenantA);
+    const a = await agenteComListas();
+    const e = await falha(publicarAgora(upp, a.id));
+    expect(e.codigo).toBe('REGRAS_EM_CONFLITO');
+    const d = e.detalhes as { checagemId: string; assinatura: string };
+    const r = await publicarAgora(upp, a.id, 'Pela Upp', { confirmar: true, assinatura: d.assinatura });
+    expect(r.checagem).toBe('com_conflito_confirmado');
+    expect((await linhas(a.id))[0]).toMatchObject({ id: d.checagemId, tenant_id: tenantA, versao_id: r.versao.id, confirmado_por_id: upp.usuarioId, confirmado_por_nome: 'Equipe Upp', confirmado_por_papel: 'UPP' });
+    expect(auditoriasDe(a.id, 'agente.conflito_confirmado')[0]!.mudancas).toMatchObject({ papelDeQuemConfirmou: 'UPP' });
+  });
+
   it('caso 5: confirmação com assinatura velha (item editado depois da tela): 409 de novo com assinatura nova, nada publicado', async () => {
     comportamento = comConflito();
     const a = await agenteComListas();
