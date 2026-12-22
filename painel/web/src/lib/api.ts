@@ -14,6 +14,8 @@ export class ErroApi extends Error {
     readonly codigo: string,
     mensagem: string,
     readonly campos: ProblemaCampo[] = [],
+    /** Dado extra de alguns erros (ex.: os agentes que impedem a ação). Cada código define o formato. */
+    readonly detalhes?: unknown,
   ) {
     super(mensagem);
     this.name = 'ErroApi';
@@ -66,12 +68,13 @@ export async function chamarApi<T>(metodo: string, caminho: string, opcoes: Opco
     : await resposta.text();
 
   if (!resposta.ok) {
-    const e = (dados && typeof dados === 'object' ? dados : {}) as Partial<{ codigo: string; mensagem: string; campos: ProblemaCampo[] }>;
+    const e = (dados && typeof dados === 'object' ? dados : {}) as Partial<{ codigo: string; mensagem: string; campos: ProblemaCampo[]; detalhes: unknown }>;
     throw new ErroApi(
       resposta.status,
       e.codigo ?? 'ERRO_DESCONHECIDO',
       e.mensagem ?? 'Algo deu errado. Tente novamente em instantes.',
       e.campos ?? [],
+      e.detalhes,
     );
   }
   return dados as T;

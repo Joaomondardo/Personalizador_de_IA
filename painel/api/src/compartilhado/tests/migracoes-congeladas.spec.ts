@@ -49,6 +49,11 @@ const CONGELADAS: Record<string, string> = {
   '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',
   // Frente T (DEV-364): tabela `checagens_conflito` (checagem de conflito entre regras ao publicar), com RLS, e `expurgar_vencidos` com o prazo dela.
   '0014_checagens_conflito': 'c15bd9da2684fac88606b8e4dc053faa562b787e1541270009a49cf9bfb645cb',
+  // DEV-363: tabela `produtos_na_base` (onde ficam os produtos de cada empresa), vazia. Teste em rls-produtos-na-base.integracao.spec.ts.
+  '0016_produtos_na_base': 'a7c49d164e0914285fd8e037ee37b88e8d4a650f5949cf269b749ab2619b13a0',
+  // Frente D (PR D5, item I1): coluna `selos` em `agent_profiles` e, só dados, o Cartão e os selos da esteira nos 8 modelos publicados do catálogo (só
+  // onde a descrição ainda é a da 0008). Teste em migracao-0017.integracao.spec.ts. Confira o número na hora do push: 0014 a 0016 têm dono.
+  '0017_cartao_e_selos_do_catalogo': 'fc2b3ff7202fb376f1df50f58dc3a5743fc80c6769c73d67b73a082f74a1168b',
 };
 
 describe('migrações congeladas', () => {

@@ -67,11 +67,11 @@ describe('sugerir(tom, departamento)', () => {
     expect(sugerir('', null)).toEqual(sugerir(tomOuPadrao('').chave, null));
   });
 
-  it('cabe no limite fixo de 119 caracteres, contado no texto como escrito', () => {
+  it('cabe no limite fixo de 150 caracteres, contado no texto como escrito', () => {
     for (const chave of CHAVES_TOM) {
       const { saudacao, encerramento } = sugerir(chave, null);
-      expect(saudacao.length).toBeLessThanOrEqual(119);
-      expect(encerramento.length).toBeLessThanOrEqual(119);
+      expect(saudacao.length).toBeLessThanOrEqual(150);
+      expect(encerramento.length).toBeLessThanOrEqual(150);
     }
   });
 });

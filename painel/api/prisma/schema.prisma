@@ -119,6 +119,7 @@ model Tenant {
   visionDailyPages VisionDailyPages[]
   empresaRascunho EmpresaRascunho?
   empresaVersoes  EmpresaVersao[]
+  produtosNaBase  ProdutosNaBase?
 
   @@map("tenants")
 }
@@ -145,6 +146,32 @@ model EmpresaRascunho {
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@map("empresa_rascunhos")
+}
+
+// Onde ficam os produtos e serviços da empresa (DEV-363): uma linha por empresa que já teve a cópia. Sem linha = o texto de `Tenant.produtos`.
+model ProdutosNaBase {
+  tenantId          String    @id @map("tenant_id") @db.Uuid
+  /// COPIADO | CORTADO | DESCARTADO (CHECK no banco).
+  estado            String
+  baseId            String    @map("base_id") @db.Uuid
+  itemLogicoId      String    @map("item_logico_id") @db.Uuid
+  /// Revisão da última cópia, ou a atual da base no momento da reversão.
+  revisaoId         String    @map("revisao_id") @db.Uuid
+  hashOrigem        String    @map("hash_origem")
+  copiadoEm         DateTime? @map("copiado_em") @db.Timestamptz
+  cortadoEm         DateTime? @map("cortado_em") @db.Timestamptz
+  revertidoEm       DateTime? @map("revertido_em") @db.Timestamptz
+  descartadoEm      DateTime? @map("descartado_em") @db.Timestamptz
+  /// Quem agiu (Upp). Nunca vai para o cliente.
+  atualizadoPorId   String?   @map("atualizado_por_id") @db.Uuid
+  atualizadoPorNome String?   @map("atualizado_por_nome")
+  revisao           Int       @default(0)
+
+  tenant         Tenant            @relation(fields: [tenantId], references: [id])
+  base           KnowledgeBase     @relation(fields: [baseId], references: [id])
+  revisaoDaCopia KnowledgeRevision @relation(fields: [revisaoId], references: [id])
+
+  @@map("produtos_na_base")
 }
 
 // Versão publicada dos dados da empresa: imutável (gatilho no banco recusa UPDATE e DELETE), no molde de AgentVersion.
@@ -232,6 +259,8 @@ model AgentProfile {
   // ["identidade.nome", "identidade.saudacao", "horarios.faixas", ...]: sempre inclui os obrigatórios fixos.
   obrigatorios     Json     @default("[]")
   cardsBase        Json     @default("[]") @map("cards_base")
+  // Selos do cartão do catálogo (esteira por agente, seção 3): lista de textos curtos que o cliente lê ao escolher o modelo.
+  selos            Json     @default("[]")
   criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm     DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
 
@@ -409,6 +438,7 @@ model KnowledgeBase {
   revisoes KnowledgeRevision[]
   itens    KnowledgeItem[]
   vinculos AgentKnowledgeLink[]
+  produtosNaBase ProdutosNaBase[]
 
   @@index([tenantId])
   @@map("knowledge_bases")
@@ -430,6 +460,7 @@ model KnowledgeRevision {
   base     KnowledgeBase           @relation(fields: [baseId], references: [id])
   itens    KnowledgeRevisionItem[]
   vinculos AgentKnowledgeLink[]
+  produtosNaBase ProdutosNaBase[]
 
   @@unique([baseId, numero])
   @@index([tenantId])

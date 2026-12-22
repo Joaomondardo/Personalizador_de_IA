@@ -13,16 +13,17 @@ import { ArquivarItemUseCase } from '../../application/use-cases/arquivar-item.u
 import { AtualizarBaseUseCase } from '../../application/use-cases/atualizar-base.use-case';
 import { CriarBaseUseCase } from '../../application/use-cases/criar-base.use-case';
 import { EditarItemUseCase } from '../../application/use-cases/editar-item.use-case';
+import { EditarTextoCopiadoUseCase } from '../../application/use-cases/editar-texto-copiado.use-case';
 import { ListarBasesUseCase } from '../../application/use-cases/listar-bases.use-case';
 import { ListarRevisoesUseCase } from '../../application/use-cases/listar-revisoes.use-case';
 import { ObterBaseUseCase } from '../../application/use-cases/obter-base.use-case';
 import { ReprocessarItemUseCase } from '../../application/use-cases/reprocessar-item.use-case';
 import { documentoDoPedido } from '../documento-do-pedido';
 import { UploadDocumentoInterceptor } from '../interceptors/upload-documento.interceptor';
-import { PipeUuid } from '../pipes';
+import { PipeEdicaoDeItem, PipeUuid } from '../pipes';
 import {
   type AtualizarBaseEntrada, atualizarBaseSchema, type ConsultaBasesEntrada, consultaBasesSchema, type CriarBaseEntrada,
-  criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema,
+  criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema, type TextoCopiadoEntrada,
 } from '../schemas/conhecimento.schema';
 import { serializarBase, serializarDetalhe, serializarItem, serializarRevisao } from '../schemas/serializadores';
 
@@ -45,6 +46,7 @@ export class ConhecimentoController {
     private readonly arquivarItem: ArquivarItemUseCase,
     private readonly reprocessarItem: ReprocessarItemUseCase,
     private readonly listarRevisoes: ListarRevisoesUseCase,
+    private readonly textoCopiado: EditarTextoCopiadoUseCase,
   ) {}
 
   @Get()
@@ -125,10 +127,16 @@ export class ConhecimentoController {
     @Ctx() ctx: ContextoAcesso,
     @Param('id', PipeUuid) id: string,
     @Param('itemId', PipeUuid) itemId: string,
-    @Body(new PipeZod(faqSchema)) corpo: FaqEntrada,
+    @Body(new PipeEdicaoDeItem()) corpo: FaqEntrada | TextoCopiadoEntrada,
   ) {
-    const r = await this.editarItem.executar(ctx, id, itemId, corpo);
+    const r = 'texto' in corpo ? await this.textoCopiado.executar(ctx, id, itemId, corpo.texto) : await this.editarItem.executar(ctx, id, itemId, corpo);
     return { item: serializarItem(r.item), revisao: r.revisao };
+  }
+
+  /** Texto do item copiado do cadastro, para abrir a edição. */
+  @Get(':id/items/:itemId/texto')
+  textoDoItem(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string, @Param('itemId', PipeUuid) itemId: string) {
+    return this.textoCopiado.obter(ctx, id, itemId);
   }
 
   @Post(':id/items/:itemId/archive')

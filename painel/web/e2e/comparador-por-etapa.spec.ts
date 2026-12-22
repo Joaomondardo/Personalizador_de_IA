@@ -19,8 +19,9 @@ async function publicar(nota: string) {
   const r = await api.post(`/agents/${id}/publish`, { nota, revisaoBase: (await detalhe()).revisaoRascunho });
   expect(r.status, JSON.stringify(r.corpo)).toBe(200);
 }
-async function vincular(baseId: string) {
-  const r = await api.put(`/agents/${id}/knowledge`, { vinculos: [{ baseId }], revisaoBase: (await detalhe()).revisaoRascunho });
+/** `revisaoId`: obrigatório para trocar a revisão de uma base já vinculada (DEV-363). */
+async function vincular(baseId: string, revisaoId?: string) {
+  const r = await api.put(`/agents/${id}/knowledge`, { vinculos: [{ baseId, revisaoId }], revisaoBase: (await detalhe()).revisaoRascunho });
   expect(r.status, JSON.stringify(r.corpo)).toBe(200);
 }
 async function abrirEditor(page: Page) {
@@ -178,7 +179,7 @@ test.describe('revisão final', () => {
       let janela = await abrirRevisao(page);
       await expect(cartao(janela, 'Conhecimento')).toContainText('Há uma revisão mais nova desta base.');
       await page.keyboard.press('Escape');
-      await vincular(baseId);
+      await vincular(baseId, (await daBase()).revisaoAtualId);
       await abrirEditor(page);
       janela = await abrirRevisao(page);
       await expect(cartao(janela, 'Conhecimento: 1 alteração')).toContainText(/revisão \d+ → revisão \d+/);

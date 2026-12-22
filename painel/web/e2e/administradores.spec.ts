@@ -220,7 +220,7 @@ test.describe('menu e acesso por papel', () => {
     await expect(page.getByRole('table', { name: 'Empresas' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Nova empresa' })).toHaveCount(0);
     await page.goto(`/upp/empresas/${COMPANY.alfa}`);
-    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa', 'Bases']);
+    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa', 'Bases', 'Produtos e serviços']);
     await expect(page.getByRole('tab', { name: 'Dados da empresa' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByLabel('Razão social')).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Acesso liberado' })).toHaveCount(0);

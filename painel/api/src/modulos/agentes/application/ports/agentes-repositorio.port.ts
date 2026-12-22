@@ -74,6 +74,17 @@ export interface ResumoVersao {
  * Persistência do módulo `agentes`. Toda operação filtra por `ctx.tenantId`. Os métodos marcados com
  * `t` obrigatório rodam sob lock e só fazem sentido dentro de uma transação aberta pelo use case.
  */
+/** Como um agente usa uma base: a revisão fixada no rascunho e a da versão publicada vigente. `null` = sem a base ali. */
+export interface UsoDaBase {
+  agenteId: string;
+  nome: string;
+  profileId: string;
+  status: StatusAgente;
+  versaoPublicadaId: string | null;
+  revisaoNoRascunho: string | null;
+  revisaoPublicada: string | null;
+}
+
 export interface AgentesRepositorio {
   criar(ctx: ContextoAcesso, dados: NovoAgente, t: TransacaoCtx): Promise<AgenteRegistro>;
   /** Com `bloquear`, `SELECT ... FOR UPDATE` na linha do agente (serializa edição e publicação). */
@@ -104,6 +115,12 @@ export interface AgentesRepositorio {
   substituirVinculos(ctx: ContextoAcesso, agenteId: string, vinculos: VinculoBaseAgente[], t: TransacaoCtx): Promise<void>;
   /** Agentes não arquivados do tenant que têm a base vinculada. */
   agentesDaBase(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<Array<{ agenteId: string; nome: string }>>;
+
+  /** Todos os agentes do tenant (arquivados também), por nome, com o uso que cada um faz da base no rascunho e na versão publicada. */
+  usoDaBase(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<UsoDaBase[]>;
+
+  /** Trava (`FOR UPDATE`) as linhas dos agentes do tenant, em ordem fixa: vincular e publicar esperam quem corta ou descarta a cópia dos produtos. */
+  travarAgentes(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void>;
 
   inserirRevisaoRascunho(ctx: ContextoAcesso, agenteId: string, dados: NovaRevisaoRascunho, t: TransacaoCtx): Promise<void>;
   contarRevisoesRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<number>;

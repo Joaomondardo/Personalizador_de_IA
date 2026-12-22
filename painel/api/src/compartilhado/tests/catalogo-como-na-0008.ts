@@ -3,6 +3,22 @@
 // elas NÃO tocam.
 type Json = Record<string, unknown>;
 
+/**
+ * A descrição de cada modelo do catálogo como a 0008 a gravou no servidor. A 0017 troca estas frases pelo Cartão da esteira (só quando o perfil
+ * ainda tem exatamente a frase de cá); o seed de hoje já traz o Cartão, então o teste da 0008 e o da 0017 comparam com este texto.
+ */
+export const DESCRICAO_COMO_NA_0008: Readonly<Record<string, string>> = {
+  'catalogo-financeiro': 'Atende dúvidas financeiras: segunda via, títulos, comprovantes e notas. Encaminha à equipe o que precisa de decisão humana.',
+  'catalogo-sdr': 'Recebe interessados, entende o interesse e a região, faz uma qualificação mínima e encaminha à equipe comercial certa.',
+  'catalogo-sdr-consultivo': 'Entende a necessidade, pesquisa produtos na base e qualifica antes de encaminhar ao vendedor. Também faz a triagem de outros assuntos.',
+  'catalogo-recepcionista': 'Faz o primeiro contato, entende a demanda e encaminha para o setor certo, com uma pergunta por vez.',
+  'catalogo-vendedor': 'Conduz o interessado da descoberta até a oferta, com produtos e condições oficiais.',
+  'catalogo-customer-success': 'Acompanha o cliente depois da contratação: implantação, uso, dúvidas e riscos. Também cobre o pós-venda.',
+  'catalogo-suporte': 'Recebe dúvidas e problemas, orienta procedimentos da base e encaminha o que precisa de um técnico.',
+  'catalogo-gestor': 'Apoia a gestão do atendimento com resumos e indicadores disponíveis. Não decide pelo gestor.',
+  'catalogo-gestor-relatorios': 'Entrega relatórios do atendimento e dos agentes de IA por período, com comparação e destaques. Não decide pelo gestor.',
+};
+
 function perguntaComoNa0008(p: Json): Json {
   const { permiteOutro: _outro, ...resto } = p;
   const saida: Json = { ...resto };

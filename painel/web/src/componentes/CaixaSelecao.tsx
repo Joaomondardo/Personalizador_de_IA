@@ -84,10 +84,12 @@ export function Radio({ valor, rotulo, descricao, desabilitado }: PropsRadio) {
 
 interface PropsCartaoRadio extends PropsRadio {
   titulo?: never;
+  /** Conteúdo inline abaixo da descrição (ex.: selos). O cartão é um label: só elementos span. */
+  extra?: ReactNode;
 }
 
 /** Opcao em cartao, com titulo e descricao (ex.: escolha de modo). */
-export function CartaoRadio({ valor, rotulo, descricao, desabilitado }: PropsCartaoRadio) {
+export function CartaoRadio({ valor, rotulo, descricao, desabilitado, extra }: PropsCartaoRadio) {
   const p = useGrupo(valor);
   return (
     <label className="u-radiocard">
@@ -98,6 +100,7 @@ export function CartaoRadio({ valor, rotulo, descricao, desabilitado }: PropsCar
       <span>
         <span className="u-radiocard__titulo">{rotulo}</span>
         {descricao && <span className="u-radiocard__desc">{descricao}</span>}
+        {extra}
       </span>
     </label>
   );

@@ -1,5 +1,5 @@
 // Cards da base no editor: quando a resposta adicionada termina de processar, o card muda sozinho, sem recarregar a página.
-// A regra da revisão fixada continua: da segunda resposta em diante, o conteúdo novo só conta depois de "Usar a revisão mais recente".
+// A regra da revisão fixada continua: da segunda resposta em diante, o conteúdo novo só conta depois de "Usar a revisão N".
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -47,7 +47,7 @@ test('o card muda sozinho quando a resposta fica pronta; a revisão da base cont
 
   // Segunda resposta: a base ganha revisão nova. O agente fica na revisão fixada e o card só conta depois do clique.
   await responder(page, 1, 'Segunda pergunta?');
-  const usar = page.getByRole('button', { name: 'Usar a revisão mais recente' });
+  const usar = page.getByRole('button', { name: /^Usar a revisão/ });
   await expect(usar).toBeVisible();
   await expect.poll(async () => (await api.get(`/knowledge-bases/${fixada.baseId}`)).corpo.itens.every((i: { status: string }) => i.status === 'PRONTO')).toBe(true);
   await page.waitForTimeout(1500); // o aviso de item pronto chega e a tela se atualiza: nada pode mudar de revisão sozinho

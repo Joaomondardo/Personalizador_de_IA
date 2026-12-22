@@ -12,8 +12,11 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { ROTULO_TIPO_BASE, type DetalheBase, type ItemBase, type StatusItem } from '../../../_api/bases';
 import { useAmbienteBases } from '../_componentes/ambiente';
+import { produtosNaBaseApi } from '../../../_api/produtos-na-base';
 import { CartaoCardEmFoco, useCardDoAgente } from '../_componentes/CardEmFoco';
+import { GavetaTexto } from '../_componentes/GavetaTexto';
 import { Historico } from '../_componentes/Historico';
+import { ImpactoDaBase } from '../_componentes/ImpactoDaBase';
 import { ModalDadosBase } from '../_componentes/ModalDadosBase';
 import { GavetaFaq, ModalDocumento, ModalFaq, ModalLink } from '../_componentes/ModaisItem';
 import { SeloDisponibilidade } from '../_componentes/rotulos';
@@ -46,6 +49,10 @@ export function ConteudoBase() {
       consultas.current -= 1;
     }
   }, [id, api]);
+  // Só a conta cliente lê o próprio estado. Sem a resposta, a tela fica como a de qualquer base, e a API recusa o que não pode.
+  const ehCliente = sessao.papel === 'CLIENTE_GESTOR';
+  const produtos = useCarregar((s) => (ehCliente ? produtosNaBaseApi.atual(s) : Promise.resolve(null)), [sessao.conta.id, ehCliente]).dados;
+  const textoCopiado = produtos && produtos.estado !== 'ORIGEM' && produtos.baseId === id ? { itemLogicoId: produtos.itemLogicoId, congelado: produtos.estado === 'COPIADO' } : undefined;
   const [aba, setAba] = useState<Aba>('itens');
   // O teste fica montado depois da primeira abertura (a conversa não some ao trocar de aba), mas nada é carregado antes dela.
   const [testarAberta, setTestarAberta] = useState(false);
@@ -257,6 +264,7 @@ export function ConteudoBase() {
               itens={itens}
               podeEscrever={!somenteLeitura}
               tituloDoCard={tituloDoCard}
+              textoCopiado={textoCopiado}
               tentandoId={tentandoId}
               aoTentarDeNovo={tentarDeNovo}
               aoEditar={setEditando}
@@ -284,7 +292,8 @@ export function ConteudoBase() {
       <ModalDocumento aberto={modal === 'documento'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} card={cardDoItem} />
       <ModalLink aberto={modal === 'link'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} card={cardDoItem} />
       <ModalFaq aberto={modal === 'faq'} aoFechar={() => setModal(null)} baseId={base.id} aoSalvo={(n) => aposAdicionar(n)} card={cardDoItem} />
-      <GavetaFaq aberto={editando !== null} aoFechar={() => setEditando(null)} baseId={base.id} item={editando} aoSalvo={aposEditar} />
+      <GavetaFaq aberto={editando?.tipo === 'FAQ'} aoFechar={() => setEditando(null)} baseId={base.id} item={editando} aoSalvo={aposEditar} />
+      <GavetaTexto baseId={base.id} item={editando?.tipo === 'DOCUMENTO' ? editando : null} aoFechar={() => setEditando(null)} aoSalvo={aposEditar} />
 
       <ModalConfirmacao
         aberto={confirmaBase}
@@ -308,7 +317,12 @@ export function ConteudoBase() {
         erro={erroAcao}
         titulo={empresa ? `Arquivar este item da base do cliente ${empresa.nome}?` : 'Arquivar este item?'}
         rotuloConfirmar="Arquivar item"
-        descricao={<p>O item deixa de fazer parte da base a partir de uma nova revisão. Agentes já publicados continuam com a revisão anterior, e o histórico preserva o item.</p>}
+        descricao={
+          <>
+            <ImpactoDaBase baseId={base.id} />
+            <p>O item deixa de fazer parte da base a partir de uma nova revisão. Agentes já publicados continuam com a revisão anterior, e o histórico preserva o item.</p>
+          </>
+        }
       />
     </Pagina>
   );

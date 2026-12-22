@@ -16,6 +16,9 @@ import { AlterarArquivamentoUseCase } from './application/use-cases/alterar-arqu
 import { AlterarConhecimentoUseCase } from './application/use-cases/alterar-conhecimento.use-case';
 import { AlterarRascunhoUseCase } from './application/use-cases/alterar-rascunho.use-case';
 import { CompilarRascunhoUseCase } from './application/use-cases/compilar-rascunho.use-case';
+import { UsoDaBaseApi } from './application/api/uso-da-base.api';
+import { UsoDaBaseApiService } from './application/api/uso-da-base-api.service';
+import { ConsultarUsoDaBaseUseCase } from './application/use-cases/consultar-uso-da-base.use-case';
 import { ConsultarVersoesUseCase } from './application/use-cases/consultar-versoes.use-case';
 import { ConsultasInternasUseCase } from './application/use-cases/consultas-internas.use-case';
 import { ConsultarWebhookAgenteUseCase } from './application/use-cases/consultar-webhook-agente.use-case';
@@ -39,13 +42,14 @@ import { verificadorConflitosProvider } from './infrastructure/adapters/verifica
 import { AgentesPrismaRepository } from './infrastructure/repositories/agentes.prisma-repository';
 import { ChecagensConflitoPrismaRepository } from './infrastructure/repositories/checagens-conflito.prisma-repository';
 import { AgentesController } from './presentation/controllers/agentes.controller';
+import { UsoDaBaseController } from './presentation/controllers/uso-da-base.controller';
 import { AgentesUppController } from './presentation/controllers/agentes-upp.controller';
 import { WebhooksAgenteController } from './presentation/controllers/webhooks-agente.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [AgentesController, WebhooksAgenteController, AgentesUppController],
+  controllers: [AgentesController, WebhooksAgenteController, AgentesUppController, UsoDaBaseController],
   providers: [
     // infraestrutura
     AgentesPrismaRepository,
@@ -79,6 +83,9 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     EstimarConsumoUseCase,
     PublicarAgenteUseCase,
     ConsultarVersoesUseCase,
+    ConsultarUsoDaBaseUseCase,
+    UsoDaBaseApiService,
+    { provide: UsoDaBaseApi, useExisting: UsoDaBaseApiService },
     RevisaoFinalUseCase,
     RestaurarVersaoUseCase,
     WebhooksAgenteUseCase,
@@ -92,7 +99,7 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     AgentesApiService,
     { provide: AgentesApi, useExisting: AgentesApiService },
   ],
-  exports: [AgentesApi],
+  exports: [AgentesApi, UsoDaBaseApi],
 })
 export class AgentesModule implements OnModuleInit {
   constructor(

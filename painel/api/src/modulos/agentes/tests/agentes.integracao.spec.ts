@@ -817,14 +817,14 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 120 caracteres dão 400; entram na versão e no hash', async () => {
+  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 151 caracteres dão 400; entram na versão e no hash', async () => {
     const a = await criarAgente(gestorA, 'Com saudação');
     const sugestao = sugerir(TOM_PADRAO);
     const det = await obter.executar(gestorA, a.id);
     expect(det.config.identidade).toMatchObject({ saudacao: sugestao.saudacao, encerramento: sugestao.encerramento });
     expect((det.config.identidade as { saudacao: string }).saudacao).toContain('{{nome}}');
     for (const campo of ['identidade.saudacao', 'identidade.encerramento']) {
-      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(120) } }))).status, campo).toBe(400);
+      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(151) } }))).status, campo).toBe(400);
     }
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': '' } });
     const snap = await api.compilarRascunho(gestorA, a.id);
@@ -1233,6 +1233,31 @@ describe('agentes (Postgres real)', () => {
       expect(await obter.executar(gestorA, a.id)).toMatchObject({ promptDesatualizado: true });
     } finally {
       await dono.query(`UPDATE agent_profiles SET metodo = '' WHERE id = $1`, [perfilId]);
+    }
+    await limpar(gestorA);
+  });
+
+  it('cartão do catálogo (descrição e selos do perfil, PR D5): trocar o texto não acende "Publique de novo", não invalida o teste e não muda o prompt', async () => {
+    const a = await criarAgente(gestorA, 'Cartão do catálogo');
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+    const cartaoAntes = (await dono.query(`SELECT descricao, selos FROM agent_profiles WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`, [a.id])).rows[0];
+    try {
+      await dono.query(
+        `UPDATE agent_profiles SET descricao = 'Cartão novo, escrito pela Upp.', selos = '["Selo novo", "Outro selo"]'::jsonb WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`,
+        [a.id],
+      );
+      const depois = await api.compilarRascunho(gestorA, a.id);
+      expect(depois.promptCompilado).toBe(snap.promptCompilado);
+      expect(depois.hash).toBe(snap.hash);
+      expect(depois.identidade).toBe(snap.identidade);
+      expect(depois.promptCompilado).not.toContain('Cartão novo');
+      expect(depois.promptCompilado).not.toContain('Selo novo');
+      expect(await obter.executar(gestorA, a.id)).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false, promptDesatualizado: false, testeValido: true });
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Nada novo'))).codigo).toBe('SEM_ALTERACOES');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET descricao = $2, selos = $3::jsonb WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`, [a.id, cartaoAntes.descricao, JSON.stringify(cartaoAntes.selos)]);
     }
     await limpar(gestorA);
   });

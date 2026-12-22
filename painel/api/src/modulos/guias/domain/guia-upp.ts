@@ -239,7 +239,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     passos: [
       'Entre no painel pela conta da empresa no Uppchannel e abra o agente na etapa "Conhecimento".',
       'Em "Bases do agente", leia o número em "Usando a revisão".',
-      'Se aparecer "Revisão nova disponível", clique em "Usar a revisão mais recente".',
+      'Se aparecer "Revisão nova disponível", clique em "Usar a revisão" com o número novo.',
       'Clique em "Testar" e faça uma pergunta sobre o que mudou.',
       'Publique o agente. Até publicar, os clientes continuam recebendo respostas da revisão antiga.',
     ],

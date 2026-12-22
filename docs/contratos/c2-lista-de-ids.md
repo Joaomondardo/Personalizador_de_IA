@@ -82,8 +82,8 @@ Colunas:
 |---|---|---|---|---|---|---|---|---|---|
 | `identidade.nome` | identidade | texto | sim (`NOME_OBRIGATORIO`, `validacao-publicacao.ts:128`) | E4.2 (João) | sim | sim | sim | existe | base |
 | `identidade.assinar` | identidade | booleano | não | E4.2 (João) | sim | sim (`NOME_INVALIDO_PARA_ASSINAR`, l.129-131) | sim | existe | base |
-| `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12) | sim (`SAUDACAO_OBRIGATORIA`; a pendência é a SAU-3) | E4.3 (João) | sim | sim | sim | **entrou** (SAU-2, na `main`) | especificação (`dev-364-saudacao-e-pesquisa.md`) |
-| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, com o mesmo limite fixo (João, 18/12) | **não**: opcional (João, 18/12, rodada 6; `ENCERRAMENTO_OBRIGATORIO` saiu) | E4.3 (João) | sim | sim | sim | **entrou** (SAU-2, na `main`) | especificação (idem) |
+| `identidade.saudacao` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 150 caracteres, limite fixo para todos os agentes (não vem do perfil, fora de `CAMPOS_COM_LIMITE`), contado no texto como escrito: `{{nome}}` conta 8 (João, 18/12; 150 desde 21/12, 20h35 (João), antes 119) | sim (`SAUDACAO_OBRIGATORIA`; a pendência é a SAU-3) | E4.3 (João) | sim | sim | sim | **entrou** (SAU-2, na `main`) | especificação (`dev-364-saudacao-e-pesquisa.md`) |
+| `identidade.encerramento` | identidade | texto com `{{nome}}` e `{{empresa}}`, até 150 caracteres, com o mesmo limite fixo (João, 18/12; 150 desde 21/12, 20h35 (João), antes 119) | **não**: opcional (João, 18/12, rodada 6; `ENCERRAMENTO_OBRIGATORIO` saiu) | E4.3 (João) | sim | sim | sim | **entrou** (SAU-2, na `main`) | especificação (idem) |
 | `tom.preset` | tom | enum de 6 tons | não (sempre tem valor; padrão `proximo`, `config-padrao.ts:10`) | E2.1 (João) | sim | não | sim | existe | base |
 | `tom.exemplo` | tom | texto | não | E2.1 (João) | sim | não | sim | **saiu** (TOM-2, na `main`; enviado à API, 400) | especificação (`dev-362-tom.md`) |
 | `tom.formato` | tom | enum (`curta`, `longa`, `automatico`) | não | E2.1 (João) | sim | não | sim | **saiu** (P2, João, 18/12; TOM-2, na `main`; enviado à API, 400) | base |
@@ -130,7 +130,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 | `empresa.diferenciais` | empresa | texto (até 2000) | não (`empresas.schema.ts:20`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.diferenciais`) | [PROPOSTA] |
 | `empresa.publicoAlvo` | empresa | texto (até 1000) | não (`empresas.schema.ts:21`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.publicoAlvo`) | [PROPOSTA] |
 
-"Produtos e serviços" (`Tenant.produtos`) espera a E3 (C6) e não recebe id aqui.
+"Produtos e serviços" (`Tenant.produtos`) não recebe id aqui: o conteúdo vai para a base da empresa, no card `produtos-servicos` (C6, DEV-363).
 
 ### 2.3 Contagem
 
@@ -175,7 +175,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 ### Dono da E3
 
 - `conhecimento.bases` é da E3? Continua com esse id?
-- A E3 vai precisar de id novo na configuração do agente para "Produtos e serviços" (C6), ou o conteúdo fica só na base?
+- **Respondida (DEV-363):** "Produtos e serviços" (C6) não precisa de id novo na configuração do agente. O conteúdo fica só na base, e o agente guarda o vínculo de sempre (`conhecimento.bases`).
 
 ### Dono da E5
 
