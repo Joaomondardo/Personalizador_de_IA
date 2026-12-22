@@ -7,7 +7,7 @@
 export type OrigemTextoProblema = 'agente' | 'padrao_do_modelo' | 'texto_fixo';
 
 /**
- * PROPOSTA (texto para a Upp ajustar): último recurso quando a mensagem do agente e a do modelo do agente estão vazias.
+ * Texto aprovado pelo João em 21/12: último recurso quando a mensagem do agente e a do modelo do agente estão vazias.
  * Curto e neutro: não promete retorno de uma pessoa nem prazo, porque nada garante que haverá.
  */
 export const MENSAGEM_PROBLEMA_FIXA = 'Desculpe, não consegui responder agora. Pode tentar de novo em alguns minutos?';
@@ -18,7 +18,7 @@ export interface MensagemDeProblemaEscolhida {
 }
 
 /**
- * PROPOSTA de regra (a Upp ajusta). A mensagem do agente vale exatamente como está. Vazia ou só com espaços (agente publicado antes do
+ * Regra aprovada pelo João em 21/12. A mensagem do agente vale exatamente como está. Vazia ou só com espaços (agente publicado antes do
  * PR #50), vale o texto padrão atual do modelo do agente; sem ele, o texto fixo. Nunca fica sem nada: antes, a mensagem vazia fazia o
  * contato não receber resposta nenhuma quando o agente falhava.
  */

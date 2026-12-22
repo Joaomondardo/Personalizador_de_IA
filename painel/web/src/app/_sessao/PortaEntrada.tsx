@@ -189,7 +189,7 @@ export function PortaEntrada() {
     );
   }
   if (estado === 'indisponivel') return <AcessoIndisponivel saiu={saiu && entrada === null} />;
-  // PROPOSTA (texto para a Upp). Sem botao de tentar de novo: o link vale por pouco tempo, e o caminho e abrir outro pelo Uppchannel.
+  // Texto aprovado pelo João em 21/12. Sem botao de tentar de novo: o link vale por pouco tempo, e o caminho e abrir outro pelo Uppchannel.
   if (estado === 'aguardar') {
     return (
       <CascaAutenticacao titulo="Muitas entradas seguidas">

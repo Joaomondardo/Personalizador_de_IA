@@ -62,7 +62,7 @@ export interface EntradaPrevia {
 
 const vinculo = (r: RevisaoVista | null): SituacaoVinculo => ({ vinculada: r !== null, numeroRevisao: r?.numero ?? null });
 
-/** Orientações: textos PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seções 4.6 e 7). */
+/** Orientações: textos aprovados pelo João em 21/12 (docs/especificacoes/dev-363-produtos-na-base.md, seções 4.6 e 7). */
 function bloqueioDoAgente(agente: EntradaPrevia['agentes'][number], numeroDaCopia: number): BloqueioCorte | null {
   // Agente só com rascunho é informação: ele ainda não responde ninguém.
   if (agente.versaoPublicadaId === null) return null;

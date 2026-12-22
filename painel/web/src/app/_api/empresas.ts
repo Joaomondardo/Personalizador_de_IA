@@ -142,3 +142,14 @@ export const empresasApi = {
   alterarLimiteVisao: (id: string, limitePaginasVisao: number) => api.patch<EmpresaUpp>(`/tenants/${id}/limite-visao`, { limitePaginasVisao }),
   /** Encerra as sessoes abertas da empresa (quem estiver dentro precisa entrar de novo pelo Uppchannel). */
 };
+
+/** "Produtos e serviços" na etapa do agente: a parte do cadastro da empresa que o editor lê e grava. */
+export const produtosApi = {
+  obter: async (sinal?: AbortSignal) => (await empresasApi.dadosAtuais(sinal)).produtos,
+  salvar: async (corpo: CamposDadosEmpresa) => (await empresasApi.salvarDadosAtuais(corpo)).produtos,
+};
+/** Na Área da Upp. Gravar é só do administrador (P13 e P16 do DEV-361). */
+export const produtosApiDe = (tenantId: string): typeof produtosApi => ({
+  obter: async (sinal) => (await empresasApi.obter(tenantId, sinal)).produtos,
+  salvar: async (corpo) => (await empresasApi.salvarDados(tenantId, corpo)).produtos,
+});

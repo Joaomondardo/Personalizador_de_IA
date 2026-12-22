@@ -2,7 +2,7 @@ import { Selo, type StatusSelo } from '@/componentes';
 import type { ItemDeResumo, Mudanca, TipoMudanca, ValorResumido } from '../../../../_api/agentes';
 
 // O resumo por etapa da API (DEV-366), usado pelo histórico e pela revisão final. Rótulos e valores já vêm em texto: aqui não se monta
-// diferença nem se traduz campo. Textos de tela: PROPOSTA (aguardam aprovação da Upp).
+// diferença nem se traduz campo. Textos de tela aprovados pelo João em 21/12.
 
 const MARCA: Record<TipoMudanca, { texto: string; status: StatusSelo }> = {
   adicionado: { texto: 'Novo', status: 'ativo' },

@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams, usePathname } from 'next/navigation';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Abas, BotaoLink, CabecalhoPagina, Cartao, EsqueletoPagina, EstadoErro, EstadoVazio, Icone, Pagina, Selo, ValorCopiavel } from '@/componentes';
 import { ErroApi } from '@/lib/api';
 import { useCarregar } from '@/lib/usarCarregar';
+import { ConteudoAgentes } from '../../../../(app)/agentes/conteudo';
+import { AmbienteAgentesDaEmpresa } from '../../../../(app)/agentes/_componentes/ambiente';
 import { ConteudoBases } from '../../../../(app)/bases/conteudo';
 import { AmbienteBasesDaEmpresa } from '../../../../(app)/bases/_componentes/ambiente';
 import { empresasApi } from '../../../../_api/empresas';
@@ -18,28 +20,35 @@ import { AbaFalhas } from '../_componentes/AbaFalhas';
 import { AbaProdutos } from '../_componentes/AbaProdutos';
 import { AbaWebhooks } from '../_componentes/AbaWebhooks';
 
-const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, bases: 'Bases', produtos: 'Produtos e serviços', webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, bases: 'Bases', produtos: 'Produtos e serviços', agentes: 'Agentes', webhooks: 'Webhooks', falhas: 'Falhas' };
 
-/** Detalhe da empresa em `/upp/empresas/:id`. Em `/upp/empresas/:id/bases` é a mesma tela, com a aba "Bases" aberta. */
+/** Abas com endereço próprio (`/upp/empresas/:id/<aba>`). As outras abrem no endereço da empresa. */
+const COM_ENDERECO: readonly AbaEmpresa[] = ['bases', 'agentes'];
+
+/** Detalhe da empresa em `/upp/empresas/:id`. Em `/bases` e `/agentes` é a mesma tela, com essa aba aberta; `?aba=` abre uma das outras. */
 export function ConteudoEmpresa() {
   const { id } = useParams<{ id: string }>();
   const { dados: empresa, setDados, carregando, erro, recarregar } = useCarregar((s) => empresasApi.obter(id, s), [id]);
   const { sessao } = useSessao();
-  const [escolhida, setEscolhida] = useState<AbaEmpresa | null>(null);
-  const abas = empresa ? abasDaEmpresa(empresa.master, sessao) : [];
+  const [outraAba, setOutraAba] = useState<AbaEmpresa | null>(null);
   const enderecoDaEmpresa = `/upp/empresas/${id}`;
-  const enderecoDeBases = usePathname() === `${enderecoDaEmpresa}/bases`;
-  const aba = enderecoDeBases && abas.includes('bases') ? 'bases' : (escolhida ?? abas[0]);
+  const caminho = usePathname();
+  const doEndereco = COM_ENDERECO.find((a) => caminho === `${enderecoDaEmpresa}/${a}`);
+  const daBusca = useSearchParams().get('aba');
+  const abas = empresa ? abasDaEmpresa(empresa.master, sessao) : [];
+  const pedida = doEndereco ?? outraAba ?? daBusca;
+  const aba = abas.find((a) => a === pedida) ?? abas[0];
 
-  // "Bases" tem endereço próprio. A troca é pelo histórico, sem abrir outra página: o foco do teclado continua na aba.
+  // A troca de endereço é pelo histórico, sem abrir outra página: o foco do teclado continua na aba.
   function mudarAba(nova: AbaEmpresa) {
-    if (nova !== 'bases') setEscolhida(nova);
-    if ((nova === 'bases') !== enderecoDeBases) window.history.pushState(null, '', nova === 'bases' ? `${enderecoDaEmpresa}/bases` : enderecoDaEmpresa);
+    const comEndereco = COM_ENDERECO.includes(nova);
+    if (!comEndereco) setOutraAba(nova);
+    if (comEndereco || doEndereco) window.history.pushState(null, '', comEndereco ? `${enderecoDaEmpresa}/${nova}` : enderecoDaEmpresa);
   }
 
   const nomeEmpresa = empresa?.nome;
   useEffect(() => {
-    if (nomeEmpresa) document.title = aba === 'bases' ? `Bases · ${nomeEmpresa} · Personalizador` : 'Empresa · Personalizador';
+    if (nomeEmpresa) document.title = aba && COM_ENDERECO.includes(aba) ? `${ROTULOS[aba]} · ${nomeEmpresa} · Personalizador` : 'Empresa · Personalizador';
   }, [aba, nomeEmpresa]);
 
   if (carregando) return <EsqueletoPagina rotulo="Carregando a empresa" />;
@@ -79,6 +88,11 @@ export function ConteudoEmpresa() {
               <AmbienteBasesDaEmpresa id={empresa.id} nome={empresa.nome}>
                 <ConteudoBases />
               </AmbienteBasesDaEmpresa>
+            )}
+            {aba === 'agentes' && (
+              <AmbienteAgentesDaEmpresa id={empresa.id} nome={empresa.nome}>
+                <ConteudoAgentes />
+              </AmbienteAgentesDaEmpresa>
             )}
             {aba === 'produtos' && <AbaProdutos empresaId={empresa.id} />}
             {aba === 'webhooks' && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}

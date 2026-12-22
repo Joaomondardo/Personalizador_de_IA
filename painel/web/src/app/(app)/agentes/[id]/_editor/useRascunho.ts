@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { agentesApi, registrarGravacaoDeSaida, type ConfigAgente, type DetalheAgente, type PerguntaObjetivo, type RespostasObjetivo, type ViolacaoCampo } from '../../../../_api/agentes';
+import { registrarGravacaoDeSaida, type ConfigAgente, type DetalheAgente, type PerguntaObjetivo, type RespostasObjetivo, type ViolacaoCampo } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { linkPorGravar, respostasParaEnviar } from './respostas';
 import { CAMPO_PERMISSAO, validarCampo } from './vocabulario';
 
@@ -44,6 +45,7 @@ interface Opcoes {
  */
 export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteAgentes();
   const [config, setConfig] = useState<ConfigAgente>(inicial.config);
   const [estado, setEstado] = useState<EstadoSalvamento>('ocioso');
   const [salvoEm, setSalvoEm] = useState<Date | null>(null);
@@ -102,7 +104,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
       setEstado('salvando');
       setErroGeral(null);
       try {
-        const r = await agentesApi.alterarRascunho(agenteId, patch, revisao.current, aoFechar);
+        const r = await api.alterarRascunho(agenteId, patch, revisao.current, aoFechar);
         revisao.current = r.revisao;
         respostasSalvas.current = r.config.objetivo?.respostas ?? {};
         setSalvasNaTela(respostasSalvas.current);
@@ -169,7 +171,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         emVoo.current -= 1;
       }
     });
-  }, [agenteId, executar, podeGravar]);
+  }, [agenteId, api, executar, podeGravar]);
 
   const agendar = useCallback(
     (imediato: boolean) => {
@@ -267,7 +269,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   /** Como `descarregar`, mas com erro se algo não foi gravado: publicar sem isso levaria a versão anterior. */
   const descarregarOuFalhar = useCallback(async (): Promise<void> => {
     await descarregar();
-    if (falhou.current) throw new ErroApi(0, 'RASCUNHO_NAO_SALVO', 'As últimas alterações não foram salvas. Confira o erro no formulário e tente de novo.'); // PROPOSTA (texto para a Upp)
+    if (falhou.current) throw new ErroApi(0, 'RASCUNHO_NAO_SALVO', 'As últimas alterações não foram salvas. Confira o erro no formulário e tente de novo.'); // Texto aprovado pelo João em 21/12
   }, [descarregar]);
 
   /** Grava os vinculos de base na mesma fila dos campos. Devolve o agente atualizado; erros sobem para a tela. */
@@ -278,7 +280,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         if (conflitoRef.current) throw new ErroApi(409, 'RASCUNHO_DESATUALIZADO', 'Este agente foi alterado por outra pessoa. Recarregue para ver a versão mais recente.');
         setEstado('salvando');
         try {
-          const r = await agentesApi.alterarConhecimento(agenteId, vinculos, revisao.current);
+          const r = await api.alterarConhecimento(agenteId, vinculos, revisao.current);
           revisao.current = r.revisao;
           setSalvoEm(new Date());
           setEstado('salvo');
@@ -295,7 +297,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         }
       });
     },
-    [agenteId, descarregar, executar],
+    [agenteId, api, descarregar, executar],
   );
 
   /** Adota um detalhe novo (recarregar depois de conflito, restauracao). Descarta o que estava local. */

@@ -153,7 +153,7 @@ export function ModalWebhookAgente({ agente, aoFechar, aoAlterado }: { agente: {
                 Canal: {ROTULO_CANAL[estado.dados.canalTipo] ?? estado.dados.canalTipo}
                 {estado.dados.geradoEm && <><br />Gerado em {formatarDataHora(estado.dados.geradoEm)}</>}
               </p>
-              {/* PROPOSTA (texto para a Upp): os dois passos abaixo. A segunda frase repete o guia (tarefas.ts, "cadastre o endereço no canal"). */}
+              {/* Aprovados pelo João em 21/12: os dois passos abaixo. A segunda frase repete o guia (tarefas.ts, "cadastre o endereço no canal"). */}
               {/* PENDENTE (texto para a Upp): em que tela do Uppchannel se cadastra o endereço e quem faz isso (P4). Sem nome de menu até a resposta. */}
               <div>
                 <p>Para o agente receber as conversas:</p>

@@ -28,7 +28,7 @@ export const mensagemPdfNaoCabeHoje = (paginas: number): string =>
 export const MENSAGEM_LEITURA_CORTADA = 'Este arquivo tem texto demais e a IA não conseguiu ler tudo. Divida o arquivo em partes menores e envie de novo.';
 /** A leitura passou de VISAO_TIMEOUT_MS. */
 export const MENSAGEM_LEITURA_DEMOROU = 'A leitura deste arquivo demorou demais. Divida o arquivo em partes menores e envie de novo.';
-// PROPOSTA (texto para o João): a conexão abriu e caiu antes de a resposta chegar inteira.
+// Texto aprovado pelo João em 21/12: a conexão abriu e caiu antes de a resposta chegar inteira.
 export const MENSAGEM_LEITURA_CAIU = 'A conexão com a IA caiu no meio da leitura deste arquivo. Envie o arquivo de novo.';
 export const MENSAGEM_PDF_ILEGIVEL = 'Não foi possível ler este PDF. Ele pode estar corrompido ou protegido por senha.';
 export const MENSAGEM_SEM_TEXTO = 'Não foi possível extrair texto deste arquivo.';

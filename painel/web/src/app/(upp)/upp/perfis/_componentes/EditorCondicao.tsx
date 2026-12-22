@@ -4,7 +4,7 @@ import { Botao, CaixaSelecao, Campo, Select } from '@/componentes';
 import type { CardBaseCatalogo, CondicaoObrigatorio, ExigenciaDoObjetivo, ObjetivoCatalogo, PerguntaObjetivo } from '../../../../_api/perfis';
 
 // "Obrigatório se" (PR T2; G13, opção (a) do Ruda). A Upp escolhe uma condição simples, sem E/OU: a resposta de uma pergunta, ou o objetivo
-// escolhido. Os textos desta tela são PROPOSTA (aguardam a Upp).
+// escolhido. Os textos desta tela foram aprovados pelo João em 21/12.
 
 type Modo = 'nenhuma' | 'resposta' | 'objetivo';
 type Erros = Record<string, string>;

@@ -13,7 +13,7 @@ export async function exigirRevisaoDaTela(
   ctx: ContextoAcesso,
   agenteId: string,
   revisaoBase: number,
-  // PROPOSTA (aguarda aprovação do João): o texto de "restaurar" repete o de "publicar", que já existia.
+  // Texto aprovado pelo João em 21/12: o de "restaurar" repete o de "publicar", que já existia.
   acao: 'publicar' | 'restaurar',
   t?: TransacaoCtx,
 ): Promise<number> {

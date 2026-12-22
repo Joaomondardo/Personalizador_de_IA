@@ -75,7 +75,7 @@ export class AlterarConhecimentoUseCase {
         const atual = atualPorBase.get(v.baseId);
         return !v.revisaoId && fixada !== undefined && atual !== undefined && fixada !== atual;
       });
-      // Texto PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+      // Textos aprovados pelo João em 21/12 (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
       if (trocaImplicita) throw new ErroAplicacao('REVISAO_DA_BASE_OBRIGATORIA', 'Escolha a revisão que o agente vai usar.', 400);
 
       const novos: VinculoBaseAgente[] = [];

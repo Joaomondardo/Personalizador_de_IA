@@ -8,9 +8,9 @@ import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho
 const AGENTE_QUALQUER = '00000000-0000-4000-8000-000000000000';
 
 /** Telas que sairam na v2: existiam no projeto antigo e nao vieram (docs/fundacao.md, secao 4). */
-const CORTADAS_UPP = ['/upp/precos', '/upp/auditoria', '/upp/ambiente', '/upp/uso-de-ia', `/upp/empresas/${COMPANY.alfa}/agentes`];
+const CORTADAS_UPP = ['/upp/precos', '/upp/auditoria', '/upp/ambiente', '/upp/uso-de-ia', `/upp/empresas/${COMPANY.alfa}/agentes/${AGENTE_QUALQUER}/conversas`];
 const CORTADAS_CLIENTE = [`/agentes/${AGENTE_QUALQUER}/conversas`, `/agentes/${AGENTE_QUALQUER}/atividade`];
-const PADRAO_CORTADO = /\/upp\/(precos|auditoria|ambiente|uso-de-ia)|\/conversas$|\/atividade$|\/empresas\/[^/]+\/agentes/;
+const PADRAO_CORTADO = /\/upp\/(precos|auditoria|ambiente|uso-de-ia)|\/conversas$|\/atividade$/;
 
 test.describe('rotas cortadas respondem "nao encontrado"', () => {
   for (const [conta, rotas] of [['upp', CORTADAS_UPP], ['alfa', CORTADAS_CLIENTE]] as const) {
@@ -34,7 +34,7 @@ test.describe('rotas cortadas respondem "nao encontrado"', () => {
 test.describe('nenhum link para rota cortada', () => {
   const TELAS = {
     alfa: ['/agentes', '/bases', '/integracao', '/habilidades', '/guias'],
-    upp: ['/upp/empresas', `/upp/empresas/${COMPANY.alfa}`, `/upp/empresas/${COMPANY.alfa}/bases`, '/upp/perfis', '/upp/administradores', '/upp/guias', '/habilidades', '/provedores'],
+    upp: ['/upp/empresas', `/upp/empresas/${COMPANY.alfa}`, `/upp/empresas/${COMPANY.alfa}/bases`, `/upp/empresas/${COMPANY.alfa}/agentes`, '/upp/perfis', '/upp/administradores', '/upp/guias', '/habilidades', '/provedores'],
   } as const;
   for (const [conta, telas] of Object.entries(TELAS) as Array<[keyof typeof TELAS, readonly string[]]>) {
     test(`${conta === 'upp' ? 'Upp' : 'cliente'}: nenhuma tela do menu tem link para rota cortada${conta === 'alfa' ? ' nem para /provedores' : ''}`, async ({ page, context }) => {
@@ -52,7 +52,7 @@ test.describe('nenhum link para rota cortada', () => {
   }
 });
 
-test('Upp: a aba "Agentes e webhooks" da empresa não tem link para a tela de conversas, que saiu', async ({ page, context }) => {
+test('Upp: a aba "Webhooks" da empresa não tem link para a tela de conversas, que saiu', async ({ page, context }) => {
   // O link "Ver conversas" apontava para /upp/empresas/:id/agentes/:id/conversas, rota cortada na v2 (dá 404).
   const api = await clienteApi('alfa');
   const agente = await criarAgenteRascunho(api, `E2E Rotas cortadas ${sufixo()}`);
@@ -61,7 +61,7 @@ test('Upp: a aba "Agentes e webhooks" da empresa não tem link para a tela de co
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/upp/empresas/${COMPANY.alfa}`);
     await aguardarCasca(page);
-    await page.getByRole('tab', { name: /^Agentes e webhooks/ }).click();
+    await page.getByRole('tab', { name: 'Webhooks' }).click();
     const linha = page.getByRole('row').filter({ hasText: agente.nome });
     await expect(linha).toBeVisible();
     await expect(linha.getByRole('link', { name: /conversas/i })).toHaveCount(0);

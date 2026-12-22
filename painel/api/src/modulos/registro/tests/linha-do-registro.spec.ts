@@ -32,6 +32,13 @@ describe('linhaDoRegistro', () => {
     expect(acao('empresa.versao_restaurada', { numero: 1 })).toBe('Restaurou a versão 1 no rascunho');
   });
 
+  it('checagem de conflito (DEV-364): mostra a confirmação e a falha com a versão, sem motivo, assinatura nem id da checagem', () => {
+    expect(acao('agente.conflito_confirmado', { versao: 4 })).toBe('Confirmou o conflito de regras ao publicar a versão 4');
+    const l = linhaDoRegistro(bruto({ tipo: 'agente.checagem_nao_rodou', mudancas: { versao: 5, motivo: 'CHAVE_RECUSADA', assinatura: 'abc', checagemId: 'x', duracaoMs: 15000 } }));
+    expect(l).toMatchObject({ acao: 'Checagem de conflito não rodou ao publicar a versão 5', versao: 5, campos: [] });
+    expect(JSON.stringify(l)).not.toMatch(/CHAVE_RECUSADA|abc|15000/);
+  });
+
   it('todo tipo de cada quadro tem uma ação escrita, e tipo de fora não vira linha', () => {
     for (const tipo of Object.values(TIPOS_DO_QUADRO).flat()) expect(acao(tipo), tipo).toMatch(/^[A-ZÁ]/);
     expect(() => acao('agente.webhook_gerado')).toThrow();

@@ -64,7 +64,7 @@ test.describe('entrada no painel', () => {
   });
 
   test('limite de entradas (429): pede para aguardar, sem dizer que o link e invalido; as outras recusas continuam iguais', async ({ page }) => {
-    // PROPOSTA (texto para a Upp).
+    // Texto aprovado pelo João em 21/12.
     const recusar = (status: number, codigo: string) => page.route(/\/api\/auth\/entrar$/, (rota) => rota.fulfill({ status, json: { codigo, mensagem: 'Recusado pelo teste.' } }));
     await recusar(429, 'MUITAS_REQUISICOES');
     await page.goto(linkDeEntrada('alfa'));

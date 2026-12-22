@@ -1,5 +1,5 @@
 // PASSO 2 e 3 (João, 21/12): temas a evitar e "Sempre mencionar" (etapa Regras) e as pendências da saudação (SAU-3).
-// Os textos conferidos aqui são PROPOSTA (validacao-publicacao.ts, EtapaRegras.tsx).
+// Os textos conferidos aqui foram aprovados pelo João em 21/12 (validacao-publicacao.ts, EtapaRegras.tsx).
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';

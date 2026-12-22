@@ -23,7 +23,7 @@ import {
 } from './respostas';
 import { nomeTemCaracteresRemovidos } from './vocabulario';
 
-// Textos [PROPOSTA] da parte 3, seção 2 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md), ainda sem aprovação da Upp.
+// Textos da parte 3, seção 2 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md), aprovados pelo João em 21/12.
 const TITULO_SOBRE = 'Sobre este agente';
 const NOTA_SOBRE = 'Este agente é um modelo da Upp. Você ajusta os detalhes nas próximas etapas.';
 const TITULO_OBJETIVO = 'Objetivo do agente';
@@ -34,7 +34,7 @@ const TITULO_PERGUNTAS = 'Perguntas sobre o objetivo';
 const TEXTO_PERGUNTAS = 'Responda com os botões. As marcadas com * são obrigatórias; nas outras, sem resposta, o agente segue o padrão.';
 const ERRO_OBRIGATORIA = 'Responda esta pergunta. Ela é obrigatória para este agente.';
 const ROTULO_LIMPAR = 'Limpar resposta';
-// PROPOSTA (PR T1): a opção "Outro" das perguntas de várias opções e o campo que abre ao marcá-la (esteira: "Outro (texto, até 60)").
+// PR T1, textos aprovados pelo João em 21/12: a opção "Outro" das perguntas de várias opções e o campo que abre ao marcá-la (esteira: "Outro (texto, até 60)").
 const ROTULO_OUTRO = 'Outro';
 const ROTULO_TEXTO_OUTRO = 'Qual?';
 const TITULO_EXEMPLOS = 'Exemplos:';
@@ -49,7 +49,7 @@ export function EtapaQuem() {
   const perfil = agente.perfil;
   const assinar = config.identidade?.assinar === true;
   const nomeBruto = config.identidade?.nome ?? '';
-  // PROPOSTA de texto (G4, passo 1, esteira seção 2). Antes, na Identidade: "O nome que o agente usa ao se apresentar e que aparece na sua
+  // Texto aprovado pelo João em 21/12 (G4, passo 1, esteira seção 2). Antes, na Identidade: "O nome que o agente usa ao se apresentar e que aparece na sua
   // lista de agentes. Com a assinatura ligada, ele também assina as mensagens."
   const ajudaNome = dicaDoNome(perfil);
   return (
@@ -65,7 +65,7 @@ export function EtapaQuem() {
       <CampoTexto
         campo="identidade.nome"
         obrigatorio
-        placeholder={exemploDoNome(perfil)} // PROPOSTA (texto para a Upp): um nome de exemplo por modelo
+        placeholder={exemploDoNome(perfil)} // Texto aprovado pelo João em 21/12: um nome de exemplo por modelo
         ajuda={assinar && nomeTemCaracteresRemovidos(nomeBruto) ? `${ajudaNome} Os caracteres * _ ~ \`, as quebras de linha e os caracteres invisíveis não aparecem na assinatura.` : ajudaNome}
       />
     </div>
@@ -234,7 +234,7 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
           );
         }
         if (p.tipo === 'link') {
-          // Resposta antiga que não é link aparece com o erro e não vai para o prompt; só sai quando a pessoa troca (PROPOSTA, PR T1).
+          // Resposta antiga que não é link aparece com o erro e não vai para o prompt; só sai quando a pessoa troca (PR T1; texto aprovado pelo João em 21/12).
           const texto = typeof valor === 'string' ? valor : '';
           const erroLink = erroDoLink(texto);
           return (
@@ -243,7 +243,7 @@ function PerguntasDoObjetivo({ objetivo }: { objetivo: ObjetivoCatalogo }) {
                 type="url"
                 inputMode="url"
                 value={texto}
-                placeholder="https://" // PROPOSTA (texto para a Upp)
+                placeholder="https://" // Texto aprovado pelo João em 21/12
                 onPaste={(e) => {
                   colado.current = e.clipboardData.getData('text').trim();
                 }}

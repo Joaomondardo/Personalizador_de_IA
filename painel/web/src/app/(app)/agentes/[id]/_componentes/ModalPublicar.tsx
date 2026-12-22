@@ -6,12 +6,14 @@ import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { agentesApi, type DetalhesRegrasEmConflito, type IdEtapa } from '../../../../_api/agentes';
+import type { DetalhesRegrasEmConflito, IdEtapa } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { useEditor } from '../_editor/contexto';
 import type { ItemAviso } from '../_editor/esteira';
+import { AvisoAlteracoesDoCliente } from './AvisoAlteracoesDoCliente';
 import { RevisaoFinal, impedePublicar } from './RevisaoFinal';
-import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
+import { TEXTOS_SEM_TOKEN, textoDoToken, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 const NOTA_MAX = 280;
 
@@ -43,6 +45,7 @@ interface Props {
 export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoAtual, aoPublicado, seguiuSem = [], aoIrParaEtapa }: Props) {
   const { agente, config, validacao } = useEditor();
   const { tratarErro } = useSessao();
+  const { api, rotaIntegracao, empresa } = useAmbienteAgentes();
   const toast = useToast();
   const [nota, setNota] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -59,7 +62,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     async (s) => {
       if (!aberto) return null;
       await aoAguardarSalvamento();
-      return agentesApi.revisaoFinal(agente.id, s);
+      return api.revisaoFinal(agente.id, s);
     },
     [aberto, agente.id],
   );
@@ -67,7 +70,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
 
   useEffect(() => {
     if (aberto) {
-      // Primeira publicação: a nota já vem preenchida (a pessoa pode trocar). PROPOSTA de texto (aguarda aprovação do João).
+      // Primeira publicação: a nota já vem preenchida (a pessoa pode trocar). Texto aprovado pelo João em 21/12.
       setNota(vigente ? '' : 'Primeira publicação');
       setErro(null);
       setConflito(null);
@@ -88,7 +91,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
 
   const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueia);
   // Sem webhook o agente não recebe conversa real: o modal não promete atendimento (o aviso do webhook, abaixo, diz o que falta).
-  // PROPOSTA de texto para os dois casos sem webhook (aguarda aprovação do João).
+  // Textos dos dois casos sem webhook aprovados pelo João em 21/12.
   const semWebhook = !agente.canal.configurado;
   const descricaoModal = vigente
     ? semWebhook
@@ -125,7 +128,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     setErro(null);
     try {
       await aoAguardarSalvamento();
-      const r = await agentesApi.publicar(agente.id, texto, revisao.dados?.rascunhoRevisao ?? revisaoAtual(), confirmarConflito && conflito ? { confirmar: true, assinatura: conflito.assinatura } : undefined);
+      const r = await api.publicar(agente.id, texto, revisao.dados?.rascunhoRevisao ?? revisaoAtual(), confirmarConflito && conflito ? { confirmar: true, assinatura: conflito.assinatura } : undefined);
       if (r.checagem === 'nao_rodou') toast.info(TEXTOS_CONFLITO.naoRodou);
       else toast.sucesso(`Versão ${r.versao.numero} publicada. O agente já usa esta versão nas próximas mensagens.`);
       aoPublicado(r.versao.numero);
@@ -152,7 +155,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
       aoFechar={aoFechar}
       bloqueado={salvando}
       tamanho="md"
-      titulo={conflito ? TEXTOS_CONFLITO.titulo : 'Publicar o agente'}
+      titulo={conflito ? TEXTOS_CONFLITO.titulo : empresa ? `Publicar no cliente ${empresa.nome}?` : 'Publicar o agente'}
       descricao={conflito ? TEXTOS_CONFLITO.abertura : descricaoModal}
       rodape={
         conflito ? (
@@ -225,15 +228,16 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
 
+        <AvisoAlteracoesDoCliente mostrar={(revisao.dados ?? agente).alteracoesDoClienteNaoPublicadas} />
         <RevisaoFinal revisao={revisao.dados} falhou={Boolean(revisao.erro)} promptDesatualizado={Boolean(agente.promptDesatualizado)} aoEditar={aoIrParaEtapa} />
 
         {semToken && (
-          <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={<LinkTexto href="/integracao">{TEXTOS_SEM_TOKEN.link}</LinkTexto>}>
-            {TEXTOS_SEM_TOKEN.corpo}
+          <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={rotaIntegracao ? <LinkTexto href={rotaIntegracao}>{TEXTOS_SEM_TOKEN.link}</LinkTexto> : undefined}>
+            {textoDoToken(TEXTOS_SEM_TOKEN.corpo, empresa !== null)}
           </Alerta>
         )}
         {seguiuSem.length > 0 && (
-          // Esteira por agente, seção 1.4 (PROPOSTA de texto do Ruda, 20/12): o que ficou vazio e o risco. Não impede publicar.
+          // Esteira por agente, seção 1.4 (texto do Ruda, aprovado pelo João em 21/12): o que ficou vazio e o risco. Não impede publicar.
           <Alerta tom="warning" titulo="Você seguiu sem">
             <ul className="u-agente-resumo__lista u-esteira-seguiu">
               {seguiuSem.map((i) => (
@@ -254,7 +258,8 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
         {!agente.testeValido && (
-          <Alerta tom="warning">Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.</Alerta>
+          // Na Área da Upp ainda não há chat de teste (entrega 6 do DEV-361). Texto aprovado pelo João em 21/12.
+          <Alerta tom="warning">{empresa ? 'Esta configuração ainda não foi testada no chat de teste. Dá para publicar mesmo assim.' : 'Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.'}</Alerta>
         )}
         {avisos.length > 0 && (
           <Alerta tom="info" rotulo={avisos.length > 1 ? 'Avisos' : 'Aviso'} titulo={avisos.length > 1 ? 'Não impedem a publicação' : 'Não impede a publicação'}>
@@ -266,7 +271,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
 
-        <Campo rotulo="Nota da publicação" obrigatorio erro={erro?.campo === 'nota' ? erro.texto : undefined} contador={{ atual: nota.length, max: NOTA_MAX }} ajuda="Conte em uma frase o que mudou. Ela aparece no histórico de versões.">
+        <Campo rotulo="Nota da publicação" obrigatorio erro={erro?.campo === 'nota' ? erro.texto : undefined} contador={{ atual: nota.length, max: NOTA_MAX }} ajuda={`Conte em uma frase o que mudou. Ela aparece no histórico de versões.${empresa ? ' O cliente lê esta nota. Não escreva nomes da equipe.' : ''}`}>
           <AreaTexto rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: Ajustei o horário e o objetivo" />
         </Campo>
       </form>

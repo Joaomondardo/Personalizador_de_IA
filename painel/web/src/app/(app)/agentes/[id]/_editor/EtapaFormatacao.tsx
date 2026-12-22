@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Alerta, Alternador, AreaTexto, BloqueadoPelaUpp, Botao, Campo, Cartao, Entrada, ModalConfirmacao, Select } from '@/componentes';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { ATRASO_MAX_SEGUNDOS, LIMITE_TOKENS_MAX, LIMITE_TOKENS_MIN, LIMITE_TOKENS_PADRAO, envioDeSegundos, opcoesAtraso, rotuloAtraso, segundosDoEnvio } from '../../../../_api/formatacao';
 import { Grupo, ValorLeitura, useApresentacao } from './Campos';
 import { BlocoModeloIA, BlocosAjustesIA } from './EtapaIA';
@@ -17,6 +18,7 @@ function Fixo({ campo, texto, rotulo, ajuda }: { campo: string; texto: string; r
 
 function ModeloFormatacao() {
   const { config, alterar, provedores, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
+  const { empresa } = useAmbienteAgentes();
   const modo = useApresentacao('formatacao.modelo');
   const provId = config.ia?.provedorId ?? '';
   const prov = (provedores.dados ?? []).find((p) => p.id === provId);
@@ -26,16 +28,17 @@ function ModeloFormatacao() {
 
   // Pre-preenche so quando o valor esta VAZIO, ha provedor e a lista carregou sem erro. Valor salvo que sumiu do catalogo
   // permanece (aparece como indisponivel, com aviso) e nunca e regravado aqui.
+  // Na Area da Upp nada e gravado sozinho: quem so olha nao pode deixar alteracao no agente do cliente.
   const listaPronta = !provedores.carregando && !provedores.erro && provedores.dados !== null;
   useEffect(() => {
-    if (!edita || !podeEditar || !prov || !listaPronta || valor) return;
+    if (empresa || !edita || !podeEditar || !prov || !listaPronta || valor) return;
     const alvo = prov.modelos.find((m) => m.formatacao)?.id ?? null;
     if (!alvo) return;
     const chave = `${prov.id}|${alvo}`;
     if (tentou.current === chave) return;
     tentou.current = chave;
     alterar('formatacao.modelo', alvo, { imediato: true });
-  }, [edita, podeEditar, prov, listaPronta, valor, alterar]);
+  }, [empresa, edita, podeEditar, prov, listaPronta, valor, alterar]);
 
   if (modo === 'oculto') return null;
   const rotulo = ROTULO_CAMPO['formatacao.modelo'];

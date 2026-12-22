@@ -1,5 +1,5 @@
 // DEV-366: o histórico e a revisão final mostram o mesmo resumo por etapa da API (docs/especificacoes/dev-366-comparador-por-etapa.md, seção 9).
-// Textos de tela: PROPOSTA (aguardam aprovação da Upp). "Outra aba" é a API mexendo no rascunho depois que a tela abriu.
+// Textos de tela aprovados pelo João em 21/12. "Outra aba" é a API mexendo no rascunho depois que a tela abriu.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, sufixo, type ClienteApi } from './ajudantes';

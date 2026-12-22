@@ -1,4 +1,5 @@
-// Cliente do "Testar base" (GET /knowledge-bases/:id/test e POST /knowledge-bases/:id/test/questions). Só o gestor do cliente.
+// Cliente do "Testar base" (GET .../knowledge-bases/:id/test e POST .../test/questions): o gestor do cliente na própria empresa e, com `tenantId`,
+// a equipe Upp na empresa aberta (DEV-361), com cota e chave próprias.
 // Formato conforme painel/api/src/modulos/teste (teste-base.controller). A conversa nunca é guardada: fica só na tela.
 import { http, detalhesDe } from './agentes-http';
 import { ErroApi } from '@/lib/api';
@@ -41,10 +42,13 @@ export interface RespostaTesteBase {
 
 export const PERGUNTA_MAX = 500;
 
-export const testarBaseApi = {
-  estado: (baseId: string, sinal?: AbortSignal) => http.get<EstadoTesteBase>(`/knowledge-bases/${encodeURIComponent(baseId)}/test`, sinal),
-  perguntar: (baseId: string, pergunta: string) => http.post<RespostaTesteBase>(`/knowledge-bases/${encodeURIComponent(baseId)}/test/questions`, { pergunta }),
-};
+export function testarBaseApiDe(tenantId?: string) {
+  const raiz = tenantId ? `/tenants/${encodeURIComponent(tenantId)}/knowledge-bases` : '/knowledge-bases';
+  return {
+    estado: (baseId: string, sinal?: AbortSignal) => http.get<EstadoTesteBase>(`${raiz}/${encodeURIComponent(baseId)}/test`, sinal),
+    perguntar: (baseId: string, pergunta: string) => http.post<RespostaTesteBase>(`${raiz}/${encodeURIComponent(baseId)}/test/questions`, { pergunta }),
+  };
+}
 
 /** Segundos de espera pedidos pela API (429), ou null. Limitado a 1 hora para a contagem não ficar absurda. */
 export function segundosDeEspera(e: unknown): number | null {

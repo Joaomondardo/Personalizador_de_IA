@@ -22,7 +22,7 @@ export class PipeNumeroVersao implements PipeTransform<string, number> {
   }
 }
 
-/** PROPOSTA de texto (aguarda aprovação do João). Só aparece para quem chama a API sem a tela, ou com a tela aberta antes desta mudança. */
+/** Texto aprovado pelo João em 21/12. Só aparece para quem chama a API sem a tela, ou com a tela aberta antes desta mudança. */
 export const MENSAGEM_REVISAO_OBRIGATORIA = 'Não foi possível saber qual versão do rascunho você está vendo. Atualize a tela e tente de novo.';
 
 /** `PipeZod` para rotas que exigem `revisaoBase`: a falta do campo tem código próprio (400 REVISAO_OBRIGATORIA), e não o genérico DADOS_INVALIDOS. */

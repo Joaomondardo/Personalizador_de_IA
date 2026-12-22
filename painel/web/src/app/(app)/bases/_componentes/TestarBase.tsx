@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alerta, AreaTexto, Botao, EstadoErro, Esqueleto, EsqueletoTexto, Selo } from '@/componentes';
 import '@/componentes/testar-base.css';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { PERGUNTA_MAX, segundosDeEspera, testarBaseApi, type FaixaRelevancia, type RespostaTesteBase, type TipoTrecho, type TrechoTeste } from '../../../_api/testar-base';
+import { PERGUNTA_MAX, segundosDeEspera, testarBaseApiDe, type FaixaRelevancia, type RespostaTesteBase, type TipoTrecho, type TrechoTeste } from '../../../_api/testar-base';
+import { useAmbienteBases } from './ambiente';
 
 const LIMITE_TRECHO = 300;
 const ROTULO_TIPO: Record<TipoTrecho, string> = { documento: 'Documento', link: 'Link', faq: 'Pergunta e resposta' };
@@ -34,9 +35,26 @@ function plural(n: number, um: string, varios: string) {
   return n === 1 ? `1 ${um}` : `${n} ${varios}`;
 }
 
-function textoRestam(n: number) {
-  return n === 1 ? 'Resta 1 pergunta hoje' : `Restam ${n} perguntas hoje`;
+/** Os textos que mudam quando quem testa é a equipe Upp: a cota e a chave são dela, e não há "a Upp" a quem recorrer.
+ * Os da Upp foram aprovados pelo João em 21/12. */
+interface TextosDoTeste {
+  restam: (n: number) => string;
+  cota: (limite: number) => string;
+  semProvedor: string;
+  motorAntigo: string;
 }
+const TEXTOS_CLIENTE: TextosDoTeste = {
+  restam: (n) => (n === 1 ? 'Resta 1 pergunta hoje' : `Restam ${n} perguntas hoje`),
+  cota: (limite) => `A cota de perguntas de teste de hoje acabou (${limite} por dia). Ela volta amanhã.`,
+  semProvedor: 'Para testar a base, é preciso um provedor de IA com chave. Fale com a Upp.',
+  motorAntigo: 'O teste da base ainda não está disponível neste servidor. Avise a Upp.',
+};
+const TEXTOS_UPP: TextosDoTeste = {
+  restam: (n) => (n === 1 ? 'Resta 1 pergunta da Upp hoje nesta empresa' : `Restam ${n} perguntas da Upp hoje nesta empresa`),
+  cota: (limite) => `A cota de ${limite} perguntas de teste de base da Upp nesta empresa acabou. Ela volta amanhã.`,
+  semProvedor: 'A Upp não tem uma chave de IA ativa para testar a base. Um administrador da Upp pode cadastrar em Provedores.',
+  motorAntigo: 'O teste da base ainda não está disponível neste servidor. O motor precisa ser atualizado.',
+};
 
 function Trecho({ t, podeVer, aoVerItem }: { t: TrechoTeste; podeVer: boolean; aoVerItem: () => void }) {
   const [aberto, setAberto] = useState(false);
@@ -106,7 +124,10 @@ function Resposta({ r, idsItens, aoVerItem }: { r: RespostaTesteBase; idsItens: 
 
 export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
   const { tratarErro } = useSessao();
-  const estado = useCarregar((s) => testarBaseApi.estado(baseId, s), [baseId]);
+  const empresaId = useAmbienteBases().empresa?.id;
+  const api = useMemo(() => testarBaseApiDe(empresaId), [empresaId]);
+  const textos = empresaId ? TEXTOS_UPP : TEXTOS_CLIENTE;
+  const estado = useCarregar((s) => api.estado(baseId, s), [baseId, api]);
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [pergunta, setPergunta] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -159,7 +180,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
     setTurnos((t) => [...t, { id, pergunta: texto, resposta: null }]);
     setPergunta('');
     try {
-      const r = await testarBaseApi.perguntar(baseId, texto);
+      const r = await api.perguntar(baseId, texto);
       if (baseAtual.current !== baseId) return;
       setTurnos((t) => t.map((x) => (x.id === id ? { ...x, resposta: r } : x)));
       setRestante(r.restanteHoje);
@@ -178,14 +199,14 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
         const status = e instanceof ErroApi ? e.status : 0;
         if (codigo === 'COTA_TESTE_BASE_ATINGIDA') {
           setRestante(0);
-          setErro('A cota de perguntas de teste de hoje acabou. Ela volta amanhã.');
+          setErro(empresaId ? mensagemDeErro(e) : 'A cota de perguntas de teste de hoje acabou. Ela volta amanhã.');
         } else if (codigo === 'LIMITE_POR_MINUTO') setErro('Você fez muitas perguntas em pouco tempo. Aguarde um instante para continuar.');
         else if (codigo === 'TESTES_SIMULTANEOS') setErro('Há outros testes em andamento. Aguarde um instante e tente de novo.');
         else if (codigo === 'TESTE_EM_ANDAMENTO') setErro('Uma pergunta sua ainda está sendo respondida. Aguarde o fim dela.');
         else if (codigo === 'BASE_SEM_ITENS_PRONTOS' || codigo === 'PROVEDOR_SEM_CHAVE' || codigo === 'BASE_REPROCESSAR') {
           setErro(mensagemDeErro(e));
         } else if (status === 400) setErro(`Escreva uma pergunta de 1 a ${PERGUNTA_MAX} caracteres.`);
-        else if (codigo === 'MOTOR_DESATUALIZADO') setErro('O teste da base ainda não está disponível neste servidor. Avise a Upp.');
+        else if (codigo === 'MOTOR_DESATUALIZADO') setErro(textos.motorAntigo);
         else if (status === 503) setErro('Não foi possível consultar a base agora. Tente de novo em instantes.');
         else setErro(mensagemDeErro(e));
       }
@@ -193,7 +214,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
       setEnviando(false);
       campo.current?.focus();
     }
-  }, [pergunta, enviando, espera, baseId, tratarErro]);
+  }, [pergunta, enviando, espera, baseId, api, empresaId, textos, tratarErro]);
 
   if (estado.carregando) {
     return (
@@ -215,7 +236,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
 
   let bloqueio: string | null = null;
   if (d.motivo === 'SEM_ITENS_PRONTOS') bloqueio = 'Esta base ainda não tem conteúdo pronto. Adicione itens e aguarde o processamento para poder testar.';
-  else if (d.motivo === 'SEM_PROVEDOR') bloqueio = 'Para testar a base, é preciso um provedor de IA com chave. Fale com a Upp.';
+  else if (d.motivo === 'SEM_PROVEDOR') bloqueio = textos.semProvedor;
   else if (d.motivo === 'REPROCESSAR') bloqueio = 'O conteúdo desta base precisa ser reprocessado antes do teste. Reprocesse a base e tente de novo.';
   else if (!d.disponivel) bloqueio = 'O teste desta base não está disponível agora.';
 
@@ -227,7 +248,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
   return (
     <div className="u-tb">
       <div className="u-tb__cabeca">
-        <span className="u-tb__restam">{textoRestam(restam)}</span>
+        <span className="u-tb__restam">{textos.restam(restam)}</span>
         <Botao variante="ghost" tamanho="sm" icone="x" disabled={turnos.length === 0 || enviando} onClick={() => { setTurnos([]); setErro(null); }}>
           Limpar conversa
         </Botao>
@@ -235,6 +256,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
 
       <Alerta tom="info">
         A resposta do teste usa só esta base e pode ser diferente do tom do seu agente. Nada do que você escreve aqui fica guardado: a conversa some ao recarregar a página.
+        {empresaId && ' Estas perguntas não gastam a cota do cliente.'}
       </Alerta>
       {d.arquivada && <Alerta tom="info" titulo="Esta base está arquivada">Você ainda pode testar o conteúdo dela.</Alerta>}
       {bloqueio && (
@@ -249,7 +271,7 @@ export function TestarBase({ baseId, idsItens, aoVerItem, ativa }: Props) {
           {d.itens.comErro > 0 && `, ${d.itens.comErro} com erro`}. O teste usa só os itens prontos.
         </Alerta>
       )}
-      {cotaEsgotada && !desligado && <Alerta tom="warning">A cota de perguntas de teste de hoje acabou ({d.limiteDiario} por dia). Ela volta amanhã.</Alerta>}
+      {cotaEsgotada && !desligado && <Alerta tom="warning">{textos.cota(d.limiteDiario)}</Alerta>}
 
       <div className="u-tb__fio" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversa de teste da base">
         {turnos.length === 0 && <p className="u-tb__vazio">Faça uma pergunta para ver o que a base responde e quais trechos ela encontra.</p>}

@@ -104,6 +104,17 @@ describe('projetarParaPapel', () => {
     expect(p.limites).toEqual(perfil.limites);
   });
 
+  it.each(UPP)('%s sabe quais campos o cliente não vê, inclusive os que são sempre da Upp', (papel) => {
+    const { ocultosAoCliente } = projetarParaPapel(perfil, papel);
+    expect(ocultosAoCliente).toEqual(expect.arrayContaining(['objetivo.respostas', 'ia.modelo', ...CAMPOS_SO_DA_UPP]));
+    expect(ocultosAoCliente).not.toContain('problemas.mensagem');
+    expect(ocultosAoCliente).not.toContain('tom.preset');
+  });
+
+  it.each(CLIENTES)('%s não recebe essa lista', (papel) => {
+    expect(projetarParaPapel(perfil, papel)).not.toHaveProperty('ocultosAoCliente');
+  });
+
   it('o cliente não recebe campos ocultos e recebe a leitura marcada', () => {
     const p = projetarParaPapel(perfil, 'CLIENTE_GESTOR');
     expect(p.permissoes).not.toHaveProperty(['objetivo.respostas']);

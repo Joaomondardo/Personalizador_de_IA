@@ -21,6 +21,7 @@
 .u-editor__sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); margin-bottom: var(--up-space-4); }
 .u-editor__sub .u-badge { white-space: normal; }
 .u-editor__sub .u-badge .u-icon { flex: 0 0 auto; }
+.u-editor__sub .u-help { margin: 0; }
 .u-editor__salvo { display: inline-flex; margin: 0; }
 .u-editor__salvo .u-spinner { width: 0.75rem; height: 0.75rem; }
 .u-editor__salvo .u-link { color: inherit; font: inherit; }

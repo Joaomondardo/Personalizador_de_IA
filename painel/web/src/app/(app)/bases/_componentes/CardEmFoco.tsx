@@ -2,14 +2,16 @@
 
 import { BotaoLink, Cartao, Selo } from '@/componentes';
 import { useCarregar } from '@/lib/usarCarregar';
-import { agentesApi, type CardBaseAgente } from '../../../_api/agentes';
+import type { CardBaseAgente } from '../../../_api/agentes';
+import { useAmbienteAgentes } from '../../agentes/_componentes/ambiente';
 
 /**
  * Base aberta a partir de um card do agente (E3.1, `?agente=...&card=...`): carrega o agente para saber o titulo e a orientacao
  * do card. Sem os parametros, ou se o agente ou o card nao vierem, a tela da base fica como sempre.
  */
 export function useCardDoAgente(agenteId: string | null, cardId: string | null) {
-  const carga = useCarregar((s) => (agenteId ? agentesApi.obter(agenteId, s) : Promise.resolve(null)), [agenteId]);
+  const { api } = useAmbienteAgentes();
+  const carga = useCarregar((s) => (agenteId ? api.obter(agenteId, s) : Promise.resolve(null)), [agenteId, api]);
   const agente = carga.dados ?? null;
   const cards = agente?.conhecimento?.cards ?? [];
   const card = cardId ? (cards.find((c) => c.id === cardId) ?? null) : null;
@@ -17,11 +19,12 @@ export function useCardDoAgente(agenteId: string | null, cardId: string | null) 
 }
 
 export function CartaoCardEmFoco({ agente, card }: { agente: { id: string; nome: string }; card: CardBaseAgente }) {
+  const { raiz } = useAmbienteAgentes();
   return (
     <Cartao
       titulo={`Conteúdo para o card "${card.titulo}"`}
       descricao={`Do agente ${agente.nome}. O que você adicionar aqui fica marcado neste card.`}
-      acoes={<BotaoLink href={`/agentes/${agente.id}`} variante="ghost" tamanho="sm" icone="chevron-esquerda">Voltar para o agente</BotaoLink>}
+      acoes={<BotaoLink href={`${raiz}/${agente.id}`} variante="ghost" tamanho="sm" icone="chevron-esquerda">Voltar para o agente</BotaoLink>}
     >
       <div className="u-stack">
         <div className="u-row">

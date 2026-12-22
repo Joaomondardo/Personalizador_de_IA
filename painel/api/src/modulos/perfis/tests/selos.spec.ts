@@ -7,7 +7,7 @@ import { definicaoPerfilSchema } from '../presentation/schemas/perfil.schema';
 import { perfilBase } from './fixtures';
 
 // Selos do cartão do catálogo (esteira por agente, seção 3: "Selo" de cada agente). Texto curto que o cliente lê no cartão do modelo.
-// Os limites (até 3 selos, até 40 caracteres, sem repetição) são PROPOSTA: a esteira só traz de 1 a 2 selos de até 28 caracteres.
+// Os limites (até 3 selos, até 40 caracteres, sem repetição) foram aprovados pelo João em 21/12: a esteira só traz de 1 a 2 selos de até 28 caracteres.
 
 function corpo(extra: Record<string, unknown> = {}) {
   const { id: _id, todasEmpresas: _t, ...resto } = perfilBase();

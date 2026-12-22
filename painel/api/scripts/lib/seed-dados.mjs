@@ -299,7 +299,21 @@ const OBRIGATORIA = { obrigatoria: true };
 const PERMITE_OUTRO = { permiteOutro: true };
 // `exige` (PR T2, "obrigatório se"): o que o objetivo exige do agente para publicar (`conhecimento.bases`, `empresa.site` ou `habilidade:<chave>`),
 // cada um com a sua condição (`se`: a resposta de uma pergunta do objetivo). `obrigatorioSe` (em pergunta e card): obrigatório quando a condição vale.
-const objetivo = (id, titulo, descricao, perguntas = [], exemplos = [], exige = []) => ({ id, titulo, descricao, perguntas, exemplos, ...(exige.length > 0 ? { exige } : {}) });
+/**
+ * Exemplos de cada objetivo (lista "Exemplos:" da etapa do objetivo). Aprovados pelo João em 21/12 (23h53); a migração 0022 leva os mesmos ao servidor.
+ * São ajuda de tela: não entram no prompt. Gestor de Atendimento e relatórios da equipe ficam sem, até a coleta dos números do atendimento.
+ */
+const EXEMPLOS_DO_OBJETIVO = {
+  qualificar: ['Descobrir o que a pessoa procura e para quando precisa.', 'Passar o interessado para vendas com um resumo da conversa.'],
+  'registrar-crm': ['Registrar no CRM o interesse e o prazo da pessoa.', 'Encaminhar para vendas com o card já criado.'],
+  vender: ['Entender a necessidade antes de indicar um produto.', 'Explicar as condições oficiais e o próximo passo da compra.'],
+  triagem: ['Pedido de segunda via de boleto: encaminhar para o financeiro.', 'Problema com um produto comprado: encaminhar para o suporte.'],
+  'segunda-via': ['Reunir os dados de quem pede a segunda via do boleto e passar para a equipe.', 'Receber um comprovante e encaminhar para conferência.'],
+  resolver: ['Orientar passo a passo um cliente que não consegue acessar o sistema.', 'Chamar um técnico quando os passos não resolverem.'],
+  acompanhar: ['Tirar dúvidas de um cliente que acabou de contratar.', 'Registrar uma sugestão ou reclamação e avisar a equipe.'],
+  'relatorio-agentes': ['Quantas conversas cada agente atendeu neste mês?', 'Qual agente mais transferiu para a equipe?'],
+};
+const objetivo = (id, titulo, descricao, perguntas = [], exemplos = EXEMPLOS_DO_OBJETIVO[id] ?? [], exige = []) => ({ id, titulo, descricao, perguntas, exemplos, ...(exige.length > 0 ? { exige } : {}) });
 const SE_SITE_DO_SDR = { campo: 'empresa.site', se: { pergunta: 'fora-da-area', resposta: 'op-2' } };
 
 /**
@@ -460,7 +474,7 @@ const DEFINICOES_CATALOGO = [
     obrigatorios: ['conhecimento.bases'],
     // Esteira, seção 3.4 (QA de 21/12, achado 2): o Financeiro não tem escolha de objetivo. O que ele atende vem de "Quais pedidos ele
     // atende?". Fica um objetivo só, que o agente já recebe na criação. O id `segunda-via` foi mantido para os agentes que já o tinham; o
-    // antigo `comprovantes` saiu (migração 0009 leva os agentes para este). Título e descrição: PROPOSTA (texto para a Upp).
+    // antigo `comprovantes` saiu (migração 0009 leva os agentes para este). Título e descrição: aprovados pelo João em 21/12.
     objetivos: [
       objetivo('segunda-via', 'Atender os pedidos do financeiro', 'Orienta sobre boletos, notas e comprovantes, reúne os dados e passa para a equipe o que precisa de conferência.', PERGUNTAS_FINANCEIRO),
     ],
@@ -480,9 +494,9 @@ const DEFINICOES_CATALOGO = [
     objetivos: [
       // "Obrigatório se" (PR T2): o site da empresa é obrigatório quando o SDR indica o site a quem é de fora da área; no objetivo do CRM, a
       // habilidade "Criar card no CRM" também é.
-      objetivo('qualificar', 'Qualificar e passar para vendas', 'Entende o interesse e encaminha para a equipe certa.', PERGUNTAS_SDR, [], [SE_SITE_DO_SDR]),
+      objetivo('qualificar', 'Qualificar e passar para vendas', 'Entende o interesse e encaminha para a equipe certa.', PERGUNTAS_SDR, undefined, [SE_SITE_DO_SDR]),
       // A etapa do CRM não é pergunta: a configuração "Criar card no CRM" já pede o painel e a etapa.
-      objetivo('registrar-crm', 'Qualificar e registrar no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', PERGUNTAS_SDR, [], [SE_SITE_DO_SDR, { campo: 'habilidade:criar_card_crm' }]),
+      objetivo('registrar-crm', 'Qualificar e registrar no CRM', 'Cria ou atualiza o card do interessado antes de encaminhar.', PERGUNTAS_SDR, undefined, [SE_SITE_DO_SDR, { campo: 'habilidade:criar_card_crm' }]),
     ],
     tom: 'proximo',
     cardsBase: CARDS_BASE.sdr,

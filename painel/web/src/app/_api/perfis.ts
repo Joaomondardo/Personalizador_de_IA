@@ -78,7 +78,7 @@ export interface ObjetivoCatalogo {
 /** Limites das perguntas do objetivo (iguais aos da API, perfis/domain/catalogo.ts). */
 export const LIMITES_PERGUNTA = { porObjetivo: 10, texto: 300, opcoes: 10, opcao: 80, instrucao: 500, respostaPadrao: 300, respostaMaximo: 1000 } as const;
 
-/** Limites dos selos do cartão no catálogo (PROPOSTA; iguais aos da API, perfis/domain/catalogo.ts). */
+/** Limites dos selos do cartão no catálogo (aprovados pelo João em 21/12; iguais aos da API, perfis/domain/catalogo.ts). */
 export const LIMITES_SELOS = { quantidade: 3, texto: 40 } as const;
 
 /** GET /profiles e /profiles/:id para a Upp. */
@@ -87,7 +87,7 @@ export interface PerfilCompleto {
   nome: string;
   descricao: string;
   funcao: string;
-  /** Selos do cartão no catálogo (PROPOSTA de limites, iguais aos da API). Não entram no prompt. */
+  /** Selos do cartão no catálogo (limites aprovados pelo João em 21/12, iguais aos da API). Não entram no prompt. */
   selos: string[];
   /** Metodo de trabalho do perfil. So a Upp ve e edita; "" quando vazio. */
   metodo: string;

@@ -29,7 +29,7 @@ export class TravaProdutosNaBase {
   }
 
   private recusar(): never {
-    // Texto PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+    // Textos aprovados pelo João em 21/12 (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
     throw new ErroConflito('Este conteúdo está sendo levado para a base. Tente de novo em instantes.', 'PRODUTOS_EM_MIGRACAO');
   }
 }

@@ -34,8 +34,8 @@ export const habilidadesApi = {
   listarGlobais: (sinal?: AbortSignal) => api.get<{ itens: Habilidade[] }>('/skills', { sinal }),
   /** PATCH /skills/:chave */
   atualizarGlobal: (chave: string, corpo: { habilitada?: boolean; nome?: string; descricao?: string }) => api.patch<Habilidade>(`/skills/${chave}`, corpo),
-  /** GET /tenant/skills */
-  listarDaEmpresa: (sinal?: AbortSignal) => api.get<{ itens: HabilidadeEmpresa[] }>('/tenant/skills', { sinal }),
+  /** GET /tenant/skills; com `tenantId`, a Upp lê as de uma empresa (GET /tenants/:id/skills). */
+  listarDaEmpresa: (sinal?: AbortSignal, tenantId?: string) => api.get<{ itens: HabilidadeEmpresa[] }>(tenantId ? `/tenants/${encodeURIComponent(tenantId)}/skills` : '/tenant/skills', { sinal }),
   /** PATCH /tenant/skills/:chave */
   alterarDaEmpresa: (chave: string, habilitada: boolean) => api.patch<HabilidadeEmpresa>(`/tenant/skills/${chave}`, { habilitada }),
 };

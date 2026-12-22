@@ -1,6 +1,6 @@
 // QA 19/12, item 2: "Adicionar uma base" na etapa Conhecimento mostra o motivo quando a base não tem itens prontos.
 // A lista de bases é simulada na rede do navegador (erro e processamento não dá para forçar de forma estável na demonstração).
-// Textos PROPOSTA (para a Upp): "Esta base tem itens com erro...", "Os itens ainda estão sendo processados...", "Adicione pelo menos um item...".
+// Textos aprovados pelo João em 21/12: "Esta base tem itens com erro...", "Os itens ainda estão sendo processados...", "Adicione pelo menos um item...".
 import { expect, test } from './fixtures';
 import { acessoLiberado, aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, limparSobrasE2E, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
 

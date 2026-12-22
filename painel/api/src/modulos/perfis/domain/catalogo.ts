@@ -52,7 +52,7 @@ export interface PerguntaObjetivo {
    */
   permiteOutro?: boolean;
   /**
-   * Obrigatória (esteira por agente, 20/12; PROPOSTA do Ruda): sem resposta, o agente não publica e, na criação, a etapa do objetivo
+   * Obrigatória (esteira por agente, 20/12; regra aprovada pelo João em 21/12): sem resposta, o agente não publica e, na criação, a etapa do objetivo
    * (passo 2 da esteira, G4) não avança. Ausente = opcional (a regra da Frente P).
    */
   obrigatoria?: boolean;
@@ -231,7 +231,7 @@ export const MAXIMO_CARDS_OBRIGATORIOS = 3;
 export const MAXIMO_ORIENTACOES_CARD = 10;
 
 /**
- * Selos do cartão do catálogo (esteira por agente, seção 3). PROPOSTA de limites: a esteira traz de 1 a 2 selos de até 28 caracteres;
+ * Selos do cartão do catálogo (esteira por agente, seção 3). Limites aprovados pelo João em 21/12: a esteira traz de 1 a 2 selos de até 28 caracteres;
  * o teto de 3 selos de 40 caracteres deixa folga para a Upp ajustar sem estourar o cartão.
  */
 export const MAXIMO_SELOS = 3;
@@ -343,7 +343,7 @@ export function condicaoVale(c: CondicaoObrigatorio, objetivos: readonly Objetiv
 }
 
 /**
- * Por que a condição vale, para a mensagem da pendência (texto PROPOSTA, PR T2): "a resposta de "<pergunta>" é "<resposta>"" ou "o
+ * Por que a condição vale, para a mensagem da pendência (texto aprovado pelo João em 21/12, PR T2): "a resposta de "<pergunta>" é "<resposta>"" ou "o
  * objetivo escolhido é "<título>"". Condição que não vale: sem motivo.
  */
 export function motivoDaCondicao(c: CondicaoObrigatorio, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): string | undefined {

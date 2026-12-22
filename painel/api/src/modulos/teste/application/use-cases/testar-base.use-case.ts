@@ -21,7 +21,7 @@ import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-reposit
 
 const TEXTO_SEM_ITENS = 'Esta base ainda não tem conteúdo pronto. Adicione itens e aguarde o processamento.';
 const TEXTO_SEM_PROVEDOR = 'Cadastre um provedor de IA com chave em Provedores para testar a base.';
-// [PROPOSTA] DEV-361, entrega 6: dois textos novos, só para a equipe Upp (aguardam aprovação do João). Este e o de `textoCotaEsgotada`.
+// DEV-361, entrega 6: dois textos só para a equipe Upp, aprovados pelo João em 21/12. Este e o de `textoCotaEsgotada`.
 const TEXTO_SEM_PROVEDOR_UPP = 'A Upp não tem uma chave de IA ativa para testar a base. Um administrador da Upp pode cadastrar em Provedores.';
 const TEXTO_REPROCESSAR = 'Esta base foi processada com um modelo que o provedor atual não consegue consultar. Reprocesse a base e tente de novo.';
 

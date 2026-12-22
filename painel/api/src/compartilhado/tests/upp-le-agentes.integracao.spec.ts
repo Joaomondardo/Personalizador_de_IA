@@ -19,6 +19,7 @@ const ROTAS = [
   'GET /tenants/:id/agents/:agentId',
   'GET /tenants/:id/agents/:agentId/draft-revisions',
   'GET /tenants/:id/agents/:agentId/registro',
+  'GET /tenants/:id/agents/:agentId/review',
   'GET /tenants/:id/agents/:agentId/validation',
   'GET /tenants/:id/agents/:agentId/versions',
   'GET /tenants/:id/agents/:agentId/versions/:n',
@@ -34,8 +35,6 @@ const ROTAS = [
   'GET /tenants/:id/skills',
   'POST /tenants/:id/agents/:agentId/token-estimate',
 ] as const;
-/** A equipe (UPP) não vê provedores (P13): esta é só do administrador. */
-const SO_DO_MASTER = 'GET /tenants/:id/providers/disponiveis';
 /** Escritas de outras entregas: os cenários delas ficam em `upp-ciclo-dos-agentes`, `upp-edita-e-publica`, `upp-testar-base` e `upp-testa-agente`. */
 const ESCRITAS = [
   'POST /tenants/:id/agents',
@@ -201,17 +200,15 @@ async function negadosDe(autorId: string, pedidas: readonly string[]): Promise<R
   );
 }
 
-it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
+it('as rotas são exatamente as da lista, para MASTER e UPP; das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
   const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'))
     // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`.
     .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET' && !r.caminho.includes('/test/')));
   expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS, ...ESCRITAS].sort());
-  for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: r.rotulo === SO_DO_MASTER ? ['MASTER'] : ['MASTER', 'UPP'] });
+  for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: ['MASTER', 'UPP'] });
 });
 
 describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
-  const veProvedores = papel === 'MASTER';
-  const abertas = ROTAS.filter((r) => veProvedores || r !== SO_DO_MASTER);
   let upp: string;
   beforeAll(() => {
     upp = cookieDaPessoa(a, pessoaId);
@@ -222,9 +219,9 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     return r.corpo;
   };
 
-  it('lê todas as rotas abertas ao papel, das duas empresas, sem gravar nada, nem na auditoria', async () => {
+  it('lê todas as rotas, das duas empresas, sem gravar nada, nem na auditoria', async () => {
     const antes = await retrato();
-    for (const e of [A, B]) for (const rota of abertas) await ler(rota, e);
+    for (const e of [A, B]) for (const rota of ROTAS) await ler(rota, e);
     // A estimativa aceita um rascunho não salvo, inclusive de campo que só a Upp vê: ele entra na conta e não é gravado.
     const texto = 'Texto que entra na conta do consumo e que não pode ser gravado em lugar nenhum.';
     const semSalvar = await chamar(a, upp, 'POST', `/tenants/${A.id}/agents/${A.agente}/token-estimate`, { rascunho: { 'ia.instrucoes': { ativas: true, texto } } });
@@ -250,7 +247,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
         ['/knowledge-bases?tipo=DOCUMENTOS'],
         [`/knowledge-bases/${e.base}`],
         [`/knowledge-bases/${e.base}/revisions`],
-        ...(veProvedores ? [['/providers/disponiveis'] as [string]] : []),
+        ['/providers/disponiveis'],
         ['/skills', '/tenant/skills'],
       ];
       for (const [daUpp, doGestor = daUpp] of pares) {
@@ -288,22 +285,22 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect((await ler('GET /tenants/:id/agents/:agentId/validation', A)).podePublicar).toBe(false);
   });
 
+  it('a revisão final é a mesma do gestor, e diz que a Upp pode corrigir os dados da empresa', async () => {
+    const doGestor = (await chamar(a, A.gestor, 'GET', `/agents/${A.agente}/review`)).corpo as Json;
+    const daUpp = await ler('GET /tenants/:id/agents/:agentId/review', A);
+    expect(daUpp).toMatchObject({ rascunhoRevisao: doGestor.rascunhoRevisao, vigente: doGestor.vigente, estado: doGestor.estado, empresa: { situacao: doGestor.empresa.situacao, podeEditar: true } });
+  });
+
   it('nenhuma resposta traz chave de provedor (inteira, cifrada ou o final) nem o endereço do webhook', async () => {
     const achados: string[] = [];
     for (const e of [A, B]) {
-      for (const rota of abertas) {
+      for (const rota of ROTAS) {
         const texto = JSON.stringify(await ler(rota, e));
         achados.push(...segredos.filter((s) => texto.includes(s)).map((s) => `${rota}: ${s}`));
       }
     }
     expect(achados).toEqual([]);
-    if (!veProvedores) {
-      expect(resumo(await pedir(upp, SO_DO_MASTER, A.id, A))).toEqual(NEGADO);
-      // A recusa é gravada fora do pedido: espera chegar, senão cai no meio do retrato do banco do próximo teste.
-      await negadosDe(atorDaEntrada(a.upp, pessoaId), [SO_DO_MASTER]);
-      return;
-    }
-    // A tela só precisa saber que a chave existe e de quem é.
+    // P14: a equipe também vê a lista. A tela só precisa saber que a chave existe e de quem é.
     const provedores = (await ler('GET /tenants/:id/providers/disponiveis', A)).itens;
     expect(provedores.map((p: Json) => [p.nome, p.origem, p.temChave])).toEqual([['Provedor da Upp', 'UPP', true], ['Provedor MARCA-A', 'EMPRESA', true]]);
   });
@@ -349,7 +346,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
       return {
         agentes: deCada((await da('/agents?estado=TODOS')).itens),
         bases: deCada(await da('/knowledge-bases?arquivadas=true')),
-        ...(veProvedores ? { provedores: deCada((await da('/providers/disponiveis')).itens) } : {}),
+        provedores: deCada((await da('/providers/disponiveis')).itens),
         catalogo: deCada((await da('/profiles')).itens),
         habilidadesLigadas: deCada((await da('/skills')).itens.filter((h: Json) => h.efetiva), 'chave'),
       };
@@ -357,7 +354,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     const esperado = (marca: string, habilidadesLigadas: string[]) => ({
       agentes: [`Agente ${marca}`, `Arquivado ${marca}`],
       bases: [`Base ${marca}`, `Base arquivada ${marca}`],
-      ...(veProvedores ? { provedores: [`Provedor ${marca}`, 'Provedor da Upp'] } : {}),
+      provedores: [`Provedor ${marca}`, 'Provedor da Upp'],
       catalogo: [`Modelo ${marca}`, 'Modelo de todas as empresas'],
       habilidadesLigadas,
     });
@@ -367,7 +364,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
 
     const achados: string[] = [];
     for (const [e, outra] of [[A, B], [B, A]] as const) {
-      for (const rota of abertas) {
+      for (const rota of ROTAS) {
         const texto = JSON.stringify(await ler(rota, e));
         achados.push(...[outra.marca, outra.id, outra.agente, outra.base, ...Object.values(outra.outrosDaBase)].filter((x) => texto.includes(x)).map((x) => `${rota} de ${e.marca}: ${x}`));
       }
@@ -390,7 +387,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
 
   it('cenário 7: empresa que não existe e a própria conta Upp dão 404 em todas as rotas', async () => {
     for (const empresa of [randomUUID(), a.upp]) {
-      for (const rota of abertas) {
+      for (const rota of ROTAS) {
         const r = await pedir(upp, rota, empresa, A);
         expect({ ...resumo(r), mensagem: r.corpo.mensagem }, `${rota}, ${empresa === a.upp ? 'conta Upp' : 'inexistente'}`).toEqual({ status: 404, codigo: 'NAO_ENCONTRADO', mensagem: 'Empresa não encontrada.' });
       }
@@ -398,7 +395,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
   });
 
   it('id malformado não chega ao banco: 400 na empresa, como nas rotas vizinhas; 404 no agente, na base e na versão, como nas do cliente', async () => {
-    for (const rota of abertas) expect(resumo(await pedir(upp, rota, 'nao-e-uuid', A)), rota).toEqual({ status: 400, codigo: 'DADOS_INVALIDOS' });
+    for (const rota of ROTAS) expect(resumo(await pedir(upp, rota, 'nao-e-uuid', A)), rota).toEqual({ status: 400, codigo: 'DADOS_INVALIDOS' });
     for (const rota of DO_AGENTE) expect(resumo(await pedir(upp, rota, A.id, { ...A, agente: 'nao-e-uuid' })), rota).toEqual({ status: 404, codigo: 'AGENTE_NAO_ENCONTRADO' });
     for (const rota of DA_BASE) expect(resumo(await pedir(upp, rota, A.id, { ...A, base: 'nao-e-uuid' })), rota).toEqual({ status: 404, codigo: 'NAO_ENCONTRADO' });
     expect(resumo(await chamar(a, upp, 'GET', `/tenants/${A.id}/agents/${A.agente}/versions/zero`))).toEqual({ status: 404, codigo: 'VERSAO_NAO_ENCONTRADA' });

@@ -17,6 +17,7 @@ import { ObterAgenteUseCase } from '../../application/use-cases/obter-agente.use
 import { ObterValidacaoUseCase } from '../../application/use-cases/obter-validacao.use-case';
 import { PublicarAgenteUseCase } from '../../application/use-cases/publicar-agente.use-case';
 import { RestaurarVersaoUseCase } from '../../application/use-cases/restaurar-versao.use-case';
+import { RevisaoFinalUseCase } from '../../application/use-cases/revisao-final.use-case';
 import { PipeComRevisao, PipeNumeroVersao, PipeUuid } from '../pipes';
 import {
   type AlterarRascunhoEntrada, alterarRascunhoSchema, type CompararEntrada, compararSchema, type ConhecimentoEntrada, conhecimentoSchema, type ConsultaAgentesEntrada, consultaAgentesSchema, type CriarAgenteEntrada, criarAgenteSchema,
@@ -48,6 +49,7 @@ export class AgentesUppController {
     private readonly validacao: ObterValidacaoUseCase,
     private readonly estimativa: EstimarConsumoUseCase,
     private readonly versoes: ConsultarVersoesUseCase,
+    private readonly revisaoFinal: RevisaoFinalUseCase,
   ) {}
 
   @Get()
@@ -136,6 +138,12 @@ export class AgentesUppController {
   @Get(':agentId/validation')
   async validar(@Ctx() ctx: ContextoAcesso, @Param('id', empresa()) id: string, @Param('agentId', PipeUuid) agenteId: string) {
     return this.validacao.executar(await this.empresas.contextoDaEmpresa(ctx, id), agenteId);
+  }
+
+  /** O que a janela de publicar mostra: o rascunho por etapa e o que muda desde a versão no ar. */
+  @Get(':agentId/review')
+  async revisar(@Ctx() ctx: ContextoAcesso, @Param('id', empresa()) id: string, @Param('agentId', PipeUuid) agenteId: string) {
+    return this.revisaoFinal.executar(await this.empresas.contextoDaEmpresa(ctx, id), agenteId);
   }
 
   /** POST porque leva o rascunho não salvo; nada é gravado e o modelo não é chamado (igual à rota do cliente). */

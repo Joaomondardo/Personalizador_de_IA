@@ -1,6 +1,6 @@
 // Produtos e serviços dentro da base de conhecimento (DEV-363, docs/especificacoes/dev-363-produtos-na-base.md): as telas da Upp e do cliente,
 // do cadastro até a base e de volta. Uma empresa criada aqui percorre os três estados, para não mexer nas de demonstração.
-// Todos os textos conferidos são PROPOSTA (seção 7 da especificação).
+// Todos os textos conferidos foram aprovados pelo João em 21/12 (seção 7 da especificação).
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';

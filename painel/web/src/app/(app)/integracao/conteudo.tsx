@@ -95,7 +95,7 @@ export function ConteudoIntegracao() {
                 {uppchannel.configurada ? <Selo status="concluido">Token guardado</Selo> : <Selo status="pendente">Sem token</Selo>}
                 {uppchannel.configurada && uppchannel.tokenFinal && <span className="u-apoio">Termina em {uppchannel.tokenFinal}</span>}
               </div>
-              {/* PROPOSTA (texto para a Upp): os quatro passos abaixo, só enquanto não há token. */}
+              {/* Aprovados pelo João em 21/12: os quatro passos abaixo, só enquanto não há token. */}
               {/* PENDENTE (texto para a Upp): onde se gera o token no Uppchannel e quem tem permissão para isso (P2 e P3). Não escrever nome de menu até a resposta. */}
               {!uppchannel.configurada && (
                 <ol className="u-help" style={{ margin: 0, paddingLeft: '1.25rem' }}>

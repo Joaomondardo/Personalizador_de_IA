@@ -1,8 +1,8 @@
 // Guia da equipe Upp, por tarefa (DEV-368). O texto fica na API de propósito: o código do painel vai para o navegador de qualquer pessoa,
 // com ou sem sessão, e este guia só pode sair daqui para uma conta da Upp (GET /upp-guide).
 //
-// PROPOSTA (textos aguardam a aprovação do João), escrita em 21/12 com as telas desse dia e conferida na tela por
-// painel/web/e2e/guia-upp-passos.spec.ts. UPP-11 a UPP-14 cobrem só o que já está na main; o que falta está anotado em
+// Escrito em 21/12 com as telas desse dia e conferido na tela por painel/web/e2e/guia-upp-passos.spec.ts.
+// Todas as tarefas foram APROVADAS pelo João em 21/12. UPP-11 a UPP-14 cobrem só o que já está na main; o que falta está anotado em
 // docs/mapeamentos/formato-guia.md, "Pendências".
 
 /** Uma tarefa, no formato que a página Guias do painel lê (`Tarefa`, em painel/web/src/app/_guias/tipos.ts). */
@@ -36,7 +36,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     titulo: 'Qual é o caminho de uma mensagem até a resposta do agente?',
     sinonimos: ['como funciona', 'arquitetura', 'motor', 'fluxo', 'UppIA'],
     passos: [
-      'O contato escreve, e o Uppchannel entrega a mensagem no endereço do agente. Esse endereço aparece em "Empresas", na aba "Agentes e webhooks" da empresa.',
+      'O contato escreve, e o Uppchannel entrega a mensagem no endereço do agente. Esse endereço aparece em "Empresas", na aba "Webhooks" da empresa.',
       'O painel espera alguns segundos, para juntar mensagens seguidas do mesmo contato.',
       'O motor escreve a resposta com a versão publicada do agente e as bases ligadas a ela. O rascunho não vale para clientes.',
       'O painel envia a resposta pelo Uppchannel com o token da empresa. Sem o token, a resposta não chega ao contato.',
@@ -175,7 +175,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     titulo: 'Como gerar o webhook de um agente?',
     sinonimos: ['endereço', 'URL', 'receber conversas', 'ligar o canal', 'link do agente'],
     passos: [
-      'Em "Empresas", abra a empresa e vá para a aba "Agentes e webhooks".',
+      'Em "Empresas", abra a empresa e vá para a aba "Webhooks".',
       'Na linha do agente, clique em "Gerar webhook" e confirme.',
       'Copie o "Endereço do webhook" e cadastre no canal, no Uppchannel. Quem tem esse endereço consegue enviar conversas ao agente.',
       'Confira o selo "Configurado" na linha do agente.',
@@ -186,7 +186,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     titulo: 'Como trocar ou revogar o webhook de um agente?',
     sinonimos: ['endereço vazou', 'desligar agente', 'parar de receber', 'novo endereço', 'cancelar webhook'],
     passos: [
-      'Em "Empresas", abra a empresa e vá para a aba "Agentes e webhooks".',
+      'Em "Empresas", abra a empresa e vá para a aba "Webhooks".',
       'Na linha do agente, abra o menu "..." do webhook.',
       'Para mudar o endereço, escolha "Trocar caminho". O endereço antigo para na hora.',
       'Para o agente deixar de receber conversas, escolha "Revogar webhook".',
@@ -352,7 +352,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     passos: [
       'Em "Empresas", abra a empresa e confira os selos "Acesso liberado" e "Token Uppchannel configurado".',
       'Na aba "Dados da empresa", confira se há uma versão "Vigente" e nenhuma alteração por publicar.',
-      'Na aba "Agentes e webhooks", confira se o agente está publicado e com o webhook "Configurado".',
+      'Na aba "Webhooks", confira se o agente está publicado e com o webhook "Configurado".',
       'Entre pela conta da empresa e teste no agente as perguntas mais comuns, uma pergunta sem resposta na base e um pedido de transferência.',
       'Com o endereço cadastrado no canal, envie uma mensagem real de um número da Upp e espere a resposta.',
       'Peça à empresa para confirmar os destinos de transferência e o horário da equipe.',

@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
 import { jsonCanonico } from '../../domain/hash';
 import { objetivoExigeHorario } from '../../domain/horario-do-objetivo';
@@ -10,7 +9,7 @@ import { comportamentoDaVersaoMudou, descongelarConfig } from '../../domain/serv
 import { type ItemDeResumo, type Mudanca, resumoPorEtapa } from '../../domain/services/resumo-por-etapa';
 import { type EtapaDoEditor, TEXTOS } from '../../domain/services/rotulos-campos';
 import type { PendenciaPublicacao } from '../../domain/services/validacao-publicacao';
-import { escopoDaEmpresa } from '../permissoes';
+import { escopoDaEmpresa, podeEscrever } from '../permissoes';
 import { AvaliadorAgente, type SituacaoBase } from '../services/avaliador-agente';
 import { ChecagemConflitoService } from '../services/checagem-conflito.service';
 import { ServicoAgente } from '../services/servico-agente';
@@ -43,6 +42,8 @@ export interface RevisaoFinal {
   pendencias: PendenciaPublicacao[];
   /** Publicar vai rodar a checagem de conflito entre as regras (DEV-364): ligada no servidor, e o cliente escreveu alguma regra. */
   confereRegras: boolean;
+  /** Só para a Upp: publicar agora leva ao ar alteração feita pelo cliente. É aviso, não impede (DEV-361, 8.1). */
+  alteracoesDoClienteNaoPublicadas?: boolean;
   empresa: { situacao: 'publicada' | 'alteracoes_nao_publicadas' | 'nunca_publicada'; podeEditar: boolean };
 }
 
@@ -115,7 +116,8 @@ export class RevisaoFinalUseCase {
       })),
       pendencias: pendencias.get('geral') ?? [],
       confereRegras: this.checagem.ativa && montarEntrada(agente.rascunho.regras, []) !== null,
-      empresa: { situacao: empresa, podeEditar: ehPapelGestor(ctx.papel) },
+      ...(ctx.ehUpp ? { alteracoesDoClienteNaoPublicadas: await this.servico.clienteTemAlteracoesNaoPublicadas(ctx, agente, vigente, perfil) } : {}),
+      empresa: { situacao: empresa, podeEditar: podeEscrever(ctx) },
     };
   }
 

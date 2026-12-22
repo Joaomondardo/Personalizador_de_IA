@@ -50,7 +50,7 @@ export function AbaCatalogo({ def, mudar, modelo, erros, nomesHabilidades = {} }
 
   return (
     <div className="u-stack" style={{ maxWidth: '48rem' }}>
-      {/* PROPOSTA (texto para a Upp): título, descrição e ajuda do cartão abaixo. */}
+      {/* Texto aprovado pelo João em 21/12: título, descrição e ajuda do cartão abaixo. */}
       <Cartao titulo="Cartão no catálogo" descricao="Os selos aparecem no cartão do agente quando o cliente escolhe no catálogo. A descrição do cartão fica na aba Geral.">
         {Array.from({ length: LIMITES_SELOS.quantidade }, (_, i) => (
           <Campo key={i} rotulo={`Selo ${i + 1}`} opcional erro={erros[`selos.${i}`]} ajuda={i === 0 ? `Até ${LIMITES_SELOS.quantidade} selos, de até ${LIMITES_SELOS.texto} caracteres cada.` : undefined}>
@@ -146,7 +146,7 @@ export function AbaCatalogo({ def, mudar, modelo, erros, nomesHabilidades = {} }
         </div>
       </Cartao>
 
-      {/* PR T2: título e descrição deste cartão são PROPOSTA. */}
+      {/* PR T2: título e descrição deste cartão foram aprovados pelo João em 21/12. */}
       {(def.cardsBase ?? []).length > 0 && (
         <Cartao
           titulo="Cards da base"
@@ -249,7 +249,7 @@ function EditorPerguntas({ perguntas, base, erros, aoMudar }: { perguntas: Pergu
               <div className="u-field">
                 <CaixaSelecao
                   rotulo='Permite "Outro"'
-                  // PROPOSTA (PR T1): texto para a Upp.
+                  // PR T1: texto aprovado pelo João em 21/12.
                   descricao="O cliente vê a opção Outro por último e, ao marcar, escreve até 60 caracteres. Conta para o máximo."
                   checked={p.permiteOutro === true}
                   onChange={(e) => {

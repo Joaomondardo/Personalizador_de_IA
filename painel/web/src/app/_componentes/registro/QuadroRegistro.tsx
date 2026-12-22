@@ -9,7 +9,7 @@ import { useCarregar } from '@/lib/usarCarregar';
 import type { LinhaRegistro, PaginaRegistro } from '../../_api/registro';
 import { useSessao } from '../../_sessao/ProvedorSessao';
 
-/** [PROPOSTA] Todos os textos deste quadro (DEV-361, entrega 7). As acoes vem prontas da API. */
+/** [APROVADO em 21/12] Todos os textos deste quadro (DEV-361, entrega 7). As acoes vem prontas da API. */
 const T = {
   titulo: 'Registro',
   descricao: 'Quem fez cada mudança e quando. Só a equipe Upp vê este quadro. Os registros são apagados depois de 365 dias.',

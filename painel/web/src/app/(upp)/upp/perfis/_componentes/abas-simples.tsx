@@ -50,7 +50,7 @@ export function AbaMatriz({ def, mudar, modelo, erros }: { def: DefinicaoPerfil;
                   <span className="u-linha-campo__rotulo">{ROTULO_CAMPO[c.campo] ?? c.campo}</span>
                   {erros[`permissoes.${c.campo}`] && <span className="u-error"><span>{erros[`permissoes.${c.campo}`]}</span></span>}
                 </div>
-                {/* Etapa "IA e formatação": o cliente nunca vê (João, 19/12), então não há nível a escolher. "Só a Upp" é PROPOSTA de texto. */}
+                {/* Etapa "IA e formatação": o cliente nunca vê (João, 19/12), então não há nível a escolher. "Só a Upp": texto aprovado pelo João em 21/12. */}
                 {modelo.camposSoDaUpp?.includes(c.campo) ? (
                   <Selo>Só a Upp</Selo>
                 ) : (

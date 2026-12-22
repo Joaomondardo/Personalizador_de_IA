@@ -251,7 +251,7 @@ test('diálogo de criação: a dica do nome diz para que ele serve (é o nome qu
   await aguardarCasca(page);
   await page.getByRole('button', { name: 'Escolher no catálogo' }).first().click();
   const modal = page.getByRole('dialog', { name: 'Escolher no catálogo' });
-  // PROPOSTA (G4, passo 1): antes, "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois."
+  // Texto aprovado pelo João em 21/12 (G4, passo 1): antes, "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois."
   await expect(modal.getByText('É o nome que o cliente vê no WhatsApp. Pode mudar depois.')).toBeVisible();
   await expect(modal.getByText(/É como você reconhece o agente na lista/)).toHaveCount(0);
 });

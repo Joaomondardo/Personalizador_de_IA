@@ -20,7 +20,7 @@ export function minutosDoDia(hhmm: string): number {
   return Number(h) * 60 + Number(m);
 }
 
-/** Proposta para um dia que passa a ficar aberto (PROPOSTA): 08:00 as 18:00. */
+/** Sugestao para um dia que passa a ficar aberto (aprovada pelo Joao em 21/12): 08:00 as 18:00. */
 export const PERIODO_PADRAO: PeriodoEmpresa = { inicio: '08:00', fim: '18:00' };
 /** Segundo periodo sugerido: comeca 1 hora depois do fim do primeiro (ou no fim, se nao couber). */
 export function proximoPeriodo(anterior: PeriodoEmpresa): PeriodoEmpresa {
@@ -31,7 +31,7 @@ export function proximoPeriodo(anterior: PeriodoEmpresa): PeriodoEmpresa {
   return { inicio: hhmm(inicio), fim: novoFim <= inicio ? FIM_DO_DIA : hhmm(novoFim) };
 }
 
-/** Horario inicial quando a pessoa decide informar (PROPOSTA): segunda a sexta 08:00 as 18:00; sabado e domingo fechados. */
+/** Horario inicial quando a pessoa decide informar (aprovado pelo Joao em 21/12): segunda a sexta 08:00 as 18:00; sabado e domingo fechados. */
 export function horarioInicial(): HorarioEmpresa {
   return { dias: Array.from({ length: 7 }, (_, i) => (i < 5 ? { aberto: true, periodos: [{ ...PERIODO_PADRAO }] } : { aberto: false, periodos: [] })) };
 }

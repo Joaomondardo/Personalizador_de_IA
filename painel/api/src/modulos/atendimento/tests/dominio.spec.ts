@@ -70,7 +70,7 @@ describe('decisão pós-execução (spec 6.7)', () => {
   });
 });
 
-describe('mensagem de problema vazia na versão publicada: texto padrão do modelo ou texto fixo (PROPOSTA, Upp ajusta)', () => {
+describe('mensagem de problema vazia na versão publicada: texto padrão do modelo ou texto fixo (regra aprovada pelo João em 21/12)', () => {
   const falha = saida({ status: 'falha', resposta: '', codigoFalha: 'erro_interno' });
   const comPadrao = (mensagem: string, padrao: string | null): ConfigParaDecidir => ({ ...cfg({ mensagem }), problemaPadraoDoModelo: padrao });
 

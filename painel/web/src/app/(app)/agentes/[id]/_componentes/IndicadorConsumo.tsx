@@ -3,6 +3,7 @@
 import { Alerta, Botao } from '@/componentes';
 import { milhar } from '@/lib/formatar';
 import type { DetalhamentoConsumo, EstimativaConsumo } from '../../../../_api/agentes';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from '../_editor/contexto';
 
 const LINHAS: ReadonlyArray<{ chave: keyof Omit<DetalhamentoConsumo, 'voltas' | 'formatacao'>; rotulo: string }> = [
@@ -16,7 +17,7 @@ const LINHAS: ReadonlyArray<{ chave: keyof Omit<DetalhamentoConsumo, 'voltas' | 
   { chave: 'raciocinio', rotulo: 'Raciocínio do modelo' },
 ];
 
-/** PROPOSTA de texto (aguarda aprovação do João): o mesmo de antes, sem o "de 5.000". */
+/** Texto aprovado pelo João em 21/12: o mesmo de antes, sem o "de 5.000". */
 export function textoDoIndicador(e: EstimativaConsumo): string {
   const base = `Estimativa por mensagem: ${milhar(e.comAcoes.estimativa)} tokens.`;
   return `${base} ${e.formaDeContagem === 'aproximacao' ? 'É uma estimativa aproximada: o modelo escolhido não tem contador exato.' : 'É uma estimativa.'}`;
@@ -31,7 +32,7 @@ export function textoDoIndicador(e: EstimativaConsumo): string {
 /**
  * De quem é a chave de IA que paga o consumo (QA de 21/12, achado 8: o texto dizia "da sua empresa" mesmo quando a empresa usa a chave da
  * Upp). Sem provedor escolhido, sem a lista carregada ou no provedor de demonstração (que não tem chave), a frase não aparece.
- * PROPOSTA (texto para a Upp): a frase da chave da Upp é nova; a da empresa é a que já existia.
+ * Texto aprovado pelo João em 21/12: a frase da chave da Upp é nova; a da empresa é a que já existia.
  */
 export function textoDaChave(provedor: { tipo: string; origem?: 'EMPRESA' | 'UPP' } | undefined): string {
   if (!provedor || provedor.tipo === 'demonstracao') return '';
@@ -42,6 +43,7 @@ export function textoDaChave(provedor: { tipo: string; origem?: 'EMPRESA' | 'UPP
 
 export function IndicadorConsumo() {
   const { consumo, config, provedores } = useEditor();
+  const { falar } = useAmbienteAgentes();
   if (consumo.carregando && !consumo.dados) return null;
   if (!consumo.dados) {
     return (
@@ -64,7 +66,7 @@ export function IndicadorConsumo() {
     <div className="u-stack">
       <p className="u-help">{textoDoIndicador(e)}</p>
       <p className="u-help">
-        Sem ações, uma resposta gasta cerca de {milhar(e.simples.estimativa)} tokens.{textoDaChave(provedores.dados?.find((p) => p.id === config.ia?.provedorId))}
+        Sem ações, uma resposta gasta cerca de {milhar(e.simples.estimativa)} tokens.{falar(textoDaChave(provedores.dados?.find((p) => p.id === config.ia?.provedorId)))}
         {e.formatacao > 0 && ` A formatação da mensagem soma cerca de ${milhar(e.formatacao)} tokens fora desse total.`}
       </p>
       <details className="u-agente-padrao">

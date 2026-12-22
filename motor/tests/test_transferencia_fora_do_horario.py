@@ -5,7 +5,7 @@ tentativa é recusada (sem efetivar a ação) e a 2ª transfere de verdade com o
 `horario` no manifesto, nada muda. O horário da empresa NUNCA comanda a transferência. O contador da recusa é próprio, independente das
 correções do gateway.
 
-Agenda dos testes: 08:00–12:00 e 13:00–18:00, segunda-feira 21/12/2026 (horário de Brasília). Textos de recusa e de aviso: PROPOSTA (Upp).
+Agenda dos testes: 08:00–12:00 e 13:00–18:00, segunda-feira 21/12/2026 (horário de Brasília). Textos de recusa e de aviso: aprovados pelo João em 21/12.
 """
 
 from __future__ import annotations

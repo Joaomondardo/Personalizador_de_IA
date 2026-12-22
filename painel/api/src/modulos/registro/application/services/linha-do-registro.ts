@@ -27,13 +27,16 @@ const daVersao = (verbo: string, fim = '') => ({ versao }: Detalhes) => `${verbo
 const SEM_RASCUNHO: readonly string[] = ['nome', 'produtos'];
 
 // A lista de cada quadro é FECHADA: as mesmas entidades guardam webhook, atendimento, entradas, liberação de acesso e troca de token, que não
-// aparecem aqui. Tipo novo só entra se for escrito nesta tabela. Textos: PROPOSTA (aguardam aprovação do João).
+// aparecem aqui. Tipo novo só entra se for escrito nesta tabela. Textos aprovados pelo João em 21/12.
 const DO_AGENTE = {
   'agente.criado': 'Criou o agente',
   'agente.duplicado': 'Criou o agente como cópia de outro',
   'agente.rascunho_alterado': 'Editou o rascunho',
   'agente.conhecimento_alterado': 'Mudou as bases vinculadas',
   'agente.publicado': daVersao('Publicou'),
+  // Checagem de conflito entre as regras (DEV-364). O motivo da falha fica só na auditoria.
+  'agente.conflito_confirmado': daVersao('Confirmou o conflito de regras ao publicar'),
+  'agente.checagem_nao_rodou': daVersao('Checagem de conflito não rodou ao publicar'),
   'agente.versao_restaurada': daVersao('Restaurou', ' no rascunho'),
   'agente.arquivado': 'Arquivou o agente',
   'agente.restaurado': 'Reativou o agente',

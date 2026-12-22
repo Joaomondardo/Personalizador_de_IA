@@ -127,7 +127,7 @@ export class EnviarMensagemTesteUseCase {
       const cota = await this.repositorio.cotaDiariaMensagens(ctx, t);
       const gravada = await this.armazem.adicionarNaCota(ctx, sessaoId, mensagemUsuario, cota, t);
       if (!gravada.registrada) {
-        // O texto para a Upp é PROPOSTA (DEV-361, seção 6).
+        // Texto para a Upp aprovado pelo João em 21/12/2026 (DEV-361, seção 6). Não editar sem nova aprovação.
         const mensagem = ctx.ehUpp
           ? `A cota de ${cota} mensagens de teste da Upp nesta empresa acabou. Ela volta amanhã.`
           : `A cota diária de ${cota} mensagens de teste desta empresa acabou. Ela volta amanhã; fale com a Upp se precisar de mais.`;

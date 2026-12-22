@@ -1,6 +1,6 @@
 // Textos da tela "Sobre a empresa" (conta cliente) e da aba "Dados da empresa" (area da Upp). EMP-6, DEV-364.
 //
-// AGUARDANDO APROVACAO DA UPP. Nenhum texto deste arquivo esta aprovado, salvo o marcado [APROVADO].
+// Aprovados: os marcados [APROVADO] e [APROVADO em 21/12] (pelo Joao). Os outros continuam AGUARDANDO APROVACAO.
 // Todos os textos destas telas ficam aqui; a origem de cada um vem marcada:
 //   [APROVADO]       texto ja aprovado (docs/respostas-luciano-2026-12-17.md, secao 5.1).
 //   [RASCUNHO p1 §N] docs/rascunhos/textos-para-aprovacao-upp.md, secao N, copiado sem mudanca.
@@ -75,19 +75,19 @@ export const TEXTOS_DADOS_EMPRESA = {
   /** [SISTEMA] botao padrao das confirmacoes (Modal.tsx). */
   cancelar: 'Cancelar',
   // QA de 21/12, achado 15: sair da tela com alteracoes nao salvas perdia tudo sem aviso.
-  /** [PROPOSTA] titulo do aviso ao sair com alteracoes nao salvas (mesma frase do editor de perfis). */
+  /** [APROVADO em 21/12] titulo do aviso ao sair com alteracoes nao salvas (mesma frase do editor de perfis). */
   sairTitulo: 'Sair sem salvar?',
-  /** [PROPOSTA] texto do aviso ao sair com alteracoes nao salvas. */
+  /** [APROVADO em 21/12] texto do aviso ao sair com alteracoes nao salvas. */
   sairTexto: 'Os dados da empresa têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas.',
-  /** [PROPOSTA] botao que confirma a saida. */
+  /** [APROVADO em 21/12] botao que confirma a saida. */
   sairConfirmar: 'Sair sem salvar',
 
   // ---- publicar ----
   /** [RASCUNHO p1 §6] botao. */
   publicar: 'Publicar',
-  /** [PROPOSTA] QA de 21/12, achado 15: por que o botao "Publicar" esta desativado (nada mudou desde a ultima publicacao). */
+  /** [APROVADO em 21/12] QA de 21/12, achado 15: por que o botao "Publicar" esta desativado (nada mudou desde a ultima publicacao). */
   publicarSemAlteracoes: 'Não há alterações para publicar: os dados são os mesmos da versão publicada.',
-  /** [PROPOSTA] QA de 21/12, achado 15: o mesmo aviso quando a empresa ainda não publicou nada e não há nada salvo para publicar. */
+  /** [APROVADO em 21/12] QA de 21/12, achado 15: o mesmo aviso quando a empresa ainda não publicou nada e não há nada salvo para publicar. */
   publicarSemDados: 'Ainda não há dados para publicar: preencha os campos primeiro.',
   /** [RASCUNHO p1 §6] titulo da confirmacao. */
   publicarTitulo: 'Publicar os dados da empresa?',
@@ -148,55 +148,55 @@ export const TEXTOS_DADOS_EMPRESA = {
 } as const;
 
 // ---- horario de funcionamento (Frente H, item 1) ----
-// [PROPOSTA] todos os textos abaixo sao novos e aguardam aprovacao do Joao; estao listados no PR.
+// [APROVADO em 21/12] todos os textos abaixo.
 export const TEXTOS_HORARIO = {
-  /** [PROPOSTA] titulo da secao. */
+  /** [APROVADO em 21/12] titulo da secao. */
   titulo: 'Horário de funcionamento',
-  /** [PROPOSTA] ajuda da secao. */
+  /** [APROVADO em 21/12] ajuda da secao. */
   ajuda: 'Opcional. O agente usa este horário para responder quando a empresa abre e se está aberta agora. Fora do horário, ele continua atendendo.',
-  /** [PROPOSTA] estado sem horario. */
+  /** [APROVADO em 21/12] estado sem horario. */
   naoInformado: 'Horário não informado. Se alguém perguntar, o agente diz que não tem essa informação.',
-  /** [PROPOSTA] botao que cria o horario (segunda a sexta 08:00 as 18:00, sabado e domingo fechados). */
+  /** [APROVADO em 21/12] botao que cria o horario (segunda a sexta 08:00 as 18:00, sabado e domingo fechados). */
   informar: 'Informar horário',
-  /** [PROPOSTA] botao que apaga o horario inteiro. */
+  /** [APROVADO em 21/12] botao que apaga o horario inteiro. */
   remover: 'Remover horário',
-  /** [PROPOSTA] dias da semana, de segunda a domingo. */
+  /** [APROVADO em 21/12] dias da semana, de segunda a domingo. */
   dias: ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'],
-  /** [PROPOSTA] opcoes do dia. */
+  /** [APROVADO em 21/12] opcoes do dia. */
   aberto: 'Aberto',
   fechado: 'Fechado',
-  /** [PROPOSTA] entre o inicio e o fim do periodo. */
+  /** [APROVADO em 21/12] entre o inicio e o fim do periodo. */
   ate: 'às',
-  /** [PROPOSTA] nome acessivel de cada seletor de hora. */
+  /** [APROVADO em 21/12] nome acessivel de cada seletor de hora. */
   rotuloSeletor: (dia: string, periodo: number, parte: 'inicio' | 'fim') => `${dia}, período ${periodo}, ${parte === 'inicio' ? 'início' : 'fim'}`,
-  /** [PROPOSTA] colunas do seletor em rolagem. */
+  /** [APROVADO em 21/12] colunas do seletor em rolagem. */
   hora: 'Hora',
   minuto: 'Minuto',
   pronto: 'Pronto',
-  /** [PROPOSTA] botoes dos periodos. */
+  /** [APROVADO em 21/12] botoes dos periodos. */
   adicionarPeriodo: 'Adicionar período',
   removerPeriodo: (dia: string, periodo: number) => `Remover o período ${periodo} de ${dia}`,
-  /** [PROPOSTA] copiar um dia para os outros. */
+  /** [APROVADO em 21/12] copiar um dia para os outros. */
   copiar: 'Copiar para outros dias',
   copiarRotulo: (dia: string) => `Copiar o horário de ${dia} para outros dias`,
   copiarTitulo: (dia: string) => `Copiar o horário de ${dia}`,
   copiarTexto: 'Escolha os dias que vão ficar com o mesmo horário. Lembre de salvar depois.',
   copiarConfirmar: 'Copiar',
   copiarNenhum: 'Escolha ao menos um dia.',
-  /** [PROPOSTA] avisos (os mesmos textos da API, MENSAGENS_HORARIO). */
+  /** [APROVADO em 21/12] avisos (os mesmos textos da API, MENSAGENS_HORARIO). */
   fimAntes: 'O fim vem antes do início.',
   sobreposto: 'O segundo período precisa começar depois do fim do primeiro.',
-  /** [PROPOSTA] versao publicada sem horario. */
+  /** [APROVADO em 21/12] versao publicada sem horario. */
   semHorarioNaVersao: 'Não informado',
 } as const;
 
 // ---- canais de contato (Frente H, item 2) ----
-// [PROPOSTA] todos os textos abaixo sao novos e aguardam aprovacao do Joao; estao listados no PR.
+// [APROVADO em 21/12] todos os textos abaixo.
 export const TEXTOS_CANAIS = {
   titulo: 'Canais de contato',
   ajuda: 'Opcional. O agente passa estes canais quando o contato pede um telefone, o endereço ou quer falar com alguém da equipe. Preencha só o que a empresa usa.',
   nenhum: 'Nenhum canal informado.',
-  instagramInvalido: 'Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra', // PROPOSTA (texto para a Upp)
+  instagramInvalido: 'Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra', // Texto aprovado pelo João em 21/12
   telefone: 'Telefone',
   whatsapp: 'WhatsApp',
   email: 'E-mail',
@@ -226,7 +226,7 @@ export const ROTULOS_DO_REGISTRO: Readonly<Record<string, string>> = {
   publicoAlvo: TEXTOS_DADOS_EMPRESA.publicoAlvo,
   horario: TEXTOS_HORARIO.titulo,
   canais: TEXTOS_CANAIS.titulo,
-  /** [PROPOSTA] */
+  /** [APROVADO em 21/12] */
   nome: 'Nome interno',
   /** [SISTEMA] FormularioDadosEmpresa.tsx. */
   produtos: 'Produtos e serviços',

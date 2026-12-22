@@ -12,7 +12,7 @@ import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports
 import { RevisaoService } from '../revisao.service';
 import { EnfileirarProcessamento } from './enfileirar-processamento';
 
-/** Nome inicial da base e título do item (PROPOSTA; o gestor pode renomear a base). */
+/** Nome inicial da base e título do item (textos aprovados pelo João em 21/12; o gestor pode renomear a base). */
 const NOME = 'Produtos e serviços';
 
 /**
