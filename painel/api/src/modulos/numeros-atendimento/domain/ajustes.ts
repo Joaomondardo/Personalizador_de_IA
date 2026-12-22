@@ -16,12 +16,12 @@ export const AJUSTES_PADRAO: Readonly<AjustesNumeros> = Object.freeze({
   maxPaginasPorColeta: 50,
 });
 
-/** Mínimo e máximo de cada valor. Duas páginas é o mínimo para os abertos e os dias andarem na mesma coleta. */
+/** Mínimo e máximo de cada valor. Com 4 páginas, os abertos, os 7 dias e a leitura diária ainda andam na mesma coleta. */
 const LIMITES: Readonly<Record<keyof AjustesNumeros, readonly [number, number]>> = {
   intervaloColetaMinutos: [5, 1440],
   desatualizadoMinutos: [1, 10_080],
   paradoMinutos: [1, 10_080],
-  maxPaginasPorColeta: [2, 500],
+  maxPaginasPorColeta: [4, 500],
 };
 
 /** Valor cru do setting → ajustes. Cada valor ausente, não inteiro ou fora do limite cai no padrão, sem afetar os outros. */

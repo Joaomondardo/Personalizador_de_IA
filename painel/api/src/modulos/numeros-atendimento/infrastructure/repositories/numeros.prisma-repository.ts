@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
+import type { ColetaAnterior, ColetaNumerosRepositorio, GravacaoDaColeta } from '../../application/ports/coleta-numeros.port';
 import type { LeituraNumerosRepositorio, MarcosDaColeta } from '../../application/ports/leitura-numeros.port';
 import { CHAVE_AJUSTES_NUMEROS } from '../../domain/ajustes';
 import type { ChaveFoto, ChavePeriodo, ContagemFoto, ContagemPeriodo, DimensaoFoto, DimensaoPeriodo, FiltroNumeros, SituacaoColeta } from '../../domain/numeros';
@@ -17,6 +18,8 @@ const COLUNA: Readonly<Record<DimensaoPeriodo, Prisma.Sql>> = {
 };
 
 type Linha = Record<string, unknown>;
+/** Coluna `date`: meia-noite UTC do dia. */
+const data = (dia: string): Date => new Date(`${dia}T00:00:00Z`);
 const n = (v: unknown): number => Number(v ?? 0);
 
 function condicoes(tenantId: string, filtro: FiltroNumeros): Prisma.Sql {
@@ -36,7 +39,7 @@ function agrupamento(dimensoes: readonly DimensaoPeriodo[]): { colunas: Prisma.S
 const chaveDe = (linha: Linha, dimensoes: readonly DimensaoPeriodo[]) => Object.fromEntries(dimensoes.map((d) => [d, String(linha[d])]));
 
 @Injectable()
-export class NumerosPrismaRepository implements LeituraNumerosRepositorio {
+export class NumerosPrismaRepository implements LeituraNumerosRepositorio, ColetaNumerosRepositorio {
   constructor(private readonly prisma: PrismaService) {}
 
   async lerAjustes(ctx: ContextoAcesso): Promise<unknown> {
@@ -88,5 +91,39 @@ export class NumerosPrismaRepository implements LeituraNumerosRepositorio {
       tempoAtendimento: { somaSegundos: n(l.tempo_s), medidos: n(l.tempo_q) },
       primeiraResposta: { somaSegundos: n(l.resposta_s), medidos: n(l.resposta_q) },
     }));
+  }
+
+  anterior(ctx: ContextoAcesso): Promise<ColetaAnterior | null> {
+    const tenantId = ctx.exigirTenant();
+    return this.prisma.executar(ctx, undefined, async (tx) => {
+      const ultima = await tx.serviceMetricsCollection.findFirst({ where: { tenantId }, orderBy: { iniciadaEm: 'desc' }, select: { iniciadaEm: true, continuacao: true } });
+      if (!ultima) return null;
+      const diaria = await tx.serviceMetricsCollection.aggregate({ where: { tenantId }, _max: { diariaDia: true } });
+      return { ...ultima, ultimaDiaria: diaria._max.diariaDia?.toISOString().slice(0, 10) ?? null };
+    });
+  }
+
+  gravar(ctx: ContextoAcesso, { foto, dias, coleta }: GravacaoDaColeta): Promise<void> {
+    const tenantId = ctx.exigirTenant();
+    return this.prisma.executar(ctx, undefined, async (tx) => {
+      if (foto) {
+        await tx.serviceMetricsNow.deleteMany({ where: { tenantId } });
+        await tx.serviceMetricsNow.createMany({
+          data: foto.linhas.map(({ equipeId, atendenteId, canalId, ...n }) => ({ tenantId, coletadoEm: foto.coletadoEm, departmentId: equipeId, userId: atendenteId, channelId: canalId, ...n })),
+        });
+      }
+      for (const { de, ate, linhas } of dias) {
+        await tx.serviceMetricsDaily.deleteMany({ where: { tenantId, diaCriacao: { gte: data(de), lt: data(ate) } } });
+        await tx.serviceMetricsDaily.createMany({
+          data: linhas.map(({ dia, diaCriacao, equipeId, atendenteId, canalId, origem, tipo, ...n }) => ({
+            tenantId, dia: data(dia), diaCriacao: data(diaCriacao), departmentId: equipeId, userId: atendenteId, channelId: canalId, origin: origem, type: tipo, atualizadoEm: coleta.terminadaEm, ...n,
+          })),
+        });
+      }
+      const { diariaDia, continuacao, ...c } = coleta;
+      await tx.serviceMetricsCollection.create({
+        data: { tenantId, ...c, fotoEm: foto?.coletadoEm ?? null, diariaDia: diariaDia ? data(diariaDia) : null, continuacao: continuacao ? (continuacao as unknown as Prisma.InputJsonObject) : Prisma.DbNull },
+      });
+    });
   }
 }

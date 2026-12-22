@@ -49,7 +49,7 @@ export type ChavePeriodo = Partial<Record<DimensaoPeriodo, string>>;
 
 export interface UltimaColeta {
   situacao: SituacaoColeta;
-  /** Código curto quando não é `ok`: `token_invalido`, `limite_paginas`, `tempo_esgotado`, `sem_resposta`, `http_<n>`, `filtro_ignorado`, `formato_inesperado`. */
+  /** Código curto quando não é `ok`: `token_invalido`, `limite_paginas`, `tempo_esgotado`, `sem_resposta`, `http_<n>`, `filtro_ignorado`, `ordem_inesperada`, `formato_inesperado`. */
   motivo: string | null;
   iniciadaEm: Date;
   terminadaEm: Date;

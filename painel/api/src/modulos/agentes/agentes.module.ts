@@ -2,6 +2,7 @@ import { Global, Inject, Module, type OnModuleInit } from '@nestjs/common';
 import { ProvedoresApi } from '../provedores/application/api/provedores.api';
 import { AgentesApiService } from './application/api/agentes-api.service';
 import { AgentesApi } from './application/api/agentes.api';
+import { HabilidadesEmUsoApi } from './application/api/habilidades-em-uso.api';
 import { AGENTES_REPOSITORIO, CONFIGURACAO_MOTOR } from './application/ports/agentes-repositorio.port';
 import { CHECAGENS_CONFLITO_REPOSITORIO } from './application/ports/checagens-conflito-repositorio.port';
 import { CODIFICADOR_TOKENS, type CodificadorTokens } from './application/ports/codificador-tokens.port';
@@ -41,6 +42,7 @@ import { BaseRevisadaListener } from './infrastructure/adapters/base-revisada.li
 import { verificadorConflitosProvider } from './infrastructure/adapters/verificador-conflitos.factory';
 import { AgentesPrismaRepository } from './infrastructure/repositories/agentes.prisma-repository';
 import { ChecagensConflitoPrismaRepository } from './infrastructure/repositories/checagens-conflito.prisma-repository';
+import { HabilidadesEmUsoPrismaRepository } from './infrastructure/repositories/habilidades-em-uso.prisma-repository';
 import { AgentesController } from './presentation/controllers/agentes.controller';
 import { UsoDaBaseController } from './presentation/controllers/uso-da-base.controller';
 import { AgentesUppController } from './presentation/controllers/agentes-upp.controller';
@@ -98,8 +100,9 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     // Api pública
     AgentesApiService,
     { provide: AgentesApi, useExisting: AgentesApiService },
+    { provide: HabilidadesEmUsoApi, useClass: HabilidadesEmUsoPrismaRepository },
   ],
-  exports: [AgentesApi, UsoDaBaseApi],
+  exports: [AgentesApi, UsoDaBaseApi, HabilidadesEmUsoApi],
 })
 export class AgentesModule implements OnModuleInit {
   constructor(

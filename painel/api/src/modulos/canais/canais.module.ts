@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { AMBIENTE, type Ambiente } from '../../compartilhado/infrastructure/ambiente';
 import { FilaApi } from '../fila/application/api/fila.api';
 import { CanaisApiService } from './application/api/canais-api.service';
+import { AtendimentosCanalApi } from './application/api/atendimentos-canal.api';
 import { CanaisApi } from './application/api/canais.api';
 import { CANAL_FACTORY } from './application/ports/canal-factory.port';
 import { LISTAR_EQUIPES } from './application/ports/listar-equipes.port';
@@ -17,6 +18,7 @@ import { EquipesUppchannelAdapter } from './infrastructure/adapters/uppchannel/e
 import { EquipesFactory } from './infrastructure/equipes.factory';
 import { RegistroCanalSimulado } from './infrastructure/adapters/simulado/registro-simulado';
 import { ClienteUppchannel } from './infrastructure/adapters/uppchannel/cliente-uppchannel';
+import { AtendimentosCanalFactory } from './infrastructure/atendimentos-canal.factory';
 import { CanalFactoryImpl } from './infrastructure/canal.factory';
 import { SequenciaJobFalhouListener } from './infrastructure/adapters/job-falhou.listener';
 import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
@@ -49,7 +51,8 @@ import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
     SequenciaJobFalhouListener,
     CanaisApiService,
     { provide: CanaisApi, useExisting: CanaisApiService },
+    { provide: AtendimentosCanalApi, useClass: AtendimentosCanalFactory },
   ],
-  exports: [CanaisApi],
+  exports: [CanaisApi, AtendimentosCanalApi],
 })
 export class CanaisModule {}

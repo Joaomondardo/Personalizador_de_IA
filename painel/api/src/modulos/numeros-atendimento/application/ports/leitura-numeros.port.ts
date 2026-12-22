@@ -15,5 +15,3 @@ export interface LeituraNumerosRepositorio {
   foto(ctx: ContextoAcesso, filtro: FiltroNumeros, dimensoes: readonly DimensaoFoto[]): Promise<Array<ContagemFoto & { chave: ChaveFoto }>>;
   periodo(ctx: ContextoAcesso, de: string, ate: string, filtro: FiltroNumeros, dimensoes: readonly DimensaoPeriodo[]): Promise<Array<ContagemPeriodo & { chave: ChavePeriodo }>>;
 }
-
-export const LEITURA_NUMEROS_REPOSITORIO = Symbol('LeituraNumerosRepositorio');

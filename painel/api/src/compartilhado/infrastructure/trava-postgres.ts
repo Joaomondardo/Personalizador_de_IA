@@ -26,6 +26,8 @@ const ORCAMENTOS: Record<string, OrcamentoClasse> = {
   'atendimento-contato': { max: 6, esperaMs: 5_000 },
   // Criação de card do CRM por conversa, pedida DENTRO da execução da trava `acao:` (pools separados: nunca se esgotam um ao outro).
   'acao-card': { max: 6, esperaMs: 1_500 },
+  // Coleta dos números: fica presa durante a leitura inteira do Uppchannel. Uma empresa por vez em cada processo.
+  'coleta-numeros': { max: 1, esperaMs: 1_000 },
   outras: { max: 2, esperaMs: 3_000 },
 };
 /** Quanto uma espera pela trava pode durar antes de lançar (o job de atendimento é repetido pela fila). */
