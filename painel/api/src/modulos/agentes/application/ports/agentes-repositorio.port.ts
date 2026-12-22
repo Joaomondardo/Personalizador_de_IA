@@ -1,3 +1,4 @@
+import type { OrigemDaAlteracao } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { StatusAgente } from '../../domain/agente';
@@ -43,6 +44,12 @@ export interface NovaRevisaoRascunho {
   restauradaVersaoId?: string | null;
   autorId: string;
   autorNome: string;
+}
+
+/** `origem`: de que lado veio a revisão (cliente ou equipe Upp). */
+export interface FiltroRevisaoRascunho {
+  origem?: OrigemDaAlteracao;
+  motivo?: MotivoRevisaoRascunho;
 }
 
 export interface NovaVersao {
@@ -122,6 +129,8 @@ export interface AgentesRepositorio {
 
   inserirRevisaoRascunho(ctx: ContextoAcesso, agenteId: string, dados: NovaRevisaoRascunho, t: TransacaoCtx): Promise<void>;
   contarRevisoesRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<number>;
+  /** A revisão mais nova do rascunho que atende ao filtro; `null` se não há. */
+  ultimaRevisaoRascunho(ctx: ContextoAcesso, agenteId: string, filtro: FiltroRevisaoRascunho, t?: TransacaoCtx): Promise<Pick<RevisaoRascunhoRegistro, 'autorNome' | 'criadoEm'> | null>;
   listarRevisoesRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<RevisaoRascunhoRegistro[]>;
 
   proximoNumeroVersao(ctx: ContextoAcesso, agenteId: string, t: TransacaoCtx): Promise<number>;

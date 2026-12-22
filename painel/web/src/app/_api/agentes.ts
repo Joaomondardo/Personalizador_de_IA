@@ -219,6 +219,10 @@ export interface DetalheAgente {
   horarioEquipeObrigatorio?: boolean;
   revisaoRascunho: number;
   rascunhoAtualizadoEm: string;
+  /** Ultima revisao do rascunho: de que lado veio e quando, sem nome de pessoa. Ausente = API antiga. */
+  ultimaAlteracao?: { origem: 'EQUIPE_UPP' | 'CLIENTE'; em: string } | null;
+  /** So para a Upp: publicar agora leva ao ar alteracao feita pelo cliente. So aviso. */
+  alteracoesDoClienteNaoPublicadas?: boolean;
   restauradoDaVersao: number | null;
   config: ConfigAgente;
   /** Constantes do servidor (texto padrao das instrucoes de formatacao: uma unica copia, na API). */
@@ -356,6 +360,8 @@ export interface RevisaoFinal {
   etapas: EtapaDaRevisao[];
   /** Pendências sem etapa neste agente. */
   pendencias: PendenciaValidacao[];
+  /** So para a Upp: publicar agora leva ao ar alteracao feita pelo cliente. So aviso. */
+  alteracoesDoClienteNaoPublicadas?: boolean;
   empresa: { situacao: 'publicada' | 'alteracoes_nao_publicadas' | 'nunca_publicada'; podeEditar: boolean };
 }
 

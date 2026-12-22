@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { origemDoAutor } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
@@ -8,7 +9,6 @@ import { PerfisApi, cardObrigatorioAgora } from '../../../perfis/application/api
 import { objetivoExigeHorario } from '../../domain/horario-do-objetivo';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { estadoExibicao } from '../../domain/estado';
-import { hashRascunho } from '../../domain/hash';
 import { comportamentoDaVersaoMudou, descongelarConfig } from '../../domain/services/config-versao';
 import { identidadeDoTeste } from '../../domain/services/identidade-do-teste';
 import { mensagemDaPendenciaOpcao } from '../../domain/services/validacao-publicacao';
@@ -36,9 +36,10 @@ export class ObterAgenteUseCase {
     const catalogos = await this.avaliador.carregarCatalogos(ctx);
     const agente = await this.servico.exigirAgente(ctx, agenteId, {}, t);
     const { perfil, indisponivel } = await this.servico.perfilParaLeitura(ctx, agente, t);
-    const [vinculosBrutos, revisaoRascunho, versao] = await Promise.all([
+    const [vinculosBrutos, revisaoRascunho, ultimaRevisao, versao] = await Promise.all([
       repo.obterVinculos(ctx, agenteId, t),
       repo.contarRevisoesRascunho(ctx, agenteId, t),
+      repo.ultimaRevisaoRascunho(ctx, agenteId, {}, t),
       agente.versaoPublicadaId ? repo.obterVersaoPorId(ctx, agente.versaoPublicadaId, t) : Promise.resolve(null),
     ]);
     const origem = agente.rascunhoOrigemVersaoId ? await repo.obterVersaoPorId(ctx, agente.rascunhoOrigemVersaoId, t) : null;
@@ -56,12 +57,8 @@ export class ObterAgenteUseCase {
     const config = this.perfis.projetarConfig(perfil, ctx.papel, normalizarConfig(agente.rascunho) as unknown as Record<string, unknown>);
     delete config.conhecimento;
 
-    let alteracoesPendentes = false;
     const frozen = versao ? descongelarConfig(versao.config) : null;
-    if (versao && frozen) {
-      const hashVersao = frozen.meta?.rascunhoHash ?? hashRascunho(frozen.config, frozen.vinculos, perfil.objetivos);
-      alteracoesPendentes = hashVersao !== agente.rascunhoHash;
-    }
+    const alteracoesPendentes = versao !== null && this.servico.rascunhoMudou(agente, versao, perfil);
     // Reaproveita a compilação que o detalhe já faz (nada compilado duas vezes). `false` com alterações de rascunho: aí o motivo já é o rascunho.
     // Compara o COMPORTAMENTO (identidade e versão do formato), não o texto: reescrever sem mudar o sentido não gera aviso.
     const promptDesatualizado =
@@ -106,6 +103,8 @@ export class ObterAgenteUseCase {
       horarioEquipeObrigatorio: objetivoExigeHorario(normalizarConfig(agente.rascunho).objetivo?.id),
       revisaoRascunho,
       rascunhoAtualizadoEm: agente.rascunhoAtualizadoEm,
+      ultimaAlteracao: ultimaRevisao && { origem: origemDoAutor(ultimaRevisao.autorNome), em: ultimaRevisao.criadoEm },
+      ...(ehUpp ? { alteracoesDoClienteNaoPublicadas: await this.servico.clienteTemAlteracoesNaoPublicadas(ctx, agente, versao, perfil, t) } : {}),
       restauradoDaVersao: origem?.numero ?? null,
       config,
       catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ id: r.id, texto: r.texto })),

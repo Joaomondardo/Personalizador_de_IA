@@ -38,6 +38,8 @@ export interface RevisaoFinal {
   etapas: EtapaDaRevisao[];
   /** Pendências sem etapa neste agente (ex.: empresa nunca publicada). */
   pendencias: PendenciaPublicacao[];
+  /** Só para a Upp: publicar agora leva ao ar alteração feita pelo cliente. É aviso, não impede (DEV-361, 8.1). */
+  alteracoesDoClienteNaoPublicadas?: boolean;
   empresa: { situacao: 'publicada' | 'alteracoes_nao_publicadas' | 'nunca_publicada'; podeEditar: boolean };
 }
 
@@ -105,6 +107,7 @@ export class RevisaoFinalUseCase {
         ...(etapa === 'conhecimento' ? { bases: comAtencao } : {}),
       })),
       pendencias: pendencias.get('geral') ?? [],
+      ...(ctx.ehUpp ? { alteracoesDoClienteNaoPublicadas: await this.servico.clienteTemAlteracoesNaoPublicadas(ctx, agente, vigente, perfil) } : {}),
       empresa: { situacao: empresa, podeEditar: ehPapelGestor(ctx.papel) },
     };
   }

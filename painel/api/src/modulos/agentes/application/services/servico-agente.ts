@@ -6,8 +6,9 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { ConhecimentoApi } from '../../../conhecimento/application/api/conhecimento.api';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import type { ConfigAgente } from '../../domain/config-agente';
-import { ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
-import type { AgenteRegistro, MotivoRevisaoRascunho } from '../../domain/registros';
+import { hashRascunho, ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
+import type { AgenteRegistro, MotivoRevisaoRascunho, VersaoRegistro } from '../../domain/registros';
+import { descongelarConfig } from '../../domain/services/config-versao';
 import { erroPerfilIndisponivel } from '../erros-do-agente';
 import { AGENTES_REPOSITORIO, type AgentesRepositorio } from '../ports/agentes-repositorio.port';
 import { perfilIndisponivel } from './avaliador-agente';
@@ -72,6 +73,26 @@ export class ServicoAgente {
       t,
     );
     return this.repositorio.contarRevisoesRascunho(ctx, agenteId, t);
+  }
+
+  /** O rascunho é diferente do que a versão publicou? */
+  rascunhoMudou(agente: AgenteRegistro, versao: VersaoRegistro, perfil: PerfilAgente): boolean {
+    const { meta, config, vinculos } = descongelarConfig(versao.config);
+    return (meta?.rascunhoHash ?? hashRascunho(config, vinculos, perfil.objetivos)) !== agente.rascunhoHash;
+  }
+
+  /**
+   * Publicar agora levaria ao ar alteração feita pelo cliente (DEV-361, 8.1)? Vale a última revisão dele depois da versão vigente. A Upp
+   * restaurar uma versão troca o rascunho inteiro: o que veio antes não conta. Não separa campo a campo: se a Upp refez à mão justamente o
+   * que o cliente mudou, continua avisando.
+   */
+  async clienteTemAlteracoesNaoPublicadas(ctx: ContextoAcesso, agente: AgenteRegistro, vigente: VersaoRegistro | null, perfil: PerfilAgente, t?: TransacaoCtx): Promise<boolean> {
+    if (vigente && !this.rascunhoMudou(agente, vigente, perfil)) return false;
+    const [doCliente, restauracaoDaUpp] = await Promise.all([
+      this.repositorio.ultimaRevisaoRascunho(ctx, agente.id, { origem: 'CLIENTE' }, t),
+      this.repositorio.ultimaRevisaoRascunho(ctx, agente.id, { origem: 'EQUIPE_UPP', motivo: 'RESTAURACAO' }, t),
+    ]);
+    return doCliente !== null && [vigente, restauracaoDaUpp].every((marco) => !marco || doCliente.criadoEm > marco.criadoEm);
   }
 
   /**

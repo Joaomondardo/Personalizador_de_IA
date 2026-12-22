@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { EQUIPE_UPP } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
@@ -10,6 +11,7 @@ import {
   type ConfiguracaoMotor,
   type FiltroListaAgentes,
   type LinhaListaAgente,
+  type FiltroRevisaoRascunho,
   type NovaRevisaoRascunho,
   type NovaVersao,
   type NovoAgente,
@@ -299,6 +301,18 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
   contarRevisoesRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<number> {
     const tenantId = ctx.exigirTenant();
     return this.prisma.executar(ctx, t, (tx) => tx.draftRevision.count({ where: { agentId: agenteId, tenantId } }));
+  }
+
+  ultimaRevisaoRascunho(ctx: ContextoAcesso, agenteId: string, { origem, motivo }: FiltroRevisaoRascunho, t?: TransacaoCtx): Promise<Pick<RevisaoRascunhoRegistro, 'autorNome' | 'criadoEm'> | null> {
+    const tenantId = ctx.exigirTenant();
+    const autorNome = origem === 'EQUIPE_UPP' ? EQUIPE_UPP : origem === 'CLIENTE' ? { not: EQUIPE_UPP } : undefined;
+    return this.prisma.executar(ctx, t, (tx) =>
+      tx.draftRevision.findFirst({
+        where: { agentId: agenteId, tenantId, motivo, autorNome },
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+        select: { autorNome: true, criadoEm: true },
+      }),
+    );
   }
 
   async listarRevisoesRascunho(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<RevisaoRascunhoRegistro[]> {

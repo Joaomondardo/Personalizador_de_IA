@@ -1,3 +1,4 @@
+import type { OrigemDaAlteracao } from '../../../../compartilhado/domain/autoria';
 import type { TomCatalogo } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import type { CondicaoObrigatorio, PerfilProjetado } from '../../../perfis/application/api/perfis.api';
@@ -45,6 +46,10 @@ export interface DetalheAgente {
   /** Revisão atual do rascunho: enviar como `revisaoBase` no PATCH para detectar edição concorrente. */
   revisaoRascunho: number;
   rascunhoAtualizadoEm: Date;
+  /** Última revisão do rascunho: de que lado veio e quando. Sem nome de pessoa (DEV-361, 8.1). */
+  ultimaAlteracao: { origem: OrigemDaAlteracao; em: Date } | null;
+  /** Só para a Upp: publicar agora leva ao ar alteração feita pelo cliente. É aviso, não impede (DEV-361, 8.1). */
+  alteracoesDoClienteNaoPublicadas?: boolean;
   /** Número da versão cuja restauração originou o rascunho, se houve. */
   restauradoDaVersao: number | null;
   config: Record<string, unknown>;
