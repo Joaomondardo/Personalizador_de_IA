@@ -126,6 +126,9 @@ export interface AgentesRepositorio {
   /** Todos os agentes do tenant (arquivados também), por nome, com o uso que cada um faz da base no rascunho e na versão publicada. */
   usoDaBase(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<UsoDaBase[]>;
 
+  /** Quantos agentes não arquivados usam cada base, no rascunho ou na versão publicada vigente (cada agente conta uma vez). Base sem agente não vem. */
+  contarAgentesPorBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<Array<{ baseId: string; agentes: number }>>;
+
   /** Trava (`FOR UPDATE`) as linhas dos agentes do tenant, em ordem fixa: vincular e publicar esperam quem corta ou descarta a cópia dos produtos. */
   travarAgentes(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void>;
 

@@ -59,7 +59,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // Título, nome curto e descrição da etapa nova, aprovados pelo João em 21/12 (G4). O título daqui vale para os modelos fora da esteira; os agentes da esteira
   // usam o título dela (`tituloDoObjetivo`, esteira.ts). A descrição é a frase da esteira sem o "Responda com botões", que ainda não é verdade.
   { id: 'objetivo', titulo: 'O que o seu agente precisa conseguir?', curto: 'Objetivo', descricao: 'É isso que faz o agente trabalhar do jeito da sua empresa.', campos: ['objetivo.id', 'objetivo.respostas'] },
-  // Tom e identidade numa etapa só (E4.2, pendência G4; João, 22/12), com o id que já existia. Título, nome curto e descrição: PROPOSTA (textos-para-aprovar.md, seção 30).
+  // Tom e identidade numa etapa só (E4.2, pendência G4; João, 22/12), com o id que já existia. Título, nome curto e descrição aprovados em 22/12 (textos-para-aprovar.md, seção 30).
   { id: 'identidade', titulo: 'Como o seu agente se apresenta', curto: 'Tom e identidade', descricao: 'O jeito de falar do agente, como ele cumprimenta, se despede e assina as mensagens.', campos: ['tom.preset', 'identidade.saudacao', 'identidade.encerramento', 'identidade.assinar'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.

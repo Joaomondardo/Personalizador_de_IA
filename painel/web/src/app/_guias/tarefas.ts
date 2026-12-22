@@ -375,7 +375,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'texto',
         texto:
-          'A base reúne fontes que o agente consulta para responder. Em **Base de conhecimento**, pesquise pelo nome antes de criar outra. Se já houver uma base sobre o mesmo assunto, confira quais agentes a utilizam antes de editar.',
+          'A base reúne fontes que o agente consulta para responder. Em **Base de conhecimento**, pesquise pelo nome antes de criar outra. Se já houver uma base sobre o mesmo assunto, abra a base e confira a lista **Agentes que usam esta base** antes de editar.',
       },
       {
         tipo: 'imagem',
