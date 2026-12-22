@@ -405,7 +405,7 @@ As mensagens aparecem na tela do painel (erros de formulário, pendências na pu
 
 Marcas: 132.
 
-A marca da linha 4 de `guia-upp.ts` cobre todo o guia da equipe Upp (278 linhas, 19 tarefas, só para contas da Upp). Os passos de cada tarefa estão logo abaixo do título, no mesmo arquivo, e devem ser lidos lá. Faltam as tarefas UPP-11 (consumo), UPP-12 (auditoria), UPP-13 (diagnóstico) e UPP-14 (publicação e recuperação).
+A marca no topo de `guia-upp.ts` cobre as 19 tarefas abaixo (só para contas da Upp). Os passos de cada tarefa estão logo abaixo do título, no mesmo arquivo, e devem ser lidos lá. As 7 tarefas de UPP-11 a UPP-14 (consumo, auditoria, diagnóstico, publicação e recuperação) entraram depois e já foram aprovadas pelo João em 22/12.
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |
