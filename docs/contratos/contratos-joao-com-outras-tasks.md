@@ -526,6 +526,20 @@ Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em
 - **Resposta dada pelo card já vale no rascunho.** Sem rota nova: a tela compara `revisao.numero`, que a base devolve ao salvar a resposta, com o `numeroRevisao` do vínculo. Se é o seguinte, manda `PUT .../knowledge` com `revisaoId` e `revisaoBase`; se não é, alguém mudou a base antes e o clique em "Usar a revisão" continua. A versão publicada e os outros agentes não mudam.
 - **"Adicionar conteúdo" sem base** cria a base e abre a tela dela. A regra de não vincular base sem conteúdo continua: a tela vincula quando o primeiro item fica PRONTO. Até lá, a base é reconhecida pela descrição ("Criada pelo editor do agente {nome} ...") ou pelo navegador que a criou; não há campo novo nem migração.
 
+### Como ficou em quais agentes usam cada base (DEV-363, E3.2, 22/12)
+
+Três leituras novas, no módulo `agentes` (o `conhecimento` não depende dele). Nenhuma grava nem muda agente.
+
+| Rota | Quem | Resposta |
+|---|---|---|
+| `GET /knowledge-bases/uso/agentes` | gestor e leitor do cliente | `{ bases: [{ baseId, agentes }] }` |
+| `GET /tenants/:id/knowledge-bases/uso/agentes` | MASTER e UPP | a mesma, na empresa da URL |
+| `GET /tenants/:id/knowledge-bases/:baseId/uso` | MASTER e UPP | a mesma de `GET /knowledge-bases/:id/uso`, que continua recusando a Upp (403) |
+
+- **`agentes` conta cada agente uma vez**, use ele a base no rascunho, na versão publicada vigente ou nas duas. Agente arquivado não conta. Base sem agente **não vem** na lista: ausente é zero. Falha de leitura não é zero: a tela não mostra número.
+- **Dois trechos no caminho (`uso/agentes`) de propósito:** `/knowledge-bases/uso` seria lido como `/knowledge-bases/:id`.
+- **Base arquivada e agente publicado:** a versão publicada guarda a revisão, e o motor busca por ela sem olhar se a base está arquivada. O agente continua respondendo com a base; só não publica de novo com ela no rascunho (`BASE_INDISPONIVEL`). Teste: `uso-das-bases.integracao.spec.ts`.
+
 ### Como ficou nos produtos dentro da base (DEV-363, 21/12)
 
 Especificação: `docs/especificacoes/dev-363-produtos-na-base.md`.
