@@ -17,10 +17,10 @@ export const FAIXA_PADRAO_RECOMENDADA: FaixaId = 'equilibrada';
 /** Nomes que a conta cliente vê. O nome do modelo e o nível de raciocínio nunca aparecem para ela. */
 export const ROTULO_FAIXA: Record<FaixaId, string> = { economica: 'Econômica', equilibrada: 'Equilibrada', avancada: 'Avançada' };
 
-/** PROPOSTA (texto para a Upp): símbolo de custo de cada faixa, como na esteira (passo 9). */
+/** Texto aprovado pelo João em 21/12: símbolo de custo de cada faixa, como na esteira (passo 9). */
 export const SIMBOLO_FAIXA: Record<FaixaId, string> = { economica: '$', equilibrada: '$$', avancada: '$$$' };
 
-/** PROPOSTA (texto para a Upp): uma linha para cada faixa. */
+/** Texto aprovado pelo João em 21/12: uma linha para cada faixa. */
 export const DESCRICAO_FAIXA: Record<FaixaId, string> = {
   economica: 'Menor custo. Boa para atendimentos simples e de muito volume.',
   equilibrada: 'Equilíbrio entre qualidade e custo. Serve para a maioria dos atendimentos.',

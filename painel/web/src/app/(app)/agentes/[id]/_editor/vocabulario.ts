@@ -19,7 +19,7 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'habilidades.acoes': 'Configuração das habilidades de atendimento',
   'regras.conduta': 'Regras de conduta',
   'regras.cliente': 'Outras regras ou restrições',
-  // Respostas padrão (Passo 2, 21/12/2026). PROPOSTA: rótulos para a Upp aprovar (parte 3, seções 1.3 e 1.5).
+  // Respostas padrão (Passo 2, 21/12/2026). Rótulos aprovados pelo João em 21/12 (parte 3, seções 1.3 e 1.5).
   'regras.temasEvitar': 'Temas a evitar',
   'regras.informacoesMencionar': 'Sempre mencionar',
   'ia.provedorId': 'Provedor de IA',
@@ -53,13 +53,13 @@ export interface DefinicaoEtapa {
 // Passos 1 e 2 (G4; João, 20/12 e 21/12): "Quem é o agente" fica com o agente escolhido e o nome dele (`identidade.nome`); o objetivo e
 // as perguntas dele ganham a etapa própria `objetivo`, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
 export const ETAPAS: DefinicaoEtapa[] = [
-  // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome e nome curto: [PROPOSTA] da parte 3, seção 2.1.
-  // PROPOSTA (descrição, G4). Antes: "O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas."
+  // DEV-364 (decisão de 18/12): "Quem é o agente" é a primeira etapa. Nome e nome curto: parte 3, seção 2.1, aprovados pelo João em 21/12.
+  // Descrição aprovada pelo João em 21/12 (G4). Antes: "O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas."
   { id: 'quem', titulo: 'Quem é o agente', curto: 'Quem é', descricao: 'O modelo da Upp que você escolheu e o nome do agente.', campos: ['identidade.nome'] },
-  // PROPOSTA (título, nome curto e descrição da etapa nova, G4). O título daqui vale para os modelos fora da esteira; os agentes da esteira
+  // Título, nome curto e descrição da etapa nova, aprovados pelo João em 21/12 (G4). O título daqui vale para os modelos fora da esteira; os agentes da esteira
   // usam o título dela (`tituloDoObjetivo`, esteira.ts). A descrição é a frase da esteira sem o "Responda com botões", que ainda não é verdade.
   { id: 'objetivo', titulo: 'O que o seu agente precisa conseguir?', curto: 'Objetivo', descricao: 'É isso que faz o agente trabalhar do jeito da sua empresa.', campos: ['objetivo.id', 'objetivo.respostas'] },
-  // PROPOSTA (descrição, G4). Antes: "O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede."
+  // Descrição aprovada pelo João em 21/12 (G4). Antes: "O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede."
   { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Como o agente assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
   { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
@@ -67,11 +67,11 @@ export const ETAPAS: DefinicaoEtapa[] = [
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
   { id: 'regras', titulo: 'Regras', curto: 'Regras', descricao: 'O que o agente deve sempre respeitar durante a conversa.', campos: ['regras.conduta', 'regras.cliente', 'regras.temasEvitar', 'regras.informacoesMencionar'] },
   { id: 'conhecimento', titulo: 'Conhecimento', curto: 'Conhecimento', descricao: 'As bases que o agente consulta para responder com informações da sua empresa.', campos: ['conhecimento.bases'] },
-  // PROPOSTA (etapa nova, PASSO 2 de 21/12; id `horarios` do contrato C2 e posição do passo 7 da esteira): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
+  // Textos aprovados pelo João em 21/12 (etapa nova, PASSO 2; id `horarios` do contrato C2 e posição do passo 7 da esteira): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
   { id: 'horarios', titulo: 'Horário da equipe', curto: 'Horário', descricao: 'Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe.', campos: ['horarios.faixas', 'horarios.mensagemFora'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
   // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
-  // QA de 21/12, achado 12: a descrição citava divisão em mensagens, ritmo de envio e limites, que a conta cliente não vê nesta etapa. PROPOSTA de texto.
+  // QA de 21/12, achado 12: a descrição citava divisão em mensagens, ritmo de envio e limites, que a conta cliente não vê nesta etapa. Texto aprovado pelo João em 21/12.
   { id: 'respostas', titulo: 'Modelo de IA', curto: 'Modelo de IA', descricao: 'Quem gera as respostas do agente e o que ele diz quando não consegue responder.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
 ];
 
@@ -204,7 +204,7 @@ export const DESCRICAO_MEMORIA: Record<string, string> = {
   contato: 'O agente lembra do que o contato disse em atendimentos anteriores.',
 };
 
-/** Faixa de custo do cartao do modelo (PROPOSTA de texto, aguarda aprovacao do Joao). */
+/** Faixa de custo do cartao do modelo (texto aprovado pelo João em 21/12). */
 export const ROTULO_CUSTO: Record<string, string> = { baixo: 'Custo baixo', medio: 'Custo médio', alto: 'Custo alto' };
 
 export const ROTULO_ESFORCO: Record<string, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };

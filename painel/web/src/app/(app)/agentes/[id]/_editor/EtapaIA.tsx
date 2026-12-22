@@ -86,7 +86,7 @@ const SEPARADOR = '|';
 /**
  * Escolha simples do modelo (retorno do Luciano de 19/12), para a conta cliente: cartoes com nome, uma linha "bom para", faixa de custo e o
  * selo "Recomendado" no padrao do perfil; depois o nivel de raciocinio, com uma linha cada. So aparecem os modelos que a Upp marcou para
- * oferecer, mais o que o agente ja usa e o recomendado do perfil (para nunca sumir a escolha atual). Os textos novos sao PROPOSTA.
+ * oferecer, mais o que o agente ja usa e o recomendado do perfil (para nunca sumir a escolha atual). Textos aprovados pelo João em 21/12.
  */
 function EscolhaDoModelo() {
   const { agente, config, alterar, alterarVarios, provedores, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
@@ -171,8 +171,8 @@ function EscolhaDoModelo() {
  * Escolha do Modelo de IA em 3 faixas (Frente F, G5 do Ruda), para a conta cliente: Econômica, Equilibrada e Avançada. O cliente não vê o nome do
  * modelo nem o nível de raciocínio: cada faixa aponta, na tabela do provedor (feita pela Upp), para um modelo e um raciocínio. A faixa do agente sai
  * do modelo + raciocínio que ele já usa; se não bater com nenhuma (ex.: um modelo que saiu da escolha), a tela diz que a configuração é da Upp e
- * deixa escolher uma faixa. A recomendada vem do perfil. Escolher uma faixa mais barata que a recomendada pede o "Estou ciente" (PROPOSTA).
- * Todos os textos novos desta função são PROPOSTA (texto para a Upp).
+ * deixa escolher uma faixa. A recomendada vem do perfil. Escolher uma faixa mais barata que a recomendada pede o "Estou ciente" (texto aprovado pelo João em 21/12).
+ * Todos os textos novos desta função foram aprovados pelo João em 21/12.
  */
 function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; tabela: TabelaFaixas }) {
   const { agente, config, alterarVarios, nivel, podeEditar, errosCampo, pendenciaDoCampo } = useEditor();
@@ -248,7 +248,7 @@ function EscolhaPorFaixa({ provedor, tabela }: { provedor: ProvedorDisponivel; t
           }
         >
           <p>Antes de continuar, veja o que pode acontecer com o atendimento:</p>
-          {/* PROPOSTA (texto para a Upp): a faixa clicada já aparece marcada; esta linha diz que ela ainda não vale. */}
+          {/* Texto aprovado pelo João em 21/12: a faixa clicada já aparece marcada; esta linha diz que ela ainda não vale. */}
           <p>A faixa {ROTULO_FAIXA[pendente]} só passa a valer depois do &quot;Estou ciente&quot;.</p>
           <ul className="u-agente-resumo__lista">
             <li>
@@ -320,7 +320,7 @@ function BlocoModeloIAUpp() {
   const linkPrecos = prov?.urlPrecos && /^https:\/\//i.test(prov.urlPrecos) ? prov.urlPrecos : null;
   const aceitaEsforco = modelo ? modelo.esforcos.length > 0 : Boolean(config.ia?.esforco);
   const erroApoio = provedores.erro ? 'Não foi possível carregar os provedores.' : null;
-  // Lista vazia: para a conta cliente, quem libera os provedores e a Upp (catalogo global). PROPOSTA de texto (aguarda aprovacao do Joao).
+  // Lista vazia: para a conta cliente, quem libera os provedores e a Upp (catalogo global). Texto aprovado pelo João em 21/12.
   const semProvedores = ehContaUpp(sessao) ? undefined : 'A Upp ainda não liberou nenhum provedor de IA para a sua empresa. Fale com a Upp.';
   return (
     <Grupo titulo="Modelo de IA" descricao="Quem gera as respostas do agente.">
@@ -464,7 +464,7 @@ export function BlocosAjustesIA() {
         <Memoria />
       </Bloco>
       <Bloco visivel={vis('problemas.mensagem')} titulo="Quando há um problema" descricao="O que o cliente recebe se o agente não conseguir responder, por exemplo se demorar demais.">
-        {/* PROPOSTA (texto para a Upp). QA de 21/12, achado 9: em branco, a API grava de volta o texto padrão do modelo. */}
+        {/* Texto aprovado pelo João em 21/12. QA de 21/12, achado 9: em branco, a API grava de volta o texto padrão do modelo. */}
         <CampoTexto campo="problemas.mensagem" multilinha linhas={2} ajuda="Se você deixar em branco, volta a mensagem padrão deste modelo: sem mensagem, a pessoa ficaria sem resposta." />
       </Bloco>
     </>

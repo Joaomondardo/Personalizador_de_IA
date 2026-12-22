@@ -19,14 +19,14 @@ export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'c
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
-  { id: 'objetivo', titulo: 'Objetivo do agente' }, // PROPOSTA (título do passo 2, igual ao do editor)
+  { id: 'objetivo', titulo: 'Objetivo do agente' }, // Aprovado pelo João em 21/12 (título do passo 2, igual ao do editor)
   { id: 'identidade', titulo: 'Identidade' },
   { id: 'tom', titulo: 'Tom' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
   { id: 'horarios', titulo: 'Horário da equipe' },
   { id: 'habilidades', titulo: 'Habilidades' },
-  // PROPOSTA (título da etapa nova): horário da equipe humana do agente (DEV-364, dev-364-horarios.md).
+  // Título da etapa nova, aprovado pelo João em 21/12: horário da equipe humana do agente (DEV-364, dev-364-horarios.md).
   { id: 'respostas', titulo: 'Formatação da mensagem' },
   { id: 'ia', titulo: 'Ajustes de IA' },
   { id: 'revisao', titulo: 'Revisão, teste e publicação' },
@@ -168,10 +168,10 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     lista.push({ etapa: 'revisao', campo: null, codigo: 'AGENTE_ARQUIVADO', mensagem: 'Este agente está arquivado. Restaure-o para testar ou publicar.', bloqueia: 'teste_e_publicacao' });
   }
 
-  if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente. É assim que ele se apresenta.', undefined, 'publicacao'); // PROPOSTA (texto para a Upp)
-  // SAU-3 (João, 21/12): saudação vazia bloqueia só a publicação; o teste segue liberado. Texto PROPOSTA (para a Upp).
+  if (!c.identidade.nome.trim()) bloqueio('identidade.nome', 'NOME_OBRIGATORIO', 'Dê um nome ao agente. É assim que ele se apresenta.', undefined, 'publicacao'); // Texto aprovado pelo João em 21/12
+  // SAU-3 (João, 21/12): saudação vazia bloqueia só a publicação; o teste segue liberado. Texto aprovado pelo João em 21/12.
   if (!(c.identidade.saudacao ?? '').trim()) bloqueio('identidade.saudacao', 'SAUDACAO_OBRIGATORIA', 'Escreva a saudação que o agente usa no início da conversa.', undefined, 'publicacao');
-  // EMP-5 (João, 21/12): empresa nunca publicada bloqueia só a publicação. Pendência geral (etapa revisão); `referencia: 'empresa'` leva a "Sobre a empresa". Texto PROPOSTA.
+  // EMP-5 (João, 21/12): empresa nunca publicada bloqueia só a publicação. Pendência geral (etapa revisão); `referencia: 'empresa'` leva a "Sobre a empresa". Texto aprovado pelo João em 21/12.
   if (f.empresaPublicada === false) {
     lista.push({ etapa: 'revisao', campo: null, codigo: 'EMPRESA_NAO_PUBLICADA', mensagem: 'Publique os dados da empresa antes de publicar o agente.', bloqueia: 'publicacao', referencia: 'empresa' });
   }
@@ -180,7 +180,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   }
   // Horário da equipe (DEV-364; decisão do João, 21/12): obrigatório em todo agente, com uma exceção: o Gestor de Relatórios só com
   // "Agentes de IA" (João, 21/12, 19h43; a regra mora em `horario-do-objetivo.ts`). Bloqueia só a PUBLICAÇÃO (o teste segue liberado). O agente
-  // já publicado sem horário continua atendendo como sempre; a pendência só aparece na próxima publicação. PROPOSTA de texto (da Upp, rascunho parte 2, seção 4).
+  // já publicado sem horário continua atendendo como sempre; a pendência só aparece na próxima publicação. Texto aprovado pelo João em 21/12 (rascunho parte 2, seção 4).
   if (objetivoExigeHorario(c.objetivo?.id) && (c.horarios?.faixas ?? []).length === 0) {
     bloqueio('horarios.faixas', 'HORARIO_NAO_DEFINIDO', 'Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível.', undefined, 'publicacao');
   }
@@ -195,7 +195,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     else aviso('objetivo', 'objetivo.id', 'SEM_OBJETIVO', 'Escolha um objetivo para o agente saber o que priorizar.');
   }
   for (const p of f.perguntasSemResposta ?? []) {
-    // PR T2: a pergunta obrigatória pela condição diz o motivo (texto PROPOSTA).
+    // PR T2: a pergunta obrigatória pela condição diz o motivo (texto aprovado pelo João em 21/12).
     const porque = p.motivo ? `É obrigatória porque ${p.motivo}.` : 'É uma informação obrigatória para este agente.';
     bloqueio('objetivo.respostas', 'PERGUNTA_OBRIGATORIA', `Responda "${p.texto}" antes de continuar. ${porque}`, p.id, 'publicacao');
   }
@@ -212,12 +212,12 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
   }
 
   // Respostas padrão (Passo 2): o rascunho com temas e sem transferência SALVA; a pendência bloqueia só a publicação (o teste segue liberado).
-  // Religar a transferência com destino válido a resolve. Texto PROPOSTA (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md, 1.6).
+  // Religar a transferência com destino válido a resolve. Textos aprovados pelo João em 21/12 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md, 1.6).
   if ((f.temasEvitar ?? 0) > 0 && f.transferenciaValida === false) {
     bloqueio('regras.temasEvitar', 'TEMAS_SEM_TRANSFERENCIA', 'Os temas a evitar precisam da transferência de atendimento. Ligue a transferência ou apague os temas.', undefined, 'publicacao');
   }
 
-  // Exigências do objetivo escolhido (PR T2, "obrigatório se"). Textos PROPOSTA.
+  // Exigências do objetivo escolhido (PR T2, "obrigatório se"). Textos aprovados pelo João em 21/12.
   for (const e of f.exigencias ?? []) {
     if (e.campo === 'conhecimento.bases') bloqueio('conhecimento.bases', 'EXIGENCIA_DO_OBJETIVO', 'Este objetivo precisa de uma base de conhecimento. Vincule uma antes de publicar.', undefined, 'publicacao');
     else if (e.campo === 'empresa.site') {
@@ -258,7 +258,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     ? null
     : avisoTetoTokensBaixo(c, f.promptCaracteres, f.consumo ? { tokensDoPrompt: f.consumo.tokensDoPrompt, minimo: f.consumo.estimativa } : undefined);
   if (avisoTeto) aviso('ia', 'ia.tetoTokens', 'TETO_TOKENS_BAIXO', avisoTeto);
-  // Aviso, nunca bloqueio (QA de 21/12, achado 9): sem a mensagem, nada é enviado ao contato quando o agente falha. PROPOSTA (texto para a Upp).
+  // Aviso, nunca bloqueio (QA de 21/12, achado 9): sem a mensagem, nada é enviado ao contato quando o agente falha. Texto aprovado pelo João em 21/12.
   if (!c.problemas.mensagem.trim()) {
     aviso(etapaDoCampo('problemas.mensagem'), 'problemas.mensagem', 'SEM_MENSAGEM_DE_PROBLEMA', 'Sem esta mensagem, a pessoa fica sem resposta quando o agente não consegue responder.');
   }

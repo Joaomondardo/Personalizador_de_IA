@@ -206,7 +206,7 @@ function Orientacao({ chave }: { chave: string }) {
           <span>Ligue também 'Criar card no CRM', senão o agente não terá card para usar.</span>
         </p>
       )}
-      {/* [PROPOSTA] Com o Comportamento fora (DEV-364, P17), a ordem de quando usar vai em "Outras regras ou restrições" até o
+      {/* Texto aprovado pelo João em 21/12. Com o Comportamento fora (DEV-364, P17), a ordem de quando usar vai em "Outras regras ou restrições" até o
           "quando usar" do catálogo (dev-364-habilidades.md, seção 4) entrar no lugar desta orientação. */}
       <div>
         <Botao variante="ghost" tamanho="sm" iconeFinal="chevron-direita" onClick={() => irParaEtapa('regras')}>

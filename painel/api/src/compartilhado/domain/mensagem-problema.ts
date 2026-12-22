@@ -7,7 +7,7 @@
 export type OrigemTextoProblema = 'agente' | 'padrao_do_modelo' | 'texto_fixo';
 
 /**
- * PROPOSTA (texto para a Upp ajustar): último recurso quando a mensagem do agente e a do modelo do agente estão vazias.
+ * Texto aprovado pelo João em 21/12: último recurso quando a mensagem do agente e a do modelo do agente estão vazias.
  * Curto e neutro: não promete retorno de uma pessoa nem prazo, porque nada garante que haverá.
  */
 export const MENSAGEM_PROBLEMA_FIXA = 'Desculpe, não consegui responder agora. Pode tentar de novo em alguns minutos?';

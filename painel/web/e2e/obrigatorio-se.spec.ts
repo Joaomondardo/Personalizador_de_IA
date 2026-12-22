@@ -1,6 +1,6 @@
 // PR T2, "obrigatório se" (G13, opção (a)): a condição guardada no catálogo decide se o item é obrigatório. A resposta trocada no passo 2
 // muda o nível do card e as pendências sem recarregar a página (B5). Condição verdadeira e item vazio: pendência que bloqueia a publicação.
-// Os textos conferidos aqui são PROPOSTA (validacao-publicacao.ts).
+// Os textos conferidos aqui foram aprovados pelo João em 21/12 (validacao-publicacao.ts).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, entrarComo, irParaEtapa, sufixo, type ClienteApi } from './ajudantes';

@@ -38,7 +38,7 @@ export interface ProblemaHorario {
   mensagem: string;
 }
 
-// PROPOSTA de textos (aguardam aprovação do João).
+// Textos aprovados pelo João em 21/12.
 export const MENSAGENS_HORARIO = {
   formato: 'Use um horário de 00:00 a 23:45, de 15 em 15 minutos.',
   formatoFim: 'Use um horário de 00:15 a 24:00, de 15 em 15 minutos.',

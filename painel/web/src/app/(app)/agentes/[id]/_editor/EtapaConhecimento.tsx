@@ -150,7 +150,7 @@ function LinhaVinculo({ v, editavel, trabalhando, numeroDaNova, recemEscolhida, 
           <Selo status={s.status}>{s.rotulo}</Selo>
         </div>
         <p className="u-agente-base__meta">{v.numeroRevisao !== null ? `Usando a revisão ${v.numeroRevisao}.` : 'Revisão não encontrada.'}</p>
-        {/* PROPOSTA (DEV-363, seção 7). */}
+        {/* Textos aprovados pelo João em 21/12 (DEV-363, seção 7). */}
         {recemEscolhida && <p className="u-agente-base__aviso" role="status"><Icone nome="info" />{empresa ? 'O rascunho' : 'O teste'} já usa a revisão {v.numeroRevisao}. Publique para valer nas conversas.</p>}
         {v.situacao === 'REVISAO_NOVA' && <p className="u-agente-base__aviso"><Icone nome="info" />A base mudou depois que você a vinculou. Atualize para o agente usar o conteúdo novo e publique de novo.</p>}
         {v.situacao === 'BASE_ARQUIVADA' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base foi arquivada. O agente não pode ser publicado com ela: remova-a ou peça para restaurar a base.</p>}
@@ -170,13 +170,13 @@ function LinhaVinculo({ v, editavel, trabalhando, numeroDaNova, recemEscolhida, 
 
 /**
  * Por que a base ainda não pode ser vinculada (`null` = pode). Ordem: erro pede ação do cliente, depois processamento (basta esperar), depois base vazia.
- * PROPOSTA (texto para a Upp): os três textos abaixo.
+ * Aprovados pelo João em 21/12: os três textos abaixo.
  */
 export function motivoBaseIndisponivel(base: Pick<ResumoBase, 'disponibilidade' | 'itensComErro' | 'itensProcessando'>): string | null {
   if (base.disponibilidade === 'disponivel') return null;
-  if (base.itensComErro > 0) return 'Esta base tem itens com erro. Abra a base para ver o motivo.'; // PROPOSTA
-  if (base.itensProcessando > 0 || base.disponibilidade === 'processando') return 'Os itens ainda estão sendo processados. Aguarde alguns instantes.'; // PROPOSTA
-  return 'Adicione pelo menos um item à base antes de vinculá-la.'; // PROPOSTA
+  if (base.itensComErro > 0) return 'Esta base tem itens com erro. Abra a base para ver o motivo.'; // texto aprovado pelo João em 21/12
+  if (base.itensProcessando > 0 || base.disponibilidade === 'processando') return 'Os itens ainda estão sendo processados. Aguarde alguns instantes.'; // texto aprovado pelo João em 21/12
+  return 'Adicione pelo menos um item à base antes de vinculá-la.'; // texto aprovado pelo João em 21/12
 }
 
 export function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base: ResumoBase; trabalhando: boolean; aoAdicionar: () => void }) {

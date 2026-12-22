@@ -184,7 +184,7 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
 
         {modelos.length > 0 && (
           <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--up-space-4)', minWidth: 0 }}>
-            {/* PROPOSTA (texto para a Upp): toda a seção "Faixas do Modelo de IA". */}
+            {/* Texto aprovado pelo João em 21/12: toda a seção "Faixas do Modelo de IA". */}
             <legend className="u-label">Faixas do Modelo de IA</legend>
             <p className="u-help" style={{ marginTop: 0 }}>
               O cliente escolhe entre Econômica, Equilibrada e Avançada, sem ver o nome do modelo nem o nível de raciocínio. Aqui você diz para onde cada faixa aponta.

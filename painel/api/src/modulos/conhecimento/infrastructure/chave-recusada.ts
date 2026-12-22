@@ -8,9 +8,9 @@ export interface OrigemChave {
   chaveDaEmpresa: boolean;
 }
 
-// PROPOSTA (texto para a Upp): 401 com chave da Upp. O cliente não tem como agir; a Upp é avisada pelo log.
+// Texto aprovado pelo João em 21/12: 401 com chave da Upp. O cliente não tem como agir; a Upp é avisada pelo log.
 export const MENSAGEM_CHAVE_401 = 'Não conseguimos processar este item agora. A equipe da Upp já foi avisada.';
-// PROPOSTA (texto para a Upp): 403 com chave da Upp.
+// Texto aprovado pelo João em 21/12: 403 com chave da Upp.
 export const MENSAGEM_CHAVE_403 = 'O provedor de IA não liberou este recurso para a chave cadastrada. A equipe da Upp já foi avisada.';
 // Chave da própria empresa: mantém a orientação de revisar em Provedores.
 export const MENSAGEM_CHAVE_DA_EMPRESA = 'O provedor de IA recusou a chave cadastrada. Revise a chave OpenAI da sua empresa em Provedores.';

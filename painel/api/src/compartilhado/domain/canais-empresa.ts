@@ -52,12 +52,12 @@ export const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 
 /** Limites de tamanho (caracteres), os mesmos na tela. */
 export const LIMITES_CANAIS = { email: 120, site: 200, rede: 200, rua: 120, numero: 20, complemento: 80, bairro: 80, cidade: 80, nomeRede: 40 } as const;
 
-// PROPOSTA de textos (aguardam aprovação do João).
+// Textos aprovados pelo João em 21/12.
 export const MENSAGENS_CANAIS = {
   telefone: 'Informe o DDD e o número, com 10 ou 11 dígitos.',
   email: 'Confira o e-mail. Ex.: contato@empresa.com.br',
   link: 'Confira o endereço. Ex.: https://www.empresa.com.br',
-  // PROPOSTA (texto para a Upp): QA 19/12.
+  // Texto aprovado pelo João em 21/12: QA 19/12.
   instagram: 'Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra',
   uf: 'Use a sigla do estado. Ex.: SP',
   cep: 'O CEP tem 8 dígitos.',

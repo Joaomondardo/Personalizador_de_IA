@@ -9,7 +9,7 @@
 //   3. Tarefa 3, quadro "O seu editor tem menos etapas?": saiu "Em Atendimento geral, a proxima etapa pode ser Identidade." O modelo
 //      Atendimento geral esta em RASCUNHO desde a migracao 0008 (esteira por agente) e nao aparece para o cliente.
 //   4. Capa: o subtitulo virou a descricao da pagina Guias (textos.ts). Data, publico e rodape ("Abrir Uppchannel") ficaram de fora.
-//   5. Trechos que nao batiam com a tela, corrigidos em 22/12 (o Joao liberou em 21/12 e aprovou os textos em 22/12): lista em docs/mapeamentos/formato-guia.md.
+//   5. Trechos que nao batiam com a tela, corrigidos em 22/12 (o Joao liberou em 21/12 e aprovou os textos em 21/12): lista em docs/mapeamentos/formato-guia.md.
 // Texto de tela citado (botoes, campos, etapas) conferido com o painel em 22/12.
 //
 // O guia da equipe Upp nao fica no painel: o que esta aqui vai para o navegador de qualquer pessoa. O texto dele mora na API

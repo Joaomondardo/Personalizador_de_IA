@@ -77,7 +77,7 @@ export function SimularSituacao({ valores, aoMudar, alterado, desabilitado, reco
             </div>
           </fieldset>
 
-          {/* PROPOSTA (textos do horário simulado e da situação da equipe, PASSO 2 de 21/12). */}
+          {/* Textos do horário simulado e da situação da equipe (PASSO 2), aprovados pelo João em 21/12. */}
           <fieldset className="u-simula__contato">
             <legend className="u-label">Horário do teste</legend>
             <Campo rotulo="Testar como se fosse (horário de Brasília)" ajuda="Deixe vazio para usar o horário de agora." semMargem>

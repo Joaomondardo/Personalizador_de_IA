@@ -94,7 +94,7 @@ export const INSTRUCAO_RAZAO_SOCIAL = 'A razão social da empresa está nos dado
  * cadastrado; só entra quando o agente tem horário. O agente atende sempre; o horário só orienta a transferência e o que ele diz sobre a
  * equipe. O horário de funcionamento da EMPRESA (outro bloco) nunca decide a transferência. A regra é conferida de verdade pelo motor
  * (ferramenta de transferência), não só por este pedido.
- * PROPOSTA de texto (da Upp, rascunho parte 1, seção 3, aguardando aprovação), com a frase final sobre o horário da empresa acrescentada.
+ * Texto aprovado pelo João em 21/12 (rascunho parte 1, seção 3), com a frase final sobre o horário da empresa acrescentada.
  */
 export const INSTRUCAO_HORARIO_ATENDIMENTO = [
   'O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e a hora atuais, que estão nestas instruções (horário de Brasília).',
@@ -134,13 +134,13 @@ export const INSTRUCAO_CONTATO_ATUAL =
 /**
  * Horário de funcionamento da EMPRESA (Frente H, item 1). Texto do sistema, fora do bloco do cliente: o horário é estruturado (dias e
  * horas conferidos), nunca texto livre. Vai em `empresa.dados` a cada execução (P3): vale para agentes já publicados, sem republicar.
- * PROPOSTA de texto (aguarda aprovação do João).
+ * Texto aprovado pelo João em 21/12.
  */
 export const TITULO_HORARIO_EMPRESA = '### Horário de funcionamento da empresa';
 export const INSTRUCAO_HORARIO_EMPRESA =
   'Use este horário para responder quando a empresa abre, quando fecha e se está aberta agora. Para saber se está aberta agora, use a linha "Situação agora" quando ela existir; sem ela, compare com a data e hora atuais deste prompt. Fora do horário, continue atendendo normalmente. Sobre feriados você não tem informação: não invente.';
 
-// Frente H, item 2 (PROPOSTA): canais de contato da empresa. As linhas vêm do cliente (rua, nome de rede...), por isso ficam delimitadas.
+// Frente H, item 2 (texto aprovado pelo João em 21/12): canais de contato da empresa. As linhas vêm do cliente (rua, nome de rede...), por isso ficam delimitadas.
 export const TITULO_CANAIS_EMPRESA = '### Canais de contato da empresa';
 export const INSTRUCAO_CANAIS_EMPRESA =
   'Quando o contato pedir um telefone, WhatsApp, e-mail, site, endereço ou rede social da empresa, ou quiser falar com uma pessoa da equipe por outro canal (por exemplo, com um vendedor), informe o canal adequado desta lista, copiando-o exatamente. Não invente canais que não estão aqui.';
@@ -721,7 +721,7 @@ export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, 
 /**
  * Respostas padrão (Passo 2, 21/12/2026). Os temas a evitar só valem com uma transferência ligada: sem como passar o atendimento, a
  * instrução "transfira" não faria sentido (e a validação já barra a publicação, TEMAS_SEM_TRANSFERENCIA). Textos das duas instruções:
- * PROPOSTA (a P8 não fechou "sempre mencionar"); curtas, porque vão em toda mensagem.
+ * aprovados pelo João em 21/12; curtas, porque vão em toda mensagem.
  */
 const INSTRUCAO_TEMAS_EVITAR = 'Se o contato falar de um destes assuntos, não trate do assunto: diga com educação que vai passar o atendimento para uma pessoa da equipe e transfira.';
 const INSTRUCAO_SEMPRE_MENCIONAR = 'Cite estas informações quando o assunto da conversa tiver relação com elas. Não as repita em toda resposta.';

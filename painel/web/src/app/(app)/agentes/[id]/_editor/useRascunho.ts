@@ -269,7 +269,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   /** Como `descarregar`, mas com erro se algo não foi gravado: publicar sem isso levaria a versão anterior. */
   const descarregarOuFalhar = useCallback(async (): Promise<void> => {
     await descarregar();
-    if (falhou.current) throw new ErroApi(0, 'RASCUNHO_NAO_SALVO', 'As últimas alterações não foram salvas. Confira o erro no formulário e tente de novo.'); // PROPOSTA (texto para a Upp)
+    if (falhou.current) throw new ErroApi(0, 'RASCUNHO_NAO_SALVO', 'As últimas alterações não foram salvas. Confira o erro no formulário e tente de novo.'); // Texto aprovado pelo João em 21/12
   }, [descarregar]);
 
   /** Grava os vinculos de base na mesma fila dos campos. Devolve o agente atualizado; erros sobem para a tela. */

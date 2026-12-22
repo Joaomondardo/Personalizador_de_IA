@@ -5,7 +5,7 @@ import { Alerta, Botao, LinkTexto } from '@/componentes';
 import type { ItemAviso } from './esteira';
 
 /**
- * Aviso "Estou ciente" (esteira por agente, seção 1.4; PROPOSTA do Ruda, 20/12): aparece no fim da etapa quando a pessoa tenta
+ * Aviso "Estou ciente" (esteira por agente, seção 1.4; textos aprovados pelo João em 21/12): aparece no fim da etapa quando a pessoa tenta
  * continuar com um campo recomendado vazio. Lista "Campo: risco"; o botão libera o "Próxima etapa". Cada campo preenchido sai da lista.
  */
 export const AvisoEstouCiente = forwardRef<HTMLDivElement, { itens: ItemAviso[]; aoCiente: () => void }>(function AvisoEstouCiente({ itens, aoCiente }, ref) {

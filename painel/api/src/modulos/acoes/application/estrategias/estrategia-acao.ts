@@ -385,7 +385,7 @@ class ResultadoCardEstrategia implements EstrategiaAcao {
 
 // ---------- consultas ao catálogo (contrato/README.md, seção 3.5) ----------
 
-/** Texto para a PESSOA (tela do chat de teste e histórico da ação). PROPOSTA de texto (aguarda aprovação do João). */
+/** Texto para a PESSOA (tela do chat de teste e histórico da ação). Texto aprovado pelo João em 21/12. */
 export const DETALHE_LISTA_INDISPONIVEL = 'A consulta não está disponível agora.';
 /** Instrução para o MODELO: nunca vai em `detalhe`, que é o que a tela mostra. */
 export const DETALHE_MODELO_LISTA_INDISPONIVEL =

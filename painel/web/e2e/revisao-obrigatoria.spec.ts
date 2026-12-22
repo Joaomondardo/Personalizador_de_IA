@@ -1,5 +1,5 @@
 // Revisão obrigatória ao publicar e ao restaurar: tela desatualizada (outra aba, outra pessoa) não publica nem substitui o rascunho.
-// "Outra aba" é a API mexendo no rascunho depois que a tela abriu. Textos da tela de versões: PROPOSTA (aguardam aprovação do João).
+// "Outra aba" é a API mexendo no rascunho depois que a tela abriu. Textos da tela de versões: aprovados pelo João em 21/12.
 import { arquivarAgente, aguardarCasca, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';
 

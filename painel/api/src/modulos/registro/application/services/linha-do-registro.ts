@@ -27,7 +27,7 @@ const daVersao = (verbo: string, fim = '') => ({ versao }: Detalhes) => `${verbo
 const SEM_RASCUNHO: readonly string[] = ['nome', 'produtos'];
 
 // A lista de cada quadro é FECHADA: as mesmas entidades guardam webhook, atendimento, entradas, liberação de acesso e troca de token, que não
-// aparecem aqui. Tipo novo só entra se for escrito nesta tabela. Textos: PROPOSTA (aguardam aprovação do João).
+// aparecem aqui. Tipo novo só entra se for escrito nesta tabela. Textos aprovados pelo João em 21/12.
 const DO_AGENTE = {
   'agente.criado': 'Criou o agente',
   'agente.duplicado': 'Criou o agente como cópia de outro',

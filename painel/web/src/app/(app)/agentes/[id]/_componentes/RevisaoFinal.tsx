@@ -4,7 +4,7 @@ import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { ListaDeMudancas, ListaDoResumo, tituloComContagem } from './ResumoPorEtapa';
 
 // Revisão final (DEV-366, seção 5.3): o rascunho por etapa, com o que muda desde a versão vigente. Só mostra o que `GET /agents/:id/review`
-// devolve. Textos: PROPOSTA (aguardam aprovação da Upp), menos os dois de "nenhuma diferença", que já existiam na janela.
+// devolve. Textos aprovados pelo João em 21/12, menos os dois de "nenhuma diferença", que já existiam na janela.
 
 /** Publicar criaria uma versão igual ou seria recusado: a revisão já mostra o motivo. */
 export function impedePublicar(r: Revisao): boolean {

@@ -1,6 +1,6 @@
 // Frente H, item 1: horario de funcionamento na tela "Sobre a empresa". Sem texto livre: cada dia e Aberto ou Fechado, ate 2 periodos,
 // seletor de hora em rolagem (24 h, de 15 em 15 minutos), "Copiar para outros dias" e aviso de fim antes do inicio. Opcional.
-// Cada execucao cria uma empresa nova pela Upp. Os textos conferidos sao PROPOSTA (textos.ts, TEXTOS_HORARIO): se mudarem, o teste acusa.
+// Cada execucao cria uma empresa nova pela Upp. Os textos conferidos foram aprovados pelo João em 21/12 (textos.ts, TEXTOS_HORARIO): se mudarem, o teste acusa.
 import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';

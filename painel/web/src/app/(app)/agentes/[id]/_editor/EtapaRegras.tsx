@@ -55,7 +55,7 @@ function AvisoTransferirSemInstrucao() {
 /**
  * "Temas a evitar" (Respostas padrão, Passo 2, 21/12/2026). Só dá para cadastrar com a transferência liberada: permitida pelo catálogo
  * (a habilidade aparece no perfil) e ligada no agente. Os itens já salvos continuam editáveis com a transferência desligada; quem avisa que
- * falta ligar é a pendência TEMAS_SEM_TRANSFERENCIA. Textos PROPOSTA (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md, 1.3 e 1.4).
+ * falta ligar é a pendência TEMAS_SEM_TRANSFERENCIA. Textos aprovados pelo João em 21/12 (docs/rascunhos/textos-para-aprovacao-upp-parte-3.md, 1.3 e 1.4).
  */
 function TemasEvitar() {
   const { config, agente } = useEditor();
@@ -90,7 +90,7 @@ export function EtapaRegras() {
         <AvisoTransferirSemInstrucao />
         <CampoLista campo="regras.cliente" rotuloItem="Regra" rotuloAdicionar="Adicionar regra" placeholderItem="Ex.: nunca prometa prazo de entrega" ajuda="Regras extras da sua empresa. Elas não substituem as regras fixas da Upp." />
         <TemasEvitar />
-        {/* PROPOSTA (parte 3, 1.5): "sempre mencionar" vale quando o assunto da conversa for relacionado (a P8 não fechou isso). */}
+        {/* Texto aprovado pelo João em 21/12 (parte 3, 1.5): "sempre mencionar" vale quando o assunto da conversa for relacionado (a P8 não fechou isso). */}
         <CampoLista campo="regras.informacoesMencionar" rotuloItem="Informação" rotuloAdicionar="Adicionar informação" placeholderItem="Ex.: frete grátis para compras acima de R$ 200" ajuda="Informações que o agente cita quando o assunto da conversa tiver relação com elas. Ele não repete isso em toda resposta." />
         {fixas.length > 0 && (
           <div>

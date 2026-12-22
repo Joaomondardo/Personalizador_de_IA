@@ -18,7 +18,7 @@ interface Props {
   aoSalvo: (novo: ItemBase, anteriorId: string) => void;
 }
 
-/** Edita o texto de produtos e serviços que veio do cadastro (DEV-363, seção 5.5). Textos PROPOSTA. */
+/** Edita o texto de produtos e serviços que veio do cadastro (DEV-363, seção 5.5). Textos aprovados pelo João em 21/12. */
 export function GavetaTexto({ baseId, item, aoFechar, aoSalvo }: Props) {
   const { tratarErro } = useSessao();
   const { api } = useAmbienteBases();

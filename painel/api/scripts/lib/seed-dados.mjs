@@ -460,7 +460,7 @@ const DEFINICOES_CATALOGO = [
     obrigatorios: ['conhecimento.bases'],
     // Esteira, seção 3.4 (QA de 21/12, achado 2): o Financeiro não tem escolha de objetivo. O que ele atende vem de "Quais pedidos ele
     // atende?". Fica um objetivo só, que o agente já recebe na criação. O id `segunda-via` foi mantido para os agentes que já o tinham; o
-    // antigo `comprovantes` saiu (migração 0009 leva os agentes para este). Título e descrição: PROPOSTA (texto para a Upp).
+    // antigo `comprovantes` saiu (migração 0009 leva os agentes para este). Título e descrição: aprovados pelo João em 21/12.
     objetivos: [
       objetivo('segunda-via', 'Atender os pedidos do financeiro', 'Orienta sobre boletos, notas e comprovantes, reúne os dados e passa para a equipe o que precisa de conferência.', PERGUNTAS_FINANCEIRO),
     ],

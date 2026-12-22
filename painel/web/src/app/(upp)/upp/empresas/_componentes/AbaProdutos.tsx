@@ -9,7 +9,7 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { produtosNaBaseApi, type PreviaCorte, type ProdutosNaBase, type SituacaoVinculoCorte } from '../../../../_api/produtos-na-base';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 
-// Todos os textos desta aba são PROPOSTA (DEV-363, docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+// Todos os textos desta aba foram aprovados pelo João em 21/12 (DEV-363, docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
 
 type Acao = 'copiar' | 'cortar' | 'reverter' | 'descartar';
 

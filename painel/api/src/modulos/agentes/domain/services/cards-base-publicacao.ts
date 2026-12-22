@@ -34,7 +34,7 @@ export function cardsPreenchidosComEmpresa(preenchidosNaBase: readonly string[],
 /** Texto PENDENTE de aprovação (docs/rascunhos/textos-para-aprovacao-upp-parte-2.md, 10.4). */
 export const mensagemCardObrigatorio = (titulo: string, motivo?: string) =>
   (titulo.trim() ? `Preencha o card "${titulo.trim()}" da base antes de publicar.` : 'Falta preencher um card obrigatório da base antes de publicar.') +
-  // PR T2: o card obrigatório pela condição diz o motivo (texto PROPOSTA).
+  // PR T2: o card obrigatório pela condição diz o motivo (texto aprovado pelo João em 21/12).
   (motivo ? ` Ele é obrigatório porque ${motivo}.` : '');
 
 /**

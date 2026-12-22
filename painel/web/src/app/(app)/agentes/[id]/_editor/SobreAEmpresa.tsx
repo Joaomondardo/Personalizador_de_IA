@@ -47,9 +47,9 @@ export function SobreAEmpresa({ somenteLeitura, produtosNaBase }: { somenteLeitu
   const topo = (
     <>
       {outrosDados}
-      {/* PROPOSTA (texto da Upp). */}
+      {/* Texto aprovado pelo João em 21/12. */}
       {copiando && (
-        // PROPOSTA (DEV-363, seção 7).
+        // Textos aprovados pelo João em 21/12 (DEV-363, seção 7).
         <div style={{ marginBottom: 'var(--up-space-4)' }}>
           <Alerta tom="info">Estamos levando este texto para a base de conhecimento. Por enquanto, ele não pode ser editado aqui.</Alerta>
         </div>

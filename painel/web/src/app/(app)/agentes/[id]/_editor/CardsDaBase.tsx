@@ -66,7 +66,7 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
   function aposSalvar() {
     const criada = baseCriada.current;
     setAlvo(null);
-    if (criada) setAviso(`Criamos a base "${criada}" para este agente.`); // PROPOSTA (texto para a Upp)
+    if (criada) setAviso(`Criamos a base "${criada}" para este agente.`); // Texto aprovado pelo João em 21/12
     else recarregarAgente();
   }
 
@@ -115,7 +115,7 @@ interface ProdutosDoCard {
   podeEditar: boolean;
 }
 
-/** PROPOSTA (DEV-363, seção 7): o que o card de produtos diz quando o texto está indo ou já foi para a base. */
+/** Textos aprovados pelo João em 21/12 (DEV-363, seção 7): o que o card de produtos diz quando o texto está indo ou já foi para a base. */
 function avisoDosProdutos({ congelado, vinculada }: ProdutosDoCard): string {
   if (congelado) return 'Estamos levando este texto para a base de conhecimento. Por enquanto, ele não pode ser editado.';
   return vinculada ? 'O texto de produtos e serviços fica na base de conhecimento.' : 'O texto de produtos e serviços fica na base de conhecimento. Adicione essa base a este agente, abaixo.';
@@ -124,10 +124,10 @@ function avisoDosProdutos({ congelado, vinculada }: ProdutosDoCard): string {
 function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos, produtos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void; produtos?: ProdutosDoCard }) {
   const s = situacaoDoCard(card);
   const { raiz, empresa } = useAmbienteBases();
-  // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363). PROPOSTA (texto da Upp).
+  // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363). Texto aprovado pelo João em 21/12.
   const editarNaBase = empresa ? { rotulo: 'Abrir a base', acessivel: `Abrir a base do card ${card.titulo}` } : { rotulo: 'Editar na base', acessivel: `Editar na base o card ${card.titulo}` };
   const destino = (baseId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
-  // PROPOSTA (texto para a Upp): a dica diz só o que cada botão faz, e só os botões que o card mostra.
+  // Texto aprovado pelo João em 21/12: a dica diz só o que cada botão faz, e só os botões que o card mostra.
   const dicaDosBotoes = [
     !card.preenchidoPelaEmpresa && podeAdicionar ? 'Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.' : null,
     !card.preenchidoPelaEmpresa && bases.length > 0 ? 'Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.' : null,
@@ -143,7 +143,7 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
         </div>
         {card.paraQueServe && <p className="u-agente-base__meta">{card.paraQueServe}</p>}
         {produtos && <p className="u-agente-base__aviso"><Icone nome="info" />{avisoDosProdutos(produtos)}</p>}
-        {!produtos && card.preenchidoPelaEmpresa && <p className="u-agente-base__aviso"><Icone nome="info" />Preenchido na etapa Produtos e serviços{/* PROPOSTA (texto para a Upp) */}</p>}
+        {!produtos && card.preenchidoPelaEmpresa && <p className="u-agente-base__aviso"><Icone nome="info" />Preenchido na etapa Produtos e serviços{/* Texto aprovado pelo João em 21/12 */}</p>}
         <details className="u-agente-padrao">
           <summary>Como preencher</summary>
           <div className="u-agente-card__guia">

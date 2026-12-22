@@ -70,7 +70,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
 
   useEffect(() => {
     if (aberto) {
-      // Primeira publicação: a nota já vem preenchida (a pessoa pode trocar). PROPOSTA de texto (aguarda aprovação do João).
+      // Primeira publicação: a nota já vem preenchida (a pessoa pode trocar). Texto aprovado pelo João em 21/12.
       setNota(vigente ? '' : 'Primeira publicação');
       setErro(null);
       setConflito(null);
@@ -91,7 +91,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
 
   const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueia);
   // Sem webhook o agente não recebe conversa real: o modal não promete atendimento (o aviso do webhook, abaixo, diz o que falta).
-  // PROPOSTA de texto para os dois casos sem webhook (aguarda aprovação do João).
+  // Textos dos dois casos sem webhook aprovados pelo João em 21/12.
   const semWebhook = !agente.canal.configurado;
   const descricaoModal = vigente
     ? semWebhook
@@ -237,7 +237,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
         {seguiuSem.length > 0 && (
-          // Esteira por agente, seção 1.4 (PROPOSTA de texto do Ruda, 20/12): o que ficou vazio e o risco. Não impede publicar.
+          // Esteira por agente, seção 1.4 (texto do Ruda, aprovado pelo João em 21/12): o que ficou vazio e o risco. Não impede publicar.
           <Alerta tom="warning" titulo="Você seguiu sem">
             <ul className="u-agente-resumo__lista u-esteira-seguiu">
               {seguiuSem.map((i) => (
@@ -258,7 +258,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
         {!agente.testeValido && (
-          // Na Área da Upp ainda não há chat de teste (entrega 6 do DEV-361). PROPOSTA (texto da Upp).
+          // Na Área da Upp ainda não há chat de teste (entrega 6 do DEV-361). Texto aprovado pelo João em 21/12.
           <Alerta tom="warning">{empresa ? 'Esta configuração ainda não foi testada no chat de teste. Dá para publicar mesmo assim.' : 'Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.'}</Alerta>
         )}
         {avisos.length > 0 && (

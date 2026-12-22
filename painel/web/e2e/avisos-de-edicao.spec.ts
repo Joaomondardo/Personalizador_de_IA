@@ -1,5 +1,5 @@
 // DEV-361, entrega 11 (seção 8.1): no topo do editor, de que lado veio a última alteração do rascunho, sem nome de pessoa.
-// Os textos conferidos são PROPOSTA (aguardam aprovação do João).
+// Os textos conferidos foram aprovados pelo João em 21/12.
 import type { Page } from '@playwright/test';
 import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, entrarComo, irParaEtapa, sufixo, type ClienteApi } from './ajudantes';
 import { expect, test } from './fixtures';

@@ -1,14 +1,24 @@
 # Textos para aprovar
 
-Este arquivo reúne, tela por tela, todos os textos que o código marca como PROPOSTA e que o João vai aprovar de uma vez. Nada aqui é oficial até o João aprovar: o que está escrito é o que o código mostra hoje, copiado como o usuário lê. Em cada tabela, "Onde aparece" diz o lugar na tela, "Texto proposto" traz o texto exato (quando o texto é montado, o espaço variável vem entre chaves, por exemplo {nome}) e "Arquivo" traz o caminho a partir da raiz do repositório e a linha aproximada da marca. As marcas PROPOSTA continuam no código até a aprovação; ninguém deve tirá-las antes.
+Este arquivo reúne, tela por tela, os textos que o código marcava como PROPOSTA. **O João aprovou em 21/12/2026** (horário de Brasília):
 
-Cada seção começa com "Marcas:", que lista os números das linhas de `propostas.txt` (as 140 marcas levantadas) cobertas por aquela tabela. Quando o mesmo texto aparece em dois arquivos, cada arquivo tem a sua marca e as duas são contadas. A contagem final está no fim do arquivo.
+- **20h59:** todos os textos propostos até então (seções 1 a 18, 20 e 21, e a primeira parte da seção 27);
+- **22h04:** a cota de teste da Upp (seção 27);
+- **22h29:** os textos das telas da Upp e a seção 26, e os avisos de edição (seção 27).
+
+Cada seção diz a sua situação logo abaixo do título. **O que ainda não está aprovado está reunido na seção 28** e continua marcado no código. Texto aprovado não muda sem nova aprovação.
+
+Em cada tabela, "Onde aparece" diz o lugar na tela, "Texto aprovado" (ou "Texto proposto", se ainda espera) traz o texto exato (quando o texto é montado, o espaço variável vem entre chaves, por exemplo {nome}) e "Arquivo" traz o caminho a partir da raiz do repositório e a linha aproximada no dia do levantamento.
+
+Nas seções 1 a 21, "Marcas:" lista os números das linhas de `propostas.txt` (as 140 marcas levantadas em 21/12) cobertas por aquela tabela. Quando o mesmo texto aparece em dois arquivos, cada arquivo tinha a sua marca e as duas são contadas. A contagem está na seção 25.
 
 ## 1. Escolher no catálogo
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 62.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Diálogo de criar agente, ajuda do campo "Nome do agente" (modelo montado: a dica do modelo escolhido, um espaço e a frase fixa) | {dica do nome} Pode mudar depois. Antes: "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois." | painel/web/src/app/(app)/agentes/_componentes/ModalCatalogo.tsx:144 |
 | Dica do nome para a maioria dos modelos | É o nome que o cliente vê no WhatsApp. | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:62 (DICA_NOME, ~linha 66) |
@@ -16,9 +26,11 @@ Marcas: 62.
 
 ## 2. Editor do agente: estrutura, navegação e esteira de criação
 
+**Aprovados pelo João em 21/12/2026, às 20h59.** Exceção: o nome da etapa "Produtos e serviços" continua PENDENTE (seção 23).
+
 Marcas: 1, 2, 3, 4, 5, 6, 7, 8, 53, 54, 55, 56.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Título da etapa 2, SDR | O que o seu SDR precisa conseguir? | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:40 (~linha 45); usado em painel/web/src/app/(app)/agentes/[id]/conteudo.tsx:263 |
 | Título da etapa 2, Vendedor | Como o seu Vendedor vende? | esteira.ts:40 (~linha 46) |
@@ -45,11 +57,13 @@ Marcas: 1, 2, 3, 4, 5, 6, 7, 8, 53, 54, 55, 56.
 
 ## 3. Editor do agente, etapa "Quem é" e etapa do objetivo
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 23, 24, 25, 40, 41, 42, 43, 44, 45, 49, 50.
 
 A etapa "Quem é" e a etapa do objetivo usam os títulos da seção 2. Os nomes de exemplo e as dicas do nome estão aqui e na seção 1.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Etapa "Quem é", título do quadro do modelo | Sobre este agente | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaQuem.tsx:25 (~linha 26) |
 | Etapa "Quem é", nota do quadro | Este agente é um modelo da Upp. Você ajusta os detalhes nas próximas etapas. | EtapaQuem.tsx:25 (~linha 27) |
@@ -69,9 +83,11 @@ A etapa "Quem é" e a etapa do objetivo usam os títulos da seção 2. Os nomes 
 
 ## 4. Editor do agente, etapa Regras
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 46, 47, 51.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Rótulo do campo de temas | Temas a evitar | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:22 (~linha 23) |
 | Rótulo do campo de informações | Sempre mencionar | vocabulario.ts:22 (~linha 24) |
@@ -85,9 +101,11 @@ Marcas: 46, 47, 51.
 
 ## 5. Editor do agente, etapa Conhecimento e cards da base
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 19, 20, 21, 26, 27, 28, 29.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Aviso depois de salvar a base criada para o agente (modelo) | Criamos a base "{nome da base}" para este agente. | painel/web/src/app/(app)/agentes/[id]/_editor/CardsDaBase.tsx:64 |
 | Dica dos botões do card, sem preenchimento da empresa e com opção de adicionar resposta | Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card. | CardsDaBase.tsx:105 (~linha 107) |
@@ -102,9 +120,11 @@ Observação: a marca da linha 141 é o cabeçalho dos três textos; as marcas d
 
 ## 6. Editor do agente, etapa Horário da equipe
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 33, 57.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Etapa: título, nome curto e descrição | Horário da equipe / Horário / Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe. | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:70 (~linha 71) |
 | Título do grupo | Dias e horários de atendimento da equipe | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHorarioEquipe.tsx:11 (~linha 33) |
@@ -126,9 +146,11 @@ Marcas: 33, 57.
 
 ## 7. Editor do agente, etapa Habilidades
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 17, 30, 31, 32.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Selo de habilidade sugerida | Sugerida para este agente | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHabilidades.tsx:72 |
 | Alerta de habilidade que precisa do token ligada sem token, texto | Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais. | EtapaHabilidades.tsx:83 (~linha 85) |
@@ -139,11 +161,13 @@ Marcas: 17, 30, 31, 32.
 
 ## 8. Editor do agente, aviso "Estou ciente"
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 18, 22.
 
 O aviso aparece no fim da etapa quando a pessoa tenta continuar com um campo recomendado vazio. Cada item é "Campo: risco". Os campos e os riscos abaixo estão em `esteira.ts`; os riscos das perguntas opcionais vêm do catálogo (campo `aviso` da pergunta, editado pela Upp).
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Aviso, frase de abertura | Antes de continuar, veja o que pode acontecer com o atendimento: | painel/web/src/app/(app)/agentes/[id]/_editor/AvisoEstouCiente.tsx:8 (~linha 38) |
 | Aviso, botão | Estou ciente | AvisoEstouCiente.tsx:8 (~linha 28) |
@@ -184,9 +208,11 @@ O aviso aparece no fim da etapa quando a pessoa tenta continuar com um campo rec
 
 ## 9. Editor do agente, etapa Modelo de IA
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 34, 35, 36, 37, 38, 39, 59, 61, 71, 72, 75.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Descrição da etapa Modelo de IA | Quem gera as respostas do agente e o que ele diz quando não consegue responder. | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:74 (~linha 75) |
 | Grupo, descrição (cartões por modelo) | Quem gera as respostas do agente. Escolha um e, depois, o quanto ele deve pensar antes de responder. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaIA.tsx:89 (~linha 129) |
@@ -214,9 +240,11 @@ Marcas: 34, 35, 36, 37, 38, 39, 59, 61, 71, 72, 75.
 
 ## 10. Publicar
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 12, 13, 14.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Nota da primeira publicação, já preenchida | Primeira publicação | painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx:47 (~linha 49) |
 | Descrição do modal, republicação com webhook (modelo) | Cria a versão {n}. Ela passa a atender os clientes nas próximas mensagens. | ModalPublicar.tsx:77 (~linha 82) |
@@ -229,9 +257,11 @@ Marcas: 12, 13, 14.
 
 ## 11. Versões
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 9.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Alerta de rascunho alterado por outra pessoa, título | O rascunho mudou | painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx:186 (~linha 189) |
 | Alerta, botão | Atualizar a tela | versoes/conteudo.tsx:186 (~linha 189) |
@@ -239,9 +269,11 @@ Marcas: 9.
 
 ## 12. Teste
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 15, 16.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Botão ao lado de cada motivo que impede o teste (nome acessível: Ir para a etapa {etapa}) | Ir para a etapa | painel/web/src/app/(app)/agentes/[id]/_componentes/PainelTeste.tsx:436 (~linha 438) |
 | Painel de situação simulada, título do grupo | Horário do teste | painel/web/src/app/(app)/agentes/[id]/_componentes/SimularSituacao.tsx:80 (~linha 82) |
@@ -254,11 +286,13 @@ Marcas: 15, 16.
 
 ## 13. Integração e webhook
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 10, 11, 63, 64.
 
 A frase "Falta gerar o endereço do webhook" e o título "Consumo e webhook" (marcas 3 e 4) estão na seção 2. Aqui ficam o consumo, o webhook e a integração.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Consumo, estimativa (modelo) | Estimativa por mensagem: {n} tokens. É uma estimativa. | painel/web/src/app/(app)/agentes/[id]/_componentes/IndicadorConsumo.tsx:19 (~linha 22) |
 | Consumo, quando o modelo não tem contador exato | É uma estimativa aproximada: o modelo escolhido não tem contador exato. | IndicadorConsumo.tsx:19 (~linha 23) |
@@ -274,11 +308,13 @@ A frase "Falta gerar o endereço do webhook" e o título "Consumo e webhook" (ma
 
 ## 14. Sobre a empresa
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99.
 
 Arquivo único: painel/web/src/app/_componentes/dados-empresa/textos.ts. Os textos de horário e canais também têm o mesmo texto na API (seção 18).
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Aviso ao sair com alterações não salvas, título | Sair sem salvar? | textos.ts:78 (~linha 79) |
 | Aviso ao sair, texto | Os dados da empresa têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas. | textos.ts:80 (~linha 81) |
@@ -309,9 +345,11 @@ Arquivo único: painel/web/src/app/_componentes/dados-empresa/textos.ts. Os text
 
 ## 15. Provedores
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 65.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Gaveta do provedor, título da seção | Faixas do Modelo de IA | painel/web/src/app/(app)/provedores/_componentes/GavetaProvedor.tsx:187 (~linha 189) |
 | Seção, ajuda | O cliente escolhe entre Econômica, Equilibrada e Avançada, sem ver o nome do modelo nem o nível de raciocínio. Aqui você diz para onde cada faixa aponta. A mudança vale para as próximas escolhas; o que já está publicado não muda. | GavetaProvedor.tsx:187 (~linha 191) |
@@ -320,9 +358,11 @@ Marcas: 65.
 
 ## 16. Upp, perfis (abas Geral e Catálogo)
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 66, 67, 68, 69, 70, 136.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Aba Catálogo, cartão dos selos, título | Cartão no catálogo | painel/web/src/app/(upp)/upp/perfis/_componentes/AbaCatalogo.tsx:53 (~linha 54) |
 | Cartão dos selos, descrição | Os selos aparecem no cartão do agente quando o cliente escolhe no catálogo. A descrição do cartão fica na aba Geral. | AbaCatalogo.tsx:53 (~linha 54) |
@@ -347,20 +387,24 @@ Marcas: 66, 67, 68, 69, 70, 136.
 
 ## 17. Entrada no painel
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 100.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Entradas seguidas demais, título | Muitas entradas seguidas | painel/web/src/app/_sessao/PortaEntrada.tsx:192 (~linha 194) |
 | Entradas seguidas demais, texto | Aguarde um minuto e abra o painel de novo pelo Uppchannel. | PortaEntrada.tsx:192 (~linha 195) |
 
 ## 18. Mensagens da API
 
+**Aprovados pelo João em 21/12/2026, às 20h59.** Exceção: a frase "Preencha o card ... antes de publicar" continua PENDENTE (seção 23).
+
 Marcas: 102, 103, 106, 107, 109, 110, 111, 112, 113, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 135.
 
 As mensagens aparecem na tela do painel (erros de formulário, pendências na publicação, chat de teste). Quando o mesmo texto existe na web (seção 14), cada arquivo tem a sua marca.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Canais da empresa, telefone inválido | Informe o DDD e o número, com 10 ou 11 dígitos. | painel/api/src/compartilhado/domain/canais-empresa.ts:55 (~linha 57) |
 | Canais, e-mail inválido | Confira o e-mail. Ex.: contato@empresa.com.br | canais-empresa.ts:55 (~linha 58) |
@@ -403,9 +447,11 @@ As mensagens aparecem na tela do painel (erros de formulário, pendências na pu
 
 ## 19. Guia da Upp
 
+**Aguardando:** as 19 tarefas desta tabela continuam com a marca PROPOSTA no código. A tabela só mostra os títulos, não os passos.
+
 Marcas: 132.
 
-A marca no topo de `guia-upp.ts` cobre as 19 tarefas abaixo (só para contas da Upp). Os passos de cada tarefa estão logo abaixo do título, no mesmo arquivo, e devem ser lidos lá. As 7 tarefas de UPP-11 a UPP-14 (consumo, auditoria, diagnóstico, publicação e recuperação) entraram depois e já foram aprovadas pelo João em 22/12.
+A marca no topo de `guia-upp.ts` cobre as 19 tarefas abaixo (só para contas da Upp). Os passos de cada tarefa estão logo abaixo do título, no mesmo arquivo, e devem ser lidos lá. As 7 tarefas de UPP-11 a UPP-14 (consumo, auditoria, diagnóstico, publicação e recuperação) entraram depois e já foram aprovadas pelo João em 21/12.
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |
@@ -431,11 +477,13 @@ A marca no topo de `guia-upp.ts` cobre as 19 tarefas abaixo (só para contas da 
 
 ## 20. Texto do prompt do agente
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 114, 115, 116, 118.
 
 São textos que o agente recebe, não que a pessoa lê na tela. O João os aprova como instruções do sistema.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Instrução do horário da equipe (cinco parágrafos, na ordem; o agente só recebe quando tem horário) | Ver o bloco abaixo | painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts:97 (~linha 99) |
 | Título do horário de funcionamento da empresa | ### Horário de funcionamento da empresa | prompt-compiler.ts:116 (~linha 118) |
@@ -467,17 +515,21 @@ Instrução dos canais da empresa:
 
 ## 21. Motor
 
+**Aprovados pelo João em 21/12/2026, às 20h59.**
+
 Marcas: 140.
 
 A marca diz que o PENDENTE é o texto final de cada um: no rascunho da Upp, "PENDENTE" quer dizer pendente de aprovação, e o texto que está no código é o que o rascunho propõe. Por isso está aqui, e não em PENDENTE (seção 23).
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Instrução ao modelo na primeira tentativa de transferir fora do horário da equipe (a transferência é recusada) | A equipe está fora do horário de atendimento agora. Escreva uma despedida curta que avise o contato que o atendimento por pessoas só acontece no horário da equipe, e tente a transferência de novo. | motor/motor/application/ferramentas.py:115 (~linha 117) |
 | Aviso enviado ao contato na segunda tentativa, com horário (modelo; {horario} é o horário da equipe resumido) | Vou passar você para a nossa equipe, que atende {horario}. Assim que ela voltar, responde por aqui. | ferramentas.py:115 (~linha 120) |
 | Aviso enviado ao contato na segunda tentativa, sem horário | Vou passar você para a nossa equipe. Ela está fora do horário agora, mas responde por aqui assim que voltar. | ferramentas.py:115 (~linha 121) |
 
 ## 22. Limites e decisões que não são texto de tela
+
+**Aguardando:** são regras, números e ordens, não textos. Continuam com a marca PROPOSTA no código.
 
 Cada item abaixo é uma regra, um número ou uma ordem proposta. Não há frase para o usuário ler.
 
@@ -533,9 +585,11 @@ Marcas que repetem um texto já contado: as marcas de EtapaConhecimento (linhas 
 
 ## 26. Área da Upp: agentes do cliente (DEV-361, entrega 10)
 
+**Aprovados pelo João em 21/12/2026, às 22h29.**
+
 Textos que só a Upp lê, acrescentados depois do levantamento das 140 marcas (não entram na contagem da seção 25). X é o nome do cliente.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Abas da empresa | Agentes (nova) / Webhooks (antes: Agentes e webhooks) | painel/web/src/app/(upp)/upp/empresas/[id]/conteudo.tsx |
 | Faixa fixa no editor e no histórico | Você está editando um agente do cliente X. O cliente vê suas alterações como "Equipe Upp". | painel/web/src/app/(upp)/upp/empresas/_componentes/TelaDoCliente.tsx |
@@ -566,3 +620,66 @@ Textos que só a Upp lê, acrescentados depois do levantamento das 140 marcas (n
 | Publicar, sem teste | Esta configuração ainda não foi testada no chat de teste. Dá para publicar mesmo assim. | painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx |
 | Histórico, restaurar | Restaurar a versão N no cliente X? A versão volta inteira, inclusive os campos que o cliente não vê. | painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx |
 | Histórico, rascunho com alterações | Substituir o rascunho atual no cliente X? | painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx |
+
+## 27. Textos aprovados que não estavam na lista das 140 marcas
+
+Propostos até 20h59 de 21/12, **aprovados pelo João em 21/12/2026, às 20h59.** O texto por extenso está no arquivo do código e, quando há, na especificação:
+
+| O que | Texto por extenso | Arquivo |
+| --- | --- | --- |
+| Produtos e serviços na base (DEV-363) | dev-363-produtos-na-base.md, seções 4.6 e 7 | AbaProdutos.tsx, CardsDaBase.tsx, EtapaConhecimento.tsx, SobreAEmpresa.tsx, GavetaTexto.tsx, ImpactoDaBase.tsx, versoes/conteudo.tsx e empresa/conteudo.tsx (telas); previa-corte.ts, erros.ts, trava-produtos-na-base.ts, copiar-produtos-para-base.use-case.ts, alterar-conhecimento.use-case.ts e alterar-dados-empresa.use-case.ts (API) |
+| Comparador por etapa e revisão antes de publicar (DEV-366) | No código | ResumoPorEtapa.tsx, RevisaoFinal.tsx, versoes/conteudo.tsx |
+| Registro do que foi feito em cada empresa (DEV-361, entrega 7) | No código | QuadroRegistro.tsx, dados-empresa/textos.ts, linha-do-registro.ts |
+| Recusas para quem é da Upp (DEV-361, seção 6) | No código | erros-do-agente.ts |
+| Leitura de imagem, conexão que cai | A conexão com a IA caiu no meio da leitura deste arquivo. Envie o arquivo de novo. | conhecimento/domain/tipos.ts |
+| Link ainda não salvo | Link ainda não salvo / As últimas alterações não foram salvas. Confira o erro no formulário e tente de novo. | agentes/[id]/conteudo.tsx, useRascunho.ts |
+| Etapa Horário, objetivo que dispensa o horário | No código | EtapaHorarioEquipe.tsx |
+
+**Aprovado pelo João em 21/12/2026, às 22h04:**
+
+| Onde aparece | Texto aprovado | Arquivo |
+| --- | --- | --- |
+| Teste do agente pela Upp, cota esgotada | A cota de 200 mensagens de teste da Upp nesta empresa acabou. Ela volta amanhã. | enviar-mensagem-teste.use-case.ts |
+
+**Aprovados pelo João em 21/12/2026, às 22h29:**
+
+| Onde aparece | Texto aprovado | Arquivo |
+| --- | --- | --- |
+| Editor, última alteração | Última alteração: Equipe Upp, hoje às 16:48 (ou Cliente; ontem às 23:59; em 20/12/2026 às 08:05) | UltimaAlteracao.tsx |
+| Publicar pela Upp, alterações do cliente | Este rascunho tem alterações feitas pelo cliente que ainda não foram publicadas. Ao publicar, elas também vão ao ar. | AvisoAlteracoesDoCliente.tsx |
+| Testar base pela Upp, perguntas que restam | Restam N perguntas da Upp hoje nesta empresa / Resta 1 pergunta da Upp hoje nesta empresa | TestarBase.tsx |
+| Testar base pela Upp, cota separada | Estas perguntas não gastam a cota do cliente. | TestarBase.tsx |
+| Testar base pela Upp, cota esgotada | A cota de 100 perguntas de teste de base da Upp nesta empresa acabou. Ela volta amanhã. | testar-base.use-case.ts |
+| Testar base pela Upp, sem chave | A Upp não tem uma chave de IA ativa para testar a base. Um administrador da Upp pode cadastrar em Provedores. | testar-base.use-case.ts |
+| Testar base pela Upp, motor antigo | O teste da base ainda não está disponível neste servidor. O motor precisa ser atualizado. | TestarBase.tsx |
+
+As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do cliente também foram aprovadas em 21/12.
+
+## 28. O que continua marcado no código
+
+**Propostas ainda sem aprovação confirmada (marca PROPOSTA):**
+
+| O que falta | Onde |
+| --- | --- |
+| 19 tarefas do guia da Upp (seção 19): esta lista só tem os títulos, não os passos | painel/api/src/modulos/guias/domain/guia-upp.ts |
+| Regras, limites e ordens da seção 22: horário e canais da empresa, fuso, horários sugeridos, ordem das etapas, quando a etapa do objetivo aparece, selos do catálogo, pergunta obrigatória, qual mensagem de problema vale | Arquivos da seção 22 e os testes selos.spec.ts e atendimento/tests/dominio.spec.ts |
+| Perguntas de Vendedor, Customer Success, Suporte e Gestor de Atendimento (seção 24) | Citadas nas migrações 0005 e 0007 (já aplicadas, não mudam) e nos testes delas |
+| Cenários e base de tons da régua (`origem: "PROPOSTA"`; é dado que a régua lê, não comentário) | regua/cenarios/_tons (4 arquivos) e regua/bases/aurora-tons-fatos.json |
+
+**PENDENTE:**
+
+| O que falta | Onde |
+| --- | --- |
+| Em que tela do Uppchannel se cadastra o endereço do webhook, e quem faz (P4) | ModalWebhookAgente.tsx |
+| Onde se gera o token no Uppchannel, e quem pode (P2 e P3) | integracao/conteudo.tsx |
+| Nome da etapa "Produtos e serviços" / "Produtos" | _editor/vocabulario.ts |
+| Frase e link provisórios da etapa Produtos e serviços | _editor/SobreAEmpresa.tsx |
+| Se a equipe (UPP) também edita os produtos e serviços | _editor/SobreAEmpresa.tsx |
+| "Preencha o card ... antes de publicar" (rascunho parte 2, 10.4) | cards-base-publicacao.ts |
+| Rótulos dos campos na mensagem genérica de obrigatório (rascunho parte 2, seção 10) | obrigatorios-publicacao.ts |
+| Exemplos de resposta e sugestões de saudação e encerramento de cada tom | tons.ts, sugestoes-tom.ts, config-padrao.ts, textos-tom-identidade.ts |
+| Instrução da razão social no prompt (rascunho parte 1, seção 9) | prompt-compiler.ts |
+| Confirmação de descartar o rascunho dos dados da empresa, e os textos marcados [RASCUNHO] | dados-empresa/textos.ts |
+| Textos da página Guias (busca, índice, filtro, guia vazio) | _guias/textos.ts |
+| Se o nome vazio trava o passo 1 na criação | agentes/[id]/conteudo.tsx |
+| Permissão de `problemas.mensagem` no perfil | perfis/domain/campos.ts |

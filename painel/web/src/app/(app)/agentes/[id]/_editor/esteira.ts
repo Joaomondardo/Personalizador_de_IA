@@ -1,4 +1,4 @@
-// Esteira de criação do agente. Fonte: docs/especificacoes/dev-361-perfis-de-agente/esteira-por-agente.md (PROPOSTA do Ruda, validada em
+// Esteira de criação do agente. Fonte: docs/especificacoes/dev-361-perfis-de-agente/esteira-por-agente.md (textos aprovados pelo João em 21/12; esteira validada em
 // 20/12; seção 1.4, aviso "Estou ciente"). As pendências do que falta decidir ficam em pendencias-esteira-por-agente.md (G1 e G2).
 // Fase 2 (21/12): o risco das perguntas opcionais vem do catálogo (campo `aviso` da pergunta, que a Upp edita). Os riscos dos dados da
 // empresa, dos cards e das ações continuam aqui, na tela.
@@ -37,7 +37,7 @@ export function tipoDoAgente(perfil: { objetivos?: ReadonlyArray<{ id: string }>
 // ---------------------------------------------------------------- passos 1 e 2 (G4; João, 20/12 e 21/12)
 
 /**
- * Título do passo 2 (a etapa do objetivo) de cada agente da esteira (seção 3, "Passo 2" de cada agente). PROPOSTA de regra: o agente da
+ * Título do passo 2 (a etapa do objetivo) de cada agente da esteira (seção 3, "Passo 2" de cada agente). Textos aprovados pelo João em 21/12. O agente da
  * esteira usa o título dela; modelo fora da esteira (SDR consultivo, Pré-vendas, Atendimento geral) usa o genérico de `ETAPAS`.
  * O Gestor de Relatórios entrou no catálogo com a migração 0008 (esteira, seção 3.8).
  */
@@ -59,7 +59,7 @@ export function tituloDoObjetivo(perfil: { objetivos?: ReadonlyArray<{ id: strin
 }
 
 /**
- * Dica do campo "Nome do agente" no passo 1 (esteira, seção 2, passo 1). PROPOSTA de texto. Os Gestores (de Atendimento e de
+ * Dica do campo "Nome do agente" no passo 1 (esteira, seção 2, passo 1). Textos aprovados pelo João em 21/12. Os Gestores (de Atendimento e de
  * Relatórios) não falam com clientes: quem conversa com eles é a própria empresa. Sem modelo escolhido (o diálogo de criação antes da escolha), vale a dica dos demais.
  */
 export const DICA_NOME = 'É o nome que o cliente vê no WhatsApp.';
@@ -70,7 +70,7 @@ export function dicaDoNome(perfil?: { objetivos?: ReadonlyArray<{ id: string }> 
 }
 
 /**
- * Nome de exemplo do campo "Nome do agente" (PROPOSTA de texto para a Upp): cada modelo mostra o nome de uma pessoa ou de uma função
+ * Nome de exemplo do campo "Nome do agente" (textos aprovados pelo João em 21/12): cada modelo mostra o nome de uma pessoa ou de uma função
  * coerente com o que ele faz. Modelo fora da esteira (SDR consultivo, demonstrações, perfis criados pela Upp) mantém "Ex.: Bia".
  */
 export const NOME_DE_EXEMPLO: Record<TipoAgente, string> = {

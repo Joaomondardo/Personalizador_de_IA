@@ -1,5 +1,5 @@
 // PR D5 (textos do catálogo, 21/12): cartão do catálogo com selos (I1), nome de exemplo por modelo (I2), dica dos cards da base (I3),
-// gerar o webhook sem sair do editor (I4) e passos curtos no webhook e na Integração (I5). Os textos novos são PROPOSTA, e o PENDENTE
+// gerar o webhook sem sair do editor (I4) e passos curtos no webhook e na Integração (I5). Os textos novos foram aprovados pelo João em 21/12, e o PENDENTE
 // (onde se gera o token e onde se cadastra o webhook no Uppchannel) não aparece em nenhuma tela: este arquivo também confere isso.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';

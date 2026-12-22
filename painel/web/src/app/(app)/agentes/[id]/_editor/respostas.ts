@@ -51,7 +51,7 @@ export function marcadasDe(p: PerguntaObjetivo, valor: unknown): { ids: string[]
 export function erroDoOutro(outro: string | null): string | undefined {
   if (outro === null) return undefined;
   const t = umaLinhaSo(outro);
-  if (t === '') return 'Escreva o que ele também pergunta, ou desmarque "Outro".'; // PROPOSTA (texto para a Upp)
+  if (t === '') return 'Escreva o que ele também pergunta, ou desmarque "Outro".'; // Texto aprovado pelo João em 21/12
   if (tamanhoTexto(t) > LIMITE_OUTRO) return `Use no máximo ${LIMITE_OUTRO} caracteres.`;
   return undefined;
 }
@@ -61,7 +61,7 @@ export function erroDoLink(valor: string): string | undefined {
   const v = valor.trim();
   if (v === '') return undefined;
   if (tamanhoTexto(v) > LIMITE_LINK) return `Use no máximo ${LIMITE_LINK} caracteres.`;
-  if (!linkHttpValido(v)) return 'Informe um link completo, começando com http:// ou https://.'; // PROPOSTA (o mesmo texto da API)
+  if (!linkHttpValido(v)) return 'Informe um link completo, começando com http:// ou https://.'; // o mesmo texto da API, aprovado pelo João em 21/12
   return undefined;
 }
 

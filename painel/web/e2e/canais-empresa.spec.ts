@@ -1,6 +1,6 @@
 // Frente H, item 2: canais de contato na tela "Sobre a empresa". Todos opcionais, cada um no seu campo; telefone e WhatsApp com mascara;
 // e-mail, site e links conferidos pela API (erro no proprio campo); endereco em partes; outras redes (nome e link).
-// Os textos conferidos sao PROPOSTA (textos.ts, TEXTOS_CANAIS).
+// Os textos conferidos foram aprovados pelo João em 21/12 (textos.ts, TEXTOS_CANAIS).
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -111,7 +111,7 @@ test.describe('Frente H: canais de contato da empresa', () => {
       await instagram.blur();
       await expect(instagram).toHaveValue('https://www.instagram.com/boaobra');
     }
-    // PROPOSTA (texto para a Upp): erro próprio do Instagram.
+    // Texto aprovado pelo João em 21/12: erro próprio do Instagram.
     const erro = secao(page).getByText('Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra');
     await instagram.fill('boa obra');
     await instagram.blur();

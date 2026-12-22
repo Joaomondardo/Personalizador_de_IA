@@ -19,7 +19,7 @@ function situacao({ revisaoFixada: fixada, publicadaNaRevisao }: UsoDaBase['agen
 
 /**
  * Prévia de impacto antes de salvar uma mudança na base (DEV-363, seção 4.5): quem usa a base e em que revisão. Não impede salvar: se a
- * leitura falhar, a frase diz isso e a regra (nada muda sozinho) continua valendo. Textos PROPOSTA (seção 7).
+ * leitura falhar, a frase diz isso e a regra (nada muda sozinho) continua valendo. Textos aprovados pelo João em 21/12 (seção 7).
  */
 export function ImpactoDaBase({ baseId }: { baseId: string }) {
   const { api, empresa } = useAmbienteBases();

@@ -8,7 +8,7 @@ import { useEditor } from './contexto';
 import { DIAS_DA_EQUIPE, FAIXA_PADRAO, proximaFaixa } from './horario-equipe';
 import { LIMITE_MENSAGEM_FORA, NOME_DIA_EQUIPE } from './vocabulario';
 
-// PROPOSTA (textos da etapa nova, PASSO 2 de 21/12; vêm do rascunho da Upp). Aguardam a aprovação do João.
+// Textos da etapa nova (PASSO 2; vêm do rascunho da Upp), aprovados pelo João em 21/12.
 const TEXTO_SUGESTAO_FORA = 'Nossa equipe está fora do horário agora e volta a atender no próximo expediente. Enquanto isso, sigo por aqui para ajudar no que der.';
 
 /**
@@ -48,7 +48,7 @@ export function EtapaHorarioEquipe() {
         )}
         {podeEditar && faixas.length === 0 && (
           <div className="u-horario__vazio">
-            {/* PROPOSTA (texto do caso em que o objetivo dispensa o horário). */}
+            {/* Texto do caso em que o objetivo dispensa o horário, aprovado pelo João em 21/12. */}
             <p>{agente.horarioEquipeObrigatorio !== false ? 'Nenhum horário cadastrado. Sem ele, o agente não pode ser publicado.' : 'Nenhum horário cadastrado. Com este objetivo, ele não é obrigatório.'}</p>
             <Botao
               variante="secondary"

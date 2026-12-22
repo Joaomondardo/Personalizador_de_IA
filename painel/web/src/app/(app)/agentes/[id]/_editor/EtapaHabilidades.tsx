@@ -71,7 +71,7 @@ function Habilidades() {
                 <li key={chave} className="u-agente-habilidade">
                   <Alternador marcado={ligada} desabilitado={desabilitada} aoMudar={(v) => mudar(chave, v)} rotulo={nome} descricao={texto?.descricao ?? info?.descricao} />
                   <div className="u-agente-habilidade__lado">
-                    {/* PROPOSTA de texto (aguarda aprovação do João): "Sugerida para este agente". */}
+                    {/* Texto aprovado pelo João em 21/12: "Sugerida para este agente". */}
                     {sugerida && <Selo status="info">Sugerida para este agente</Selo>}
                     {info?.tipo && <Selo>{ROTULO_TIPO[info.tipo] ?? info.tipo}</Selo>}
                     {fixa && (
@@ -82,14 +82,14 @@ function Habilidades() {
                     )}
                   </div>
                   {ligada && semToken && PRECISAM_DO_TOKEN.includes(chave) && (
-                    // PROPOSTA de texto (aguarda aprovação do João). "Abrir Integração" é o mesmo link dos avisos de lista que não carrega.
+                    // Texto aprovado pelo João em 21/12. "Abrir Integração" é o mesmo link dos avisos de lista que não carrega.
                     <Alerta tom="warning" className="u-agente-habilidade__aviso" acao={rotaIntegracao ? <LinkTexto href={rotaIntegracao}>Abrir Integração</LinkTexto> : undefined}>
                       Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.
                     </Alerta>
                   )}
                   {ligada && semInstrucaoDeTransferir && HABILIDADES_DE_TRANSFERIR.includes(chave) && (
                     // Texto aprovado pelo João (19/12). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
-                    // DEV-364: com o Comportamento fora, a instrução vai nas regras do cliente até existir o \"quando usar\" do catálogo ([PROPOSTA]: \"Comportamento\" virou \"regras\" no texto aprovado).
+                    // DEV-364: com o Comportamento fora, a instrução vai nas regras do cliente até existir o \"quando usar\" do catálogo (\"Comportamento\" virou \"regras\" no texto aprovado; troca aprovada pelo João em 21/12).
                     <Alerta
                       tom="warning"
                       titulo="Falta dizer quando transferir"

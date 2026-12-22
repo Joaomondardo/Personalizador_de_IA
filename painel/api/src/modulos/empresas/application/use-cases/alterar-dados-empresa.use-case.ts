@@ -54,7 +54,7 @@ export class AlterarDadosEmpresaUseCase {
         // A mesma trava das ações da Upp (copiar, cortar...): o texto não muda no meio de uma cópia.
         await this.produtosNaBase.travar(ctxEscrita, tenantId, t);
         const linha = await this.produtosNaBase.obter(ctxEscrita, tenantId, t);
-        // Texto PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+        // Textos aprovados pelo João em 21/12 (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
         if (linha && linha.estado !== 'DESCARTADO') throw new ErroConflito('Os produtos e serviços agora ficam na base de conhecimento. Edite o card Produtos e serviços.', 'PRODUTOS_NA_BASE');
       }
       const depois = await this.repositorio.atualizar(ctxEscrita, tenantId, patch, t);

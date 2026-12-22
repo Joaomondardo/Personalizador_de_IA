@@ -61,7 +61,7 @@ function horaCurta(d: Date): string {
 function IndicadorSalvamento({ estado, salvoEm, aoTentarDeNovo, mostrarTentar, ativo }: { estado: EstadoSalvamento; salvoEm: Date | null; aoTentarDeNovo: () => void; mostrarTentar: boolean; ativo: boolean }) {
   let conteudo: React.ReactNode = null;
   if (!ativo) conteudo = null;
-  else if (estado === 'link') conteudo = <>Link ainda não salvo</>; // PROPOSTA (texto para a Upp)
+  else if (estado === 'link') conteudo = <>Link ainda não salvo</>; // Texto aprovado pelo João em 21/12
   else if (estado === 'pendente') conteudo = <>Alterações a salvar...</>;
   else if (estado === 'salvando') conteudo = <><span className="u-spinner" aria-hidden="true" />Salvando...</>;
   else if (estado === 'salvo' && salvoEm) conteudo = <><Icone nome="sucesso" />Salvo às {horaCurta(salvoEm)}</>;
@@ -279,7 +279,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
   const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
   const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo, produtosNaBase?.estado === 'CORTADO'));
-  /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
+  /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (G4; aprovado pelo João em 21/12). */
   const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
   const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapasDoPerfil[0]?.id ?? 'empresa');
   // Horário da equipe: o passo é pulado quando o objetivo o dispensa (esteira-por-agente.md, 3.8, passo 7). Com horário ou orientação já
@@ -312,7 +312,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [validacaoCarga.dados, temObjetivo]);
 
-  // ----- esteira de criação (DEV-361, esteira-por-agente.md, seções 1.3 e 1.4; PROPOSTA, fase 1 só na tela) -----
+  // ----- esteira de criação (DEV-361, esteira-por-agente.md, seções 1.3 e 1.4; textos aprovados pelo João em 21/12, fase 1 só na tela) -----
   // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
   // "Estou ciente". Editando um agente já publicado, a navegação é livre e os avisos aparecem só na publicação ("Você seguiu sem").
   const modoCriacao = !agente.versaoPublicada && !arquivado && podeEditar;
@@ -517,8 +517,8 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   }, [esperandoCard, atualizarEstado]);
 
   // Consumo e webhook: um bloco so, recolhido, com a situacao de cada um no resumo. Na tela larga fica acima das etapas; na estreita
-  // (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar. O titulo "Consumo e webhook" e PROPOSTA de texto
-  // (aguarda aprovacao do Joao); os demais textos do bloco ja existiam.
+  // (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar. O titulo "Consumo e webhook" foi
+  // aprovado pelo Joao em 21/12; os demais textos do bloco ja existiam.
   const blocoConsumoWebhook = arquivado ? null : (
     <details className="u-editor__resumo">
       <summary>
@@ -604,7 +604,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
                 {bloqueantesGerais.map((p, i) => (
                   <li key={i}>
                     {p.mensagem}
-                    {/* EMP-5: a pendência de empresa nunca publicada leva a "Sobre a empresa". Rótulo PROPOSTA (para a Upp). */}
+                    {/* EMP-5: a pendência de empresa nunca publicada leva a "Sobre a empresa". Rótulo aprovado pelo João em 21/12. */}
                     {p.referencia === 'empresa' && (
                       <>
                         {' '}
@@ -696,7 +696,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
               })}
             </ol>
             {primeiraAberta >= 0 && primeiraAberta < etapas.length - 1 && (
-              // PROPOSTA de texto (esteira, seção 1.3).
+              // Texto aprovado pelo João em 21/12 (esteira, seção 1.3).
               <p id="editor-etapa-trava" className="u-help">Na criação do agente, as etapas abrem em ordem. Conclua &ldquo;{etapas[primeiraAberta].curto}&rdquo; para seguir.</p>
             )}
           </nav>
@@ -725,13 +725,13 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
               <footer className="u-card__foot u-editor__rodape">
                 <Botao variante="secondary" icone="chevron-esquerda" disabled={indice === 0} onClick={() => setEtapaId(etapas[indice - 1].id)}>Etapa anterior</Botao>
                 {indice === etapas.length - 1 && podeUsarTeste ? (
-                  // Ultima etapa: o passo seguinte e testar. PROPOSTA de texto (aguarda aprovacao do Joao).
+                  // Ultima etapa: o passo seguinte e testar. Texto aprovado pelo João em 21/12.
                   <Botao icone="enviar" onClick={abrirTeste}>Testar o agente</Botao>
                 ) : (
                   <Botao id="editor-proxima-etapa" variante={indice === etapas.length - 1 ? 'secondary' : 'primary'} iconeFinal="chevron-direita" disabled={indice === etapas.length - 1} carregando={avancando} textoCarregando="Conferindo..." onClick={avancar}>Próxima etapa</Botao>
                 )}
                 {travaVisivel === etapa.id && (bloqueios.get(etapa.id) ?? 0) > 0 && (
-                  // PROPOSTA de texto (esteira, seção 1.3).
+                  // Texto aprovado pelo João em 21/12 (esteira, seção 1.3).
                   <p ref={travaRef} className="u-esteira-motivo" role="alert">
                     {(bloqueios.get(etapa.id) ?? 0) === 1 ? 'Para continuar, resolva o item que falta nesta etapa. Ele está marcado acima.' : `Para continuar, resolva os ${bloqueios.get(etapa.id)} itens que faltam nesta etapa. Eles estão marcados acima.`}
                   </p>
@@ -802,7 +802,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
 
 import { useEditor } from './_editor/contexto';
 
-/** Área da Upp: os campos desta etapa que o cliente não vê, para a pessoa contar na nota o que mudou neles. PROPOSTA (texto da Upp). */
+/** Área da Upp: os campos desta etapa que o cliente não vê, para a pessoa contar na nota o que mudou neles. Texto aprovado pelo João em 21/12. */
 function OcultosAoCliente({ campos }: { campos: string[] }) {
   const { agente } = useEditor();
   const nomes = campos.filter((c) => agente.perfil.ocultosAoCliente?.includes(c)).map((c) => ROTULO_CAMPO[c] ?? c);

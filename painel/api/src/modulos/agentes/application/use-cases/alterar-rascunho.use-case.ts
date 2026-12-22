@@ -33,14 +33,14 @@ const MENSAGEM_VIOLACAO: Record<string, string> = {
   TIPO_INVALIDO: 'Valor inválido para este campo.',
   OPCAO_INVALIDA: 'Escolha uma das opções da lista.',
   OPCOES_DEMAIS: 'Marque menos opções.',
-  // PROPOSTA (texto para a Upp), 21/12.
+  // Texto aprovado pelo João em 21/12.
   LINK_INVALIDO: 'Informe um link completo, começando com http:// ou https://.',
 };
 
 export function textoDaViolacao(v: ViolacaoPatch): string {
   const base = MENSAGEM_VIOLACAO[v.motivo] ?? 'Valor inválido.';
   if (v.motivo === 'OPCOES_DEMAIS' && v.limite) return v.limite === 1 ? 'Marque só 1 opção.' : `Marque no máximo ${v.limite} opções.`;
-  // Horário da equipe: o limite de faixas é em faixas, não em caracteres (PROPOSTA de texto).
+  // Horário da equipe: o limite de faixas é em faixas, não em caracteres (texto aprovado pelo João em 21/12).
   if (v.motivo === 'LIMITE_EXCEDIDO' && v.campo === 'horarios.faixas') return `Use no máximo ${v.limite} faixas de horário.`;
   return v.motivo === 'LIMITE_EXCEDIDO' && v.limite ? `Use no máximo ${v.limite} caracteres.` : base;
 }

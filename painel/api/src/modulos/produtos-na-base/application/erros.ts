@@ -1,7 +1,7 @@
 import { ErroAplicacao, ErroConflito } from '../../../compartilhado/domain/erros';
 import type { BloqueioCorte } from '../domain/previa-corte';
 
-// Textos PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+// Textos aprovados pelo João em 21/12 (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
 
 export type MotivoNaoCabe = 'MAIS_DE_UM_ITEM' | 'PASSA_DO_LIMITE' | 'SEM_O_ITEM';
 

@@ -1,6 +1,6 @@
 // QA 19/12, item 4: o card "Produtos e serviços" não pede de novo o que já foi escrito na etapa "Produtos e serviços" (empresa.produtos),
 // e os outros cards obrigatórios ganham "Adicionar resposta" (diálogo de pergunta e resposta, sem sair do editor).
-// Textos PROPOSTA (para a Upp): "Preenchido na etapa Produtos e serviços" e "Criamos a base ... para este agente."
+// Textos aprovados pelo João em 21/12: "Preenchido na etapa Produtos e serviços" e "Criamos a base ... para este agente."
 import { expect, test } from './fixtures';
 import { acessoLiberado, aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, limparSobrasE2E, linkDeEntrada, sufixo, type ClienteApi } from './ajudantes';
 

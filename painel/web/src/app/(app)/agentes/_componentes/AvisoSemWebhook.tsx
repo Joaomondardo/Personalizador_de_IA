@@ -9,7 +9,7 @@ const FALTA = 'Falta gerar o endereço do webhook, que é por onde o Uppchannel 
 
 /**
  * Agente sem webhook. O gestor da empresa gera aqui, sem sair do editor (D5 I4); os demais do cliente leem o aviso. Na Área da Upp, só o
- * administrador gera, na aba Webhooks da empresa. PROPOSTA (textos para a Upp).
+ * administrador gera, na aba Webhooks da empresa. Textos aprovados pelo João em 21/12.
  */
 export function AvisoSemWebhook({ publicado, aoGerar }: { publicado: boolean; aoGerar: () => void }) {
   const { empresa } = useAmbienteAgentes();

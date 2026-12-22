@@ -32,7 +32,7 @@ export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number, b
   if (grandes.length > 0) {
     frases.push(`${grandes.length === 1 ? 'O texto de' : 'Os textos de'} ${juntar(grandes)} ${grandes.length === 1 ? 'passa' : 'passam'} do limite atual do perfil e ${grandes.length === 1 ? 'ficou' : 'ficaram'} como estava${grandes.length === 1 ? '' : 'm'} no rascunho.`);
   }
-  // PROPOSTA (DEV-363, seção 7).
+  // Textos aprovados pelo João em 21/12 (DEV-363, seção 7).
   if (basesArquivadas.length === 1) frases.push(`Uma base desta versão foi arquivada (${basesArquivadas[0]}). Troque ou remova a base para publicar.`);
   if (basesArquivadas.length > 1) frases.push(`Algumas bases desta versão foram arquivadas (${juntar(basesArquivadas)}). Troque ou remova essas bases para publicar.`);
   return frases;
@@ -184,7 +184,7 @@ export function ConteudoVersoes() {
         recarregando={versoes.recarregando || agente.recarregando}
       />
       {desatualizado && (
-        // PROPOSTA de textos (aguardam aprovação do João).
+        // Textos aprovados pelo João em 21/12.
         <div className="u-agente-espaco">
           <Alerta tom="warning" titulo="O rascunho mudou" acao={<Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={atualizarTela}>Atualizar a tela</Botao>}>
             Alguém alterou este agente depois que você abriu esta tela, ou ele foi alterado em outra aba. A versão não foi restaurada e o rascunho continua como estava. Atualize a tela e, se ainda quiser, restaure de novo.
@@ -209,7 +209,7 @@ export function ConteudoVersoes() {
         </div>
       )}
       {lista.length > 1 && marcadas.length < 2 && <p className="u-apoio u-agente-espaco">Marque duas versões para compará-las.</p>}
-      {/* PROPOSTA de textos (DEV-366, seção 7). */}
+      {/* Textos aprovados pelo João em 21/12 (DEV-366, seção 7). */}
       {lista.length === 1 && <p id="versao-unica" className="u-apoio u-agente-espaco">Esta é a primeira versão. Não há uma anterior para comparar. Publique uma segunda versão para comparar.</p>}
       {lista.length === 0 ? (
         <EstadoVazio icone="relogio" titulo="Nenhuma versão publicada ainda" descricao="Quando você publicar o agente, a primeira versão aparece aqui." acao={<BotaoLink href={`${raiz}/${id}`} variante="outline-primary">Voltar ao editor</BotaoLink>} />
@@ -257,7 +257,7 @@ export function ConteudoVersoes() {
           ) : (
             <>
               <p>A configuração desta versão vai para o rascunho. <strong>Isso não publica nada</strong>: a versão vigente continua atendendo até você publicar de novo.</p>
-              {/* PROPOSTA (texto da Upp, DEV-361, seção 5). */}
+              {/* Texto aprovado pelo João em 21/12 (DEV-361, seção 5). */}
               {empresa && <p>A versão volta inteira, inclusive os campos que o cliente não vê.</p>}
             </>
           )

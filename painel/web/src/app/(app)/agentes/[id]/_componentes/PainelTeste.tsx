@@ -436,7 +436,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
                         <li key={i}>
                           {m.mensagem}
                           {etapa && (
-                            // PROPOSTA de texto (aguarda aprovacao do Joao). O nome da etapa vai no nome acessivel, para os botoes nao ficarem iguais.
+                            // Texto aprovado pelo João em 21/12. O nome da etapa vai no nome acessivel, para os botoes nao ficarem iguais.
                             <Botao variante="outline-primary" tamanho="sm" iconeFinal="chevron-direita" aria-label={`Ir para a etapa ${etapa.curto}`} onClick={() => aoIrParaEtapa?.(etapa.id)}>
                               Ir para a etapa
                             </Botao>

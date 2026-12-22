@@ -343,7 +343,7 @@ export function condicaoVale(c: CondicaoObrigatorio, objetivos: readonly Objetiv
 }
 
 /**
- * Por que a condição vale, para a mensagem da pendência (texto PROPOSTA, PR T2): "a resposta de "<pergunta>" é "<resposta>"" ou "o
+ * Por que a condição vale, para a mensagem da pendência (texto aprovado pelo João em 21/12, PR T2): "a resposta de "<pergunta>" é "<resposta>"" ou "o
  * objetivo escolhido é "<título>"". Condição que não vale: sem motivo.
  */
 export function motivoDaCondicao(c: CondicaoObrigatorio, objetivos: readonly ObjetivoCatalogo[], escolha: EscolhaDoAgente | undefined): string | undefined {

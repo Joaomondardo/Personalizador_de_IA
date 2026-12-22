@@ -8,7 +8,7 @@ import { TEXTOS_DADOS_EMPRESA } from '../../_componentes/dados-empresa/textos';
 import { useSessao } from '../../_sessao/ProvedorSessao';
 import { podeEditarDadosEmpresa } from '../../_sessao/permissoes';
 
-/** Onde estão os produtos e serviços quando não estão mais no cadastro (DEV-363). Textos PROPOSTA. */
+/** Onde estão os produtos e serviços quando não estão mais no cadastro (DEV-363). Textos aprovados pelo João em 21/12. */
 function AvisoProdutos({ produtos }: { produtos: ProdutosNaBase | null }) {
   if (!produtos || produtos.estado === 'ORIGEM') return null;
   return (
