@@ -38,11 +38,17 @@ const ROTULO_LIMPAR = 'Limpar resposta';
 const ROTULO_OUTRO = 'Outro';
 const ROTULO_TEXTO_OUTRO = 'Qual?';
 const TITULO_EXEMPLOS = 'Exemplos:';
+// PROPOSTA (E4.1, o objetivo no passo 1; docs/especificacoes/textos-para-aprovar.md, seção 29).
+const TEXTO_SEM_ESCOLHA = 'O objetivo é escolhido na próxima etapa.';
+const ROTULO_TROCAR_OBJETIVO = 'Trocar o objetivo';
+const ROTULO_ESCOLHER_OBJETIVO = 'Escolher o objetivo';
+// O mesmo texto da pendência OBJETIVO_INDISPONIVEL (validacao-publicacao.ts, na API), já aprovado.
+const TEXTO_OBJETIVO_RETIRADO = 'O objetivo escolhido não está mais disponível. Escolha outro objetivo.';
 
 /**
  * Passo 1, "Quem é o agente" (DEV-364, seção 4.1; G4, João, 21/12): o agente do catálogo (só leitura) e o nome do agente
- * (`identidade.nome`, digitado na criação). O objetivo e as perguntas dele ficam na etapa seguinte (`EtapaObjetivo`).
- * Quando a etapa do objetivo não aparece para este agente (`etapaObjetivoVisivel`), nada dele precisa de decisão e nada dele é mostrado aqui.
+ * (`identidade.nome`, digitado na criação). O objetivo escolhido aparece só para leitura (`ObjetivoDoAgente`), mesmo quando a etapa dele não
+ * aparece (`etapaObjetivoVisivel`); a escolha e as perguntas ficam na etapa seguinte (`EtapaObjetivo`).
  */
 export function EtapaQuem() {
   const { agente, config } = useEditor();
@@ -61,6 +67,7 @@ export function EtapaQuem() {
         <p className="u-agente-sobre__nome">{perfil.nome}</p>
         {perfil.descricao && <p className="u-agente-grupo__desc">{perfil.descricao}</p>}
         <p className="u-help">{NOTA_SOBRE}</p>
+        <ObjetivoDoAgente />
       </section>
       <CampoTexto
         campo="identidade.nome"
@@ -68,6 +75,39 @@ export function EtapaQuem() {
         placeholder={exemploDoNome(perfil)} // Texto aprovado pelo João em 21/12: um nome de exemplo por modelo
         ajuda={assinar && nomeTemCaracteresRemovidos(nomeBruto) ? `${ajudaNome} Os caracteres * _ ~ \`, as quebras de linha e os caracteres invisíveis não aparecem na assinatura.` : ajudaNome}
       />
+    </div>
+  );
+}
+
+/**
+ * O objetivo do agente no passo 1, só para leitura (E4.1). Quem pode editar e tem o que escolher ganha o atalho para o passo 2, que segue a
+ * trava da criação como o menu de etapas: travado, continua no foco do teclado e diz o motivo, mas não abre.
+ */
+function ObjetivoDoAgente() {
+  const { agente, config, irParaEtapa, etapaLiberada } = useEditor();
+  const modo = useApresentacao('objetivo.id');
+  const objetivos = agente.perfil.objetivos ?? [];
+  if (modo === 'oculto' || objetivos.length === 0) return null;
+  const idAtual = config.objetivo?.id ?? null;
+  const escolhido = objetivos.find((o) => o.id === idAtual);
+  if (modo === 'bloqueado') return <BloqueadoPelaUpp rotulo={TITULO_OBJETIVO} valor={escolhido?.titulo ?? 'Não informado'} ajuda={escolhido?.descricao} />;
+  if (modo === 'leitura') return <ValorLeitura rotulo={TITULO_OBJETIVO} valor={escolhido?.titulo ?? ''} ajuda={escolhido?.descricao} />;
+  const liberada = etapaLiberada('objetivo');
+  return (
+    <div>
+      <ValorLeitura rotulo={TITULO_OBJETIVO} valor={escolhido?.titulo ?? (idAtual ? TEXTO_OBJETIVO_RETIRADO : TEXTO_SEM_ESCOLHA)} ajuda={escolhido?.descricao} />
+      {(!escolhido || objetivos.length > 1) && (
+        <Botao
+          variante="ghost"
+          tamanho="sm"
+          iconeFinal={liberada ? 'chevron-direita' : 'cadeado'}
+          aria-disabled={liberada ? undefined : true}
+          aria-describedby={liberada ? undefined : 'editor-etapa-trava'}
+          onClick={() => liberada && irParaEtapa('objetivo')}
+        >
+          {escolhido ? ROTULO_TROCAR_OBJETIVO : ROTULO_ESCOLHER_OBJETIVO}
+        </Botao>
+      )}
     </div>
   );
 }

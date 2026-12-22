@@ -150,6 +150,23 @@ for (const tela of [{ nome: 'computador', width: 1440, height: 700 }, { nome: 'c
   });
 }
 
+test('computador: a conversa de teste que termina de carregar depois não devolve ao topo a página já rolada', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  const { id } = await novoAgente();
+  let soltar = () => {};
+  const solta = new Promise<void>((f) => { soltar = f; });
+  await page.route(new RegExp(`/api${ROTA}/${id}/test$`), async (rota) => { await solta; await rota.fallback(); });
+  await abrirEditor(page, id);
+  await expect(page.getByRole('navigation', { name: 'Etapas do agente' })).toBeVisible();
+  await registro(page).scrollIntoViewIfNeeded();
+  const rolagem = () => page.locator('#conteudo').evaluate((el) => el.scrollTop);
+  await expect.poll(rolagem).toBeGreaterThan(100);
+  soltar();
+  await expect(page.getByRole('log', { name: 'Conversa de teste' })).toContainText('Escreva abaixo para conversar');
+  // Alguns pixels podem mudar com a altura do conteúdo; o topo, não.
+  expect(await rolagem()).toBeGreaterThan(100);
+});
+
 test('a Upp conversa com o agente no chat de teste, vê os detalhes, e o cliente não vê a conversa dela', async ({ page }) => {
   const { id } = await novoAgente();
   await publicar(id);

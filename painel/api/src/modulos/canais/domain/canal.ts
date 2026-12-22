@@ -223,12 +223,57 @@ export interface CanalCatalogo {
   obterPainel(credenciais: CredenciaisCanal, painelId: string): Promise<ResultadoPainel>;
 }
 
+/**
+ * Atendimento (sessão) do canal para os números do atendimento: só o que vira conta. Contato, telefone, prévia e texto de mensagem NUNCA entram
+ * aqui: o adaptador os descarta na leitura.
+ */
+export interface AtendimentoCanal {
+  /** Só para não contar duas vezes o mesmo atendimento na mesma coleta. Nunca é gravado. */
+  id: string;
+  /** Valor cru do canal, como `tipo` e `origem`: quem agrega decide o que é conhecido. */
+  status: string;
+  tipo: string | null;
+  origem: string | null;
+  equipeId: string | null;
+  atendenteId: string | null;
+  canalId: string | null;
+  comRobo: boolean;
+  criadoEm: Date;
+  inicioEm: Date | null;
+  fimEm: Date | null;
+  primeiraRespostaEm: Date | null;
+  ultimaInteracaoEm: Date | null;
+  naoLidas: number;
+}
+
+export interface FiltroAtendimentos {
+  status?: string;
+  /** Criados depois deste instante. */
+  criadoDe?: Date;
+  /** Criados antes deste instante. */
+  criadoAte?: Date;
+}
+
+export type ResultadoAtendimentos =
+  | { sucesso: true; itens: AtendimentoCanal[]; temMais: boolean }
+  /** `motivo`: código curto (`http_500`, `tempo_esgotado`, `filtro_ignorado`...). Nunca o corpo nem o token. */
+  | { sucesso: false; motivo: string; tokenInvalido: boolean };
+
+/** Leitura dos atendimentos, uma página (até 100) por chamada, em ordem de criação. Só leitura e nunca lança. */
+export interface CanalAtendimentos {
+  /** `agora` só importa ao canal simulado (e aos testes). */
+  listar(credenciais: CredenciaisCanal, filtro: FiltroAtendimentos, pagina: number, agora?: Date): Promise<ResultadoAtendimentos>;
+  /** Nomes pelo id que aparece no atendimento (o do atendente é o `userId`, não o `id` do catálogo). Nunca o número do canal. */
+  nomes(credenciais: CredenciaisCanal, recurso: 'atendentes' | 'canais'): Promise<ResultadoCatalogo>;
+}
+
 export interface Canal {
   readonly tipo: TipoCanal;
   entrada: CanalEntrada;
   saida: CanalSaida;
   acoes: CanalAcoes;
   catalogo: CanalCatalogo;
+  atendimentos: CanalAtendimentos;
 }
 
 export interface CanalFactory {

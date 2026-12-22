@@ -3,6 +3,7 @@ import { origemDoAutor } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { ehAgenteDeGestor } from '../../../../compartilhado/domain/agente-de-gestor';
 import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, cardObrigatorioAgora } from '../../../perfis/application/api/perfis.api';
@@ -69,8 +70,9 @@ export class ObterAgenteUseCase {
       vinculosBrutos.map((v) => ({ baseId: v.baseId, baseNome: '', revisaoId: v.revisaoId, numeroRevisao: null, revisaoAtualId: null, situacao: 'OK' as const }));
     const verBases = campoVisivel(perfilProj, ehUpp, 'conhecimento.bases');
     const preenchidos = new Set(avaliacao?.cardsPreenchidos ?? []);
+    const naoProntos = (cardId: string) => (avaliacao?.itensNaoProntosDosCards ?? []).filter((i) => i.cardId === cardId);
     // A condição só segue para a tela quando o card não é obrigatório sempre: assim a tela recalcula o nível a cada resposta (PR T2, B5).
-    const cards: CardDoAgente[] = perfil.cardsBase.map(({ obrigatorioSe, ...c }) => ({ ...c, obrigatorio: cardObrigatorioAgora({ obrigatorio: c.obrigatorio, ...(obrigatorioSe ? { obrigatorioSe } : {}) }, perfil.objetivos, normalizarConfig(agente.rascunho).objetivo), ...(obrigatorioSe && !c.obrigatorio ? { obrigatorioSe } : {}), orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id), ...(c.id === CARD_PRODUTOS_SERVICOS && avaliacao?.produtosDaEmpresaPreenchidos ? { preenchidoPelaEmpresa: true } : {}) }));
+    const cards: CardDoAgente[] = perfil.cardsBase.map(({ obrigatorioSe, ...c }) => ({ ...c, obrigatorio: cardObrigatorioAgora({ obrigatorio: c.obrigatorio, ...(obrigatorioSe ? { obrigatorioSe } : {}) }, perfil.objetivos, normalizarConfig(agente.rascunho).objetivo), ...(obrigatorioSe && !c.obrigatorio ? { obrigatorioSe } : {}), orientacoes: [...c.orientacoes], preenchido: preenchidos.has(c.id), itensProcessando: naoProntos(c.id).reduce((n, i) => n + i.processando, 0), itensComErro: naoProntos(c.id).filter((i) => i.comErro > 0).map((i) => ({ baseId: i.baseId, quantidade: i.comErro })), ...(c.id === CARD_PRODUTOS_SERVICOS && avaliacao?.produtosDaEmpresaPreenchidos ? { preenchidoPelaEmpresa: true } : {}) }));
     const conhecimento = verBases
       ? { permissao: (ehUpp ? 'edicao' : perfilProj.permissoes['conhecimento.bases'] ?? 'leitura') as 'edicao' | 'leitura', vinculos, cards }
       : null;
@@ -87,6 +89,8 @@ export class ObterAgenteUseCase {
 
     const escreve = podeEscrever(ctx);
     const arquivado = agente.status === 'ARQUIVADO';
+    // Pelos objetivos do modelo inteiro, não pelos projetados: o objetivo pode estar oculto ao cliente.
+    const conversaComGestor = ehAgenteDeGestor(perfil.objetivos);
     return {
       id: agente.id,
       nome: agente.nome,
@@ -108,7 +112,8 @@ export class ObterAgenteUseCase {
       restauradoDaVersao: origem?.numero ?? null,
       config,
       catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ id: r.id, texto: r.texto })),
-      catalogoTons: catalogoTons(),
+      conversaComGestor,
+      catalogoTons: catalogoTons(conversaComGestor),
       constantes: constantesFormatacao(),
       conhecimento,
       pendencias,

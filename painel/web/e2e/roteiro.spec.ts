@@ -120,7 +120,7 @@ test.describe('roteiro da etapa 4 (capturas)', () => {
 
     await test.step('versoes e restauracao para o rascunho', async () => {
       // Muda o rascunho para a versao 1 poder ser restaurada (com alteracoes pendentes).
-      await etapa(page, /Identidade/).click();
+      await etapa(page, /Tom e identidade/).click();
       const salvou = page.waitForResponse((r) => r.url().includes(`/agents/${agenteId}/draft`) && r.request().method() === 'PATCH' && r.ok());
       await page.getByRole('textbox', { name: 'Saudação' }).fill('Saudação alterada depois da publicação.');
       await salvou;

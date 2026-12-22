@@ -92,6 +92,10 @@
 .u-agente-exemplo__titulo { font-size: var(--up-font-size-sm); font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
 .u-agente-exemplo__pergunta { font-size: var(--up-font-size-sm); color: var(--up-text-secondary-strong); }
 .u-agente-exemplo__texto { white-space: pre-line; overflow-wrap: anywhere; color: var(--up-text-body); }
+.u-agente-previa__balao { justify-self: start; max-width: 100%; margin: 0; padding: var(--up-space-2) var(--up-space-3); background: var(--up-bg-surface); border: 1px solid var(--up-border-default); border-radius: var(--up-radius-lg); white-space: pre-line; overflow-wrap: anywhere; color: var(--up-text-body); }
+.u-agente-campo-sugestao { display: grid; gap: var(--up-space-2); }
+.u-agente-campo-sugestao__botoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2); }
+.u-agente-campo-sugestao__aviso { margin: 0; font-size: var(--up-font-size-sm); color: var(--up-feedback-warning-fg); }
 .u-agente-sobre__nome { font-weight: var(--up-font-weight-semibold); color: var(--up-text-heading); }
 .u-agente-guias { margin: 0; padding-left: var(--up-space-5); list-style: disc; display: grid; gap: var(--up-space-1); font-size: var(--up-font-size-sm); color: var(--up-text-body); }
 .u-agente-modelo-linha { display: grid; gap: var(--up-space-4); grid-template-columns: 1fr; }

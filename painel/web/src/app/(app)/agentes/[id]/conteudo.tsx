@@ -41,7 +41,7 @@ import { EtapaRegras } from './_editor/EtapaRegras';
 import { SobreAEmpresa } from './_editor/SobreAEmpresa';
 import { AvisoEmpresaNaoPublicada } from './_editor/AvisoEmpresaNaoPublicada';
 import { AvisoSemTokenUppchannel } from './_editor/AvisoSemTokenUppchannel';
-import { EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
+import { EtapaIdentidade } from './_editor/EtapasTexto';
 import { EtapaObjetivo, EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
@@ -53,6 +53,9 @@ import { AvisoEstouCiente } from './_editor/AvisoEstouCiente';
 import { ProvedorEditor, type ContextoEditor } from './_editor/contexto';
 import { useNomesHabilidades } from './_editor/nomesHabilidades';
 import { useRascunho, type EstadoSalvamento } from './_editor/useRascunho';
+
+/** Leituras que só mostram números a quem está em "Quem pode conversar com o Gestor?": a tela Testar avisa. */
+const LEITURAS_DOS_GESTORES: readonly string[] = ['ler_atividade_agentes', 'ler_numeros_atendimento'];
 
 function horaCurta(d: Date): string {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -148,7 +151,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const router = useRouter();
   const toast = useToast();
   const { tratarErro, marcarExpirada } = useSessao();
-  const { api, raiz, dadosEmpresa, empresaId, empresa, linkDaEmpresa, falar } = useAmbienteAgentes();
+  const { api, raiz, dadosEmpresa, empresaId, nomeDaEmpresa, empresa, linkDaEmpresa, falar } = useAmbienteAgentes();
   const naUpp = empresa !== null;
 
   // ----- apoios -----
@@ -194,8 +197,8 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     carga.recarregar();
   }
 
-  // Tempo real (SSE): a base do agente mudou ou foi arquivada; um item de base vinculada terminou de processar (os cards da base contam so
-  // item pronto). So relê o agente: a revisao vinculada continua a que a pessoa fixou. Item que fica pronto enquanto o vinculo ainda esta
+  // Tempo real (SSE): a base do agente mudou ou foi arquivada; um item de base vinculada mudou de situacao (os cards contam so
+  // item pronto e mostram o que processa ou deu erro). So relê o agente: a revisao vinculada continua a que a pessoa fixou. Item que fica pronto enquanto o vinculo ainda esta
   // sendo salvo nao se perde: salvar o vinculo tambem relê o agente logo depois. Conexao que caiu e voltou: relê, porque pode ter perdido aviso.
   const basesVinculadas = useRef<ReadonlySet<string>>(new Set());
   basesVinculadas.current = new Set(agente.conhecimento?.vinculos.map((v) => v.baseId));
@@ -208,7 +211,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
           if (d.agenteId === agenteId) atualizarEstado();
         },
         'item.status': (d) => {
-          if (d.status !== 'PROCESSANDO' && basesVinculadas.current.has(String(d.baseId))) atualizarEstado();
+          if (basesVinculadas.current.has(String(d.baseId))) atualizarEstado();
         },
       },
       marcarExpirada,
@@ -219,6 +222,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
 
   // ----- permissoes e contexto -----
   const arquivado = agente.estado === 'ARQUIVADO';
+  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresa.obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
   const podeEditar = agente.permissoes.editar && !arquivado;
   // QA de 21/12, achado 6: na criação (agente nunca publicado, editável) o erro das perguntas obrigatórias espera a tentativa de avançar.
   const [tentouAvancar, setTentouAvancar] = useState(false);
@@ -260,11 +264,14 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     consumo: { dados: consumoCarga.dados, carregando: consumoCarga.carregando, recarregando: consumoCarga.recarregando, recarregar: consumoCarga.recarregar },
     catalogoConduta: agente.catalogoConduta ?? [],
     catalogoTons: agente.catalogoTons ?? [],
+    // A mesma regra de `nomeDaEmpresaNasInstrucoes`, na API.
+    nomeDaEmpresa: (empresaCarga.dados?.publicada ?? empresaCarga.dados?.rascunho)?.dados.nomeFantasia.trim() || nomeDaEmpresa,
     catalogoHabilidades,
     conhecimento: agente.conhecimento,
     produtosNaBase,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
+    etapaLiberada: (id) => etapaLiberada(etapas.findIndex((e) => e.id === id)),
     mostrarObrigatorias,
     diasComFaixasJuntadas: rascunho.diasComFaixasJuntadas,
     recarregarAgente: () => {
@@ -316,7 +323,6 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
   // "Estou ciente". Editando um agente já publicado, a navegação é livre e os avisos aparecem só na publicação ("Você seguiu sem").
   const modoCriacao = !agente.versaoPublicada && !arquivado && podeEditar;
-  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresa.obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
   const itensAviso = useMemo(
     () =>
       itensDeAviso({
@@ -433,7 +439,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
-      leNumerosDosAgentes={rascunho.config.habilidades?.ativas?.includes('ler_atividade_agentes') ?? false}
+      leNumeros={rascunho.config.habilidades?.ativas?.some((h) => LEITURAS_DOS_GESTORES.includes(h)) ?? false}
       faixasEquipe={rascunho.config.horarios?.faixas ?? []}
       etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
       aoIrParaEtapa={(id) => {
@@ -510,7 +516,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const buscarRegistro = useCallback((cursor?: string, sinal?: AbortSignal) => registroApi.doAgente(empresaId, agenteId, cursor, sinal), [empresaId, agenteId]);
 
   // Sem os eventos da empresa, a Upp pergunta de novo enquanto falta conteúdo num card da base (o item pode ter acabado de ficar pronto).
-  const esperandoCard = naUpp && !arquivado && etapaId === 'conhecimento' && (agente.conhecimento?.vinculos.length ?? 0) > 0 && (agente.conhecimento?.cards ?? []).some((c) => !c.preenchido);
+  const esperandoCard = naUpp && !arquivado && etapaId === 'conhecimento' && (agente.conhecimento?.vinculos.length ?? 0) > 0 && (agente.conhecimento?.cards ?? []).some((c) => !c.preenchido || (c.itensProcessando ?? 0) > 0);
   useEffect(() => {
     if (!esperandoCard) return;
     const t = window.setInterval(() => {
@@ -869,8 +875,6 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return null;
     case 'identidade':
       return <EtapaIdentidade />;
-    case 'tom':
-      return <EtapaTom />;
     case 'regras':
       return <EtapaRegras />;
     case 'conhecimento':
@@ -881,6 +885,7 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return <EtapaHabilidades />;
     case 'horarios':
       return <EtapaHorarioEquipe />;
+    case 'tom': // etapa antiga: o conteudo vive em 'identidade'
     case 'ia': // etapa antiga: o conteudo vive em 'respostas'
       return null;
     case 'revisao':

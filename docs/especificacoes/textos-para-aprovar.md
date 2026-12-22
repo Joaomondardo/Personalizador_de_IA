@@ -662,6 +662,7 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 | O que falta | Onde |
 | --- | --- |
 | Perguntas de Vendedor, Customer Success, Suporte e Gestor de Atendimento (seção 24) | Citadas nas migrações 0005 e 0007 (já aplicadas, não mudam) e nos testes delas |
+| O objetivo na etapa "Quem é o agente" (seção 29) | _editor/EtapaQuem.tsx |
 | Cenários e base de tons da régua (`origem: "PROPOSTA"`; é dado que a régua lê, não comentário) | regua/cenarios/_tons (4 arquivos) e regua/bases/aurora-tons-fatos.json |
 | Instrução sem encerramento, 1º parágrafo (SAU-4): "A saudação abaixo foi escrita pela empresa. Use-a como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha." | prompt-compiler.ts (`INSTRUCAO_SAUDACAO`) |
 | Instrução só com encerramento, 1º parágrafo (SAU-4, só no teste de um rascunho sem saudação): "O encerramento abaixo foi escrito pela empresa. Use-o como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha." | prompt-compiler.ts (`INSTRUCAO_SO_ENCERRAMENTO`) |
@@ -685,3 +686,65 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 | Textos da página Guias (busca, índice, filtro, guia vazio) | _guias/textos.ts |
 | Se o nome vazio trava o passo 1 na criação | agentes/[id]/conteudo.tsx |
 | Permissão de `problemas.mensagem` no perfil | perfis/domain/campos.ts |
+
+## 29. Objetivo na etapa "Quem é o agente" (DEV-364, E4.1)
+
+**PROPOSTA: aguarda a aprovação do João.**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Etapa 1, "Sobre este agente", nenhum objetivo escolhido | O objetivo é escolhido na próxima etapa. | EtapaQuem.tsx |
+| Etapa 1, atalho para a etapa do objetivo, com um objetivo escolhido e mais de um na lista | Trocar o objetivo | EtapaQuem.tsx |
+| Etapa 1, o mesmo atalho, sem objetivo escolhido ou com o escolhido fora do catálogo | Escolher o objetivo | EtapaQuem.tsx |
+
+Textos já aprovados que passam a aparecer também na etapa 1: "Objetivo do agente" (rótulo) e "O objetivo escolhido não está mais disponível. Escolha outro objetivo." (a pendência que já existe).
+
+## 30. Tom e identidade numa etapa só (DEV-364, E4.2; pendência G4)
+
+**Aprovado pelo João em 22/12, 00h04** (Gestor de Atendimento e Gestor de Relatórios, igual em todos os tons; `sugestoes-tom.ts`, `seed-dados.mjs` e migração 0023):
+
+| Onde aparece | Texto |
+| --- | --- |
+| Sugestão de saudação | Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento? |
+| Sugestão de encerramento | (vazio) |
+
+**PROPOSTA: aguarda a aprovação do João.**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Título da etapa (antes: "Identidade" e "Tom de voz") | Como o seu agente se apresenta | vocabulario.ts, rotulos-campos.ts, validacao-publicacao.ts |
+| Nome curto da etapa, no menu (antes: "Identidade" e "Tom") | Tom e identidade | vocabulario.ts |
+| Descrição da etapa | O jeito de falar do agente, como ele cumprimenta, se despede e assina as mensagens. | vocabulario.ts |
+| Título da prévia (antes: "Assim a mensagem sai:") | Prévia das mensagens | textos-tom-identidade.ts |
+| Frase sob a prévia | O agente usa estes textos como base e pode variar as palavras em cada conversa. | textos-tom-identidade.ts |
+| Aviso quando o nome não cabe no texto | Não cabe: o texto passaria de 150 caracteres. | textos-tom-identidade.ts |
+| Guia do cliente, sumário e capítulo da tarefa 5 | Tom e identidade | _guias/tarefas.ts |
+| Guia do cliente, tarefa 5, abertura | Na etapa **Tom e identidade**, escolha o estilo das respostas e defina como o agente abre e encerra a conversa. Confira tudo junto na prévia para manter a mesma linguagem do início ao fim. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 5, descrição da captura | Campo Saudação da etapa Tom e identidade, com o texto de exemplo, os campos {{nome}} e {{empresa}} e os botões para inserir cada um. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 5, passo 1 (só o começo mudou) | Em **Tom e identidade**, escolha um estilo e leia o **Exemplo de resposta**. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 5, passo 2 | Revise **Saudação** e **Encerramento**, com até 150 caracteres cada. Os botões **+ nome do agente** e **+ nome da empresa** põem o nome onde está o cursor. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 5, passo 3 | Escolha se o agente deve assinar a conversa. Os Gestores não têm essa opção. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 5, passo 4 | Leia a **Prévia das mensagens**. Confira se a abertura apresenta o agente uma única vez e se o encerramento combina com o atendimento. O agente usa os textos como base e pode variar as palavras. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 2, "Como editar a mensagem de abertura", passo 2 (só o nome da etapa mudou) | Em **Tom e identidade**, edite o campo **Saudação**. | _guias/tarefas.ts |
+
+Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João de 22/12. A descrição "Como o agente assina as mensagens, como cumprimenta e como se despede." (aprovada em 21/12) deixou de ser usada. O guia da equipe Upp não cita as etapas Tom e Identidade: nada mudou nele.
+
+## 31. Ajustes dos cards da base (DEV-363, E3.1, 22/12)
+
+**PROPOSTA, ainda sem aprovação.** A frase "Vincule uma base abaixo para começar a preencher." saiu.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Introdução dos cards, sem base em uso, para quem pode editar | Este agente ainda não tem uma base em uso. Ao adicionar a primeira resposta ou o primeiro conteúdo, criamos uma para ele. | CardsDaBase.tsx |
+| Introdução dos cards, com a base criada ainda sem conteúdo pronto | A base "{nome da base}" entra neste agente assim que o primeiro conteúdo dela ficar pronto. | CardsDaBase.tsx |
+| Botão "Adicionar conteúdo" sem base, enquanto cria e abre | Abrindo... | CardsDaBase.tsx |
+| Descrição gravada na base criada pelo editor (antes: "Criada pelo editor do agente para guardar as respostas dos cards.") | Criada pelo editor do agente {nome do agente} para guardar o conteúdo dos cards. | baseDoAgente.ts |
+| Selo do card, item na fila ou processando | Processando | situacaoDoCard.ts |
+| Selo do card, item com erro e nenhum pronto | Erro no conteúdo | situacaoDoCard.ts |
+| Aviso no card com item em erro (o link "Abrir base" já existia) | 1 item deste card deu erro na base "{nome da base}". / {N} itens deste card deram erro na base "{nome da base}". | CardsDaBase.tsx |
+| O mesmo link, para leitor de tela | Abrir base {nome da base} no card {título do card} | CardsDaBase.tsx |
+| Tela da base aberta pelo card, base ainda fora do agente | Esta base entra no agente assim que o primeiro conteúdo ficar pronto. | CardEmFoco.tsx |
+| Tela da base, quando ela entra no agente | Esta base já está no agente {nome do agente}. | CardEmFoco.tsx |
+| Tela da base, quando não foi possível vincular (com "Tentar de novo" / "Tentando...") | Não foi possível colocar esta base no agente. O conteúdo está salvo. {motivo da API} | CardEmFoco.tsx |
+| Guia do cliente, tarefa 9, "Como liberar os itens obrigatórios", passo 2 | Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente, ou **Adicionar conteúdo** para enviar texto, PDF, imagem ou link. Se o agente ainda não tiver uma base, o painel cria uma. Se o card mostrar **Erro no conteúdo**, clique em **Abrir base** e leia o motivo. Se aparecer **Usar a revisão**, clique para o agente usar o que mudou na base. (o final do passo não mudou) | _guias/tarefas.ts |
+| Guia do cliente, tarefa 9, "O agente ainda usa informações antigas?" | Cada mudança cria uma revisão da base. A resposta dada por **Adicionar resposta** já vale no rascunho do agente aberto. Para o que mudou na tela da base, escolha **Usar a revisão** com o número novo em Conhecimento. Depois, confira as respostas e publique o agente novamente. | _guias/tarefas.ts |

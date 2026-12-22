@@ -3,7 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { ErroAplicacao } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
-import { ConhecimentoApi } from '../../../conhecimento/application/api/conhecimento.api';
+import { ConhecimentoApi, type ItensNaoProntosDoCard } from '../../../conhecimento/application/api/conhecimento.api';
 import { HabilidadesApi, type Habilidade } from '../../../habilidades/application/api/habilidades.api';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import { ProvedoresApi, type ProvedorDisponivel } from '../../../provedores/application/api/provedores.api';
@@ -44,6 +44,8 @@ export interface Avaliacao {
   basesSemItemPronto: Array<{ baseId: string; nome: string }>;
   /** Cards da base (E3) com item pronto nas bases vinculadas válidas. Só é consultado quando o perfil tem cards. */
   cardsPreenchidos?: string[];
+  /** Itens dos cards processando ou com erro nas mesmas bases. Só informa a tela: não conta para publicar. */
+  itensNaoProntosDosCards?: ItensNaoProntosDoCard[];
   /** `empresa.produtos` (etapa "Produtos e serviços") tem texto: o card `produtos-servicos` conta como preenchido sem item na base. */
   produtosDaEmpresaPreenchidos?: boolean;
   /** Site do rascunho de "Sobre a empresa" (`canais.site`); `''` sem site. Só é lido quando o perfil tem objetivo que exige o site (PR T2). */
@@ -196,7 +198,8 @@ export class AvaliadorAgente {
 
     // Cards da base (E3): só as bases vinculadas e válidas contam. Recomendados também, para a tela mostrar o que já tem conteúdo.
     const validos = validados.filter((v) => v.valido).map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
-    const preenchidosNaBase = perfil.cardsBase.length && validos.length ? await this.conhecimento.cardsPreenchidos(ctx, validos, t) : [];
+    const [preenchidosNaBase, itensNaoProntosDosCards] =
+      perfil.cardsBase.length && validos.length ? await Promise.all([this.conhecimento.cardsPreenchidos(ctx, validos, t), this.conhecimento.itensNaoProntosDosCards(ctx, validos, t)]) : [[], []];
     // QA 19/12: o texto de `empresa.produtos` (etapa "Produtos e serviços") já responde ao card de mesmo nome; não pede de novo na base.
     let produtosDaEmpresa = '';
     let siteDaEmpresa = '';
@@ -213,6 +216,6 @@ export class AvaliadorAgente {
     const publicada = this.empresas && ctx.tenantId ? await this.empresas.dadosParaInstrucoes(ctx, ctx.tenantId, 'publicado', t) : undefined;
     const empresaPublicada = publicada ? publicada.dados !== null : undefined;
 
-    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, produtosDaEmpresaPreenchidos, siteDaEmpresa, ...(empresaPublicada === undefined ? {} : { empresaPublicada }), compilacao };
+    return { perfil, config, vinculos, pendencias, basesSemItemPronto, cardsPreenchidos, itensNaoProntosDosCards, produtosDaEmpresaPreenchidos, siteDaEmpresa, ...(empresaPublicada === undefined ? {} : { empresaPublicada }), compilacao };
   }
 }

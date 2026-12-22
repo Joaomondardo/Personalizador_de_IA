@@ -14,6 +14,7 @@ import type {
   RevisaoBasica,
 } from '../../application/ports/conhecimento-repositorio.port';
 import type { ItemRef } from '../../domain/nova-revisao';
+import type { ItensNaoProntosDoCard } from '../../domain/revisao';
 import {
   type BaseConhecimento,
   type CartaoSelecao,
@@ -382,6 +383,24 @@ export class ConhecimentoPrismaRepository implements ConhecimentoRepositorio {
           AND i.status = 'PRONTO' AND i.card_id IS NOT NULL
         ORDER BY i.card_id`;
       return linhas.map((l) => l.card_id);
+    });
+  }
+
+  itensNaoProntosDosCards(ctx: ContextoAcesso, revisaoIds: string[], t?: TransacaoCtx): Promise<ItensNaoProntosDoCard[]> {
+    const tenantId = ctx.exigirTenant();
+    if (!revisaoIds.length) return Promise.resolve([]);
+    return this.prisma.executar(ctx, t, async (tx) => {
+      const linhas = await tx.$queryRaw<Array<{ card_id: string; base_id: string; processando: number; com_erro: number }>>`
+        SELECT i.card_id, i.base_id::text AS base_id,
+               (count(*) FILTER (WHERE i.status = 'PROCESSANDO'))::int AS processando,
+               (count(*) FILTER (WHERE i.status = 'ERRO'))::int AS com_erro
+        FROM knowledge_revision_items ri
+        JOIN knowledge_items i ON i.id = ri.item_id AND i.tenant_id = ri.tenant_id
+        WHERE ri.revisao_id = ANY(${revisaoIds}::uuid[]) AND ri.tenant_id = ${tenantId}::uuid
+          AND i.status IN ('PROCESSANDO', 'ERRO') AND i.card_id IS NOT NULL
+        GROUP BY i.card_id, i.base_id
+        ORDER BY i.card_id, i.base_id`;
+      return linhas.map((l) => ({ cardId: l.card_id, baseId: l.base_id, processando: l.processando, comErro: l.com_erro }));
     });
   }
 

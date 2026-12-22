@@ -15,13 +15,13 @@ export type { Bloqueio } from './obrigatorios-publicacao';
 
 // Passos 1 e 2 da esteira (G4; João, 20/12 e 21/12): `quem` é o agente escolhido e o nome dele (`identidade.nome`); `objetivo` é a tela própria
 // do objetivo e das perguntas dele, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
-export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
+export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
   { id: 'objetivo', titulo: 'Objetivo do agente' }, // Aprovado pelo João em 21/12 (título do passo 2, igual ao do editor)
-  { id: 'identidade', titulo: 'Identidade' },
-  { id: 'tom', titulo: 'Tom' },
+  // Tom e identidade numa etapa só (E4.2; João, 22/12), com o id que já existia. Título PROPOSTA, igual ao do editor (textos-para-aprovar.md, seção 30).
+  { id: 'identidade', titulo: 'Como o seu agente se apresenta' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },
   { id: 'horarios', titulo: 'Horário da equipe' },
@@ -129,14 +129,13 @@ export function mensagemDaPendenciaOpcao(motivo: MotivoPendencia): string {
 export function etapaDoCampo(campo: string): EtapaId {
   // `ia.envio` (simular tempo de digitação) fica na etapa da formatação, não na de IA.
   if (campo === 'ia.envio' || campo === 'memoria.modo') return 'respostas';
-  // O nome do agente fica no passo 1 ("Quem é o agente"); o resto da identidade segue na etapa Identidade (G4, 21/12).
+  // O nome do agente fica no passo 1 ("Quem é o agente"); o resto da identidade e o tom são a etapa `identidade` (G4, 21/12; E4.2, 22/12).
   if (campo === 'identidade.nome') return 'quem';
   const secao = campo.split('.')[0];
   switch (secao) {
-    case 'tom':
-      return 'tom';
     case 'objetivo':
       return 'objetivo';
+    case 'tom':
     case 'identidade':
       return 'identidade';
     case 'conhecimento':

@@ -29,7 +29,7 @@ test.describe('TOM-2: só o estilo de tom', () => {
     await limparSobrasE2E(api);
   });
 
-  test('cliente: a etapa Tom mostra só o estilo de tom', async ({ page }) => {
+  test('cliente: do tom, a etapa mostra só o estilo', async ({ page }) => {
     test.skip(!(await acessoLiberado(api)), 'A Demo Alfa nao tem o acesso liberado.');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(linkDeEntrada('alfa', { pessoaId: 'e2e-tom', pessoaNome: 'Pessoa do Tom' }));
@@ -39,7 +39,7 @@ test.describe('TOM-2: só o estilo de tom', () => {
     await page.goto(`/agentes/${agenteId}`);
     await aguardarCasca(page);
     await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
-    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Tom/ }).click();
+    await page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Tom e identidade/ }).click();
     await expect(page.getByRole('group', { name: 'Estilo de tom' })).toBeVisible();
     await semCamposRemovidos(page);
     await page.screenshot({ path: join(PASTA_EVIDENCIAS, 'tom2-cliente-etapa-tom.png'), fullPage: true });

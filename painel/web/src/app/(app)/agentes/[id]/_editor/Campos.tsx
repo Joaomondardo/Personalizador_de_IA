@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { AreaTexto, BloqueadoPelaUpp, Botao, Campo, Entrada } from '@/componentes';
 import { milhar } from '@/lib/formatar';
 import { useEditor } from './contexto';
@@ -39,9 +39,11 @@ interface PropsTexto {
   rotulo?: string;
   /** Aviso local, mostrado no campo quando nao ha erro nem pendencia da API. */
   aviso?: string;
+  /** A área de texto (só com `multilinha`), para quem precisa do cursor. */
+  refArea?: Ref<HTMLTextAreaElement>;
 }
 
-export function CampoTexto({ campo, multilinha, linhas = 3, ajuda, placeholder, obrigatorio, rotulo: rotuloProp, aviso }: PropsTexto) {
+export function CampoTexto({ campo, multilinha, linhas = 3, ajuda, placeholder, obrigatorio, rotulo: rotuloProp, aviso, refArea }: PropsTexto) {
   const { config, alterar, errosCampo, limite, pendenciaDoCampo, consumo } = useEditor();
   const modo = useApresentacao(campo);
   if (modo === 'oculto') return null;
@@ -56,7 +58,7 @@ export function CampoTexto({ campo, multilinha, linhas = 3, ajuda, placeholder, 
   return (
     <Campo rotulo={rotulo} obrigatorio={obrigatorio} erro={errosCampo[campo] ?? pendenciaDoCampo(campo) ?? aviso} ajuda={ajudaComTokens} contador={max ? { atual: LIMITE_FIXO_TEXTO[campo] ? tamanhoComoAApi(valor) : valor.length, max } : undefined}>
       {multilinha ? (
-        <AreaTexto value={valor} rows={linhas} placeholder={placeholder} onChange={(e) => alterar(campo, e.target.value)} />
+        <AreaTexto ref={refArea} value={valor} rows={linhas} placeholder={placeholder} onChange={(e) => alterar(campo, e.target.value)} />
       ) : (
         <Entrada value={valor} placeholder={placeholder} autoComplete="off" onChange={(e) => alterar(campo, e.target.value)} />
       )}

@@ -44,10 +44,10 @@ describe('bootstrap de produção: catálogo base', () => {
   it('cria só as habilidades implementadas e as settings padrão', async () => {
     const novas = await r.aplicarCatalogoBase(dono, { apenasImplementadas: true });
     // Os 2 perfis de demonstração e os 9 modelos do catálogo (E1.2 e o Gestor de Relatórios, ficha 009).
-    expect(novas).toEqual({ skills: 12, settings: 4, agent_profiles: 11 });
+    expect(novas).toEqual({ skills: 13, settings: 4, agent_profiles: 11 });
 
     const skills = (await dono.query('SELECT chave, implementada, habilitada, ordem, tipo, fase FROM pg_temp.skills ORDER BY ordem')).rows;
-    expect(skills.map((s) => s.chave)).toEqual(['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'interpretar_datas', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card', 'ler_atividade_agentes']);
+    expect(skills.map((s) => s.chave)).toEqual(['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'interpretar_datas', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card', 'ler_atividade_agentes', 'ler_numeros_atendimento']);
     expect(skills.every((s) => s.implementada && s.habilitada)).toBe(true);
     // A ordem é a do catálogo completo (a mesma do seed).
     const esperadas = r.catalogoHabilidades().filter((h) => h.implementada).map((h) => h.ordem);
@@ -85,7 +85,7 @@ describe('bootstrap de produção: catálogo base', () => {
     expect(prevendas.id).toBe('71ed4449-8d1a-5950-bdb9-d2cd60758ff6');
     expect(prevendas.padroes.ia.provedorId).toBeNull();
     // Só habilidades do catálogo de produção no mapa do perfil.
-    for (const p of todos) expect(Object.keys(p.habilidades).every((k) => ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'interpretar_datas', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card', 'ler_atividade_agentes'].includes(k))).toBe(true);
+    for (const p of todos) expect(Object.keys(p.habilidades).every((k) => ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'transferir_para_atendente', 'concluir_atendimento', 'interpretar_datas', 'atualizar_contato', 'criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card', 'ler_atividade_agentes', 'ler_numeros_atendimento'].includes(k))).toBe(true);
     expect(Object.keys(rows.find((p) => p.nome === 'Atendimento geral').habilidades).sort()).toEqual(['alterar_card_crm', 'anotar_card', 'atualizar_contato', 'concluir_atendimento', 'consultar_base', 'consultar_contato', 'criar_card_crm', 'interpretar_datas', 'marcar_resultado_card', 'transferir_para_atendente', 'transferir_para_equipe']);
   });
 
@@ -107,7 +107,7 @@ describe('bootstrap de produção: catálogo base', () => {
     const segunda = await r.aplicarCatalogoBase(dono, { apenasImplementadas: true });
     expect(segunda).toEqual({ skills: 0, settings: 0, agent_profiles: 0 });
 
-    expect((await dono.query('SELECT count(*)::int AS n FROM pg_temp.skills')).rows[0].n).toBe(12);
+    expect((await dono.query('SELECT count(*)::int AS n FROM pg_temp.skills')).rows[0].n).toBe(13);
     expect((await dono.query('SELECT count(*)::int AS n FROM pg_temp.settings')).rows[0].n).toBe(4);
     const base = (await dono.query(`SELECT nome, habilitada FROM pg_temp.skills WHERE chave = 'consultar_base'`)).rows[0];
     expect(base).toEqual({ nome: 'Ajustada pela Upp', habilitada: false });

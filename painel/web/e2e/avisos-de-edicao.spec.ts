@@ -27,7 +27,7 @@ test('a Upp mexeu por último: "Equipe Upp"; o cliente salva na tela e a linha p
   expect(r.status, JSON.stringify(r.corpo)).toBe(200);
   await abrir(page);
   await expect(linha(page)).toHaveText(/^Última alteração: Equipe Upp, hoje às \d{2}:\d{2}$/);
-  await irParaEtapa(page, 'Tom de voz');
+  await irParaEtapa(page, 'Como o seu agente se apresenta');
   await page.getByRole('radio', { name: /Formal/ }).check({ force: true });
   await expect(linha(page)).toHaveText(/^Última alteração: Cliente, hoje às \d{2}:\d{2}$/);
 });

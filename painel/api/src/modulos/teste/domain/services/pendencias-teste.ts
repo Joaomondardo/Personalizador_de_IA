@@ -10,7 +10,7 @@ export interface PendenciaOrigem {
 /** Etapa do fluxo guiado a que o campo pertence (o front leva o usuário até ela). */
 const ETAPA_POR_SECAO: Record<string, string> = {
   identidade: 'identidade',
-  tom: 'tom',
+  tom: 'identidade',
   objetivo: 'objetivo',
   respostas: 'respostas',
   formatacao: 'respostas',

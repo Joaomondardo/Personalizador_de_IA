@@ -143,8 +143,9 @@ test('cards da base: a dica diz o que cada botão faz e o card recomendado tamb�
   const primeiro = itens.first();
   await primeiro.getByText('Como preencher').click();
   await expect(primeiro).toContainText('Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.');
-  // Sem base vinculada não existe o botão "Adicionar conteúdo": a dica não o menciona.
-  await expect(primeiro).not.toContainText('Adicionar conteúdo:');
+  // "Adicionar conteúdo" também aparece sem base vinculada (DEV-363, E3.1): a dica fala dele.
+  await expect(primeiro.getByRole('button', { name: /^Adicionar conteúdo ao card/ })).toBeVisible();
+  await expect(primeiro).toContainText('Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.');
 });
 
 test('editor: o gestor gera o webhook sem sair da tela, sem perder o que digitou e sem pedir publicar de novo (I4 e I5)', async ({ page }) => {

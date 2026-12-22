@@ -162,7 +162,13 @@ describe('perfis padrão do bootstrap de produção', () => {
     const com = perfis.filter((p) => 'ler_atividade_agentes' in p.habilidades);
     expect(com.map((p) => [p.chave, p.habilidades.ler_atividade_agentes])).toEqual([['catalogo-gestor-relatorios', 'leitura']]);
     const ativas = (chave: string) => (perfis.find((p) => p.chave === chave)!.padroes.habilidades as { ativas: string[] }).ativas;
-    expect(ativas('catalogo-gestor')).toEqual(['consultar_base']);
+    expect(ativas('catalogo-gestor')).toEqual(['consultar_base', 'ler_numeros_atendimento']);
     expect(ativas('catalogo-gestor-relatorios')).toEqual(['consultar_base']);
+  });
+
+  it('"Ler os números do atendimento": travada nos dois Gestores; já ligada no de Atendimento, e pelo objetivo no de Relatórios', async () => {
+    const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
+    const com = seed.perfisDeProducao().filter((p) => 'ler_numeros_atendimento' in p.habilidades);
+    expect(com.map((p) => [p.chave, p.habilidades.ler_numeros_atendimento])).toEqual([['catalogo-gestor', 'leitura'], ['catalogo-gestor-relatorios', 'leitura']]);
   });
 });

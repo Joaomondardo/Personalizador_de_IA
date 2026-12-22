@@ -17,6 +17,8 @@ export interface ContextoResumo extends CatalogosDoResumo {
   permissoes: Readonly<Record<string, 'leitura' | 'edicao'>>;
   /** O papel só consulta: o leitor da empresa e a equipe Upp, que vê todos os campos mas não edita o agente do cliente. Nada sai como editável. */
   somenteLeitura?: boolean;
+  /** Agente dos Gestores, pelo modelo inteiro: `objetivos` vem vazio quando o objetivo está oculto ao papel. */
+  conversaComGestor?: boolean;
 }
 
 export interface ValorResumido {
@@ -76,7 +78,8 @@ function lerCampo(config: Registro, campo: string): unknown {
 const CAMPO_ACOES = 'habilidades.acoes';
 /** Campos na ordem da resposta. Os novos entram aqui antes de existir em `CAMPOS_PERMISSAO`: sem permissão, não aparecem. */
 const CAMPOS_COMPARADOS: readonly string[] = [
-  ...new Set<string>([...CAMPOS_PERMISSAO, CAMPO_ACOES, 'regras.temasEvitar', 'regras.informacoesMencionar', 'horarios.faixas', 'horarios.mensagemFora']),
+  // Na etapa do tom e da identidade, a ordem é a da tela: tom, saudação, encerramento e assinar (E4.2).
+  ...new Set<string>(['identidade.nome', 'tom.preset', 'identidade.saudacao', 'identidade.encerramento', 'identidade.assinar', ...CAMPOS_PERMISSAO, CAMPO_ACOES, 'regras.temasEvitar', 'regras.informacoesMencionar', 'horarios.faixas', 'horarios.mensagemFora']),
 ];
 
 // --- Normalização -----------------------------------------------------------------------------------------------------------------
@@ -282,7 +285,9 @@ function etapaExiste(etapa: EtapaDoEditor, config: Registro, ctx: ContextoResumo
 /** O que a etapa diz em `config`. `null` = a etapa não existe para este modelo e papel. */
 export function resumo(etapa: EtapaDoEditor, config: Registro, ctx: ContextoResumo): ResumoEtapa | null {
   if (!etapaExiste(etapa, config, ctx)) return null;
-  const itens = camposVisiveis(etapa, config, ctx).map((campo) => ({
+  // "Assinar" não existe para os Gestores: só aparece no agente que já tinha ligado, para a pessoa poder desligar (E4.2).
+  const semAssinar = ctx.conversaComGestor && lerCampo(config, 'identidade.assinar') !== true;
+  const itens = camposVisiveis(etapa, config, ctx).filter((campo) => !(semAssinar && campo === 'identidade.assinar')).map((campo) => ({
     campo,
     rotulo: ROTULO_CAMPO[campo] ?? campo,
     valor: valorResumido(campo, config, ctx),

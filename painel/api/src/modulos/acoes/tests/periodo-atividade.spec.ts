@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { agentesDaResposta, compararDaResposta, periodoDaResposta, primeiroDiaGuardado, resolverPeriodo } from '../domain/services/periodo-atividade';
+import { escolhidosDaResposta as agentesDaResposta } from '../../../compartilhado/domain/escolha-da-resposta';
+import { compararDaResposta, periodoDaResposta, primeiroDiaGuardado, resolverPeriodo } from '../domain/services/periodo-atividade';
 
 const FUSO = 'America/Sao_Paulo';
 // Segunda, 21/12/2026, 14:30 em São Paulo (UTC-3).

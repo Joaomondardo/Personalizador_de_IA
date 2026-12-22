@@ -1,11 +1,17 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Alerta, Botao, BotaoLink, Icone, Selo } from '@/componentes';
+import { mensagemDeErro } from '@/lib/erros';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import type { CardBaseAgente, VinculoBase } from '../../../../_api/agentes';
 import { CARD_DOS_PRODUTOS } from '../../../../_api/produtos-na-base';
 import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
-import { ModalFaq } from '../../../bases/_componentes/ModaisItem';
+import { obterBaseDoAgente } from '../../../bases/_componentes/baseDoAgente';
+import { ModalFaq, type RevisaoCriada } from '../../../bases/_componentes/ModaisItem';
+import { situacaoDoCard } from '../../../bases/_componentes/situacaoDoCard';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from './contexto';
 
@@ -13,26 +19,44 @@ import { useEditor } from './contexto';
  * Cards da base do agente do catalogo (E3.1, versao enxuta): o que o agente precisa saber, com o que ja tem conteudo.
  * O conteudo entra na base (tela da base, com o card marcado). Card obrigatorio sem item pronto impede so a publicacao.
  */
-export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agenteId: string; cards: CardBaseAgente[]; vinculos: VinculoBase[]; podeAdicionar: boolean }) {
+export function CardsDaBase({ agente, cards, vinculos, podeEditar, podeVincular, esperando, aoResponder }: {
+  agente: { id: string; nome: string };
+  cards: CardBaseAgente[];
+  vinculos: VinculoBase[];
+  podeEditar: boolean;
+  /** Sem base, adicionar cria e vincula uma: só para quem pode mudar as bases do agente. */
+  podeVincular: boolean;
+  /** Nome da base criada para este agente que ainda não tem conteúdo pronto. */
+  esperando: string | null;
+  /** Uma resposta foi salva numa base já vinculada. */
+  aoResponder: (baseId: string, revisao: RevisaoCriada) => void;
+}) {
+  const agenteId = agente.id;
   if (cards.length === 0) return null;
   const obrigatorios = cards.filter((c) => c.obrigatorio);
   const prontos = obrigatorios.filter((c) => c.preenchido).length;
   // Bases onde da para adicionar: vinculadas e utilizaveis (arquivada ou indisponivel nao recebe conteudo).
   const bases = vinculos.filter((v) => v.situacao === 'OK' || v.situacao === 'REVISAO_NOVA');
+  const podeAdicionar = podeEditar && (bases.length > 0 || podeVincular);
   const revisaoNova = vinculos.some((v) => v.situacao === 'REVISAO_NOVA');
-  const { irParaEtapa, salvarVinculos, recarregarAgente, produtosNaBase } = useEditor();
+  const { irParaEtapa, salvarVinculos, produtosNaBase } = useEditor();
   const naBase =
     produtosNaBase && produtosNaBase.estado !== 'ORIGEM'
       ? { baseId: produtosNaBase.baseId, congelado: produtosNaBase.estado === 'COPIADO', vinculada: vinculos.some((v) => v.baseId === produtosNaBase.baseId) }
       : null;
   const { dadosEmpresa, nomeDaEmpresa } = useAmbienteAgentes();
-  const { api: basesApi } = useAmbienteBases();
+  const { api: basesApi, raiz } = useAmbienteBases();
+  const { tratarErro } = useSessao();
+  const router = useRouter();
   // "Adicionar resposta" (QA 19/12): o mesmo diálogo de pergunta e resposta da tela da base, sem sair do editor.
   // Sem base vinculada, a base "Informações de <nome fantasia>" só é criada e vinculada quando a primeira resposta é salva; cancelar não cria nada.
   const [alvo, setAlvo] = useState<CardBaseAgente | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const baseCriada = useRef<string | null>(null);
+  // Trava síncrona: o segundo clique chega antes de a tela redesenhar o botão desativado.
+  const criando = useRef(false);
+  const [abrindo, setAbrindo] = useState<string | null>(null);
 
   function abrirResposta(card: CardBaseAgente) {
     setErro(null);
@@ -41,33 +65,57 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
     setAlvo(card);
   }
 
-  async function criarItem(corpo: { pergunta: string; resposta: string; cardId?: string }) {
-    let fantasia = '';
+  const nomeFantasia = async () => {
     try {
-      fantasia = (await dadosEmpresa.obter()).rascunho.dados.nomeFantasia.trim();
+      return (await dadosEmpresa.obter()).rascunho.dados.nomeFantasia.trim() || nomeDaEmpresa;
     } catch {
-      fantasia = '';
+      return nomeDaEmpresa;
     }
-    const nome = `Informações de ${fantasia || nomeDaEmpresa}`.slice(0, 120);
-    const criada = await basesApi.criar({ nome, descricao: 'Criada pelo editor do agente para guardar as respostas dos cards.', tipo: 'FAQ' });
-    baseCriada.current = nome;
+  };
+  const baseDosCards = (tipo: 'FAQ' | 'MISTA') => obterBaseDoAgente(basesApi, { agente, nomeDaEmpresa: nomeFantasia, tipo });
+  const vincular = (baseId: string) => salvarVinculos([...vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId })), { baseId }]);
+  const destino = (baseId: string, cardId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(cardId)}`;
+
+  async function criarItem(corpo: { pergunta: string; resposta: string; cardId?: string }) {
+    const base = await baseDosCards('FAQ');
+    let itemId: string | null = null;
     try {
-      const r = await basesApi.adicionarFaq(criada.id, corpo);
-      await salvarVinculos([...vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId })), { baseId: criada.id }]);
+      const r = await basesApi.adicionarFaq(base.id, corpo);
+      itemId = r.item.id;
+      await vincular(base.id);
+      baseCriada.current = base.nome;
       return r;
     } catch (e) {
-      // A primeira resposta não foi salva: a base criada para ela não fica sobrando.
-      baseCriada.current = null;
-      await basesApi.arquivar(criada.id).catch(() => undefined);
+      // A primeira resposta não valeu: a base criada para ela não fica sobrando. Na reaproveitada, sai só a resposta, para a nova tentativa não a repetir.
+      if (base.nova) await basesApi.arquivar(base.id).catch(() => undefined);
+      else if (itemId) await basesApi.arquivarItem(base.id, itemId).catch(() => undefined);
       throw e;
     }
   }
 
-  function aposSalvar() {
+  /** Sem base vinculada: cria (ou reaproveita) a base e abre com o card em foco. Ela só pode ser vinculada quando tiver um item pronto. */
+  async function abrirBaseDoCard(card: CardBaseAgente) {
+    if (criando.current) return;
+    criando.current = true;
+    setErro(null);
+    setAviso(null);
+    setAbrindo(card.id);
+    try {
+      const base = await baseDosCards('MISTA');
+      if (base.itensProntos > 0) await vincular(base.id);
+      router.push(destino(base.id, card.id));
+    } catch (e) {
+      if (!tratarErro(e)) setErro(mensagemDeErro(e));
+      setAbrindo(null);
+      criando.current = false;
+    }
+  }
+
+  function aposSalvar(revisao: RevisaoCriada) {
     const criada = baseCriada.current;
     setAlvo(null);
     if (criada) setAviso(`Criamos a base "${criada}" para este agente.`); // Texto aprovado pelo João em 21/12
-    else recarregarAgente();
+    else if (bases[0]) aoResponder(bases[0].baseId, revisao);
   }
 
   return (
@@ -82,8 +130,10 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
       </div>
       <p className="u-apoio u-agente-cards__intro">
         Cada card diz o que colocar na base para este agente responder bem. Os obrigatórios precisam ter conteúdo pronto para publicar; você pode testar antes.
-        {bases.length === 0 && ' Vincule uma base abaixo para começar a preencher.'}
+        {/* PROPOSTA: as duas frases abaixo. */}
+        {podeAdicionar && bases.length === 0 && !esperando && ' Este agente ainda não tem uma base em uso. Ao adicionar a primeira resposta ou o primeiro conteúdo, criamos uma para ele.'}
       </p>
+      {podeAdicionar && esperando && <p className="u-agente-base__aviso u-agente-cards__intro"><Icone nome="info" />A base "{esperando}" entra neste agente assim que o primeiro conteúdo dela ficar pronto.</p>}
       {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
       {aviso && <Alerta tom="info" aoFechar={() => setAviso(null)}>{aviso}</Alerta>}
       {revisaoNova && (
@@ -94,17 +144,12 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
           // Fora do cadastro, o card de produtos não recebe conteúdo por aqui: o texto é um item só, editado na base (DEV-363).
           const produtos = c.id === CARD_DOS_PRODUTOS && naBase ? { ...naBase, podeEditar: podeAdicionar } : undefined;
           const recebe = podeAdicionar && !produtos;
-          return <CartaoCard key={c.id} card={c} agenteId={agenteId} bases={recebe ? bases : []} podeAdicionar={recebe} aoAdicionarResposta={() => abrirResposta(c)} aoEditarProdutos={() => irParaEtapa('empresa')} produtos={produtos} />;
+          return <CartaoCard key={c.id} card={c} destino={(baseId) => destino(baseId, c.id)} vinculos={vinculos} bases={recebe ? bases : []} podeAdicionar={recebe} abrindo={abrindo === c.id} aoAdicionarResposta={() => abrirResposta(c)} aoAdicionarConteudo={() => abrirBaseDoCard(c)} aoEditarProdutos={() => irParaEtapa('empresa')} produtos={produtos} />;
         })}
       </ul>
-      {alvo && <ModalFaq aberto aoFechar={() => setAlvo(null)} baseId={bases[0]?.baseId ?? ''} {...(bases.length === 0 ? { criarItem } : {})} card={{ id: alvo.id, titulo: alvo.titulo }} aoSalvo={aposSalvar} />}
+      {alvo && <ModalFaq aberto aoFechar={() => setAlvo(null)} baseId={bases[0]?.baseId ?? ''} {...(bases.length === 0 ? { criarItem } : {})} card={{ id: alvo.id, titulo: alvo.titulo }} aoSalvo={(_item, _anterior, revisao) => aposSalvar(revisao)} />}
     </section>
   );
-}
-
-function situacaoDoCard(c: CardBaseAgente): { status: 'concluido' | 'pendente' | 'inativo'; rotulo: string } {
-  if (c.preenchido) return { status: 'concluido', rotulo: 'Com conteúdo' };
-  return c.obrigatorio ? { status: 'pendente', rotulo: 'Falta preencher' } : { status: 'inativo', rotulo: 'Sem conteúdo' };
 }
 
 interface ProdutosDoCard {
@@ -121,16 +166,32 @@ function avisoDosProdutos({ congelado, vinculada }: ProdutosDoCard): string {
   return vinculada ? 'O texto de produtos e serviços fica na base de conhecimento.' : 'O texto de produtos e serviços fica na base de conhecimento. Adicione essa base a este agente, abaixo.';
 }
 
-function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos, produtos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void; produtos?: ProdutosDoCard }) {
+interface PropsCartaoCard {
+  card: CardBaseAgente;
+  /** Endereço da base com este card em foco. */
+  destino: (baseId: string) => string;
+  vinculos: VinculoBase[];
+  /** Bases que recebem conteúdo deste card. */
+  bases: VinculoBase[];
+  podeAdicionar: boolean;
+  abrindo: boolean;
+  aoAdicionarResposta: () => void;
+  /** Só sem base: com base, "Adicionar conteúdo" é um link para ela. */
+  aoAdicionarConteudo: () => void;
+  aoEditarProdutos: () => void;
+  produtos?: ProdutosDoCard;
+}
+
+function CartaoCard({ card, destino, vinculos, bases, podeAdicionar, abrindo, aoAdicionarResposta, aoAdicionarConteudo, aoEditarProdutos, produtos }: PropsCartaoCard) {
   const s = situacaoDoCard(card);
-  const { raiz, empresa } = useAmbienteBases();
+  const nomeDaBase = (baseId: string) => vinculos.find((v) => v.baseId === baseId)?.baseNome ?? '';
+  const { empresa } = useAmbienteBases();
   // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363). Texto aprovado pelo João em 21/12.
   const editarNaBase = empresa ? { rotulo: 'Abrir a base', acessivel: `Abrir a base do card ${card.titulo}` } : { rotulo: 'Editar na base', acessivel: `Editar na base o card ${card.titulo}` };
-  const destino = (baseId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
   // Texto aprovado pelo João em 21/12: a dica diz só o que cada botão faz, e só os botões que o card mostra.
   const dicaDosBotoes = [
     !card.preenchidoPelaEmpresa && podeAdicionar ? 'Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.' : null,
-    !card.preenchidoPelaEmpresa && bases.length > 0 ? 'Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.' : null,
+    !card.preenchidoPelaEmpresa && podeAdicionar ? 'Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.' : null,
     card.preenchidoPelaEmpresa && !produtos ? 'Este card vem da etapa Produtos e serviços. Use Editar para mudar.' : null,
   ].filter((t): t is string => t !== null).join(' ');
   return (
@@ -144,6 +205,13 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
         {card.paraQueServe && <p className="u-agente-base__meta">{card.paraQueServe}</p>}
         {produtos && <p className="u-agente-base__aviso"><Icone nome="info" />{avisoDosProdutos(produtos)}</p>}
         {!produtos && card.preenchidoPelaEmpresa && <p className="u-agente-base__aviso"><Icone nome="info" />Preenchido na etapa Produtos e serviços{/* Texto aprovado pelo João em 21/12 */}</p>}
+        {/* PROPOSTA: a frase do erro. "Abrir base" já é o rótulo da lista de bases. */}
+        {(card.itensComErro ?? []).map((e) => (
+          <p key={e.baseId} className="u-agente-base__aviso">
+            <Icone nome="alerta" />
+            <span>{e.quantidade === 1 ? '1 item deste card deu erro' : `${e.quantidade} itens deste card deram erro`} na base "{nomeDaBase(e.baseId)}". <Link href={destino(e.baseId)} className="u-link" aria-label={`Abrir base ${nomeDaBase(e.baseId)} no card ${card.titulo}`}>Abrir base</Link></span>
+          </p>
+        ))}
         <details className="u-agente-padrao">
           <summary>Como preencher</summary>
           <div className="u-agente-card__guia">
@@ -173,6 +241,11 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
       {!card.preenchidoPelaEmpresa && podeAdicionar && (
         <div className="u-agente-base__acoes">
           <Botao variante={card.preenchido ? 'ghost' : 'outline-primary'} tamanho="sm" icone="mais" aria-label={`Adicionar resposta ao card ${card.titulo}`} onClick={aoAdicionarResposta}>Adicionar resposta</Botao>
+        </div>
+      )}
+      {!card.preenchidoPelaEmpresa && podeAdicionar && bases.length === 0 && (
+        <div className="u-agente-base__acoes">
+          <Botao variante="outline-primary" tamanho="sm" icone="mais" aria-label={`Adicionar conteúdo ao card ${card.titulo}`} onClick={aoAdicionarConteudo} carregando={abrindo} textoCarregando="Abrindo...">Adicionar conteúdo</Botao>
         </div>
       )}
       {!card.preenchidoPelaEmpresa && bases.length > 0 && (

@@ -195,7 +195,7 @@ describe('validação de publicação', () => {
     const r = validarPublicacao(fatos());
     expect(r).toMatchObject({ podePublicar: true, podeTestar: true, testeValido: true });
     expect(r).not.toHaveProperty('prontoParaPublicar');
-    expect(r.etapas).toHaveLength(11); // a etapa "Horário da equipe" entrou entre "Conhecimento" e "Habilidades"
+    expect(r.etapas).toHaveLength(10); // tom e identidade viraram uma etapa; a etapa "Horário da equipe" entrou entre "Conhecimento" e "Habilidades"
   });
 
   it('assinar ligado com nome que fica vazio depois de limpo bloqueia em identidade.nome; nome normal ou sem assinar não', () => {
@@ -214,11 +214,13 @@ describe('validação de publicação', () => {
 
   it('passos 1 e 2 da esteira (G4): "Quem é o agente" vem primeiro, com o nome; o objetivo e as perguntas dele têm etapa própria logo depois', () => {
     const r = validarPublicacao(fatos());
-    expect(r.etapas.map((e) => e.id).slice(0, 6)).toEqual(['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento']);
+    expect(r.etapas.map((e) => e.id).slice(0, 6)).toEqual(['quem', 'objetivo', 'identidade', 'regras', 'conhecimento', 'horarios']);
     expect(r.etapas[0]).toMatchObject({ titulo: 'Quem é o agente' });
     expect(r.etapas[1]).toMatchObject({ titulo: 'Objetivo do agente' });
     // O nome do agente subiu para o passo 1 (João, 21/12); o resto da identidade fica onde estava.
     expect(etapaDoCampo('identidade.nome')).toBe('quem');
+    // Tom e identidade são uma etapa só (E4.2; João, 22/12), com o id `identidade`.
+    expect(etapaDoCampo('tom.preset')).toBe('identidade');
     expect(etapaDoCampo('identidade.assinar')).toBe('identidade');
     expect(etapaDoCampo('identidade.saudacao')).toBe('identidade');
     expect(etapaDoCampo('identidade.encerramento')).toBe('identidade');
@@ -477,6 +479,16 @@ describe('ações que o objetivo liga (esteira, seção 3.1; QA de 21/12, achado
 
     it('relatorio-atendimento desliga (o cliente não conseguiria: ela é travada)', () => {
       expect(ligarHabilidadesDoObjetivo('relatorio-atendimento', ['consultar_base', LER], travada, todas)).toEqual(['consultar_base']);
+    });
+
+    it('os números do atendimento seguem o objetivo do atendimento', () => {
+      const NUM = 'ler_numeros_atendimento';
+      const duas = { [LER]: 'leitura', [NUM]: 'leitura' } as const;
+      const ligadas = (id: string, ativas: string[]) => ligarHabilidadesDoObjetivo(id, ativas, duas, new Set([LER, NUM]));
+      expect(ligadas('relatorio-atendimento', [LER])).toEqual([NUM]);
+      expect(ligadas('relatorio-agentes', [NUM])).toEqual([LER]);
+      expect(ligadas('relatorio-completo', []).sort()).toEqual([LER, NUM].sort());
+      expect(ligadas('resumir', [NUM])).toEqual([NUM]);
     });
 
     it('os outros objetivos e a falta de objetivo não mexem nela', () => {

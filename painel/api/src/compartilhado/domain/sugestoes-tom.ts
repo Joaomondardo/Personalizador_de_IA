@@ -36,6 +36,9 @@ const SUGESTOES: Readonly<Record<ChaveTom, { readonly saudacao: string; readonly
   },
 };
 
+/** Os Gestores têm uma sugestão só, igual em todos os tons (`agente-de-gestor.ts`). Textos aprovados pelo João em 22/12, 00h04. */
+const SUGESTAO_DO_GESTOR = { saudacao: 'Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento?', encerramento: '' } as const;
+
 export interface SugestoesTom {
   /** Exemplo de resposta do tom (lista única de tons). PENDENTE: aprovação da Upp. */
   exemplo: string;
@@ -46,10 +49,11 @@ export interface SugestoesTom {
 /**
  * Sugestões do tom. Tom desconhecido cai no padrão, como no compilador. `departamento` entra **sem efeito** na 1ª versão: ele não é
  * fixo no catálogo, e por qual campo chega ao painel está a conferir com a E1.1 (dev-362-tom.md, seção 3).
+ * `paraGestor`: a sugestão dos Gestores; só o exemplo segue o tom.
  */
-export function sugerir(tom: string, _departamento?: string | null): SugestoesTom {
+export function sugerir(tom: string, _departamento?: string | null, paraGestor = false): SugestoesTom {
   const t = tomOuPadrao(tom);
-  const s = SUGESTOES[t.chave as ChaveTom];
+  const s = paraGestor ? SUGESTAO_DO_GESTOR : SUGESTOES[t.chave as ChaveTom];
   return { exemplo: t.exemplo, saudacao: s.saudacao, encerramento: s.encerramento };
 }
 
@@ -64,8 +68,8 @@ export interface TomCatalogo extends SugestoesTom {
  * Os 6 tons com as sugestões, na ordem da lista única. Vai junto da leitura do agente e do modelo de perfil (sem rota nova; pergunta 3
  * da dev-362-tom.md, decidida no TOM-4): a tela não guarda cópia dos tons nem dos textos.
  */
-export function catalogoTons(): TomCatalogo[] {
-  return TONS.map((t) => ({ chave: t.chave, rotulo: t.rotulo, descricao: t.descricao, ...sugerir(t.chave) }));
+export function catalogoTons(paraGestor = false): TomCatalogo[] {
+  return TONS.map((t) => ({ chave: t.chave, rotulo: t.rotulo, descricao: t.descricao, ...sugerir(t.chave, null, paraGestor) }));
 }
 
 export type CampoTroca = 'saudacao' | 'encerramento';
@@ -78,6 +82,8 @@ export interface EntradaTroca {
   saudacao: string;
   encerramento: string;
   departamento?: string | null;
+  /** Agente que conversa com o gestor: a sugestão é a mesma em todos os tons. */
+  paraGestor?: boolean;
 }
 
 export interface ResultadoTroca {
@@ -92,14 +98,15 @@ const CAMPOS: readonly CampoTroca[] = ['saudacao', 'encerramento'];
 /**
  * Troca de tom (decisão do João, 18/12; respostas, seção 5.2): o texto igual à sugestão do tom anterior (espaços nas pontas não contam)
  * troca sozinho pela do novo tom; o texto editado só troca com a resposta do cliente. Encerramento vazio (opcional desde a rodada 6) não
- * conta como editado: não pergunta e continua vazio.
+ * conta como editado: não pergunta e continua vazio. Sugestão igual nos dois tons (Gestores): não há o que trocar nem o que perguntar.
  */
 export function trocarTom(entrada: EntradaTroca, resposta: RespostaTroca = {}): ResultadoTroca {
   const resultado: ResultadoTroca = { saudacao: entrada.saudacao, encerramento: entrada.encerramento, perguntar: [] };
   if (tomOuPadrao(entrada.tomAnterior).chave === tomOuPadrao(entrada.tomNovo).chave) return resultado;
-  const antigo = sugerir(entrada.tomAnterior, entrada.departamento);
-  const novo = sugerir(entrada.tomNovo, entrada.departamento);
+  const antigo = sugerir(entrada.tomAnterior, entrada.departamento, entrada.paraGestor);
+  const novo = sugerir(entrada.tomNovo, entrada.departamento, entrada.paraGestor);
   for (const campo of CAMPOS) {
+    if (antigo[campo] === novo[campo]) continue;
     const atual = entrada[campo].trim();
     if (atual === '' && campo === 'encerramento') {
       resultado[campo] = '';

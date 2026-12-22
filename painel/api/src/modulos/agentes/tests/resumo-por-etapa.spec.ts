@@ -46,11 +46,11 @@ const itens = (campo: string, de: unknown, para: unknown, ctx = contexto()) => m
 const itemDoResumo = (config: Config, campo: string, ctx = contexto()) => resumo(etapaDoEditor(campo), config, ctx)?.itens.find((i) => i.campo === campo);
 
 describe('9.1 adição, remoção, edição e ordem', () => {
-  it('1: tom proximo → formal é uma edição na etapa tom, com o nome do tom', () => {
+  it('1: tom proximo → formal é uma edição na etapa do tom e da identidade, com o nome do tom', () => {
     expect(compararPorEtapa(com('tom.preset', 'proximo'), com('tom.preset', 'formal'), contexto())).toEqual([
       {
-        etapa: 'tom',
-        titulo: 'Tom de voz',
+        etapa: 'identidade',
+        titulo: 'Como o seu agente se apresenta',
         mudancas: [
           {
             campo: 'tom.preset',
@@ -249,7 +249,7 @@ describe('9.2 papel e modelo', () => {
   it('14: campo em leitura aparece no resumo com editavel false', () => {
     const c = contexto();
     const leitura = { ...c, permissoes: { ...c.permissoes, 'tom.preset': 'leitura' as const } };
-    expect(resumo('tom', copia(), leitura)!.itens).toEqual([{ campo: 'tom.preset', rotulo: 'Estilo de tom', valor: { texto: 'Natural e Próximo', bruto: 'proximo' }, editavel: false }]);
+    expect(resumo('identidade', copia(), leitura)!.itens.filter((i) => i.campo === 'tom.preset')).toEqual([{ campo: 'tom.preset', rotulo: 'Estilo de tom', valor: { texto: 'Natural e Próximo', bruto: 'proximo' }, editavel: false }]);
     expect(itemDoResumo(copia(), 'tom.preset')!.editavel).toBe(true);
   });
 
@@ -319,11 +319,27 @@ describe('9.3 etapas e campos novos', () => {
   });
 
   it('23: ordem das etapas, com o horário entre Conhecimento e Habilidades (João, 21/12)', () => {
-    const ordem = ['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento', 'horarios', 'habilidades', 'respostas'];
+    const ordem = ['quem', 'objetivo', 'identidade', 'regras', 'conhecimento', 'horarios', 'habilidades', 'respostas'];
     expect([...ETAPAS_DO_EDITOR]).toEqual(ordem);
     expect(resumoPorEtapa(copia(), contexto()).map((e) => e.etapa)).toEqual(ordem);
     expect(etapaDoEditor('horarios.faixas')).toBe('horarios');
     expect(etapaDoEditor('horarios.mensagemFora')).toBe('horarios');
+  });
+
+  it('tom e identidade: uma etapa só, com o tom, a saudação, o encerramento e o assinar, nesta ordem (E4.2)', () => {
+    const campos = (r: ReturnType<typeof resumo>) => r!.itens.map((i) => i.campo);
+    expect(campos(resumo('identidade', copia(), contexto()))).toEqual(['tom.preset', 'identidade.saudacao', 'identidade.encerramento', 'identidade.assinar']);
+    const b = com('tom.preset', 'formal');
+    b.identidade = { ...b.identidade, saudacao: 'Outra saudação.' };
+    expect(compararPorEtapa(com('tom.preset', 'proximo'), b, contexto()).map((e) => [e.etapa, e.mudancas.map((m) => m.campo)])).toEqual([['identidade', ['tom.preset', 'identidade.saudacao']]]);
+  });
+
+  it('Gestores: o assinar desligado não aparece no resumo; ligado, aparece, e desligar conta como mudança (E4.2)', () => {
+    const gestor = contexto({ conversaComGestor: true });
+    const campos = (v: boolean) => resumo('identidade', com('identidade.assinar', v), gestor)!.itens.map((i) => i.campo);
+    expect(campos(false)).not.toContain('identidade.assinar');
+    expect(campos(true)).toContain('identidade.assinar');
+    expect(compararPorEtapa(com('identidade.assinar', true), com('identidade.assinar', false), gestor).flatMap((e) => e.mudancas.map((m) => m.campo))).toEqual(['identidade.assinar']);
   });
 
   it('campo novo sem permissão no perfil não aparece; o horário da equipe não tem folha de permissão e aparece sempre', () => {

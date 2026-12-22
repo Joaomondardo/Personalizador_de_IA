@@ -118,7 +118,7 @@ describe('agentes: criação pelo catálogo, rascunho e isolamento', () => {
     const base = (await alfa.get(`/agents/${id}`)).corpo;
     assert.equal('comportamento' in base.config, false);
     const v = (await alfa.get(`/agents/${id}/validation`)).corpo;
-    assert.deepEqual(v.etapas.map((e) => e.id).slice(0, 5), ['quem', 'objetivo', 'identidade', 'tom', 'regras']);
+    assert.deepEqual(v.etapas.map((e) => e.id).slice(0, 5), ['quem', 'objetivo', 'identidade', 'regras', 'conhecimento']);
     assert.ok(!v.etapas.some((e) => e.id === 'comportamento'));
     const velho = await alfa.patch(`/agents/${id}/draft`, { patch: { 'comportamento.descricao': 'Passo a passo.' }, revisaoBase: base.revisaoRascunho });
     assert.equal(velho.status, 400, JSON.stringify(velho.corpo));
