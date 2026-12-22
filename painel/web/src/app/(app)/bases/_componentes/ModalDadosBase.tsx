@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Alerta, AreaTexto, Botao, Campo, CartaoRadio, Entrada, GrupoRadio, Modal, useToast } from '@/componentes';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { DESCRICAO_TIPO_BASE, ROTULO_TIPO_BASE, basesApi, type DetalheBase, type TipoBase } from '../../../_api/bases';
+import { DESCRICAO_TIPO_BASE, ROTULO_TIPO_BASE, type DetalheBase, type TipoBase } from '../../../_api/bases';
+import { useAmbienteBases } from './ambiente';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 
 const TIPOS: TipoBase[] = ['MISTA', 'DOCUMENTOS', 'LINKS', 'FAQ'];
@@ -18,6 +19,7 @@ interface Props {
 
 export function ModalDadosBase({ aberto, aoFechar, base, aoSalvo }: Props) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteBases();
   const toast = useToast();
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -59,7 +61,7 @@ export function ModalDadosBase({ aberto, aoFechar, base, aoSalvo }: Props) {
       return;
     }
     try {
-      const r = base ? await basesApi.atualizar(base.id, { nome: nome.trim(), descricao: descricao.trim() }) : await basesApi.criar({ nome: nome.trim(), descricao: descricao.trim(), tipo });
+      const r = base ? await api.atualizar(base.id, { nome: nome.trim(), descricao: descricao.trim() }) : await api.criar({ nome: nome.trim(), descricao: descricao.trim(), tipo });
       toast.sucesso(base ? 'Dados da base atualizados.' : 'Base criada. Agora adicione o conteúdo.');
       aoSalvo(r);
     } catch (err) {
@@ -74,7 +76,7 @@ export function ModalDadosBase({ aberto, aoFechar, base, aoSalvo }: Props) {
     const alvo = nomeLimpo.toLocaleLowerCase('pt-BR');
     if (base && base.nome.trim().toLocaleLowerCase('pt-BR') === alvo) return false;
     try {
-      const lista = await basesApi.listar({ busca: nomeLimpo });
+      const lista = await api.listar({ busca: nomeLimpo });
       return lista.some((b) => b.id !== base?.id && b.nome.trim().toLocaleLowerCase('pt-BR') === alvo);
     } catch {
       return false;

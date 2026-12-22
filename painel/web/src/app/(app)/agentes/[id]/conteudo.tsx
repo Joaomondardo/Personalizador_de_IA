@@ -14,6 +14,7 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { useLarguraConteudo, useMedia } from '@/lib/usarMedia';
 import { agentesApi, type DetalheAgente, type IdEtapa, type Validacao } from '../../../_api/agentes';
 import { dadosEmpresaApi } from '../../../_api/empresas';
+import { produtosNaBaseApi, type ProdutosNaBase } from '../../../_api/produtos-na-base';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { GuiaRapido } from '../../../_componentes/Guias';
 import { etapasDoGuia } from '../../../_guias/etapas';
@@ -21,6 +22,7 @@ import { TAREFAS_CLIENTE } from '../../../_guias/tarefas';
 import { TEXTOS_GUIA } from '../../../_guias/textos';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
+import { ModalWebhookAgente } from '../_componentes/ModalWebhookAgente';
 import { SeloEstado } from '../_componentes/SeloEstado';
 import { IndicadorConsumo } from './_componentes/IndicadorConsumo';
 import { ModalPublicar } from './_componentes/ModalPublicar';
@@ -95,8 +97,10 @@ export function ConteudoEditorAgente() {
   const { id } = useParams<{ id: string }>();
   const { sessao } = useSessao();
   const carga = useCarregar((s) => agentesApi.obter(id, s), [id, sessao.conta.id]);
+  // Antes de montar o editor: a lista de etapas depende do estado (a de produtos não pode aparecer e sumir).
+  const produtos = useCarregar((s) => produtosNaBaseApi.atual(s), [sessao.conta.id]);
 
-  if (carga.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
+  if (carga.carregando || produtos.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
   if (carga.erro || !carga.dados) {
     const e = carga.erro;
     const naoExiste = e instanceof ErroApi && (e.status === 404 || e.codigo === 'AGENTE_NAO_ENCONTRADO');
@@ -110,7 +114,7 @@ export function ConteudoEditorAgente() {
       </Pagina>
     );
   }
-  return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} />;
+  return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} produtosNaBase={produtos.dados} />;
 }
 
 /**
@@ -130,7 +134,7 @@ function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['p
   return mapa;
 }
 
-function Editor({ agenteId, agente, carga }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>> }) {
+function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>>; produtosNaBase: ProdutosNaBase | null }) {
   const router = useRouter();
   const toast = useToast();
   const { sessao, tratarErro, marcarExpirada } = useSessao();
@@ -245,6 +249,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     catalogoTons: agente.catalogoTons ?? [],
     catalogoHabilidades,
     conhecimento: agente.conhecimento,
+    produtosNaBase,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
     mostrarObrigatorias,
@@ -260,7 +265,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // tela com a pessoa dentro dela. Ela aparece também se passar a ter o que decidir (ex.: o objetivo escolhido saiu do catálogo).
   const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
   const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
-  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
+  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo, produtosNaBase?.estado === 'CORTADO'));
   /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
   const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
   const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapasDoPerfil[0]?.id ?? 'empresa');
@@ -426,6 +431,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // ----- publicar e menu -----
   const [publicando, setPublicando] = useState(false);
   const [duplicando, setDuplicando] = useState(false);
+  const [webhookAberto, setWebhookAberto] = useState(false);
   const [arquivando, setArquivando] = useState(false);
   const [guiaAberto, setGuiaAberto] = useState(false);
   const [acaoCarregando, setAcaoCarregando] = useState(false);
@@ -482,6 +488,11 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // Consumo e webhook: um bloco so, recolhido, com a situacao de cada um no resumo. Na tela larga fica acima das etapas; na estreita
   // (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar. O titulo "Consumo e webhook" e PROPOSTA de texto
   // (aguarda aprovacao do Joao); os demais textos do bloco ja existiam.
+  // Gerar o webhook sem sair do editor (D5 I4). Quem gera é o gestor da empresa (ou o Master), igual ao menu da lista de agentes; os demais
+  // leem o aviso. O texto abaixo é PROPOSTA (texto para a Upp): antes mandava abrir o menu "..." da lista de agentes.
+  const podeGerarWebhook = sessao.papel === 'CLIENTE_GESTOR' || sessao.papel === 'MASTER';
+  const textoGerarWebhook = podeGerarWebhook ? 'Gere aqui, pelo botão "Gerar webhook".' : 'Peça ao gestor da empresa para gerar o webhook.';
+  const acaoGerarWebhook = podeGerarWebhook ? <Botao variante="outline-primary" tamanho="sm" onClick={() => setWebhookAberto(true)}>Gerar webhook</Botao> : undefined;
   const blocoConsumoWebhook = arquivado ? null : (
     <details className="u-editor__resumo">
       <summary>
@@ -492,8 +503,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       <div className="u-stack u-editor__resumo-corpo">
         {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
         {!agente.canal.configurado && !agente.versaoPublicada && (
-          <Alerta tom="info" semAnuncio acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
-            Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
+          <Alerta tom="info" semAnuncio acao={acaoGerarWebhook}>
+            Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. {textoGerarWebhook}
           </Alerta>
         )}
         <IndicadorConsumo />
@@ -591,8 +602,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           {!arquivado && <AvisoEmpresaNaoPublicada />}
           {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
           {!arquivado && agente.versaoPublicada && !agente.canal.configurado && (
-            <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
-              Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
+            <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={acaoGerarWebhook}>
+              Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. {textoGerarWebhook}
             </Alerta>
           )}
           {/* Também fora do bloco recolhido: publicado e sem o token do Uppchannel, o agente responde e a resposta não sai. */}
@@ -684,7 +695,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
               <div className="u-card__body">
                 <PendenciasDaEtapa id={etapa.id} naTela={etapas} />
                 {/* Fica montado para nao perder o que foi digitado ao trocar de etapa (este formulario salva por botao). */}
-                <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} /></div>
+                <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} produtosNaBase={produtosNaBase} /></div>
                 <ConteudoEtapa id={etapa.id} />
                 {avisoAberto === etapa.id && <AvisoEstouCiente ref={avisoRef} itens={avisoDaEtapa(etapa.id)} aoCiente={marcarCiente} />}
               </div>
@@ -744,6 +755,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           }}
         />
       </Gaveta>
+      <ModalWebhookAgente agente={webhookAberto ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setWebhookAberto(false)} aoAlterado={() => recarregarDetalheRef.current()} />
       <ModalDuplicar limite={perfil.limites['identidade.nome']} agente={duplicando ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setDuplicando(false)} aoDuplicado={(novoId) => { setDuplicando(false); router.push(`/agentes/${novoId}`); }} />
       <ModalConfirmacao
         aberto={arquivando}

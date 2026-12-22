@@ -130,7 +130,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 | `empresa.diferenciais` | empresa | texto (até 2000) | não (`empresas.schema.ts:20`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.diferenciais`) | [PROPOSTA] |
 | `empresa.publicoAlvo` | empresa | texto (até 1000) | não (`empresas.schema.ts:21`) | E4.12 (João) | não | não | sim | **novo** (hoje `Tenant.publicoAlvo`) | [PROPOSTA] |
 
-"Produtos e serviços" (`Tenant.produtos`) espera a E3 (C6) e não recebe id aqui.
+"Produtos e serviços" (`Tenant.produtos`) não recebe id aqui: o conteúdo vai para a base da empresa, no card `produtos-servicos` (C6, DEV-363).
 
 ### 2.3 Contagem
 
@@ -175,7 +175,7 @@ Estes ids **não** entram em `CAMPOS_PERMISSAO` nem na config do agente. Servem 
 ### Dono da E3
 
 - `conhecimento.bases` é da E3? Continua com esse id?
-- A E3 vai precisar de id novo na configuração do agente para "Produtos e serviços" (C6), ou o conteúdo fica só na base?
+- **Respondida (DEV-363):** "Produtos e serviços" (C6) não precisa de id novo na configuração do agente. O conteúdo fica só na base, e o agente guarda o vínculo de sempre (`conhecimento.bases`).
 
 ### Dono da E5
 

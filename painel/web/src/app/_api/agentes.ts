@@ -92,6 +92,8 @@ export interface PerfilDisponivel {
   habilidades: Array<{ chave: string; nome: string; descricao: string; tipo: string; nivel: NivelCampo }> | Record<string, NivelCampo>;
   limites: Record<string, number>;
   objetivos: ObjetivoCatalogo[];
+  /** Selos do cartão no catálogo (até 3, texto curto). */
+  selos: string[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar. */
   obrigatorios: string[];
 }
@@ -410,6 +412,8 @@ export interface CampoNaoRestaurado {
 export interface ResultadoRestauracao extends DetalheAgente {
   camposNaoRestaurados: CampoNaoRestaurado[];
   camposInternosNaoRestaurados: number;
+  /** Bases da versão que foram arquivadas: o vínculo volta, mas impede a publicação até ser trocado ou removido. */
+  vinculosIndisponiveis: Array<{ baseId: string; baseNome: string; motivo: 'BASE_ARQUIVADA' }>;
 }
 
 export const ROTULO_ESTADO: Record<EstadoAgente, string> = {

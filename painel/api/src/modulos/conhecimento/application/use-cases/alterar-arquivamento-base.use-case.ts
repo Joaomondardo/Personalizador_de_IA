@@ -7,6 +7,7 @@ import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { eventoBaseRevisada } from '../../domain/eventos/base-revisada';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 import { exigirEscrita } from '../permissoes';
+import { TravaProdutosNaBase } from '../trava-produtos-na-base';
 import type { DetalheBase } from './dto';
 import { ObterBaseUseCase } from './obter-base.use-case';
 
@@ -22,6 +23,7 @@ export class AlterarArquivamentoBaseUseCase {
     private readonly eventos: EmissorEventos,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
     private readonly obter: ObterBaseUseCase,
+    private readonly trava?: TravaProdutosNaBase,
   ) {}
 
   arquivar(ctx: ContextoAcesso, baseId: string): Promise<DetalheBase> {
@@ -40,6 +42,7 @@ export class AlterarArquivamentoBaseUseCase {
       if (!base) throw new ErroNaoEncontrado('Não encontramos esta base de conhecimento.', 'BASE_NAO_ENCONTRADA');
       if (arquivar === (base.arquivadaEm !== null)) return this.obter.executar(ctx, baseId, t);
 
+      if (arquivar) await this.trava?.exigirBaseLivre(ctx, baseId, t);
       await this.repositorio.definirArquivamento(ctx, baseId, arquivar ? new Date() : null, t);
       const resumo = await this.repositorio.obterResumoBase(ctx, baseId, t);
       this.eventos.emitir(

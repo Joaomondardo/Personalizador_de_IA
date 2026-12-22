@@ -84,6 +84,7 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       limites: { ...perfil.limites },
       objetivos: copiarObjetivos(perfil, true),
       obrigatorios: [...perfil.obrigatorios],
+      selos: [...perfil.selos],
     };
   }
 
@@ -106,7 +107,7 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
     if (liberado) limites[chave] = valor;
   }
   const objetivos = 'objetivo.id' in permissoes ? copiarObjetivos(perfil, false) : [];
-  return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites, objetivos, obrigatorios: [...perfil.obrigatorios] };
+  return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites, objetivos, obrigatorios: [...perfil.obrigatorios], selos: [...perfil.selos] };
 }
 
 /** As orientações do sim e do não (`instrucaoSim`, `instrucaoNao`) vão ao prompt e são da Upp: o cliente não as recebe. */

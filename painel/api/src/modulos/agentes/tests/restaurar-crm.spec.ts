@@ -58,7 +58,7 @@ async function restaurar(opcoes: { perfil: PerfilAgente; configCriar?: Record<st
     { executar: async (_c: unknown, fn: (t: unknown) => Promise<unknown>) => fn({}) } as never,
     new PerfisApiService(null as never),
     { registrar: vi.fn(async () => undefined) } as never,
-    { executar: vi.fn(async () => ({})) } as never,
+    { executar: vi.fn(async () => ({ alertasBase: [] })) } as never,
   );
   const r = await uc.executar(ctx, 'a1', 1, { confirmar: true, revisaoBase: 1 });
   return { ativas: (gravado as ConfigAgente | null)?.habilidades.ativas, objetivo: (gravado as ConfigAgente | null)?.objetivo.id, r, servico };

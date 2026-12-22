@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroNaoEncontrado, ErroProibido, ErroValidacao } from '../../../../compartilhado/domain/erros';
+import { ErroConflito, ErroNaoEncontrado, ErroProibido, ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import type { EmpresaDetalhada } from '../../domain/empresa';
 import { EMPRESA_REPOSITORIO, type EmpresaRepositorio, type PatchEmpresa } from '../../domain/repositories/empresa-repositorio';
+import { PRODUTOS_NA_BASE_REPOSITORIO, type ProdutosNaBaseRepositorio } from '../../domain/repositories/produtos-na-base-repositorio';
 import { CAMPOS_DADOS_EMPRESA, validarCamposEditaveis } from '../../domain/services/regras-empresa';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class AlterarDadosEmpresaUseCase {
     @Inject(EMPRESA_REPOSITORIO) private readonly repositorio: EmpresaRepositorio,
     private readonly transacao: Transacao,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
+    @Inject(PRODUTOS_NA_BASE_REPOSITORIO) private readonly produtosNaBase?: ProdutosNaBaseRepositorio,
   ) {}
 
   /**
@@ -48,6 +50,13 @@ export class AlterarDadosEmpresaUseCase {
     return this.transacao.executar(ctxEscrita, async (t) => {
       const antes = await this.repositorio.buscarPorId(ctxEscrita, tenantId, t);
       if (!antes) throw new ErroNaoEncontrado('Empresa não encontrada.');
+      if (patch.produtos !== undefined && this.produtosNaBase) {
+        // A mesma trava das ações da Upp (copiar, cortar...): o texto não muda no meio de uma cópia.
+        await this.produtosNaBase.travar(ctxEscrita, tenantId, t);
+        const linha = await this.produtosNaBase.obter(ctxEscrita, tenantId, t);
+        // Texto PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+        if (linha && linha.estado !== 'DESCARTADO') throw new ErroConflito('Os produtos e serviços agora ficam na base de conhecimento. Edite o card Produtos e serviços.', 'PRODUTOS_NA_BASE');
+      }
       const depois = await this.repositorio.atualizar(ctxEscrita, tenantId, patch, t);
       await this.auditoria.registrar(
         ctx,
