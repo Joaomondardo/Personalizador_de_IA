@@ -61,6 +61,9 @@ const CONGELADAS: Record<string, string> = {
   // Frente D (PR D4): números do atendimento (3 tabelas com RLS) e `expurgar_vencidos` com o prazo delas; a habilidade nos dois
   // Gestores. Testes em migracao-0021.integracao.spec.ts e migracao-0021-dados.integracao.spec.ts.
   '0021_numeros_do_atendimento': 'b86cfc41f9180a8f21b04df9e8cbe18ac5b6ac0257f11bc2f6824eaf3114099f',
+  // DEV-364: só dados. Exemplos dos objetivos do catálogo, onde ainda não há nenhum. Teste em migracao-0022.integracao.spec.ts. A 0021 é da
+  // coleta dos números do atendimento.
+  '0022_exemplos_dos_objetivos': 'f51c478d50abf93beccd42ef9141385cf4e12b0b5c0c280e973f2e0e67525de7',
 };
 
 describe('migrações congeladas', () => {
