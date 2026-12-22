@@ -142,9 +142,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Clique em "Novo provedor".',
       'Cole a chave em "Chave da API" e escreva o "Nome". Nunca envie a chave por mensagem nem em captura de tela.',
       'Em "Modelos disponíveis", marque os modelos que os agentes podem usar.',
-      'Em "Faixas do Modelo de IA", ligue "Escolha por faixas" e diga o modelo de cada faixa.',
-      // PROPOSTA (textos-para-aprovar.md, seção 33).
-      'Se mudar uma faixa depois, os agentes que já existem continuam com o modelo atual.',
+      // PROPOSTA a segunda frase (textos-para-aprovar.md, seção 33).
+      'Em "Faixas do Modelo de IA", ligue "Escolha por faixas" e diga o modelo de cada faixa. Se mudar depois, os agentes que já existem não mudam de modelo.',
       'Clique em "Salvar". Na lista, a chave aparece só pelos 4 últimos caracteres.',
     ],
   }),

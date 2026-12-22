@@ -770,6 +770,6 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 | Área da Upp, Perfis, erros do campo | Use no máximo 500 caracteres. / Chave de habilidade inválida. | quando-usar.ts |
 | Área da Upp, Perfis, botão do aviso de modelo sem empresa | Abrir Empresas | perfis/[id]/conteudo.tsx |
 | Guia da Upp, publicar um modelo, passo novo no fim | Se o perfil mostrar o aviso de que nenhuma empresa consegue ver o modelo, falta liberar alguma na aba "Empresas". | guia-upp.ts |
-| Guia da Upp, cadastrar um provedor, passo novo depois das faixas | Se mudar uma faixa depois, os agentes que já existem continuam com o modelo atual. | guia-upp.ts |
+| Guia da Upp, cadastrar um provedor, segunda frase do passo das faixas | Se mudar depois, os agentes que já existem não mudam de modelo. | guia-upp.ts |
 | Guia da Upp, liberar uma habilidade, passo novo | Em "Quando o agente usa", escreva em que situação o agente usa a habilidade. O cliente lê esse texto, e ele vale quando o agente for publicado de novo. | guia-upp.ts |
 | Guia da Upp, ligar a transferência, passo 4 (trocado) | Leia "Quando o agente usa", logo abaixo da habilidade. Para mudar a condição neste agente, escreva na etapa "Regras" quando e para quem transferir. | guia-upp.ts |
