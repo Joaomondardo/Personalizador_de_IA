@@ -164,7 +164,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/guias');
     await aguardarCasca(page);
-    await buscar(page, page, 'palavra que nao existe', async () => {
+    await buscar(page, page, 'receita de bolo', async () => {
       await expect(page.getByText(R2_8_NADA_TITULO, { exact: true })).toBeVisible({ timeout: 1000 });
     });
     await expect(page.getByText(R2_8_NADA_TEXTO, { exact: true })).toBeVisible();
@@ -207,7 +207,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     await aguardarCasca(page);
     const titulos = page.locator('article.u-guia h2');
     // Palavras que só o guia da Upp tem: a tela avisa e mostra a lista do próprio cliente.
-    for (const termo of ['provedor', 'administrador', 'régua', 'nova empresa']) {
+    for (const termo of ['provedor', 'administrador', 'régua']) {
       await buscar(page, page, termo, async () => {
         await expect(page.getByText(R2_8_NADA_TITULO, { exact: true })).toBeVisible({ timeout: 1000 });
       });

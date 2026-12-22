@@ -123,6 +123,20 @@ test.describe('guia: busca por tarefa (funcao pura)', () => {
     expect(buscar('palavra que nao existe')).toEqual([]);
   });
 
+  test('a frase que nao esta escrita no guia e procurada palavra por palavra', () => {
+    expect(ids(buscar('quero alterar o tom'))[0]).toBe('tom');
+    expect(ids(buscar('como faço para enviar documentos'))[0]).toBe('documento');
+    // Palavra que esta em quase todas as tarefas ("agente") nao decide sozinha.
+    expect(ids(buscar('o agente usa o arquivo'))[0]).toBe('documento');
+    // Acerto so no conteudo leva ao trecho com mais palavras da pergunta.
+    expect(buscar('onde uso combinar varios arquivos', { etapa: 'conhecimento' })[0]).toMatchObject({ tarefa: { id: 'documento' } });
+    expect(buscar('horarios funcionamento')).toMatchObject([{ tarefa: { id: 'empresa' }, nivel: 'conteudo', trecho: 'b1-i0' }]);
+    // Publico e etapa continuam valendo, e so palavras sem assunto nao acham nada.
+    expect(ids(buscar('quero alterar o estilo do perfil'))).not.toContain('perfil');
+    expect(buscar('enviar documentos novos', { etapa: 'tom' })).toEqual([]);
+    expect(buscar('quero fazer isso')).toEqual([]);
+  });
+
   test('sem termo devolve todas as tarefas do publico, na ordem do guia, sem nivel nem trecho', () => {
     for (const termo of ['', '   ']) {
       const r = buscar(termo);
@@ -357,5 +371,55 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
     expect(texto).toContain(ETAPAS_EDITOR.find((e) => e.id === 'horarios')!.titulo);
     for (const daTela of ['Revise antes de publicar', 'Nota da publicação', 'selo Recomendado', 'cards obrigatórios']) expect(texto).toContain(daTela);
     for (const velho of ['Trabalhar no CRM', 'O painel recomenda Equilibrada', 'cartões obrigatórios']) expect(texto).not.toContain(velho);
+  });
+});
+
+// Perguntas do jeito que o cliente escreve (revisao da E8.1, 22/12): 16 delas nao achavam nada quando a busca so comparava a frase inteira.
+// A tarefa esperada precisa estar entre as tres primeiras.
+const PERGUNTAS: Array<[string, string]> = [
+  ['tom', 'identidade-tom'],
+  ['mudar o tom', 'identidade-tom'],
+  ['como mudar o tom', 'identidade-tom'],
+  ['documento', 'criar-base'],
+  ['adicionar um documento', 'criar-base'],
+  ['como adicionar um documento', 'criar-base'],
+  ['subir uma planilha', 'criar-base'],
+  ['pdf', 'criar-base'],
+  ['trocar o nome do agente', 'criar-agente'],
+  ['agente não responde', 'integracao'],
+  ['agente não está respondendo', 'integracao'],
+  ['ligar o whatsapp', 'integracao'],
+  ['token', 'integracao'],
+  ['transferir', 'regras-transferencia'],
+  ['transferir para humano', 'regras-transferencia'],
+  ['quero que ele passe para um atendente', 'regras-transferencia'],
+  ['voltar versão', 'publicar-versao'],
+  ['voltar versão anterior', 'publicar-versao'],
+  ['publicar', 'publicar-versao'],
+  ['apagar agente', 'localizar-agente'],
+  ['parar o agente', 'localizar-agente'],
+  ['preço dos produtos', 'dados-empresa'],
+  ['cnpj', 'dados-empresa'],
+  ['mudar saudação', 'identidade-tom'],
+  ['mensagem de boas vindas', 'identidade-tom'],
+  ['testar', 'modelo-teste'],
+  ['mudar o modelo', 'modelo-teste'],
+  ['quanto custa a ia', 'modelo-teste'],
+];
+
+test.describe('guia do cliente: perguntas como o cliente escreve', () => {
+  for (const [pergunta, esperada] of PERGUNTAS) {
+    test(`"${pergunta}" leva a ${esperada}`, () => {
+      const r = buscarTarefas(TAREFAS_CLIENTE, { termo: pergunta, publico: 'cliente' });
+      expect(ids(r).slice(0, 3)).toContain(esperada);
+    });
+  }
+
+  test('horário: alguma tarefa responde, com qualquer das duas formas de perguntar', () => {
+    for (const termo of ['mudar horário', 'horário da equipe']) expect(buscarTarefas(TAREFAS_CLIENTE, { termo, publico: 'cliente' }).length).toBeGreaterThan(0);
+  });
+
+  test('assunto que não está no guia continua sem resultado', () => {
+    expect(buscarTarefas(TAREFAS_CLIENTE, { termo: 'receita de bolo', publico: 'cliente' })).toEqual([]);
   });
 });
