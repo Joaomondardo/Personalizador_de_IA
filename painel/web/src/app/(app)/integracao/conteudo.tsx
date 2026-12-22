@@ -1,18 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import { Alerta, Botao, CabecalhoPagina, Campo, Cartao, Entrada, EstadoErro, EsqueletoPagina, ModalConfirmacao, Pagina, Selo, useToast } from '@/componentes';
+import { Alerta, Botao, CabecalhoPagina, Campo, Cartao, Entrada, EstadoErro, EsqueletoPagina, ModalConfirmacao, Pagina, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { integracaoApi } from '../../_api/integracao';
 import { useSessao } from '../../_sessao/ProvedorSessao';
+import { OQueEstaLigado } from './OQueEstaLigado';
+import { PASSOS } from './textos';
 
-/** Integração da empresa: só o token do Uppchannel. O valor nunca volta para a tela (só os 4 últimos caracteres). */
+/**
+ * Integração da empresa: o que está ligado (enviar e receber) e a chave de acesso do Uppchannel, cujo valor nunca volta para a tela (só os 4
+ * últimos caracteres). Quem só lê vê a situação, sem o que guarda, troca ou gera.
+ */
 export function ConteudoIntegracao() {
-  const { tratarErro } = useSessao();
+  const { sessao, tratarErro } = useSessao();
   const toast = useToast();
   const { dados, setDados, carregando, erro, recarregar } = useCarregar((s) => integracaoApi.obter(s), []);
-  const [token, setToken] = useState('');
+  const [chave, setChave] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<unknown>(null);
   const [local, setLocal] = useState<string | undefined>();
@@ -34,9 +39,9 @@ export function ConteudoIntegracao() {
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    const valor = token.trim();
+    const valor = chave.trim();
     if (valor.length < 8) {
-      setLocal('Informe o token do Uppchannel (pelo menos 8 caracteres).');
+      setLocal('Informe a chave de acesso do Uppchannel (pelo menos 8 caracteres).');
       return;
     }
     setLocal(undefined);
@@ -44,8 +49,8 @@ export function ConteudoIntegracao() {
     setSalvando(true);
     try {
       setDados(await integracaoApi.gravar({ uppchannelToken: valor }));
-      setToken('');
-      toast.sucesso(uppchannel.configurada ? 'Token do Uppchannel trocado.' : 'Token do Uppchannel guardado.');
+      setChave('');
+      toast.sucesso(uppchannel.configurada ? 'Chave de acesso do Uppchannel trocada.' : 'Chave de acesso do Uppchannel guardada.');
     } catch (err) {
       if (!tratarErro(err)) setErroEnvio(err);
     } finally {
@@ -53,14 +58,14 @@ export function ConteudoIntegracao() {
     }
   }
 
-  async function removerToken() {
+  async function removerChave() {
     setRemovendo(true);
     setErroRemocao(null);
     try {
       setDados(await integracaoApi.gravar({ uppchannelToken: null }));
       setRemover(false);
       setErroEnvio(null);
-      toast.sucesso('Token do Uppchannel removido.');
+      toast.sucesso('Chave de acesso do Uppchannel removida.');
     } catch (err) {
       if (!tratarErro(err)) setErroRemocao(mensagemDeErro(err));
     } finally {
@@ -71,62 +76,63 @@ export function ConteudoIntegracao() {
   return (
     <Pagina>
       <CabecalhoPagina titulo="Integração" descricao="A ligação da sua empresa com o Uppchannel, para os agentes responderem as conversas." />
-      <div className="u-integracao">
-        <Alerta tom="info" className="u-integracao__aviso">
-          O endereço pelo qual cada agente recebe as conversas (o webhook) é gerado pelo gestor da empresa (ou pela Upp). Em Agentes, abra o menu "..." do cartão e escolha "Webhook".
-        </Alerta>
-        <form onSubmit={salvar} noValidate>
-          <Cartao
-            titulo="Token do Uppchannel"
-            descricao="Permite que os agentes enviem as respostas pelo Uppchannel. Fica guardado cifrado e nunca aparece de novo na tela."
-            rodape={
-              <>
-                {uppchannel.configurada && (
-                  <Botao variante="secondary" onClick={() => { setErroRemocao(null); setRemover(true); }} disabled={salvando}>Remover token</Botao>
+      <OQueEstaLigado uppchannel={uppchannel} />
+      {sessao.papel === 'CLIENTE_GESTOR' && (
+        <div className="u-integracao">
+          <form onSubmit={salvar} noValidate>
+            <Cartao
+              titulo="Chave de acesso do Uppchannel"
+              descricao="Permite que os agentes enviem as respostas pelo Uppchannel. Fica guardada cifrada e nunca aparece de novo na tela."
+              rodape={
+                <>
+                  {uppchannel.configurada && (
+                    <Botao variante="secondary" onClick={() => { setErroRemocao(null); setRemover(true); }} disabled={salvando}>Remover chave</Botao>
+                  )}
+                  <Botao type="submit" carregando={salvando} textoCarregando="Salvando..." disabled={chave.trim() === ''}>{uppchannel.configurada ? 'Trocar chave' : 'Guardar chave'}</Botao>
+                </>
+              }
+            >
+              <div className="u-stack">
+                {geral && <Alerta tom="danger">{geral}</Alerta>}
+                {uppchannel.configurada && uppchannel.tokenFinal && <p className="u-apoio">A chave guardada termina em {uppchannel.tokenFinal}</p>}
+                {uppchannel.configurada ? (
+                  <p className="u-help">Para saber se a chave vale, clique em &ldquo;Testar ligação&rdquo;. Se o Uppchannel recusar, gere outra e guarde aqui.</p>
+                ) : (
+                  <Passos itens={PASSOS.enviar} />
                 )}
-                <Botao type="submit" carregando={salvando} textoCarregando="Salvando..." disabled={token.trim() === ''}>{uppchannel.configurada ? 'Trocar token' : 'Guardar token'}</Botao>
-              </>
-            }
-          >
-            <div className="u-stack">
-              {geral && <Alerta tom="danger">{geral}</Alerta>}
-              <div className="u-row">
-                <span>Situação atual:</span>
-                {uppchannel.configurada ? <Selo status="concluido">Token guardado</Selo> : <Selo status="pendente">Sem token</Selo>}
-                {uppchannel.configurada && uppchannel.tokenFinal && <span className="u-apoio">Termina em {uppchannel.tokenFinal}</span>}
+                <Campo
+                  rotulo={uppchannel.configurada ? 'Nova chave de acesso do Uppchannel' : 'Chave de acesso do Uppchannel'}
+                  erro={local ?? campos.uppchannelToken}
+                  ajuda={uppchannel.configurada ? 'Preencha só se quiser trocar a chave atual.' : 'Cole a chave que você gerou no Uppchannel.'}
+                >
+                  <Entrada type="password" revelavel value={chave} onChange={(e) => setChave(e.target.value)} autoComplete="new-password" disabled={salvando} />
+                </Campo>
               </div>
-              {/* Aprovados pelo João em 21/12: os quatro passos abaixo, só enquanto não há token. */}
-              {/* PENDENTE (texto para a Upp): onde se gera o token no Uppchannel e quem tem permissão para isso (P2 e P3). Não escrever nome de menu até a resposta. */}
-              {!uppchannel.configurada && (
-                <ol className="u-help" style={{ margin: 0, paddingLeft: '1.25rem' }}>
-                  <li>Gere o token no Uppchannel.</li>
-                  <li>Cole o token no campo abaixo e clique em &ldquo;Guardar token&rdquo;.</li>
-                  <li>Depois de guardado, só os 4 últimos caracteres aparecem.</li>
-                  <li>O painel só descobre se o token vale quando o agente tenta responder.</li>
-                </ol>
-              )}
-              {uppchannel.configurada && <p className="u-help">O painel guarda o token, mas só descobre se ele é válido quando o agente tenta enviar uma resposta ao Uppchannel. Se as respostas não chegarem, troque o token.</p>}
-              <Campo
-                rotulo={uppchannel.configurada ? 'Novo token do Uppchannel' : 'Token do Uppchannel'}
-                erro={local ?? campos.uppchannelToken}
-                ajuda={uppchannel.configurada ? 'Preencha só se quiser trocar o token atual.' : 'Cole o token que você gerou no Uppchannel.'}
-              >
-                <Entrada type="password" revelavel value={token} onChange={(e) => setToken(e.target.value)} autoComplete="new-password" disabled={salvando} />
-              </Campo>
-            </div>
+            </Cartao>
+          </form>
+          <Cartao titulo="Como receber mensagens" className="u-integracao__aviso">
+            <Passos itens={PASSOS.receber} />
           </Cartao>
-        </form>
-      </div>
+        </div>
+      )}
       <ModalConfirmacao
         aberto={remover}
         aoFechar={() => setRemover(false)}
-        aoConfirmar={removerToken}
+        aoConfirmar={removerChave}
         carregando={removendo}
         erro={erroRemocao}
-        titulo="Remover o token do Uppchannel?"
-        rotuloConfirmar="Remover token"
-        descricao={<p>Os agentes deixam de conseguir enviar respostas pelo Uppchannel até você guardar um token novo.</p>}
+        titulo="Remover a chave de acesso do Uppchannel?"
+        rotuloConfirmar="Remover chave"
+        descricao={<p>Os agentes deixam de conseguir enviar respostas pelo Uppchannel até você guardar uma chave nova.</p>}
       />
     </Pagina>
+  );
+}
+
+function Passos({ itens }: { itens: ReadonlyArray<string> }) {
+  return (
+    <ol className="u-help" style={{ margin: 0, paddingLeft: '1.25rem' }}>
+      {itens.map((t) => <li key={t}>{t}</li>)}
+    </ol>
   );
 }

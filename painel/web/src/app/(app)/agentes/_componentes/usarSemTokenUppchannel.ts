@@ -13,18 +13,23 @@ export function useSemTokenUppchannel(dep: string): boolean {
   return useCarregar((s) => semToken(s), [semToken, dep]).dados ?? false;
 }
 
-/** O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. Texto aprovado pelo João em 21/12. */
+/**
+ * As palavras de quem lê (E7.3): o cliente lê "chave de acesso"; a Upp, "token", com o aviso de que quem guarda é o cliente. Os textos de "não
+ * foi possível carregar" chegam das telas de Habilidades ainda com "o token".
+ */
 export function textoDoToken(texto: string, naUpp: boolean): string {
-  if (!naUpp) return texto;
-  return texto.replace('Falta guardar o token', 'Falta o cliente guardar o token').replace('Confira o token', 'Peça ao cliente para conferir o token');
+  if (!naUpp) return texto.replace('Confira o token em Integração', 'Confira a chave de acesso em Integração');
+  return texto
+    .replace('Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela', 'Falta o cliente guardar o token do Uppchannel em Integração. Sem ele')
+    .replace('Confira o token', 'Peça ao cliente para conferir o token');
 }
 
-// Textos aprovados pelo João em 19/12/2026.
+// Textos aprovados pelo João em 19/12/2026; "chave de acesso" no lugar de "token", em 22/12.
 export const TEXTOS_SEM_TOKEN = {
   titulo: 'Publicado, mas as respostas não chegam ao cliente',
-  corpo: 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.',
+  corpo: 'Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais.',
   tituloLista: 'Há agente publicado, mas as respostas não chegam ao cliente',
-  cartao: 'Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.',
+  cartao: 'Publicado, mas as respostas não chegam ao cliente: falta a chave de acesso do Uppchannel.',
   tituloPublicar: 'Dá para publicar, mas as respostas não chegam ao cliente',
   link: 'Abrir Integração',
 } as const;
