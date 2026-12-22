@@ -122,10 +122,10 @@ export function EtapaHorarioEquipe() {
                           Adicionar faixa
                         </Botao>
                         {doDia.length > 0 && (
-                        <Botao variante="ghost" tamanho="sm" icone="copiar" aria-label={`${T.copiar}: ${nome}`} onClick={() => abrirCopia({ dia, nome })}>
-                          {T.copiar}
-                        </Botao>
-                      )}
+                          <Botao variante="ghost" tamanho="sm" icone="copiar" aria-label={`${T.copiar}: ${nome}`} onClick={() => abrirCopia({ dia, nome })}>
+                            {T.copiar}
+                          </Botao>
+                        )}
                       </div>
                     )}
                   </div>
