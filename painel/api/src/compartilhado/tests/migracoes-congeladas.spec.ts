@@ -49,6 +49,8 @@ const CONGELADAS: Record<string, string> = {
   // Leitura de imagem com a chave da Upp (João, 21/12): limite diário de páginas por empresa e páginas no consumo. Teste em
   // migracao-0013.integracao.spec.ts.
   '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',
+  // DEV-363: tabela `produtos_na_base` (onde ficam os produtos de cada empresa), vazia. Teste em rls-produtos-na-base.integracao.spec.ts.
+  '0016_produtos_na_base': 'a7c49d164e0914285fd8e037ee37b88e8d4a650f5949cf269b749ab2619b13a0',
 };
 
 describe('migrações congeladas', () => {

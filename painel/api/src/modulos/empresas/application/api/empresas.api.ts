@@ -12,7 +12,7 @@ export type FonteDadosEmpresa = 'publicado' | 'rascunho';
 export interface DadosEmpresaParaInstrucoes {
   /** Nome interno da conta (`tenants.nome`). */
   nomeInterno: string;
-  /** Produtos e serviços: ainda em `tenants` (até a E3), iguais nas duas fontes. */
+  /** Produtos e serviços do cadastro (`tenants`), iguais nas duas fontes. Vazio quando a empresa já usa os da base (`CORTADO`): nunca as duas fontes. */
   produtos: string;
   /** Os seis campos da versão publicada ou do rascunho. `null` antes da 1ª publicação (`publicado`) ou sem rascunho (`rascunho`). */
   dados: DadosEmpresa | null;
