@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { MensagemTeste, ResultadoMensagemTeste } from '../../domain/teste';
+import type { EntradaTeste, MensagemTeste, ResultadoMensagemTeste } from '../../domain/teste';
 
 const contatoTesteSchema = z
   .object({
@@ -19,10 +19,19 @@ export const enviarMensagemSchema = z
   .strict();
 export type EnviarMensagemEntrada = z.infer<typeof enviarMensagemSchema>;
 
+export function paraEntradaTeste(corpo: EnviarMensagemEntrada): EntradaTeste {
+  return {
+    mensagem: corpo.mensagem,
+    ...(corpo.conversaId ? { conversaId: corpo.conversaId } : {}),
+    ...(corpo.agoraSimulado ? { agoraSimulado: new Date(corpo.agoraSimulado) } : {}),
+    ...(corpo.contatoTeste ? { contatoTeste: corpo.contatoTeste } : {}),
+  };
+}
+
 export const idAgenteSchema = z.string().uuid();
 
 /**
- * Serializador da conta cliente (spec 4.3 e SEC-08): o chat de teste é só de cliente, que nunca recebe `detalhes` nem `trecho`.
+ * Serializador da conta cliente (spec 4.3 e SEC-08): ela nunca recebe `detalhes` nem `trecho`.
  * O nome da equipe nas ações simuladas aparece: o gestor já vê as equipes no editor (decisão de 16/12/2026).
  */
 export function serializarMensagem(m: MensagemTeste): MensagemTeste {
