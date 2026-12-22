@@ -15,6 +15,7 @@ import {
   SITUACOES_CATALOGO,
   TIPOS_PERGUNTA,
   validarCatalogo,
+  validarSelos,
 } from '../../domain/catalogo';
 import type { DefinicaoPerfil } from '../../domain/perfil';
 import { normalizarPadroes, validarDefinicaoPerfil } from '../../domain/services/definicao-perfil';
@@ -87,6 +88,8 @@ const corpoBase = z.object({
   objetivos: z.array(objetivoSchema).optional(),
   obrigatorios: z.array(z.string().trim().min(1).max(60)).max(40).optional(),
   cardsBase: z.array(cardSchema).max(10).optional(),
+  // Os limites de tamanho e de quantidade ficam em `validarSelos` (uma regra só, com a mensagem de cada caso).
+  selos: z.array(z.string().trim().max(200)).max(20).optional(),
 });
 
 /**
@@ -99,6 +102,9 @@ export const definicaoPerfilSchema = corpoBase
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
     }
     for (const p of validarCatalogo(corpo)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
+    }
+    for (const p of validarSelos(corpo.selos ?? [])) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
     }
   })

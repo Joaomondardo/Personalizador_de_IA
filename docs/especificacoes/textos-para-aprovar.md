@@ -1,0 +1,532 @@
+# Textos para aprovar
+
+Este arquivo reúne, tela por tela, todos os textos que o código marca como PROPOSTA e que o João vai aprovar de uma vez. Nada aqui é oficial até o João aprovar: o que está escrito é o que o código mostra hoje, copiado como o usuário lê. Em cada tabela, "Onde aparece" diz o lugar na tela, "Texto proposto" traz o texto exato (quando o texto é montado, o espaço variável vem entre chaves, por exemplo {nome}) e "Arquivo" traz o caminho a partir da raiz do repositório e a linha aproximada da marca. As marcas PROPOSTA continuam no código até a aprovação; ninguém deve tirá-las antes.
+
+Cada seção começa com "Marcas:", que lista os números das linhas de `propostas.txt` (as 140 marcas levantadas) cobertas por aquela tabela. Quando o mesmo texto aparece em dois arquivos, cada arquivo tem a sua marca e as duas são contadas. A contagem final está no fim do arquivo.
+
+## 1. Escolher no catálogo
+
+Marcas: 62.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Diálogo de criar agente, ajuda do campo "Nome do agente" (modelo montado: a dica do modelo escolhido, um espaço e a frase fixa) | {dica do nome} Pode mudar depois. Antes: "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois." | painel/web/src/app/(app)/agentes/_componentes/ModalCatalogo.tsx:144 |
+| Dica do nome para a maioria dos modelos | É o nome que o cliente vê no WhatsApp. | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:62 (DICA_NOME, ~linha 66) |
+| Dica do nome para os Gestores (de Atendimento e de Relatórios) | É o nome que aparece quando você conversa com ele. | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:62 (DICA_NOME_GESTOR, ~linha 67) |
+
+## 2. Editor do agente: estrutura, navegação e esteira de criação
+
+Marcas: 1, 2, 3, 4, 5, 6, 7, 8, 53, 54, 55, 56.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Título da etapa 2, SDR | O que o seu SDR precisa conseguir? | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:40 (~linha 45); usado em painel/web/src/app/(app)/agentes/[id]/conteudo.tsx:263 |
+| Título da etapa 2, Vendedor | Como o seu Vendedor vende? | esteira.ts:40 (~linha 46) |
+| Título da etapa 2, Recepcionista | Para onde a sua Recepcionista encaminha? | esteira.ts:40 (~linha 47) |
+| Título da etapa 2, Financeiro | O que o seu Financeiro atende? | esteira.ts:40 (~linha 48) |
+| Título da etapa 2, Suporte | Como o seu Suporte ajuda? | esteira.ts:40 (~linha 49) |
+| Título da etapa 2, CS | Como o seu CS acompanha os clientes? | esteira.ts:40 (~linha 50) |
+| Título da etapa 2, Gestor de Atendimento | O que o seu Gestor acompanha? | esteira.ts:40 (~linha 51) |
+| Título da etapa 2, Gestor de Relatórios | Quais relatórios o seu Gestor entrega? | esteira.ts:40 (~linha 52) |
+| Título da etapa 2 para modelo fora da esteira (SDR consultivo, Pré-vendas, Atendimento geral); curto "Objetivo" | O que o seu agente precisa conseguir? | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:59 (~linha 60) |
+| Descrição da etapa do objetivo | É isso que faz o agente trabalhar do jeito da sua empresa. | vocabulario.ts:59 (~linha 60) |
+| Etapa 1: título, nome curto e descrição | Quem é o agente / Quem é / O modelo da Upp que você escolheu e o nome do agente. (antes da descrição: "O modelo da Upp que você escolheu e o que ele precisa conseguir nas conversas.") | vocabulario.ts:56 e :57 (~linha 58) |
+| Etapa Identidade: descrição | Como o agente assina as mensagens, como cumprimenta e como se despede. (antes: "O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede.") | vocabulario.ts:62 (~linha 63) |
+| Seletor de etapa no celular, etapa sem liberar | {n}. {título da etapa} (bloqueada) | painel/web/src/app/(app)/agentes/[id]/conteudo.tsx:291 (bloco da esteira; texto na linha ~685) |
+| Seletor de etapa no celular, etapa com pendências | {n}. {título da etapa} (com pendências) | conteudo.tsx:291 (~linha 685) |
+| Aviso sob a lista de etapas, enquanto o agente não foi publicado (modelo; {etapa} é o nome curto da primeira etapa que falta) | Na criação do agente, as etapas abrem em ordem. Conclua “{etapa}” para seguir. | painel/web/src/app/(app)/agentes/[id]/conteudo.tsx:666 |
+| Botão do rodapé na última etapa | Testar o agente | conteudo.tsx:694 |
+| Motivo quando a pessoa tenta avançar com um item travado (1 item) | Para continuar, resolva o item que falta nesta etapa. Ele está marcado acima. | conteudo.tsx:700 |
+| Motivo quando a pessoa tenta avançar com vários itens travados (modelo) | Para continuar, resolva os {n} itens que faltam nesta etapa. Eles estão marcados acima. | conteudo.tsx:700 |
+| Título do bloco recolhido de consumo e webhook | Consumo e webhook | conteudo.tsx:478 |
+| Aviso do webhook ainda não gerado, quando a pessoa pode gerar | Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Gere aqui, pelo botão "Gerar webhook". | conteudo.tsx:481 (~linhas 483 e 497) |
+| Aviso do webhook ainda não gerado, quando a pessoa não é gestor | Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Peça ao gestor da empresa para gerar o webhook. | conteudo.tsx:481 (~linhas 483 e 497) |
+| Link da pendência "empresa ainda não publicada", na lista de pendências gerais | Abrir os dados da empresa | conteudo.tsx:570 |
+
+## 3. Editor do agente, etapa "Quem é" e etapa do objetivo
+
+Marcas: 23, 24, 25, 40, 41, 42, 43, 44, 45, 49, 50.
+
+A etapa "Quem é" e a etapa do objetivo usam os títulos da seção 2. Os nomes de exemplo e as dicas do nome estão aqui e na seção 1.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Etapa "Quem é", título do quadro do modelo | Sobre este agente | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaQuem.tsx:25 (~linha 26) |
+| Etapa "Quem é", nota do quadro | Este agente é um modelo da Upp. Você ajusta os detalhes nas próximas etapas. | EtapaQuem.tsx:25 (~linha 27) |
+| Etapa do objetivo, título e frase | Objetivo do agente / Escolha o que este agente precisa conseguir nas conversas. | EtapaQuem.tsx:25 (~linhas 28 e 29) |
+| Rótulo do objetivo já escolhido | Objetivo escolhido | EtapaQuem.tsx:25 (~linha 30) |
+| Título do bloco de perguntas | Perguntas sobre o objetivo | EtapaQuem.tsx:25 (~linha 31) |
+| Frase do bloco de perguntas | Responda com os botões. As marcadas com * são obrigatórias; nas outras, sem resposta, o agente segue o padrão. | EtapaQuem.tsx:25 (~linha 33) |
+| Erro de pergunta obrigatória sem resposta | Responda esta pergunta. Ela é obrigatória para este agente. | EtapaQuem.tsx:25 (~linha 34) |
+| Botão de limpar a resposta | Limpar resposta | EtapaQuem.tsx:25 (~linha 35) |
+| Opção "Outro" das perguntas de várias opções e pergunta que abre ao marcá-la | Outro / Qual? | EtapaQuem.tsx:36 (~linhas 37 e 38) |
+| Título da lista de exemplos do objetivo | Exemplos: | EtapaQuem.tsx:25 (~linha 39) |
+| Campo "Nome do agente", texto de exemplo por modelo (modelo: Ex.: {nome}) | SDR: Ex.: Lia. Vendedor: Ex.: Bia. Recepcionista: Ex.: Ana. Financeiro: Ex.: Clara. Suporte: Ex.: Max. CS: Ex.: Lu. Gestor de Atendimento: Ex.: Painel. Gestor de Relatórios: Ex.: Relatórios. Modelo fora da esteira: Ex.: Bia | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:73 (~linhas 77 a 86); uso em EtapaQuem.tsx:67 |
+| Campo "Nome do agente", ajuda | É o nome que o cliente vê no WhatsApp. (Gestores: É o nome que aparece quando você conversa com ele.) Com assinatura ligada e nome com caracteres removidos, soma: Os caracteres * _ ~ ` , as quebras de linha e os caracteres invisíveis não aparecem na assinatura. | EtapaQuem.tsx:51 (~linha 52); esteira.ts:62 |
+| Pergunta de link, texto de exemplo no campo | https:// | EtapaQuem.tsx:243 |
+| Pergunta de link, erro do link inválido (modelo; vem seguido do aviso) | Informe um link completo, começando com http:// ou https://. {mesmo texto}. Enquanto isso, este link não é salvo. | painel/web/src/app/(app)/agentes/[id]/_editor/respostas.ts:64; EtapaQuem.tsx:234 (a linha da marca é o comentário da resposta antiga) |
+| Opção "Outro" marcada sem texto, erro | Escreva o que ele também pergunta, ou desmarque "Outro". | respostas.ts:54 |
+
+## 4. Editor do agente, etapa Regras
+
+Marcas: 46, 47, 51.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Rótulo do campo de temas | Temas a evitar | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:22 (~linha 23) |
+| Rótulo do campo de informações | Sempre mencionar | vocabulario.ts:22 (~linha 24) |
+| Ajuda dos temas a evitar | Assuntos que o agente não responde. Quando o contato falar deles, o agente passa o atendimento para uma pessoa da sua equipe. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaRegras.tsx:58 (~linha 73) |
+| Ajuda dos temas a evitar quando há destinos (modelo) | Esses assuntos vão para: {destinos}. | EtapaRegras.tsx:58 (~linha 74) |
+| Temas a evitar: rótulos | Tema / Adicionar tema / exemplo: Ex.: negociação de dívida | EtapaRegras.tsx:58 (~linha 81) |
+| Temas a evitar sem transferência no modelo | Este agente não passa atendimentos para a sua equipe, então não dá para cadastrar temas a evitar. Para isso, fale com a Upp. | EtapaRegras.tsx:58 (~linha 78) |
+| Temas a evitar com transferência desligada | Ligue a transferência de atendimento em Habilidades para cadastrar temas a evitar. | EtapaRegras.tsx:58 (~linha 79) |
+| Campo "Sempre mencionar": rótulos | Informação / Adicionar informação / exemplo: Ex.: frete grátis para compras acima de R$ 200 | EtapaRegras.tsx:93 (~linha 96) |
+| Campo "Sempre mencionar": ajuda | Informações que o agente cita quando o assunto da conversa tiver relação com elas. Ele não repete isso em toda resposta. | EtapaRegras.tsx:93 (~linha 96) |
+
+## 5. Editor do agente, etapa Conhecimento e cards da base
+
+Marcas: 19, 20, 21, 26, 27, 28, 29.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Aviso depois de salvar a base criada para o agente (modelo) | Criamos a base "{nome da base}" para este agente. | painel/web/src/app/(app)/agentes/[id]/_editor/CardsDaBase.tsx:64 |
+| Dica dos botões do card, sem preenchimento da empresa e com opção de adicionar resposta | Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card. | CardsDaBase.tsx:105 (~linha 107) |
+| Dica dos botões do card, quando há base vinculada | Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link. | CardsDaBase.tsx:105 (~linha 108) |
+| Dica dos botões do card preenchido pela empresa | Este card vem da etapa Produtos e serviços. Use Editar para mudar. | CardsDaBase.tsx:105 (~linha 109) |
+| Aviso no card preenchido pela empresa | Preenchido na etapa Produtos e serviços | CardsDaBase.tsx:120 |
+| Base não vinculável porque tem itens com erro | Esta base tem itens com erro. Abra a base para ver o motivo. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaConhecimento.tsx:141 e :145 |
+| Base não vinculável porque ainda processa | Os itens ainda estão sendo processados. Aguarde alguns instantes. | EtapaConhecimento.tsx:141 e :146 |
+| Base não vinculável porque está vazia | Adicione pelo menos um item à base antes de vinculá-la. | EtapaConhecimento.tsx:141 e :147 |
+
+Observação: a marca da linha 141 é o cabeçalho dos três textos; as marcas de 145, 146 e 147 repetem a palavra PROPOSTA em cada um. As quatro foram contadas.
+
+## 6. Editor do agente, etapa Horário da equipe
+
+Marcas: 33, 57.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Etapa: título, nome curto e descrição | Horário da equipe / Horário / Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe. | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:70 (~linha 71) |
+| Título do grupo | Dias e horários de atendimento da equipe | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHorarioEquipe.tsx:11 (~linha 33) |
+| Descrição do grupo | O agente responde a qualquer hora. Este horário só diz quando a sua equipe está disponível para assumir a conversa. Horário de Brasília, sem feriados. Para atender além da meia-noite, cadastre o fim do dia até 24:00 e o começo do dia seguinte. | EtapaHorarioEquipe.tsx:11 (~linha 34) |
+| Alerta, título | Este horário não é o da empresa | EtapaHorarioEquipe.tsx:11 (~linha 36) |
+| Alerta, texto | O horário de funcionamento da empresa, em "Sobre a empresa", só serve para o agente informar quando vocês abrem. Para decidir se pode transferir, vale só o horário da equipe daqui. | EtapaHorarioEquipe.tsx:11 (~linha 37) |
+| Aviso de faixas juntadas, título | Juntamos faixas que se encontravam | EtapaHorarioEquipe.tsx:11 (~linha 46) |
+| Aviso de faixas juntadas, texto (modelo) | {dias}: faixas que se sobrepunham ou se encostavam viraram uma só. | EtapaHorarioEquipe.tsx:11 (~linha 47) |
+| Estado sem horário | Nenhum horário cadastrado. Sem ele, o agente não pode ser publicado. | EtapaHorarioEquipe.tsx:11 (~linha 51) |
+| Botão do estado sem horário | Usar segunda a sexta, das 08:00 às 18:00 | EtapaHorarioEquipe.tsx:11 (~linha 59) |
+| Dia sem faixa | Sem atendimento | EtapaHorarioEquipe.tsx:11 (~linha 69) |
+| Entre início e fim da faixa; botão de nova faixa | às / Adicionar faixa | EtapaHorarioEquipe.tsx:11 (~linhas 77 e 91) |
+| Nomes para leitor de tela (modelos) | {dia}, faixa {n}, início; {dia}, faixa {n}, fim; Remover a faixa {n} de {dia}; Adicionar faixa: {dia} | EtapaHorarioEquipe.tsx:11 (~linhas 76 a 78 e 90) |
+| Grupo de fora do horário, título | Fora do horário da equipe | EtapaHorarioEquipe.tsx:11 (~linha 101) |
+| Grupo de fora do horário, descrição | Orientação opcional sobre o que o agente diz quando alguém pede para falar com a equipe e ela não está atendendo. É uma orientação para o agente, não um texto enviado palavra por palavra. | EtapaHorarioEquipe.tsx:11 (~linha 101) |
+| Campo da orientação: rótulo | Orientação para fora do horário | EtapaHorarioEquipe.tsx:11 (~linha 102) |
+| Campo da orientação: sugestão (aparece no texto de exemplo e na ajuda, com "Sugestão: " antes) | Nossa equipe está fora do horário agora e volta a atender no próximo expediente. Enquanto isso, sigo por aqui para ajudar no que der. | EtapaHorarioEquipe.tsx:11 (~linha 12) |
+| Erro de orientação longa (modelo) | A orientação tem {n} caracteres e o máximo é 300. Encurte para salvar. | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:160 (sem marca própria; cobre a marca da linha 11) |
+
+## 7. Editor do agente, etapa Habilidades
+
+Marcas: 17, 30, 31, 32.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Selo de habilidade sugerida | Sugerida para este agente | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaHabilidades.tsx:72 |
+| Alerta de habilidade que precisa do token ligada sem token, texto | Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais. | EtapaHabilidades.tsx:83 (~linha 85) |
+| Alerta de habilidade sem token, link | Abrir Integração | EtapaHabilidades.tsx:83 (~linha 84) |
+| Alerta de transferência sem instrução, título (o João já aprovou em 19/12; a marca é só sobre a palavra "regras") | Falta dizer quando transferir | EtapaHabilidades.tsx:90 (~linha 93) |
+| Alerta de transferência sem instrução, texto | Ligar esta habilidade não basta: o agente só transfere quando as instruções mandarem. Escreva nas regras quando e para quem transferir. Ex.: "Se o contato pedir orçamento, transfira para a equipe Comercial." | EtapaHabilidades.tsx:90 (~linha 99) |
+| Alerta de transferência sem instrução, botão (o mesmo botão aparece ao fim das ações) | Ir para Regras | EtapaHabilidades.tsx:90 (~linha 95); painel/web/src/app/(app)/agentes/[id]/_editor/AcoesHabilidades.tsx:205 (~linha 208) |
+
+## 8. Editor do agente, aviso "Estou ciente"
+
+Marcas: 18, 22.
+
+O aviso aparece no fim da etapa quando a pessoa tenta continuar com um campo recomendado vazio. Cada item é "Campo: risco". Os campos e os riscos abaixo estão em `esteira.ts`; os riscos das perguntas opcionais vêm do catálogo (campo `aviso` da pergunta, editado pela Upp).
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Aviso, frase de abertura | Antes de continuar, veja o que pode acontecer com o atendimento: | painel/web/src/app/(app)/agentes/[id]/_editor/AvisoEstouCiente.tsx:8 (~linha 38) |
+| Aviso, botão | Estou ciente | AvisoEstouCiente.tsx:8 (~linha 28) |
+| Aviso, como resolver (ações; 1 ou várias) | Ou ligue a ação. / Ou ligue as ações. Cada uma que você liga sai do aviso. | AvisoEstouCiente.tsx:8 (~linha 17) |
+| Aviso, como resolver (campos; 1 ou vários) | Ou preencha o campo. / Ou preencha os campos. Cada um que você preenche sai do aviso. | AvisoEstouCiente.tsx:8 (~linha 17) |
+| Dados da empresa, nomes dos campos | Público-alvo; Diferenciais; Horário de funcionamento e canais; Horário de funcionamento; Canais de contato. Link: Abrir Sobre a empresa | painel/web/src/app/(app)/agentes/[id]/_editor/esteira.ts:1 (~linhas 106 a 110 e 189) |
+| Empresa, SDR, público-alvo | Sem isso, seu agente pode não interpretar e qualificar corretamente seus leads. | esteira.ts:1 (~linha 117) |
+| Empresa, SDR, diferenciais | Sem isso, ele não tem como dizer por que escolher vocês, e o interessado pode esfriar antes de chegar ao vendedor. | esteira.ts:1 (~linha 118) |
+| Empresa, SDR, horário e canais | Se pedirem endereço, telefone ou horário, ele não vai saber responder. | esteira.ts:1 (~linha 119) |
+| Empresa, Vendedor, público-alvo | Sem isso, seu agente pode não entender quem é o cliente ideal e oferecer o produto errado. | esteira.ts:1 (~linha 122) |
+| Empresa, Vendedor, diferenciais | Sem isso, ele não tem como mostrar por que comprar com vocês, e o "tá caro" fica mais difícil de contornar. | esteira.ts:1 (~linha 123) |
+| Empresa, Vendedor, horário e canais | Se o cliente pedir endereço, telefone ou horário da loja, ele não vai saber responder. | esteira.ts:1 (~linha 124) |
+| Empresa, Recepcionista, horário | Se perguntarem que horas a empresa abre, ela não vai saber responder. | esteira.ts:1 (~linha 127) |
+| Empresa, Recepcionista, canais | Se perguntarem o endereço ou o telefone, ela não vai saber responder. Essas são das perguntas que mais chegam na recepção. | esteira.ts:1 (~linha 128) |
+| Empresa, Financeiro, canais | Se o cliente pedir um e-mail para mandar o comprovante ou o endereço da empresa, ele não vai saber responder. | esteira.ts:1 (~linha 131) |
+| Empresa, Suporte, canais | Se o cliente pedir outro canal de suporte, como e-mail ou telefone, ele não vai saber responder. | esteira.ts:1 (~linha 134) |
+| Empresa, CS, diferenciais | Sem isso, ele não consegue lembrar ao cliente o valor do que ele contratou quando estiver em dúvida se continua. | esteira.ts:1 (~linha 137) |
+| Empresa, CS, canais | Se o cliente pedir outro canal, como e-mail ou telefone, ele não vai saber responder. | esteira.ts:1 (~linha 138) |
+| Card sem conteúdo, SDR, perguntas frequentes | Ele vai passar para o vendedor dúvidas simples que poderia responder sozinho. | esteira.ts:1 (~linha 175) |
+| Card, Vendedor, objeções | Sem respostas aprovadas, ele contorna objeções com argumentos genéricos e pode perder a venda no "vou pensar". | esteira.ts:1 (~linha 177) |
+| Card, Vendedor, perguntas frequentes | Ele vai passar para a equipe dúvidas simples que poderia responder sozinho. | esteira.ts:1 (~linha 178) |
+| Card, Recepcionista, o que perguntar | Sem isso, ela passa a pessoa só com o assunto, e o setor precisa perguntar o resto. | esteira.ts:1 (~linha 181) |
+| Card, Recepcionista, perguntas frequentes | Ela vai passar para um setor dúvidas simples que poderia responder sozinha. | esteira.ts:1 (~linha 182) |
+| Card, Financeiro, perguntas frequentes | Ele vai passar para a equipe dúvidas simples que poderia responder sozinho. | esteira.ts:1 (~linha 185) |
+| Card, Suporte, perguntas frequentes | Ele vai passar para um técnico dúvidas simples que poderia responder sozinho. | esteira.ts:1 (~linha 187) |
+| Card, CS, jeito e cultura | Sem isso, ele atende de um jeito genérico, sem o jeito da sua empresa de cuidar do cliente. | esteira.ts:1 (~linha 189) |
+| Card, Gestor de Atendimento, leitura dos números | Sem isso, ele mostra os números sem dizer o que é normal ou preocupante para a sua operação. | esteira.ts:1 (~linha 192) |
+| Card, Gestor de Relatórios, leitura dos números | Sem isso, ele pode fechar a semana num dia diferente do seu e contar feriado ou campanha como um dia normal. | esteira.ts:1 (~linha 196) |
+| Card, Gestor de Relatórios, uso dos relatórios | Sem isso, ele destaca os números na ordem padrão, e o que a sua reunião precisa pode ficar no meio do relatório. | esteira.ts:1 (~linha 197) |
+| Card sem texto próprio (qualquer agente) | Sem isso, o agente responde com menos informação sobre esse assunto. | esteira.ts:1 (~linha 202) |
+| Habilidade desligada, geral (Vendedor, Financeiro, Suporte, CS: consultar contato) | Desligado, ele pode pedir de novo o nome de quem já é cliente. | esteira.ts:1 (~linha 213) |
+| Habilidade desligada, encerrar conversa (Financeiro, Suporte, CS) | Desligado, conversas já resolvidas ficam abertas na sua fila. | esteira.ts:1 (~linha 214) |
+| Habilidade desligada, SDR, consultar contato | Desligado, ele pode perguntar de novo o nome de quem já é contato. | esteira.ts:1 (~linha 217) |
+| Habilidade desligada, Vendedor, card no CRM | Desligado, você fica sem registro das vendas e negociações que ele conduziu. | esteira.ts:1 (~linha 218) |
+| Habilidade desligada, Recepcionista, consultar contato | Desligado, ela pode perguntar de novo o nome de quem já é cliente. | esteira.ts:1 (~linha 219) |
+| Habilidade desligada, Recepcionista, encerrar conversa | Desligado, conversas que não precisaram de setor ficam abertas na sua fila. | esteira.ts:1 (~linha 219) |
+| Habilidade desligada, CS, anotar no card | Desligado, a opinião e as pendências do cliente não ficam registradas. | esteira.ts:1 (~linha 222) |
+
+## 9. Editor do agente, etapa Modelo de IA
+
+Marcas: 34, 35, 36, 37, 38, 39, 59, 61, 71, 72, 75.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Descrição da etapa Modelo de IA | Quem gera as respostas do agente e o que ele diz quando não consegue responder. | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:74 (~linha 75) |
+| Grupo, descrição (cartões por modelo) | Quem gera as respostas do agente. Escolha um e, depois, o quanto ele deve pensar antes de responder. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaIA.tsx:89 (~linha 129) |
+| Faixa de custo no cartão do modelo | Custo baixo / Custo médio / Custo alto | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:203 (~linha 204) |
+| Cartão do modelo sem chave cadastrada | Sem chave cadastrada. Fale com a Upp. | EtapaIA.tsx:89 (~linha 144) |
+| Nenhum modelo liberado (cliente) | A Upp ainda não liberou nenhum modelo de IA para o seu agente. Fale com a Upp. | EtapaIA.tsx:89 (~linha 125) |
+| Falha ao carregar os modelos | Não foi possível carregar os modelos de IA. | EtapaIA.tsx:89 (~linha 125) |
+| Escolha por faixas, descrição do grupo | Quem gera as respostas do agente. Escolha a faixa que combina com o seu atendimento: a Upp cuida do resto. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaIA.tsx:174 (~linha 207) |
+| Faixa recomendada, selo | Recomendado | EtapaIA.tsx:174 (~linha 222) |
+| Faixa Econômica: símbolo e frase | $ / Menor custo. Boa para atendimentos simples e de muito volume. | painel/web/src/app/_api/faixas.ts:20 e :23 (~linhas 21 e 25) |
+| Faixa Equilibrada: símbolo e frase | $$ / Equilíbrio entre qualidade e custo. Serve para a maioria dos atendimentos. | faixas.ts:20 e :23 (~linhas 21 e 26) |
+| Faixa Avançada: símbolo e frase | $$$ / Mais precisa, com custo maior. Para atendimentos que pedem mais cuidado. | faixas.ts:20 e :23 (~linhas 21 e 27) |
+| Faixa definida pela Upp (aviso quando o modelo atual não bate com nenhuma faixa) | Configuração definida pela Upp. Escolha uma faixa se quiser trocar. | EtapaIA.tsx:174 (~linha 235) |
+| Faixa definida pela Upp (texto fixo quando não pode editar) | Configuração definida pela Upp | EtapaIA.tsx:174 (~linha 232) |
+| Faixa mais barata que a recomendada: abertura | Antes de continuar, veja o que pode acontecer com o atendimento: | EtapaIA.tsx:175 (~linha 250) |
+| Faixa mais barata: a escolha ainda não vale (modelo) | A faixa {faixa} só passa a valer depois do "Estou ciente". | EtapaIA.tsx:251 |
+| Faixa mais barata: risco (modelo) | Modelo de IA: a faixa {faixa} custa menos do que a recomendada para este agente ({recomendada}). As respostas podem ficar menos precisas, e o agente pode errar mais nas conversas difíceis. | EtapaIA.tsx:175 (~linha 254) |
+| Faixa mais barata: botões | Estou ciente / Ou / usar a faixa recomendada ({recomendada}) | EtapaIA.tsx:174 (~linhas 241 a 245) |
+| Provedor sem lista, para a conta cliente | A Upp ainda não liberou nenhum provedor de IA para a sua empresa. Fale com a Upp. | EtapaIA.tsx:323 |
+| Mensagem de problema, ajuda do campo | Se você deixar em branco, volta a mensagem padrão deste modelo: sem mensagem, a pessoa ficaria sem resposta. | EtapaIA.tsx:467 (~linha 468) |
+| Sugestão de "bom para" de um modelo, gpt-6.2-sol (custo alto) | Acertou 99% das conversas de teste. Para quando a precisão importa mais que o custo. | painel/web/src/app/_api/sugestoes-modelo.ts:4 (~linha 12) |
+| Sugestão de "bom para", gpt-6-luna (custo baixo) | Acertou 98% das conversas de teste, com o menor custo. | sugestoes-modelo.ts:4 (~linha 13) |
+| Sugestão de "bom para", gpt-5.6-luna (custo baixo) | Acertou 97% das conversas de teste, com custo baixo. | sugestoes-modelo.ts:4 (~linha 14) |
+| Sugestão de "bom para", gpt-6.1-terra (custo médio) | Acertou 88% das conversas de teste e errou mais fatos sobre a empresa. | sugestoes-modelo.ts:4 (~linha 15) |
+
+## 10. Publicar
+
+Marcas: 12, 13, 14.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Nota da primeira publicação, já preenchida | Primeira publicação | painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx:47 (~linha 49) |
+| Descrição do modal, republicação com webhook (modelo) | Cria a versão {n}. Ela passa a atender os clientes nas próximas mensagens. | ModalPublicar.tsx:77 (~linha 82) |
+| Descrição do modal, republicação sem webhook (modelo) | Cria a versão {n}. O agente só atende clientes reais depois que o webhook for gerado. | ModalPublicar.tsx:77 (~linha 80) |
+| Descrição do modal, primeira publicação com webhook | Esta é a primeira publicação. Depois dela o agente passa a atender clientes reais. | ModalPublicar.tsx:77 (~linha 85) |
+| Descrição do modal, primeira publicação sem webhook | Esta é a primeira publicação. O agente só passa a atender clientes reais depois que o webhook for gerado. | ModalPublicar.tsx:77 (~linha 84) |
+| Alerta "Você seguiu sem", título | Você seguiu sem | ModalPublicar.tsx:183 |
+| Alerta "Você seguiu sem", item (modelo) | {campo}: {risco} | ModalPublicar.tsx:183 (~linha 188) |
+| Alerta "Você seguiu sem", botão (nome acessível: Preencher agora: {campo}) | Preencher agora | ModalPublicar.tsx:183 (~linha 194) |
+
+## 11. Versões
+
+Marcas: 9.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Alerta de rascunho alterado por outra pessoa, título | O rascunho mudou | painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx:186 (~linha 189) |
+| Alerta, botão | Atualizar a tela | versoes/conteudo.tsx:186 (~linha 189) |
+| Alerta, texto | Alguém alterou este agente depois que você abriu esta tela, ou ele foi alterado em outra aba. A versão não foi restaurada e o rascunho continua como estava. Atualize a tela e, se ainda quiser, restaure de novo. | versoes/conteudo.tsx:186 (~linha 190) |
+
+## 12. Teste
+
+Marcas: 15, 16.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Botão ao lado de cada motivo que impede o teste (nome acessível: Ir para a etapa {etapa}) | Ir para a etapa | painel/web/src/app/(app)/agentes/[id]/_componentes/PainelTeste.tsx:436 (~linha 438) |
+| Painel de situação simulada, título do grupo | Horário do teste | painel/web/src/app/(app)/agentes/[id]/_componentes/SimularSituacao.tsx:80 (~linha 82) |
+| Campo de data e hora simulada | Testar como se fosse (horário de Brasília) | SimularSituacao.tsx:80 (~linha 83) |
+| Ajuda do campo | Deixe vazio para usar o horário de agora. | SimularSituacao.tsx:80 (~linha 83) |
+| Situação da equipe, sem horário cadastrado | Horário da equipe: não cadastrado. | SimularSituacao.tsx:80 (~linha 87) |
+| Situação da equipe, dentro do horário | Horário da equipe: dentro do horário. O agente pode transferir normalmente. | SimularSituacao.tsx:80 (~linha 87) |
+| Situação da equipe, fora do horário | Horário da equipe: fora do horário. O agente avisa antes de transferir. | SimularSituacao.tsx:80 (~linha 87) |
+| Aviso de situação alterada | Alterado. Vale a partir da próxima mensagem que você enviar. | SimularSituacao.tsx:80 (~linha 92) |
+
+## 13. Integração e webhook
+
+Marcas: 10, 11, 63, 64.
+
+A frase "Falta gerar o endereço do webhook" e o título "Consumo e webhook" (marcas 3 e 4) estão na seção 2. Aqui ficam o consumo, o webhook e a integração.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Consumo, estimativa (modelo) | Estimativa por mensagem: {n} tokens. É uma estimativa. | painel/web/src/app/(app)/agentes/[id]/_componentes/IndicadorConsumo.tsx:19 (~linha 22) |
+| Consumo, quando o modelo não tem contador exato | É uma estimativa aproximada: o modelo escolhido não tem contador exato. | IndicadorConsumo.tsx:19 (~linha 23) |
+| Consumo, chave da Upp (modelo; vem depois do texto de "Sem ações...") | O custo vai para a chave de IA da Upp, que a sua empresa usa. | IndicadorConsumo.tsx:34 (~linha 38) |
+| Consumo, chave da empresa (já existia) | O custo vai para a chave de IA da sua empresa. | IndicadorConsumo.tsx:34 (~linha 39) |
+| Modal do webhook, abertura dos passos | Para o agente receber as conversas: | painel/web/src/app/(app)/agentes/_componentes/ModalWebhookAgente.tsx:156 (~linha 159) |
+| Modal do webhook, passo 1 | Copie o endereço do webhook acima. | ModalWebhookAgente.tsx:156 (~linha 161) |
+| Modal do webhook, passo 2 | Cadastre o endereço no canal, no Uppchannel. | ModalWebhookAgente.tsx:156 (~linha 162) |
+| Integração, passo 1 (só enquanto não há token) | Gere o token no Uppchannel. | painel/web/src/app/(app)/integracao/conteudo.tsx:98 (~linha 102) |
+| Integração, passo 2 | Cole o token no campo abaixo e clique em “Guardar token”. | integracao/conteudo.tsx:98 (~linha 103) |
+| Integração, passo 3 | Depois de guardado, só os 4 últimos caracteres aparecem. | integracao/conteudo.tsx:98 (~linha 104) |
+| Integração, passo 4 | O painel só descobre se o token vale quando o agente tenta responder. | integracao/conteudo.tsx:98 (~linha 105) |
+
+## 14. Sobre a empresa
+
+Marcas: 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99.
+
+Arquivo único: painel/web/src/app/_componentes/dados-empresa/textos.ts. Os textos de horário e canais também têm o mesmo texto na API (seção 18).
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Aviso ao sair com alterações não salvas, título | Sair sem salvar? | textos.ts:78 (~linha 79) |
+| Aviso ao sair, texto | Os dados da empresa têm alterações que ainda não foram salvas. Se você sair agora, elas serão perdidas. | textos.ts:80 (~linha 81) |
+| Aviso ao sair, botão | Sair sem salvar | textos.ts:82 (~linha 83) |
+| Botão Publicar desativado, nada mudou | Não há alterações para publicar: os dados são os mesmos da versão publicada. | textos.ts:88 (~linha 89) |
+| Botão Publicar desativado, empresa sem nada salvo | Ainda não há dados para publicar: preencha os campos primeiro. | textos.ts:90 (~linha 91) |
+| Horário, título da seção | Horário de funcionamento | textos.ts:153 (~linha 154) |
+| Horário, ajuda | Opcional. O agente usa este horário para responder quando a empresa abre e se está aberta agora. Fora do horário, ele continua atendendo. | textos.ts:155 (~linha 156) |
+| Horário, estado sem horário | Horário não informado. Se alguém perguntar, o agente diz que não tem essa informação. | textos.ts:157 (~linha 158) |
+| Horário, botão que cria o horário | Informar horário | textos.ts:159 (~linha 160) |
+| Horário, botão que apaga | Remover horário | textos.ts:161 (~linha 162) |
+| Horário, dias | Segunda-feira, Terça-feira, Quarta-feira, Quinta-feira, Sexta-feira, Sábado, Domingo | textos.ts:163 (~linha 164) |
+| Horário, opções do dia | Aberto / Fechado | textos.ts:165 (~linhas 166 e 167) |
+| Horário, entre início e fim | às | textos.ts:168 (~linha 169) |
+| Horário, nome acessível do seletor (modelo) | {dia}, período {n}, início ou fim | textos.ts:170 (~linha 171) |
+| Horário, seletor em rolagem | Hora / Minuto / Pronto | textos.ts:172 (~linhas 173 a 175) |
+| Horário, botões de período | Adicionar período / Remover o período {n} de {dia} | textos.ts:176 (~linhas 177 e 178) |
+| Horário, copiar para outros dias | Copiar para outros dias; Copiar o horário de {dia} para outros dias; Copiar o horário de {dia}; Escolha os dias que vão ficar com o mesmo horário. Lembre de salvar depois.; Copiar; Escolha ao menos um dia. | textos.ts:179 (~linhas 180 a 185) |
+| Horário, aviso de fim antes do início | O fim vem antes do início. | textos.ts:186 (~linha 187) |
+| Horário, aviso de períodos sobrepostos | O segundo período precisa começar depois do fim do primeiro. | textos.ts:186 (~linha 188) |
+| Horário na versão publicada sem horário | Não informado | textos.ts:189 (~linha 190) |
+| Canais, título | Canais de contato | textos.ts:194 (~linha 196) |
+| Canais, ajuda | Opcional. O agente passa estes canais quando o contato pede um telefone, o endereço ou quer falar com alguém da equipe. Preencha só o que a empresa usa. | textos.ts:194 (~linha 197) |
+| Canais, nenhum informado | Nenhum canal informado. | textos.ts:194 (~linha 198) |
+| Canais, Instagram inválido | Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra | textos.ts:199 |
+| Canais, rótulos | Telefone; WhatsApp; E-mail; Site; Endereço; Rua; Número; Complemento; Bairro; Cidade; UF; CEP; Redes sociais | textos.ts:194 (~linhas 200 a 212) |
+| Canais, outras redes (modelos) | Outra rede {n}: nome; Outra rede {n}: link; Remover a outra rede {n}; Adicionar outra rede | textos.ts:194 (~linhas 213 a 216) |
+
+## 15. Provedores
+
+Marcas: 65.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Gaveta do provedor, título da seção | Faixas do Modelo de IA | painel/web/src/app/(app)/provedores/_componentes/GavetaProvedor.tsx:187 (~linha 189) |
+| Seção, ajuda | O cliente escolhe entre Econômica, Equilibrada e Avançada, sem ver o nome do modelo nem o nível de raciocínio. Aqui você diz para onde cada faixa aponta. A mudança vale para as próximas escolhas; o que já está publicado não muda. | GavetaProvedor.tsx:187 (~linha 191) |
+| Seção, interruptor | Escolha por faixas / Desligado, o cliente escolhe entre os modelos oferecidos acima. | GavetaProvedor.tsx:187 (~linha 194) |
+| Seção, campo por faixa (modelos) | Modelo da faixa {faixa}; Escolha o modelo; Raciocínio da faixa {faixa}; Escolha o nível | GavetaProvedor.tsx:187 (~linhas 201 a 218) |
+
+## 16. Upp, perfis (abas Geral e Catálogo)
+
+Marcas: 66, 67, 68, 69, 70, 136.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Aba Catálogo, cartão dos selos, título | Cartão no catálogo | painel/web/src/app/(upp)/upp/perfis/_componentes/AbaCatalogo.tsx:53 (~linha 54) |
+| Cartão dos selos, descrição | Os selos aparecem no cartão do agente quando o cliente escolhe no catálogo. A descrição do cartão fica na aba Geral. | AbaCatalogo.tsx:53 (~linha 54) |
+| Cartão dos selos, rótulo e ajuda (modelo) | Selo {n} / Até {3} selos, de até {40} caracteres cada. | AbaCatalogo.tsx:53 (~linha 56) |
+| Cartão da situação, título e descrição | Situação no catálogo / Só os agentes publicados aparecem para o cliente escolher. Os agentes que já nasceram deste modelo continuam funcionando se ele voltar para rascunho. | AbaCatalogo.tsx:53 (~linha 63) |
+| Interruptor de publicação | Publicado no catálogo / Também depende das empresas liberadas na aba Empresas. (ou, perfil inativo: O perfil está inativo: mesmo publicado, não aparece para o cliente.) | AbaCatalogo.tsx:53 (~linhas 66 e 67) |
+| Cartão dos campos obrigatórios | Campos obrigatórios / O cliente precisa preencher estes campos para publicar o agente. Nome, saudação e horário valem para todos os agentes. | AbaCatalogo.tsx:53 (~linha 72) |
+| Cartão dos cards da base, título | Cards da base | AbaCatalogo.tsx:149 (~linha 151) |
+| Cartão dos cards da base, descrição | Cada card pode ser obrigatório sempre ou só numa condição: uma resposta do passo 2 ou um dos objetivos escolhido. Para publicar, pelo menos um card tem de ser obrigatório, sempre ou com condição. | AbaCatalogo.tsx:149 (~linha 153) |
+| Pergunta de várias opções, caixa "Permite Outro" | Permite "Outro" / O cliente vê a opção Outro por último e, ao marcar, escreve até 60 caracteres. Conta para o máximo. | AbaCatalogo.tsx:252 (~linhas 251 e 253) |
+| Pergunta de várias opções, quantidade máxima, ajuda | Sem valor, pode marcar todas. O "Outro" conta. / Sem valor, pode marcar todas. | AbaCatalogo.tsx:252 (~linha 261) |
+| Permissões, selo da etapa de IA que o cliente não vê | Só a Upp | painel/web/src/app/(upp)/upp/perfis/_componentes/abas-simples.tsx:53 (~linha 55) |
+| Condição "obrigatório se": modos | Sem condição / Se uma resposta for… / Se o objetivo for… | painel/web/src/app/(upp)/upp/perfis/_componentes/EditorCondicao.tsx:7 (~linha 12) |
+| Condição: respostas de sim ou não | Sim / Não | EditorCondicao.tsx:7 (~linha 13) |
+| Condição: seletores e aviso (modelos) | {nome}: pergunta; {nome}: resposta; Escolha a pergunta; Escolha a resposta; Não há pergunta de sim ou não, de escolha ou de várias opções para usar na condição. | EditorCondicao.tsx:7 (~linhas 40 a 106) |
+| Exigências do objetivo, opções | Base de conhecimento vinculada / Site da empresa preenchido / Habilidade ligada | EditorCondicao.tsx:7 (~linha 130) |
+| Exigências do objetivo, texto | O que este objetivo exige (opcional) / Sem isso preenchido, o agente com este objetivo não publica. Cada item pode valer só quando uma resposta for a escolhida. | EditorCondicao.tsx:7 (~linhas 155 a 162) |
+| Exigências, botões e rótulos (modelos) | Exigência {n}; Vale quando; Remover exigência {n}; Adicionar exigência | EditorCondicao.tsx:7 (~linhas 169 a 205) |
+| Cards: condição (modelos) | {título}: obrigatório sempre; {título}: obrigatório se | EditorCondicao.tsx:7 (~linhas 233 a 240) |
+| Seed do catálogo, Financeiro, título do objetivo | Atender os pedidos do financeiro | painel/api/scripts/lib/seed-dados.mjs:463 (~linha 467) |
+| Seed do catálogo, Financeiro, descrição do objetivo | Orienta sobre boletos, notas e comprovantes, reúne os dados e passa para a equipe o que precisa de conferência. | seed-dados.mjs:463 (~linha 467) |
+
+## 17. Entrada no painel
+
+Marcas: 100.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Entradas seguidas demais, título | Muitas entradas seguidas | painel/web/src/app/_sessao/PortaEntrada.tsx:192 (~linha 194) |
+| Entradas seguidas demais, texto | Aguarde um minuto e abra o painel de novo pelo Uppchannel. | PortaEntrada.tsx:192 (~linha 195) |
+
+## 18. Mensagens da API
+
+Marcas: 102, 103, 106, 107, 109, 110, 111, 112, 113, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 135.
+
+As mensagens aparecem na tela do painel (erros de formulário, pendências na publicação, chat de teste). Quando o mesmo texto existe na web (seção 14), cada arquivo tem a sua marca.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Canais da empresa, telefone inválido | Informe o DDD e o número, com 10 ou 11 dígitos. | painel/api/src/compartilhado/domain/canais-empresa.ts:55 (~linha 57) |
+| Canais, e-mail inválido | Confira o e-mail. Ex.: contato@empresa.com.br | canais-empresa.ts:55 (~linha 58) |
+| Canais, link inválido | Confira o endereço. Ex.: https://www.empresa.com.br | canais-empresa.ts:55 (~linha 59) |
+| Canais, Instagram inválido | Confira o perfil. Ex.: @boaobra ou instagram.com/boaobra | canais-empresa.ts:60 (~linha 61) |
+| Canais, UF inválida | Use a sigla do estado. Ex.: SP | canais-empresa.ts:55 (~linha 62) |
+| Canais, CEP inválido | O CEP tem 8 dígitos. | canais-empresa.ts:55 (~linha 63) |
+| Canais, texto longo (modelo) | Use no máximo {n} caracteres. | canais-empresa.ts:55 (~linha 64) |
+| Canais, outra rede incompleta | Informe o nome e o link da rede. | canais-empresa.ts:55 (~linha 65) |
+| Canais, outras redes demais | Use no máximo 3 outras redes. | canais-empresa.ts:55 (~linha 66) |
+| Horário da empresa, formato do início | Use um horário de 00:00 a 23:45, de 15 em 15 minutos. | painel/api/src/compartilhado/domain/horario-empresa.ts:41 (~linha 43) |
+| Horário da empresa, formato do fim | Use um horário de 00:15 a 24:00, de 15 em 15 minutos. | horario-empresa.ts:41 (~linha 44) |
+| Horário da empresa, fim antes do início | O fim vem antes do início. | horario-empresa.ts:41 (~linha 45) |
+| Horário da empresa, dia aberto sem período | Informe ao menos um período ou marque o dia como fechado. | horario-empresa.ts:41 (~linha 46) |
+| Horário da empresa, períodos demais | Use no máximo 2 períodos por dia. | horario-empresa.ts:41 (~linha 47) |
+| Horário da empresa, períodos sobrepostos | O segundo período precisa começar depois do fim do primeiro. | horario-empresa.ts:41 (~linha 48) |
+| Horário da empresa, dias faltando | Informe os sete dias da semana. | horario-empresa.ts:41 (~linha 49) |
+| Mensagem de problema, último recurso (o contato recebe quando o agente falha e não há texto) | Desculpe, não consegui responder agora. Pode tentar de novo em alguns minutos? | painel/api/src/compartilhado/domain/mensagem-problema.ts:10 (~linha 13) |
+| Consulta ao catálogo indisponível (aparece no chat de teste e no histórico da ação) | A consulta não está disponível agora. | painel/api/src/modulos/acoes/application/estrategias/estrategia-acao.ts:388 (~linha 389) |
+| Rascunho desatualizado ao publicar ou restaurar (modelo; {ação} é publicar ou restaurar) | Este agente foi alterado por outra pessoa ou em outra aba. Atualize a tela para ver a versão mais recente antes de {ação}. | painel/api/src/modulos/agentes/application/services/revisao-da-tela.ts:16 (~linha 23) |
+| Revisão obrigatória (só para quem chama a API sem a tela) | Não foi possível saber qual versão do rascunho você está vendo. Atualize a tela e tente de novo. | painel/api/src/modulos/agentes/presentation/pipes.ts:25 (~linha 26) |
+| Rascunho, link inválido | Informe um link completo, começando com http:// ou https://. | painel/api/src/modulos/agentes/application/use-cases/alterar-rascunho.use-case.ts:36 (~linha 37) |
+| Rascunho, limite de faixas do horário da equipe (modelo) | Use no máximo {n} faixas de horário. | alterar-rascunho.use-case.ts:43 (~linha 44) |
+| Card obrigatório da base sem preenchimento (modelos; o motivo só entra quando a obrigação vem de uma condição) | Preencha o card "{título}" da base antes de publicar. / Falta preencher um card obrigatório da base antes de publicar. / Ele é obrigatório porque {motivo}. | painel/api/src/modulos/agentes/domain/services/cards-base-publicacao.ts:37 (~linha 36 a 39) |
+| Motivo da condição (modelos; entra em "porque") | o objetivo escolhido é "{título}" / a resposta de "{pergunta}" é "{Sim ou Não}" / a resposta de "{pergunta}" é "{opção}" / a resposta de "{pergunta}" inclui "{opção}" | painel/api/src/modulos/perfis/domain/catalogo.ts:346 (~linhas 349 a 356) |
+| Título da etapa na lista de pendências | Objetivo do agente | painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts:21 |
+| Título da etapa na lista de pendências | Horário da equipe | validacao-publicacao.ts:28 (~linha 27) |
+| Pendência: nome em branco | Dê um nome ao agente. É assim que ele se apresenta. | validacao-publicacao.ts:170 |
+| Pendência: saudação em branco | Escreva a saudação que o agente usa no início da conversa. | validacao-publicacao.ts:171 (~linha 172) |
+| Pendência: empresa nunca publicada | Publique os dados da empresa antes de publicar o agente. | validacao-publicacao.ts:173 (~linha 175) |
+| Pendência: sem horário da equipe | Cadastre o horário de atendimento da equipe. O agente atende a qualquer hora e usa esse horário para avisar quando a equipe está disponível. | validacao-publicacao.ts:181 (~linha 183) |
+| Pendência: pergunta obrigatória sem resposta (modelo) | Responda "{pergunta}" antes de continuar. É obrigatória porque {motivo}. (ou: É uma informação obrigatória para este agente.) | validacao-publicacao.ts:196 (~linhas 197 a 199) |
+| Pendência: temas sem transferência | Os temas a evitar precisam da transferência de atendimento. Ligue a transferência ou apague os temas. | validacao-publicacao.ts:213 (~linha 215) |
+| Pendência: objetivo exige base | Este objetivo precisa de uma base de conhecimento. Vincule uma antes de publicar. | validacao-publicacao.ts:218 (~linha 221) |
+| Pendência: objetivo exige site | Este objetivo precisa do site da empresa. Preencha o Site em "Sobre a empresa" antes de publicar. | validacao-publicacao.ts:218 (~linha 223) |
+| Pendência: objetivo exige habilidade (modelo) | Este objetivo precisa da habilidade "{habilidade}" ligada. Ligue-a antes de publicar. | validacao-publicacao.ts:218 (~linha 225) |
+| Aviso: sem mensagem de problema | Sem esta mensagem, a pessoa fica sem resposta quando o agente não consegue responder. | validacao-publicacao.ts:259 (~linha 261) |
+| Provedor de IA recusou a chave da Upp (401) | Não conseguimos processar este item agora. A equipe da Upp já foi avisada. | painel/api/src/modulos/conhecimento/infrastructure/chave-recusada.ts:11 (~linha 12) |
+| Provedor de IA recusou a chave da Upp (403) | O provedor de IA não liberou este recurso para a chave cadastrada. A equipe da Upp já foi avisada. | chave-recusada.ts:13 (~linha 14) |
+
+## 19. Guia da Upp
+
+Marcas: 132.
+
+A marca da linha 4 de `guia-upp.ts` cobre todo o guia da equipe Upp (278 linhas, 19 tarefas, só para contas da Upp). Os passos de cada tarefa estão logo abaixo do título, no mesmo arquivo, e devem ser lidos lá. Faltam as tarefas UPP-11 (consumo), UPP-12 (auditoria), UPP-13 (diagnóstico) e UPP-14 (publicação e recuperação).
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Tarefa 1 | Qual é o caminho de uma mensagem até a resposta do agente? | painel/api/src/modulos/guias/domain/guia-upp.ts:36 |
+| Tarefa 2 | Quem pode fazer o quê no painel? | guia-upp.ts:48 |
+| Tarefa 3 | Como dar acesso de administrador a uma pessoa da Upp? | guia-upp.ts:59 |
+| Tarefa 4 | Como cadastrar uma empresa nova e liberar o acesso? | guia-upp.ts:72 |
+| Tarefa 5 | Como fazer a primeira publicação dos dados da empresa? | guia-upp.ts:84 |
+| Tarefa 6 | Como criar um modelo de agente? | guia-upp.ts:97 |
+| Tarefa 7 | Como definir os objetivos, as perguntas e o que é obrigatório em um modelo? | guia-upp.ts:109 |
+| Tarefa 8 | Como publicar um modelo no catálogo e liberar para uma empresa? | guia-upp.ts:122 |
+| Tarefa 9 | Como cadastrar um provedor de IA e os modelos? | guia-upp.ts:135 |
+| Tarefa 10 | Como saber se a chave do provedor está funcionando? | guia-upp.ts:148 |
+| Tarefa 11 | Como guardar o token do Uppchannel de uma empresa e conferir a conexão? | guia-upp.ts:161 |
+| Tarefa 12 | Como gerar o webhook de um agente? | guia-upp.ts:174 |
+| Tarefa 13 | Como trocar ou revogar o webhook de um agente? | guia-upp.ts:185 |
+| Tarefa 14 | Como liberar uma habilidade para as empresas? | guia-upp.ts:199 |
+| Tarefa 15 | Como ligar a transferência em um agente, conferir o destino e simular? | guia-upp.ts:211 |
+| Tarefa 16 | Como conferir se o conteúdo de uma base foi processado? | guia-upp.ts:224 |
+| Tarefa 17 | Como saber qual revisão da base cada agente usa? | guia-upp.ts:236 |
+| Tarefa 18 | Como rodar a régua do motor em modo demonstração? | guia-upp.ts:249 |
+| Tarefa 19 | O que conferir antes de colocar uma empresa em produção? | guia-upp.ts:262 |
+
+## 20. Texto do prompt do agente
+
+Marcas: 114, 115, 116, 118.
+
+São textos que o agente recebe, não que a pessoa lê na tela. O João os aprova como instruções do sistema.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Instrução do horário da equipe (cinco parágrafos, na ordem; o agente só recebe quando tem horário) | Ver o bloco abaixo | painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts:97 (~linha 99) |
+| Título do horário de funcionamento da empresa | ### Horário de funcionamento da empresa | prompt-compiler.ts:116 (~linha 118) |
+| Instrução do horário da empresa | Ver o bloco abaixo | prompt-compiler.ts:116 (~linha 119) |
+| Título dos canais de contato da empresa | ### Canais de contato da empresa | prompt-compiler.ts:122 (~linha 123) |
+| Instrução dos canais da empresa | Ver o bloco abaixo | prompt-compiler.ts:122 (~linha 125) |
+| Instrução dos temas a evitar | Se o contato falar de um destes assuntos, não trate do assunto: diga com educação que vai passar o atendimento para uma pessoa da equipe e transfira. | prompt-compiler.ts:703 (~linha 708) |
+| Instrução de sempre mencionar | Cite estas informações quando o assunto da conversa tiver relação com elas. Não as repita em toda resposta. | prompt-compiler.ts:703 (~linha 709) |
+
+Instrução do horário da equipe, na ordem dos cinco parágrafos:
+
+> O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e a hora atuais, que estão nestas instruções (horário de Brasília).
+>
+> Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 12h e 14h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.
+>
+> Use a orientação de fora do expediente como base, com as suas palavras e no tom do atendimento. Nunca repita a mesma resposta na mesma conversa. Em outros assuntos, não volte a falar do horário.
+>
+> O horário de funcionamento da empresa é outra informação e não decide se a equipe está atendendo: para transferir, vale só o horário da equipe.
+>
+> Se o horário não permitir saber se a equipe está atendendo agora, trate como dentro do horário.
+
+Instrução do horário da empresa:
+
+> Use este horário para responder quando a empresa abre, quando fecha e se está aberta agora. Para saber se está aberta agora, use a linha "Situação agora" quando ela existir; sem ela, compare com a data e hora atuais deste prompt. Fora do horário, continue atendendo normalmente. Sobre feriados você não tem informação: não invente.
+
+Instrução dos canais da empresa:
+
+> Quando o contato pedir um telefone, WhatsApp, e-mail, site, endereço ou rede social da empresa, ou quiser falar com uma pessoa da equipe por outro canal (por exemplo, com um vendedor), informe o canal adequado desta lista, copiando-o exatamente. Não invente canais que não estão aqui.
+
+## 21. Motor
+
+Marcas: 140.
+
+A marca diz que o PENDENTE é o texto final de cada um: no rascunho da Upp, "PENDENTE" quer dizer pendente de aprovação, e o texto que está no código é o que o rascunho propõe. Por isso está aqui, e não em PENDENTE (seção 23).
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Instrução ao modelo na primeira tentativa de transferir fora do horário da equipe (a transferência é recusada) | A equipe está fora do horário de atendimento agora. Escreva uma despedida curta que avise o contato que o atendimento por pessoas só acontece no horário da equipe, e tente a transferência de novo. | motor/motor/application/ferramentas.py:115 (~linha 117) |
+| Aviso enviado ao contato na segunda tentativa, com horário (modelo; {horario} é o horário da equipe resumido) | Vou passar você para a nossa equipe, que atende {horario}. Assim que ela voltar, responde por aqui. | ferramentas.py:115 (~linha 120) |
+| Aviso enviado ao contato na segunda tentativa, sem horário | Vou passar você para a nossa equipe. Ela está fora do horário agora, mas responde por aqui assim que voltar. | ferramentas.py:115 (~linha 121) |
+
+## 22. Limites e decisões que não são texto de tela
+
+Cada item abaixo é uma regra, um número ou uma ordem proposta. Não há frase para o usuário ler.
+
+| Decisão | Valor proposto | Arquivo |
+| --- | --- | --- |
+| Faixa sugerida ao adicionar a primeira faixa de um dia (horário da equipe) | 08:00 às 18:00 | painel/web/src/app/(app)/agentes/[id]/_editor/horario-equipe.ts:15 |
+| Ordem das etapas na esteira de criação | Quem é, Objetivo, Identidade, Tom, Produtos e serviços, Regras, Conhecimento, Horário da equipe, Habilidades, Modelo de IA | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:51 |
+| Posição da etapa de IA | A IA fica por último: primeiro o que o agente é e sabe fazer, depois quem responde | vocabulario.ts:73 |
+| Quando a etapa do objetivo aparece | Aparece quando há o que decidir nela. Não aparece quando o modelo não tem objetivos (ou o perfil esconde o campo), nem quando o modelo tem um objetivo só, já escolhido e sem perguntas para o cliente | vocabulario.ts:127 |
+| Limite de selos do cartão no catálogo (web) | 3 selos, de até 40 caracteres cada | painel/web/src/app/_api/perfis.ts:81 e :90 |
+| Limite de selos do cartão no catálogo (API) | 3 selos, de até 40 caracteres cada; a esteira traz de 1 a 2 selos de até 28 caracteres | painel/api/src/modulos/perfis/domain/catalogo.ts:234 |
+| Horário da empresa na tela: período para um dia que passa a ficar aberto | 08:00 às 18:00 | painel/web/src/app/_componentes/dados-empresa/horario.ts:23 |
+| Horário inicial quando a pessoa decide informar o horário da empresa | Segunda a sexta, 08:00 às 18:00; sábado e domingo fechados | horario.ts:34 |
+| Regras do horário da empresa (API) | Cada dia Aberto ou Fechado, até 2 períodos por dia, passos de 15 minutos, fuso America/Sao_Paulo | painel/api/src/compartilhado/domain/horario-empresa.ts:4 |
+| Fuso da empresa (API) | America/Sao_Paulo, sem seletor na tela | horario-empresa.ts:12 |
+| Fuso da empresa enviado ao motor | Hoje sempre o fuso padrão da empresa (America/Sao_Paulo) | painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts:637 |
+| Regras dos canais da empresa (API) | Telefone e WhatsApp brasileiros com DDD, e-mail e site conferidos, endereço em partes, redes Instagram, Facebook, TikTok, LinkedIn e até 3 outras redes (nome e link); limites: e-mail 120, site 200, rede 200, rua 120, número 20, complemento 80, bairro 80, cidade 80, nome da rede 40 | painel/api/src/compartilhado/domain/canais-empresa.ts:3 (limites na linha ~51) |
+| Qual mensagem de problema vale | A mensagem do agente vale como está; vazia ou só com espaços, vale o padrão do modelo do agente; sem ele, o texto fixo. Nunca fica sem nada | painel/api/src/compartilhado/domain/mensagem-problema.ts:21 |
+| Pergunta obrigatória no catálogo | Sem resposta, o agente não publica e, na criação, a etapa do objetivo não avança; ausente quer dizer opcional | painel/api/src/modulos/perfis/domain/catalogo.ts:55 |
+
+## 23. PENDENTE
+
+Nenhuma das 140 marcas da lista é uma marca "PENDENTE" por si só. Mas quatro marcas PENDENTE estão coladas a marcas PROPOSTA da lista e ainda pedem decisão. Elas não entram na contagem de 140, e eu não escrevi texto no lugar delas.
+
+| O que falta decidir | Onde | Arquivo |
+| --- | --- | --- |
+| Em que tela do Uppchannel se cadastra o endereço do webhook e quem faz isso (P4). Sem nome de menu até a resposta, então o passo 2 do modal diz só "no canal, no Uppchannel" | Modal do webhook | painel/web/src/app/(app)/agentes/_componentes/ModalWebhookAgente.tsx:157 |
+| Onde se gera o token no Uppchannel e quem tem permissão para isso (P2 e P3). Não escrever nome de menu até a resposta | Integração, passos do token | painel/web/src/app/(app)/integracao/conteudo.tsx:99 |
+| Se "Produtos e serviços" e "Produtos" ficam como nome da etapa (nomes provisórios, EMP-4 e DEV-364) | Etapa "Produtos e serviços" do editor | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:65 |
+| Aprovação do texto "Preencha o card ... antes de publicar" (rascunho da Upp, parte 2, item 10.4), a mesma mensagem da seção 18 | Pendência de card obrigatório | painel/api/src/modulos/agentes/domain/services/cards-base-publicacao.ts:36 |
+
+## 24. Marcas sem texto identificado
+
+Três marcas são comentários de migração SQL que citam "perguntas PROPOSTA" do seed (Vendedor, Customer Success, Suporte e Gestor de Atendimento), mas a própria migração não traz esses textos e o seed não tem marca PROPOSTA nas perguntas. A migração apenas diz que essas perguntas NÃO entram no banco antes da aprovação. Não há texto para listar aqui. Se o João quiser aprovar as perguntas desses quatro agentes, é preciso apontar o arquivo do seed ou da tela do catálogo onde elas estão.
+
+| Arquivo | Linha |
+| --- | --- |
+| painel/api/prisma/migrations/0005_perguntas_por_agente/migration.sql | 16 |
+| painel/api/prisma/migrations/0007_perguntas_do_catalogo_no_servidor/migration.sql | 10 |
+| painel/api/prisma/migrations/0007_perguntas_do_catalogo_no_servidor/migration.sql | 293 |
+
+## 25. Contagem das 140 marcas
+
+| Onde entrou | Marcas |
+| --- | --- |
+| Em tabela de texto de tela, prompt, API ou motor (seções 1 a 21) | 122 |
+| Em "Limites e decisões que não são texto de tela" (seção 22) | 15 |
+| Em PENDENTE (seção 23) | 0 (as 4 pendências citadas estão fora da lista de 140) |
+| Em "Marcas sem texto identificado" (seção 24) | 3 |
+| Soma | 140 |
+
+Marcas que repetem um texto já contado: as marcas de EtapaConhecimento (linhas 141, 145, 146 e 147 cobrem 3 textos), as de EtapaIA 174 e 175 (cobrem o mesmo aviso "Estou ciente"), as de esteira.ts 62 e ModalCatalogo 144 (mesma dica do nome), as de respostas.ts 64 e alterar-rascunho 36 (mesmo texto de link), as de textos.ts 186 e horario-empresa 41 (mesmos avisos de horário) e textos.ts 199 e canais-empresa 60 (mesmo aviso do Instagram). Cada uma foi contada uma vez por marca.

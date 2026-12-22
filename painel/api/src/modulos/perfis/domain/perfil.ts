@@ -37,6 +37,8 @@ export interface PerfilAgente {
   obrigatorios: string[];
   /** Cards da base de conhecimento (E3). */
   cardsBase: CardBase[];
+  /** Selos do cartão do catálogo (esteira por agente, seção 3). Texto para o cliente ler ao escolher o modelo; não entra no prompt nem no hash do agente. */
+  selos: string[];
 }
 
 /** Visão do perfil para o cliente: sem o que está oculto e sem regras internas. */
@@ -52,6 +54,8 @@ export interface PerfilProjetado {
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar (os mesmos de `PerfilParaCliente`). */
   obrigatorios: string[];
+  /** Selos do cartão do catálogo: não dependem de permissão de campo, o cliente sempre os vê. */
+  selos: string[];
 }
 
 export type MotivoViolacao =
@@ -107,6 +111,8 @@ export interface DefinicaoPerfil {
   objetivos?: ObjetivoCatalogo[];
   obrigatorios?: string[];
   cardsBase?: CardBase[];
+  /** Ausente = não mexe nos selos gravados (PUT de tela antiga não os apaga). Lista vazia apaga. */
+  selos?: string[];
 }
 
 /** Dados mínimos de uma habilidade do catálogo (estruturalmente igual a `Habilidade` do módulo habilidades). */
@@ -137,4 +143,6 @@ export interface PerfilParaCliente {
   obrigatorios: string[];
   /** Cards da base de conhecimento que o cliente preenche (E3). */
   cardsBase: CardBase[];
+  /** Selos do cartão do modelo no "Escolher no catálogo". */
+  selos: string[];
 }
