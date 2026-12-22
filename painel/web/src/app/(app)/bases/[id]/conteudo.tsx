@@ -201,8 +201,8 @@ export function ConteudoBase() {
     </>
   );
 
-  // A rota de teste é só do gestor do cliente (a conta Upp não acessa bases; o leitor leva 403).
-  const podeTestar = sessao.papel === 'CLIENTE_GESTOR';
+  // Testam o gestor do cliente e a equipe Upp na empresa aberta (DEV-361); o leitor leva 403.
+  const podeTestar = ehCliente || naUpp;
   const abaAtiva: Aba = aba === 'testar' && !podeTestar ? 'itens' : aba;
   const testarVisivel = podeTestar && abaAtiva === 'testar';
   const quantidade = itens.length === 1 ? '1 item' : `${itens.length} itens`;

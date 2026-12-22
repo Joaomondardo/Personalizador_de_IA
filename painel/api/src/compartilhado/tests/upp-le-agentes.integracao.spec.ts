@@ -200,8 +200,8 @@ async function negadosDe(autorId: string, pedidas: readonly string[]): Promise<R
 
 it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
   const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'))
-    // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`.
-    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET'));
+    // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`. A pergunta do "Testar base" fica nesta.
+    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET' && !r.caminho.endsWith('/test/questions')));
   expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS, ...ESCRITAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: r.rotulo === SO_DO_MASTER ? ['MASTER'] : ['MASTER', 'UPP'] });
 });
