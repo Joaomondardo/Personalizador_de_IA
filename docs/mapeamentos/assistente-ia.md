@@ -4,6 +4,8 @@
 
 > **Situação (17/12/2026): o assistente de IA não entra na v2.** O Luciano respondeu a decisão 7: a v2 tem só o guia escrito, com busca (ver `docs/respostas-luciano-2026-12-17.md`, seção 5). Este arquivo fica **como registro**, para o caso de o assunto voltar. O texto abaixo é o mapeamento original, escrito antes da resposta; onde ele diz "PENDENTE (decisão 7)" ou "o Luciano precisa decidir", leia como "não se aplica à v2".
 
+> **Atualização (22/12/2026):** o guia já existe e está no ar (12 tarefas do cliente e 26 da Upp). Onde o texto abaixo diz que ele ainda não existe, vale esta linha.
+
 **Fontes:** documento do Ruda (`docs/referencia/Personalizador_de_agentes_v2_mapeamento_e_tasks.pdf`, E8.1, E8.2 e decisão 7), feedback do Luciano (`docs/referencia/feedback-consolidado-personalizador-upp.pdf`, pontos 12 e 15.7) e o motor antigo, lido sem alterar (`motor/motor/application/busca_base.py`, `consultar_base.py` e arquivos que eles usam). O que não está nessas fontes aparece como **PENDENTE**.
 
 ---
