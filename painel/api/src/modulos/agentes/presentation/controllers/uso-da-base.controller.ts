@@ -1,8 +1,12 @@
-import { Controller, Get, Param, type PipeTransform } from '@nestjs/common';
+import { Controller, Get, Inject, Param, type PipeTransform } from '@nestjs/common';
+import { z } from 'zod';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
-import { Ctx, SomenteCliente } from '../../../../compartilhado/http/decorators';
+import { Ctx, Papeis, SomenteCliente } from '../../../../compartilhado/http/decorators';
+import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
+import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
 import { ConsultarUsoDaBaseUseCase } from '../../application/use-cases/consultar-uso-da-base.use-case';
+import { ContarAgentesPorBaseUseCase } from '../../application/use-cases/contar-agentes-por-base.use-case';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,10 +22,42 @@ class PipeUuidDaBase implements PipeTransform<string, string> {
 @Controller('knowledge-bases')
 @SomenteCliente()
 export class UsoDaBaseController {
-  constructor(private readonly uso: ConsultarUsoDaBaseUseCase) {}
+  constructor(
+    private readonly uso: ConsultarUsoDaBaseUseCase,
+    private readonly contagem: ContarAgentesPorBaseUseCase,
+  ) {}
+
+  /** Dois trechos de propósito: `/knowledge-bases/uso` cairia em `/knowledge-bases/:id`, do módulo `conhecimento`. */
+  @Get('uso/agentes')
+  contar(@Ctx() ctx: ContextoAcesso) {
+    return this.contagem.executar(ctx);
+  }
 
   @Get(':id/uso')
   consultar(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuidDaBase) id: string) {
     return this.uso.executar(ctx, id);
+  }
+}
+
+const empresa = () => new PipeZod(z.string().uuid());
+
+/** As mesmas leituras para a equipe Upp, com o contexto fechado na empresa da URL (DEV-363, E3.2). */
+@Controller('tenants/:id/knowledge-bases')
+@Papeis('MASTER', 'UPP')
+export class UsoDaBaseUppController {
+  constructor(
+    @Inject(EmpresasApi) private readonly empresas: EmpresasApi,
+    private readonly uso: ConsultarUsoDaBaseUseCase,
+    private readonly contagem: ContarAgentesPorBaseUseCase,
+  ) {}
+
+  @Get('uso/agentes')
+  async contar(@Ctx() ctx: ContextoAcesso, @Param('id', empresa()) id: string) {
+    return this.contagem.executar(await this.empresas.contextoDaEmpresa(ctx, id));
+  }
+
+  @Get(':baseId/uso')
+  async consultar(@Ctx() ctx: ContextoAcesso, @Param('id', empresa()) id: string, @Param('baseId', PipeUuidDaBase) baseId: string) {
+    return this.uso.executar(await this.empresas.contextoDaEmpresa(ctx, id), baseId);
   }
 }
