@@ -33,7 +33,7 @@ export class ConsultarWebhookAgenteUseCase {
   ) {}
 
   async executar(ctx0: ContextoAcesso, agenteId: string): Promise<WebhookVisivel> {
-    if (!ehPapelGestor(ctx0.papel) && !ehPapelUpp(ctx0.papel)) throw new ErroProibido('Só o gestor da empresa vê o endereço do webhook.');
+    if (!ehPapelGestor(ctx0.papel) && !ehPapelUpp(ctx0.papel)) throw new ErroProibido('Só o gestor da empresa vê o endereço de ligação.');
     const ctx = escopoDaEmpresa(ctx0);
     // 404 se o agente não é DESTA empresa (RLS + filtro por tenant).
     const agente = await this.servico.exigirAgente(ctx, agenteId, {});
