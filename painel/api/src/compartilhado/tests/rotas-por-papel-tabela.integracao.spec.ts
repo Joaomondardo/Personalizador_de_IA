@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 /** Colunas: M administrador (MASTER), U equipe (UPP), G gestor, L leitor. Quem não está na linha recebe 403. Sem acesso (`UPP_SEM_ACESSO`) não passa em nenhuma. */
 const TABELA: Record<string, string> = {
@@ -57,6 +57,13 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/registro': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
+  // Levar os produtos e serviços do cadastro para a base (DEV-363): só a Upp age.
+  'GET /tenants/:id/produtos-na-base': 'MU',
+  'GET /tenants/:id/produtos-na-base/previa-corte': 'MU',
+  'POST /tenants/:id/produtos-na-base/copiar': 'MU',
+  'POST /tenants/:id/produtos-na-base/cortar': 'MU',
+  'POST /tenants/:id/produtos-na-base/descartar': 'MU',
+  'POST /tenants/:id/produtos-na-base/reverter': 'MU',
   'GET /tenants/:id/profiles': 'MU',
   'GET /tenants/:id/providers/disponiveis': 'MU',
   'GET /tenants/:id/skills': 'MU',
@@ -150,7 +157,9 @@ const TABELA: Record<string, string> = {
   'GET /agents/acesso': 'GL',
   'GET /knowledge-bases': 'GL',
   'GET /knowledge-bases/:id': 'GL',
+  'GET /knowledge-bases/:id/items/:itemId/texto': 'GL',
   'GET /knowledge-bases/:id/revisions': 'GL',
+  'GET /knowledge-bases/:id/uso': 'GL',
   'GET /providers/disponiveis': 'GL',
   'GET /tenant/integration': 'GL',
   'GET /tenant/skills': 'GL',
@@ -159,6 +168,7 @@ const TABELA: Record<string, string> = {
   'GET /tenants/atual/empresa/versions': 'GL',
   'GET /tenants/atual/empresa/versions/:numero': 'GL',
   'GET /tenants/atual/empresa/versions/compare': 'GL',
+  'GET /tenants/atual/produtos-na-base': 'GL',
   'GET /upp-guide': 'MU',
 };
 /** `@SessaoBasica`: a própria sessão, também para quem não tem acesso. */
@@ -171,7 +181,7 @@ let cookies: Record<string, string>;
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: 'paula', rotulo: 'Paula Admin' }], quantidadeDeClientes: 1 });
   const leitor = 'marcador-leitor-de-teste';
-  simularPapeis(a.app, { leitor, upp: { pessoaId: 'ninguem-simulado', nome: '' } }); // só o leitor é simulado
+  simularLeitor(a.app, leitor);
   rotas = descobrirRotas(a.app).filter((r) => !r.publico && !r.caminho.startsWith('/internal/'));
   const dada = await chamar(a, cookieDaPessoa(a, 'paula'), 'POST', '/upp-admins/team', { pessoaId: 'eva', pessoaRotulo: 'Eva Equipe', motivo: 'motivo de teste' });
   cookies = {

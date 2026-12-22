@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Alerta, Botao, BotaoLink, Icone, Selo } from '@/componentes';
 import type { CardBaseAgente, VinculoBase } from '../../../../_api/agentes';
+import { CARD_DOS_PRODUTOS } from '../../../../_api/produtos-na-base';
 import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
 import { ModalFaq } from '../../../bases/_componentes/ModaisItem';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
@@ -19,7 +20,11 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
   // Bases onde da para adicionar: vinculadas e utilizaveis (arquivada ou indisponivel nao recebe conteudo).
   const bases = vinculos.filter((v) => v.situacao === 'OK' || v.situacao === 'REVISAO_NOVA');
   const revisaoNova = vinculos.some((v) => v.situacao === 'REVISAO_NOVA');
-  const { irParaEtapa, salvarVinculos, recarregarAgente } = useEditor();
+  const { irParaEtapa, salvarVinculos, recarregarAgente, produtosNaBase } = useEditor();
+  const naBase =
+    produtosNaBase && produtosNaBase.estado !== 'ORIGEM'
+      ? { baseId: produtosNaBase.baseId, congelado: produtosNaBase.estado === 'COPIADO', vinculada: vinculos.some((v) => v.baseId === produtosNaBase.baseId) }
+      : null;
   const { dadosEmpresa, nomeDaEmpresa } = useAmbienteAgentes();
   const { api: basesApi } = useAmbienteBases();
   // "Adicionar resposta" (QA 19/12): o mesmo diálogo de pergunta e resposta da tela da base, sem sair do editor.
@@ -82,12 +87,15 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
       {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
       {aviso && <Alerta tom="info" aoFechar={() => setAviso(null)}>{aviso}</Alerta>}
       {revisaoNova && (
-        <p className="u-agente-base__aviso u-agente-cards__intro"><Icone nome="info" />Conteúdo novo só conta para os cards depois que você usar a revisão mais recente da base.</p>
+        <p className="u-agente-base__aviso u-agente-cards__intro"><Icone nome="info" />Conteúdo novo só conta para os cards depois que você usar a revisão nova da base.</p>
       )}
       <ul className="u-agente-bases">
-        {cards.map((c) => (
-          <CartaoCard key={c.id} card={c} agenteId={agenteId} bases={podeAdicionar ? bases : []} podeAdicionar={podeAdicionar} aoAdicionarResposta={() => abrirResposta(c)} aoEditarProdutos={() => irParaEtapa('empresa')} />
-        ))}
+        {cards.map((c) => {
+          // Fora do cadastro, o card de produtos não recebe conteúdo por aqui: o texto é um item só, editado na base (DEV-363).
+          const produtos = c.id === CARD_DOS_PRODUTOS && naBase ? { ...naBase, podeEditar: podeAdicionar } : undefined;
+          const recebe = podeAdicionar && !produtos;
+          return <CartaoCard key={c.id} card={c} agenteId={agenteId} bases={recebe ? bases : []} podeAdicionar={recebe} aoAdicionarResposta={() => abrirResposta(c)} aoEditarProdutos={() => irParaEtapa('empresa')} produtos={produtos} />;
+        })}
       </ul>
       {alvo && <ModalFaq aberto aoFechar={() => setAlvo(null)} baseId={bases[0]?.baseId ?? ''} {...(bases.length === 0 ? { criarItem } : {})} card={{ id: alvo.id, titulo: alvo.titulo }} aoSalvo={aposSalvar} />}
     </section>
@@ -99,10 +107,32 @@ function situacaoDoCard(c: CardBaseAgente): { status: 'concluido' | 'pendente' |
   return c.obrigatorio ? { status: 'pendente', rotulo: 'Falta preencher' } : { status: 'inativo', rotulo: 'Sem conteúdo' };
 }
 
-function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void }) {
+interface ProdutosDoCard {
+  baseId: string;
+  /** Durante a cópia, o texto não muda nem no cadastro nem na base. */
+  congelado: boolean;
+  vinculada: boolean;
+  podeEditar: boolean;
+}
+
+/** PROPOSTA (DEV-363, seção 7): o que o card de produtos diz quando o texto está indo ou já foi para a base. */
+function avisoDosProdutos({ congelado, vinculada }: ProdutosDoCard): string {
+  if (congelado) return 'Estamos levando este texto para a base de conhecimento. Por enquanto, ele não pode ser editado.';
+  return vinculada ? 'O texto de produtos e serviços fica na base de conhecimento.' : 'O texto de produtos e serviços fica na base de conhecimento. Adicione essa base a este agente, abaixo.';
+}
+
+function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos, produtos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void; produtos?: ProdutosDoCard }) {
   const s = situacaoDoCard(card);
-  const { raiz } = useAmbienteBases();
+  const { raiz, empresa } = useAmbienteBases();
+  // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363). PROPOSTA (texto da Upp).
+  const editarNaBase = empresa ? { rotulo: 'Abrir a base', acessivel: `Abrir a base do card ${card.titulo}` } : { rotulo: 'Editar na base', acessivel: `Editar na base o card ${card.titulo}` };
   const destino = (baseId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
+  // PROPOSTA (texto para a Upp): a dica diz só o que cada botão faz, e só os botões que o card mostra.
+  const dicaDosBotoes = [
+    !card.preenchidoPelaEmpresa && podeAdicionar ? 'Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.' : null,
+    !card.preenchidoPelaEmpresa && bases.length > 0 ? 'Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.' : null,
+    card.preenchidoPelaEmpresa && !produtos ? 'Este card vem da etapa Produtos e serviços. Use Editar para mudar.' : null,
+  ].filter((t): t is string => t !== null).join(' ');
   return (
     <li className="u-agente-base" id={`card-base-${card.id}`}>
       <div className="u-agente-base__corpo">
@@ -112,7 +142,8 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
           <Selo status={s.status}>{s.rotulo}</Selo>
         </div>
         {card.paraQueServe && <p className="u-agente-base__meta">{card.paraQueServe}</p>}
-        {card.preenchidoPelaEmpresa && <p className="u-agente-base__aviso"><Icone nome="info" />Preenchido na etapa Produtos e serviços{/* PROPOSTA (texto para a Upp) */}</p>}
+        {produtos && <p className="u-agente-base__aviso"><Icone nome="info" />{avisoDosProdutos(produtos)}</p>}
+        {!produtos && card.preenchidoPelaEmpresa && <p className="u-agente-base__aviso"><Icone nome="info" />Preenchido na etapa Produtos e serviços{/* PROPOSTA (texto para a Upp) */}</p>}
         <details className="u-agente-padrao">
           <summary>Como preencher</summary>
           <div className="u-agente-card__guia">
@@ -125,16 +156,21 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
               </>
             )}
             {card.exemplo && <p className="u-agente-base__meta">Exemplo: <em>{card.exemplo}</em></p>}
-            <p className="u-agente-base__meta">Pode ser texto, pergunta e resposta, PDF, imagem ou link. Arquivo é opcional: um texto já conta.</p>
+            {dicaDosBotoes && <p className="u-agente-base__meta">{dicaDosBotoes}</p>}
           </div>
         </details>
       </div>
+      {produtos && !produtos.congelado && produtos.podeEditar && (
+        <div className="u-agente-base__acoes">
+          <BotaoLink href={destino(produtos.baseId)} variante="ghost" tamanho="sm" icone={empresa ? 'livro' : 'editar'} aria-label={editarNaBase.acessivel}>{editarNaBase.rotulo}</BotaoLink>
+        </div>
+      )}
       {card.preenchidoPelaEmpresa && podeAdicionar && (
         <div className="u-agente-base__acoes">
           <Botao variante="ghost" tamanho="sm" icone="editar" aria-label={`Editar ${card.titulo} na etapa Produtos e serviços`} onClick={aoEditarProdutos}>Editar</Botao>
         </div>
       )}
-      {!card.preenchidoPelaEmpresa && card.obrigatorio && podeAdicionar && (
+      {!card.preenchidoPelaEmpresa && podeAdicionar && (
         <div className="u-agente-base__acoes">
           <Botao variante={card.preenchido ? 'ghost' : 'outline-primary'} tamanho="sm" icone="mais" aria-label={`Adicionar resposta ao card ${card.titulo}`} onClick={aoAdicionarResposta}>Adicionar resposta</Botao>
         </div>

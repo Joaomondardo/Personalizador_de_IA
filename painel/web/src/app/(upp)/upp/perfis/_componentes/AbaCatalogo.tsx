@@ -1,7 +1,7 @@
 'use client';
 
 import { Alternador, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, Select } from '@/componentes';
-import { LIMITES_PERGUNTA, ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo, type OpcaoPergunta, type PerguntaObjetivo, type TipoPergunta } from '../../../../_api/perfis';
+import { LIMITES_PERGUNTA, LIMITES_SELOS, ROTULO_CAMPO, ROTULO_OBRIGAVEL, type DefinicaoPerfil, type ModeloPerfil, type ObjetivoCatalogo, type OpcaoPergunta, type PerguntaObjetivo, type TipoPergunta } from '../../../../_api/perfis';
 import type { Erros, Mudar } from './abas-simples';
 import { EditorCondicao, EditorCondicaoDosCards, EditorExigencias } from './EditorCondicao';
 
@@ -32,6 +32,13 @@ export function AbaCatalogo({ def, mudar, modelo, erros, nomesHabilidades = {} }
   const obrigaveis = modelo.idsObrigaveis ?? [];
   const marcados = new Set([...fixos, ...(def.obrigatorios ?? [])]);
   const objetivos = def.objetivos ?? [];
+  const selos = def.selos ?? [];
+  // Os campos vazios do meio seguem para a API, que aponta o selo em branco; só os vazios do fim saem.
+  const mudarSelo = (i: number, texto: string) => {
+    const proximo = Array.from({ length: LIMITES_SELOS.quantidade }, (_, j) => (j === i ? texto : selos[j] ?? ''));
+    while (proximo.length > 0 && proximo[proximo.length - 1].trim() === '') proximo.pop();
+    mudar({ selos: proximo });
+  };
 
   const alternarObrigatorio = (id: string, v: boolean) => {
     const proximo = new Set(marcados);
@@ -43,6 +50,16 @@ export function AbaCatalogo({ def, mudar, modelo, erros, nomesHabilidades = {} }
 
   return (
     <div className="u-stack" style={{ maxWidth: '48rem' }}>
+      {/* PROPOSTA (texto para a Upp): título, descrição e ajuda do cartão abaixo. */}
+      <Cartao titulo="Cartão no catálogo" descricao="Os selos aparecem no cartão do agente quando o cliente escolhe no catálogo. A descrição do cartão fica na aba Geral.">
+        {Array.from({ length: LIMITES_SELOS.quantidade }, (_, i) => (
+          <Campo key={i} rotulo={`Selo ${i + 1}`} opcional erro={erros[`selos.${i}`]} ajuda={i === 0 ? `Até ${LIMITES_SELOS.quantidade} selos, de até ${LIMITES_SELOS.texto} caracteres cada.` : undefined}>
+            <Entrada value={selos[i] ?? ''} maxLength={LIMITES_SELOS.texto} onChange={(e) => mudarSelo(i, e.target.value)} />
+          </Campo>
+        ))}
+        {erros.selos && <p className="u-error" role="alert">{erros.selos}</p>}
+      </Cartao>
+
       <Cartao titulo="Situação no catálogo" descricao="Só os agentes publicados aparecem para o cliente escolher. Os agentes que já nasceram deste modelo continuam funcionando se ele voltar para rascunho.">
         <Alternador
           marcado={def.situacaoCatalogo === 'PUBLICADO'}

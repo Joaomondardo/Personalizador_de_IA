@@ -1,23 +1,26 @@
 'use client';
 
-import { Alerta, BotaoLink } from '@/componentes';
+import { Alerta, Botao, BotaoLink } from '@/componentes';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { ehMaster } from '../../../_sessao/permissoes';
 import { useAmbienteAgentes } from './ambiente';
 
 const FALTA = 'Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente.';
 
-/** Agente sem webhook: o cliente gera na lista de agentes; na Área da Upp só o administrador, na aba Webhooks. PROPOSTA (textos da Upp). */
-export function AvisoSemWebhook({ publicado }: { publicado: boolean }) {
-  const { raiz, empresa } = useAmbienteAgentes();
-  const master = ehMaster(useSessao().sessao);
-  const [href, rotulo] = empresa ? [`/upp/empresas/${empresa.id}?aba=webhooks`, 'Abrir Webhooks'] : [raiz, 'Ir para a lista de agentes'];
-  const acao = !empresa || master ? <BotaoLink href={href} variante="outline-primary" tamanho="sm">{rotulo}</BotaoLink> : undefined;
-  const comoGerar = !empresa
-    ? 'Na lista de agentes, abra o menu “...” do cartão deste agente e escolha “Webhook”.'
-    : master
-      ? 'Gere o endereço na aba Webhooks desta empresa.'
-      : 'Peça a um administrador da Upp para gerar o endereço na aba Webhooks.';
+/**
+ * Agente sem webhook. O gestor da empresa gera aqui, sem sair do editor (D5 I4); os demais do cliente leem o aviso. Na Área da Upp, só o
+ * administrador gera, na aba Webhooks da empresa. PROPOSTA (textos para a Upp).
+ */
+export function AvisoSemWebhook({ publicado, aoGerar }: { publicado: boolean; aoGerar: () => void }) {
+  const { empresa } = useAmbienteAgentes();
+  const { sessao } = useSessao();
+  const { acao, comoGerar } = empresa
+    ? ehMaster(sessao)
+      ? { acao: <BotaoLink href={`/upp/empresas/${empresa.id}?aba=webhooks`} variante="outline-primary" tamanho="sm">Abrir Webhooks</BotaoLink>, comoGerar: 'Gere o endereço na aba Webhooks desta empresa.' }
+      : { comoGerar: 'Peça a um administrador da Upp para gerar o endereço na aba Webhooks.' }
+    : sessao.papel === 'CLIENTE_GESTOR'
+      ? { acao: <Botao variante="outline-primary" tamanho="sm" onClick={aoGerar}>Gerar webhook</Botao>, comoGerar: 'Gere aqui, pelo botão "Gerar webhook".' }
+      : { comoGerar: 'Peça ao gestor da empresa para gerar o webhook.' };
   return publicado ? (
     <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={acao}>{FALTA} {comoGerar}</Alerta>
   ) : (

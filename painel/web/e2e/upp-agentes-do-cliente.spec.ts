@@ -346,3 +346,22 @@ test('a conta da Upp não tem a aba "Agentes"; agente ou empresa que não existe
     await expect(page.getByText('Empresa não encontrada')).toBeVisible();
   }
 });
+
+test('produtos e serviços já na base: a etapa sai do editor e o card leva à base do cliente', async ({ page }) => {
+  const { id } = await novoAgente();
+  const card = { id: 'produtos-servicos', titulo: 'Produtos e serviços', paraQueServe: 'Teste.', exemplo: '', orientacoes: [], obrigatorio: true, preenchido: true };
+  await page.route(new RegExp(`/api/tenants/${COMPANY.alfa}/produtos-na-base$`), (rota) =>
+    rota.fulfill({ json: { estado: 'CORTADO', baseId: id, itemLogicoId: id, numeroRevisaoDaCopia: 1, copiadoEm: '2026-12-21T12:00:00.000Z', origemPreservada: true } }),
+  );
+  await page.route(new RegExp(`/api${ROTA}/${id}$`), async (rota) => {
+    const r = await rota.fetch();
+    const corpo = await r.json();
+    corpo.conhecimento.cards = [card];
+    await rota.fulfill({ response: r, json: corpo });
+  });
+  await abrirEditor(page, id);
+  await expect(etapa(page, /Conhecimento/)).toBeVisible();
+  await expect(etapa(page, /Produtos/)).toHaveCount(0);
+  await etapa(page, /Conhecimento/).click();
+  await expect(page.getByRole('link', { name: 'Abrir a base do card Produtos e serviços' })).toHaveAttribute('href', new RegExp(`^${EMPRESA}/bases/${id}\\?agente=${id}`));
+});

@@ -17,9 +17,10 @@ import { DadosEmpresa } from '../../../../_componentes/dados-empresa/DadosEmpres
 import { TEXTOS_DADOS_EMPRESA } from '../../../../_componentes/dados-empresa/textos';
 import { AbaAcesso } from '../_componentes/AbaAcesso';
 import { AbaFalhas } from '../_componentes/AbaFalhas';
+import { AbaProdutos } from '../_componentes/AbaProdutos';
 import { AbaWebhooks } from '../_componentes/AbaWebhooks';
 
-const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, bases: 'Bases', agentes: 'Agentes', webhooks: 'Webhooks', falhas: 'Falhas' };
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, bases: 'Bases', produtos: 'Produtos e serviços', agentes: 'Agentes', webhooks: 'Webhooks', falhas: 'Falhas' };
 
 /** Abas com endereço próprio (`/upp/empresas/:id/<aba>`). As outras abrem no endereço da empresa. */
 const COM_ENDERECO: readonly AbaEmpresa[] = ['bases', 'agentes'];
@@ -93,6 +94,7 @@ export function ConteudoEmpresa() {
                 <ConteudoAgentes />
               </AmbienteAgentesDaEmpresa>
             )}
+            {aba === 'produtos' && <AbaProdutos empresaId={empresa.id} />}
             {aba === 'webhooks' && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
             {aba === 'falhas' && <AbaFalhas tenantId={empresa.id} />}
           </div>

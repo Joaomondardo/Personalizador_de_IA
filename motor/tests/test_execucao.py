@@ -1005,3 +1005,19 @@ def test_fuso_da_empresa_grande_demais_e_recusado_com_422(criar_motor: CriarMoto
     motor = criar_motor()
     versao = cenario.snapshot("teste", prompt=PROMPT_ORDEM_NOVA)
     assert motor.executar(corpo(versao, "oi", empresa={"dados": "", "publico_alvo": "y", "fuso": "A" * 65})).status_code == 422
+
+
+def test_cada_agente_responde_pela_revisao_da_sua_versao_publicada(motor: MotorDeTeste, cenario: Cenario, corpo: Corpo) -> None:
+    """DEV-363, casos 1, 6 e 7: editar a base cria outra revisão; só o agente publicado nela passa a responder o preço novo."""
+    antes = "Colchão Exemplo custa R$ 300"
+    depois = "Colchão Exemplo custa R$ 330"
+    r1 = cenario.nova_revisao(itens=(("Produtos e serviços", antes),))
+    r2 = cenario.nova_revisao(itens=(("Produtos e serviços", depois),))
+    agente_a = cenario.snapshot("producao", agente_id=cenario.agente_a1, revisoes_base=[r2])
+    agente_b = cenario.snapshot("producao", agente_id=cenario.agente_a2, revisoes_base=[r1])
+
+    def resposta(snapshot: str, agente: str) -> str:
+        return motor.ok(corpo(snapshot, "Quanto custa o Colchão Exemplo?", modo="producao", agente_id=agente))["resposta"]
+
+    assert resposta(agente_a, cenario.agente_a1) == PREFIXO + depois
+    assert resposta(agente_b, cenario.agente_a2) == PREFIXO + antes

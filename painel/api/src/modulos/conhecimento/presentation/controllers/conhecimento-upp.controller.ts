@@ -13,16 +13,17 @@ import { ArquivarItemUseCase } from '../../application/use-cases/arquivar-item.u
 import { AtualizarBaseUseCase } from '../../application/use-cases/atualizar-base.use-case';
 import { CriarBaseUseCase } from '../../application/use-cases/criar-base.use-case';
 import { EditarItemUseCase } from '../../application/use-cases/editar-item.use-case';
+import { EditarTextoCopiadoUseCase } from '../../application/use-cases/editar-texto-copiado.use-case';
 import { ListarBasesUseCase } from '../../application/use-cases/listar-bases.use-case';
 import { ListarRevisoesUseCase } from '../../application/use-cases/listar-revisoes.use-case';
 import { ObterBaseUseCase } from '../../application/use-cases/obter-base.use-case';
 import { ReprocessarItemUseCase } from '../../application/use-cases/reprocessar-item.use-case';
 import { documentoDoPedido } from '../documento-do-pedido';
 import { UploadDocumentoInterceptor } from '../interceptors/upload-documento.interceptor';
-import { PipeUuid } from '../pipes';
+import { PipeEdicaoDeItem, PipeUuid } from '../pipes';
 import {
   type AtualizarBaseEntrada, atualizarBaseSchema, type ConsultaBasesEntrada, consultaBasesSchema, type CriarBaseEntrada,
-  criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema,
+  criarBaseSchema, type FaqEntrada, faqSchema, type LinkEntrada, linkSchema, type TextoCopiadoEntrada,
 } from '../schemas/conhecimento.schema';
 import { serializarBase, serializarDetalhe, serializarItem, serializarRevisao } from '../schemas/serializadores';
 
@@ -46,6 +47,7 @@ export class ConhecimentoUppController {
     private readonly adicionarLink: AdicionarLinkUseCase,
     private readonly adicionarFaq: AdicionarFaqUseCase,
     private readonly editarItem: EditarItemUseCase,
+    private readonly textoCopiado: EditarTextoCopiadoUseCase,
     private readonly arquivarItem: ArquivarItemUseCase,
     private readonly reprocessarItem: ReprocessarItemUseCase,
     private readonly listarRevisoes: ListarRevisoesUseCase,
@@ -137,9 +139,10 @@ export class ConhecimentoUppController {
     @Param('id', empresa()) id: string,
     @Param('baseId', PipeUuid) baseId: string,
     @Param('itemId', PipeUuid) itemId: string,
-    @Body(new PipeZod(faqSchema)) corpo: FaqEntrada,
+    @Body(new PipeEdicaoDeItem()) corpo: FaqEntrada | TextoCopiadoEntrada,
   ) {
-    const r = await this.editarItem.executar(await this.empresas.contextoDaEmpresa(ctx, id), baseId, itemId, corpo);
+    const daEmpresa = await this.empresas.contextoDaEmpresa(ctx, id);
+    const r = 'texto' in corpo ? await this.textoCopiado.executar(daEmpresa, baseId, itemId, corpo.texto) : await this.editarItem.executar(daEmpresa, baseId, itemId, corpo);
     return { item: serializarItem(r.item), revisao: r.revisao };
   }
 

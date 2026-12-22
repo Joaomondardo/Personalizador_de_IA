@@ -5,6 +5,7 @@ import { agentesApi, agentesApiDe, type AgentesApi } from '../../../_api/agentes
 import { catalogoCanalApi, catalogoCanalApiDe, catalogoCrmApi, catalogoCrmApiDe } from '../../../_api/catalogo-canal';
 import { dadosEmpresaApi, produtosApi, produtosApiDe } from '../../../_api/empresas';
 import { habilidadesApi } from '../../../_api/habilidades';
+import { produtosNaBaseApi } from '../../../_api/produtos-na-base';
 import { semTokenUppchannel, semTokenUppchannelDe } from '../../../_api/integracao';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { AmbienteBasesDaEmpresa } from '../../bases/_componentes/ambiente';
@@ -13,6 +14,8 @@ interface Ambiente {
   api: AgentesApi;
   dadosEmpresa: ReturnType<typeof dadosEmpresaApi>;
   produtos: typeof produtosApi;
+  /** Onde vale o texto de produtos e serviços: no cadastro ou na base (DEV-363). */
+  estadoDosProdutos: typeof produtosNaBaseApi.atual;
   habilidades: typeof habilidadesApi.listarDaEmpresa;
   canal: typeof catalogoCanalApi;
   crm: typeof catalogoCrmApi;
@@ -36,6 +39,7 @@ const DO_CLIENTE: Ambiente = {
   api: agentesApi,
   dadosEmpresa: dadosEmpresaApi(),
   produtos: produtosApi,
+  estadoDosProdutos: produtosNaBaseApi.atual,
   habilidades: habilidadesApi.listarDaEmpresa,
   canal: catalogoCanalApi,
   crm: catalogoCrmApi,
@@ -62,6 +66,7 @@ export function AmbienteAgentesDaEmpresa({ id, nome, children }: { id: string; n
       api: agentesApiDe(id),
       dadosEmpresa: dadosEmpresaApi(id),
       produtos: produtosApiDe(id),
+      estadoDosProdutos: (sinal) => produtosNaBaseApi.obter(id, sinal),
       habilidades: (sinal) => habilidadesApi.listarDaEmpresa(sinal, id),
       canal: catalogoCanalApiDe(id),
       crm: catalogoCrmApiDe(id),

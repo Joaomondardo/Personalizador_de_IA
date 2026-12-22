@@ -12,7 +12,8 @@ import { formatarData } from '@/lib/formatar';
 import { abrirTempoRealSeguro } from '@/lib/tempoRealSeguro';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useLarguraConteudo, useMedia } from '@/lib/usarMedia';
-import { type DetalheAgente, type IdEtapa, type Validacao } from '../../../_api/agentes';
+import type { DetalheAgente, IdEtapa, Validacao } from '../../../_api/agentes';
+import type { ProdutosNaBase } from '../../../_api/produtos-na-base';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { GuiaRapido } from '../../../_componentes/Guias';
 import { etapasDoGuia } from '../../../_guias/etapas';
@@ -25,6 +26,7 @@ import { QuadroRegistro } from '../../../_componentes/registro/QuadroRegistro';
 import { registroApi } from '../../../_api/registro';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
+import { ModalWebhookAgente } from '../_componentes/ModalWebhookAgente';
 import { SeloEstado } from '../_componentes/SeloEstado';
 import { IndicadorConsumo } from './_componentes/IndicadorConsumo';
 import { ModalPublicar } from './_componentes/ModalPublicar';
@@ -99,13 +101,15 @@ function TesteTelaCheia({ aoFechar, children }: { aoFechar: () => void; children
 const INTERVALO_CARDS_MS = 10_000;
 
 export function ConteudoEditorAgente() {
-  const { api, raiz, empresaId } = useAmbienteAgentes();
+  const { api, raiz, empresaId, estadoDosProdutos } = useAmbienteAgentes();
   // Na Área da Upp, `[id]` é a empresa e o agente vem em `[agenteId]`.
   const parametros = useParams<{ id: string; agenteId?: string }>();
   const id = parametros.agenteId ?? parametros.id;
   const carga = useCarregar((s) => api.obter(id, s), [id, empresaId, api]);
+  // Antes de montar o editor: a lista de etapas depende do estado (a de produtos não pode aparecer e sumir).
+  const produtos = useCarregar((s) => estadoDosProdutos(s), [empresaId, estadoDosProdutos]);
 
-  if (carga.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
+  if (carga.carregando || produtos.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
   if (carga.erro || !carga.dados) {
     const e = carga.erro;
     const naoExiste = e instanceof ErroApi && (e.status === 404 || e.codigo === 'AGENTE_NAO_ENCONTRADO');
@@ -119,7 +123,7 @@ export function ConteudoEditorAgente() {
       </Pagina>
     );
   }
-  return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} />;
+  return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} produtosNaBase={produtos.dados} />;
 }
 
 /**
@@ -139,7 +143,7 @@ function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['p
   return mapa;
 }
 
-function Editor({ agenteId, agente, carga }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>> }) {
+function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>>; produtosNaBase: ProdutosNaBase | null }) {
   const router = useRouter();
   const toast = useToast();
   const { tratarErro, marcarExpirada } = useSessao();
@@ -257,6 +261,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     catalogoTons: agente.catalogoTons ?? [],
     catalogoHabilidades,
     conhecimento: agente.conhecimento,
+    produtosNaBase,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
     mostrarObrigatorias,
@@ -272,7 +277,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // tela com a pessoa dentro dela. Ela aparece também se passar a ter o que decidir (ex.: o objetivo escolhido saiu do catálogo).
   const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
   const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
-  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
+  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo, produtosNaBase?.estado === 'CORTADO'));
   /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
   const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
   const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapasDoPerfil[0]?.id ?? 'empresa');
@@ -440,6 +445,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // ----- publicar e menu -----
   const [publicando, setPublicando] = useState(false);
   const [duplicando, setDuplicando] = useState(false);
+  const [webhookAberto, setWebhookAberto] = useState(false);
   const [arquivando, setArquivando] = useState(false);
   const [guiaAberto, setGuiaAberto] = useState(false);
   const [acaoCarregando, setAcaoCarregando] = useState(false);
@@ -522,7 +528,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       </summary>
       <div className="u-stack u-editor__resumo-corpo">
         {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
-        {!agente.canal.configurado && !agente.versaoPublicada && <AvisoSemWebhook publicado={false} />}
+        {!agente.canal.configurado && !agente.versaoPublicada && <AvisoSemWebhook publicado={false} aoGerar={() => setWebhookAberto(true)} />}
         <IndicadorConsumo />
       </div>
     </details>
@@ -620,7 +626,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           {/* EMP-6: junto do aviso de ajustes nao publicados do agente (selo acima). */}
           {!arquivado && <AvisoEmpresaNaoPublicada />}
           {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
-          {!arquivado && agente.versaoPublicada && !agente.canal.configurado && <AvisoSemWebhook publicado />}
+          {!arquivado && agente.versaoPublicada && !agente.canal.configurado && <AvisoSemWebhook publicado aoGerar={() => setWebhookAberto(true)} />}
           {/* Também fora do bloco recolhido: publicado e sem o token do Uppchannel, o agente responde e a resposta não sai. */}
           {!arquivado && agente.versaoPublicada && <AvisoSemTokenUppchannel agenteId={agenteId} />}
           {arquivado && (
@@ -711,7 +717,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
                 <PendenciasDaEtapa id={etapa.id} naTela={etapas} />
                 <OcultosAoCliente campos={etapa.campos} />
                 {/* Fica montado para nao perder o que foi digitado ao trocar de etapa (este formulario salva por botao). */}
-                <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} /></div>
+                <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} produtosNaBase={produtosNaBase} /></div>
                 <ConteudoEtapa id={etapa.id} />
                 {avisoAberto === etapa.id && <AvisoEstouCiente ref={avisoRef} itens={avisoDaEtapa(etapa.id)} aoCiente={marcarCiente} />}
               </div>
@@ -776,6 +782,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           }}
         />
       </Gaveta>
+      {!naUpp && <ModalWebhookAgente agente={webhookAberto ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setWebhookAberto(false)} aoAlterado={() => recarregarDetalheRef.current()} />}
       <ModalDuplicar limite={perfil.limites['identidade.nome']} agente={duplicando ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setDuplicando(false)} aoDuplicado={(novoId) => { setDuplicando(false); router.push(`${raiz}/${novoId}`); }} />
       <ModalConfirmacao
         aberto={arquivando}

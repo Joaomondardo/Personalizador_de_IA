@@ -230,6 +230,13 @@ export const MINIMO_CARDS_PUBLICADO = 3;
 export const MAXIMO_CARDS_OBRIGATORIOS = 3;
 export const MAXIMO_ORIENTACOES_CARD = 10;
 
+/**
+ * Selos do cartão do catálogo (esteira por agente, seção 3). PROPOSTA de limites: a esteira traz de 1 a 2 selos de até 28 caracteres;
+ * o teto de 3 selos de 40 caracteres deixa folga para a Upp ajustar sem estourar o cartão.
+ */
+export const MAXIMO_SELOS = 3;
+export const MAXIMO_TEXTO_SELO = 40;
+
 export const MAXIMO_OBJETIVOS = 20;
 export const MAXIMO_ITENS_OBJETIVO = 10;
 const ID_OBJETIVO = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -237,6 +244,28 @@ const ID_OBJETIVO = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export interface ProblemaCatalogo {
   campo: string;
   mensagem: string;
+}
+
+/** Selos do cartão: até MAXIMO_SELOS, cada um de 1 a MAXIMO_TEXTO_SELO caracteres em uma linha só, sem repetir (ignora caixa e espaços das pontas). */
+export function validarSelos(selos: readonly string[]): ProblemaCatalogo[] {
+  const problemas: ProblemaCatalogo[] = [];
+  if (selos.length > MAXIMO_SELOS) problemas.push({ campo: 'selos', mensagem: `Use no máximo ${MAXIMO_SELOS} selos.` });
+  const vistos = new Set<string>();
+  selos.forEach((s, i) => {
+    const texto = s.trim();
+    if (!texto) problemas.push({ campo: `selos.${i}`, mensagem: 'O selo não pode ficar vazio.' });
+    else if (/[\r\n]/.test(texto)) problemas.push({ campo: `selos.${i}`, mensagem: 'O selo cabe em uma linha só.' });
+    else if (texto.length > MAXIMO_TEXTO_SELO) problemas.push({ campo: `selos.${i}`, mensagem: `Use até ${MAXIMO_TEXTO_SELO} caracteres no selo.` });
+    else if (vistos.has(texto.toLowerCase())) problemas.push({ campo: `selos.${i}`, mensagem: 'Este selo já está na lista.' });
+    vistos.add(texto.toLowerCase());
+  });
+  return problemas;
+}
+
+/** Lê os selos gravados (JSON), descartando o que não é texto ou está vazio. */
+export function lerSelos(valor: unknown): string[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim());
 }
 
 /** Os obrigatórios fixos sempre presentes, sem repetição, na ordem da lista C2. */

@@ -69,6 +69,25 @@ export function dicaDoNome(perfil?: { objetivos?: ReadonlyArray<{ id: string }> 
   return tipo === 'gestor-atendimento' || tipo === 'gestor-relatorios' ? DICA_NOME_GESTOR : DICA_NOME;
 }
 
+/**
+ * Nome de exemplo do campo "Nome do agente" (PROPOSTA de texto para a Upp): cada modelo mostra o nome de uma pessoa ou de uma função
+ * coerente com o que ele faz. Modelo fora da esteira (SDR consultivo, demonstrações, perfis criados pela Upp) mantém "Ex.: Bia".
+ */
+export const NOME_DE_EXEMPLO: Record<TipoAgente, string> = {
+  sdr: 'Lia',
+  vendedor: 'Bia',
+  recepcionista: 'Ana',
+  financeiro: 'Clara',
+  suporte: 'Max',
+  cs: 'Lu',
+  'gestor-atendimento': 'Painel',
+  'gestor-relatorios': 'Relatórios',
+};
+export function exemploDoNome(perfil?: { objetivos?: ReadonlyArray<{ id: string }> } | null): string {
+  const tipo = perfil ? tipoDoAgente(perfil) : null;
+  return `Ex.: ${tipo ? NOME_DE_EXEMPLO[tipo] : 'Bia'}`;
+}
+
 /** Um campo vazio que gera aviso ao tentar avançar: o nome do campo e o risco, no formato "Campo: risco". */
 export interface ItemAviso {
   /** Única no agente: guarda o "Estou ciente". */

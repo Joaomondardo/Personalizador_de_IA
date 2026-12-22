@@ -16,10 +16,10 @@ export const AVISO_PUBLICACAO_PERFIL =
 const PARTES: Array<keyof DefinicaoPerfil> = [
   'nome', 'descricao', 'funcao', 'metodo', 'idioma', 'regrasProtegidas', 'padroes', 'permissoes', 'habilidades', 'limites', 'ativo',
   // Catálogo (E1.1): sem eles, mudar só os objetivos e as perguntas deles era tratado como "nada mudou" e não gravava.
-  'situacaoCatalogo', 'objetivos', 'obrigatorios', 'cardsBase',
+  'situacaoCatalogo', 'objetivos', 'obrigatorios', 'cardsBase', 'selos',
 ];
 /** Ausentes na definição = não mexe (o PUT preserva o que está gravado). */
-const OPCIONAIS: Array<keyof DefinicaoPerfil> = ['metodo', 'situacaoCatalogo', 'objetivos', 'obrigatorios', 'cardsBase'];
+const OPCIONAIS: Array<keyof DefinicaoPerfil> = ['metodo', 'situacaoCatalogo', 'objetivos', 'obrigatorios', 'cardsBase', 'selos'];
 
 export interface ResultadoAtualizarPerfil {
   perfil: PerfilCompleto;

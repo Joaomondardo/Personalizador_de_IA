@@ -6,7 +6,7 @@ import { tamanhoTexto } from '@/lib/formatar';
 import type { ObjetivoCatalogo, PerguntaObjetivo, RespostasObjetivo } from '../../../../_api/agentes';
 import { CampoTexto, ValorLeitura, useApresentacao } from './Campos';
 import { useEditor } from './contexto';
-import { dicaDoNome } from './esteira';
+import { dicaDoNome, exemploDoNome } from './esteira';
 import {
   LIMITE_OUTRO,
   PREFIXO_OUTRO,
@@ -65,7 +65,7 @@ export function EtapaQuem() {
       <CampoTexto
         campo="identidade.nome"
         obrigatorio
-        placeholder="Ex.: Bia" // PROPOSTA (texto para a Upp)
+        placeholder={exemploDoNome(perfil)} // PROPOSTA (texto para a Upp): um nome de exemplo por modelo
         ajuda={assinar && nomeTemCaracteresRemovidos(nomeBruto) ? `${ajudaNome} Os caracteres * _ ~ \`, as quebras de linha e os caracteres invisíveis não aparecem na assinatura.` : ajudaNome}
       />
     </div>

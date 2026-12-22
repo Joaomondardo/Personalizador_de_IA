@@ -29,7 +29,11 @@ export function EtapaConhecimento() {
   const { tratarErro, sessao } = useSessao();
   const { api: basesApi, raiz: raizDasBases } = useAmbienteBases();
   const { falar } = useAmbienteAgentes();
-  const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id, basesApi]);
+  // Lê de novo quando alguma base vinculada ganha revisão: o número da revisão nova vem daqui.
+  const revisoesAtuais = (conhecimento?.vinculos ?? []).map((v) => v.revisaoAtualId).join();
+  const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id, basesApi, revisoesAtuais]);
+  /** Revisões escolhidas nesta visita, por base: o aviso do que falta para valer nas conversas. */
+  const [escolhidas, setEscolhidas] = useState<Record<string, string>>({});
   const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
   const [erro, setErro] = useState<string | null>(null);
   // Lista mais recente (inclusive o que ainda esta sendo gravado): dois cliques seguidos nao podem partir da mesma lista velha.
@@ -50,10 +54,12 @@ export function EtapaConhecimento() {
     setErro(null);
     try {
       await salvarVinculos(lista);
+      return true;
     } catch (e) {
       // A gravacao falhou: volta a lista do servidor, para a proxima tentativa nao carregar a alteracao recusada.
       listaRef.current = vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
       if (!tratarErro(e)) setErro(mensagemDeErro(e));
+      return false;
     } finally {
       emVoo.current -= 1;
       setTrabalhando((t) => {
@@ -63,6 +69,13 @@ export function EtapaConhecimento() {
       });
     }
   }
+
+  async function usarRevisaoNova(v: VinculoBase) {
+    const revisaoId = v.revisaoAtualId;
+    if (!revisaoId) return;
+    if (await gravar(v.baseId, (l) => l.map((x) => (x.baseId === v.baseId ? { baseId: x.baseId, revisaoId } : x)))) setEscolhidas((e) => ({ ...e, [v.baseId]: revisaoId }));
+  }
+  const naoPublicado = agente.alteracoesPendentes || !agente.versaoPublicada;
 
   return (
     <div className="u-agente-etapa">
@@ -79,7 +92,7 @@ export function EtapaConhecimento() {
         ) : (
           <ul className="u-agente-bases">
             {vinculos.map((v) => (
-              <LinhaVinculo key={v.baseId} v={v} editavel={editavel} trabalhando={trabalhando.has(v.baseId)} aoRemover={() => gravar(v.baseId, (l) => l.filter((x) => x.baseId !== v.baseId))} aoAtualizar={() => gravar(v.baseId, (l) => l.map((x) => (x.baseId === v.baseId && v.revisaoAtualId ? { baseId: x.baseId, revisaoId: v.revisaoAtualId } : x)))} />
+              <LinhaVinculo key={v.baseId} v={v} editavel={editavel} trabalhando={trabalhando.has(v.baseId)} aoRemover={() => gravar(v.baseId, (l) => l.filter((x) => x.baseId !== v.baseId))} numeroDaNova={catalogo.dados?.find((b) => b.id === v.baseId && b.revisaoAtualId === v.revisaoAtualId)?.numeroRevisao ?? null} recemEscolhida={naoPublicado && escolhidas[v.baseId] === v.revisaoId} aoAtualizar={() => usarRevisaoNova(v)} />
             ))}
           </ul>
         )}
@@ -114,8 +127,19 @@ export function EtapaConhecimento() {
   );
 }
 
-function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v: VinculoBase; editavel: boolean; trabalhando: boolean; aoRemover: () => void; aoAtualizar: () => void }) {
-  const { raiz } = useAmbienteBases();
+interface PropsLinha {
+  v: VinculoBase;
+  editavel: boolean;
+  trabalhando: boolean;
+  /** `null` enquanto a lista de bases não chega: o botão aparece sem o número. */
+  numeroDaNova: number | null;
+  recemEscolhida: boolean;
+  aoRemover: () => void;
+  aoAtualizar: () => void;
+}
+
+function LinhaVinculo({ v, editavel, trabalhando, numeroDaNova, recemEscolhida, aoRemover, aoAtualizar }: PropsLinha) {
+  const { raiz, empresa } = useAmbienteBases();
   const { falar } = useAmbienteAgentes();
   const s = SITUACAO[v.situacao];
   return (
@@ -126,6 +150,8 @@ function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v:
           <Selo status={s.status}>{s.rotulo}</Selo>
         </div>
         <p className="u-agente-base__meta">{v.numeroRevisao !== null ? `Usando a revisão ${v.numeroRevisao}.` : 'Revisão não encontrada.'}</p>
+        {/* PROPOSTA (DEV-363, seção 7). */}
+        {recemEscolhida && <p className="u-agente-base__aviso" role="status"><Icone nome="info" />{empresa ? 'O rascunho' : 'O teste'} já usa a revisão {v.numeroRevisao}. Publique para valer nas conversas.</p>}
         {v.situacao === 'REVISAO_NOVA' && <p className="u-agente-base__aviso"><Icone nome="info" />A base mudou depois que você a vinculou. Atualize para o agente usar o conteúdo novo e publique de novo.</p>}
         {v.situacao === 'BASE_ARQUIVADA' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base foi arquivada. O agente não pode ser publicado com ela: remova-a ou peça para restaurar a base.</p>}
         {v.situacao === 'INDISPONIVEL' && <p className="u-agente-base__aviso"><Icone nome="alerta" />{falar('Esta base não está mais disponível para a sua empresa. Remova-a do agente.')}</p>}
@@ -133,7 +159,7 @@ function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v:
       {editavel && (
         <div className="u-agente-base__acoes">
           {v.situacao === 'REVISAO_NOVA' && v.revisaoAtualId && (
-            <Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={aoAtualizar} carregando={trabalhando} textoCarregando="Atualizando...">Usar a revisão mais recente</Botao>
+            <Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={aoAtualizar} carregando={trabalhando} textoCarregando="Atualizando...">{numeroDaNova === null ? 'Usar a revisão nova' : `Usar a revisão ${numeroDaNova}`}</Botao>
           )}
           <Botao variante="ghost" tamanho="sm" icone="lixeira" aria-label={`Remover a base ${v.baseNome}`} onClick={aoRemover} disabled={trabalhando}>Remover</Botao>
         </div>

@@ -57,14 +57,14 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
     const completo: PerfilCompleto = { ...perfil, tenantIds: [], criadoEm: new Date(), atualizadoEm: new Date() };
     expect(paraPerfilAgente(completo).metodo).toBe(SENTINELA);
     expect(Object.keys(paraPerfilAgente(completo)).sort()).toEqual(
-      ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'situacaoCatalogo', 'todasEmpresas'],
+      ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'selos', 'situacaoCatalogo', 'todasEmpresas'],
     );
   });
 
   it('montarPerfilParaCliente tem exatamente as chaves esperadas e nenhum texto do método', () => {
     for (const papel of ['CLIENTE_GESTOR', 'CLIENTE_LEITOR'] as const) {
       const r = montarPerfilParaCliente(perfil, papel, []);
-      expect(Object.keys(r).sort()).toEqual(['cardsBase', 'descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regras']);
+      expect(Object.keys(r).sort()).toEqual(['cardsBase', 'descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regras', 'selos']);
       expect(JSON.stringify(r)).not.toContain(SENTINELA);
     }
   });
@@ -72,7 +72,8 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
   it('projetarParaPapel tem exatamente as chaves esperadas para MASTER, UPP, GESTOR e LEITOR', () => {
     for (const papel of PAPEIS) {
       const r = projetarParaPapel(perfil, papel);
-      expect(Object.keys(r).sort(), papel).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regrasVisiveis']);
+      const ehUpp = papel === 'MASTER' || papel === 'UPP'; // o cliente não recebe a lista do que ele não vê
+      expect(Object.keys(r).sort(), papel).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', ...(ehUpp ? ['ocultosAoCliente'] : []), 'permissoes', 'regrasVisiveis', 'selos']);
       expect(JSON.stringify(r), papel).not.toContain(SENTINELA);
     }
   });

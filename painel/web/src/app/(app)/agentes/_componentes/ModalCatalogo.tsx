@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Alerta, Botao, Campo, CartaoRadio, Entrada, EstadoErro, EstadoVazio, Esqueleto, GrupoRadio, Modal, useToast } from '@/componentes';
+import { Alerta, Botao, Campo, CartaoRadio, Entrada, EstadoErro, EstadoVazio, Esqueleto, GrupoRadio, Modal, Selo, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import type { DetalheAgente } from '../../../_api/agentes';
 import { useAmbienteAgentes } from './ambiente';
-import { dicaDoNome } from '../[id]/_editor/esteira';
+import { dicaDoNome, exemploDoNome } from '../[id]/_editor/esteira';
 
 interface Props {
   aberto: boolean;
@@ -120,7 +120,21 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
           <>
             <GrupoRadio rotulo="Agente do catálogo" valor={perfilId} aoMudar={(v) => { setPerfilId(v); setErroLocal(null); }}>
               {perfis.map((p) => (
-                <CartaoRadio key={p.id} valor={p.id} rotulo={p.nome} descricao={p.descricao || undefined} />
+                <CartaoRadio
+                  key={p.id}
+                  valor={p.id}
+                  rotulo={p.nome}
+                  descricao={p.descricao || undefined}
+                  extra={
+                    (p.selos ?? []).length > 0 ? (
+                      <span className="u-radiocard__selos">
+                        {p.selos.map((s) => (
+                          <Selo key={s}>{s}</Selo>
+                        ))}
+                      </span>
+                    ) : undefined
+                  }
+                />
               ))}
             </GrupoRadio>
             {erroLocal && (
@@ -130,7 +144,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
             )}
             <div className="u-agente-espaco-topo">
               <Campo rotulo="Nome do agente" obrigatorio erro={erroNome} contador={escolhido ? { atual: nome.length, max: limite } : undefined} ajuda={`${dicaDoNome(escolhido)} Pode mudar depois.`} /* PROPOSTA (G4). Antes: "O nome que o agente usa ao se apresentar e que aparece na sua lista de agentes. Pode mudar depois." */>
-                <Entrada value={nome} onChange={(e) => { setNome(e.target.value); setErroNome(null); }} placeholder="Ex.: Bia" autoComplete="off" />
+                <Entrada value={nome} onChange={(e) => { setNome(e.target.value); setErroNome(null); }} placeholder={exemploDoNome(escolhido)} autoComplete="off" />
               </Campo>
             </div>
           </>

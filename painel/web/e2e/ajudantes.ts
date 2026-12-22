@@ -151,6 +151,17 @@ export async function entrarComo(context: BrowserContext, conta: Conta): Promise
   await context.addCookies([{ ...cookie, url: URL_WEB, httpOnly: true, sameSite: 'Lax' }]);
 }
 
+/** Pessoa ficticia da EQUIPE da Upp (papel UPP). O seed nao a cria: `entrarComoEquipe` da o acesso na primeira vez em cada banco local. */
+const PESSOA_EQUIPE = { pessoaId: 'e2e-equipe', pessoaNome: 'Pessoa da Equipe E2E' };
+
+/** Entra na conta Upp com o papel UPP de verdade. O livro e imutavel: o acesso e dado uma vez e fica (409 `EQUIPE_JA_CONCEDIDA` depois). */
+export async function entrarComoEquipe(context: BrowserContext): Promise<void> {
+  const { pessoaId, pessoaNome } = PESSOA_EQUIPE;
+  const r = await (await clienteApi('upp')).post('/upp-admins/team', { pessoaId, pessoaRotulo: pessoaNome, motivo: 'pessoa ficticia dos testes ponta a ponta' });
+  if (r.status !== 201 && r.corpo?.codigo !== 'EQUIPE_JA_CONCEDIDA') throw new Error(`Acesso de equipe nao concedido (${r.status}): ${JSON.stringify(r.corpo)}`);
+  await entrarComoEmpresa(context, COMPANY.upp, PESSOA_EQUIPE);
+}
+
 /** Como `entrarComo`, para qualquer conta cliente pelo `company`. `pessoaId` distingue duas pessoas na mesma empresa. */
 export async function entrarComoEmpresa(context: BrowserContext, company: string, extras: Extras = {}): Promise<void> {
   const { cookie } = await entrarNaApiDaEmpresa(company, extras);
