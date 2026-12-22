@@ -2,7 +2,7 @@
 
 import '@/componentes/dados-empresa.css';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Alerta, AreaTexto, Botao, Campo, Cartao, Entrada, EstadoErro, EstadoVazio, Gaveta, Modal, ModalConfirmacao, Selo, useToast } from '@/componentes';
+import { Alerta, AreaTexto, Botao, CaixaSelecao, Campo, Cartao, Entrada, EstadoErro, EstadoVazio, Gaveta, Modal, ModalConfirmacao, Selo, useToast } from '@/componentes';
 import { ErroApi } from '@/lib/api';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { formatarDataHora } from '@/lib/formatar';
@@ -15,7 +15,9 @@ import { QuadroRegistro } from '../registro/QuadroRegistro';
 import { formatarCnpj } from './cnpj';
 import { horariosIguais, normalizar, textoDoDia } from './horario';
 import { HorarioFuncionamento } from './HorarioFuncionamento';
+import { LinhaDoQueMudou, TEXTOS_DO_QUE_MUDOU } from '../../(app)/agentes/[id]/_componentes/ResumoPorEtapa';
 import { CanaisContato } from './CanaisContato';
+import { CompararVersoes, nomeDoCampo } from './CompararVersoes';
 import { canaisIguaisNaTela, canaisParaTela, linhasDosCanais } from './canais';
 import { ROTULOS_DO_REGISTRO, TEXTOS_CANAIS, TEXTOS_DADOS_EMPRESA as T, TEXTOS_HORARIO } from './textos';
 
@@ -46,6 +48,14 @@ const CAMPOS: readonly DefinicaoCampo[] = [
 /** Como os dados salvos aparecem nos campos: o CNPJ, os telefones e o CEP vem formatados; sem canais, os campos vazios. */
 function paraTela(dados: DadosEmpresa): DadosEmpresa {
   return { ...dados, cnpj: formatarCnpj(dados.cnpj), canais: canaisParaTela(dados.canais) };
+}
+
+/** Campos do rascunho salvo que estao diferentes da versao publicada, pelos nomes da tela e na ordem dela. */
+function camposDoRascunho(rascunho: DadosEmpresa, publicada: DadosEmpresa): string[] {
+  const mudou = CAMPOS_DADOS_EMPRESA.filter((k) => rascunho[k] !== publicada[k]).map((k) => nomeDoCampo(k));
+  if (!horariosIguais(rascunho.horario, publicada.horario)) mudou.push(nomeDoCampo('horario'));
+  if (!canaisIguaisNaTela(rascunho.canais, publicada.canais)) mudou.push(nomeDoCampo('canais'));
+  return mudou;
 }
 
 /** So a area da Upp (com `tenantId`): quem fez cada mudanca, com o nome da pessoa. O cliente le "Equipe Upp" no historico. */
@@ -150,6 +160,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
   const [restaurando, setRestaurando] = useState(false);
   const [erroRestaurar, setErroRestaurar] = useState<string | null>(null);
   const [vendo, setVendo] = useState<number | null>(null);
+  const [marcadas, setMarcadas] = useState<number[]>([]);
+  const [comparando, setComparando] = useState<[number, number] | null>(null);
 
   // O que veio do servidor substitui o que esta nos campos (carga, gravacao, publicacao, descarte, restauracao e recarga).
   // No 409 de dados mudados nada chega: o que a pessoa digitou fica ate ela recarregar.
@@ -312,6 +324,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
   const { publicada, temAlteracoes } = visao.dados;
   const erros = errosPorCampo(erroForm);
   const lista = versoes.dados ?? [];
+  /** No maximo duas marcadas: a terceira tira a mais antiga, como no historico do agente. */
+  const marcar = (n: number, ligada: boolean) => setMarcadas((m) => (ligada ? [...m.slice(-1), n] : m.filter((x) => x !== n)));
   const mostrarDescartar = podeEditar && publicada !== null && (temAlteracoes || sujo);
   /** "Publicar" fica desativado so quando nao ha nada novo: a tela diz isso em vez de deixar o botao mudo (QA de 21/12, achado 15). */
   const semOQuePublicar = !(sujo || temAlteracoes);
@@ -404,8 +418,25 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
         ) : lista.length === 0 ? (
           <EstadoVazio nivel="cartao" titulo={T.historicoVazioTitulo} descricao={T.historicoVazioTexto} />
         ) : (
+          <div className="u-stack">
+          {lista.length > 1 && (marcadas.length === 2 ? (
+            <div><Botao icone="busca" tamanho="sm" onClick={() => setComparando([Math.min(...marcadas), Math.max(...marcadas)])}>{T.compararMarcadas}</Botao></div>
+          ) : (
+            <p className="u-apoio">{T.compararAjuda}</p>
+          ))}
           <ul className="u-empresa__versoes">
-            {lista.map((v) => (
+            {publicada && temAlteracoes && (
+              <li className="u-empresa__versao">
+                <div className="u-empresa__versao-corpo">
+                  <div className="u-empresa__versao-topo">
+                    <span className="u-empresa__vigente-titulo">{TEXTOS_DO_QUE_MUDOU.rascunho}</span>
+                    <Selo status="rascunho">{TEXTOS_DO_QUE_MUDOU.naoPublicado}</Selo>
+                  </div>
+                  <LinhaDoQueMudou nomes={camposDoRascunho(visao.dados.rascunho.dados, publicada.dados)} />
+                </div>
+              </li>
+            )}
+            {lista.map((v, i) => (
               <li key={v.numero} className="u-empresa__versao">
                 <div className="u-empresa__versao-corpo">
                   <div className="u-empresa__versao-topo">
@@ -414,11 +445,18 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
                   </div>
                   <p className="u-apoio">{T.porEm(v.autorNome, formatarDataHora(v.criadoEm))}</p>
                   <p className="u-empresa__versao-nota">{v.nota}</p>
+                  <LinhaDoQueMudou nomes={v.mudou && v.mudou.map(nomeDoCampo)} />
                 </div>
                 <div className="u-empresa__versao-acoes">
+                  {lista.length > 1 && <CaixaSelecao rotulo={T.comparar} aria-label={T.compararRotulo(v.numero)} checked={marcadas.includes(v.numero)} onChange={(e) => marcar(v.numero, e.target.checked)} />}
                   <Botao variante="outline-primary" tamanho="sm" icone="olho" onClick={() => setVendo(v.numero)}>
                     {T.ver}
                   </Botao>
+                  {v.mudou && v.mudou.length > 0 && (
+                    <Botao variante="outline-primary" tamanho="sm" icone="busca" aria-label={`${TEXTOS_DO_QUE_MUDOU.verMudancas} na versão ${v.numero}`} onClick={() => setComparando([lista[i + 1].numero, v.numero])}>
+                      {TEXTOS_DO_QUE_MUDOU.verMudancas}
+                    </Botao>
+                  )}
                   {podeEditar && (!v.vigente || temAlteracoes) && (
                     <Botao variante="secondary" tamanho="sm" icone="recarregar" onClick={() => { setErroRestaurar(null); setRestaurar({ numero: v.numero, precisaConfirmar: false }); }}>
                       {T.restaurar}
@@ -428,12 +466,14 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
               </li>
             ))}
           </ul>
+          </div>
         )}
       </Cartao>
 
       {tenantId && <RegistroDaEmpresa tenantId={tenantId} marca={visao.dados} />}
 
       <VerVersao tenantId={tenantId} numero={vendo} aoFechar={() => setVendo(null)} />
+      <CompararVersoes tenantId={tenantId} par={comparando} aoFechar={() => setComparando(null)} />
 
       <ModalConfirmacao
         aberto={guarda.pendente !== null}

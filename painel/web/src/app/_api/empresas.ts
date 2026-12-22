@@ -105,10 +105,19 @@ export interface ResumoVersaoEmpresa {
   autorNome: string;
   criadoEm: string;
   vigente: boolean;
+  /** Campos (`empresa.*`) que mudaram desde a versao anterior. `null` na primeira versao. */
+  mudou: string[] | null;
 }
 
-export interface DetalheVersaoEmpresa extends ResumoVersaoEmpresa {
+export interface DetalheVersaoEmpresa extends Omit<ResumoVersaoEmpresa, 'mudou'> {
   dados: DadosEmpresa;
+}
+
+/** `GET .../empresa/versions/compare?a=&b=`: so os campos que mudaram, em texto; vazio = nao informado naquela versao. */
+export interface ComparacaoVersoesEmpresa {
+  a: number;
+  b: number;
+  etapas: Array<{ etapa: 'empresa'; mudancas: Array<{ campo: string; de: string; para: string }> }>;
 }
 
 /**
@@ -125,6 +134,7 @@ export function dadosEmpresaApi(tenantId?: string) {
     descartar: (revisaoBase: number) => api.post<VisaoDadosEmpresa>(`${base}/discard`, { revisaoBase }),
     versoes: async (sinal?: AbortSignal) => (await api.get<{ itens: ResumoVersaoEmpresa[] }>(`${base}/versions`, { sinal })).itens,
     versao: (numero: number, sinal?: AbortSignal) => api.get<DetalheVersaoEmpresa>(`${base}/versions/${numero}`, { sinal }),
+    comparar: (a: number, b: number, sinal?: AbortSignal) => api.get<ComparacaoVersoesEmpresa>(`${base}/versions/compare`, { consulta: { a, b }, sinal }),
     restaurar: (numero: number, corpo: { confirmar?: boolean; revisaoBase?: number }) => api.post<VisaoDadosEmpresa>(`${base}/versions/${numero}/restore`, corpo),
   };
 }

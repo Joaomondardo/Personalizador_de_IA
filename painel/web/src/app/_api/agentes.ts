@@ -319,6 +319,12 @@ export interface VersaoAgente {
   publicadaComConflito: boolean;
 }
 
+/** Item da lista de versões (`GET /agents/:id/versions`). */
+export interface VersaoDaLista extends VersaoAgente {
+  /** Etapas que mudaram desde a versão anterior, só com o que o papel vê. `null` na primeira versão; vazia quando nada visível mudou. */
+  mudou: Array<{ etapa: IdEtapa; titulo: string }> | null;
+}
+
 /** Um item de regra apontado no 409 `REGRAS_EM_CONFLITO`: lista e posição (ou id), nunca o texto. `rotulo` é o nome da lista na tela. */
 export interface ItemEmConflito {
   lista: string;
@@ -510,7 +516,7 @@ export function agentesApiDe(tenantId?: string) {
     duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`${raiz}/${id}/duplicate`, nome ? { nome } : {}),
     arquivar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/archive`),
     restaurar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/restore`),
-    versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`${raiz}/${id}/versions`, sinal),
+    versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoDaLista[]>(`${raiz}/${id}/versions`, sinal),
     versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`${raiz}/${id}/versions/${n}`, sinal),
     comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`${raiz}/${id}/versions/compare`, sinal, { a, b }),
     /** `revisaoBase`: revisão do rascunho que a tela mostra. Se outra aba ou pessoa mudou o rascunho, a API recusa (409) e nada é substituído. */

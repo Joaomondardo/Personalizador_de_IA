@@ -178,6 +178,26 @@ test.describe('EMP-6: tela "Sobre a empresa" e aba da Upp', () => {
     await expect(itemVersao(page, 2).getByText('Vigente')).toBeVisible();
     await expect(itemVersao(page, 1)).toBeVisible();
 
+    // O que mudou em cada versao (E6.1): so os campos que mudaram, e a comparacao com a anterior em um clique.
+    await expect(itemVersao(page, 2)).toContainText('Mudou: Setor de atuação');
+    await expect(itemVersao(page, 1).getByText('Primeira publicação', { exact: true })).toHaveCount(2); // a nota e a linha
+    await expect(historico(page).getByText('Não publicado')).toHaveCount(0);
+    await itemVersao(page, 2).getByRole('button', { name: 'Ver o que mudou na versão 2' }).click();
+    const comparar = page.getByRole('dialog', { name: 'Versão 1 comparada com a versão 2' });
+    await expect(comparar).toContainText('Setor de atuação');
+    await expect(comparar).toContainText('Varejo');
+    await expect(comparar).toContainText('Atacado');
+    await expect(comparar).not.toContainText('CNPJ');
+    await foto(page, 'cliente-comparar-versoes');
+    await page.keyboard.press('Escape');
+    await expect(comparar).toHaveCount(0);
+    // Ou marcando duas versoes, como no historico do agente.
+    await page.getByRole('checkbox', { name: 'Marcar a versão 1 para comparar' }).check({ force: true });
+    await page.getByRole('checkbox', { name: 'Marcar a versão 2 para comparar' }).check({ force: true });
+    await page.getByRole('button', { name: 'Comparar as 2 versões marcadas' }).click();
+    await expect(comparar).toContainText('Atacado');
+    await page.keyboard.press('Escape');
+
     // Ver o conteudo de uma versao (HIS-3), so leitura.
     await itemVersao(page, 1).getByRole('button', { name: 'Ver' }).click();
     const gaveta = page.getByRole('dialog', { name: 'Versão 1' });
@@ -196,6 +216,10 @@ test.describe('EMP-6: tela "Sobre a empresa" e aba da Upp', () => {
     await expect(campo(page, 'Setor de atuação')).toHaveValue('Varejo');
     await expect(situacao(page)).toContainText(R1_7_TEXTO);
     await expect(situacao(page)).toContainText('Versão 2');
+    // O rascunho restaurado aparece no topo do historico, com o que esta diferente da versao publicada.
+    const rascunho = historico(page).getByRole('listitem').first();
+    await expect(rascunho).toContainText('Não publicado');
+    await expect(rascunho).toContainText('Mudou: Setor de atuação');
     const restaurado = await rascunhoNaApi(gestor);
     expect(restaurado.rascunho.dados.setor).toBe('Varejo');
     expect(restaurado.publicada?.numero).toBe(2);
@@ -267,6 +291,7 @@ test.describe('EMP-6: tela "Sobre a empresa" e aba da Upp', () => {
       await expect(page.getByRole('button', { name: botao, exact: true })).toHaveCount(0);
     }
     await expect(itemVersao(page, 1).getByRole('button', { name: 'Ver' })).toBeVisible();
+    await expect(itemVersao(page, 2).getByRole('button', { name: 'Ver o que mudou na versão 2' })).toBeVisible();
     await foto(page, 'cliente-leitor', situacao(page));
     expect(escritas).toEqual([]);
   });
