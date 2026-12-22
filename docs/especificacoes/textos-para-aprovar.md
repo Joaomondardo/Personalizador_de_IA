@@ -753,9 +753,9 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 
 Vieram prontos no pedido do João de 22/12: "Mudou: ...", "Primeira publicação", "Ver o que mudou", "Não publicado", "Escolha, personalize e publique os agentes que atendem os clientes da sua empresa.", "Falta ligar ao Uppchannel", "Ligar ao Uppchannel", "Pronto para receber mensagens", "Chave de acesso do Uppchannel", "Copiar para outros dias", "Usar o texto sugerido" e o título "Como definir o horário da equipe".
 
-**PROPOSTA: aguarda a aprovação do João.**
+**Aprovado pelo João em 22/12, 08h58.**
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto | Arquivo |
 | --- | --- | --- |
 | Histórico do agente e da empresa, nome do item no topo, com alterações não publicadas | Rascunho | ResumoPorEtapa.tsx |
 | Histórico do agente, botão do rascunho | Abrir o editor | versoes/conteudo.tsx |
@@ -772,7 +772,7 @@ Vieram prontos no pedido do João de 22/12: "Mudou: ...", "Primeira publicação
 
 Guia do cliente (`_guias/tarefas.ts`). As tarefas depois da 7 andaram um número.
 
-| Onde aparece | Texto proposto |
+| Onde aparece | Texto |
 | --- | --- |
 | Tarefa 1, sumário, linha nova | Definir o horário da equipe / Horário da equipe |
 | Tarefa 1, sumário, última linha | Agentes e Integração |

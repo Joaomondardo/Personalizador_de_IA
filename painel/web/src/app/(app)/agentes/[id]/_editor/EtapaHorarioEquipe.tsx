@@ -13,7 +13,7 @@ import { LIMITE_MENSAGEM_FORA, NOME_DIA_EQUIPE } from './vocabulario';
 // Textos da etapa nova (PASSO 2; vêm do rascunho da Upp), aprovados pelo João em 21/12.
 const TEXTO_SUGESTAO_FORA = 'Nossa equipe está fora do horário agora e volta a atender no próximo expediente. Enquanto isso, sigo por aqui para ajudar no que der.';
 
-// "Usar o texto sugerido" veio no pedido do João de 22/12. O resto é PROPOSTA (textos-para-aprovar.md, seção 34).
+// "Usar o texto sugerido" veio no pedido do João de 22/12. O resto: Aprovado pelo João em 22/12, 08h58 (textos-para-aprovar.md, seção 34).
 const TEXTOS_SUGESTAO = {
   usar: 'Usar o texto sugerido',
   titulo: 'Trocar o seu texto pelo sugerido?',

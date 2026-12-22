@@ -102,7 +102,7 @@ function RascunhoNaoPublicado({ id, revisao, href }: { id: string; revisao: numb
           <span className="u-versao__titulo">{TEXTOS_DO_QUE_MUDOU.rascunho}</span>
           <Selo status="rascunho">{TEXTOS_DO_QUE_MUDOU.naoPublicado}</Selo>
         </div>
-        {/* Os dois textos abaixo são PROPOSTA (textos-para-aprovar.md, seção 34). */}
+        {/* Os dois textos abaixo: Aprovado pelo João em 22/12, 08h58 (textos-para-aprovar.md, seção 34). */}
         {carga.dados ? (
           <LinhaDoQueMudou nomes={nomesDasEtapas(carga.dados.etapas.filter((e) => e.situacao === 'alterada'))} />
         ) : (

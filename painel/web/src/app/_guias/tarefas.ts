@@ -12,7 +12,7 @@
 //   5. Trechos que nao batiam com a tela, corrigidos em 22/12 (o Joao liberou em 21/12 e aprovou os textos em 21/12): lista em docs/mapeamentos/formato-guia.md.
 //   6. Pedido do Joao de 22/12 (E8.1): tarefa propria "Como definir o horario da equipe" (nao existe no documento); saiu a instrucao de abrir
 //      "Habilidades" no menu lateral; textos do cartao, do historico e do Uppchannel ajustados as telas novas. "Webhook" e "token" so entre
-//      parenteses, porque a pessoa pode ve-los no Uppchannel; seguem nos sinonimos, para a busca achar. PROPOSTA: textos-para-aprovar.md, secao 34.
+//      parenteses, porque a pessoa pode ve-los no Uppchannel; seguem nos sinonimos, para a busca achar. Aprovado pelo João em 22/12, 08h58: textos-para-aprovar.md, secao 34.
 // Texto de tela citado (botoes, campos, etapas) conferido com o painel em 22/12.
 //
 // O guia da equipe Upp nao fica no painel: o que esta aqui vai para o navegador de qualquer pessoa. O texto dele mora na API
