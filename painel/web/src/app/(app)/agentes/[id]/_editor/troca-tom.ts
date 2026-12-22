@@ -1,6 +1,7 @@
 // Regra da troca de tom (TOM-3), a mesma de `trocarTom` na API (painel/api/src/compartilhado/domain/sugestoes-tom.ts), aplicada
 // sobre as sugestões que a API manda em `catalogoTons`: o texto igual à sugestão do tom anterior (espaços das pontas não contam)
 // troca sozinho pela do novo tom; o texto editado só troca com a resposta do cliente; encerramento vazio continua vazio, sem pergunta.
+// Sugestão igual nos dois tons (Gestores): não há o que trocar nem o que perguntar.
 // Os testes de tela (e2e/tom-identidade.spec.ts) cobrem os casos com nenhum, um e os dois textos editados.
 import type { TomCatalogo } from '../../../../_api/agentes';
 
@@ -29,6 +30,7 @@ export function trocarTom(catalogo: TomCatalogo[], tomAnterior: string, tomNovo:
   const novo = catalogo.find((t) => t.chave === tomNovo);
   if (!novo || tomAnterior === tomNovo) return resultado;
   for (const campo of CAMPOS) {
+    if (antigo && antigo[campo] === novo[campo]) continue;
     const atual = textos[campo].trim();
     if (atual === '' && campo === 'encerramento') {
       resultado[campo] = '';

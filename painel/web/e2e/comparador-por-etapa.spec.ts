@@ -77,8 +77,8 @@ test.describe('histórico', () => {
     await page.getByRole('checkbox', { name: 'Marcar a versão 2 para comparar' }).check({ force: true });
     await page.getByRole('button', { name: 'Comparar as 2 versões marcadas' }).click();
     const janela = page.getByRole('dialog', { name: 'Versão 1 comparada com a versão 2' });
-    await expect(janela.getByRole('heading', { level: 3 })).toHaveText(['Tom de voz: 1 alteração', 'Regras: 1 alteração']);
-    const tom = cartao(janela, /^Tom de voz/);
+    await expect(janela.getByRole('heading', { level: 3 })).toHaveText(['Como o seu agente se apresenta: 1 alteração', 'Regras: 1 alteração']);
+    const tom = cartao(janela, /^Como o seu agente se apresenta/);
     await expect(tom).toContainText('Alterado');
     await expect(tom).toContainText('Natural e Próximo');
     await expect(tom).toContainText('Formal e Objetivo');
@@ -109,16 +109,16 @@ test.describe('revisão final', () => {
     await salvar({ 'identidade.saudacao': 'Olá! Saudação nova.' });
     await abrirEditor(page);
     let janela = await abrirRevisao(page);
-    await expect(cartao(janela, 'Identidade: 1 alteração')).toContainText('Olá! Saudação nova.');
-    await expect(cartao(janela, 'Tom de voz')).toContainText('Sem alterações desde a versão 1');
-    await janela.getByRole('button', { name: 'Editar: Identidade' }).click();
+    await expect(cartao(janela, 'Como o seu agente se apresenta: 1 alteração')).toContainText('Olá! Saudação nova.');
+    await expect(cartao(janela, 'Regras')).toContainText('Sem alterações desde a versão 1');
+    await janela.getByRole('button', { name: 'Editar: Como o seu agente se apresenta' }).click();
     await expect(janela).toBeHidden();
-    await expect(page.locator('#titulo-etapa')).toHaveText('Identidade');
+    await expect(page.locator('#titulo-etapa')).toHaveText('Como o seu agente se apresenta');
     // Sem esperar o salvamento automático: a revisão espera por ele antes de ler.
     await page.getByRole('textbox', { name: 'Saudação' }).fill('Olá! Escrita agora no editor.');
     await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeEnabled();
     janela = await abrirRevisao(page);
-    await expect(cartao(janela, 'Identidade: 1 alteração')).toContainText('Olá! Escrita agora no editor.');
+    await expect(cartao(janela, 'Como o seu agente se apresenta: 1 alteração')).toContainText('Olá! Escrita agora no editor.');
     await expect(janela).not.toContainText('Saudação nova');
   });
 
@@ -141,7 +141,7 @@ test.describe('revisão final', () => {
     const pendencia = (await api.get(`/agents/${id}/validation`)).corpo.etapas.find((e: { id: string }) => e.id === 'horarios').pendencias[0].mensagem as string;
     const janela = await abrirRevisao(page);
     await expect(cartao(janela, 'Horário da equipe: 1 alteração')).toContainText(pendencia);
-    await expect(cartao(janela, /^Tom de voz/)).not.toContainText(pendencia);
+    await expect(cartao(janela, /^Como o seu agente se apresenta/)).not.toContainText(pendencia);
     await expect(janela.getByRole('button', { name: /^Publicar/ })).toBeDisabled();
     await janela.getByRole('button', { name: 'Editar: Horário da equipe' }).click();
     await expect(page.locator('#titulo-etapa')).toHaveText('Horário da equipe');
@@ -214,7 +214,7 @@ test.describe('revisão final', () => {
     expect(r.status, JSON.stringify(r.corpo)).toBe(200);
     await abrirEditor(page);
     const janela = await abrirRevisao(page);
-    const tom = cartao(janela, 'Tom de voz: 1 alteração');
+    const tom = cartao(janela, 'Como o seu agente se apresenta: 1 alteração');
     await expect(tom.locator('.u-agente-diferencas__de')).toContainText('Formal e Objetivo');
     await expect(tom.locator('.u-agente-diferencas__para')).toContainText('Natural e Próximo');
   });

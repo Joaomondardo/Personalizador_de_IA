@@ -59,9 +59,8 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // Título, nome curto e descrição da etapa nova, aprovados pelo João em 21/12 (G4). O título daqui vale para os modelos fora da esteira; os agentes da esteira
   // usam o título dela (`tituloDoObjetivo`, esteira.ts). A descrição é a frase da esteira sem o "Responda com botões", que ainda não é verdade.
   { id: 'objetivo', titulo: 'O que o seu agente precisa conseguir?', curto: 'Objetivo', descricao: 'É isso que faz o agente trabalhar do jeito da sua empresa.', campos: ['objetivo.id', 'objetivo.respostas'] },
-  // Descrição aprovada pelo João em 21/12 (G4). Antes: "O nome do agente, como ele assina as mensagens, como cumprimenta e como se despede."
-  { id: 'identidade', titulo: 'Identidade', curto: 'Identidade', descricao: 'Como o agente assina as mensagens, como cumprimenta e como se despede.', campos: ['identidade.assinar', 'identidade.saudacao', 'identidade.encerramento'] },
-  { id: 'tom', titulo: 'Tom de voz', curto: 'Tom', descricao: 'O jeito de falar do agente.', campos: ['tom.preset'] },
+  // Tom e identidade numa etapa só (E4.2, pendência G4; João, 22/12), com o id que já existia. Título, nome curto e descrição: PROPOSTA (textos-para-aprovar.md, seção 30).
+  { id: 'identidade', titulo: 'Como o seu agente se apresenta', curto: 'Tom e identidade', descricao: 'O jeito de falar do agente, como ele cumprimenta, se despede e assina as mensagens.', campos: ['tom.preset', 'identidade.saudacao', 'identidade.encerramento', 'identidade.assinar'] },
   // PENDENTE (texto para a Upp): "Produtos e serviços" / "Produtos" são nomes provisórios (EMP-4, DEV-364). A etapa deixou de se chamar
   // "Sobre a empresa" para não repetir o nome da tela nova (/empresa); o id 'empresa' fica.
   { id: 'empresa', titulo: 'Produtos e serviços', curto: 'Produtos', descricao: 'O que o agente precisa saber sobre a sua empresa para responder. Vale para todos os agentes da empresa: a mudança já vale nas próximas conversas, sem precisar publicar de novo.', campos: [] },
@@ -82,6 +81,8 @@ export const ETAPAS: DefinicaoEtapa[] = [
 export function etapaDaTela(id: string): IdEtapa {
   // 'comportamento' saiu na DEV-364: link ou estado antigo cai em "Quem é o agente".
   if (id === 'comportamento') return 'quem';
+  // 'tom' entrou na etapa 'identidade' (E4.2; 22/12): vale para pendência, revisão final, comparador e link antigos.
+  if (id === 'tom') return 'identidade';
   return (id === 'ia' ? 'respostas' : id) as IdEtapa;
 }
 

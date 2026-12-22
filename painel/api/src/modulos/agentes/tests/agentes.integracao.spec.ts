@@ -847,7 +847,7 @@ describe('agentes (Postgres real)', () => {
     const det = await obter.executar(gestorA, a.id);
     expect(det.config.objetivo).toEqual({ id: null, respostas: {} });
     expect(det.config).not.toHaveProperty('comportamento');
-    expect((await validacao.executar(gestorA, a.id)).etapas.map((e) => e.id).slice(0, 6)).toEqual(['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento']);
+    expect((await validacao.executar(gestorA, a.id)).etapas.map((e) => e.id).slice(0, 6)).toEqual(['quem', 'objetivo', 'identidade', 'regras', 'conhecimento', 'horarios']);
 
     // O campo saiu: patch com ele é campo desconhecido.
     expect((await falha(rascunho.executar(gestorA, a.id, { patch: { 'comportamento.descricao': 'x' } }))).status).toBe(400);
@@ -996,6 +996,27 @@ describe('agentes (Postgres real)', () => {
       expect(await pendencias()).toEqual([]);
     } finally {
       await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
+      await limpar(gestorA);
+    }
+  });
+
+  it('Gestores: o detalhe diz que ele conversa com o gestor e traz as sugestões próprias, mesmo com o objetivo oculto; o texto do agente não muda (E4.2)', async () => {
+    const a = await criarAgente(gestorA, 'Vira gestor');
+    const antes = await obter.executar(gestorA, a.id);
+    expect(antes.conversaComGestor).toBe(false);
+    expect(new Set(antes.catalogoTons.map((t) => t.saudacao)).size).toBe(6);
+    const permissoes = (await dono.query(`SELECT permissoes FROM agent_profiles WHERE id = $1`, [perfilId])).rows[0]!.permissoes;
+    await dono.query(`UPDATE agent_profiles SET objetivos = $2, permissoes = $3 WHERE id = $1`, [perfilId, JSON.stringify([{ id: 'resumir', titulo: 'Resumir', descricao: '', perguntas: [], exemplos: [] }]), JSON.stringify({ ...permissoes, 'objetivo.id': 'oculto' })]);
+    try {
+      const det = await obter.executar(gestorA, a.id);
+      expect(det.conversaComGestor).toBe(true);
+      expect(det.perfil.objetivos).toEqual([]);
+      expect(new Set(det.catalogoTons.map((t) => `${t.saudacao}|${t.encerramento}`))).toEqual(new Set(['Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento?|']));
+      expect(det.config.identidade).toEqual(antes.config.identidade);
+      const revisao = await revisaoFinal.executar(gestorA, a.id);
+      expect(revisao.etapas.find((e) => e.etapa === 'identidade')!.resumo.map((i) => i.campo)).not.toContain('identidade.assinar');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb, permissoes = $2 WHERE id = $1`, [perfilId, JSON.stringify(permissoes)]);
       await limpar(gestorA);
     }
   });
@@ -1577,9 +1598,9 @@ describe('agentes (Postgres real)', () => {
       await rascunho.executar(gestorA, a.id, { patch: { 'tom.preset': 'formal', 'horarios.faixas': [] } });
       const r = await revisaoFinal.executar(gestorA, a.id);
       expect(r.estado).toBe('alterado');
-      expect(r.etapas.filter((e) => e.situacao === 'alterada').map((e) => [e.etapa, e.mudancas.map((m) => m.campo)])).toEqual([['tom', ['tom.preset']], ['horarios', ['horarios.faixas']]]);
+      expect(r.etapas.filter((e) => e.situacao === 'alterada').map((e) => [e.etapa, e.mudancas.map((m) => m.campo)])).toEqual([['identidade', ['tom.preset']], ['horarios', ['horarios.faixas']]]);
       expect(daEtapa(r, 'horarios').pendencias.some((p) => p.bloqueia === 'publicacao')).toBe(true);
-      expect(daEtapa(r, 'tom').pendencias).toEqual([]);
+      expect(daEtapa(r, 'identidade').pendencias).toEqual([]);
       const leitor = await revisaoFinal.executar(leitorA, a.id);
       expect(leitor.etapas.map((e) => e.mudancas)).toEqual(r.etapas.map((e) => e.mudancas));
       expect(leitor.etapas.flatMap((e) => e.resumo).some((i) => i.editavel)).toBe(false);
@@ -1705,7 +1726,7 @@ describe('agentes (Postgres real)', () => {
       await restaurarNaRevisaoAtual(gestorA, a.id, 1, { confirmar: true });
       const r = await revisaoFinal.executar(gestorA, a.id);
       expect(r.vigente!.numero).toBe(2);
-      expect(daEtapa(r, 'tom').mudancas[0]).toMatchObject({ antes: { bruto: 'formal' }, depois: { bruto: 'proximo' } });
+      expect(daEtapa(r, 'identidade').mudancas[0]).toMatchObject({ antes: { bruto: 'formal' }, depois: { bruto: 'proximo' } });
       await limpar(gestorA);
     });
   });
@@ -1725,15 +1746,12 @@ describe('agentes (Postgres real)', () => {
     const v2 = lista.find((v) => v.numero === 2)!;
     for (const ctx of [gestorA, leitorA]) {
       const cmp = await versoes.comparar(ctx, a.id, 1, 2);
-      expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade', 'tom']);
+      expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade']);
+      expect(cmp.etapas[0]!.titulo).toBe('Como o seu agente se apresenta');
       expect(cmp.etapas[0]!.mudancas).toEqual([
+        { campo: 'tom.preset', rotulo: 'Estilo de tom', tipo: 'editado', antes: { texto: 'Natural e Próximo', bruto: 'proximo' }, depois: { texto: 'Formal e Objetivo', bruto: 'formal' }, de: 'proximo', para: 'formal' },
         { campo: 'identidade.saudacao', rotulo: 'Saudação', tipo: 'editado', antes: { texto: expect.any(String), bruto: expect.any(String) }, depois: { texto: 'Agendar visitas.', bruto: 'Agendar visitas.' }, de: expect.any(String), para: 'Agendar visitas.' },
       ]);
-      expect(cmp.etapas[1]).toEqual({
-        etapa: 'tom',
-        titulo: 'Tom de voz',
-        mudancas: [{ campo: 'tom.preset', rotulo: 'Estilo de tom', tipo: 'editado', antes: { texto: 'Natural e Próximo', bruto: 'proximo' }, depois: { texto: 'Formal e Objetivo', bruto: 'formal' }, de: 'proximo', para: 'formal' }],
-      });
       expect(cmp.versaoB).toEqual({ numero: 2, autorNome: v2.autorNome, criadoEm: v2.criadoEm });
       expect(cmp.versaoA.numero).toBe(1);
       // A lista plana saiu (DEV-366, pergunta 6): as telas leem só `etapas`.

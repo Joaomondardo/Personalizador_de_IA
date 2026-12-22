@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CHAVES_TOM, TOM_PADRAO, TONS, tomOuPadrao } from '../domain/tons';
+import { ehAgenteDeGestor } from '../domain/agente-de-gestor';
 import { catalogoTons, sugerir, trocarTom } from '../domain/sugestoes-tom';
 
 // TOM-3 (DEV-362; docs/especificacoes/dev-362-tom.md, E2.2; plano, bloco TOM-3): sugestões por tom e regra da troca de tom.
@@ -139,5 +140,28 @@ describe('troca de tom', () => {
   it('mesmo tom: nada muda e nada pergunta', () => {
     const r = trocarTom({ tomAnterior: de, tomNovo: de, saudacao: 'editada', encerramento: antigo.encerramento });
     expect(r).toEqual({ saudacao: 'editada', encerramento: antigo.encerramento, perguntar: [] });
+  });
+});
+
+describe('Gestores: sugestões próprias, iguais em todos os tons (aprovadas pelo João em 22/12, 00h04)', () => {
+  const SAUDACAO = 'Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento?';
+
+  it('a saudação é a do gestor e o encerramento é vazio nos 6 tons; exemplo e rótulos do tom não mudam', () => {
+    const geral = catalogoTons();
+    expect(catalogoTons(true)).toEqual(geral.map((t) => ({ ...t, saudacao: SAUDACAO, encerramento: '' })));
+  });
+
+  it('quem é gestor sai do id dos objetivos do modelo, nunca do nome', () => {
+    for (const id of ['resumir', 'relatorio-atendimento', 'relatorio-agentes', 'relatorio-completo']) expect(ehAgenteDeGestor([{ id }]), id).toBe(true);
+    for (const id of ['qualificar', 'vender', 'triagem', 'segunda-via', 'resolver', 'acompanhar']) expect(ehAgenteDeGestor([{ id }]), id).toBe(false);
+    expect(ehAgenteDeGestor([])).toBe(false);
+  });
+
+  it('trocar o tom não muda nem pergunta: a sugestão é a mesma, até para o texto antigo ou editado', () => {
+    for (const saudacao of [SAUDACAO, sugerir('formal').saudacao, 'Oi, gestor.']) {
+      for (const encerramento of ['', sugerir('formal').encerramento]) {
+        expect(trocarTom({ tomAnterior: 'formal', tomNovo: 'proximo', saudacao, encerramento, paraGestor: true })).toEqual({ saudacao, encerramento, perguntar: [] });
+      }
+    }
   });
 });

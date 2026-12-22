@@ -55,6 +55,8 @@ export interface DetalheAgente {
   config: Record<string, unknown>;
   /** Regras de conduta que o cliente liga e desliga, na ordem de exibição. `config.regras.conduta` guarda os ids ligados. */
   catalogoConduta: Array<{ id: string; texto: string }>;
+  /** Agente que conversa com o gestor da empresa (`ehAgenteDeGestor`): sugestões próprias e sem "Assinar a conversa" na tela (E4.2). */
+  conversaComGestor: boolean;
   /** Os 6 tons com exemplo e sugestões de saudação e encerramento (TOM-4): a tela não guarda cópia. */
   catalogoTons: TomCatalogo[];
   /** Valores fixos do sistema que a tela precisa (texto padrão das instruções de formatação, faixa do limite de tokens). */

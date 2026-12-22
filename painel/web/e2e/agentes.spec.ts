@@ -88,7 +88,7 @@ test.describe('cadastro e edicao (rascunho)', () => {
   test('edita o nome em "Quem é o agente" (passo 1, G4) e o objetivo na etapa dele (DEV-364): salva sozinho e persiste ao recarregar', async ({ page }) => {
     const { id, nome } = await novoAgente();
     await abrirEditor(page, id);
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     // A Identidade não pergunta o objetivo nem o nome: o nome subiu para o passo 1.
     await expect(page.getByRole('textbox', { name: /objetivo/i })).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: /Nome do agente/ })).toHaveCount(0);
@@ -134,12 +134,12 @@ test.describe('cadastro e edicao (rascunho)', () => {
     expect(detalhe.corpo.estado).toBe('RASCUNHO');
   });
 
-  test('as nove etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
+  test('as oito etapas do editor abrem e Proxima/Anterior percorrem em ordem, sem tela de erro', async ({ page }) => {
     const { id } = await novoAgente();
     await abrirEditor(page, id);
-    // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu. Esteira por agente (DEV-361, 20/12): identidade e tom
-    // vêm antes de "Produtos e serviços".
-    const titulos = ['Quem é', 'Identidade', 'Tom', 'Produtos', 'Regras', 'Conhecimento', 'Horário', 'Habilidades', 'Modelo de IA'];
+    // DEV-364: "Quem é o agente" é a primeira etapa e a etapa Comportamento saiu. Esteira por agente (DEV-361, 20/12): tom e identidade,
+    // numa etapa só (E4.2), vêm antes de "Produtos e serviços".
+    const titulos = ['Quem é', 'Tom e identidade', 'Produtos', 'Regras', 'Conhecimento', 'Horário', 'Habilidades', 'Modelo de IA'];
     const menu = page.getByRole('navigation', { name: 'Etapas do agente' }).locator('.u-editor__etapa-nome');
     await expect(menu).toHaveText(titulos);
     const botoes = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
@@ -147,7 +147,7 @@ test.describe('cadastro e edicao (rascunho)', () => {
     await expect(page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: /Comportamento/ })).toHaveCount(0);
     for (const t of titulos) {
       await etapa(page, new RegExp(t)).click();
-      await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${t === 'Produtos' ? 'Produtos e serviços' : t}`) })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^${({ Produtos: 'Produtos e serviços', 'Tom e identidade': 'Como o seu agente se apresenta' } as Record<string, string>)[t] ?? t}`) })).toBeVisible();
       await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
     }
     // Na ultima etapa o rodape troca "Proxima etapa" pelo botao que abre o teste (e2e/ux-cliente-leigo.spec.ts).

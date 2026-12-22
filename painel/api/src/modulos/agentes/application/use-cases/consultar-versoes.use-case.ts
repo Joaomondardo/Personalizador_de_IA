@@ -1,3 +1,4 @@
+import { ehAgenteDeGestor } from '../../../../compartilhado/domain/agente-de-gestor';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
@@ -124,6 +125,7 @@ export class ConsultarVersoesUseCase {
       permissoes,
       somenteLeitura: !podeEscrever(ctx),
       objetivos,
+      conversaComGestor: ehAgenteDeGestor(perfil.objetivos),
       nomesHabilidades: Object.fromEntries(habilidades.map((h) => [h.chave, h.nome])),
       nomesProvedores: Object.fromEntries(provedores.map((p) => [p.id, p.nome])),
     };

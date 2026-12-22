@@ -3,6 +3,7 @@ import { origemDoAutor } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { constantesFormatacao } from '../../../../compartilhado/domain/formatacao-mensagem';
 import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-conduta';
+import { ehAgenteDeGestor } from '../../../../compartilhado/domain/agente-de-gestor';
 import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, cardObrigatorioAgora } from '../../../perfis/application/api/perfis.api';
@@ -87,6 +88,8 @@ export class ObterAgenteUseCase {
 
     const escreve = podeEscrever(ctx);
     const arquivado = agente.status === 'ARQUIVADO';
+    // Pelos objetivos do modelo inteiro, não pelos projetados: o objetivo pode estar oculto ao cliente.
+    const conversaComGestor = ehAgenteDeGestor(perfil.objetivos);
     return {
       id: agente.id,
       nome: agente.nome,
@@ -108,7 +111,8 @@ export class ObterAgenteUseCase {
       restauradoDaVersao: origem?.numero ?? null,
       config,
       catalogoConduta: CATALOGO_CONDUTA.map((r) => ({ id: r.id, texto: r.texto })),
-      catalogoTons: catalogoTons(),
+      conversaComGestor,
+      catalogoTons: catalogoTons(conversaComGestor),
       constantes: constantesFormatacao(),
       conhecimento,
       pendencias,

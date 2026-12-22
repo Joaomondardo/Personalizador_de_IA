@@ -266,7 +266,9 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
   }, [estado.dados]);
 
   useEffect(() => {
-    fim.current?.scrollIntoView?.({ block: 'end' });
+    // Só a caixa da conversa: `scrollIntoView` rolaria também a página, que voltava ao topo quando a conversa terminava de carregar.
+    const caixa = fim.current?.closest('.u-teste__corpo');
+    if (caixa) caixa.scrollTop = caixa.scrollHeight;
   }, [itens, digitando]);
 
   // As pendencias vieram na abertura do teste. Se a validacao viva passou de "nao pode testar" para "pode", elas ja foram resolvidas.

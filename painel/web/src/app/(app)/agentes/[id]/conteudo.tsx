@@ -41,7 +41,7 @@ import { EtapaRegras } from './_editor/EtapaRegras';
 import { SobreAEmpresa } from './_editor/SobreAEmpresa';
 import { AvisoEmpresaNaoPublicada } from './_editor/AvisoEmpresaNaoPublicada';
 import { AvisoSemTokenUppchannel } from './_editor/AvisoSemTokenUppchannel';
-import { EtapaIdentidade, EtapaTom } from './_editor/EtapasTexto';
+import { EtapaIdentidade } from './_editor/EtapasTexto';
 import { EtapaObjetivo, EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
@@ -148,7 +148,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const router = useRouter();
   const toast = useToast();
   const { tratarErro, marcarExpirada } = useSessao();
-  const { api, raiz, dadosEmpresa, empresaId, empresa, linkDaEmpresa, falar } = useAmbienteAgentes();
+  const { api, raiz, dadosEmpresa, empresaId, nomeDaEmpresa, empresa, linkDaEmpresa, falar } = useAmbienteAgentes();
   const naUpp = empresa !== null;
 
   // ----- apoios -----
@@ -219,6 +219,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
 
   // ----- permissoes e contexto -----
   const arquivado = agente.estado === 'ARQUIVADO';
+  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresa.obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
   const podeEditar = agente.permissoes.editar && !arquivado;
   // QA de 21/12, achado 6: na criação (agente nunca publicado, editável) o erro das perguntas obrigatórias espera a tentativa de avançar.
   const [tentouAvancar, setTentouAvancar] = useState(false);
@@ -260,11 +261,14 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     consumo: { dados: consumoCarga.dados, carregando: consumoCarga.carregando, recarregando: consumoCarga.recarregando, recarregar: consumoCarga.recarregar },
     catalogoConduta: agente.catalogoConduta ?? [],
     catalogoTons: agente.catalogoTons ?? [],
+    // A mesma regra de `nomeDaEmpresaNasInstrucoes`, na API.
+    nomeDaEmpresa: (empresaCarga.dados?.publicada ?? empresaCarga.dados?.rascunho)?.dados.nomeFantasia.trim() || nomeDaEmpresa,
     catalogoHabilidades,
     conhecimento: agente.conhecimento,
     produtosNaBase,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
+    etapaLiberada: (id) => etapaLiberada(etapas.findIndex((e) => e.id === id)),
     mostrarObrigatorias,
     diasComFaixasJuntadas: rascunho.diasComFaixasJuntadas,
     recarregarAgente: () => {
@@ -316,7 +320,6 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
   // "Estou ciente". Editando um agente já publicado, a navegação é livre e os avisos aparecem só na publicação ("Você seguiu sem").
   const modoCriacao = !agente.versaoPublicada && !arquivado && podeEditar;
-  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresa.obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
   const itensAviso = useMemo(
     () =>
       itensDeAviso({
@@ -869,8 +872,6 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return null;
     case 'identidade':
       return <EtapaIdentidade />;
-    case 'tom':
-      return <EtapaTom />;
     case 'regras':
       return <EtapaRegras />;
     case 'conhecimento':
@@ -881,6 +882,7 @@ function ConteudoEtapa({ id }: { id: IdEtapa }) {
       return <EtapaHabilidades />;
     case 'horarios':
       return <EtapaHorarioEquipe />;
+    case 'tom': // etapa antiga: o conteudo vive em 'identidade'
     case 'ia': // etapa antiga: o conteudo vive em 'respostas'
       return null;
     case 'revisao':

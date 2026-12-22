@@ -84,7 +84,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     await expect(tarefa(page, VISAO).getByText('Tarefa 1 · Agentes de IA / Visão geral')).toBeVisible();
     await expect(tarefa(page, CRIAR).getByText('Tarefa 3 · Agentes de IA / Criação')).toBeVisible();
     // Etapa como texto (a principal e as relacionadas); tarefa geral sem etapa.
-    await expect(tarefa(page, TOM).getByText('Etapas: Identidade e Tom de voz')).toBeVisible();
+    await expect(tarefa(page, TOM).getByText('Etapa: Como o seu agente se apresenta', { exact: true })).toBeVisible();
     await expect(tarefa(page, VINCULAR).getByText('Etapa: Conhecimento', { exact: true })).toBeVisible();
     await expect(tarefa(page, VISAO).getByText(/^Etapas?:/)).toHaveCount(0);
     // Blocos do documento: tabela com cabeçalho, passos numerados, quadro de destaque.
@@ -304,11 +304,11 @@ test.describe('GUI-2: guia por tarefa', () => {
       test.skip(!agenteId, 'A Demo Alfa nao tem o acesso liberado.');
     });
 
-    test('abre filtrado pela etapa atual (também nas etapas relacionadas); "Ver todas as tarefas" tira o filtro', async ({ page }) => {
-      await abrirEditor(page, /^\d*\s*Tom$/);
+    test('abre filtrado pela etapa atual; "Ver todas as tarefas" tira o filtro', async ({ page }) => {
+      await abrirEditor(page, /^\d*\s*Tom e identidade$/);
       await abrirGuia(page);
       await expect(gaveta(page).locator('article.u-guia h3')).toHaveText([TOM]);
-      await expect(gaveta(page).getByText('Tarefas da etapa Tom de voz')).toBeVisible();
+      await expect(gaveta(page).getByText('Tarefas da etapa Como o seu agente se apresenta')).toBeVisible();
       // No editor, a etapa não aparece como texto (há o "Ir para").
       await expect(gaveta(page).getByText(/^Etapas?:/)).toHaveCount(0);
       await foto(page, 'editor-filtrado-pela-etapa');
@@ -321,7 +321,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     });
 
     test('no celular, o guia rápido cabe na tela', async ({ page }) => {
-      await abrirEditor(page, /^\d*\s*Tom$/);
+      await abrirEditor(page, /^\d*\s*Tom e identidade$/);
       await page.setViewportSize({ width: 390, height: 844 });
       await abrirGuia(page);
       await expect(gaveta(page).locator('article.u-guia h3')).toHaveText([TOM]);
@@ -331,22 +331,22 @@ test.describe('GUI-2: guia por tarefa', () => {
     });
 
     test('"Ir para" leva à etapa da tarefa e fecha o guia', async ({ page }) => {
-      await abrirEditor(page, /^\d*\s*Tom$/);
+      await abrirEditor(page, /^\d*\s*Tom e identidade$/);
       await abrirGuia(page);
-      await tarefa(gaveta(page), TOM).getByRole('button', { name: 'Ir para Identidade' }).click();
+      await tarefa(gaveta(page), TOM).getByRole('button', { name: 'Ir para Tom e identidade' }).click();
       await expect(gaveta(page)).toHaveCount(0);
-      await expect(etapa(page, /^\d*\s*Identidade$/)).toHaveAttribute('aria-current', 'step');
-      await expect(page.locator('#titulo-etapa')).toHaveText('Identidade');
+      await expect(etapa(page, /^\d*\s*Tom e identidade$/)).toHaveAttribute('aria-current', 'step');
+      await expect(page.locator('#titulo-etapa')).toHaveText('Como o seu agente se apresenta');
       await foto(page, 'editor-ir-para-a-etapa');
     });
 
     test('busca no guia rápido leva ao passo e, sem resultado, mostra a lista da etapa', async ({ page }) => {
-      await abrirEditor(page, /^\d*\s*Tom$/);
+      await abrirEditor(page, /^\d*\s*Tom e identidade$/);
       await abrirGuia(page);
       await buscar(page, gaveta(page), 'exemplo de resposta', async () => {
         await expect(passoAchado(gaveta(page))).toHaveCount(1, { timeout: 1000 });
       });
-      await expect(passoAchado(gaveta(page))).toContainText('Em Tom, escolha um estilo e leia o Exemplo de resposta.');
+      await expect(passoAchado(gaveta(page))).toContainText('Em Tom e identidade, escolha um estilo e leia o Exemplo de resposta.');
       await foto(page, 'editor-busca-leva-ao-passo');
       await buscar(page, gaveta(page), 'pdf', async () => {
         await expect(gaveta(page).getByText(R2_8_NADA_TITULO, { exact: true })).toBeVisible({ timeout: 1000 });

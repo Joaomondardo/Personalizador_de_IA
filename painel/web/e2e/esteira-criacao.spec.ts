@@ -92,12 +92,12 @@ test('criação: o agente nasce com o nome dado; nome vazio (agente antigo) não
   await page.getByRole('textbox', { name: new RegExp(PERGUNTA) }).fill('Quem pede orçamento.');
   await salvouResposta;
   await proxima(page).click();
-  await expect(etapaAtual(page)).toHaveText('Identidade');
+  await expect(etapaAtual(page)).toHaveText('Tom e identidade');
 
-  // A Identidade não pede mais o nome; segue para o Tom.
+  // Tom, saudação, encerramento e assinar numa etapa só (E4.2), que não pede o nome.
   await expect(page.getByRole('textbox', { name: /Nome do agente/ })).toHaveCount(0);
-  await proxima(page).click();
-  await expect(etapaAtual(page)).toHaveText('Tom');
+  await expect(page.getByRole('group', { name: 'Estilo de tom' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /Saudação/ })).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'Para continuar' })).toHaveCount(0);
 
   // O resto da esteira abre em ordem; onde há campo recomendado vazio, o "Estou ciente" libera o avanço.

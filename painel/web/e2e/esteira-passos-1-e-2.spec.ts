@@ -154,7 +154,7 @@ test('passo 1 no editor: trocar o nome muda o cabeçalho e a lista; a pendência
 
 test('passo 2: etapa própria logo depois do passo 1, com o objetivo e as perguntas; a trava da criação fica nela', async ({ page }) => {
   const { id } = await novoAgente(page, foraDaEsteira.id);
-  await expect.poll(async () => (await nomesDasEtapas(page)).slice(0, 4)).toEqual(['Quem é', 'Objetivo', 'Identidade', 'Tom']);
+  await expect.poll(async () => (await nomesDasEtapas(page)).slice(0, 4)).toEqual(['Quem é', 'Objetivo', 'Tom e identidade', 'Produtos']);
   // A ordem das pendências de /validation acompanha as etapas.
   const etapasDaApi = ((await api.get(`/agents/${id}/validation`)).corpo.etapas as Array<{ id: string }>).map((e) => e.id);
   expect(etapasDaApi.slice(0, 3)).toEqual(['quem', 'objetivo', 'identidade']);
@@ -175,7 +175,7 @@ test('passo 2: etapa própria logo depois do passo 1, com o objetivo e as pergun
   await proxima(page).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Para continuar, resolva o item que falta nesta etapa.' })).toBeVisible();
   await expect(etapaAtual(page)).toHaveText('Objetivo');
-  await expect(menu(page).getByRole('button', { name: /Identidade/ })).toHaveAttribute('aria-disabled', 'true');
+  await expect(menu(page).getByRole('button', { name: /Tom e identidade/ })).toHaveAttribute('aria-disabled', 'true');
 
   let resposta = salvou(page, id);
   await expect(async () => grupoObjetivo(page).getByRole('radio', { name: /Atender bem/ }).check({ force: true, timeout: 2_000 })).toPass();
@@ -188,22 +188,22 @@ test('passo 2: etapa própria logo depois do passo 1, com o objetivo e as pergun
 
   // Com o objetivo escolhido, segue para a Identidade, que não pede mais o nome.
   await proxima(page).click();
-  await expect(etapaAtual(page)).toHaveText('Identidade');
+  await expect(etapaAtual(page)).toHaveText('Tom e identidade');
   await expect(campoNome(page)).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: /Saudação/ })).toBeVisible();
-  await expect(page.locator('section.u-editor__cartao .u-card__desc')).toHaveText('Como o agente assina as mensagens, como cumprimenta e como se despede.');
+  await expect(page.locator('section.u-editor__cartao .u-card__desc')).toHaveText('O jeito de falar do agente, como ele cumprimenta, se despede e assina as mensagens.');
 });
 
 test('modelo com um objetivo só e sem perguntas: a etapa do objetivo não aparece e o passo 1 leva direto à Identidade', async ({ page }) => {
   const { criado } = await novoAgente(page, gestor.id);
   // O objetivo único já nasce escolhido: não há o que decidir.
   expect(criado.config.objetivo.id).toBe('resumir');
-  await expect.poll(async () => (await nomesDasEtapas(page)).slice(0, 3)).toEqual(['Quem é', 'Identidade', 'Tom']);
+  await expect.poll(async () => (await nomesDasEtapas(page)).slice(0, 3)).toEqual(['Quem é', 'Tom e identidade', 'Produtos']);
   await expect(menu(page).getByRole('button', { name: /Objetivo/ })).toHaveCount(0);
   // Num Gestor, a dica do nome é a de quem conversa com ele.
   await expect(page.locator('section.u-editor__cartao').getByText(DICA_GESTOR, { exact: true })).toBeVisible();
   await proxima(page).click();
-  await expect(etapaAtual(page)).toHaveText('Identidade');
+  await expect(etapaAtual(page)).toHaveText('Tom e identidade');
 });
 
 test('etapa do objetivo escondida: a pendência dela aparece no passo 1, onde o cliente a vê', async ({ page }) => {
