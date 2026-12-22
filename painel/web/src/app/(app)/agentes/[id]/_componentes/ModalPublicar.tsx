@@ -210,7 +210,8 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           <p className="u-apoio">{TEXTOS_CONFLITO.rodape}</p>
         </div>
       )}
-      <form id="form-publicar" ref={formRef} onSubmit={publicarSemRevisar} noValidate className="u-stack" hidden={conflito !== null}>
+      {/* Sem `u-stack` no conflito: o `display: flex` dela venceria o `hidden`, e a revisão apareceria embaixo do aviso. */}
+      <form id="form-publicar" ref={formRef} onSubmit={publicarSemRevisar} noValidate className={conflito ? undefined : 'u-stack'} hidden={conflito !== null}>
         {erro && !erro.campo && (
           <Alerta tom="danger" titulo="Não foi possível publicar">
             {erro.texto}
