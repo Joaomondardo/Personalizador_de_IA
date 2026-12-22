@@ -6,15 +6,16 @@ import { EmpresasApi } from '../../empresas/application/api/empresas.api';
 import { JobAdiado } from '../../fila/application/api/fila.api';
 import { type ConsumoLeitura, ErroLeituraCobrada, ErroProcessamento } from '../domain/erros-item';
 import { type ItemParaProcessar, MENSAGEM_LIMITE_VISAO_ATINGIDO, MENSAGEM_VISAO_DESLIGADA, mensagemPdfMaiorQueOLimite, mensagemPdfNaoCabeHoje } from '../domain/tipos';
+import type { ConteudoEmPartes } from './ports/armazenamento-upload.port';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from './ports/conhecimento-repositorio.port';
 import { LEITOR_IMAGEM, type LeituraImagem, type LeitorImagem, type MidiaLida } from './ports/leitor-imagem.port';
 
-/** Cada leitura segura o arquivo inteiro na memória (até 20 MB, mais a cópia em base64): quatro juntas derrubavam a API de 640 MB. */
+/** Cada leitura abre um arquivo de até 20 MB e prende um job por até 90 s: o teto protege a memória da API e a fila das respostas. */
 const LEITURAS_SIMULTANEAS = 2;
 const ESPERA_VAGA_MS = 3_000;
 
 export interface ArquivoParaLer {
-  conteudo: Buffer;
+  conteudo: ConteudoEmPartes;
   midia: MidiaLida;
   /** Imagem = 1; PDF = páginas do arquivo, contadas antes da chamada. */
   paginas: number;
