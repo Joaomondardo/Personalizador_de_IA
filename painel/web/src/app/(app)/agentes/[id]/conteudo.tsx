@@ -54,6 +54,9 @@ import { ProvedorEditor, type ContextoEditor } from './_editor/contexto';
 import { useNomesHabilidades } from './_editor/nomesHabilidades';
 import { useRascunho, type EstadoSalvamento } from './_editor/useRascunho';
 
+/** Leituras que só mostram números a quem está em "Quem pode conversar com o Gestor?": a tela Testar avisa. */
+const LEITURAS_DOS_GESTORES: readonly string[] = ['ler_atividade_agentes', 'ler_numeros_atendimento'];
+
 function horaCurta(d: Date): string {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
@@ -436,7 +439,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
       aoTesteMudou={aoTesteMudou}
       atrasoDigitacao={segundosDoEnvio(rascunho.config.ia?.envio)}
       destinos={lerTodosDestinos(rascunho.config.habilidades?.acoes)}
-      leNumerosDosAgentes={rascunho.config.habilidades?.ativas?.includes('ler_atividade_agentes') ?? false}
+      leNumeros={rascunho.config.habilidades?.ativas?.some((h) => LEITURAS_DOS_GESTORES.includes(h)) ?? false}
       faixasEquipe={rascunho.config.horarios?.faixas ?? []}
       etapas={etapas.map((e) => ({ id: e.id, curto: e.curto }))}
       aoIrParaEtapa={(id) => {

@@ -6,8 +6,10 @@ export { idDoCanalSeguro } from '../../domain/id-canal-seguro';
 
 export type {
   AlteracoesContato,
+  AtendimentoCanal,
   Canal,
   CanalAcoes,
+  CanalAtendimentos,
   CanalCatalogo,
   CanalEntrada,
   CanalFactory,
@@ -17,6 +19,7 @@ export type {
   DestinoTransferenciaCanal,
   EnvioMensagem,
   EquipeCanal,
+  FiltroAtendimentos,
   ItemCatalogo,
   MensagemEntrante,
   PainelCanal,
@@ -25,6 +28,7 @@ export type {
   RegistroSimulado,
   RequisicaoBruta,
   ResultadoAcaoCanal,
+  ResultadoAtendimentos,
   ResultadoCardCrm,
   ResultadoCatalogo,
   ResultadoCriarCardCanal,

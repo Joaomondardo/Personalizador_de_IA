@@ -149,6 +149,7 @@ describe('TravaPostgres: orçamento de conexões por classe de chave (SEC-01)', 
     expect(classeDaChave('acao:t|s|c|transferir_atendimento|r')).toBe('acao');
     expect(classeDaChave('acao-card:t|a|c|real')).toBe('acao-card');
     expect(classeDaChave('teste:t:a:u')).toBe('teste');
+    expect(classeDaChave('coleta-numeros:t')).toBe('coleta-numeros');
     expect(classeDaChave('atendimento:t:conv')).toBe('atendimento');
     expect(classeDaChave('qualquer:coisa')).toBe('outras');
     expect(classeDaChave('sem-prefixo')).toBe('outras');

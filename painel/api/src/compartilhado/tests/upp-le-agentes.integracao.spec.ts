@@ -358,9 +358,9 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
       catalogo: [`Modelo ${marca}`, 'Modelo de todas as empresas'],
       habilidadesLigadas,
     });
-    // `ler_atividade_agentes` é do catálogo de todas as empresas: vem da migração 0012.
-    expect(await nomes(A)).toEqual(esperado('MARCA-A', ['consultar_base', 'consultar_contato', 'ler_atividade_agentes']));
-    expect(await nomes(B)).toEqual(esperado('MARCA-B', ['consultar_base', 'ler_atividade_agentes']));
+    // `ler_atividade_agentes` e `ler_numeros_atendimento` são do catálogo de todas as empresas: vêm das migrações 0012 e 0021.
+    expect(await nomes(A)).toEqual(esperado('MARCA-A', ['consultar_base', 'consultar_contato', 'ler_atividade_agentes', 'ler_numeros_atendimento']));
+    expect(await nomes(B)).toEqual(esperado('MARCA-B', ['consultar_base', 'ler_atividade_agentes', 'ler_numeros_atendimento']));
 
     const achados: string[] = [];
     for (const [e, outra] of [[A, B], [B, A]] as const) {

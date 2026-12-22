@@ -481,6 +481,16 @@ describe('ações que o objetivo liga (esteira, seção 3.1; QA de 21/12, achado
       expect(ligarHabilidadesDoObjetivo('relatorio-atendimento', ['consultar_base', LER], travada, todas)).toEqual(['consultar_base']);
     });
 
+    it('os números do atendimento seguem o objetivo do atendimento', () => {
+      const NUM = 'ler_numeros_atendimento';
+      const duas = { [LER]: 'leitura', [NUM]: 'leitura' } as const;
+      const ligadas = (id: string, ativas: string[]) => ligarHabilidadesDoObjetivo(id, ativas, duas, new Set([LER, NUM]));
+      expect(ligadas('relatorio-atendimento', [LER])).toEqual([NUM]);
+      expect(ligadas('relatorio-agentes', [NUM])).toEqual([LER]);
+      expect(ligadas('relatorio-completo', []).sort()).toEqual([LER, NUM].sort());
+      expect(ligadas('resumir', [NUM])).toEqual([NUM]);
+    });
+
     it('os outros objetivos e a falta de objetivo não mexem nela', () => {
       expect(ligarHabilidadesDoObjetivo('resumir', [LER], travada, todas)).toEqual([LER]);
       expect(ligarHabilidadesDoObjetivo(null, [LER], travada, todas)).toEqual([LER]);

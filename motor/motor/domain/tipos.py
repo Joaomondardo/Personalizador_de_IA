@@ -55,6 +55,8 @@ CONSULTAR_PAINEL_CRM = "consultar_painel_crm"
 CONSULTAS = (LISTAR_EQUIPES, LISTAR_ATENDENTES, LISTAR_ETIQUETAS, LISTAR_PAINEIS_CRM, CONSULTAR_PAINEL_CRM)
 # Leitura dos Gestores: números agregados do que os agentes de IA da empresa fizeram (contrato, seção 3.7). Habilidade, ação e ferramenta.
 LER_ATIVIDADE_AGENTES = "ler_atividade_agentes"
+# Leitura dos Gestores: números do atendimento copiados do Uppchannel (contrato, seção 3.8).
+LER_NUMEROS_ATENDIMENTO = "ler_numeros_atendimento"
 # Resultados de `marcar_resultado_card`, na ordem fixa. O manifesto pode restringir a um deles (restrição restaurada em 18/12/2026, João).
 RESULTADOS_CARD = ("ganho", "perdido")
 

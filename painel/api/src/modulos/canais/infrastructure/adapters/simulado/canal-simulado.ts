@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   type Canal,
   type CanalAcoes,
+  type CanalAtendimentos,
   type CanalCatalogo,
   type CanalEntrada,
   type CanalSaida,
@@ -17,11 +18,17 @@ import {
   type ResultadoValidacao,
 } from '../../../domain/canal';
 import { dentroDaJanela } from '../../../domain/services/verificacoes-webhook';
+import { atendimentosSimulados } from './atendimentos-simulados';
 import type { RegistroCanalSimulado } from './registro-simulado';
 
 export const CONTATO_SIMULADO = { nome: 'Contato simulado', telefone: '+55 11 90000-0000' } as const;
 
 /** Catálogo fictício, pequeno e estável (demonstração e testes): as telas e o chat de teste funcionam sem o canal real. */
+const CANAIS_SIMULADOS: readonly ItemCatalogo[] = [
+  { id: 'demo-canal-principal', nome: 'WhatsApp principal' },
+  { id: 'demo-canal-vendas', nome: 'WhatsApp vendas' },
+];
+
 export const CATALOGO_SIMULADO: Readonly<Record<RecursoCatalogo, readonly ItemCatalogo[]>> = {
   equipes: [
     { id: 'demo-equipe-comercial', nome: 'Comercial' },
@@ -132,6 +139,14 @@ export class CanalSimulado implements Canal {
       const p = Object.hasOwn(PAINEIS_SIMULADOS, painelId) ? PAINEIS_SIMULADOS[painelId] : undefined;
       return p ? { sucesso: true, painel: { ...p, etapas: p.etapas.map((e) => ({ ...e })), motivosPerda: p.motivosPerda.map((m) => ({ ...m })) } } : { sucesso: false, painel: null };
     },
+  };
+
+  readonly atendimentos: CanalAtendimentos = {
+    listar: async (_cred, filtro, pagina, agora = new Date()) => {
+      const todos = atendimentosSimulados(filtro, agora);
+      return { sucesso: true, itens: todos.slice((pagina - 1) * 100, pagina * 100), temMais: todos.length > pagina * 100 };
+    },
+    nomes: async (_cred, recurso) => ({ sucesso: true, itens: (recurso === 'canais' ? CANAIS_SIMULADOS : CATALOGO_SIMULADO.atendentes).map((i) => ({ ...i })) }),
   };
 
   constructor(private readonly registro: RegistroCanalSimulado) {}

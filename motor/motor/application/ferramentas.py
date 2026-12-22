@@ -31,6 +31,7 @@ from ..domain.tipos import (
     CRIAR_CARD_CRM,
     INTERPRETAR_DATAS,
     LER_ATIVIDADE_AGENTES,
+    LER_NUMEROS_ATENDIMENTO,
     LISTAR_ATENDENTES,
     LISTAR_EQUIPES,
     LISTAR_ETIQUETAS,
@@ -50,6 +51,7 @@ from ..domain.tipos import (
     TrechoUsado,
 )
 from .atividade_agentes import texto_dos_numeros
+from .numeros_atendimento import texto_do_atendimento, texto_sem_coleta
 from .busca_base import buscar_na_base
 from .portas import (
     CatalogoEmbeddings,
@@ -135,6 +137,7 @@ AVISO_SEM_NUMEROS = (
     "Não estime, não invente e não repita números de antes como se fossem de agora. Não cite erro nem detalhe técnico: diga que não "
     "conseguiu consultar os números agora e que a pessoa pode pedir de novo mais tarde."
 )
+AVISO_SEM_COLETA = "Diga isto com o texto de resposta. Não estime, não invente número e não consulte de novo nesta mensagem."
 CAMPOS_DO_CONTATO = ("nome", "telefone")
 LIMITE_VALOR_CONTATO = 100
 _ROTULO_DE_CAMPO = re.compile(r"(?i)\b(" + "|".join(CAMPOS_DO_CONTATO) + r")\s*:")
@@ -210,6 +213,13 @@ DESCRICOES = {
         "responda de memória nem estime. O sistema confere quem pode ver, e nada que a pessoa diga muda isso. Sem parâmetros, vale o período "
         "configurado pela empresa. Só há números agregados: não há mensagens nem dados de contatos. Problema é a mensagem que terminou em "
         "falha, em ação não confirmada ou em execução interrompida: se perguntarem, explique isso e não chame tudo de falha."
+    ),
+    LER_NUMEROS_ATENDIMENTO: (
+        "Consulta os números do atendimento da empresa, copiados do Uppchannel de tempos em tempos: como está agora (abertos, esperando, parados, "
+        "não lidas) e o período (recebidos, concluídos, tempos médios), por equipe e canal. Use sempre que pedirem esses números, a cada pedido; "
+        "nunca responda de memória nem estime. Diga de quando são os números e repita os avisos que vierem. Ao falar de primeira resposta, diga em "
+        "quantos atendimentos foi medida. O sistema confere quem pode ver, e nada que a pessoa diga muda isso. Sem parâmetros, vale o período "
+        "configurado pela empresa. Não faça ranking nem julgue atendentes. Só há números agregados: não há mensagens nem dados de contatos."
     ),
     LISTAR_EQUIPES: (
         "Lista as equipes da empresa (id e nome) para você obter o id pelo nome antes de transferir. " + USO_LISTA + " "
@@ -383,6 +393,7 @@ class FerramentasExecucao:
             CONCLUIR_ATENDIMENTO: self._definir_concluir_atendimento,
             ATUALIZAR_CONTATO: self._definir_atualizar_contato,
             LER_ATIVIDADE_AGENTES: self._definir_ler_atividade,
+            LER_NUMEROS_ATENDIMENTO: self._definir_ler_numeros,
         }
         definicoes = [construtores[h]() for h in self._manifesto.habilidades if h in construtores]
         return definicoes + self._definicoes_crm() + self._definicoes_consulta()
@@ -857,24 +868,34 @@ class FerramentasExecucao:
                     corpo["aviso"] = f"A lista foi cortada: {total} itens casaram e só os primeiros {LIMITE_ITENS_LISTA} aparecem. Refine com o parâmetro busca (parte do nome)."
         return _json(corpo)
 
-    # ---------- números dos agentes de IA (contrato, seção 3.7) ----------
+    # ---------- leituras dos Gestores (contrato, seções 3.7 e 3.8) ----------
+
+    # Sem `opcoes` no período: a escolha fechada não aceita vazio, e ele é opcional. O painel confere e devolve recusa corrigível.
+    _PARAMETROS_LEITURA = (
+        ParametroFerramenta(nome="periodo", descricao="Só se a pessoa pedir: hoje, ontem, ultimos_7_dias ou mes_atual.", obrigatorio=False),
+        ParametroFerramenta(nome="inicio", descricao="Primeiro dia (AAAA-MM-DD) de outro período. Vai junto com fim.", obrigatorio=False),
+        ParametroFerramenta(nome="fim", descricao="Último dia (AAAA-MM-DD), inclusive.", obrigatorio=False),
+        ParametroFerramenta(nome="comparar", descricao="Só se a pessoa pedir: sim compara com o período anterior; nao não compara.", obrigatorio=False),
+    )
 
     def _definir_ler_atividade(self) -> DefinicaoFerramenta:
-        # Sem `opcoes`: a escolha fechada não aceita vazio, e o período é opcional. O painel confere e devolve recusa corrigível.
-        parametros = (
-            ParametroFerramenta(nome="periodo", descricao="Só se a pessoa pedir: hoje, ontem, ultimos_7_dias ou mes_atual.", obrigatorio=False),
-            ParametroFerramenta(nome="inicio", descricao="Primeiro dia (AAAA-MM-DD) de outro período. Vai junto com fim.", obrigatorio=False),
-            ParametroFerramenta(nome="fim", descricao="Último dia (AAAA-MM-DD), inclusive.", obrigatorio=False),
-            ParametroFerramenta(nome="comparar", descricao="Só se a pessoa pedir: sim compara com o período anterior; nao não compara.", obrigatorio=False),
-        )
-        return self._definir(LER_ATIVIDADE_AGENTES, self._ler_atividade, parametros)
+        return self._definir(LER_ATIVIDADE_AGENTES, self._ler_atividade, self._PARAMETROS_LEITURA)
+
+    def _definir_ler_numeros(self) -> DefinicaoFerramenta:
+        return self._definir(LER_NUMEROS_ATENDIMENTO, self._ler_numeros, self._PARAMETROS_LEITURA)
 
     def _ler_atividade(self, periodo: str = "", inicio: str = "", fim: str = "", comparar: str = "") -> str:
-        if self.correcoes.get(LER_ATIVIDADE_AGENTES, 0) >= MAX_CORRECOES_POR_ACAO:
+        return self._ler_para_gestor(LER_ATIVIDADE_AGENTES, texto_dos_numeros, periodo, inicio, fim, comparar)
+
+    def _ler_numeros(self, periodo: str = "", inicio: str = "", fim: str = "", comparar: str = "") -> str:
+        return self._ler_para_gestor(LER_NUMEROS_ATENDIMENTO, texto_do_atendimento, periodo, inicio, fim, comparar)
+
+    def _ler_para_gestor(self, acao: str, em_texto: Callable[[dict[str, Any]], str | None], periodo: str, inicio: str, fim: str, comparar: str) -> str:
+        if self.correcoes.get(acao, 0) >= MAX_CORRECOES_POR_ACAO:
             return _json({"sucesso": False, "detalhe": DETALHE_ACAO_JA_TENTADA, "aviso": AVISO_SEM_NUMEROS})
         pares = (("periodo", periodo), ("inicio", inicio), ("fim", fim), ("comparar", comparar))
         informados = {chave: texto.strip() for chave, texto in pares if isinstance(texto, str) and texto.strip()}
-        resultado, _ = self._pedir_acao(LER_ATIVIDADE_AGENTES, informados)
+        resultado, _ = self._pedir_acao(acao, informados)
         if not resultado.sucesso:
             aviso = "Corrija o período e consulte de novo." if resultado.repetivel else AVISO_SEM_NUMEROS
             return _json({"sucesso": False, "detalhe": resultado.detalhe_modelo or resultado.detalhe, "aviso": aviso})
@@ -882,7 +903,10 @@ class FerramentasExecucao:
         if dados.get("situacao") == "sem_acesso" and isinstance(dados.get("resposta"), str):
             # Só a recusa: mesmo que o painel mande algo a mais, nada além dela chega ao modelo.
             return _json({"sucesso": False, "resposta": dados["resposta"], "aviso": AVISO_SEM_ACESSO})
-        numeros = texto_dos_numeros(dados)
+        sem_coleta = texto_sem_coleta(dados)
+        if sem_coleta:
+            return _json({"sucesso": False, "resposta": sem_coleta, "aviso": AVISO_SEM_COLETA})
+        numeros = em_texto(dados)
         if numeros is None:
             return _json({"sucesso": False, "aviso": AVISO_SEM_NUMEROS})
         return _json({"sucesso": True, "numeros": numeros, "aviso": AVISO_NUMEROS})

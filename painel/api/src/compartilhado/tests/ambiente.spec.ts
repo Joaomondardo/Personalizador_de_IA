@@ -224,3 +224,13 @@ describe('ambiente: checagem de conflito ao publicar (DEV-364; casos 14 e 15; de
     expect(() => carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_TIMEOUT_MS: '999' })).toThrow(/CHECAGEM_CONFLITO_TIMEOUT_MS/);
   });
 });
+
+describe('ambiente: coleta dos números do atendimento (D4)', () => {
+  it('COLETA_NUMEROS_ATIVA nasce desligada fora da demonstração, vazia vale ausente e o valor explícito vence', () => {
+    expect(carregarAmbiente(valido()).COLETA_NUMEROS_ATIVA).toBe(false);
+    expect(carregarAmbiente({ ...valido(), COLETA_NUMEROS_ATIVA: '' }).COLETA_NUMEROS_ATIVA).toBe(false);
+    expect(carregarAmbiente({ ...valido(), COLETA_NUMEROS_ATIVA: 'true' }).COLETA_NUMEROS_ATIVA).toBe(true);
+    expect(carregarAmbiente({ ...valido(), MODO_DEMONSTRACAO: 'true' }).COLETA_NUMEROS_ATIVA).toBe(true);
+    expect(carregarAmbiente({ ...valido(), MODO_DEMONSTRACAO: 'true', COLETA_NUMEROS_ATIVA: 'false' }).COLETA_NUMEROS_ATIVA).toBe(false);
+  });
+});

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import { escolhidosDaResposta } from '../../../../compartilhado/domain/escolha-da-resposta';
 import { FUSO_EMPRESA_PADRAO } from '../../../../compartilhado/domain/horario-empresa';
 import { telefoneAutorizado } from '../../../../compartilhado/domain/telefone-autorizado';
 import {
@@ -14,8 +15,9 @@ import {
   publicadoNoPeriodo,
   RECUSA_SEM_ACESSO,
 } from '../../domain/atividade-agentes';
-import { agentesDaResposta, type Periodo, primeiroDiaGuardado, resolverPeriodo } from '../../domain/services/periodo-atividade';
+import { type Periodo, primeiroDiaGuardado, resolverPeriodo } from '../../domain/services/periodo-atividade';
 import type { PlanoLerAtividade } from '../../domain/services/regras-acao';
+import type { DadosNumerosDosGestores } from '../../domain/acao';
 import type { AtividadeAgentesRepositorio } from '../ports/atividade-agentes-repositorio.port';
 
 const logger = new Logger('Acoes');
@@ -36,7 +38,7 @@ export interface ResultadoLeitura {
   detalhe: string;
   detalheModelo?: string;
   repetivel?: boolean;
-  dados: DadosAtividade | null;
+  dados: DadosAtividade | DadosNumerosDosGestores | null;
 }
 
 const INDISPONIVEL: ResultadoLeitura = {
@@ -46,12 +48,20 @@ const INDISPONIVEL: ResultadoLeitura = {
   dados: null,
 };
 
+/** `null` = pode ver. Vale para as duas leituras dos Gestores: no WhatsApp, só telefone de "Quem pode conversar com o Gestor?" (GA-1). */
+export async function recusaDeAcesso(quemPode: unknown, c: ContextoInterno): Promise<ResultadoLeitura | null> {
+  if (c.usuarioDoPainel || telefoneAutorizado(await c.telefone(), quemPode)) return null;
+  return {
+    sucesso: true,
+    detalhe: 'Acesso negado: o telefone do contato não está na lista de quem pode conversar com o Gestor.',
+    dados: { situacao: 'sem_acesso', resposta: RECUSA_SEM_ACESSO },
+  };
+}
+
 /** Lê os números dos agentes de IA da empresa. O acesso é conferido ANTES de qualquer leitura: o modelo nunca recebe o que não pode dizer. */
 export async function lerAtividade(repo: AtividadeAgentesRepositorio, plano: PlanoLerAtividade, c: ContextoInterno): Promise<ResultadoLeitura> {
-  if (!c.usuarioDoPainel && !telefoneAutorizado(await c.telefone(), plano.quemPode)) {
-    const dados: DadosAtividade = { situacao: 'sem_acesso', resposta: RECUSA_SEM_ACESSO };
-    return { sucesso: true, detalhe: 'Acesso negado: o telefone do contato não está na lista de quem pode conversar com o Gestor.', dados };
-  }
+  const recusa = await recusaDeAcesso(plano.quemPode, c);
+  if (recusa) return recusa;
 
   const agora = new Date();
   const periodos = resolverPeriodo(plano.periodo, agora, FUSO_EMPRESA_PADRAO);
@@ -67,7 +77,7 @@ export async function lerAtividade(repo: AtividadeAgentesRepositorio, plano: Pla
   }
 
   const contaveis = todos.filter((a) => !a.gestor);
-  const escolha = agentesDaResposta(plano.agentesIncluidos, contaveis);
+  const escolha = escolhidosDaResposta(plano.agentesIncluidos, contaveis);
   const agentes = contaveis.filter((a) => escolha.ids === null || escolha.ids.has(a.id));
   const ler = (p: Periodo) => lerPeriodo(repo, c, p, agentes, guarda, agora);
 

@@ -1,4 +1,4 @@
-import { HABILIDADE_CRIAR_CARD, HABILIDADE_LER_ATIVIDADE } from '../../../compartilhado/domain/config-acoes';
+import { HABILIDADE_CRIAR_CARD, HABILIDADE_LER_ATIVIDADE, HABILIDADE_LER_NUMEROS } from '../../../compartilhado/domain/config-acoes';
 
 type Nivel = 'oculto' | 'leitura' | 'edicao';
 
@@ -9,17 +9,19 @@ type Nivel = 'oculto' | 'leitura' | 'edicao';
 const LIGA_AO_ESCOLHER: Readonly<Record<string, readonly string[]>> = {
   'registrar-crm': [HABILIDADE_CRIAR_CARD],
   'relatorio-agentes': [HABILIDADE_LER_ATIVIDADE],
-  'relatorio-completo': [HABILIDADE_LER_ATIVIDADE],
+  'relatorio-atendimento': [HABILIDADE_LER_NUMEROS],
+  'relatorio-completo': [HABILIDADE_LER_ATIVIDADE, HABILIDADE_LER_NUMEROS],
 };
 
 /**
  * Habilidades que, TRAVADAS no perfil (nível `leitura`), seguem o objetivo: o cliente as vê e não mexe, então quem liga e desliga é a
  * troca de objetivo (Gestor de Relatórios; docs/especificacoes/gestores-leitura-dos-numeros.md, seção 1).
  */
-const TRAVADAS_DO_OBJETIVO: ReadonlySet<string> = new Set([HABILIDADE_LER_ATIVIDADE]);
+const TRAVADAS_DO_OBJETIVO: ReadonlySet<string> = new Set([HABILIDADE_LER_ATIVIDADE, HABILIDADE_LER_NUMEROS]);
 /** Objetivos que não usam a habilidade travada. */
 const DESLIGA_TRAVADA: Readonly<Record<string, readonly string[]>> = {
   'relatorio-atendimento': [HABILIDADE_LER_ATIVIDADE],
+  'relatorio-agentes': [HABILIDADE_LER_NUMEROS],
 };
 
 /**

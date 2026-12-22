@@ -200,7 +200,7 @@ describe('expurgar_vencidos no Postgres', () => {
   });
 
   it('os pisos do banco são os documentados em PISO_DIAS', () => {
-    expect(PISO_DIAS).toEqual({ execution_traces: 7, test_messages: 7, token_audits: 90, vision_usages: 90, action_logs: 90, audit_logs: 180, checagens_conflito: 90 });
+    expect(PISO_DIAS).toEqual({ execution_traces: 7, test_messages: 7, token_audits: 90, vision_usages: 90, action_logs: 90, audit_logs: 180, checagens_conflito: 90, service_metrics_daily: 62, service_metrics_collections: 7 });
   });
 
   it.each(['agent_versions', 'tenants', 'settings', 'audit_logs; DROP TABLE tenants', ''])('recusa tabela fora da lista: %s', async (tabela) => {
@@ -250,6 +250,31 @@ describe('expurgar_vencidos no Postgres', () => {
   });
 });
 
+describe('números do atendimento (0021): cada tabela pela sua coluna de data', () => {
+  beforeEach((c) => {
+    if (!migrado) c.skip();
+  });
+
+  it.each([
+    ['service_metrics_daily', 'dia', 'criado_dia', 62],
+    ['service_metrics_collections', 'iniciada_em', 'terminada_em', 7],
+  ])('%s: apaga pelo %s, respeita o prazo e nunca passa do piso', async (tabela, coluna, outraColuna, piso) => {
+    await desfeito(dono, async () => {
+      const inserirDe = async (dias: number) => {
+        const extra = tabela === 'service_metrics_collections' ? [', situacao', `, 'ok'`] : ['', ''];
+        // A outra data fica no presente: se a função olhasse a coluna errada, nada sairia.
+        await dono.query(`INSERT INTO ${tabela} (tenant_id, ${coluna}, ${outraColuna}${extra[0]}) VALUES ($1, now() - make_interval(days => $2::int), now()${extra[1]})`, [tenant, dias]);
+      };
+      const guardados = async () => (await dono.query(`SELECT (now()::date - ${coluna}::date) AS dias FROM ${tabela} WHERE tenant_id = $1 ORDER BY 1`, [tenant])).rows.map((r) => r.dias as number);
+      for (const dias of [1, piso - 2, piso + 5, 500]) await inserirDe(dias);
+      await expurgar(dono, tabela, 400, 10_000);
+      expect(await guardados()).toEqual([1, piso - 2, piso + 5]);
+      await expurgar(dono, tabela, 1, 10_000);
+      expect(await guardados()).toEqual([1, piso - 2]);
+    });
+  });
+});
+
 describe('expurgar_vencidos como painel_app', () => {
   beforeEach((c) => {
     if (!migrado) c.skip();
@@ -293,14 +318,14 @@ describe('ExpurgarVencidosUseCase com o repositório Prisma', () => {
   });
 
   it('lê settings.retencao.dias e respeita um prazo maior configurado', async () => {
-    const maximo = Object.fromEntries(['rastro', 'testeMensagens', 'consumo', 'consumoVisao', 'acoes', 'auditoria', 'checagensConflito'].map((c) => [c, PRAZO_MAXIMO_DIAS]));
+    const maximo = Object.fromEntries(['rastro', 'testeMensagens', 'consumo', 'consumoVisao', 'acoes', 'auditoria', 'checagensConflito', 'numerosAtendimento', 'coletasAtendimento'].map((c) => [c, PRAZO_MAXIMO_DIAS]));
     await dono.query(
       `INSERT INTO settings (chave, valor, atualizado_em) VALUES ($1, $2::jsonb, now())
        ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, atualizado_em = now()`,
       [CHAVE_RETENCAO_DIAS, JSON.stringify(maximo)]);
     const uc = new ExpurgarVencidosUseCase(new RetencaoPrismaRepository(prisma));
     const r = await uc.executar();
-    expect(r.map((t) => [t.tabela, t.dias, t.erro])).toEqual([...TABELAS, 'checagens_conflito'].map((t) => [t, PRAZO_MAXIMO_DIAS, undefined]));
+    expect(r.map((t) => [t.tabela, t.dias, t.erro])).toEqual([...TABELAS, 'checagens_conflito', 'service_metrics_daily', 'service_metrics_collections'].map((t) => [t, PRAZO_MAXIMO_DIAS, undefined]));
     expect(r.find((t) => t.tabela === 'execution_traces')?.apagadas).toBe(1);
     expect(await existe(dono, 'execution_traces', fixas.tracesAntigo)).toBe(false);
     // 3600 dias: o padrão (90) apagaria; o prazo configurado (3650) guarda.

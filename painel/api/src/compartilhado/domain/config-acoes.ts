@@ -40,6 +40,8 @@ export const HABILIDADE_ANOTAR_CARD = 'anotar_card';
 export const HABILIDADE_RESULTADO_CARD = 'marcar_resultado_card';
 /** Só leitura, dos Gestores: números agregados do que os agentes de IA da empresa fizeram. */
 export const HABILIDADE_LER_ATIVIDADE = 'ler_atividade_agentes';
+/** Números do atendimento copiados do Uppchannel (Gestores, D4). */
+export const HABILIDADE_LER_NUMEROS = 'ler_numeros_atendimento';
 
 /** Habilidades de transferência e do CRM: uma por ação, cada uma com a sua ferramenta no motor e a sua regra no gateway. */
 export const HABILIDADES_POR_ACAO: readonly string[] = [
