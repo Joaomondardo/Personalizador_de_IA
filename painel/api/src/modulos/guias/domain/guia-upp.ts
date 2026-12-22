@@ -300,7 +300,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     passos: [
       'Para um agente, entre no painel pela conta da empresa no Uppchannel e abra o agente.',
       'Em "Mais ações", escolha "Histórico de versões". Cada versão mostra quem publicou, a data e a nota.',
-      'Clique em "Ver" para conferir o que a versão tem.',
+      'Clique em "Ver" para conferir uma versão. Para saber o que mudou entre duas, marque as duas e clique em "Comparar as 2 versões marcadas".',
       'Para os dados da empresa, abra a empresa em "Empresas", vá para a aba "Dados da empresa" e desça até "Histórico de versões".',
     ],
   }),
@@ -329,7 +329,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Na versão que você quer, clique em "Restaurar para o rascunho" e confirme. A versão no ar continua atendendo.',
       'Se aparecer um aviso de que ela voltou só em parte, leia o que ficou de fora.',
       'No editor, confira as etapas e teste o agente.',
-      'Clique em "Publicar". Só então os clientes passam a falar com a versão recuperada.',
+      'Clique em "Publicar" e leia "Revise antes de publicar", que mostra por etapa o que muda. Os clientes só falam com a versão recuperada depois que você confirmar.',
     ],
   }),
   daUpp({

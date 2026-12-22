@@ -149,4 +149,4 @@ No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](cr
   - UPP-11 (consumo): não há tela com o consumo real por empresa ou por período; o guia cobre a estimativa por mensagem e o limite de leitura de imagens.
   - UPP-12 (auditoria): não há tela da auditoria geral (os registros ficam no banco); o guia cobre o histórico de acessos e o de versões.
   - UPP-13 (diagnóstico): não há tela do rastro de uma conversa nem da saúde do motor; o guia cobre a aba "Falhas".
-  - UPP-14 (publicação e recuperação): a revisão final por etapa e a comparação de versões por etapa (DEV-366) estão em `feat/comparador-por-etapa-telas`, ainda fora da `main`. Atualizar o servidor e restaurar o banco continuam em `docs/operacao.md`.
+  - UPP-14 (publicação e recuperação): o guia cobre a revisão por etapa, a comparação e a volta de versões. A checagem de conflito entre regras (DEV-364) está em `feat/checagem-de-conflito`, ainda fora da `main`. Atualizar o servidor e restaurar o banco continuam em `docs/operacao.md`.

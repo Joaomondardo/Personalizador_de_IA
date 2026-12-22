@@ -426,12 +426,19 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await expect(page.getByText('Primeira do guia')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver', exact: true }).first()).toBeVisible();
     vistos.add('ver');
+    for (const n of [1, 2]) await page.getByRole('checkbox', { name: `Marcar a versão ${n} para comparar` }).check({ force: true });
+    await clicar(page, 'Comparar as 2 versões marcadas');
+    await expect(page.getByRole('dialog').getByRole('heading', { level: 3 }).first()).toBeVisible();
+    await page.keyboard.press('Escape');
     await clicar(page, 'Restaurar para o rascunho');
     await page.getByRole('dialog').getByRole('button', { name: 'Restaurar para o rascunho' }).click();
     await expect(page).toHaveURL(new RegExp(`/agentes/${agenteId}$`));
     // Nada foi publicado: a versão 2 continua no ar até publicar de novo.
     expect((await gestor.get(`/agents/${agenteId}`)).corpo.versaoPublicada.numero).toBe(2);
-    await expect(botao(page, 'Publicar')).toBeEnabled();
+    await clicar(page, 'Publicar');
+    await expect(page.getByRole('dialog').getByText('Revise antes de publicar', { exact: true })).toBeVisible();
+    vistos.add('revise antes de publicar');
+    await page.keyboard.press('Escape');
 
     // Dados da empresa, na Área da Upp: com uma segunda versão, a primeira pode voltar.
     const e = (await gestor.get('/tenants/atual/empresa')).corpo;
