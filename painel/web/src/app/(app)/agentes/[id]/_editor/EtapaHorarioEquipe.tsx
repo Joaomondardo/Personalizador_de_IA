@@ -1,15 +1,26 @@
 'use client';
 
-import { Alerta, AreaTexto, Botao, Campo } from '@/componentes';
+import { useState } from 'react';
+import { Alerta, AreaTexto, Botao, CaixaSelecao, Campo, Modal, ModalConfirmacao } from '@/componentes';
 import type { FaixaEquipe } from '../../../../_api/agentes';
 import { SeletorHora } from '../../../../_componentes/dados-empresa/SeletorHora';
+import { TEXTOS_HORARIO as T } from '../../../../_componentes/dados-empresa/textos';
 import { Grupo } from './Campos';
 import { useEditor } from './contexto';
-import { DIAS_DA_EQUIPE, FAIXA_PADRAO, proximaFaixa } from './horario-equipe';
+import { copiarFaixas, DIAS_DA_EQUIPE, FAIXA_PADRAO, proximaFaixa } from './horario-equipe';
 import { LIMITE_MENSAGEM_FORA, NOME_DIA_EQUIPE } from './vocabulario';
 
 // Textos da etapa nova (PASSO 2; vêm do rascunho da Upp), aprovados pelo João em 21/12.
 const TEXTO_SUGESTAO_FORA = 'Nossa equipe está fora do horário agora e volta a atender no próximo expediente. Enquanto isso, sigo por aqui para ajudar no que der.';
+
+// "Usar o texto sugerido" veio no pedido do João de 22/12. O resto é PROPOSTA (textos-para-aprovar.md, seção 34).
+const TEXTOS_SUGESTAO = {
+  usar: 'Usar o texto sugerido',
+  titulo: 'Trocar o seu texto pelo sugerido?',
+  aviso: 'O texto que você escreveu será trocado por este:',
+  confirmar: 'Trocar o texto',
+} as const;
+const COPIAR_TEXTO = 'Escolha os dias que vão ficar com o mesmo horário. O horário que eles têm hoje será trocado.';
 
 /**
  * Etapa "Horário da equipe". Dois horários independentes: o da empresa (Sobre a empresa) só informa quando ela funciona; este, por agente,
@@ -25,6 +36,26 @@ export function EtapaHorarioEquipe() {
 
   const gravar = (novas: FaixaEquipe[]) => alterar('horarios.faixas', novas, { imediato: true });
   const mudar = (alvo: FaixaEquipe, campo: 'inicio' | 'fim', hora: string) => gravar(faixas.map((f) => (f === alvo ? { ...f, [campo]: hora } : f)));
+  const [copiando, setCopiando] = useState<{ dia: number; nome: string } | null>(null);
+  const [destinos, setDestinos] = useState<number[]>([]);
+  const [erroCopiar, setErroCopiar] = useState<string | null>(null);
+  const [trocandoTexto, setTrocandoTexto] = useState(false);
+
+  function abrirCopia(dia: { dia: number; nome: string }) {
+    setCopiando(dia);
+    setDestinos([]);
+    setErroCopiar(null);
+  }
+  function confirmarCopia() {
+    if (!copiando) return;
+    if (destinos.length === 0) return setErroCopiar(T.copiarNenhum);
+    gravar(copiarFaixas(faixas, copiando.dia, destinos));
+    setCopiando(null);
+  }
+  const usarSugestao = () => {
+    alterar('horarios.mensagemFora', TEXTO_SUGESTAO_FORA);
+    setTrocandoTexto(false);
+  };
   const ordenadas = (dia: number) => faixas.filter((f) => f.dia === dia).sort((a, b) => a.inicio.localeCompare(b.inicio));
 
   return (
@@ -86,9 +117,16 @@ export function EtapaHorarioEquipe() {
                       </div>
                     ))}
                     {podeEditar && (
-                      <Botao variante="ghost" tamanho="sm" icone="mais" aria-label={`Adicionar faixa: ${nome}`} onClick={() => gravar([...faixas, { dia, ...proximaFaixa(doDia) }])}>
-                        Adicionar faixa
-                      </Botao>
+                      <div className="u-row">
+                        <Botao variante="ghost" tamanho="sm" icone="mais" aria-label={`Adicionar faixa: ${nome}`} onClick={() => gravar([...faixas, { dia, ...proximaFaixa(doDia) }])}>
+                          Adicionar faixa
+                        </Botao>
+                        {doDia.length > 0 && (
+                        <Botao variante="ghost" tamanho="sm" icone="copiar" aria-label={`${T.copiar}: ${nome}`} onClick={() => abrirCopia({ dia, nome })}>
+                          {T.copiar}
+                        </Botao>
+                      )}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -108,7 +146,57 @@ export function EtapaHorarioEquipe() {
             onChange={(e) => alterar('horarios.mensagemFora', e.target.value)}
           />
         </Campo>
+        {podeEditar && mensagem.trim() !== TEXTO_SUGESTAO_FORA && (
+          <div>
+            <Botao variante="secondary" tamanho="sm" onClick={() => (mensagem.trim() ? setTrocandoTexto(true) : usarSugestao())}>
+              {TEXTOS_SUGESTAO.usar}
+            </Botao>
+          </div>
+        )}
       </Grupo>
+
+      <Modal
+        aberto={copiando !== null}
+        aoFechar={() => setCopiando(null)}
+        titulo={T.copiarTitulo(copiando?.nome ?? '')}
+        descricao={COPIAR_TEXTO}
+        tamanho="sm"
+        rodape={
+          <>
+            <Botao variante="secondary" onClick={() => setCopiando(null)}>
+              Cancelar
+            </Botao>
+            <Botao onClick={confirmarCopia}>{T.copiarConfirmar}</Botao>
+          </>
+        }
+      >
+        <div className="u-stack">
+          {DIAS_DA_EQUIPE.filter((d) => d.dia !== copiando?.dia).map(({ dia, nome }) => (
+            <CaixaSelecao
+              key={dia}
+              rotulo={nome}
+              checked={destinos.includes(dia)}
+              onChange={(e) => {
+                setErroCopiar(null);
+                setDestinos((d) => (e.target.checked ? [...d, dia] : d.filter((x) => x !== dia)));
+              }}
+            />
+          ))}
+          {erroCopiar && (
+            <p className="u-error" role="alert">
+              {erroCopiar}
+            </p>
+          )}
+        </div>
+      </Modal>
+      <ModalConfirmacao
+        aberto={trocandoTexto}
+        aoFechar={() => setTrocandoTexto(false)}
+        aoConfirmar={usarSugestao}
+        titulo={TEXTOS_SUGESTAO.titulo}
+        descricao={`${TEXTOS_SUGESTAO.aviso} “${TEXTO_SUGESTAO_FORA}”`}
+        rotuloConfirmar={TEXTOS_SUGESTAO.confirmar}
+      />
     </div>
   );
 }

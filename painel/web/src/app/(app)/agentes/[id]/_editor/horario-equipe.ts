@@ -30,6 +30,13 @@ export function proximaFaixa(doDia: readonly FaixaEquipe[]): { inicio: string; f
   return { inicio: hhmm(inicio), fim: fim <= inicio ? '24:00' : hhmm(fim) };
 }
 
+/** Copia as faixas de um dia para os dias escolhidos, no lugar das que eles tinham. Os outros dias ficam como estão. */
+export function copiarFaixas(faixas: readonly FaixaEquipe[], origem: number, destinos: readonly number[]): FaixaEquipe[] {
+  const alvos = destinos.filter((d) => d !== origem);
+  const doDia = faixas.filter((f) => f.dia === origem);
+  return [...faixas.filter((f) => !alvos.includes(f.dia)), ...alvos.flatMap((dia) => doDia.map((f) => ({ ...f, dia })))];
+}
+
 const FORMATO = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const DIA_PELA_SIGLA: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
