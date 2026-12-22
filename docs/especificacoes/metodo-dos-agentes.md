@@ -1,6 +1,6 @@
 # "Método" de SDR, Suporte e Recepcionista (E1.1, DEV-361)
 
-> **PROPOSTA: aguarda a aprovação do João.** 22/12/2026. Hoje o campo "Método" (`agent_profiles.metodo`, até 8.000 caracteres) está vazio nos oito modelos publicados. Ele diz ao agente como conduzir a conversa e é interno: o cliente não vê.
+> **Aprovado pelo João em 22/12/2026, 06h15.** Antes disto, o campo "Método" (`agent_profiles.metodo`, até 8.000 caracteres) estava vazio nos oito modelos publicados. Ele diz ao agente como conduzir a conversa e é interno: o cliente não vê.
 > Fontes: `esteira-por-agente.md`, seções 3.1, 3.3 e 3.5, e as fichas 002, 005 e 007. Nada de cliente específico entrou.
 > Ficou de fora, por já existir em outro lugar: "quando usar" cada habilidade (`habilidades-quando-usar.md`), tom, saudação, horário da equipe, regras protegidas e regras de conduta.
 
@@ -41,12 +41,12 @@
 7. Se houver mais de um assunto, cuide primeiro do que a pessoa disse ser mais urgente e cite o outro na despedida.
 ```
 
-## Pontos para o João conferir
+## O que não vem das fichas
 
 - **Recepcionista, item 7:** não está nas fichas. É sugestão, para o caso de a pessoa trazer dois assuntos.
 - **Suporte, item 3:** "um passo por vez" também é sugestão. A ficha pede só orientar de forma objetiva e confirmar o resultado.
 - **Custo:** cada texto acrescenta poucas linhas às instruções de cada conversa. Medir no lote em que entrar.
 
-## Depois da aprovação
+## Como entra no sistema
 
 Gravar no seed e numa migração, só onde `metodo` estiver vazio, sem subir `VERSAO_FORMATO`. Agente já publicado recebe o texto na próxima publicação. Os outros cinco modelos ficam para depois.
