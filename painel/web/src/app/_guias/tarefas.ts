@@ -434,7 +434,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         titulo: 'Como liberar os itens obrigatórios',
         passos: [
           'Em **Adicionar uma base**, localize a fonte correta e clique em **Adicionar**. Confira se ela aparece em **Bases do agente**.',
-          'Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente. Se o card continuar como **Falta preencher**, clique em **Usar a revisão** com o número novo. Em alguns perfis, o card de produtos e serviços é preenchido na etapa **Produtos e serviços**.',
+          'Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente, ou **Adicionar conteúdo** para enviar texto, PDF, imagem ou link. Se o agente ainda não tiver uma base, o painel cria uma. Se o card mostrar **Erro no conteúdo**, clique em **Abrir base** e leia o motivo. Se aparecer **Usar a revisão**, clique para o agente usar o que mudou na base. Em alguns perfis, o card de produtos e serviços é preenchido na etapa **Produtos e serviços**.',
           'Confira as pendências. No teste, faça uma pergunta sobre o conteúdo da base. Compare a resposta com a informação cadastrada.',
         ],
       },
@@ -458,7 +458,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'destaque',
         titulo: 'O agente ainda usa informações antigas?',
-        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão** com o número novo, confira as respostas e publique o agente novamente.',
+        texto: 'Cada mudança cria uma revisão da base. A resposta dada por **Adicionar resposta** já vale no rascunho do agente aberto. Para o que mudou na tela da base, escolha **Usar a revisão** com o número novo em Conhecimento. Depois, confira as respostas e publique o agente novamente.',
       },
     ],
     etapa: 'conhecimento',

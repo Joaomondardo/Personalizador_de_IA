@@ -13,7 +13,7 @@ const FASE_RAPIDA_MS = 120_000;
  * Para sozinho quando nenhum item processa; com a aba do navegador escondida, faz uma pausa e consulta ao voltar.
  * `consultar` decide se já há uma consulta em andamento: chamá-lo de novo não pode cancelar a anterior, senão uma rede lenta nunca termina.
  */
-export function useAcompanharItens(ligado: boolean, itens: readonly ItemBase[] | undefined, consultar: () => void): void {
+export function useAcompanharItens(ligado: boolean, itens: ReadonlyArray<Pick<ItemBase, 'id' | 'status'>> | undefined, consultar: () => void): void {
   const consultarRef = useRef(consultar);
   consultarRef.current = consultar;
   const processando = ligado ? (itens ?? []).filter((i) => i.status === 'PROCESSANDO').map((i) => i.id).sort().join() : '';

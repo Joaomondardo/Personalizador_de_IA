@@ -13,7 +13,7 @@ import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { ROTULO_TIPO_BASE, type DetalheBase, type ItemBase, type StatusItem } from '../../../_api/bases';
 import { useAmbienteBases } from '../_componentes/ambiente';
 import { produtosNaBaseApi } from '../../../_api/produtos-na-base';
-import { CartaoCardEmFoco, useCardDoAgente } from '../_componentes/CardEmFoco';
+import { CartaoCardEmFoco, useCardDoAgente, useVincularQuandoPronta } from '../_componentes/CardEmFoco';
 import { GavetaTexto } from '../_componentes/GavetaTexto';
 import { Historico } from '../_componentes/Historico';
 import { ImpactoDaBase } from '../_componentes/ImpactoDaBase';
@@ -49,6 +49,7 @@ export function ConteudoBase() {
       consultas.current -= 1;
     }
   }, [id, api]);
+  const vinculoDoCard = useVincularQuandoPronta(base, emFoco);
   // Só a conta cliente lê o próprio estado. Sem a resposta, a tela fica como a de qualquer base, e a API recusa o que não pode.
   const ehCliente = sessao.papel === 'CLIENTE_GESTOR';
   const produtos = useCarregar((s) => (ehCliente ? produtosNaBaseApi.atual(s) : Promise.resolve(null)), [sessao.conta.id, ehCliente]).dados;
@@ -248,7 +249,7 @@ export function ConteudoBase() {
       <div role="tabpanel" id={`base-painel-${abaAtiva}`} aria-labelledby={`base-aba-${abaAtiva}`} style={{ marginTop: 'var(--up-space-5)' }}>
         {abaAtiva === 'itens' ? (
           <div className="u-stack">
-            {!somenteLeitura && emFoco.agente && emFoco.card && <CartaoCardEmFoco agente={emFoco.agente} card={emFoco.card} />}
+            {!somenteLeitura && emFoco.agente && emFoco.card && <CartaoCardEmFoco agente={emFoco.agente} card={emFoco.card} vinculo={vinculoDoCard} />}
             {!somenteLeitura && (
               <Cartao titulo="Adicionar conteúdo" descricao="Escolha como você quer alimentar esta base.">
                 <div className="u-row">

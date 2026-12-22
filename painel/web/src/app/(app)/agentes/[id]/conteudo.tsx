@@ -194,8 +194,8 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     carga.recarregar();
   }
 
-  // Tempo real (SSE): a base do agente mudou ou foi arquivada; um item de base vinculada terminou de processar (os cards da base contam so
-  // item pronto). So relê o agente: a revisao vinculada continua a que a pessoa fixou. Item que fica pronto enquanto o vinculo ainda esta
+  // Tempo real (SSE): a base do agente mudou ou foi arquivada; um item de base vinculada mudou de situacao (os cards contam so
+  // item pronto e mostram o que processa ou deu erro). So relê o agente: a revisao vinculada continua a que a pessoa fixou. Item que fica pronto enquanto o vinculo ainda esta
   // sendo salvo nao se perde: salvar o vinculo tambem relê o agente logo depois. Conexao que caiu e voltou: relê, porque pode ter perdido aviso.
   const basesVinculadas = useRef<ReadonlySet<string>>(new Set());
   basesVinculadas.current = new Set(agente.conhecimento?.vinculos.map((v) => v.baseId));
@@ -208,7 +208,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
           if (d.agenteId === agenteId) atualizarEstado();
         },
         'item.status': (d) => {
-          if (d.status !== 'PROCESSANDO' && basesVinculadas.current.has(String(d.baseId))) atualizarEstado();
+          if (basesVinculadas.current.has(String(d.baseId))) atualizarEstado();
         },
       },
       marcarExpirada,
@@ -513,7 +513,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const buscarRegistro = useCallback((cursor?: string, sinal?: AbortSignal) => registroApi.doAgente(empresaId, agenteId, cursor, sinal), [empresaId, agenteId]);
 
   // Sem os eventos da empresa, a Upp pergunta de novo enquanto falta conteúdo num card da base (o item pode ter acabado de ficar pronto).
-  const esperandoCard = naUpp && !arquivado && etapaId === 'conhecimento' && (agente.conhecimento?.vinculos.length ?? 0) > 0 && (agente.conhecimento?.cards ?? []).some((c) => !c.preenchido);
+  const esperandoCard = naUpp && !arquivado && etapaId === 'conhecimento' && (agente.conhecimento?.vinculos.length ?? 0) > 0 && (agente.conhecimento?.cards ?? []).some((c) => !c.preenchido || (c.itensProcessando ?? 0) > 0);
   useEffect(() => {
     if (!esperandoCard) return;
     const t = window.setInterval(() => {

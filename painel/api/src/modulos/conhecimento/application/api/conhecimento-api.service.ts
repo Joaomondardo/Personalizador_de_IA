@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { CartaoSelecao, EstadoBaseParaTeste, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
+import type { CartaoSelecao, EstadoBaseParaTeste, ItensNaoProntosDoCard, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
 import { ConsultarEstadoParaTesteUseCase } from '../use-cases/consultar-estado-para-teste.use-case';
 import { ConsultarVinculosUseCase } from '../use-cases/consultar-vinculos.use-case';
 import type { ConhecimentoApi } from './conhecimento.api';
@@ -27,6 +27,10 @@ export class ConhecimentoApiService implements ConhecimentoApi {
 
   cardsPreenchidos(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<string[]> {
     return this.vinculos.cardsProntos(ctx, vinculos, t);
+  }
+
+  itensNaoProntosDosCards(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<ItensNaoProntosDoCard[]> {
+    return this.vinculos.itensNaoProntosDosCards(ctx, vinculos, t);
   }
 
   listarParaSelecao(ctx: ContextoAcesso, filtro?: { busca?: string }, t?: TransacaoCtx): Promise<CartaoSelecao[]> {

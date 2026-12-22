@@ -728,3 +728,23 @@ Textos já aprovados que passam a aparecer também na etapa 1: "Objetivo do agen
 | Guia do cliente, tarefa 2, "Como editar a mensagem de abertura", passo 2 (só o nome da etapa mudou) | Em **Tom e identidade**, edite o campo **Saudação**. | _guias/tarefas.ts |
 
 Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João de 22/12. A descrição "Como o agente assina as mensagens, como cumprimenta e como se despede." (aprovada em 21/12) deixou de ser usada. O guia da equipe Upp não cita as etapas Tom e Identidade: nada mudou nele.
+
+## 31. Ajustes dos cards da base (DEV-363, E3.1, 22/12)
+
+**PROPOSTA, ainda sem aprovação.** A frase "Vincule uma base abaixo para começar a preencher." saiu.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Introdução dos cards, sem base em uso, para quem pode editar | Este agente ainda não tem uma base em uso. Ao adicionar a primeira resposta ou o primeiro conteúdo, criamos uma para ele. | CardsDaBase.tsx |
+| Introdução dos cards, com a base criada ainda sem conteúdo pronto | A base "{nome da base}" entra neste agente assim que o primeiro conteúdo dela ficar pronto. | CardsDaBase.tsx |
+| Botão "Adicionar conteúdo" sem base, enquanto cria e abre | Abrindo... | CardsDaBase.tsx |
+| Descrição gravada na base criada pelo editor (antes: "Criada pelo editor do agente para guardar as respostas dos cards.") | Criada pelo editor do agente {nome do agente} para guardar o conteúdo dos cards. | baseDoAgente.ts |
+| Selo do card, item na fila ou processando | Processando | situacaoDoCard.ts |
+| Selo do card, item com erro e nenhum pronto | Erro no conteúdo | situacaoDoCard.ts |
+| Aviso no card com item em erro (o link "Abrir base" já existia) | 1 item deste card deu erro na base "{nome da base}". / {N} itens deste card deram erro na base "{nome da base}". | CardsDaBase.tsx |
+| O mesmo link, para leitor de tela | Abrir base {nome da base} no card {título do card} | CardsDaBase.tsx |
+| Tela da base aberta pelo card, base ainda fora do agente | Esta base entra no agente assim que o primeiro conteúdo ficar pronto. | CardEmFoco.tsx |
+| Tela da base, quando ela entra no agente | Esta base já está no agente {nome do agente}. | CardEmFoco.tsx |
+| Tela da base, quando não foi possível vincular (com "Tentar de novo" / "Tentando...") | Não foi possível colocar esta base no agente. O conteúdo está salvo. {motivo da API} | CardEmFoco.tsx |
+| Guia do cliente, tarefa 9, "Como liberar os itens obrigatórios", passo 2 | Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente, ou **Adicionar conteúdo** para enviar texto, PDF, imagem ou link. Se o agente ainda não tiver uma base, o painel cria uma. Se o card mostrar **Erro no conteúdo**, clique em **Abrir base** e leia o motivo. Se aparecer **Usar a revisão**, clique para o agente usar o que mudou na base. (o final do passo não mudou) | _guias/tarefas.ts |
+| Guia do cliente, tarefa 9, "O agente ainda usa informações antigas?" | Cada mudança cria uma revisão da base. A resposta dada por **Adicionar resposta** já vale no rascunho do agente aberto. Para o que mudou na tela da base, escolha **Usar a revisão** com o número novo em Conhecimento. Depois, confira as respostas e publique o agente novamente. | _guias/tarefas.ts |

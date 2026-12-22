@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alerta, Botao, BotaoLink, EstadoErro, EstadoVazio, Esqueleto, Icone, Selo } from '@/componentes';
 import { mensagemDeErro } from '@/lib/erros';
 import { formatarBytes } from '@/lib/formatar';
@@ -11,6 +11,9 @@ import type { SituacaoBase, VinculoBase } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
+import { baseFicouPronta, ehBaseDoAgente } from '../../../bases/_componentes/baseDoAgente';
+import type { RevisaoCriada } from '../../../bases/_componentes/ModaisItem';
+import { useAcompanharItens } from '../../../bases/_componentes/useAcompanharItens';
 import { CardsDaBase } from './CardsDaBase';
 import { useEditor } from './contexto';
 import { condicaoVale } from './respostas';
@@ -23,7 +26,7 @@ const SITUACAO: Record<SituacaoBase, { status: 'ativo' | 'info' | 'erro'; rotulo
 };
 
 export function EtapaConhecimento() {
-  const { agente, config, conhecimento, podeEditar, salvarVinculos } = useEditor();
+  const { agente, config, conhecimento, podeEditar, salvarVinculos, recarregarAgente } = useEditor();
   // "Obrigatório se" (PR T2): o nível do card acompanha a resposta dada agora, sem recarregar a página.
   const cards = (conhecimento?.cards ?? []).map((c) => (c.obrigatorioSe ? { ...c, obrigatorio: condicaoVale(c.obrigatorioSe, agente.perfil.objetivos ?? [], config.objetivo) } : c));
   const { tratarErro, sessao } = useSessao();
@@ -31,7 +34,15 @@ export function EtapaConhecimento() {
   const { falar } = useAmbienteAgentes();
   // Lê de novo quando alguma base vinculada ganha revisão: o número da revisão nova vem daqui.
   const revisoesAtuais = (conhecimento?.vinculos ?? []).map((v) => v.revisaoAtualId).join();
-  const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id, basesApi, revisoesAtuais]);
+  const consultas = useRef(0);
+  const catalogo = useCarregar(async (s) => {
+    consultas.current += 1;
+    try {
+      return await basesApi.listar({}, s);
+    } finally {
+      consultas.current -= 1;
+    }
+  }, [sessao.conta.id, basesApi, revisoesAtuais]);
   /** Revisões escolhidas nesta visita, por base: o aviso do que falta para valer nas conversas. */
   const [escolhidas, setEscolhidas] = useState<Record<string, string>>({});
   const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
@@ -39,10 +50,29 @@ export function EtapaConhecimento() {
   // Lista mais recente (inclusive o que ainda esta sendo gravado): dois cliques seguidos nao podem partir da mesma lista velha.
   const listaRef = useRef<Array<{ baseId: string; revisaoId?: string }>>([]);
   const emVoo = useRef(0);
+  /** Número da revisão que o rascunho usa em cada base, junto com `listaRef`: duas respostas seguidas não podem partir do número velho. */
+  const numerosRef = useRef<Map<string, number | null>>(new Map());
+  const vinculos = conhecimento?.vinculos ?? [];
+  if (emVoo.current === 0) {
+    listaRef.current = vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
+    numerosRef.current = new Map(vinculos.map((v) => [v.baseId, v.numeroRevisao]));
+  }
+  const editavel = podeEditar && conhecimento?.permissao === 'edicao';
+
+  // Base criada por "Adicionar conteúdo" (DEV-363, E3.1): entra no agente quando o primeiro item fica pronto, mesmo que a pessoa já tenha voltado para cá.
+  const criada = editavel ? (catalogo.dados ?? []).find((b) => ehBaseDoAgente(b, agente)) : undefined;
+  const criadaVinculada = vinculos.some((v) => v.baseId === criada?.id);
+  const esperando = criada && !criadaVinculada && criada.itensProntos === 0 ? criada : null;
+  useAcompanharItens(esperando !== null, esperando ? [{ id: esperando.id, status: 'PROCESSANDO' }] : undefined, () => {
+    if (consultas.current === 0) catalogo.recarregarSilencioso();
+  });
+  const tentada = useRef<string | null>(null);
+  useEffect(() => {
+    if (!criada || !baseFicouPronta(agente.id, criada, criadaVinculada) || tentada.current === criada.id) return;
+    tentada.current = criada.id; // uma vez por visita: se falhar, a base segue na lista "Adicionar uma base", com o erro à vista
+    void gravar(criada.id, (l) => (l.some((x) => x.baseId === criada.id) ? l : [...l, { baseId: criada.id }]));
+  });
   if (!conhecimento) return null;
-  const vinculos = conhecimento.vinculos;
-  if (emVoo.current === 0) listaRef.current = vinculos.map((v) => ({ baseId: v.baseId, revisaoId: v.revisaoId }));
-  const editavel = podeEditar && conhecimento.permissao === 'edicao';
   const vinculadas = new Set(vinculos.map((v) => v.baseId));
   const disponiveis = (catalogo.dados ?? []).filter((b) => !b.arquivada && !vinculadas.has(b.id));
 
@@ -75,6 +105,17 @@ export function EtapaConhecimento() {
     if (!revisaoId) return;
     if (await gravar(v.baseId, (l) => l.map((x) => (x.baseId === v.baseId ? { baseId: x.baseId, revisaoId } : x)))) setEscolhidas((e) => ({ ...e, [v.baseId]: revisaoId }));
   }
+
+  /**
+   * A resposta dada pelo card já vale no rascunho deste agente. Só quando a revisão dela é a seguinte à que o rascunho usa: se entrou outra
+   * mudança na base antes, a pessoa ainda não a viu, e continua valendo o clique em "Usar a revisão".
+   */
+  async function adotarResposta(baseId: string, revisao: RevisaoCriada) {
+    if (!editavel || numerosRef.current.get(baseId) !== revisao.numero - 1) return recarregarAgente();
+    numerosRef.current.set(baseId, revisao.numero);
+    if (await gravar(baseId, (l) => l.map((x) => (x.baseId === baseId ? { baseId, revisaoId: revisao.id } : x)))) setEscolhidas((e) => ({ ...e, [baseId]: revisao.id }));
+    else recarregarAgente();
+  }
   const naoPublicado = agente.alteracoesPendentes || !agente.versaoPublicada;
 
   return (
@@ -83,7 +124,7 @@ export function EtapaConhecimento() {
       {erro && <Alerta tom="danger" aoFechar={() => setErro(null)}>{erro}</Alerta>}
 
       {/* Conteudo vai para a base (escrita de gestor); o leitor so ve o que falta. */}
-      <CardsDaBase agenteId={agente.id} cards={cards} vinculos={vinculos} podeAdicionar={podeEditar} />
+      <CardsDaBase agente={agente} cards={cards} vinculos={vinculos} podeEditar={podeEditar} podeVincular={editavel} esperando={esperando?.nome ?? null} aoResponder={adotarResposta} />
 
       <section aria-labelledby="bases-vinculadas">
         <h3 id="bases-vinculadas" className="u-agente-grupo__titulo">Bases do agente</h3>

@@ -191,6 +191,10 @@ export interface CardBaseAgente {
    */
   obrigatorioSe?: CondicaoDoCatalogo;
   preenchido: boolean;
+  /** Itens do card processando nas bases vinculadas. Ausente = API antiga. Não contam para publicar. */
+  itensProcessando?: number;
+  /** Bases vinculadas com item do card em erro, na revisão vinculada. Pode vir junto de `preenchido`. Ausente = API antiga. */
+  itensComErro?: Array<{ baseId: string; quantidade: number }>;
   /** Preenchido pelo texto da etapa "Produtos e serviços" (só o card `produtos-servicos`): a tela mostra "Editar" em vez de pedir conteúdo. */
   preenchidoPelaEmpresa?: boolean;
 }

@@ -116,6 +116,10 @@ export interface CardDoAgente {
   /** A condição do catálogo, só quando o card não é obrigatório sempre: a tela recalcula o nível a cada resposta (PR T2). */
   obrigatorioSe?: CondicaoObrigatorio;
   preenchido: boolean;
+  /** Itens do card na fila ou processando, nas bases vinculadas e válidas. Não contam para publicar. */
+  itensProcessando: number;
+  /** Bases vinculadas e válidas com item do card em erro, na revisão vinculada. Pode vir junto de `preenchido`. */
+  itensComErro: Array<{ baseId: string; quantidade: number }>;
   /** O card `produtos-servicos` está preenchido pelo texto da etapa "Produtos e serviços" (a tela mostra "Editar" em vez de pedir conteúdo). */
   preenchidoPelaEmpresa?: boolean;
 }
