@@ -12,13 +12,13 @@ import { formatarData } from '@/lib/formatar';
 import { abrirTempoRealSeguro } from '@/lib/tempoRealSeguro';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useLarguraConteudo, useMedia } from '@/lib/usarMedia';
-import { agentesApi, type DetalheAgente, type IdEtapa, type Validacao } from '../../../_api/agentes';
-import { dadosEmpresaApi } from '../../../_api/empresas';
+import { type DetalheAgente, type IdEtapa, type Validacao } from '../../../_api/agentes';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { GuiaRapido } from '../../../_componentes/Guias';
 import { etapasDoGuia } from '../../../_guias/etapas';
 import { TAREFAS_CLIENTE } from '../../../_guias/tarefas';
 import { TEXTOS_GUIA } from '../../../_guias/textos';
+import { useAmbienteAgentes } from '../_componentes/ambiente';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
 import { SeloEstado } from '../_componentes/SeloEstado';
@@ -92,9 +92,11 @@ function TesteTelaCheia({ aoFechar, children }: { aoFechar: () => void; children
 }
 
 export function ConteudoEditorAgente() {
-  const { id } = useParams<{ id: string }>();
-  const { sessao } = useSessao();
-  const carga = useCarregar((s) => agentesApi.obter(id, s), [id, sessao.conta.id]);
+  const { api, raiz, empresaId } = useAmbienteAgentes();
+  // Na Área da Upp, `[id]` é a empresa e o agente vem em `[agenteId]`.
+  const parametros = useParams<{ id: string; agenteId?: string }>();
+  const id = parametros.agenteId ?? parametros.id;
+  const carga = useCarregar((s) => api.obter(id, s), [id, empresaId, api]);
 
   if (carga.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
   if (carga.erro || !carga.dados) {
@@ -103,7 +105,7 @@ export function ConteudoEditorAgente() {
     return (
       <Pagina>
         {naoExiste ? (
-          <EstadoVazio icone="agente" titulo="Agente não encontrado" descricao="Ele pode ter sido removido, ser de outra empresa ou o endereço está incorreto." acao={<BotaoLink href="/agentes" variante="outline-primary">Voltar para os agentes</BotaoLink>} />
+          <EstadoVazio icone="agente" titulo="Agente não encontrado" descricao="Ele pode ter sido removido, ser de outra empresa ou o endereço está incorreto." acao={<BotaoLink href={raiz} variante="outline-primary">Voltar para os agentes</BotaoLink>} />
         ) : (
           <EstadoErro aoTentarDeNovo={carga.recarregar} mensagem="Não foi possível carregar este agente. Verifique sua conexão e tente de novo." />
         )}
@@ -133,15 +135,15 @@ function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['p
 function Editor({ agenteId, agente, carga }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>> }) {
   const router = useRouter();
   const toast = useToast();
-  const { sessao, tratarErro, marcarExpirada } = useSessao();
-  const empresaId = sessao.conta.id;
+  const { tratarErro, marcarExpirada } = useSessao();
+  const { api, raiz, dadosEmpresa, empresaId, rotaDadosDaEmpresa } = useAmbienteAgentes();
 
   // ----- apoios -----
-  const validacaoCarga = useCarregar((s) => agentesApi.validacao(agenteId, s), [agenteId]);
+  const validacaoCarga = useCarregar((s) => api.validacao(agenteId, s), [agenteId]);
   // Estimativa de consumo por mensagem: recalculada depois de cada salvamento (junto da validação). Falha não atrapalha a edição.
-  const consumoCarga = useCarregar((s) => agentesApi.estimarConsumo(agenteId, s).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [agenteId]);
-  const provedoresCarga = useCarregar((s) => agentesApi.provedores(s), [empresaId]);
-  const perfisCarga = useCarregar((s) => agentesApi.perfisDisponiveis(s), [empresaId]);
+  const consumoCarga = useCarregar((s) => api.estimarConsumo(agenteId, s).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [agenteId]);
+  const provedoresCarga = useCarregar((s) => api.provedores(s), [empresaId]);
+  const perfisCarga = useCarregar((s) => api.perfisDisponiveis(s), [empresaId]);
 
   const recarregarDetalheRef = useRef(carga.recarregarSilencioso);
   recarregarDetalheRef.current = carga.recarregarSilencioso;
@@ -298,7 +300,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // Criando (o agente nunca foi publicado): cada etapa só avança com o que trava resolvido, e um campo recomendado vazio pede o
   // "Estou ciente". Editando um agente já publicado, a navegação é livre e os avisos aparecem só na publicação ("Você seguiu sem").
   const modoCriacao = !agente.versaoPublicada && !arquivado && podeEditar;
-  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresaApi().obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
+  const empresaCarga = useCarregar((s) => (arquivado ? Promise.resolve(null) : dadosEmpresa.obter(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [empresaId]);
   const itensAviso = useMemo(
     () =>
       itensDeAviso({
@@ -307,8 +309,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         cards: agente.conhecimento?.cards ?? [],
         empresa: empresaCarga.dados?.rascunho.dados ?? null,
         nomeHabilidade: (chave) => TEXTO_HABILIDADE_ACAO[chave]?.nome ?? catalogoHabilidades[chave]?.nome ?? chave,
+        rotaDadosDaEmpresa,
       }),
-    [perfil, rascunho.config, agente.conhecimento, empresaCarga.dados, catalogoHabilidades],
+    [perfil, rascunho.config, agente.conhecimento, empresaCarga.dados, catalogoHabilidades, rotaDadosDaEmpresa],
   );
   const [ciencia, setCiencia] = useState<string[]>([]);
   useEffect(() => setCiencia(lerCiencia(agenteId)), [agenteId]);
@@ -338,7 +341,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     try {
       // Confere com o servidor depois de salvar o que foi digitado: a pendência pode ter acabado de sumir (ou de aparecer).
       await rascunho.descarregar();
-      const nova = await agentesApi.validacao(agenteId);
+      const nova = await api.validacao(agenteId);
       validacaoCarga.setDados(nova);
       travas = bloqueiosPorEtapa(nova, perfil, etapas).get(etapa.id) ?? 0;
     } catch (e) {
@@ -452,12 +455,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     setErroAcao(null);
     try {
       if (arquivado) {
-        const novo = await agentesApi.restaurar(agenteId);
+        const novo = await api.restaurar(agenteId);
         carga.setDados(novo);
         toast.sucesso('Agente restaurado.');
       } else {
         await rascunho.descarregar();
-        const novo = await agentesApi.arquivar(agenteId);
+        const novo = await api.arquivar(agenteId);
         carga.setDados(novo);
         toast.sucesso('Agente arquivado. O histórico foi preservado.');
       }
@@ -472,7 +475,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
 
   const acoesMenu: AcaoMenu[] = [
     ...(agente.permissoes.editar && !arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => setDuplicando(true) }] : []),
-    { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `/agentes/${agenteId}/versoes` },
+    { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `${raiz}/${agenteId}/versoes` },
     ...(agente.permissoes.arquivar && !arquivado ? [{ rotulo: 'Arquivar', icone: 'caixa' as const, perigo: true, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
     ...(agente.permissoes.restaurar && arquivado ? [{ rotulo: 'Restaurar', icone: 'recarregar' as const, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
   ];
@@ -492,7 +495,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       <div className="u-stack u-editor__resumo-corpo">
         {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
         {!agente.canal.configurado && !agente.versaoPublicada && (
-          <Alerta tom="info" semAnuncio acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
+          <Alerta tom="info" semAnuncio acao={<BotaoLink href={raiz} variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
             Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
           </Alerta>
         )}
@@ -505,7 +508,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   return (
     <ProvedorEditor valor={contexto}>
       <Pagina larga>
-        <Link href="/agentes" className="u-link u-voltar"><Icone nome="chevron-esquerda" />Agentes</Link>
+        <Link href={raiz} className="u-link u-voltar"><Icone nome="chevron-esquerda" />Agentes</Link>
         <CabecalhoPagina
           titulo={nomeExibido}
           descricao={`Perfil: ${perfil.nome}`}
@@ -571,7 +574,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
                     {p.referencia === 'empresa' && (
                       <>
                         {' '}
-                        <Link href="/empresa">Abrir os dados da empresa</Link>
+                        <Link href={rotaDadosDaEmpresa}>Abrir os dados da empresa</Link>
                       </>
                     )}
                   </li>
@@ -591,7 +594,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           {!arquivado && <AvisoEmpresaNaoPublicada />}
           {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
           {!arquivado && agente.versaoPublicada && !agente.canal.configurado && (
-            <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href="/agentes" variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
+            <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href={raiz} variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
               Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
             </Alerta>
           )}
@@ -744,7 +747,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           }}
         />
       </Gaveta>
-      <ModalDuplicar limite={perfil.limites['identidade.nome']} agente={duplicando ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setDuplicando(false)} aoDuplicado={(novoId) => { setDuplicando(false); router.push(`/agentes/${novoId}`); }} />
+      <ModalDuplicar limite={perfil.limites['identidade.nome']} agente={duplicando ? { id: agenteId, nome: agente.nome } : null} aoFechar={() => setDuplicando(false)} aoDuplicado={(novoId) => { setDuplicando(false); router.push(`${raiz}/${novoId}`); }} />
       <ModalConfirmacao
         aberto={arquivando}
         aoFechar={() => setArquivando(false)}

@@ -3,10 +3,9 @@
 import { useRef, useState } from 'react';
 import { Alerta, Botao, BotaoLink, Icone, Selo } from '@/componentes';
 import type { CardBaseAgente, VinculoBase } from '../../../../_api/agentes';
-import { basesApi } from '../../../../_api/bases';
-import { dadosEmpresaApi } from '../../../../_api/empresas';
-import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
 import { ModalFaq } from '../../../bases/_componentes/ModaisItem';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from './contexto';
 
 /**
@@ -21,7 +20,8 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
   const bases = vinculos.filter((v) => v.situacao === 'OK' || v.situacao === 'REVISAO_NOVA');
   const revisaoNova = vinculos.some((v) => v.situacao === 'REVISAO_NOVA');
   const { irParaEtapa, salvarVinculos, recarregarAgente } = useEditor();
-  const { sessao } = useSessao();
+  const { dadosEmpresa, nomeDaEmpresa } = useAmbienteAgentes();
+  const { api: basesApi } = useAmbienteBases();
   // "Adicionar resposta" (QA 19/12): o mesmo diálogo de pergunta e resposta da tela da base, sem sair do editor.
   // Sem base vinculada, a base "Informações de <nome fantasia>" só é criada e vinculada quando a primeira resposta é salva; cancelar não cria nada.
   const [alvo, setAlvo] = useState<CardBaseAgente | null>(null);
@@ -39,11 +39,11 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
   async function criarItem(corpo: { pergunta: string; resposta: string; cardId?: string }) {
     let fantasia = '';
     try {
-      fantasia = (await dadosEmpresaApi().obter()).rascunho.dados.nomeFantasia.trim();
+      fantasia = (await dadosEmpresa.obter()).rascunho.dados.nomeFantasia.trim();
     } catch {
       fantasia = '';
     }
-    const nome = `Informações de ${fantasia || sessao.conta.nome}`.slice(0, 120);
+    const nome = `Informações de ${fantasia || nomeDaEmpresa}`.slice(0, 120);
     const criada = await basesApi.criar({ nome, descricao: 'Criada pelo editor do agente para guardar as respostas dos cards.', tipo: 'FAQ' });
     baseCriada.current = nome;
     try {
@@ -101,7 +101,8 @@ function situacaoDoCard(c: CardBaseAgente): { status: 'concluido' | 'pendente' |
 
 function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void }) {
   const s = situacaoDoCard(card);
-  const destino = (baseId: string) => `/bases/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
+  const { raiz } = useAmbienteBases();
+  const destino = (baseId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
   return (
     <li className="u-agente-base" id={`card-base-${card.id}`}>
       <div className="u-agente-base__corpo">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCarregar } from '@/lib/usarCarregar';
-import { integracaoApi } from '../../../_api/integracao';
+import { useAmbienteAgentes } from './ambiente';
 
 /**
  * Empresa sem o token do Uppchannel guardado (tela Integração). Fonte única dos avisos de "sem token": etapa Habilidades,
@@ -9,8 +9,8 @@ import { integracaoApi } from '../../../_api/integracao';
  * simplesmente não aparece. `dep` refaz a leitura quando muda (id do agente ou da empresa).
  */
 export function useSemTokenUppchannel(dep: string): boolean {
-  const integracao = useCarregar((s) => integracaoApi.obter(s), [dep]);
-  return integracao.dados ? !integracao.dados.uppchannel.configurada : false;
+  const { semToken } = useAmbienteAgentes();
+  return useCarregar((s) => semToken(s), [semToken, dep]).dados ?? false;
 }
 
 // Textos aprovados pelo João em 19/12/2026.

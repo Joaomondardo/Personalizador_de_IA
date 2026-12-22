@@ -5,7 +5,8 @@ import { Alerta, Botao, Campo, CartaoRadio, Entrada, EstadoErro, EstadoVazio, Es
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { agentesApi, type DetalheAgente } from '../../../_api/agentes';
+import type { DetalheAgente } from '../../../_api/agentes';
+import { useAmbienteAgentes } from './ambiente';
 import { dicaDoNome } from '../[id]/_editor/esteira';
 
 interface Props {
@@ -24,6 +25,7 @@ const LIMITE_NOME_PADRAO = 120;
  */
 export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteAgentes();
   const toast = useToast();
   const [perfilId, setPerfilId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
@@ -31,7 +33,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
   const [erro, setErro] = useState<unknown>(null);
   const [erroLocal, setErroLocal] = useState<string | null>(null);
   const [erroNomeLocal, setErroNome] = useState<string | null>(null);
-  const { dados, carregando, erro: erroPerfis, recarregar } = useCarregar((s) => agentesApi.perfisDisponiveis(s), [aberto]);
+  const { dados, carregando, erro: erroPerfis, recarregar } = useCarregar((s) => api.perfisDisponiveis(s), [aberto]);
 
   const perfis = dados?.itens ?? [];
 
@@ -71,7 +73,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
     setErroLocal(null);
     setErroNome(null);
     try {
-      const criado = await agentesApi.criar({ perfilId, nome: nome.trim() });
+      const criado = await api.criar({ perfilId, nome: nome.trim() });
       toast.sucesso('Agente criado como rascunho. Ele só atende clientes depois de publicado.');
       aoCriado(criado);
     } catch (err) {

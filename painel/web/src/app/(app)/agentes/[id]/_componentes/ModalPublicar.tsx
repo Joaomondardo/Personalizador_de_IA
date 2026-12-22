@@ -6,11 +6,12 @@ import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { agentesApi, type IdEtapa } from '../../../../_api/agentes';
+import type { IdEtapa } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { useEditor } from '../_editor/contexto';
 import type { ItemAviso } from '../_editor/esteira';
 import { RevisaoFinal, impedePublicar } from './RevisaoFinal';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 const NOTA_MAX = 280;
@@ -31,6 +32,7 @@ interface Props {
 export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoAtual, aoPublicado, seguiuSem = [], aoIrParaEtapa }: Props) {
   const { agente, validacao } = useEditor();
   const { tratarErro } = useSessao();
+  const { api, rotaIntegracao } = useAmbienteAgentes();
   const toast = useToast();
   const [nota, setNota] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -45,7 +47,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     async (s) => {
       if (!aberto) return null;
       await aoAguardarSalvamento();
-      return agentesApi.revisaoFinal(agente.id, s);
+      return api.revisaoFinal(agente.id, s);
     },
     [aberto, agente.id],
   );
@@ -98,7 +100,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     setErro(null);
     try {
       await aoAguardarSalvamento();
-      const r = await agentesApi.publicar(agente.id, texto, revisao.dados?.rascunhoRevisao ?? revisaoAtual());
+      const r = await api.publicar(agente.id, texto, revisao.dados?.rascunhoRevisao ?? revisaoAtual());
       toast.sucesso(`Versão ${r.versao.numero} publicada. O agente já usa esta versão nas próximas mensagens.`);
       aoPublicado(r.versao.numero);
     } catch (err) {
@@ -150,7 +152,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
         <RevisaoFinal revisao={revisao.dados} falhou={Boolean(revisao.erro)} promptDesatualizado={Boolean(agente.promptDesatualizado)} aoEditar={aoIrParaEtapa} />
 
         {semToken && (
-          <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={<LinkTexto href="/integracao">{TEXTOS_SEM_TOKEN.link}</LinkTexto>}>
+          <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={rotaIntegracao ? <LinkTexto href={rotaIntegracao}>{TEXTOS_SEM_TOKEN.link}</LinkTexto> : undefined}>
             {TEXTOS_SEM_TOKEN.corpo}
           </Alerta>
         )}

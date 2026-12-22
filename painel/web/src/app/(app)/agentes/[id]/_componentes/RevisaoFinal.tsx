@@ -1,5 +1,6 @@
 import { Alerta, Botao, Esqueleto, LinkTexto } from '@/componentes';
 import type { EtapaDaRevisao, IdEtapa, RevisaoFinal as Revisao } from '../../../../_api/agentes';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { ListaDeMudancas, ListaDoResumo, tituloComContagem } from './ResumoPorEtapa';
 
 // Revisão final (DEV-366, seção 5.3): o rascunho por etapa, com o que muda desde a versão vigente. Só mostra o que `GET /agents/:id/review`
@@ -51,6 +52,7 @@ function Etapa({ e, vigente, aoEditar }: { e: EtapaDaRevisao; vigente: number | 
 }
 
 export function RevisaoFinal({ revisao: r, falhou, promptDesatualizado, aoEditar }: { revisao: Revisao | null; falhou: boolean; promptDesatualizado: boolean; aoEditar?: (id: IdEtapa) => void }) {
+  const { rotaDadosDaEmpresa } = useAmbienteAgentes();
   const frase = r && fraseDoEstado(r, promptDesatualizado);
   return (
     <section aria-labelledby="pub-revisao" className="u-stack">
@@ -71,7 +73,7 @@ export function RevisaoFinal({ revisao: r, falhou, promptDesatualizado, aoEditar
           {r.empresa.situacao === 'alteracoes_nao_publicadas' && (
             <p className="u-apoio">
               Os dados da empresa têm alterações não publicadas.
-              {r.empresa.podeEditar && <> <LinkTexto href="/empresa">Abrir os dados da empresa</LinkTexto></>}
+              {r.empresa.podeEditar && <> <LinkTexto href={rotaDadosDaEmpresa}>Abrir os dados da empresa</LinkTexto></>}
             </p>
           )}
           <ul className="u-revisao">

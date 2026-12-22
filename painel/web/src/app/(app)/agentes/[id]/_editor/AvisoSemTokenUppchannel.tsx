@@ -1,6 +1,7 @@
 'use client';
 
 import { Alerta, BotaoLink } from '@/componentes';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { TEXTOS_SEM_TOKEN as T, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 /**
@@ -10,9 +11,10 @@ import { TEXTOS_SEM_TOKEN as T, useSemTokenUppchannel } from '../../_componentes
  */
 export function AvisoSemTokenUppchannel({ agenteId }: { agenteId: string }) {
   const semToken = useSemTokenUppchannel(agenteId);
+  const { rotaIntegracao } = useAmbienteAgentes();
   if (!semToken) return null;
   return (
-    <Alerta tom="warning" titulo={T.titulo} acao={<BotaoLink href="/integracao" variante="outline-primary" tamanho="sm">{T.link}</BotaoLink>}>
+    <Alerta tom="warning" titulo={T.titulo} acao={rotaIntegracao ? <BotaoLink href={rotaIntegracao} variante="outline-primary" tamanho="sm">{T.link}</BotaoLink> : undefined}>
       {T.corpo}
     </Alerta>
   );

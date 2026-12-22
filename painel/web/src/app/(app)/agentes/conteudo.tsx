@@ -8,7 +8,8 @@ import { mensagemDeErro } from '@/lib/erros';
 import { formatarData } from '@/lib/formatar';
 import { useAtrasado, useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../_sessao/ProvedorSessao';
-import { ROTULO_CANAL, ROTULO_FILTRO, agentesApi, type FiltroEstado, type ItemAgente } from '../../_api/agentes';
+import { ROTULO_CANAL, ROTULO_FILTRO, type FiltroEstado, type ItemAgente } from '../../_api/agentes';
+import { useAmbienteAgentes } from './_componentes/ambiente';
 import { MenuAcoes } from './_componentes/MenuAcoes';
 import { ModalDuplicar } from './_componentes/ModalDuplicar';
 import { ModalCatalogo } from './_componentes/ModalCatalogo';
@@ -23,10 +24,11 @@ const FILTROS: FiltroEstado[] = ['ATIVOS', 'RASCUNHO', 'PUBLICADO', 'ARQUIVADO',
 const POR_PAGINA = 12;
 
 function CartaoAgente({ agente, semToken, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; semToken: boolean; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
+  const { raiz, rotaIntegracao } = useAmbienteAgentes();
   const arquivado = agente.estado === 'ARQUIVADO';
   const acoes = [
-    { rotulo: 'Abrir', icone: 'editar' as const, href: `/agentes/${agente.id}` },
-    { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `/agentes/${agente.id}/versoes` },
+    { rotulo: 'Abrir', icone: 'editar' as const, href: `${raiz}/${agente.id}` },
+    { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `${raiz}/${agente.id}/versoes` },
     ...(podeVerWebhook ? [{ rotulo: 'Webhook', icone: 'agente' as const, aoClicar: () => aoWebhook(agente) }] : []),
     ...(!arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => aoDuplicar(agente) }] : []),
     ...(!arquivado ? [{ rotulo: 'Arquivar', icone: 'caixa' as const, aoClicar: () => aoArquivar(agente), perigo: true }] : []),
@@ -36,7 +38,7 @@ function CartaoAgente({ agente, semToken, podeVerWebhook, aoWebhook, aoDuplicar,
     <article className={arquivado ? 'u-item-card u-item-card--arquivado' : 'u-item-card'}>
       <div className="u-item-card__topo">
         <h2 className="u-item-card__titulo">
-          <Link href={`/agentes/${agente.id}`}>{agente.nome}</Link>
+          <Link href={`${raiz}/${agente.id}`}>{agente.nome}</Link>
         </h2>
         <div className="u-agente-menu-topo">
           <MenuAcoes rotulo={`Ações do agente ${agente.nome}`} acoes={acoes} />
@@ -68,7 +70,7 @@ function CartaoAgente({ agente, semToken, podeVerWebhook, aoWebhook, aoDuplicar,
         {/* Junto da situação do webhook: o webhook traz a mensagem, o token leva a resposta de volta. */}
         {respostaNaoChega(agente, semToken) && (
           <span className="u-agente-aviso-card u-agente-aviso-card--link">
-            {TEXTOS_SEM_TOKEN.cartao} <Link href="/integracao">{TEXTOS_SEM_TOKEN.link}</Link>
+            {TEXTOS_SEM_TOKEN.cartao} {rotaIntegracao && <Link href={rotaIntegracao}>{TEXTOS_SEM_TOKEN.link}</Link>}
           </span>
         )}
         <span>Atualizado em {formatarData(agente.atualizadoEm)}</span>
@@ -109,12 +111,12 @@ export function ConteudoAgentes() {
   const [acaoCarregando, setAcaoCarregando] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const buscaAtrasada = useAtrasado(busca.trim());
-  const empresaId = sessao.conta.id;
+  const { api, raiz, rotaIntegracao, empresaId } = useAmbienteAgentes();
   // O endereco do webhook so e visto pelo gestor da empresa e pela Upp.
   const podeVerWebhook = sessao.papel === 'CLIENTE_GESTOR' || sessao.papel === 'MASTER';
 
-  const lista = useCarregar((s) => agentesApi.listar({ busca: buscaAtrasada, estado, pagina, porPagina: POR_PAGINA }, s), [buscaAtrasada, estado, pagina, empresaId]);
-  const acessoCarga = useCarregar((s) => agentesApi.acesso(s), [empresaId]);
+  const lista = useCarregar((s) => api.listar({ busca: buscaAtrasada, estado, pagina, porPagina: POR_PAGINA }, s), [buscaAtrasada, estado, pagina, empresaId]);
+  const acessoCarga = useCarregar((s) => api.acesso(s), [empresaId]);
   // Token do Uppchannel da empresa: a mesma leitura da etapa Habilidades. Se falhar, a lista segue sem o aviso.
   const semToken = useSemTokenUppchannel(empresaId);
 
@@ -158,8 +160,8 @@ export function ConteudoAgentes() {
     setAcaoCarregando(true);
     setErroAcao(null);
     try {
-      if (restaurar) await agentesApi.restaurar(alvo.id);
-      else await agentesApi.arquivar(alvo.id);
+      if (restaurar) await api.restaurar(alvo.id);
+      else await api.arquivar(alvo.id);
       toast.sucesso(restaurar ? 'Agente restaurado.' : 'Agente arquivado. O histórico foi preservado.');
       setArquivando(null);
       setRestaurando(null);
@@ -225,7 +227,7 @@ export function ConteudoAgentes() {
           ) : (
             <>
               {itens.some((a) => respostaNaoChega(a, semToken)) && (
-                <Alerta tom="warning" className="u-agente-espaco" titulo={TEXTOS_SEM_TOKEN.tituloLista} acao={<BotaoLink href="/integracao" variante="outline-primary" tamanho="sm">{TEXTOS_SEM_TOKEN.link}</BotaoLink>}>
+                <Alerta tom="warning" className="u-agente-espaco" titulo={TEXTOS_SEM_TOKEN.tituloLista} acao={rotaIntegracao ? <BotaoLink href={rotaIntegracao} variante="outline-primary" tamanho="sm">{TEXTOS_SEM_TOKEN.link}</BotaoLink> : undefined}>
                   {TEXTOS_SEM_TOKEN.corpo}
                 </Alerta>
               )}
@@ -240,9 +242,9 @@ export function ConteudoAgentes() {
         </>
       )}
 
-      <ModalCatalogo aberto={novo} aoFechar={() => setNovo(false)} aoCriado={(a) => { setNovo(false); lista.recarregarSilencioso(); router.push(`/agentes/${a.id}`); }} />
+      <ModalCatalogo aberto={novo} aoFechar={() => setNovo(false)} aoCriado={(a) => { setNovo(false); lista.recarregarSilencioso(); router.push(`${raiz}/${a.id}`); }} />
       <ModalWebhookAgente agente={verWebhook} aoFechar={() => setVerWebhook(null)} aoAlterado={atualizarTudo} />
-      <ModalDuplicar agente={duplicando} aoFechar={() => setDuplicando(null)} aoDuplicado={(id) => { setDuplicando(null); router.push(`/agentes/${id}`); }} />
+      <ModalDuplicar agente={duplicando} aoFechar={() => setDuplicando(null)} aoDuplicado={(id) => { setDuplicando(null); router.push(`${raiz}/${id}`); }} />
       <ModalConfirmacao
         aberto={arquivando !== null}
         aoFechar={() => setArquivando(null)}

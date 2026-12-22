@@ -8,8 +8,9 @@ import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { formatarDataHora } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
-import { agentesApi, type CampoNaoRestaurado, type Comparacao, type DetalheVersao, type VersaoAgente } from '../../../../_api/agentes';
+import { type CampoNaoRestaurado, type Comparacao, type DetalheVersao, type VersaoAgente } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { ListaDeMudancas, ListaDoResumo, tituloComContagem } from '../_componentes/ResumoPorEtapa';
 import { ROTULO_CAMPO } from '../_editor/vocabulario';
 
@@ -35,7 +36,8 @@ export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number): 
 }
 
 function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null; aoFechar: () => void }) {
-  const carga = useCarregar((s) => (numero ? agentesApi.versao(id, numero, s) : Promise.resolve(null as DetalheVersao | null)), [id, numero]);
+  const { api } = useAmbienteAgentes();
+  const carga = useCarregar((s) => (numero ? api.versao(id, numero, s) : Promise.resolve(null as DetalheVersao | null)), [id, numero]);
   const v = carga.dados;
   return (
     <Gaveta aberto={numero !== null} aoFechar={aoFechar} titulo={numero ? `Versão ${numero}` : 'Versão'} descricao={v ? `Publicada por ${v.autorNome} em ${formatarDataHora(v.criadoEm)}. Somente leitura.` : undefined}>
@@ -59,7 +61,8 @@ function VerVersao({ id, numero, aoFechar }: { id: string; numero: number | null
 }
 
 function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number] | null; aoFechar: () => void }) {
-  const carga = useCarregar((s) => (par ? agentesApi.comparar(id, par[0], par[1], s) : Promise.resolve(null as Comparacao | null)), [id, par?.[0], par?.[1]]);
+  const { api } = useAmbienteAgentes();
+  const carga = useCarregar((s) => (par ? api.comparar(id, par[0], par[1], s) : Promise.resolve(null as Comparacao | null)), [id, par?.[0], par?.[1]]);
   return (
     <Modal aberto={par !== null} aoFechar={aoFechar} tamanho="lg" titulo={par ? `Versão ${par[0]} comparada com a versão ${par[1]}` : 'Comparar versões'} descricao="Só aparecem os campos que mudaram." rodape={<Botao onClick={aoFechar}>Fechar</Botao>}>
       {carga.carregando ? (
@@ -83,13 +86,15 @@ function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number
 }
 
 export function ConteudoVersoes() {
-  const { id } = useParams<{ id: string }>();
+  // Na Área da Upp, `[id]` é a empresa e o agente vem em `[agenteId]`.
+  const parametros = useParams<{ id: string; agenteId?: string }>();
+  const id = parametros.agenteId ?? parametros.id;
   const router = useRouter();
   const toast = useToast();
-  const { sessao, tratarErro } = useSessao();
-  const empresaId = sessao.conta.id;
-  const agente = useCarregar((s) => agentesApi.obter(id, s), [id, empresaId]);
-  const versoes = useCarregar((s) => agentesApi.versoes(id, s), [id, empresaId]);
+  const { tratarErro } = useSessao();
+  const { api, raiz, empresaId } = useAmbienteAgentes();
+  const agente = useCarregar((s) => api.obter(id, s), [id, empresaId]);
+  const versoes = useCarregar((s) => api.versoes(id, s), [id, empresaId]);
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const [vendo, setVendo] = useState<number | null>(null);
   const [comparando, setComparando] = useState<[number, number] | null>(null);
@@ -108,7 +113,7 @@ export function ConteudoVersoes() {
     return (
       <Pagina>
         {naoExiste ? (
-          <EstadoVazio icone="agente" titulo="Agente não encontrado" acao={<BotaoLink href="/agentes" variante="outline-primary">Voltar para os agentes</BotaoLink>} />
+          <EstadoVazio icone="agente" titulo="Agente não encontrado" acao={<BotaoLink href={raiz} variante="outline-primary">Voltar para os agentes</BotaoLink>} />
         ) : (
           <EstadoErro mensagem="Não foi possível carregar o histórico de versões." aoTentarDeNovo={() => { agente.recarregar(); versoes.recarregar(); }} />
         )}
@@ -129,7 +134,7 @@ export function ConteudoVersoes() {
     setCarregando(true);
     setErro(null);
     try {
-      const r = await agentesApi.restaurarVersao(id, restaurar.numero, agente.dados.revisaoRascunho, confirmar);
+      const r = await api.restaurarVersao(id, restaurar.numero, agente.dados.revisaoRascunho, confirmar);
       // O rascunho mudou: a tela passa a mostrar (e a enviar) a revisão nova. Sem isso, restaurar outra versão em seguida seria recusado.
       agente.setDados(r);
       const frases = frasesRestauracao(r.camposNaoRestaurados ?? [], r.camposInternosNaoRestaurados ?? 0);
@@ -141,7 +146,7 @@ export function ConteudoVersoes() {
         return;
       }
       toast.sucesso(`Versão ${restaurar.numero} copiada para o rascunho. Nada foi publicado: publique para valer.`);
-      router.push(`/agentes/${id}`);
+      router.push(`${raiz}/${id}`);
     } catch (e) {
       if (tratarErro(e)) return;
       if (e instanceof ErroApi && e.codigo === 'CONFIRMACAO_NECESSARIA') setRestaurar({ numero: restaurar.numero, precisaConfirmar: true });
@@ -163,7 +168,7 @@ export function ConteudoVersoes() {
 
   return (
     <Pagina>
-      <Link href={`/agentes/${id}`} className="u-link u-voltar"><Icone nome="chevron-esquerda" />{a.nome}</Link>
+      <Link href={`${raiz}/${id}`} className="u-link u-voltar"><Icone nome="chevron-esquerda" />{a.nome}</Link>
       <CabecalhoPagina
         titulo="Histórico de versões"
         descricao="Cada publicação cria uma versão que não muda mais. Restaurar copia uma versão para o rascunho e não publica nada."
@@ -185,7 +190,7 @@ export function ConteudoVersoes() {
             tom="warning"
             titulo={`A versão ${parcial.numero} foi restaurada só em parte`}
             aoFechar={() => setParcial(null)}
-            acao={<BotaoLink href={`/agentes/${id}`} variante="outline-primary" tamanho="sm">Abrir o rascunho</BotaoLink>}
+            acao={<BotaoLink href={`${raiz}/${id}`} variante="outline-primary" tamanho="sm">Abrir o rascunho</BotaoLink>}
           >
             <ul className="u-agente-resumo__lista">
               {parcial.frases.map((f, i) => (
@@ -200,7 +205,7 @@ export function ConteudoVersoes() {
       {/* PROPOSTA de textos (DEV-366, seção 7). */}
       {lista.length === 1 && <p id="versao-unica" className="u-apoio u-agente-espaco">Esta é a primeira versão. Não há uma anterior para comparar. Publique uma segunda versão para comparar.</p>}
       {lista.length === 0 ? (
-        <EstadoVazio icone="relogio" titulo="Nenhuma versão publicada ainda" descricao="Quando você publicar o agente, a primeira versão aparece aqui." acao={<BotaoLink href={`/agentes/${id}`} variante="outline-primary">Voltar ao editor</BotaoLink>} />
+        <EstadoVazio icone="relogio" titulo="Nenhuma versão publicada ainda" descricao="Quando você publicar o agente, a primeira versão aparece aqui." acao={<BotaoLink href={`${raiz}/${id}`} variante="outline-primary">Voltar ao editor</BotaoLink>} />
       ) : (
         <ul className="u-versoes-lista">
           {lista.map((v) => (

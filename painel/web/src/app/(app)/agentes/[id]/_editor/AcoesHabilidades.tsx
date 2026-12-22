@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Abas, Alerta, AreaTexto, Botao, Busca, CaixaSelecao, Campo, Chip, Entrada, Icone, LinkTexto, Modal, ModalConfirmacao, Select, Selo } from '@/componentes';
-import { catalogoCanalApi, catalogoCrmApi, type ItemCatalogo, type PainelCrm, type RecursoCanal } from '../../../../_api/catalogo-canal';
+import { type ItemCatalogo, type PainelCrm, type RecursoCanal } from '../../../../_api/catalogo-canal';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import {
   HAB_ANOTAR_CARD,
@@ -31,6 +31,7 @@ import {
   type TipoCampo,
 } from './acoes';
 import { ValorLeitura } from './Campos';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from './contexto';
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -75,6 +76,7 @@ const TEXTO_FALHA: Record<RecursoCanal, string> = {
 /** Catalogo do canal: so busca quando `carregar` e chamado (ao abrir o seletor) e guarda o resultado enquanto a tela estiver aberta. */
 function useCatalogo(recurso: RecursoCanal) {
   const { tratarErro } = useSessao();
+  const { canal } = useAmbienteAgentes();
   const [itens, setItens] = useState<ItemCatalogo[] | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(false);
@@ -89,7 +91,7 @@ function useCatalogo(recurso: RecursoCanal) {
       ctl.current = c;
       setCarregando(true);
       setErro(false);
-      catalogoCanalApi
+      canal
         .listar(recurso, c.signal)
         .then((r) => setItens(Array.isArray(r.itens) ? r.itens : []))
         .catch((e: unknown) => {
@@ -101,7 +103,7 @@ function useCatalogo(recurso: RecursoCanal) {
           if (!c.signal.aborted) setCarregando(false);
         });
     },
-    [recurso, tratarErro],
+    [recurso, tratarErro, canal],
   );
   useEffect(() => () => ctl.current?.abort(), []);
   return { itens, carregando, erro, carregar, recurso };
@@ -118,6 +120,7 @@ const MAX_LINHAS = 100;
 function ListaCatalogo({ catalogo, plural, rotuloBusca, linha }: { catalogo: Catalogo; plural: string; rotuloBusca: string; linha: (item: ItemCatalogo) => ReactNode }) {
   const [busca, setBusca] = useState('');
   const { itens, carregando, erro, carregar, recurso } = catalogo;
+  const { rotaIntegracao } = useAmbienteAgentes();
   if (erro && !itens) {
     return (
       <Alerta
@@ -127,7 +130,7 @@ function ListaCatalogo({ catalogo, plural, rotuloBusca, linha }: { catalogo: Cat
             <Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={() => carregar(true)} carregando={carregando}>
               Tentar de novo
             </Botao>{' '}
-            <LinkTexto href="/integracao">Abrir Integração</LinkTexto>
+            {rotaIntegracao && <LinkTexto href={rotaIntegracao}>Abrir Integração</LinkTexto>}
           </>
         }
       >
@@ -683,6 +686,7 @@ function useCargaCrm<T>(chave: string | null, buscar: (sinal: AbortSignal) => Pr
 }
 
 function FalhaCrm({ texto, carregando, aoTentar }: { texto: string; carregando: boolean; aoTentar: () => void }) {
+  const { rotaIntegracao } = useAmbienteAgentes();
   return (
     <Alerta
       tom="warning"
@@ -691,7 +695,7 @@ function FalhaCrm({ texto, carregando, aoTentar }: { texto: string; carregando: 
           <Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={aoTentar} carregando={carregando}>
             Tentar de novo
           </Botao>{' '}
-          <LinkTexto href="/integracao">Abrir Integração</LinkTexto>
+          {rotaIntegracao && <LinkTexto href={rotaIntegracao}>Abrir Integração</LinkTexto>}
         </>
       }
     >
@@ -702,7 +706,8 @@ function FalhaCrm({ texto, carregando, aoTentar }: { texto: string; carregando: 
 
 /** Lista de paineis do CRM (so busca quando o usuario pode editar). */
 function usePaineis(editavel: boolean) {
-  const paineis = useCargaCrm<{ itens: ItemCatalogo[] }>(editavel ? 'paineis' : null, (sinal) => catalogoCrmApi.paineis(sinal));
+  const { crm } = useAmbienteAgentes();
+  const paineis = useCargaCrm<{ itens: ItemCatalogo[] }>(editavel ? 'paineis' : null, (sinal) => crm.paineis(sinal));
   const itens = Array.isArray(paineis.dados?.itens) ? paineis.dados!.itens : [];
   return { ...paineis, itens };
 }
@@ -720,8 +725,9 @@ function BlocoCrm() {
   const [trocar, setTrocar] = useState<ItemCatalogo | null>(null);
   const [aviso, setAviso] = useState('');
 
+  const { crm } = useAmbienteAgentes();
   const paineis = usePaineis(editavel);
-  const detalhe = useCargaCrm<PainelCrm>(editavel && painel?.id ? painel.id : null, (sinal) => catalogoCrmApi.painel(painel!.id, sinal));
+  const detalhe = useCargaCrm<PainelCrm>(editavel && painel?.id ? painel.id : null, (sinal) => crm.painel(painel!.id, sinal));
   const etapasDoPainel = Array.isArray(detalhe.dados?.etapas) ? detalhe.dados!.etapas : [];
 
   const salvar = (mudanca: Record<string, unknown>, imediato = true) => gravar({ ...entrada, ...mudanca }, { imediato });
@@ -961,8 +967,9 @@ function BlocoCrmPorPainel({ chave }: { chave: typeof HAB_MOVER_CARD | typeof HA
   const [trocar, setTrocar] = useState<ItemCatalogo | null>(null);
   const [aviso, setAviso] = useState('');
 
+  const { crm } = useAmbienteAgentes();
   const paineis = usePaineis(editavel);
-  const detalhe = useCargaCrm<PainelCrm>(editavel && painelId ? painelId : null, (sinal) => catalogoCrmApi.painel(painelId!, sinal));
+  const detalhe = useCargaCrm<PainelCrm>(editavel && painelId ? painelId : null, (sinal) => crm.painel(painelId!, sinal));
   const doPainel: ItemCatalogo[] = (t.campo === 'etapas' ? detalhe.dados?.etapas : detalhe.dados?.motivosPerda) ?? [];
   const doPainelLista = Array.isArray(doPainel) ? doPainel : [];
 
