@@ -3,6 +3,7 @@
 // do período anterior; sem resposta de período, vale "últimos 7 dias".
 
 import { agoraLocal, comoData, comoUtc, dataValida, DIA_MS, diasEntre, instanteLocal, somarDias } from '../../../../compartilhado/domain/calendario';
+import { normalizarTexto } from '../../../../compartilhado/domain/escolha-da-resposta';
 
 export const PERIODOS = ['hoje', 'ontem', 'ultimos_7_dias', 'mes_atual'] as const;
 export type NomePeriodo = (typeof PERIODOS)[number];
@@ -87,8 +88,6 @@ export function primeiroDiaGuardado(agora: Date, dias: number, fuso: string): { 
 // ---------- respostas do cliente ----------
 // Dois formatos: o id da opção (`op-1`..., na ordem do catálogo) e o texto dela (versão publicada antes da migração 0010).
 
-const normalizar = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
 const PERIODO_DA_OPCAO: Readonly<Record<string, NomePeriodo>> = {
   ontem: 'ontem',
   'op 1': 'ontem',
@@ -99,37 +98,9 @@ const PERIODO_DA_OPCAO: Readonly<Record<string, NomePeriodo>> = {
 };
 
 export function periodoDaResposta(valor: unknown): NomePeriodo | null {
-  return typeof valor === 'string' ? (PERIODO_DA_OPCAO[normalizar(valor)] ?? null) : null;
+  return typeof valor === 'string' ? (PERIODO_DA_OPCAO[normalizarTexto(valor)] ?? null) : null;
 }
 
 export function compararDaResposta(valor: unknown): boolean {
-  return valor === true || (typeof valor === 'string' && normalizar(valor) === 'sim');
-}
-
-const MAXIMO_NAO_ENCONTRADOS = 5;
-const MAXIMO_NOME = 60;
-
-/**
- * "Quais agentes de IA entram?": texto livre com nomes (hoje) ou lista de ids. `ids: null` = todos. Nome que não existe volta em
- * `naoEncontrados`; se nenhum existir, `ids` fica vazio (nunca cai para "todos" em silêncio).
- */
-export function agentesDaResposta(valor: unknown, agentes: ReadonlyArray<{ id: string; nome: string }>): { ids: ReadonlySet<string> | null; naoEncontrados: string[] } {
-  const textos = (Array.isArray(valor) ? valor : [valor]).filter((v): v is string => typeof v === 'string');
-  const partes = textos.flatMap((t) => t.split(/[,;/\n]+/)).map((t) => t.trim()).filter((t) => normalizar(t) !== '');
-  if (partes.length === 0 || partes.some((p) => /^tod[oa]s?( os agentes)?$/.test(normalizar(p)))) return { ids: null, naoEncontrados: [] };
-
-  const achar = (parte: string) => agentes.filter((a) => a.id === parte.toLowerCase() || normalizar(a.nome) === normalizar(parte)).map((a) => a.id);
-  const ids = new Set<string>();
-  const naoEncontrados: string[] = [];
-  for (const parte of partes) {
-    // O nome inteiro primeiro ("Compra e Venda"); só depois "Recepção e Vendas" como dois nomes.
-    const inteiro = achar(parte);
-    const pedacos = inteiro.length > 0 ? [parte] : parte.split(/\s+e\s+/i);
-    for (const pedaco of pedacos) {
-      const achados = achar(pedaco);
-      achados.forEach((id) => ids.add(id));
-      if (achados.length === 0) naoEncontrados.push(pedaco.trim().slice(0, MAXIMO_NOME));
-    }
-  }
-  return { ids, naoEncontrados: naoEncontrados.slice(0, MAXIMO_NAO_ENCONTRADOS) };
+  return valor === true || (typeof valor === 'string' && normalizarTexto(valor) === 'sim');
 }

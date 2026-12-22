@@ -296,11 +296,11 @@ describe.runIf(E2E)('motor Python real + gateway de ações', () => {
       await dono.query(`INSERT INTO jobs (id, tenant_id, tipo, payload, status, agente_id, bloqueado_ate, atualizado_em) VALUES (gen_random_uuid(), $1, $2, $3, 'EXECUTANDO', $4, now() + interval '10 minutes', now())`, [tenantId, JOB_PROCESSAR_MENSAGEM, JSON.stringify({ conversaId, contato: { id: 'ct-1', nome: 'Ana', telefone } }), gestorId]);
       return conversaId;
     };
-    const lerPeloGateway = async (conversaId: string) => {
+    const lerPeloGateway = async (conversaId: string, mudancas: Record<string, unknown> = {}) => {
       const r = await fetch(URL_GATEWAY, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${carregarAmbiente().GATEWAY_TOKEN_SERVICO}`, 'X-Request-Id': `e2e-gestor-${conversaId}` },
-        body: JSON.stringify({ tenant_id: tenantId, agente_id: gestorId, snapshot_id: versaoGestorId, modo: 'producao', conversa_id: conversaId, acao: 'ler_atividade_agentes', parametros: { inicio: DIA, fim: DIA } }),
+        body: JSON.stringify({ tenant_id: tenantId, agente_id: gestorId, snapshot_id: versaoGestorId, modo: 'producao', conversa_id: conversaId, acao: 'ler_atividade_agentes', parametros: { inicio: DIA, fim: DIA }, ...mudancas }),
       });
       expect(r.status).toBe(200);
       return r.json();
@@ -338,6 +338,15 @@ describe.runIf(E2E)('motor Python real + gateway de ações', () => {
       const registro = await logs(conversaId);
       expect(registro).toMatchObject([{ acao: 'ler_atividade_agentes', modo: 'PRODUCAO', sucesso: true, simulada: true }]);
       expect(JSON.stringify(registro)).not.toContain('88880001');
+    });
+
+    // §3.8, o mesmo gateway e a mesma guarda. Sem coleta nesta empresa, a resposta é o texto pronto; com telefone de fora, só a recusa.
+    it('ler_numeros_atendimento: autorizado recebe "sem coleta" enquanto não há leitura, e quem está fora da lista só a recusa', async () => {
+      const versao = randomUUID();
+      snapshots.set(versao, { ...snapBase, agenteId: gestorId, snapshotId: versao, habilidades: ['ler_numeros_atendimento'], respostas: { 'quem-pode': '(11) 98888-0001' } });
+      const pedir = (conversaId: string) => lerPeloGateway(conversaId, { snapshot_id: versao, acao: 'ler_numeros_atendimento' });
+      expect(await pedir(await atender('+5511988880001'))).toMatchObject({ sucesso: true, dados: { situacao: 'sem_coleta', avisos: [expect.stringContaining('Ainda não tenho os números')] } });
+      expect(((await pedir(await atender('+5511977770002'))) as { dados: unknown }).dados).toEqual({ situacao: 'sem_acesso', resposta: RECUSA_SEM_ACESSO });
     });
 
     it.each([

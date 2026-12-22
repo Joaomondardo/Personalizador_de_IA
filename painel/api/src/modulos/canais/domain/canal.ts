@@ -263,6 +263,8 @@ export type ResultadoAtendimentos =
 export interface CanalAtendimentos {
   /** `agora` só importa ao canal simulado (e aos testes). */
   listar(credenciais: CredenciaisCanal, filtro: FiltroAtendimentos, pagina: number, agora?: Date): Promise<ResultadoAtendimentos>;
+  /** Nomes pelo id que aparece no atendimento (o do atendente é o `userId`, não o `id` do catálogo). Nunca o número do canal. */
+  nomes(credenciais: CredenciaisCanal, recurso: 'atendentes' | 'canais'): Promise<ResultadoCatalogo>;
 }
 
 export interface Canal {

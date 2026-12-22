@@ -26,7 +26,7 @@ import {
   transferirParaTemLimite,
 } from '../../../../compartilhado/domain/config-acoes';
 import { idDoCanalSeguro } from '../../../../compartilhado/domain/id-canal-seguro';
-import { HABILIDADE_LER_ATIVIDADE, PERGUNTA_QUEM_PODE } from '../atividade-agentes';
+import { HABILIDADE_LER_ATIVIDADE, HABILIDADE_LER_NUMEROS, PERGUNTA_QUEM_PODE } from '../atividade-agentes';
 import { type AcaoGateway, DEFINICOES_ACAO, type DefinicaoAcao, type PedidoAcao, type ResultadoAcao } from '../acao';
 import { type ItemBruto, MAXIMO_BUSCA } from './lista-catalogo';
 import { compararDaResposta, type PedidoPeriodo, PERIODO_PADRAO, periodoDaResposta } from './periodo-atividade';
@@ -713,6 +713,41 @@ export const regraLerAtividade: RegraAcao = {
   textoSucesso: () => 'Números dos agentes de IA consultados.',
 };
 
+// ---------- números do atendimento (contrato/README.md, seção 3.8) ----------
+
+export interface PlanoLerNumeros extends PlanoAcao {
+  readonly acao: typeof HABILIDADE_LER_NUMEROS;
+  /** Resposta crua com telefones: só serve para a comparação, nunca vai a log nem ao modelo. */
+  readonly quemPode: unknown;
+  readonly periodo: PedidoPeriodo;
+  readonly comparar: boolean;
+  readonly equipes: unknown;
+  readonly porAtendente: boolean;
+}
+
+export const regraLerNumeros: RegraAcao = {
+  acao: HABILIDADE_LER_NUMEROS,
+  ...DEFINICOES_ACAO.ler_numeros_atendimento,
+  planejar: (pedido, snapshot) => {
+    if (!snapshot.habilidades.includes(HABILIDADE_LER_NUMEROS)) return recusa(RECUSAS.habilidadeAusente);
+    const respostas = snapshot.respostas ?? {};
+    const { periodo, inicio, fim, comparar } = Object.fromEntries(Object.entries(pedido.parametros).map(([k, v]) => [k, v.trim()])) as Partial<Record<string, string>>;
+    const plano: PlanoLerNumeros = {
+      acao: HABILIDADE_LER_NUMEROS,
+      quemPode: respostas[PERGUNTA_QUEM_PODE],
+      // O Gestor de Atendimento não tem a pergunta do período: ele fala de agora, então vale hoje.
+      periodo: inicio || fim ? { inicio, fim } : { periodo: periodo || (periodoDaResposta(respostas['periodo-padrao']) ?? 'hoje') },
+      comparar: compararDaResposta(comparar || respostas['comparar-anterior']),
+      equipes: respostas['equipes-acompanhadas'],
+      porAtendente: compararDaResposta(respostas['por-atendente']),
+    };
+    return { ok: true, plano };
+  },
+  // Nunca usada, como na leitura dos agentes: é interna e também roda de verdade no teste.
+  simular: () => simulado('Números do atendimento consultados.', 'Números do atendimento consultados.'),
+  textoSucesso: () => 'Números do atendimento consultados.',
+};
+
 /** Factory das regras: uma por habilidade. */
 const REGRAS: ReadonlyMap<AcaoGateway, RegraAcao> = new Map<AcaoGateway, RegraAcao>(
   [
@@ -723,6 +758,7 @@ const REGRAS: ReadonlyMap<AcaoGateway, RegraAcao> = new Map<AcaoGateway, RegraAc
     regraListarPaineis,
     regraConsultarPainel,
     regraLerAtividade,
+    regraLerNumeros,
     regraConcluirAtendimento,
     regraTransferirAtendimento,
     regraAtualizarContato,

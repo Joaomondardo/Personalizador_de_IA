@@ -25,6 +25,7 @@ import {
   lerIdDoCard,
   lerMotivosDePerda,
   lerPainel,
+  lerNomes,
   lerPaginaAtendimentos,
   lerPaginaItens,
   lerTelefoneDaSessao,
@@ -36,6 +37,7 @@ import {
   requisicaoCriarCard,
   requisicaoEnviarMensagem,
   requisicaoListarAtendimentos,
+  requisicaoNomes,
   requisicaoListarCatalogo,
   requisicaoMotivosDePerda,
   requisicaoMoverCard,
@@ -274,6 +276,12 @@ export class CanalUppchannel implements Canal {
       if (!lida) return falhou('formato_inesperado');
       if (lida.itens.some((i) => atendimentoForaDoFiltro(i, filtro))) return falhou('filtro_ignorado');
       return { sucesso: true, ...lida };
+    },
+    nomes: async (cred, recurso) => {
+      if (!cred.uppchannelToken) return { sucesso: false, itens: [] };
+      const r = await this.cliente.chamar(cred, requisicaoNomes(recurso));
+      const itens = r.status !== null && r.status >= 200 && r.status < 300 ? lerNomes(r.corpo, recurso) : null;
+      return itens ? { sucesso: true, itens } : { sucesso: false, itens: [] };
     },
   };
 

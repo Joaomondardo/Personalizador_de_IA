@@ -70,6 +70,18 @@ describe('atendimentos do Uppchannel', () => {
   });
 });
 
+describe('nomes de atendentes e canais', () => {
+  it('o atendente é ligado pelo userId, como na sessão; canal sem nome aparece assim, sem o número', async () => {
+    const { canal, fetchFalso } = canalCom((u) => json(u.pathname.endsWith('/agent') ? [{ id: 'interno', userId: 'u1', name: 'Ana' }, { userId: 'u2' }] : [{ id: 'c1', identity: { displayName: 'Vendas' }, number: '5548999991234' }, { id: 'c2', number: '5548999991234' }]));
+    expect(await canal.atendimentos.nomes(cred, 'atendentes')).toEqual({ sucesso: true, itens: [{ id: 'u1', nome: 'Ana' }] });
+    expect(await canal.atendimentos.nomes(cred, 'canais')).toEqual({ sucesso: true, itens: [{ id: 'c1', nome: 'Vendas' }, { id: 'c2', nome: 'canal sem nome' }] });
+    expect(fetchFalso.mock.calls.map((c) => new URL(String(c[0])).pathname)).toEqual(['/core/v1/agent', '/chat/v1/channel']);
+  });
+  it('falha ou formato inesperado: sem nomes', async () => {
+    for (const r of [() => json({}, 500), () => json({ outro: 1 })]) expect(await canalCom(r).canal.atendimentos.nomes(cred, 'canais')).toEqual({ sucesso: false, itens: [] });
+  });
+});
+
 describe('atendimentos do canal simulado (demonstração)', () => {
   const agora = new Date('2026-12-21T17:00:00Z');
   const canal = new CanalSimulado(new RegistroCanalSimulado());

@@ -294,6 +294,28 @@ describe('valores desconhecidos, concorrência, taxa e isolamento', () => {
   });
 });
 
+describe('leitura do que foi coletado', () => {
+  it('soma os dias do período, sem os de fora, e não mistura empresas', async () => {
+    falso.sessoes = [
+      sessao('2026-12-19T15:00:00Z'), sessao('2026-12-20T15:00:00Z', { userId: 'u1' }), sessao('2026-12-20T16:00:00Z', { departmentId: null }), aberta('2026-12-21T15:00:00Z', { unreadCount: 3 }),
+    ];
+    await coletor().executar(tenant, AGORA);
+    const ctx = Contexto.doJob(tenant, 'leitura');
+    const lidas = await repo.periodo(ctx, '2026-12-19', '2026-12-20');
+    expect(lidas.reduce((t, l) => t + l.recebidos, 0)).toBe(3);
+    expect(lidas.find((l) => l.atendenteId === 'u1')).toEqual({
+      equipeId: 'd1', atendenteId: 'u1', canalId: 'c1', origem: 'Contato', tipo: 'INDIVIDUAL', recebidos: 1, concluidos: 1, concluidosSoRobo: 0,
+      somaTempoAtendimentoS: 600, qtdTempoAtendimento: 1, somaPrimeiraRespostaS: 0, qtdPrimeiraResposta: 0,
+    });
+    expect(lidas.some((l) => l.equipeId === '')).toBe(true);
+    expect(await repo.primeiroDia(ctx)).toBe('2026-12-19');
+    expect(await repo.foto(ctx)).toEqual([expect.objectContaining({ equipeId: 'd1', abertos: 1, esperando: 1, naoLidas: 3 })]);
+    expect(await repo.ultimaColeta(ctx)).toMatchObject({ situacao: 'ok', fotoEm: AGORA });
+    const outra = Contexto.doJob(await empresa(), 'leitura');
+    expect([await repo.periodo(outra, '2026-12-01', '2026-12-31'), await repo.foto(outra), await repo.primeiroDia(outra), await repo.ultimaColeta(outra)]).toEqual([[], [], null, null]);
+  });
+});
+
 describe('quais empresas são coletadas', () => {
   it('ativa, com token e com ao menos um agente não arquivado com a habilidade, na versão publicada ou no rascunho; e só passado o intervalo', async () => {
     const perfil = randomUUID();

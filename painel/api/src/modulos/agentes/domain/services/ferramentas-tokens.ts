@@ -23,6 +23,7 @@ export const TOKENS_POR_FERRAMENTA: Readonly<Record<string, number>> = {
   listar_paineis_crm: 60,
   consultar_painel_crm: 90,
   ler_atividade_agentes: 270,
+  ler_numeros_atendimento: 290,
 };
 
 /** Ferramentas de leitura que a leitura "resposta simples" ainda carrega (as de ação ficam de fora). */

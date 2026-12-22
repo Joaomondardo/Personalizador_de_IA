@@ -329,7 +329,7 @@ Cabeçalhos: `Authorization: Bearer <GATEWAY_TOKEN_SERVICO>` e `X-Request-Id`.
 ```
 
 `parametros` é um objeto **por ação** (união discriminada por `acao`): cada ação tem o seu formato, sempre estrito
-(chave fora da lista da ação invalida o pedido). Ações: `consultar_contato` (`{ "motivo"?: string }`) as três ações de atendimento da §3.2 (`concluir_atendimento`, `transferir_atendimento`, `atualizar_contato`) e as quatro do CRM da §3.4 (`criar_card_crm`, `alterar_card_crm`, `anotar_card`, `marcar_resultado_card`) e as cinco consultas ao catálogo da §3.5 (`listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`) e a leitura dos Gestores da §3.7 (`ler_atividade_agentes`).
+(chave fora da lista da ação invalida o pedido). Ações: `consultar_contato` (`{ "motivo"?: string }`) as três ações de atendimento da §3.2 (`concluir_atendimento`, `transferir_atendimento`, `atualizar_contato`) e as quatro do CRM da §3.4 (`criar_card_crm`, `alterar_card_crm`, `anotar_card`, `marcar_resultado_card`) e as cinco consultas ao catálogo da §3.5 (`listar_equipes`, `listar_atendentes`, `listar_etiquetas`, `listar_paineis_crm`, `consultar_painel_crm`) e as leituras dos Gestores da §3.7 (`ler_atividade_agentes`) e da §3.8 (`ler_numeros_atendimento`).
 Regra geral (mudou em 14/12/2026): **o modelo só envia textos curtos (strings)**. A habilidade é só uma ferramenta ligada: QUANDO e PARA ONDE agir
 é decisão do prompt do agente. O modelo obtém o id pelo nome com as consultas da §3.5 (`listar_equipes` etc.) e o envia à ação (por exemplo `transferir_atendimento` com `tipo` e `id`).
 O gateway NÃO confere se o id existe no canal antes de agir (a proteção é o prompt e as travas por execução), mas o id é validado no formato (1 a 100 caracteres, sem barra, espaço nem `..`)
@@ -548,6 +548,41 @@ Cada ação é uma habilidade, com liga/desliga no agente e liberação por perf
 - A resposta `quem-pode` nunca vai às instruções do agente: só o gateway a lê.
 - Só agregados da própria empresa: nunca mensagem, nome ou telefone de contato, id de conversa nem chave. Teste e simulação não entram na conta (na demonstração, o simulado entra e a resposta avisa).
 - No motor, os números viram um ÚNICO bloco de dado externo (§3.1), com `null` escrito como "não disponível"; em `sem_acesso`, só a recusa chega ao modelo.
+
+## 3.8 Leitura dos Gestores: os números do atendimento
+
+`ler_numeros_atendimento` é habilidade, ação e ferramenta com o mesmo nome. Só leitura, sem efeito; até 3 por execução. Lê o que a coleta copiou do Uppchannel (a pergunta nunca chama a rota de atendimentos; só os nomes de equipes, canais e atendentes são lidos na hora). Travada nos dois Gestores: já ligada no de Atendimento; no de Relatórios, ligada pelo objetivo ("Relatório do atendimento da equipe" ou "Os dois relatórios"). Textos e valores desta seção: PROPOSTA.
+
+`parametros`, acesso e recusa: os da §3.7. Sem período pedido nem `periodo-padrao`, vale `hoje`.
+
+Sem acesso: só a recusa. Antes da primeira leitura: `{ "situacao": "sem_coleta", "avisos": ["<o que dizer>"] }`. Com números:
+
+```json
+{
+  "situacao": "ok", "fuso": "America/Sao_Paulo", "desatualizado": true, "avisos": ["Estes números são de 21/12/2026 às 14:25 e podem estar desatualizados."],
+  "agora": {
+    "coletado_em": "<ISO 8601>",
+    "total": { "abertos": 5, "esperando": 3, "parados": 1, "nao_lidas": 7 },
+    "por_equipe": [ { "nome": "Comercial", "abertos": 5, "esperando": 3, "parados": 1, "nao_lidas": 7 } ], "por_canal": []
+  },
+  "periodo": {
+    "nome": "hoje", "inicio": "2026-12-21", "fim": "2026-12-21", "em_andamento": true, "coletado_em": "<ISO 8601>",
+    "total": {
+      "recebidos": 12, "concluidos": 8, "concluidos_so_robo": 6, "tempo_medio_atendimento_s": 600, "medidos_tempo_atendimento": 8,
+      "tempo_medio_primeira_resposta_s": null, "medidos_primeira_resposta": 0
+    },
+    "por_equipe": [], "por_canal": []
+  },
+  "indisponiveis": { "indicadores": ["tempo de espera"], "resposta": "O Uppchannel não entrega {indicador}, então não consigo informar." }
+}
+```
+
+- `null` = não lido ou não medido, nunca zero: `agora` ou `periodo` inteiros, `total` (período antes do que está guardado, ou nenhuma equipe escolhida existe) e os tempos. `medidos_*` diz em quantos atendimentos o tempo foi medido.
+- `avisos` são frases prontas para a pessoa: dado velho, conexão recusada, leitura ainda em andamento, período maior que o guardado, comparação com dia incompleto, nomes não lidos.
+- Opcionais: `desatualizado`, `demonstracao: true`, `periodo_anterior` (mesmo formato), `equipes_nao_encontradas`, `dados_desde`, `por_origem` e `por_tipo` (só com mais de um valor), `listas_cortadas` (cada lista traz até 30; o total conta todos).
+- `por_atendente` só existe quando "Mostrar os números de cada atendente?" é Sim, em ordem alfabética. Com `equipes-acompanhadas` respondida, nada das outras equipes entra em número nenhum.
+- Quem não está nas listas ativas aparece somado como "equipe não listada", "atendente não listado" ou "canal não listado". Nenhum id sai do painel, nem contato, telefone ou texto de mensagem.
+- No motor, tudo vira um ÚNICO bloco de dado externo (§3.1).
 
 ## 4. Embedding de demonstração `demo-hash-v1`
 

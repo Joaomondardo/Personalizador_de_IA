@@ -103,6 +103,8 @@ export const HABILIDADES = [
   { chave: 'acionar_fluxo_chatbot', nome: 'Acionar fluxo de chatbot', descricao: 'Dispara um fluxo de chatbot existente.', tipo: 'escrita', fase: 2, implementada: false },
   // Só do Gestor de Relatórios (GA-1). No fim da lista: a `ordem` das outras não muda no servidor. Nome, descrição e ordem são os da migração 0012.
   { chave: 'ler_atividade_agentes', nome: 'Ler o que os agentes de IA fizeram', descricao: 'Conversas atendidas, transferências, atendimentos concluídos, cards no CRM e uso de IA de cada agente.', tipo: 'leitura', fase: 1, implementada: true },
+  // Só dos dois Gestores (PR D4). Nome, descrição [PROPOSTA] e ordem são os da migração 0021.
+  { chave: 'ler_numeros_atendimento', nome: 'Ler os números do atendimento', descricao: 'Lê os números do atendimento que o painel copia do Uppchannel de tempos em tempos: abertos, esperando, parados, volume, concluídos e tempos, por equipe e canal.', tipo: 'leitura', fase: 1, implementada: true },
 ];
 
 /**
@@ -619,7 +621,9 @@ const DEFINICOES_CATALOGO = [
     descricao: 'Conversa com você, gestor. Mostra como está o atendimento agora, aponta filas, atendimentos parados e gargalos, e sugere o que fazer. Quem decide é você.',
     selos: ['Fala com o gestor', 'Não atende clientes'],
     funcao: 'Você apoia o gestor do atendimento. Resume informações e indicadores que estiverem disponíveis na base de conhecimento e sugere pontos de atenção. Não inventa números nem causas e não toma decisões administrativas: recomenda, e o gestor decide.',
-    habilidades: ['consultar_base'],
+    habilidades: ['consultar_base', 'ler_numeros_atendimento'],
+    ativas: ['ler_numeros_atendimento'],
+    travadas: ['ler_numeros_atendimento'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
       objetivo('resumir', 'Resumir a operação', 'Resume indicadores disponíveis e aponta pontos de atenção.', [
@@ -636,8 +640,7 @@ const DEFINICOES_CATALOGO = [
     cardsBase: CARDS_BASE.gestor,
   },
   {
-    // Ficha 009 (Ruda, 20/12). "Ler o que os agentes de IA fizeram" é travada e quem a liga é o objetivo (`habilidades-do-objetivo.ts`). A
-    // leitura dos números do Uppchannel ainda não existe como habilidade: esses vêm da base de conhecimento.
+    // Ficha 009 (Ruda, 20/12). As duas leituras são travadas e quem as liga é o objetivo (`habilidades-do-objetivo.ts`).
     chave: 'catalogo-gestor-relatorios',
     nome: 'Gestor de Relatórios',
     situacaoCatalogo: 'PUBLICADO',
@@ -645,8 +648,8 @@ const DEFINICOES_CATALOGO = [
     descricao: 'Conversa com você, gestor, e entrega o relatório de um período: como foi o atendimento e o que os seus agentes de IA fizeram, com comparação e destaques. Quem decide é você.',
     selos: ['Fala com o gestor', 'Não atende clientes'],
     funcao: 'Você prepara relatórios para o gestor da empresa. Usa só os números das fontes liberadas, informa sempre período, fonte e o que faltou, e compara períodos só quando as regras forem as mesmas. Não inventa números nem causas, não avalia pessoas e não toma decisões: mostra o que mudou, e o gestor decide.',
-    habilidades: ['consultar_base', 'ler_atividade_agentes'],
-    travadas: ['ler_atividade_agentes'],
+    habilidades: ['consultar_base', 'ler_atividade_agentes', 'ler_numeros_atendimento'],
+    travadas: ['ler_atividade_agentes', 'ler_numeros_atendimento'],
     // GR-4 (PR T2): no relatório dos agentes não há card obrigatório e a base não é exigida; nos que incluem o atendimento, o card das equipes é.
     obrigatorios: ['objetivo.id'],
     objetivos: (() => {

@@ -3,7 +3,7 @@ import type { Periodo } from './services/periodo-atividade';
 // "Ler o que os agentes de IA fizeram" (GA-1, GR-5; docs/especificacoes/gestores-leitura-dos-numeros.md). Só números agregados: nunca
 // mensagem, nome ou telefone de contato, id de conversa nem chave.
 
-export { HABILIDADE_LER_ATIVIDADE } from '../../../compartilhado/domain/config-acoes';
+export { HABILIDADE_LER_ATIVIDADE, HABILIDADE_LER_NUMEROS } from '../../../compartilhado/domain/config-acoes';
 
 /** Pergunta dos dois Gestores do catálogo com os telefones que recebem os números. Só eles a têm. */
 export const PERGUNTA_QUEM_PODE = 'quem-pode';

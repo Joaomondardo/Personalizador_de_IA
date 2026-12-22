@@ -24,6 +24,11 @@ import type { RegistroCanalSimulado } from './registro-simulado';
 export const CONTATO_SIMULADO = { nome: 'Contato simulado', telefone: '+55 11 90000-0000' } as const;
 
 /** Catálogo fictício, pequeno e estável (demonstração e testes): as telas e o chat de teste funcionam sem o canal real. */
+const CANAIS_SIMULADOS: readonly ItemCatalogo[] = [
+  { id: 'demo-canal-principal', nome: 'WhatsApp principal' },
+  { id: 'demo-canal-vendas', nome: 'WhatsApp vendas' },
+];
+
 export const CATALOGO_SIMULADO: Readonly<Record<RecursoCatalogo, readonly ItemCatalogo[]>> = {
   equipes: [
     { id: 'demo-equipe-comercial', nome: 'Comercial' },
@@ -141,6 +146,7 @@ export class CanalSimulado implements Canal {
       const todos = atendimentosSimulados(filtro, agora);
       return { sucesso: true, itens: todos.slice((pagina - 1) * 100, pagina * 100), temMais: todos.length > pagina * 100 };
     },
+    nomes: async (_cred, recurso) => ({ sucesso: true, itens: (recurso === 'canais' ? CANAIS_SIMULADOS : CATALOGO_SIMULADO.atendentes).map((i) => ({ ...i })) }),
   };
 
   constructor(private readonly registro: RegistroCanalSimulado) {}

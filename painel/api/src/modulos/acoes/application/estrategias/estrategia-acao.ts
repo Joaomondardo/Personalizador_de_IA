@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroAplicacao } from '../../../../compartilhado/domain/erros';
 import type { ResultadoTrava } from '../../../../compartilhado/domain/trava-exclusiva';
+import { NumerosAtendimentoApi } from '../../../numeros-atendimento/application/api/numeros-atendimento.api';
 import type { Canal, CredenciaisCanal, ItemCatalogo, PainelCanal, RecursoCatalogo, ResultadoAcaoCanal } from '../../../canais/application/api/canais.api';
 import type { AcaoGateway, DadosLista, DadosPainel, PedidoAcao, ResultadoAcao } from '../../domain/acao';
 import { prepararLista } from '../../domain/services/lista-catalogo';
@@ -16,6 +17,7 @@ import {
   type PlanoConsultarPainel,
   type PlanoCriarCard,
   type PlanoLerAtividade,
+  PlanoLerNumeros,
   type PlanoListar,
   type PlanoResultadoCard,
   type PlanoTransferir,
@@ -24,6 +26,7 @@ import {
 import { ATIVIDADE_AGENTES_REPOSITORIO, type AtividadeAgentesRepositorio } from '../ports/atividade-agentes-repositorio.port';
 import type { CardVinculado, CrmVinculoRepositorio } from '../ports/crm-vinculo-repositorio.port';
 import { type ContextoInterno, lerAtividade } from './ler-atividade.estrategia';
+import { lerNumeros } from './ler-numeros.estrategia';
 
 /** Resultado da chamada ao canal. `incerta`: não se sabe se a ação aconteceu (vira "não confirmada"). */
 export interface ResultadoCanalAcao {
@@ -477,12 +480,26 @@ class LerAtividadeEstrategia implements EstrategiaAcao {
   }
 }
 
+class LerNumerosEstrategia implements EstrategiaAcao {
+  readonly regra = obterRegra('ler_numeros_atendimento');
+  constructor(private readonly numeros: NumerosAtendimentoApi) {}
+
+  consultarInterno(plano: PlanoAcao, contexto: ContextoInterno): Promise<ResultadoCanalAcao> {
+    return lerNumeros(this.numeros, plano as PlanoLerNumeros, contexto);
+  }
+
+  executar(): Promise<ResultadoCanalAcao> {
+    return Promise.reject(new Error('Consulta interna: não usa o canal.'));
+  }
+}
+
 /** Factory das Strategies de ação: nenhum `if` por tipo de ação fora daqui. */
 @Injectable()
 export class EstrategiaAcaoFactory {
-  /** Sem repositório (só nos testes das outras ações) a leitura da atividade não existe. */
-  constructor(@Inject(ATIVIDADE_AGENTES_REPOSITORIO) atividade?: AtividadeAgentesRepositorio) {
+  /** Sem as fontes (só nos testes das outras ações) as leituras dos Gestores não existem. */
+  constructor(@Inject(ATIVIDADE_AGENTES_REPOSITORIO) atividade?: AtividadeAgentesRepositorio, @Inject(NumerosAtendimentoApi) numeros?: NumerosAtendimentoApi) {
     if (atividade) this.estrategias.set('ler_atividade_agentes', new LerAtividadeEstrategia(atividade));
+    if (numeros) this.estrategias.set('ler_numeros_atendimento', new LerNumerosEstrategia(numeros));
   }
 
   /** `protected`: os testes registram aqui ações com efeito falsas (nomes de CRM, ainda não implementados) para cobrir a idempotência e as travas. */

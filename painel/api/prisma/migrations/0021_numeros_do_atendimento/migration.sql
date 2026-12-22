@@ -8,6 +8,7 @@
 --   service_metrics_collections: uma linha por coleta tentada, com o ponto em que a próxima continua.
 -- `soma_espera_s`, `qtd_espera` e `janela_perto_de_fechar` ficam nulas: o Uppchannel ainda não confirmou o dado (seção 10).
 -- O painel troca linhas (SELECT, INSERT, DELETE) e não edita. A coleta não é apagada pelo painel, só pela limpeza.
+-- No fim, os dados da habilidade "Ler os números do atendimento" no catálogo e nos dois Gestores.
 -- `expurgar_vencidos` passa a conhecer as duas tabelas com prazo, cada uma pela sua coluna de data; nas outras tabelas nada muda.
 
 CREATE TABLE public.service_metrics_daily (
@@ -130,3 +131,37 @@ BEGIN
   PERFORM set_config('app.expurgo', '', true);
   RETURN apagadas;
 END $_$;
+
+-- ---------- dados ----------
+-- O bootstrap e o seed não alteram perfil que já existe: sem isto a habilidade só chegaria a instalação nova.
+-- Nos dois Gestores ela entra travada (`leitura`: o cliente vê e não mexe). No de Atendimento já vem ligada para agente novo; no de Relatórios quem
+-- liga é o objetivo. NÃO toca `agents`, `agent_versions`, `test_snapshots` nem `draft_revisions`: agente que já existe continua sem a habilidade até o
+-- objetivo ser trocado (Relatórios) ou a Upp a ligar. Esta parte pode rodar de novo sem mudar nada, nem `atualizado_em`.
+
+INSERT INTO public.skills (chave, nome, descricao, tipo, fase, implementada, habilitada, ordem, atualizado_em)
+VALUES (
+  'ler_numeros_atendimento',
+  'Ler os números do atendimento',
+  'Lê os números do atendimento que o painel copia do Uppchannel de tempos em tempos: abertos, esperando, parados, volume, concluídos e tempos, por equipe e canal.',
+  'leitura', 1, true, true, 18, now()
+)
+ON CONFLICT (chave) DO NOTHING;
+
+-- Gestor de Atendimento (idFixo('perfil:catalogo-gestor')).
+UPDATE public.agent_profiles
+   SET habilidades = habilidades || '{"ler_numeros_atendimento":"leitura"}'::jsonb,
+       padroes = CASE
+         WHEN jsonb_typeof(padroes #> '{habilidades,ativas}') = 'array' AND NOT padroes #> '{habilidades,ativas}' ? 'ler_numeros_atendimento'
+           THEN jsonb_set(padroes, '{habilidades,ativas}', (padroes #> '{habilidades,ativas}') || '["ler_numeros_atendimento"]'::jsonb)
+         ELSE padroes
+       END,
+       atualizado_em = now()
+ WHERE id = 'c2d93413-8f27-50e7-bf08-902a06a1669b'
+   AND jsonb_typeof(habilidades) = 'object' AND NOT habilidades ? 'ler_numeros_atendimento';
+
+-- Gestor de Relatórios (idFixo('perfil:catalogo-gestor-relatorios')).
+UPDATE public.agent_profiles
+   SET habilidades = habilidades || '{"ler_numeros_atendimento":"leitura"}'::jsonb,
+       atualizado_em = now()
+ WHERE id = '721c7a30-fac1-5c70-a642-43d80b00cc8c'
+   AND jsonb_typeof(habilidades) = 'object' AND NOT habilidades ? 'ler_numeros_atendimento';

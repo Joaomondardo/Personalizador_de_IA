@@ -3,10 +3,11 @@ import { comoData, comoUtc } from '../../../../compartilhado/domain/calendario';
 import { HABILIDADE_LER_NUMEROS } from '../../../../compartilhado/domain/config-acoes';
 import { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
-import type { NumerosRepositorio } from '../../application/ports/numeros-repositorio.port';
+import type { NumerosRepositorio, UltimaColeta } from '../../application/ports/numeros-repositorio.port';
 import type { LinhaAgora, LinhaDiaria } from '../../domain/agregacao';
-import type { Coleta, PontoDaColeta } from '../../domain/coleta';
+import type { Coleta, PontoDaColeta, SituacaoColeta } from '../../domain/coleta';
 import { CHAVE_CONFIGURACAO } from '../../domain/configuracao';
+import type { LinhaPeriodo } from '../../domain/leitura';
 
 /** Coluna `date`: o Prisma troca com `Date` à meia-noite UTC. */
 const paraBanco = (dia: string): Date => new Date(comoUtc(dia));
@@ -42,10 +43,17 @@ export class NumerosPrismaRepository implements NumerosRepositorio {
   }
 
   async ultimoPonto(ctx: ContextoAcesso): Promise<PontoDaColeta | null> {
+    const ultima = await this.ultimaColeta(ctx);
+    if (!ultima) return null;
+    const { situacao: _situacao, ...ponto } = ultima;
+    return ponto;
+  }
+
+  async ultimaColeta(ctx: ContextoAcesso): Promise<UltimaColeta | null> {
     const c = await this.prisma.executar(ctx, undefined, (tx) => tx.coletaNumeros.findFirst({ where: { tenantId: ctx.tenantId! }, orderBy: { iniciadaEm: 'desc' } }));
     if (!c) return null;
     const dia = (d: Date | null) => (d ? doBanco(d) : null);
-    return { fotoEm: c.fotoEm, recentesEm: c.recentesEm, recentesContinuaDe: dia(c.recentesContinuaDe), releituraContinuaDe: dia(c.releituraContinuaDe), releituraConcluidaEm: dia(c.releituraConcluidaEm) };
+    return { situacao: c.situacao as SituacaoColeta, fotoEm: c.fotoEm, recentesEm: c.recentesEm, recentesContinuaDe: dia(c.recentesContinuaDe), releituraContinuaDe: dia(c.releituraContinuaDe), releituraConcluidaEm: dia(c.releituraConcluidaEm) };
   }
 
   async trocarFoto(ctx: ContextoAcesso, coletadoEm: Date, linhas: readonly LinhaAgora[]): Promise<void> {
@@ -70,6 +78,32 @@ export class NumerosPrismaRepository implements NumerosRepositorio {
         });
       }
     });
+  }
+
+  async foto(ctx: ContextoAcesso): Promise<LinhaAgora[]> {
+    const linhas = await this.prisma.executar(ctx, undefined, (tx) => tx.numeroAgora.findMany({ where: { tenantId: ctx.tenantId! } }));
+    return linhas.map((l) => ({ equipeId: l.departmentId, atendenteId: l.userId, canalId: l.channelId, abertos: l.abertos, esperando: l.esperando, parados: l.parados, naoLidas: l.naoLidas }));
+  }
+
+  async periodo(ctx: ContextoAcesso, de: string, ate: string): Promise<LinhaPeriodo[]> {
+    const linhas = await this.prisma.executar(ctx, undefined, (tx) =>
+      tx.numeroDiario.groupBy({
+        by: ['departmentId', 'userId', 'channelId', 'origin', 'type'],
+        where: { tenantId: ctx.tenantId!, dia: { gte: paraBanco(de), lte: paraBanco(ate) } },
+        _sum: { recebidos: true, concluidos: true, concluidosSoRobo: true, somaTempoAtendimentoS: true, qtdTempoAtendimento: true, somaPrimeiraRespostaS: true, qtdPrimeiraResposta: true },
+      }),
+    );
+    return linhas.map(({ _sum: s, ...g }) => ({
+      equipeId: g.departmentId, atendenteId: g.userId, canalId: g.channelId, origem: g.origin, tipo: g.type,
+      recebidos: Number(s.recebidos), concluidos: Number(s.concluidos), concluidosSoRobo: Number(s.concluidosSoRobo),
+      somaTempoAtendimentoS: Number(s.somaTempoAtendimentoS), qtdTempoAtendimento: Number(s.qtdTempoAtendimento),
+      somaPrimeiraRespostaS: Number(s.somaPrimeiraRespostaS), qtdPrimeiraResposta: Number(s.qtdPrimeiraResposta),
+    }));
+  }
+
+  async primeiroDia(ctx: ContextoAcesso): Promise<string | null> {
+    const r = await this.prisma.executar(ctx, undefined, (tx) => tx.numeroDiario.aggregate({ where: { tenantId: ctx.tenantId! }, _min: { criadoDia: true } }));
+    return r._min.criadoDia ? doBanco(r._min.criadoDia) : null;
   }
 
   async registrarColeta(ctx: ContextoAcesso, { recentesContinuaDe, releituraContinuaDe, releituraConcluidaEm, ...c }: Coleta): Promise<void> {

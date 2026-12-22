@@ -1,11 +1,12 @@
-// "Ler o que os agentes de IA fizeram" (GA-1) no editor: só no Gestor de Relatórios, travada, ligada pelo objetivo e com o aviso da tela
-// Testar. O Gestor de Atendimento não a tem (João, 21/12). Cria agentes e arquiva no fim. Sem IA.
+// As duas leituras dos Gestores (GA-1) no editor, sempre travadas e com o aviso da tela Testar. "Ler os números do atendimento": já ligada no Gestor
+// de Atendimento; no de Relatórios, quem liga as duas é o objetivo. Cria agentes e arquiva no fim. Sem IA.
 import { expect, test } from './fixtures';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { acessoLiberado, aguardarCasca, arquivarAgente, clienteApi, entrarComo, PASTA_EVIDENCIAS, sufixo, type ClienteApi } from './ajudantes';
 
 const LER = 'ler_atividade_agentes';
+const NUMEROS = 'ler_numeros_atendimento';
 const AVISO = 'No teste você vê os números. No WhatsApp, só os telefones de “Quem pode conversar com o Gestor?” recebem.';
 let api: ClienteApi;
 const criados: string[] = [];
@@ -28,12 +29,14 @@ test.afterAll(async () => {
   for (const id of criados) await arquivarAgente(api, id);
 });
 
-test('Gestor de Atendimento: não tem a habilidade, o cliente não consegue ligá-la e a tela Testar não mostra o aviso', async ({ page, context }) => {
+test('Gestor de Atendimento: já vem com os números do atendimento, travados, sem a leitura dos agentes, e a tela Testar mostra o aviso', async ({ page, context }) => {
   const { id, revisao } = await criar('Gestor de Atendimento');
-  expect(await ativas(id)).not.toContain(LER);
-  const comEla = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ['consultar_base', LER] }, revisaoBase: revisao });
-  expect(comEla.status, JSON.stringify(comEla.corpo)).toBeGreaterThanOrEqual(400);
-  expect(await ativas(id)).not.toContain(LER);
+  expect(await ativas(id)).toEqual(['consultar_base', NUMEROS]);
+  for (const lista of [['consultar_base', NUMEROS, LER], ['consultar_base']]) {
+    const r = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': lista }, revisaoBase: revisao });
+    expect(r.status, JSON.stringify(r.corpo)).toBeGreaterThanOrEqual(400);
+  }
+  expect(await ativas(id)).toEqual(['consultar_base', NUMEROS]);
 
   await entrarComo(context, 'alfa');
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -41,26 +44,18 @@ test('Gestor de Atendimento: não tem a habilidade, o cliente não consegue lig�
   await aguardarCasca(page);
   const chat = page.getByRole('region', { name: 'Chat de teste' });
   await expect(chat).toBeVisible();
-  await expect(chat.getByText(AVISO)).toHaveCount(0);
+  await expect(chat.getByText(AVISO)).toBeVisible();
 });
 
-test('Gestor de Relatórios: o objetivo liga e desliga a habilidade, e o aviso acompanha', async ({ page, context }) => {
+test('Gestor de Relatórios: o objetivo liga e desliga cada leitura, e o aviso acompanha', async ({ page, context }) => {
   const { id, revisao } = await criar('Gestor de Relatórios');
-  expect(await ativas(id)).not.toContain(LER);
+  expect(await ativas(id)).toEqual(['consultar_base']);
   const escolher = async (objetivo: string, revisaoBase: number): Promise<number> => {
     const r = await api.patch(`/agents/${id}/draft`, { patch: { 'objetivo.id': objetivo }, revisaoBase });
     expect(r.status, JSON.stringify(r.corpo)).toBe(200);
     return r.corpo.revisao;
   };
-  let rev = await escolher('relatorio-agentes', revisao);
-  expect(await ativas(id)).toContain(LER);
-  // Travada: o cliente vê e não desliga.
-  const semEla = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ['consultar_base'] }, revisaoBase: rev });
-  expect(semEla.status, JSON.stringify(semEla.corpo)).toBeGreaterThanOrEqual(400);
-  expect(await ativas(id)).toContain(LER);
-  rev = await escolher('relatorio-atendimento', rev);
-  expect(await ativas(id)).not.toContain(LER);
-
+  // Antes de escolher o objetivo nenhuma leitura está ligada: sem aviso.
   await entrarComo(context, 'alfa');
   await page.setViewportSize({ width: 1440, height: 900 });
   const chat = page.getByRole('region', { name: 'Chat de teste' });
@@ -71,8 +66,19 @@ test('Gestor de Relatórios: o objetivo liga e desliga a habilidade, e o aviso a
   };
   await abrir();
   await expect(chat.getByText(AVISO)).toHaveCount(0);
-  await escolher('relatorio-completo', rev);
+
+  let rev = await escolher('relatorio-agentes', revisao);
+  expect(await ativas(id)).toEqual(['consultar_base', LER]);
+  // Travada: o cliente vê e não desliga.
+  const semEla = await api.patch(`/agents/${id}/draft`, { patch: { 'habilidades.ativas': ['consultar_base'] }, revisaoBase: rev });
+  expect(semEla.status, JSON.stringify(semEla.corpo)).toBeGreaterThanOrEqual(400);
   expect(await ativas(id)).toContain(LER);
+  rev = await escolher('relatorio-atendimento', rev);
+  expect(await ativas(id)).toEqual(['consultar_base', NUMEROS]);
+  await abrir();
+  await expect(chat.getByText(AVISO)).toBeVisible();
+  await escolher('relatorio-completo', rev);
+  expect((await ativas(id)).sort()).toEqual(['consultar_base', LER, NUMEROS].sort());
   await abrir();
   await expect(chat.getByText(AVISO)).toBeVisible();
   mkdirSync(PASTA_EVIDENCIAS, { recursive: true });

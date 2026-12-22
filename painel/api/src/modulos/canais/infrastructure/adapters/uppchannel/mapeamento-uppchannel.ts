@@ -568,6 +568,22 @@ export function lerPaginaAtendimentos(corpo: unknown): { itens: AtendimentoCanal
   return { itens: itens as AtendimentoCanal[], temMais: lista.length > 0 && (dito ?? lista.length >= TAMANHO_PAGINA_ATENDIMENTOS) };
 }
 
+const CAMINHO_NOMES = { atendentes: '/core/v1/agent', canais: '/chat/v1/channel' } as const;
+export const requisicaoNomes = (recurso: keyof typeof CAMINHO_NOMES): RequisicaoUppchannel => ({ metodo: 'GET', caminho: CAMINHO_NOMES[recurso] });
+
+/** Nome de canal ainda sem o aceite do João [PROPOSTA]. O número do canal não é usado no lugar. */
+const CANAL_SEM_NOME = 'canal sem nome';
+/** CONFIRMADO na sondagem de 21/12: as duas rotas devolvem lista sem paginação. */
+export function lerNomes(corpo: unknown, recurso: keyof typeof CAMINHO_NOMES): ItemLido[] | null {
+  const lista = listaDeItens(corpo);
+  if (!lista) return null;
+  return lista.flatMap((item) => {
+    const o = objeto(item);
+    const [idItem, nome] = recurso === 'atendentes' ? [idLido(o?.userId), limpo(o?.name) ?? limpo(o?.shortName)] : [idLido(o?.id), limpo(objeto(o?.identity)?.displayName) ?? CANAL_SEM_NOME];
+    return idItem && nome ? [{ id: idItem, nome: nome.slice(0, 200) }] : [];
+  });
+}
+
 export function atendimentoForaDoFiltro(a: AtendimentoCanal, f: FiltroAtendimentos): boolean {
   return (f.status !== undefined && a.status !== f.status) || (f.criadoDe !== undefined && a.criadoEm < f.criadoDe) || (f.criadoAte !== undefined && a.criadoEm > f.criadoAte);
 }
