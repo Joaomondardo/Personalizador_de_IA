@@ -2,7 +2,7 @@
  * Integração REAL com o motor Python (critério de aceite "Motor"): ExecucaoApi.executar -> motor (8100,
  * modo demonstração) -> ferramenta -> POST /internal/acoes desta API (3115) -> resposta.
  *
- * Exceção: o modelo de demonstração não sabe pedir `ler_atividade_agentes`. Ela é testada direto no gateway (ver o bloco dela).
+ * Exceção: o modelo de demonstração não sabe pedir as leituras dos Gestores. Elas são testadas direto no gateway (ver o bloco delas).
  *
  * Só roda com E2E_MOTOR=1 (sobe o motor e uma API própria; as outras suítes não devem fazer isso).
  * `AgentesApi` é um DUBLÊ de teste (o módulo `agentes` é do Lote 2A): o resto é real (Nest, Postgres,
@@ -33,6 +33,7 @@ import { ExecucaoApi } from '../../execucao/application/api/execucao.api';
 import { ExecucaoModule } from '../../execucao/execucao.module';
 import { FilaModule } from '../../fila/fila.module';
 import { HabilidadesModule } from '../../habilidades/habilidades.module';
+import { NumerosAtendimentoModule } from '../../numeros-atendimento/numeros-atendimento.module';
 import { PerfisModule } from '../../perfis/perfis.module';
 import { ProvedoresModule } from '../../provedores/provedores.module';
 import { TempoRealModule } from '../../tempo-real/tempo-real.module';
@@ -74,7 +75,7 @@ class AgentesDubleModule {}
 
 // Mesma ordem do AppModule de produção. Módulo real que o resto exige: `AtendimentoModule` fornece `AtendimentoApi` (`ExecutarAcaoUseCase`). Os timers deles não rodam aqui (WORKER_ATIVO=false).
 @Module({
-  imports: [CompartilhadoModule, FilaModule, AuditoriaModule, TempoRealModule, EmpresasModule, HabilidadesModule, ProvedoresModule, PerfisModule, ConhecimentoModule, CanaisModule, AgentesDubleModule, ExecucaoModule, AcoesModule, AtendimentoModule],
+  imports: [CompartilhadoModule, FilaModule, AuditoriaModule, TempoRealModule, EmpresasModule, HabilidadesModule, ProvedoresModule, PerfisModule, ConhecimentoModule, CanaisModule, AgentesDubleModule, ExecucaoModule, AcoesModule, NumerosAtendimentoModule, AtendimentoModule],
 })
 class AppModuleE2E {}
 
