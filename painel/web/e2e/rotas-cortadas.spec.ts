@@ -34,7 +34,7 @@ test.describe('rotas cortadas respondem "nao encontrado"', () => {
 test.describe('nenhum link para rota cortada', () => {
   const TELAS = {
     alfa: ['/agentes', '/bases', '/integracao', '/habilidades', '/guias'],
-    upp: ['/upp/empresas', `/upp/empresas/${COMPANY.alfa}`, '/upp/perfis', '/upp/administradores', '/upp/guias', '/habilidades', '/provedores'],
+    upp: ['/upp/empresas', `/upp/empresas/${COMPANY.alfa}`, `/upp/empresas/${COMPANY.alfa}/bases`, '/upp/perfis', '/upp/administradores', '/upp/guias', '/habilidades', '/provedores'],
   } as const;
   for (const [conta, telas] of Object.entries(TELAS) as Array<[keyof typeof TELAS, readonly string[]]>) {
     test(`${conta === 'upp' ? 'Upp' : 'cliente'}: nenhuma tela do menu tem link para rota cortada${conta === 'alfa' ? ' nem para /provedores' : ''}`, async ({ page, context }) => {

@@ -3,10 +3,11 @@
 import { EstadoErro, EstadoVazio, Selo, Tabela } from '@/componentes';
 import { formatarDataHora } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
-import { basesApi } from '../../../_api/bases';
+import { useAmbienteBases } from './ambiente';
 
 export function Historico({ baseId, versao }: { baseId: string; versao: number }) {
-  const { dados, carregando, erro, recarregar } = useCarregar((s) => basesApi.revisoes(baseId, s), [baseId, versao]);
+  const { api } = useAmbienteBases();
+  const { dados, carregando, erro, recarregar } = useCarregar((s) => api.revisoes(baseId, s), [baseId, versao]);
   if (erro) return <EstadoErro aoTentarDeNovo={recarregar} mensagem="Não foi possível carregar o histórico de revisões." />;
   return (
     <Tabela

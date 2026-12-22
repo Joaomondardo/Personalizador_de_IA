@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useParams, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Abas, BotaoLink, CabecalhoPagina, Cartao, EsqueletoPagina, EstadoErro, EstadoVazio, Icone, Pagina, Selo, ValorCopiavel } from '@/componentes';
 import { ErroApi } from '@/lib/api';
 import { useCarregar } from '@/lib/usarCarregar';
+import { ConteudoBases } from '../../../../(app)/bases/conteudo';
+import { AmbienteBasesDaEmpresa } from '../../../../(app)/bases/_componentes/ambiente';
 import { empresasApi } from '../../../../_api/empresas';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { abasDaEmpresa, podeEditarDadosEmpresa, type AbaEmpresa } from '../../../../_sessao/permissoes';
@@ -15,13 +17,29 @@ import { AbaAcesso } from '../_componentes/AbaAcesso';
 import { AbaFalhas } from '../_componentes/AbaFalhas';
 import { AbaWebhooks } from '../_componentes/AbaWebhooks';
 
-const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
+const ROTULOS: Record<AbaEmpresa, string> = { acesso: 'Acesso', dados: TEXTOS_DADOS_EMPRESA.abaUpp, bases: 'Bases', webhooks: 'Agentes e webhooks', falhas: 'Falhas' };
 
+/** Detalhe da empresa em `/upp/empresas/:id`. Em `/upp/empresas/:id/bases` é a mesma tela, com a aba "Bases" aberta. */
 export function ConteudoEmpresa() {
   const { id } = useParams<{ id: string }>();
   const { dados: empresa, setDados, carregando, erro, recarregar } = useCarregar((s) => empresasApi.obter(id, s), [id]);
   const { sessao } = useSessao();
   const [escolhida, setEscolhida] = useState<AbaEmpresa | null>(null);
+  const abas = empresa ? abasDaEmpresa(empresa.master, sessao) : [];
+  const enderecoDaEmpresa = `/upp/empresas/${id}`;
+  const enderecoDeBases = usePathname() === `${enderecoDaEmpresa}/bases`;
+  const aba = enderecoDeBases && abas.includes('bases') ? 'bases' : (escolhida ?? abas[0]);
+
+  // "Bases" tem endereço próprio. A troca é pelo histórico, sem abrir outra página: o foco do teclado continua na aba.
+  function mudarAba(nova: AbaEmpresa) {
+    if (nova !== 'bases') setEscolhida(nova);
+    if ((nova === 'bases') !== enderecoDeBases) window.history.pushState(null, '', nova === 'bases' ? `${enderecoDaEmpresa}/bases` : enderecoDaEmpresa);
+  }
+
+  const nomeEmpresa = empresa?.nome;
+  useEffect(() => {
+    if (nomeEmpresa) document.title = aba === 'bases' ? `Bases · ${nomeEmpresa} · Personalizador` : 'Empresa · Personalizador';
+  }, [aba, nomeEmpresa]);
 
   if (carregando) return <EsqueletoPagina rotulo="Carregando a empresa" />;
   if (erro || !empresa) {
@@ -32,9 +50,6 @@ export function ConteudoEmpresa() {
       </Pagina>
     );
   }
-
-  const abas = abasDaEmpresa(empresa.master, sessao);
-  const aba = escolhida ?? abas[0];
 
   return (
     <Pagina larga>
@@ -55,10 +70,15 @@ export function ConteudoEmpresa() {
       </div>
       {aba && (
         <>
-          <Abas rotulo="Seções da empresa" ativa={aba} aoMudar={setEscolhida} prefixoId="emp" itens={abas.map((id) => ({ id, rotulo: ROTULOS[id] }))} />
+          <Abas rotulo="Seções da empresa" ativa={aba} aoMudar={mudarAba} prefixoId="emp" itens={abas.map((id) => ({ id, rotulo: ROTULOS[id] }))} />
           <div role="tabpanel" id={`emp-painel-${aba}`} aria-labelledby={`emp-aba-${aba}`} style={{ marginTop: 'var(--up-space-5)' }}>
             {aba === 'acesso' && <AbaAcesso empresa={empresa} aoAtualizar={setDados} />}
             {aba === 'dados' && <DadosEmpresa tenantId={empresa.id} podeEditar={podeEditarDadosEmpresa(sessao)} />}
+            {aba === 'bases' && (
+              <AmbienteBasesDaEmpresa id={empresa.id} nome={empresa.nome}>
+                <ConteudoBases />
+              </AmbienteBasesDaEmpresa>
+            )}
             {aba === 'webhooks' && <AbaWebhooks tenantId={empresa.id} nomeEmpresa={empresa.nome} />}
             {aba === 'falhas' && <AbaFalhas tenantId={empresa.id} />}
           </div>

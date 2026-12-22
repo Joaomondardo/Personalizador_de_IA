@@ -212,7 +212,7 @@ test.describe('menu e acesso por papel', () => {
     expect(chamadas.filter((c) => /\/api\/(upp-admins|profiles|skills|providers)/.test(c))).toEqual([]);
   });
 
-  test('papel UPP na empresa: so a aba "Dados da empresa", ja aberta; sem criar, liberar, webhook nem falhas', async ({ page, context }) => {
+  test('papel UPP na empresa: so as abas "Dados da empresa", ja aberta, e "Bases"; sem criar, liberar, webhook nem falhas', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     await simularSessao(page, 'UPP', { assinada: true, pessoa: { id: 'e2e-upp', nome: 'Teste E2E Upp' } });
     const chamadas = observarChamadas(page);
@@ -220,7 +220,7 @@ test.describe('menu e acesso por papel', () => {
     await expect(page.getByRole('table', { name: 'Empresas' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Nova empresa' })).toHaveCount(0);
     await page.goto(`/upp/empresas/${COMPANY.alfa}`);
-    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa']);
+    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa', 'Bases']);
     await expect(page.getByRole('tab', { name: 'Dados da empresa' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByLabel('Razão social')).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Acesso liberado' })).toHaveCount(0);
@@ -440,6 +440,7 @@ test.describe('tela /upp/administradores (MASTER)', () => {
     await d.getByRole('button', { name: 'Conceder acesso' }).click();
     await expect(d.getByText('Esta pessoa já tem o acesso de equipe. Para trocar, revogue o acesso dela antes. A lista foi atualizada.')).toBeVisible();
     await expect.poll(() => cap.listagens).toBeGreaterThan(antes);
+    await expect(d.locator('[data-falha]')).toBeFocused(); // o foco no aviso rola a janela: clicar antes disso erra o alvo
     await d.getByRole('radio', { name: 'Equipe' }).check({ force: true });
     await d.getByRole('button', { name: 'Conceder acesso' }).click();
     await expect(d.getByText('Esta pessoa já é administradora. A lista foi atualizada.')).toBeVisible();

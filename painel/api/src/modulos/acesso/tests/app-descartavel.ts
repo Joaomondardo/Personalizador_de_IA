@@ -21,6 +21,12 @@ export interface MasterSemente {
   rotulo: string;
 }
 
+/** Dá o acesso de EQUIPE (papel `UPP`) pela rota de verdade. `porPessoa` é um administrador da semente. */
+export async function darAcessoDeEquipe(a: AppDescartavel, porPessoa: string, pessoa: { pessoaId: string; nome: string }): Promise<void> {
+  const r = await chamar(a, cookieDaPessoa(a, porPessoa), 'POST', '/upp-admins/team', { pessoaId: pessoa.pessoaId, pessoaRotulo: pessoa.nome, motivo: 'motivo de teste' });
+  if (r.status !== 201) throw new Error(`Acesso de equipe não concedido (${r.status}): ${JSON.stringify(r.corpo)}`);
+}
+
 export interface AppDescartavel {
   app: NestExpressApplication;
   base: string;
@@ -138,7 +144,7 @@ export interface Resposta {
 }
 
 /** Chamada HTTP real. Cada chamada leva um IP de documentação próprio (o limite do throttler é por IP). */
-export async function chamar(a: Pick<AppDescartavel, 'base' | 'origem'>, cookie: string | undefined, metodo: 'GET' | 'POST' | 'PATCH', caminho: string, corpo?: unknown, extras: { semOrigem?: boolean } = {}): Promise<Resposta> {
+export async function chamar(a: Pick<AppDescartavel, 'base' | 'origem'>, cookie: string | undefined, metodo: 'GET' | 'POST' | 'PATCH' | 'PUT', caminho: string, corpo?: unknown, extras: { semOrigem?: boolean } = {}): Promise<Resposta> {
   const [x, y] = randomBytes(2);
   const mutacao = metodo !== 'GET';
   const r = await fetch(`${a.base}${caminho}`, {

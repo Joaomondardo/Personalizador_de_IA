@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 /** Colunas: M administrador (MASTER), U equipe (UPP), G gestor, L leitor. Quem não está na linha recebe 403. Sem acesso (`UPP_SEM_ACESSO`) não passa em nenhuma. */
 const TABELA: Record<string, string> = {
@@ -15,13 +15,18 @@ const TABELA: Record<string, string> = {
   'POST /tenants/:id/agents': 'MU',
   'GET /tenants/:id/agents/:agentId': 'MU',
   'POST /tenants/:id/agents/:agentId/archive': 'MU',
+  'PATCH /tenants/:id/agents/:agentId/draft': 'MU',
   'POST /tenants/:id/agents/:agentId/duplicate': 'MU',
+  'PUT /tenants/:id/agents/:agentId/knowledge': 'MU',
+  'POST /tenants/:id/agents/:agentId/publish': 'MU',
   'POST /tenants/:id/agents/:agentId/restore': 'MU',
   'GET /tenants/:id/agents/:agentId/draft-revisions': 'MU',
   'POST /tenants/:id/agents/:agentId/token-estimate': 'MU',
+  'GET /tenants/:id/agents/:agentId/registro': 'MU',
   'GET /tenants/:id/agents/:agentId/validation': 'MU',
   'GET /tenants/:id/agents/:agentId/versions': 'MU',
   'GET /tenants/:id/agents/:agentId/versions/:n': 'MU',
+  'POST /tenants/:id/agents/:agentId/versions/:n/restore': 'MU',
   'GET /tenants/:id/agents/:agentId/versions/compare': 'MU',
   'GET /tenants/:id/channel/agents': 'MU',
   'GET /tenants/:id/channel/crm/panels': 'MU',
@@ -32,13 +37,25 @@ const TABELA: Record<string, string> = {
   'PATCH /tenants/:id/empresa': 'MU',
   'POST /tenants/:id/empresa/discard': 'MU',
   'POST /tenants/:id/empresa/publish': 'MU',
+  'GET /tenants/:id/empresa/registro': 'MU',
   'GET /tenants/:id/empresa/versions': 'MU',
   'GET /tenants/:id/empresa/versions/:numero': 'MU',
   'POST /tenants/:id/empresa/versions/:numero/restore': 'MU',
   'GET /tenants/:id/empresa/versions/compare': 'MU',
   'GET /tenants/:id/knowledge-bases': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
+  'GET /tenants/:id/knowledge-bases/:baseId/registro': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
+  'POST /tenants/:id/knowledge-bases': 'MU',
+  'PATCH /tenants/:id/knowledge-bases/:baseId': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/archive': 'MU',
+  'PUT /tenants/:id/knowledge-bases/:baseId/items/:itemId': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/:itemId/archive': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/:itemId/retry': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/document': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/faq': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/link': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/restore': 'MU',
   'GET /tenants/:id/profiles': 'MU',
   'GET /tenants/:id/skills': 'MU',
   // Qualquer papel com acesso.
@@ -153,7 +170,7 @@ let cookies: Record<string, string>;
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: 'paula', rotulo: 'Paula Admin' }], quantidadeDeClientes: 1 });
   const leitor = 'marcador-leitor-de-teste';
-  simularPapeis(a.app, { leitor, upp: { pessoaId: 'ninguem-simulado', nome: '' } }); // só o leitor é simulado
+  simularLeitor(a.app, leitor);
   rotas = descobrirRotas(a.app).filter((r) => !r.publico && !r.caminho.startsWith('/internal/'));
   const dada = await chamar(a, cookieDaPessoa(a, 'paula'), 'POST', '/upp-admins/team', { pessoaId: 'eva', pessoaRotulo: 'Eva Equipe', motivo: 'motivo de teste' });
   cookies = {
