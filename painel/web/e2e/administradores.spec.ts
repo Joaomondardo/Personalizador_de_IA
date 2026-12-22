@@ -440,6 +440,7 @@ test.describe('tela /upp/administradores (MASTER)', () => {
     await d.getByRole('button', { name: 'Conceder acesso' }).click();
     await expect(d.getByText('Esta pessoa já tem o acesso de equipe. Para trocar, revogue o acesso dela antes. A lista foi atualizada.')).toBeVisible();
     await expect.poll(() => cap.listagens).toBeGreaterThan(antes);
+    await expect(d.locator('[data-falha]')).toBeFocused(); // o foco no aviso rola a janela: clicar antes disso erra o alvo
     await d.getByRole('radio', { name: 'Equipe' }).check({ force: true });
     await d.getByRole('button', { name: 'Conceder acesso' }).click();
     await expect(d.getByText('Esta pessoa já é administradora. A lista foi atualizada.')).toBeVisible();
