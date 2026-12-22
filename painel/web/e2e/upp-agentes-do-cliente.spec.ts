@@ -1,9 +1,9 @@
 // DEV-361, entrega 10: a equipe Upp trabalha nos agentes de um cliente em /upp/empresas/:id/agentes. O caminho até publicar com MASTER e com UPP, a
 // faixa, as confirmações com o nome do cliente, o registro com o nome da pessoa e o que o cliente lê ("Equipe Upp"). Sem IA de verdade.
-// O papel UPP vem de uma sessão simulada na tela, como em upp-bases-do-cliente.spec.ts; o que a API recusa a ele está nos testes dela.
+// Os dois papéis são os de verdade (`entrarComoEquipe`); o que a API recusa à equipe está nos testes dela.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, HORARIO_EQUIPE_E2E, limparSobrasE2E, sufixo, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, entrarComo, entrarComoEquipe, garantirEmpresaPublicada, HORARIO_EQUIPE_E2E, limparSobrasE2E, sufixo, type ClienteApi } from './ajudantes';
 
 const EMPRESA = `/upp/empresas/${COMPANY.alfa}`;
 const AGENTES = `${EMPRESA}/agentes`;
@@ -57,17 +57,11 @@ async function abrirEditor(page: Page, id: string): Promise<void> {
   await aguardarCasca(page);
   await expect(faixa(page)).toBeVisible();
 }
-async function comoEquipe(page: Page): Promise<void> {
-  await page.route(/\/api\/auth\/sessao$/, async (rota) => {
-    const r = await rota.fetch();
-    await rota.fulfill({ response: r, json: { ...(await r.json()), papel: 'UPP' } });
-  });
-}
-
 for (const papel of ['MASTER', 'UPP'] as const) {
-  test(`${papel}: da aba "Agentes" até publicar e ver o histórico; nenhuma chamada sai para rota do cliente`, async ({ page }) => {
+  test(`${papel}: da aba "Agentes" até publicar e ver o histórico; nenhuma chamada sai para rota do cliente`, async ({ page, context }) => {
     test.setTimeout(60_000);
-    if (papel === 'UPP') await comoEquipe(page);
+    if (papel === 'UPP') await entrarComoEquipe(context);
+    const quem = papel === 'UPP' ? 'Pessoa da Equipe E2E' : pessoa;
     const chamadas: string[] = [];
     page.on('request', (r) => {
       const caminho = new URL(r.url()).pathname;
@@ -101,7 +95,7 @@ for (const papel of ['MASTER', 'UPP'] as const) {
     await page.reload();
     await page.getByRole('textbox', { name: /^Nome do agente/ }).fill(`${nome} v1`);
     await expect.poll(async () => (await cliente.get(`/agents/${id}`)).corpo.config.identidade.nome).toBe(`${nome} v1`);
-    await expect(registro(page).getByRole('listitem').first()).toContainText(pessoa);
+    await expect(registro(page).getByRole('listitem').first()).toContainText(quem);
     await expect(registro(page)).toContainText('Campos: Nome do agente');
 
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
@@ -332,7 +326,7 @@ test('o card da base muda sozinho quando a resposta fica pronta, sem recarregar 
   await expect(page.getByText('Falta preencher')).toHaveCount(0, { timeout: 15_000 });
 });
 
-test('"Produtos e serviços": o administrador edita; a equipe só lê e sabe por quê', async ({ page }) => {
+test('"Produtos e serviços": o administrador edita; a equipe só lê e sabe por quê', async ({ page, context }) => {
   const { id } = await novoAgente();
   await publicar(id);
   const campo = page.getByRole('textbox', { name: /Produtos e serviços/ });
@@ -349,7 +343,8 @@ test('"Produtos e serviços": o administrador edita; a equipe só lê e sabe por
   } finally {
     await cliente.patch('/tenants/atual/dados', { produtos: original });
   }
-  await comoEquipe(page);
+  await context.clearCookies();
+  await entrarComoEquipe(context);
   await abrirEditor(page, id);
   await etapa(page, /Produtos/).click();
   await expect(page.getByText('Só o cliente ou um administrador da Upp altera os produtos e serviços.')).toBeVisible();
@@ -358,8 +353,8 @@ test('"Produtos e serviços": o administrador edita; a equipe só lê e sabe por
   await expect(page.getByRole('tab', { name: 'Dados da empresa' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('empresa com o acesso desligado: a lista continua à vista, criar fica desabilitado, com o motivo', async ({ page }) => {
-  const { nome } = await novoAgente();
+test('empresa com o acesso desligado: a lista continua à vista; criar, duplicar e reativar ficam desabilitados, com o motivo; arquivar continua', async ({ page }) => {
+  const { id, nome } = await novoAgente();
   await page.route(new RegExp(`/api/tenants/${COMPANY.alfa}$`), async (rota) => {
     const r = await rota.fetch();
     await rota.fulfill({ response: r, json: { ...(await r.json()), acessoHabilitado: false } });
@@ -370,6 +365,15 @@ test('empresa com o acesso desligado: a lista continua à vista, criar fica desa
   await expect(page.getByRole('button', { name: 'Novo agente' }).first()).toBeDisabled();
   await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
   await expect(page.getByRole('link', { name: nome })).toBeVisible();
+  const menu = page.getByRole('button', { name: `Ações do agente ${nome}` });
+  await menu.click();
+  await expect(page.getByRole('menuitem', { name: 'Duplicar' })).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: 'Arquivar' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await arquivarAgente(cliente, id);
+  await page.getByRole('tab', { name: 'Arquivados', exact: true }).click();
+  await menu.click();
+  await expect(page.getByRole('menuitem', { name: 'Reativar' })).toBeDisabled();
 });
 
 test('catálogo sem nenhum modelo liberado: o aviso diz o cliente e quem libera', async ({ page }) => {
@@ -412,4 +416,25 @@ test('produtos e serviços já na base: a etapa sai do editor e o card leva à b
   await expect(etapa(page, /Produtos/)).toHaveCount(0);
   await etapa(page, /Conhecimento/).click();
   await expect(page.getByRole('link', { name: 'Abrir a base do card Produtos e serviços' })).toHaveAttribute('href', new RegExp(`^${EMPRESA}/bases/${id}\\?agente=${id}`));
+});
+
+test('regras em conflito: a Upp vê o aviso e "Publicar mesmo assim" publica o agente do cliente', async ({ page }) => {
+  const { id } = await novoAgente();
+  const { config, revisaoRascunho } = (await upp.get(`${ROTA}/${id}`)).corpo;
+  const ativas = [...new Set([...(config.habilidades.ativas as string[]), 'transferir_para_equipe'])];
+  const patch = { 'habilidades.ativas': ativas, 'regras.informacoesMencionar': ['Frete grátis'], 'regras.temasEvitar': ['frete gratis'], 'horarios.faixas': HORARIO_EQUIPE_E2E };
+  expect((await upp.patch(`${ROTA}/${id}/draft`, { patch, revisaoBase: revisaoRascunho })).status).toBe(200);
+  const publicacoes: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/publish')) publicacoes.push(new URL(r.url()).pathname);
+  });
+  await abrirEditor(page, id);
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  const publicarNoCliente = page.getByRole('dialog', { name: `Publicar no cliente ${nomeEmpresa}?` });
+  await publicarNoCliente.getByRole('textbox', { name: /Nota da publicação/ }).fill('Teste de conflito');
+  await publicarNoCliente.getByRole('button', { name: /^Publicar/ }).click();
+  await page.getByRole('dialog', { name: 'Revise estas regras antes de publicar' }).getByRole('button', { name: 'Publicar mesmo assim' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 30_000 });
+  expect(publicacoes).toEqual([`/api${ROTA}/${id}/publish`, `/api${ROTA}/${id}/publish`]);
+  expect((await cliente.get(`/agents/${id}`)).corpo.estado).toBe('PUBLICADO');
 });

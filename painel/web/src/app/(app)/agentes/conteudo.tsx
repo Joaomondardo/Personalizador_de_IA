@@ -24,18 +24,19 @@ const respostaNaoChega = (a: ItemAgente, semToken: boolean) => semToken && a.ver
 const FILTROS: FiltroEstado[] = ['ATIVOS', 'RASCUNHO', 'PUBLICADO', 'ARQUIVADO', 'TODOS'];
 const POR_PAGINA = 12;
 
-function CartaoAgente({ agente, semToken, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; semToken: boolean; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
+function CartaoAgente({ agente, semAcesso, semToken, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; semAcesso: boolean; semToken: boolean; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
   const { raiz, rotaIntegracao, empresa } = useAmbienteAgentes();
   // Na Área da Upp a lista fica dentro da aba, que já tem título.
   const Titulo = empresa ? 'h3' : 'h2';
   const arquivado = agente.estado === 'ARQUIVADO';
+  // Com o acesso da empresa desligado, a API recusa duplicar e reativar; arquivar continua valendo.
   const acoes = [
     { rotulo: 'Abrir', icone: 'editar' as const, href: `${raiz}/${agente.id}` },
     { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `${raiz}/${agente.id}/versoes` },
     ...(podeVerWebhook ? [{ rotulo: 'Webhook', icone: 'agente' as const, aoClicar: () => aoWebhook(agente) }] : []),
-    ...(!arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => aoDuplicar(agente) }] : []),
+    ...(!arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => aoDuplicar(agente), desabilitada: semAcesso }] : []),
     ...(!arquivado ? [{ rotulo: 'Arquivar', icone: 'caixa' as const, aoClicar: () => aoArquivar(agente), perigo: true }] : []),
-    ...(arquivado ? [{ rotulo: empresa ? 'Reativar' : 'Restaurar', icone: 'recarregar' as const, aoClicar: () => aoRestaurar(agente) }] : []),
+    ...(arquivado ? [{ rotulo: empresa ? 'Reativar' : 'Restaurar', icone: 'recarregar' as const, aoClicar: () => aoRestaurar(agente), desabilitada: semAcesso }] : []),
   ];
   return (
     <article className={arquivado ? 'u-item-card u-item-card--arquivado' : 'u-item-card'}>
@@ -221,7 +222,7 @@ export function ConteudoAgentes() {
           )}
           <div className="u-cards-grid">
             {itens.map((a) => (
-              <CartaoAgente key={a.id} agente={a} semToken={semToken} podeVerWebhook={podeVerWebhook} aoWebhook={setVerWebhook} aoDuplicar={(x) => setDuplicando(x)} aoArquivar={(x) => { setErroAcao(null); setArquivando(x); }} aoRestaurar={(x) => { setErroAcao(null); setRestaurando(x); }} />
+              <CartaoAgente key={a.id} agente={a} semAcesso={semAcesso} semToken={semToken} podeVerWebhook={podeVerWebhook} aoWebhook={setVerWebhook} aoDuplicar={(x) => setDuplicando(x)} aoArquivar={(x) => { setErroAcao(null); setArquivando(x); }} aoRestaurar={(x) => { setErroAcao(null); setRestaurando(x); }} />
             ))}
           </div>
           {total > POR_PAGINA && <Paginacao pagina={pagina} totalPaginas={Math.ceil(total / POR_PAGINA)} aoMudar={setPagina} />}
