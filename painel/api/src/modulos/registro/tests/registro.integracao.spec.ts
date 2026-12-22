@@ -113,8 +113,12 @@ describe('dados da empresa (cenário 15)', () => {
 describe('agente (cenário 10)', () => {
   it('traz só o que é daquele agente e está na lista, sem conteúdo', async () => {
     await ok(A.gestor, 'POST', `/agents/${A.agente}/archive`);
-    await lancar(A.id, 'agente.publicado', 'agent', A.agente, { versao: 4, ...VENENO });
-    await lancar(A.id, 'agente.alteracao_negada', 'agent', A.agente, { campos: ['ia.modelo', '+5548999990000'] });
+    const agora = Date.now(); // horários distintos: no mesmo milissegundo, quem desempata é o id
+    const em = (ms: number) => new Date(agora + ms);
+    await lancar(A.id, 'agente.publicado', 'agent', A.agente, { versao: 4, ...VENENO }, em(1));
+    await lancar(A.id, 'agente.conflito_confirmado', 'agent', A.agente, { versao: 4, quantidade: 1, ...VENENO }, em(2));
+    await lancar(A.id, 'agente.checagem_nao_rodou', 'agent', A.agente, { versao: 4, motivo: 'TEMPO_ESGOTADO', ...VENENO }, em(3));
+    await lancar(A.id, 'agente.alteracao_negada', 'agent', A.agente, { campos: ['ia.modelo', '+5548999990000'] }, em(4));
     for (const t of ['agente.webhook_gerado', 'agente.webhook_consultado', 'atendimento.concluido', 'agente.alerta_base']) await lancar(A.id, t, 'agent', A.agente, VENENO);
     await lancar(A.id, 'agente.publicado', 'agent', A.outroAgente, { versao: 91 });
     await lancar(B.id, 'agente.publicado', 'agent', A.agente, { versao: 92 });
@@ -123,6 +127,8 @@ describe('agente (cenário 10)', () => {
     const { itens } = await ok(upp.UPP, 'GET', url.agente(A));
     expect(resumo(itens)).toEqual([
       ['UPP', MARINA.nome, 'Tentou mudar um campo bloqueado'],
+      ['UPP', MARINA.nome, 'Checagem de conflito não rodou ao publicar a versão 4'],
+      ['UPP', MARINA.nome, 'Confirmou o conflito de regras ao publicar a versão 4'],
       ['UPP', MARINA.nome, 'Publicou a versão 4'],
       ['CLIENTE', A.nomeGestor, 'Arquivou o agente'],
       ['CLIENTE', A.nomeGestor, 'Criou o agente'],
