@@ -66,6 +66,9 @@ const CONGELADAS: Record<string, string> = {
   '0022_exemplos_dos_objetivos': 'f51c478d50abf93beccd42ef9141385cf4e12b0b5c0c280e973f2e0e67525de7',
   // DEV-364 (E4.2): só dados. Saudação e encerramento padrão dos dois Gestores, onde ainda for o texto de antes. Teste em migracao-0023.integracao.spec.ts.
   '0023_apresentacao_dos_gestores': 'bac2a187ee782f034e71e8e642e071937968b2f89ce7b7ee8f4ac90bf29eefdc',
+  // DEV-361 (E1.1): só dados. "Método" de SDR, Suporte e Recepcionista, onde está vazio. Teste em migracao-0025-metodo.integracao.spec.ts. A 0024 é das
+  // habilidades.
+  '0025_metodo_dos_agentes': 'f02440f37863d540a345ddb230da9afbea90bb8c101e05c2e72a82ae0fb09219',
 };
 
 describe('migrações congeladas', () => {
