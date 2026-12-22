@@ -227,9 +227,12 @@ como mensagem**, nem quando o agente conclui o atendimento sem escrever a desped
 - Compatibilidade, sem subir `versao_contrato`: motor novo com painel antigo (sem `nome`) põe o texto neutro **"nossa empresa"**; painel
   novo com motor antigo mostra o mesmo texto, porque o marcador é ele próprio entre dois caracteres invisíveis. Em nenhum caso aparece
   marcador cru. Prompt sem a seção (versão publicada antes) não é alterado.
-- Primeira mensagem: com memória por sessão, um atendimento novo chega ao modelo sem histórico, e ele sabe que é a primeira. **Limite
-  conhecido:** com memória por contato, as mensagens dos atendimentos anteriores chegam junto e nada diz ao modelo que o atendimento é
-  novo; ele pode não cumprimentar de novo. A solução espera decisão do João (`docs/especificacoes/dev-364-saudacao-e-pesquisa.md`, seção 5).
+- Primeira mensagem: com memória por sessão, um atendimento novo chega ao modelo sem histórico, e ele sabe que é a primeira. Com memória por
+  contato, as mensagens dos atendimentos anteriores chegam junto; por isso o motor guarda o `conversa_id` em cada mensagem salva
+  (`additional_kwargs`, que não vai ao provedor) e, quando a memória é de outro atendimento e o contato ainda não recebeu resposta neste,
+  acrescenta em `## Data e hora`: "Esta é a primeira mensagem de um atendimento novo. As mensagens anteriores são de outros atendimentos deste
+  contato. Cumprimente de novo, usando a saudação." (aprovado pelo João em 22/12). Só vale para prompt com a seção da saudação, e nunca no
+  teste. Memória salva antes desta regra não diz de qual atendimento é: na dúvida, o aviso não entra.
 
 #### Ordem do prompt e cache de prefixo
 

@@ -1034,23 +1034,65 @@ def test_memoria_por_sessao_atendimento_novo_chega_sem_historico(criar_motor: Cr
     assert _recebidas(fabrica) == ["voltei"]
 
 
-def test_memoria_por_contato_atendimento_novo_chega_igual_a_continuacao(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
-    # LIMITE CONHECIDO (contrato, "Saudação e encerramento"): com memória por contato, nada diz ao modelo que o atendimento é outro.
-    # Depende de decisão do João; quando a indicação existir, este teste muda.
-    fabrica = FabricaFalsa(lambda mensagens, resultados: "resposta")
-    motor = criar_motor(fabricas={"demonstracao": fabrica})
-    versao = cenario.snapshot("producao", prompt=PROMPT_SAUDACAO, memoria={"modo": "contato"})
+AVISO_ATENDIMENTO_NOVO = (
+    "Esta é a primeira mensagem de um atendimento novo. As mensagens anteriores são de outros atendimentos deste contato. "
+    "Cumprimente de novo, usando a saudação."
+)
 
-    def duas(conversa_1: str, conversa_2: str) -> tuple[str, list[str]]:
-        contato = f"ct-{uuid.uuid4().hex}"
-        for conversa, mensagem in ((conversa_1, "oi"), (conversa_2, "voltei")):
-            motor.ok(corpo(versao, mensagem, modo="producao", conversa_id=conversa, contato_id=contato))
-        return _sistema(fabrica).split("## Data e hora")[0], _recebidas(fabrica)
 
-    um, dois = f"at-{uuid.uuid4().hex}", f"at-{uuid.uuid4().hex}"
-    outro_atendimento, mesmo_atendimento = duas(um, dois), duas(um, um)
-    assert outro_atendimento == mesmo_atendimento
-    assert outro_atendimento[1] == ["oi", "resposta", "voltei"]
+class _ConversaPorContato:
+    """Manda mensagens do mesmo contato e diz se o aviso de atendimento novo foi junto em cada uma."""
+
+    def __init__(self, criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo, **snapshot: Any) -> None:
+        self.fabrica = FabricaFalsa(self._responder)
+        self._motor = criar_motor(fabricas={"demonstracao": self.fabrica})
+        self._versao = cenario.snapshot("producao", **{"prompt": PROMPT_SAUDACAO, "memoria": {"modo": "contato"}, **snapshot})
+        self._corpo, self._contato = corpo, f"ct-{uuid.uuid4().hex}"
+        self.falhar = False
+
+    def _responder(self, mensagens: Any, resultados: Any) -> str:
+        if self.falhar:
+            raise RuntimeError("provedor fora do ar")
+        return "resposta"
+
+    def mandar(self, atendimento: str, mensagem: str = "oi") -> bool:
+        saida = self._motor.ok(self._corpo(self._versao, mensagem, modo="producao", conversa_id=atendimento, contato_id=self._contato))
+        assert saida["status"] == ("falha" if self.falhar else "ok")
+        return AVISO_ATENDIMENTO_NOVO in _sistema(self.fabrica)
+
+
+def test_memoria_por_contato_avisa_so_na_primeira_mensagem_do_atendimento_novo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo)
+    um, dois, tres = (f"at-{uuid.uuid4().hex}" for _ in range(3))
+    # Primeiro contato de todos: não há atendimento anterior, a própria conversa vazia já diz que é a primeira mensagem.
+    assert [conversa.mandar(a) for a in (um, um, dois, dois, dois, tres)] == [False, False, True, False, False, True]
+    # A memória continua inteira e o aviso não entra nela; ele fica no fim variável, junto da data e hora.
+    assert _recebidas(conversa.fabrica) == ["oi", "resposta"] * 5 + ["oi"]
+    assert _sistema(conversa.fabrica).index("## Data e hora") < _sistema(conversa.fabrica).index(AVISO_ATENDIMENTO_NOVO)
+
+
+def test_aviso_de_atendimento_novo_volta_quando_a_primeira_mensagem_falhou(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    # A mensagem ficou na memória, mas o contato não recebeu nada: a próxima ainda precisa cumprimentar.
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo)
+    um, dois = (f"at-{uuid.uuid4().hex}" for _ in range(2))
+    conversa.mandar(um)
+    conversa.falhar = True
+    assert conversa.mandar(dois) is True
+    conversa.falhar = False
+    assert conversa.mandar(dois) is True
+    assert conversa.mandar(dois) is False
+
+
+def test_versao_sem_saudacao_nao_recebe_o_aviso_de_atendimento_novo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    # Agente publicado antes da seção da saudação (ou só com encerramento) continua exatamente como estava.
+    for prompt in (PROMPT_COM_MARCADORES, PROMPT_SAUDACAO.replace("## Saudação e encerramento", "## Encerramento")):
+        conversa = _ConversaPorContato(criar_motor, cenario, corpo, prompt=prompt)
+        assert [conversa.mandar(f"at-{uuid.uuid4().hex}") for _ in range(2)] == [False, False]
+
+
+def test_memoria_por_sessao_nunca_recebe_o_aviso_de_atendimento_novo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo, memoria={"modo": "sessao"})
+    assert [conversa.mandar(f"at-{uuid.uuid4().hex}") for _ in range(2)] == [False, False]
 
 
 # Frente H, item 1: o painel manda o fuso da empresa junto dos dados; a data e a hora atuais do prompt vão nesse fuso, para o agente
@@ -1097,3 +1139,27 @@ def test_cada_agente_responde_pela_revisao_da_sua_versao_publicada(motor: MotorD
 
     assert resposta(agente_a, cenario.agente_a1) == PREFIXO + depois
     assert resposta(agente_b, cenario.agente_a2) == PREFIXO + antes
+
+
+def test_atendimento_guardado_na_memoria_nao_vai_ao_provedor() -> None:
+    from langchain_core.messages import HumanMessage
+    from langchain_openai import ChatOpenAI
+
+    from motor.infrastructure.agente_langchain import CHAVE_ATENDIMENTO
+
+    mensagem = HumanMessage(content="oi", additional_kwargs={CHAVE_ATENDIMENTO: "at-segredo"})
+    for responses in (False, True):
+        pedido = ChatOpenAI(model="gpt-5-mini", api_key="sk-falsa", use_responses_api=responses)._get_request_payload([mensagem])
+        assert "at-segredo" not in json.dumps(pedido, default=str) and CHAVE_ATENDIMENTO not in json.dumps(pedido, default=str)
+
+
+def test_memoria_antiga_sem_o_atendimento_anotado_nao_conta_como_atendimento_novo() -> None:
+    from langchain_core.messages import HumanMessage
+
+    from motor.infrastructure.agente_langchain import CHAVE_ATENDIMENTO, atendimento_novo
+
+    antiga, resposta = HumanMessage(content="oi"), AIMessage(content="resposta")
+    de_outro = HumanMessage(content="oi", additional_kwargs={CHAVE_ATENDIMENTO: "at-1"})
+    assert atendimento_novo([], "at-2") is False
+    assert atendimento_novo([antiga, resposta], "at-2") is False
+    assert atendimento_novo([antiga, resposta, de_outro, resposta], "at-2") is True

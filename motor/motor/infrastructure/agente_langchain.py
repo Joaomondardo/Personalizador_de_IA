@@ -33,6 +33,9 @@ AVISO_FECHO = (
     "Escreva agora, em poucas frases, a resposta final ao contato com o que JÁ foi feito nesta conversa, sem afirmar nada que não tenha sido confirmado."
 )
 
+# Anotação na mensagem salva (memória por contato). O adaptador do provedor não a envia: do contato só vão o papel e o texto.
+CHAVE_ATENDIMENTO = "atendimento"
+
 
 def _chamadas_de_ferramenta(resposta: Any) -> bool:
     return any(isinstance(m, AIMessage) and getattr(m, "tool_calls", None) for m in _mensagens_da_resposta(resposta))
@@ -147,9 +150,32 @@ def converter_ferramenta(definicao: DefinicaoFerramenta) -> StructuredTool:
     )
 
 
+def atendimento_novo(salvas: Sequence[Any], atendimento: str) -> bool:
+    """A memória é de outro atendimento e o contato ainda não recebeu resposta neste?
+
+    Mensagem que falhou fica na memória sem resposta: a seguinte ainda conta como a primeira. Mensagem guardada antes de o atendimento ser
+    anotado (memória antiga) não diz de quem é: na dúvida, não é atendimento novo.
+    """
+    respondida = False
+    for mensagem in reversed(salvas):
+        if isinstance(mensagem, AIMessage):
+            respondida = respondida or bool(not mensagem.tool_calls and texto_da_mensagem(mensagem).strip())
+        elif isinstance(mensagem, HumanMessage):
+            de_quem = mensagem.additional_kwargs.get(CHAVE_ATENDIMENTO)
+            if de_quem != atendimento:
+                return de_quem is not None
+            if respondida:
+                return False
+    return False
+
+
 class ExecutorAgenteLangChain:
     def __init__(self, checkpointer: Any) -> None:
         self._checkpointer = checkpointer
+
+    def _mensagens_salvas(self, configuracao: Any) -> Sequence[Any]:
+        salvo = self._checkpointer.get_tuple(configuracao)
+        return salvo.checkpoint.get("channel_values", {}).get("messages") or [] if salvo else []
 
     def executar(
         self,
@@ -160,7 +186,15 @@ class ExecutorAgenteLangChain:
         identificador_conversa: str,
         mensagem: str,
         controle: ControleLimites,
+        atendimento: str | None = None,
+        prompt_atendimento_novo: str | None = None,
     ) -> str:
+        configuracao = {
+            "configurable": {"thread_id": identificador_conversa},
+            "recursion_limit": LIMITE_RECURSAO,
+        }
+        if atendimento and prompt_atendimento_novo and atendimento_novo(self._mensagens_salvas(configuracao), atendimento):
+            prompt = prompt_atendimento_novo
         agente = create_agent(
             modelo,
             tools=[converter_ferramenta(f) for f in ferramentas],
@@ -172,12 +206,9 @@ class ExecutorAgenteLangChain:
             ],
             checkpointer=self._checkpointer,
         )
-        configuracao = {
-            "configurable": {"thread_id": identificador_conversa},
-            "recursion_limit": LIMITE_RECURSAO,
-        }
+        entrada = HumanMessage(content=mensagem, additional_kwargs={CHAVE_ATENDIMENTO: atendimento} if atendimento else {})
         try:
-            estado = agente.invoke({"messages": [HumanMessage(content=mensagem)]}, config=configuracao)
+            estado = agente.invoke({"messages": [entrada]}, config=configuracao)
         except ErroExecucao:
             raise
         except ModelCallLimitExceededError:

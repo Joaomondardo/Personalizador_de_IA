@@ -609,7 +609,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
 | SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **feito** (`main`) | — |
 | SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E1.4 (C3) |
-| SAU-4 instruções e marcadores | DEV-364 | **feito** (branch `feat/saudacao-nas-instrucoes`) | João (atendimento novo com memória por contato) |
+| SAU-4 instruções e marcadores | DEV-364 | **feito** (o aviso de atendimento novo com memória por contato entrou em `feat/habilidades-quando-usar`) | |
 | SAU-5 tela de identidade | DEV-364 | **feito** (`main`) | — |
 | HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |

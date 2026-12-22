@@ -165,8 +165,13 @@ class ExecutorAgente(Protocol):
         identificador_conversa: str,
         mensagem: str,
         controle: ControleLimites,
+        atendimento: str | None = None,
+        prompt_atendimento_novo: str | None = None,
     ) -> str:
         """Roda o loop modelo → ferramenta → modelo com a memória da conversa e devolve a resposta final.
+
+        `atendimento` fica guardado junto da mensagem, só na memória. Se a memória mostrar que esta é a primeira mensagem de um atendimento
+        novo, vale `prompt_atendimento_novo` no lugar de `prompt`. Os dois só vêm na memória por contato.
 
         Levanta `ErroExecucao` (domínio) ao atingir limite ou em erro do provedor.
         """
