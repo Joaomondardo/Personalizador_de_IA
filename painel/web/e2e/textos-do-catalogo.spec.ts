@@ -173,7 +173,7 @@ test('editor: o gestor gera o endereço de ligação sem sair da tela, sem perde
   await expect(modal.getByText(/\/webhooks\//).first()).toBeVisible();
   // I5: dois passos curtos no lugar da frase solta.
   await expect(modal.getByText('Copie o endereço de ligação acima.')).toBeVisible();
-  await expect(modal.getByText('Cadastre o endereço no canal (no Uppchannel, "webhook").')).toBeVisible();
+  await expect(modal.getByText('Cadastre o endereço no canal (no Uppchannel, "webhook"): em Apps > Chatbot, abra o chatbot do canal e cole o endereço no passo que envia as mensagens.')).toBeVisible();
   await expect(modal.getByText('Cole este endereço no Uppchannel para o agente receber as conversas.')).toHaveCount(0);
   await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click();
 
@@ -192,7 +192,7 @@ test('Integração: sem chave aparecem os quatro passos, com chave somem, e nenh
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/integracao');
   await aguardarCasca(page);
-  for (const passo of ['Gere a chave de acesso (no Uppchannel, "token").', 'Cole a chave no campo abaixo e clique em “Guardar chave”.', 'Depois de guardada, só os 4 últimos caracteres aparecem.', 'Em “O que está ligado”, clique em “Testar ligação” para saber se a chave vale.']) {
+  for (const passo of ['Gere a chave de acesso (no Uppchannel, "token"): em Ajustes > Integrações, abra “Integração via API”, clique em “Configurar” e depois em “Novo”.', 'Cole a chave no campo abaixo e clique em “Guardar chave”.', 'Depois de guardada, só os 4 últimos caracteres aparecem.', 'Em “O que está ligado”, clique em “Testar ligação” para saber se a chave vale.']) {
     await expect(page.getByRole('listitem').filter({ hasText: passo })).toHaveCount(1);
   }
   await expect(page.getByLabel('Chave de acesso do Uppchannel')).toBeVisible();
