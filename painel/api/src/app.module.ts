@@ -14,6 +14,7 @@ import { GuiasModule } from './modulos/guias/guias.module';
 import { HabilidadesModule } from './modulos/habilidades/habilidades.module';
 import { PerfisModule } from './modulos/perfis/perfis.module';
 import { ProvedoresModule } from './modulos/provedores/provedores.module';
+import { RegistroModule } from './modulos/registro/registro.module';
 import { RetencaoModule } from './modulos/retencao/retencao.module';
 import { TempoRealModule } from './modulos/tempo-real/tempo-real.module';
 import { TesteModule } from './modulos/teste/teste.module';
@@ -40,6 +41,7 @@ import { TesteModule } from './modulos/teste/teste.module';
     AtendimentoModule,
     RetencaoModule,
     GuiasModule,
+    RegistroModule,
   ],
 })
 export class AppModule {}
