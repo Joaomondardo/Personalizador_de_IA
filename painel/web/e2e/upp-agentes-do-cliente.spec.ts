@@ -146,8 +146,18 @@ for (const tela of [{ nome: 'computador', width: 1440, height: 700 }, { nome: 'c
     await page.setViewportSize({ width: tela.width, height: tela.height });
     const { id } = await novoAgente();
     await abrirEditor(page, id);
-    await registro(page).scrollIntoViewIfNeeded();
-    await expect.poll(() => page.locator('#conteudo').evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    // Ao terminar de carregar, o chat de teste rola a página até ele e desfaz uma rolagem feita antes. Por isso lê antes de rolar:
+    // só passa quando a rolagem da volta anterior ficou.
+    await expect
+      .poll(
+        async () => {
+          const rolado = await page.locator('#conteudo').evaluate((el) => el.scrollTop);
+          await registro(page).scrollIntoViewIfNeeded();
+          return rolado;
+        },
+        { intervals: [500] },
+      )
+      .toBeGreaterThan(100);
     await expect(faixa(page)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
