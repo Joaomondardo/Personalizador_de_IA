@@ -26,9 +26,11 @@ test.describe('entrada no painel', () => {
     await expect(page).toHaveURL(/\/agentes$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Agentes' })).toBeVisible();
     const barra = page.getByRole('complementary', { name: 'Menu principal' });
-    for (const item of ['Agentes', 'Base de conhecimento', 'Integração', 'Habilidades', 'Guias']) {
+    for (const item of ['Agentes', 'Base de conhecimento', 'Integração', 'Guias']) {
       await expect(barra.getByRole('link', { name: item, exact: true })).toBeVisible();
     }
+    // Habilidades saiu do menu do cliente (E4.6); a página segue pelo endereço direto (ux-cliente-leigo e qa-21-12).
+    await expect(barra.getByRole('link', { name: 'Habilidades', exact: true })).toHaveCount(0);
     // Provedores sai do cliente na v2: o provedor e global, cuidado pela Upp.
     await expect(barra.getByRole('link', { name: 'Provedores', exact: true })).toHaveCount(0);
     await expect(barra.getByRole('link', { name: 'Empresas', exact: true })).toHaveCount(0);

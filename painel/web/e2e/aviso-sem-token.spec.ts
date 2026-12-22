@@ -1,6 +1,6 @@
 // Aviso "Publicado, mas as respostas não chegam ao cliente": agente publicado numa empresa sem o token do Uppchannel.
 // Aparece no topo do editor (fora do bloco recolhido "Consumo e webhook"), na janela de publicar, na lista de agentes e no
-// cartão (junto da situação do webhook), sempre com o link "Abrir Integração". É só aviso: não bloqueia a publicação. A fonte é a mesma da etapa Habilidades (GET /tenant/integration).
+// cartão, sempre com o link "Abrir Integração". É só aviso: não bloqueia a publicação. A fonte é a mesma da etapa Habilidades (GET /tenant/integration).
 // Só tela: a situação do token e a publicação são simuladas na resposta, no navegador (nada é publicado nem enviado ao Uppchannel).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -9,7 +9,8 @@ import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarC
 const TITULO = 'Publicado, mas as respostas não chegam ao cliente';
 const CORPO = 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.';
 const TITULO_LISTA = 'Há agente publicado, mas as respostas não chegam ao cliente';
-const CARTAO = 'Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.';
+const CORPO_LISTA = 'Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais.';
+const CARTAO = 'As respostas não chegam: falta a chave de acesso do Uppchannel.';
 const TITULO_PUBLICAR = 'Dá para publicar, mas as respostas não chegam ao cliente';
 const LINK = 'Abrir Integração';
 const PUBLICADA_EM = '2026-12-18T12:00:00.000Z';
@@ -141,7 +142,7 @@ test.describe('lista de agentes e cartão sem o token do Uppchannel', () => {
     await abrirLista(page);
     const alerta = page.getByRole('alert').filter({ hasText: TITULO_LISTA });
     await expect(alerta).toBeVisible();
-    await expect(alerta).toContainText(CORPO);
+    await expect(alerta).toContainText(CORPO_LISTA);
     await expect(alerta.getByRole('link', { name: LINK })).toHaveAttribute('href', '/integracao');
     // Cartão do publicado: aviso com link. O do rascunho não ganha aviso.
     await expect(cartao(page, publicado).getByText(CARTAO)).toBeVisible();

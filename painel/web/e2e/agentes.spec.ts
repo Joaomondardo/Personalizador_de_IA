@@ -335,7 +335,7 @@ test.describe('canal e integracao', () => {
     await aguardarCasca(page);
     await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
     await page.getByRole('button', { name: `Ações do agente ${nome}` }).click();
-    await page.getByRole('menuitem', { name: 'Webhook' }).click();
+    await page.getByRole('menuitem', { name: 'Ligar ao Uppchannel' }).click();
     const modal = page.getByRole('dialog', { name: `Webhook do agente ${nome}` });
     await modal.getByRole('button', { name: 'Gerar webhook' }).click();
     await expect(modal.getByText(/\/webhooks\//).first()).toBeVisible();

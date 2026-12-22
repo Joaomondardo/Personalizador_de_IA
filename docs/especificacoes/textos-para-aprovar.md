@@ -790,3 +790,62 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 | Guia da Upp, cadastrar um provedor, segunda frase do passo das faixas | Se mudar depois, os agentes que já existem não mudam de modelo. | guia-upp.ts |
 | Guia da Upp, liberar uma habilidade, passo novo | Em "Quando o agente usa", escreva em que situação o agente usa a habilidade. O cliente lê esse texto, e ele vale quando o agente for publicado de novo. | guia-upp.ts |
 | Guia da Upp, ligar a transferência, passo 4 (trocado) | Leia "Quando o agente usa", logo abaixo da habilidade. Para mudar a condição neste agente, escreva na etapa "Regras" quando e para quem transferir. | guia-upp.ts |
+
+## 34. Histórico, lista de agentes, horário da equipe e guia (E6.1, E7.1, E4.6 e E8.1, 22/12)
+
+Vieram prontos no pedido do João de 22/12: "Mudou: ...", "Primeira publicação", "Ver o que mudou", "Não publicado", "Escolha, personalize e publique os agentes que atendem os clientes da sua empresa.", "Falta ligar ao Uppchannel", "Ligar ao Uppchannel", "Pronto para receber mensagens", "Chave de acesso do Uppchannel", "Copiar para outros dias", "Usar o texto sugerido" e o título "Como definir o horário da equipe".
+
+**PROPOSTA: aguarda a aprovação do João.**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Histórico do agente e da empresa, nome do item no topo, com alterações não publicadas | Rascunho | ResumoPorEtapa.tsx |
+| Histórico do agente, botão do rascunho | Abrir o editor | versoes/conteudo.tsx |
+| Histórico, versão ou rascunho em que só mudou algo que a pessoa não vê, ou só a ordem dos itens | Nenhuma mudança nos campos que você pode ver. | ResumoPorEtapa.tsx |
+| Histórico do agente, enquanto lê o rascunho | Vendo o que mudou... | versoes/conteudo.tsx |
+| Histórico do agente, a leitura do rascunho falhou | Não foi possível ver o que mudou no rascunho. | versoes/conteudo.tsx |
+| Histórico da empresa, comparação de versões iguais | As duas versões são iguais. | dados-empresa/textos.ts |
+| Lista de agentes do cliente, cartão sem a chave de acesso (antes: "Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.") | As respostas não chegam: falta a chave de acesso do Uppchannel. | agentes/conteudo.tsx |
+| Lista de agentes do cliente, aviso no alto da página (antes: "Falta guardar o token do Uppchannel em Integração. Sem ele, ...") | Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais. | agentes/conteudo.tsx |
+| Horário da equipe, janela de copiar | Escolha os dias que vão ficar com o mesmo horário. O horário que eles têm hoje será trocado. | EtapaHorarioEquipe.tsx |
+| Horário da equipe, título da confirmação do texto sugerido | Trocar o seu texto pelo sugerido? | EtapaHorarioEquipe.tsx |
+| Horário da equipe, confirmação do texto sugerido | O texto que você escreveu será trocado por este: "{texto sugerido}" | EtapaHorarioEquipe.tsx |
+| Horário da equipe, botão da confirmação | Trocar o texto | EtapaHorarioEquipe.tsx |
+
+Guia do cliente (`_guias/tarefas.ts`). As tarefas depois da 7 andaram um número.
+
+| Onde aparece | Texto proposto |
+| --- | --- |
+| Tarefa 1, sumário, linha nova | Definir o horário da equipe / Horário da equipe |
+| Tarefa 1, sumário, última linha | Agentes e Integração |
+| Tarefa 2, abertura (só a segunda frase mudou) | Confira o nome e o modelo no cartão antes de editar. |
+| Tarefa 2, depois da imagem (só a segunda frase mudou) | Se você já tem um agente, clique no nome dele para abrir o editor. O cartão mostra só o que pede ação, como alterações não publicadas. |
+| Tarefa 2, tabela, Publicado | O agente tem uma versão em uso. O número e a data ficam em Histórico de versões, no menu de três pontos. |
+| Tarefa 2, tabela, Falta ligar ao Uppchannel | O agente ainda não recebe mensagens. Veja como ligar na tarefa 13. |
+| Tarefa 2, tabela, Falta a chave de acesso do Uppchannel | As respostas do agente não chegam ao cliente. O gestor da conta guarda a chave em Integração. |
+| Tarefa 2, última frase | O menu de três pontos do cartão reúne Histórico de versões, Ligar ao Uppchannel, Duplicar e Arquivar. |
+| Tarefa 6, tabela, Horário da equipe (acréscimo) | Veja a tarefa 8. |
+| Tarefa 7, abertura (só o fim mudou) | Para encaminhar um atendimento, confira a habilidade, o destino, a instrução do agente e o horário da equipe. |
+| Tarefa 7, passo 1 (o passo do menu lateral saiu) | No editor do agente, abra a etapa **Habilidades**. Ligue **Transferir para equipe** e confira quais equipes podem receber a conversa. Para uma pessoa específica, confira **Transferir para atendente**. |
+| Tarefa 7, passo 3 (só o fim mudou) | O passo a passo está na tarefa 8. |
+| Tarefa 8, abertura | O **horário da equipe** diz quando as pessoas da sua empresa podem assumir uma conversa. O agente responde a qualquer hora. Fora desse horário, ele avisa o cliente antes de transferir. |
+| Tarefa 8, título dos passos | Como cadastrar os dias e as horas |
+| Tarefa 8, passo 1 | No editor do agente, abra a etapa **Horário da equipe**. |
+| Tarefa 8, passo 2 | Se ainda não houver horário, use **Usar segunda a sexta, das 08:00 às 18:00**. Ou use **Adicionar faixa** no dia que você quer. |
+| Tarefa 8, passo 3 | Clique na hora para mudar o início ou o fim. Se a equipe para no almoço, use **Adicionar faixa** e deixe uma faixa antes e outra depois. |
+| Tarefa 8, passo 4 | Para repetir o horário, use **Copiar para outros dias**, marque os dias e clique em **Copiar**. O horário que eles tinham é trocado. |
+| Tarefa 8, passo 5 | Em **Orientação para fora do horário**, diga o que o agente deve explicar quando a equipe não está. **Usar o texto sugerido** preenche o campo para você. |
+| Tarefa 8, tabela, título e colunas | Qual é a diferença entre os dois horários? / Horário / Para que serve |
+| Tarefa 8, tabela, Horário da equipe | Fica no editor e vale só para aquele agente. Diz quando ele pode passar a conversa para uma pessoa. |
+| Tarefa 8, tabela, Horário de funcionamento | Fica em Sobre a empresa e vale para todos os agentes. Serve para responder quando a empresa abre. Veja a tarefa 6. |
+| Tarefa 8, quadro | Quando o novo horário começa a valer? O painel salva sozinho no rascunho. O agente em atendimento só usa o novo horário depois que você clicar em **Publicar**. |
+| Tarefa 12, passo 5 (só a primeira frase mudou) | Em **Mais ações**, abra **Histórico de versões** e confira o número e a data da versão nova. |
+| Tarefa 12, tabela, Histórico de versões (acréscimo) | Cada versão diz o que mudou. O rascunho com alterações aparece no topo, com o selo Não publicado. |
+| Tarefa 12, tabela, Ver o que mudou | Compara a versão com a anterior e mostra como cada campo era e como ficou. |
+| Tarefa 13, abertura | O agente precisa de duas ligações. O **endereço do agente (webhook)** é por onde o Uppchannel entrega as mensagens. A **chave de acesso do Uppchannel (token)** permite que as respostas voltem ao cliente. Confira o sentido da falha antes de alterar a integração. |
+| Tarefa 13, descrição da captura | Aviso da tela Integração sobre quem gera o endereço de cada agente. |
+| Tarefa 13, O agente não recebe mensagens | Confira se há uma versão publicada. Se o cartão do agente mostrar Falta ligar ao Uppchannel, o gestor da conta abre os três pontos, escolhe Ligar ao Uppchannel, gera o endereço (webhook) e o cadastra no canal, no Uppchannel. Quando o aviso some, o agente está pronto para receber mensagens. |
+| Tarefa 13, A resposta não chega ao cliente | Em Integração, confira se a chave de acesso (token) está guardada. O painel só descobre se ela vale quando o agente tenta responder. |
+| Tarefa 13, A transferência não acontece | No editor do agente, confira a etapa Habilidades, a equipe permitida e a instrução em Regras. |
+| Tarefa 13, pedido de ajuda, passo 2 (só o fim mudou) | Nas capturas, esconda os dados de contatos, a chave de acesso (token) e o endereço do agente (webhook). |
+| Tarefa 13, quadro | A chave de acesso do Uppchannel (token) permite o envio das respostas. Se precisar trocá-la, procure o gestor da sua conta. Não envie a chave ao suporte nem a remova para testar a conexão. |

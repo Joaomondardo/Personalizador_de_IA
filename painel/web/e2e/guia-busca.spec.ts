@@ -278,7 +278,7 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
     expect(new Set(todas.map((t) => t.id)).size).toBe(todas.length);
   });
 
-  test('o cliente tem as 12 tarefas do documento, na ordem dele', () => {
+  test('o cliente tem as 12 tarefas do documento, na ordem dele, e a do horario da equipe depois da transferencia', () => {
     expect(TAREFAS_CLIENTE.map((t) => t.titulo)).toEqual([
       'O que você precisa fazer?',
       'Como localizar e editar o agente certo',
@@ -287,6 +287,7 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
       'Como ajustar a apresentação e a linguagem',
       'Como atualizar produtos, contatos e horários',
       'Como orientar uma transferência para a equipe',
+      'Como definir o horário da equipe',
       'Como criar uma base e inserir conteúdo',
       'Como vincular a base e resolver pendências',
       'Como escolher o modelo e conferir o rascunho',
@@ -348,6 +349,19 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
   test('nada de "Atendimento geral" (modelo em rascunho desde a 0008); a grafia do Uppchannel e conferida em rotas-cortadas.spec.ts', () => {
     const texto = JSON.stringify(TAREFAS_CLIENTE);
     expect(texto).not.toContain('Atendimento geral');
+  });
+
+  // E8.1 e E4.6 (João, 22/12): o guia segue as telas novas e usa as palavras de quem não é técnico.
+  test('horario da equipe tem tarefa propria, "Habilidades" e a etapa do editor, e o nome tecnico so aparece entre parenteses', () => {
+    const horario = TAREFAS_CLIENTE.find((t) => t.id === 'horario-equipe')!;
+    expect([horario.etapa, horario.irParaEtapa]).toEqual(['horarios', 'horarios']);
+    const passos = trechosDaTarefa(horario).map((t) => semMarcacao(t.texto)).join('\n');
+    for (const botao of ['Copiar para outros dias', 'Usar o texto sugerido', 'Adicionar faixa']) expect(passos).toContain(botao);
+    const texto = TAREFAS_CLIENTE.flatMap((t) => trechosDaTarefa(t)).map((t) => semMarcacao(t.texto)).join('\n');
+    expect(texto).not.toMatch(/menu lateral, abra Habilidades/i);
+    expect(texto.replace(/\((webhook|token)\)/g, '')).not.toMatch(/webhook|token/i);
+    for (const daTela of ['Ligar ao Uppchannel', 'Falta ligar ao Uppchannel', 'pronto para receber mensagens', 'Ver o que mudou', 'Não publicado']) expect(texto).toContain(daTela);
+    for (const termo of ['webhook', 'token']) expect(buscarTarefas(TAREFAS_CLIENTE, { termo, publico: 'cliente' }).map((r) => r.tarefa.id), termo).toContain('integracao');
   });
 
   // Correções de 22/12: o que o texto do Mateus dizia diferente da tela (João liberou em 21/12).
