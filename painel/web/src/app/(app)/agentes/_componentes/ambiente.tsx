@@ -33,7 +33,7 @@ interface Ambiente {
   empresa: { id: string; nome: string } | null;
 }
 
-/** "a sua empresa" vira "a empresa do cliente" (e o mesmo com "equipe"): os textos das telas falam com o cliente. PROPOSTA (textos da Upp). */
+/** "a sua empresa" vira "a empresa do cliente" (e o mesmo com "equipe"): os textos das telas falam com o cliente. */
 export const falarComAUpp = (texto: string) => texto.replace(/([Ss])ua (empresa|equipe)/g, (_t, s: string, n: string) => (s === 'S' ? `A ${n} do cliente` : `${n} do cliente`));
 
 /** Sem provedor em volta, é o cliente: as telas dele não precisam saber que este ambiente existe. */

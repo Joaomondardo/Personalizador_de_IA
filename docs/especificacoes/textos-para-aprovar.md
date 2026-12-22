@@ -533,7 +533,7 @@ Marcas que repetem um texto já contado: as marcas de EtapaConhecimento (linhas 
 
 ## 26. Área da Upp: agentes do cliente (DEV-361, entrega 10)
 
-Textos que só a Upp lê, acrescentados depois do levantamento das 140 marcas (não entram na contagem da seção 25). X é o nome do cliente.
+Textos que só a Upp lê, acrescentados depois do levantamento das 140 marcas (não entram na contagem da seção 25). X é o nome do cliente. Aprovados pelo João em 22/12/2026.
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |

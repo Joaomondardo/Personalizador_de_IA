@@ -124,7 +124,7 @@ function avisoDosProdutos({ congelado, vinculada }: ProdutosDoCard): string {
 function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos, produtos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void; produtos?: ProdutosDoCard }) {
   const s = situacaoDoCard(card);
   const { raiz, empresa } = useAmbienteBases();
-  // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363). PROPOSTA (texto da Upp).
+  // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363).
   const editarNaBase = empresa ? { rotulo: 'Abrir a base', acessivel: `Abrir a base do card ${card.titulo}` } : { rotulo: 'Editar na base', acessivel: `Editar na base o card ${card.titulo}` };
   const destino = (baseId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
   // PROPOSTA (texto para a Upp): a dica diz só o que cada botão faz, e só os botões que o card mostra.

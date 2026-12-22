@@ -1,7 +1,7 @@
 import { formatarData } from '@/lib/formatar';
 import type { DetalheAgente } from '../../../../_api/agentes';
 
-// Textos: PROPOSTA (DEV-361, 8.1; aguardam aprovação do João).
+// Textos: DEV-361, 8.1.
 const QUEM = { EQUIPE_UPP: 'Equipe Upp', CLIENTE: 'Cliente' } as const;
 
 function quando(iso: string): string {

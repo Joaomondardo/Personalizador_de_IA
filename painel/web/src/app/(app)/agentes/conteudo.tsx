@@ -251,7 +251,7 @@ export function ConteudoAgentes() {
     </>
   );
 
-  // Na Área da Upp, a lista é uma aba da empresa: o cabeçalho da página é o da empresa. PROPOSTA (textos da Upp).
+  // Na Área da Upp, a lista é uma aba da empresa: o cabeçalho da página é o da empresa.
   if (empresa) {
     return (
       <section aria-labelledby="agentes-da-empresa">

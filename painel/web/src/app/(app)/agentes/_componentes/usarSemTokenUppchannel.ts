@@ -13,7 +13,7 @@ export function useSemTokenUppchannel(dep: string): boolean {
   return useCarregar((s) => semToken(s), [semToken, dep]).dados ?? false;
 }
 
-/** O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. PROPOSTA (textos da Upp). */
+/** O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. */
 export function textoDoToken(texto: string, naUpp: boolean): string {
   if (!naUpp) return texto;
   return texto.replace('Falta guardar o token', 'Falta o cliente guardar o token').replace('Confira o token', 'Peça ao cliente para conferir o token');

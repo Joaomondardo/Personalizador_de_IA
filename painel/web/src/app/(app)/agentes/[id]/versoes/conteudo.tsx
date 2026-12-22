@@ -257,7 +257,7 @@ export function ConteudoVersoes() {
           ) : (
             <>
               <p>A configuração desta versão vai para o rascunho. <strong>Isso não publica nada</strong>: a versão vigente continua atendendo até você publicar de novo.</p>
-              {/* PROPOSTA (texto da Upp, DEV-361, seção 5). */}
+              {/* Texto: DEV-361, seção 5. */}
               {empresa && <p>A versão volta inteira, inclusive os campos que o cliente não vê.</p>}
             </>
           )

@@ -9,7 +9,7 @@ interface Textos {
 
 /**
  * Textos da confirmação de arquivar e de trazer de volta, na lista e no editor. Para a equipe Upp (`cliente`: nome da empresa), dizem de qual
- * cliente é o agente e se ele está no ar (DEV-361, 3.5 e 11). PROPOSTA (textos da Upp).
+ * cliente é o agente e se ele está no ar (DEV-361, 3.5 e 11).
  */
 export function textosDeArquivar(agente: { nome: string; versaoPublicada: { numero: number } | null }, voltar: boolean, cliente: string | null): Textos {
   const versao = agente.versaoPublicada?.numero;

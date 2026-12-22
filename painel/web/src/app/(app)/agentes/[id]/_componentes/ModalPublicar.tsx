@@ -258,7 +258,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
         {!agente.testeValido && (
-          // Na Área da Upp ainda não há chat de teste (entrega 6 do DEV-361). PROPOSTA (texto da Upp).
+          // Na Área da Upp ainda não há chat de teste (entrega 6 do DEV-361).
           <Alerta tom="warning">{empresa ? 'Esta configuração ainda não foi testada no chat de teste. Dá para publicar mesmo assim.' : 'Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.'}</Alerta>
         )}
         {avisos.length > 0 && (

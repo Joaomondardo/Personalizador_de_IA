@@ -805,7 +805,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
 
 import { useEditor } from './_editor/contexto';
 
-/** Área da Upp: os campos desta etapa que o cliente não vê, para a pessoa contar na nota o que mudou neles. PROPOSTA (texto da Upp). */
+/** Área da Upp: os campos desta etapa que o cliente não vê, para a pessoa contar na nota o que mudou neles. */
 function OcultosAoCliente({ campos }: { campos: string[] }) {
   const { agente } = useEditor();
   const nomes = campos.filter((c) => agente.perfil.ocultosAoCliente?.includes(c)).map((c) => ROTULO_CAMPO[c] ?? c);
