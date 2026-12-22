@@ -32,6 +32,7 @@ import {
 } from './acoes';
 import { ValorLeitura } from './Campos';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
+import { textoDoToken } from '../../_componentes/usarSemTokenUppchannel';
 import { useEditor } from './contexto';
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -120,7 +121,7 @@ const MAX_LINHAS = 100;
 function ListaCatalogo({ catalogo, plural, rotuloBusca, linha }: { catalogo: Catalogo; plural: string; rotuloBusca: string; linha: (item: ItemCatalogo) => ReactNode }) {
   const [busca, setBusca] = useState('');
   const { itens, carregando, erro, carregar, recurso } = catalogo;
-  const { rotaIntegracao } = useAmbienteAgentes();
+  const { rotaIntegracao, empresa } = useAmbienteAgentes();
   if (erro && !itens) {
     return (
       <Alerta
@@ -134,7 +135,7 @@ function ListaCatalogo({ catalogo, plural, rotuloBusca, linha }: { catalogo: Cat
           </>
         }
       >
-        {TEXTO_FALHA[recurso]}
+        {textoDoToken(TEXTO_FALHA[recurso], empresa !== null)}
       </Alerta>
     );
   }
@@ -686,7 +687,7 @@ function useCargaCrm<T>(chave: string | null, buscar: (sinal: AbortSignal) => Pr
 }
 
 function FalhaCrm({ texto, carregando, aoTentar }: { texto: string; carregando: boolean; aoTentar: () => void }) {
-  const { rotaIntegracao } = useAmbienteAgentes();
+  const { rotaIntegracao, empresa } = useAmbienteAgentes();
   return (
     <Alerta
       tom="warning"
@@ -699,7 +700,7 @@ function FalhaCrm({ texto, carregando, aoTentar }: { texto: string; carregando: 
         </>
       }
     >
-      {texto}
+      {textoDoToken(texto, empresa !== null)}
     </Alerta>
   );
 }

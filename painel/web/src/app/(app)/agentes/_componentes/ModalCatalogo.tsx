@@ -25,7 +25,7 @@ const LIMITE_NOME_PADRAO = 120;
  */
 export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
   const { tratarErro } = useSessao();
-  const { api } = useAmbienteAgentes();
+  const { api, empresa } = useAmbienteAgentes();
   const toast = useToast();
   const [perfilId, setPerfilId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
@@ -115,7 +115,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
         ) : erroPerfis ? (
           <EstadoErro mensagem="Não foi possível carregar o catálogo de agentes." aoTentarDeNovo={recarregar} />
         ) : perfis.length === 0 ? (
-          <EstadoVazio nivel="cartao" titulo="O catálogo está vazio" descricao="A Upp ainda não publicou agentes no catálogo da sua empresa. Fale com a Upp para começar." />
+          <EstadoVazio nivel="cartao" titulo="O catálogo está vazio" descricao={empresa ? `Nenhum modelo está liberado para o cliente ${empresa.nome}. Um administrador da Upp pode liberar em Perfis.` : 'A Upp ainda não publicou agentes no catálogo da sua empresa. Fale com a Upp para começar.'} />
         ) : (
           <>
             <GrupoRadio rotulo="Agente do catálogo" valor={perfilId} aoMudar={(v) => { setPerfilId(v); setErroLocal(null); }}>

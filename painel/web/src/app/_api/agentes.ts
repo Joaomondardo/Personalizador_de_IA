@@ -109,6 +109,8 @@ export interface PerfilDoAgente {
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar. */
   obrigatorios: string[];
+  /** Só a Upp recebe: os campos que o cliente não vê. */
+  ocultosAoCliente?: string[];
 }
 
 /** Um tom como a API manda (lista unica, TOM-4): rotulo, descricao, exemplo e sugestoes com os marcadores {{nome}} e {{empresa}}. */

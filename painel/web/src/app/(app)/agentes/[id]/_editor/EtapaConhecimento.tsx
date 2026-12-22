@@ -10,6 +10,7 @@ import { ROTULO_TIPO_BASE, type ResumoBase } from '../../../../_api/bases';
 import type { SituacaoBase, VinculoBase } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { CardsDaBase } from './CardsDaBase';
 import { useEditor } from './contexto';
 import { condicaoVale } from './respostas';
@@ -27,6 +28,7 @@ export function EtapaConhecimento() {
   const cards = (conhecimento?.cards ?? []).map((c) => (c.obrigatorioSe ? { ...c, obrigatorio: condicaoVale(c.obrigatorioSe, agente.perfil.objetivos ?? [], config.objetivo) } : c));
   const { tratarErro, sessao } = useSessao();
   const { api: basesApi, raiz: raizDasBases } = useAmbienteBases();
+  const { falar } = useAmbienteAgentes();
   const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id, basesApi]);
   const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
   const [erro, setErro] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function EtapaConhecimento() {
       <section aria-labelledby="bases-vinculadas">
         <h3 id="bases-vinculadas" className="u-agente-grupo__titulo">Bases do agente</h3>
         {vinculos.length === 0 ? (
-          <EstadoVazio nivel="cartao" titulo="Nenhuma base vinculada" descricao={`Sem bases, o agente não tem informações da sua empresa para consultar. ${podeEditar ? 'Você pode testá-lo assim, mas ele vai responder só com o que está na configuração.' : 'Ele responde só com o que está na configuração.'}`} />
+          <EstadoVazio nivel="cartao" titulo="Nenhuma base vinculada" descricao={falar(`Sem bases, o agente não tem informações da sua empresa para consultar. ${podeEditar ? 'Você pode testá-lo assim, mas ele vai responder só com o que está na configuração.' : 'Ele responde só com o que está na configuração.'}`)} />
         ) : (
           <ul className="u-agente-bases">
             {vinculos.map((v) => (
@@ -98,7 +100,7 @@ export function EtapaConhecimento() {
           ) : catalogo.erro ? (
             <EstadoErro mensagem="Não foi possível carregar as bases da empresa." aoTentarDeNovo={catalogo.recarregar} tentando={catalogo.recarregando} />
           ) : disponiveis.length === 0 ? (
-            <EstadoVazio nivel="cartao" titulo={(catalogo.dados ?? []).length === 0 ? 'Sua empresa ainda não tem bases' : 'Todas as bases já estão neste agente'} descricao="Crie uma base com documentos, links ou perguntas e respostas e volte aqui para vinculá-la." acao={<BotaoLink href={raizDasBases} variante="outline-primary">Ir para as bases</BotaoLink>} />
+            <EstadoVazio nivel="cartao" titulo={(catalogo.dados ?? []).length === 0 ? falar('Sua empresa ainda não tem bases') : 'Todas as bases já estão neste agente'} descricao="Crie uma base com documentos, links ou perguntas e respostas e volte aqui para vinculá-la." acao={<BotaoLink href={raizDasBases} variante="outline-primary">Ir para as bases</BotaoLink>} />
           ) : (
             <ul className="u-agente-bases">
               {disponiveis.map((b) => (
@@ -114,6 +116,7 @@ export function EtapaConhecimento() {
 
 function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v: VinculoBase; editavel: boolean; trabalhando: boolean; aoRemover: () => void; aoAtualizar: () => void }) {
   const { raiz } = useAmbienteBases();
+  const { falar } = useAmbienteAgentes();
   const s = SITUACAO[v.situacao];
   return (
     <li className="u-agente-base">
@@ -125,7 +128,7 @@ function LinhaVinculo({ v, editavel, trabalhando, aoRemover, aoAtualizar }: { v:
         <p className="u-agente-base__meta">{v.numeroRevisao !== null ? `Usando a revisão ${v.numeroRevisao}.` : 'Revisão não encontrada.'}</p>
         {v.situacao === 'REVISAO_NOVA' && <p className="u-agente-base__aviso"><Icone nome="info" />A base mudou depois que você a vinculou. Atualize para o agente usar o conteúdo novo e publique de novo.</p>}
         {v.situacao === 'BASE_ARQUIVADA' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base foi arquivada. O agente não pode ser publicado com ela: remova-a ou peça para restaurar a base.</p>}
-        {v.situacao === 'INDISPONIVEL' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base não está mais disponível para a sua empresa. Remova-a do agente.</p>}
+        {v.situacao === 'INDISPONIVEL' && <p className="u-agente-base__aviso"><Icone nome="alerta" />{falar('Esta base não está mais disponível para a sua empresa. Remova-a do agente.')}</p>}
       </div>
       {editavel && (
         <div className="u-agente-base__acoes">

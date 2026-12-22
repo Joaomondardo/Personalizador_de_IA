@@ -65,7 +65,7 @@ for (const papel of ['MASTER', 'UPP'] as const) {
 
     await page.goto(EMPRESA);
     await aguardarCasca(page);
-    await expect(page.getByRole('tab', { name: 'Agentes e webhooks' })).toHaveCount(papel === 'MASTER' ? 1 : 0);
+    await expect(page.getByRole('tab', { name: 'Webhooks' })).toHaveCount(papel === 'MASTER' ? 1 : 0);
     await page.getByRole('tab', { name: 'Bases' }).click();
     await expect(page).toHaveURL(new RegExp(`${BASES}$`));
     await expect(page).toHaveTitle(`Bases · ${nomeEmpresa} · Personalizador`);

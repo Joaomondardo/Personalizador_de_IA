@@ -32,7 +32,7 @@ export function ConteudoBase() {
   const id = parametros.baseId ?? parametros.id;
   // Aberta a partir de um card do agente (E3.1): o que for adicionado fica marcado nesse card.
   const busca = useSearchParams();
-  const emFoco = useCardDoAgente(naUpp ? null : busca.get('agente'), busca.get('card'));
+  const emFoco = useCardDoAgente(busca.get('agente'), busca.get('card'));
   const cardDoItem = emFoco.card ? { id: emFoco.card.id, titulo: emFoco.card.titulo } : null;
   const tituloDoCard = (cardId: string | null | undefined) => (cardId ? emFoco.cards.find((c) => c.id === cardId)?.titulo : undefined);
   const { sessao, tratarErro, marcarExpirada } = useSessao();

@@ -23,4 +23,6 @@ export interface PaginaRegistro {
 export const registroApi = {
   daEmpresa: (tenantId: string, cursor?: string, sinal?: AbortSignal) =>
     api.get<PaginaRegistro>(`/tenants/${encodeURIComponent(tenantId)}/empresa/registro`, { consulta: { limite: 25, cursor }, sinal }),
+  doAgente: (tenantId: string, agenteId: string, cursor?: string, sinal?: AbortSignal) =>
+    api.get<PaginaRegistro>(`/tenants/${encodeURIComponent(tenantId)}/agents/${encodeURIComponent(agenteId)}/registro`, { consulta: { limite: 25, cursor }, sinal }),
 };

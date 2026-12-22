@@ -19,6 +19,10 @@ import { etapasDoGuia } from '../../../_guias/etapas';
 import { TAREFAS_CLIENTE } from '../../../_guias/tarefas';
 import { TEXTOS_GUIA } from '../../../_guias/textos';
 import { useAmbienteAgentes } from '../_componentes/ambiente';
+import { textosDeArquivar } from '../_componentes/arquivar';
+import { AvisoSemWebhook } from '../_componentes/AvisoSemWebhook';
+import { QuadroRegistro } from '../../../_componentes/registro/QuadroRegistro';
+import { registroApi } from '../../../_api/registro';
 import { MenuAcoes, type AcaoMenu } from '../_componentes/MenuAcoes';
 import { ModalDuplicar } from '../_componentes/ModalDuplicar';
 import { SeloEstado } from '../_componentes/SeloEstado';
@@ -39,7 +43,7 @@ import { EtapaObjetivo, EtapaQuem } from './_editor/EtapaQuem';
 import { EtapaFormatacao } from './_editor/EtapaFormatacao';
 import { LIMITE_FIXO_TEXTO } from './_editor/troca-tom';
 import { segundosDoEnvio } from '../../../_api/formatacao';
-import { ETAPAS, LIMITE_PADRAO, TEXTO_HABILIDADE_ACAO, etapaDaPendencia, etapaDaTela, etapaObjetivoVisivel, etapaVisivel, nivelDoCampo, type DefinicaoEtapa } from './_editor/vocabulario';
+import { ROTULO_CAMPO, ETAPAS, LIMITE_PADRAO, TEXTO_HABILIDADE_ACAO, etapaDaPendencia, etapaDaTela, etapaObjetivoVisivel, etapaVisivel, nivelDoCampo, type DefinicaoEtapa } from './_editor/vocabulario';
 import { tituloDoObjetivo } from './_editor/esteira';
 import { gravarCiencia, itensDeAviso, lerCiencia } from './_editor/esteira';
 import { AvisoEstouCiente } from './_editor/AvisoEstouCiente';
@@ -91,6 +95,9 @@ function TesteTelaCheia({ aoFechar, children }: { aoFechar: () => void; children
   );
 }
 
+/** De quanto em quanto tempo a Upp confere se o conteúdo de um card ficou pronto. */
+const INTERVALO_CARDS_MS = 10_000;
+
 export function ConteudoEditorAgente() {
   const { api, raiz, empresaId } = useAmbienteAgentes();
   // Na Área da Upp, `[id]` é a empresa e o agente vem em `[agenteId]`.
@@ -136,7 +143,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   const router = useRouter();
   const toast = useToast();
   const { tratarErro, marcarExpirada } = useSessao();
-  const { api, raiz, dadosEmpresa, empresaId, rotaDadosDaEmpresa } = useAmbienteAgentes();
+  const { api, raiz, dadosEmpresa, empresaId, empresa, linkDaEmpresa, falar } = useAmbienteAgentes();
+  const naUpp = empresa !== null;
 
   // ----- apoios -----
   const validacaoCarga = useCarregar((s) => api.validacao(agenteId, s), [agenteId]);
@@ -186,7 +194,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // sendo salvo nao se perde: salvar o vinculo tambem relê o agente logo depois. Conexao que caiu e voltou: relê, porque pode ter perdido aviso.
   const basesVinculadas = useRef<ReadonlySet<string>>(new Set());
   basesVinculadas.current = new Set(agente.conhecimento?.vinculos.map((v) => v.baseId));
+  // A Upp não recebe os eventos da empresa (a etapa Conhecimento pergunta de novo, abaixo).
   useEffect(() => {
+    if (naUpp) return;
     const fechar = abrirTempoRealSeguro(
       {
         'agente.alerta_base': (d) => {
@@ -200,7 +210,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       { aoReconectar: atualizarEstado },
     );
     return fechar;
-  }, [agenteId, atualizarEstado, marcarExpirada]);
+  }, [agenteId, naUpp, atualizarEstado, marcarExpirada]);
 
   // ----- permissoes e contexto -----
   const arquivado = agente.estado === 'ARQUIVADO';
@@ -309,9 +319,9 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         cards: agente.conhecimento?.cards ?? [],
         empresa: empresaCarga.dados?.rascunho.dados ?? null,
         nomeHabilidade: (chave) => TEXTO_HABILIDADE_ACAO[chave]?.nome ?? catalogoHabilidades[chave]?.nome ?? chave,
-        rotaDadosDaEmpresa,
+        linkDaEmpresa,
       }),
-    [perfil, rascunho.config, agente.conhecimento, empresaCarga.dados, catalogoHabilidades, rotaDadosDaEmpresa],
+    [perfil, rascunho.config, agente.conhecimento, empresaCarga.dados, catalogoHabilidades, linkDaEmpresa],
   );
   const [ciencia, setCiencia] = useState<string[]>([]);
   useEffect(() => setCiencia(lerCiencia(agenteId)), [agenteId]);
@@ -377,7 +387,8 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
 
   // ----- teste -----
   // Agente arquivado e somente leitura: sem botao nem painel de teste.
-  const podeUsarTeste = !arquivado;
+  // O teste pela Upp é a entrega 6 do DEV-361: até lá, a API recusa.
+  const podeUsarTeste = !arquivado && !naUpp;
   // Mesmo limite do CSS (@container conteudo (min-width: 70rem)): a largura que importa e a que sobra ao lado da barra lateral.
   const largo = useLarguraConteudo(1120);
   // Celular: abaixo do limite em que as etapas viram lista ao lado (45rem no CSS). Comeca falso, como `useMedia`.
@@ -442,7 +453,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // O webhook ja esta no bloco "Consumo e webhook": o aviso geral que diz o mesmo nao se repete.
   const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL');
   let motivoPublicar: string | null = null;
-  if (arquivado) motivoPublicar = 'Restaure o agente para poder publicar.';
+  if (arquivado) motivoPublicar = `${naUpp ? 'Reative' : 'Restaure'} o agente para poder publicar.`;
   else if (rascunho.conflito) motivoPublicar = 'Recarregue o agente para continuar.';
   else if (Object.keys(rascunho.errosCampo).length > 0) motivoPublicar = 'Corrija os campos destacados no formulário.';
   else if (rascunho.publicarEspera) motivoPublicar = 'Aguarde o salvamento terminar.';
@@ -450,6 +461,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   else if (!v.podePublicar) motivoPublicar = etapasComPendencia.length > 0 ? `Resolva as pendências antes de publicar (${etapasComPendencia.map((e) => e.curto).join(', ')}).` : 'Resolva as pendências antes de publicar.';
   else if (agente.estado === 'PUBLICADO' && !agente.alteracoesPendentes && !agente.promptDesatualizado && !rascunho.linkVaiSerGravado) motivoPublicar = 'Não há alterações para publicar.';
 
+  const textosArquivar = textosDeArquivar(agente, arquivado, empresa?.nome ?? null);
   async function alternarArquivamento() {
     setAcaoCarregando(true);
     setErroAcao(null);
@@ -457,12 +469,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       if (arquivado) {
         const novo = await api.restaurar(agenteId);
         carga.setDados(novo);
-        toast.sucesso('Agente restaurado.');
+        toast.sucesso(textosArquivar.sucesso);
       } else {
         await rascunho.descarregar();
         const novo = await api.arquivar(agenteId);
         carga.setDados(novo);
-        toast.sucesso('Agente arquivado. O histórico foi preservado.');
+        toast.sucesso(textosArquivar.sucesso);
       }
       setArquivando(false);
       recarregarValidacaoRef.current();
@@ -477,10 +489,26 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     ...(agente.permissoes.editar && !arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => setDuplicando(true) }] : []),
     { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `${raiz}/${agenteId}/versoes` },
     ...(agente.permissoes.arquivar && !arquivado ? [{ rotulo: 'Arquivar', icone: 'caixa' as const, perigo: true, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
-    ...(agente.permissoes.restaurar && arquivado ? [{ rotulo: 'Restaurar', icone: 'recarregar' as const, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
+    ...(agente.permissoes.restaurar && arquivado ? [{ rotulo: naUpp ? 'Reativar' : 'Restaurar', icone: 'recarregar' as const, aoClicar: () => { setErroAcao(null); setArquivando(true); } }] : []),
   ];
 
   const nomeExibido = rascunho.config.identidade?.nome?.trim() || agente.nome;
+
+  // Na Área da Upp, a aba do navegador diz o agente e de qual cliente ele é.
+  useEffect(() => {
+    if (empresa) document.title = `${agente.nome} · ${empresa.nome} · Personalizador`;
+  }, [empresa, agente.nome]);
+  const buscarRegistro = useCallback((cursor?: string, sinal?: AbortSignal) => registroApi.doAgente(empresaId, agenteId, cursor, sinal), [empresaId, agenteId]);
+
+  // Sem os eventos da empresa, a Upp pergunta de novo enquanto falta conteúdo num card da base (o item pode ter acabado de ficar pronto).
+  const esperandoCard = naUpp && !arquivado && etapaId === 'conhecimento' && (agente.conhecimento?.vinculos.length ?? 0) > 0 && (agente.conhecimento?.cards ?? []).some((c) => !c.preenchido);
+  useEffect(() => {
+    if (!esperandoCard) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === 'visible') atualizarEstado();
+    }, INTERVALO_CARDS_MS);
+    return () => window.clearInterval(t);
+  }, [esperandoCard, atualizarEstado]);
 
   // Consumo e webhook: um bloco so, recolhido, com a situacao de cada um no resumo. Na tela larga fica acima das etapas; na estreita
   // (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar. O titulo "Consumo e webhook" e PROPOSTA de texto
@@ -494,11 +522,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
       </summary>
       <div className="u-stack u-editor__resumo-corpo">
         {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
-        {!agente.canal.configurado && !agente.versaoPublicada && (
-          <Alerta tom="info" semAnuncio acao={<BotaoLink href={raiz} variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
-            Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
-          </Alerta>
-        )}
+        {!agente.canal.configurado && !agente.versaoPublicada && <AvisoSemWebhook publicado={false} />}
         <IndicadorConsumo />
       </div>
     </details>
@@ -514,9 +538,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           descricao={`Perfil: ${perfil.nome}`}
           acoesSecundarias={
             <>
-              <Botao variante="secondary" icone="ajuda" aria-haspopup="dialog" onClick={() => setGuiaAberto(true)}>
-                {TEXTOS_GUIA.guiaRapido}
-              </Botao>
+              {/* O guia rápido é o do cliente; a Upp tem o dela no menu. */}
+              {!naUpp && (
+                <Botao variante="secondary" icone="ajuda" aria-haspopup="dialog" onClick={() => setGuiaAberto(true)}>
+                  {TEXTOS_GUIA.guiaRapido}
+                </Botao>
+              )}
               {podeUsarTeste && (
                 <Botao variante={mostrarDock || mostrarTela ? 'secondary' : 'primary'} icone="enviar" aria-pressed={mostrarDock || mostrarTela} onClick={alternarTeste}>
                   {mostrarDock || mostrarTela ? 'Ocultar teste' : 'Testar'}
@@ -574,7 +601,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
                     {p.referencia === 'empresa' && (
                       <>
                         {' '}
-                        <Link href={rotaDadosDaEmpresa}>Abrir os dados da empresa</Link>
+                        <Link href={linkDaEmpresa.href}>Abrir os dados da empresa</Link>
                       </>
                     )}
                   </li>
@@ -593,15 +620,11 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
           {/* EMP-6: junto do aviso de ajustes nao publicados do agente (selo acima). */}
           {!arquivado && <AvisoEmpresaNaoPublicada />}
           {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
-          {!arquivado && agente.versaoPublicada && !agente.canal.configurado && (
-            <Alerta tom="warning" titulo="Publicado, mas ainda não recebe conversas" acao={<BotaoLink href={raiz} variante="outline-primary" tamanho="sm">Ir para a lista de agentes</BotaoLink>}>
-              Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente. Na lista de agentes, abra o menu &ldquo;...&rdquo; do cartão deste agente e escolha &ldquo;Webhook&rdquo;.
-            </Alerta>
-          )}
+          {!arquivado && agente.versaoPublicada && !agente.canal.configurado && <AvisoSemWebhook publicado />}
           {/* Também fora do bloco recolhido: publicado e sem o token do Uppchannel, o agente responde e a resposta não sai. */}
           {!arquivado && agente.versaoPublicada && <AvisoSemTokenUppchannel agenteId={agenteId} />}
           {arquivado && (
-            <Alerta tom="warning" titulo="Este agente está arquivado" acao={agente.permissoes.restaurar ? <Botao variante="outline-primary" tamanho="sm" onClick={() => { setErroAcao(null); setArquivando(true); }}>Restaurar agente</Botao> : undefined}>
+            <Alerta tom="warning" titulo="Este agente está arquivado" acao={agente.permissoes.restaurar ? <Botao variante="outline-primary" tamanho="sm" onClick={() => { setErroAcao(null); setArquivando(true); }}>{textosArquivar.rotuloConfirmar}</Botao> : undefined}>
               Ele não atende conversas e está somente para leitura. O histórico e as versões estão preservados.
             </Alerta>
           )}
@@ -681,11 +704,12 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
               <header className="u-card__head">
                 <div className="u-break">
                   <h2 id="titulo-etapa" ref={tituloEtapa} tabIndex={-1} className="u-card__titulo">{tituloDe(etapa)}</h2>
-                  <p className="u-card__desc">{etapa.descricao}</p>
+                  <p className="u-card__desc">{falar(etapa.descricao)}</p>
                 </div>
               </header>
               <div className="u-card__body">
                 <PendenciasDaEtapa id={etapa.id} naTela={etapas} />
+                <OcultosAoCliente campos={etapa.campos} />
                 {/* Fica montado para nao perder o que foi digitado ao trocar de etapa (este formulario salva por botao). */}
                 <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} /></div>
                 <ConteudoEtapa id={etapa.id} />
@@ -712,6 +736,11 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
 
           {mostrarDock && <aside className="u-editor__teste" aria-label="Teste do agente">{painelTeste(() => setTesteEscolha(false))}</aside>}
         </div>
+        {naUpp && (
+          <div className="u-agente-espaco-topo">
+            <QuadroRegistro buscar={buscarRegistro} marca={`${agente.revisaoRascunho}/${agente.versaoPublicada?.numero ?? 0}/${agente.estado}`} rotulos={ROTULO_CAMPO} />
+          </div>
+        )}
       </Pagina>
 
       {mostrarTela && <TesteTelaCheia aoFechar={() => setTesteEscolha(false)}>{painelTeste(() => setTesteEscolha(false))}</TesteTelaCheia>}
@@ -755,15 +784,27 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
         carregando={acaoCarregando}
         erro={erroAcao}
         destrutivo={!arquivado}
-        titulo={arquivado ? 'Restaurar este agente?' : 'Arquivar este agente?'}
-        rotuloConfirmar={arquivado ? 'Restaurar agente' : 'Arquivar agente'}
-        descricao={arquivado ? <p>O agente volta para a lista. O histórico e a última versão publicada são preservados.</p> : <p><strong>{agente.nome}</strong> deixa de atender novas conversas. O histórico e as versões publicadas ficam guardados, e você pode restaurá-lo depois.</p>}
+        titulo={textosArquivar.titulo}
+        rotuloConfirmar={textosArquivar.rotuloConfirmar}
+        descricao={textosArquivar.descricao}
       />
     </ProvedorEditor>
   );
 }
 
 import { useEditor } from './_editor/contexto';
+
+/** Área da Upp: os campos desta etapa que o cliente não vê, para a pessoa contar na nota o que mudou neles. PROPOSTA (texto da Upp). */
+function OcultosAoCliente({ campos }: { campos: string[] }) {
+  const { agente } = useEditor();
+  const nomes = campos.filter((c) => agente.perfil.ocultosAoCliente?.includes(c)).map((c) => ROTULO_CAMPO[c] ?? c);
+  if (nomes.length === 0) return null;
+  return (
+    <p className="u-help u-agente-espaco">
+      {nomes.length === 1 ? 'O cliente não vê este campo' : 'O cliente não vê estes campos'}: {nomes.join(', ')}.
+    </p>
+  );
+}
 
 /** Pendencias da etapa vindas de /validation, menos as que ja aparecem marcadas no proprio campo. */
 function PendenciasDaEtapa({ id, naTela }: { id: IdEtapa; naTela: ReadonlyArray<{ id: string }> }) {

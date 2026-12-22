@@ -20,12 +20,16 @@ interface Ambiente {
   semToken: typeof semTokenUppchannel;
   /** Endereço da lista; cada agente fica em `${raiz}/:id`. As bases têm o ambiente delas (`useAmbienteBases`). */
   raiz: string;
-  rotaDadosDaEmpresa: string;
+  /** Onde os dados da empresa são editados. */
+  linkDaEmpresa: { href: string; rotulo: string };
   /** Tela Integração. `null` na Área da Upp: o token é só do cliente. */
   rotaIntegracao: string | null;
   /** Empresa aberta pela equipe Upp; `null` quando é o cliente nos próprios agentes. */
   empresa: { id: string; nome: string } | null;
 }
+
+/** "a sua empresa" vira "a empresa do cliente" (e o mesmo com "equipe"): os textos das telas falam com o cliente. PROPOSTA (textos da Upp). */
+export const falarComAUpp = (texto: string) => texto.replace(/([Ss])ua (empresa|equipe)/g, (_t, s: string, n: string) => (s === 'S' ? `A ${n} do cliente` : `${n} do cliente`));
 
 /** Sem provedor em volta, é o cliente: as telas dele não precisam saber que este ambiente existe. */
 const DO_CLIENTE: Ambiente = {
@@ -37,18 +41,18 @@ const DO_CLIENTE: Ambiente = {
   crm: catalogoCrmApi,
   semToken: semTokenUppchannel,
   raiz: '/agentes',
-  rotaDadosDaEmpresa: '/empresa',
+  linkDaEmpresa: { href: '/empresa', rotulo: 'Abrir Sobre a empresa' },
   rotaIntegracao: '/integracao',
   empresa: null,
 };
 const Contexto = createContext<Ambiente>(DO_CLIENTE);
 
-/** `empresaId` e `nomeDaEmpresa`: a dona dos agentes na tela. Para o cliente, a conta da sessão; para a Upp, a empresa aberta. */
+/** `falar`: o texto que fala com o cliente, ajustado quando quem lê é a Upp. `empresaId` e `nomeDaEmpresa`: a dona dos agentes na tela. Para o cliente, a conta da sessão; para a Upp, a empresa aberta. */
 export function useAmbienteAgentes() {
   const ambiente = useContext(Contexto);
   const { conta } = useSessao().sessao;
   const { id, nome } = ambiente.empresa ?? conta;
-  return useMemo(() => ({ ...ambiente, empresaId: id, nomeDaEmpresa: nome }), [ambiente, id, nome]);
+  return useMemo(() => ({ ...ambiente, empresaId: id, nomeDaEmpresa: nome, falar: ambiente.empresa ? falarComAUpp : (texto: string) => texto }), [ambiente, id, nome]);
 }
 
 /** As telas de agente, e as de base, na Área da Upp, para uma empresa (DEV-361): rotas, endereços e textos passam a ser os dela. */
@@ -63,7 +67,7 @@ export function AmbienteAgentesDaEmpresa({ id, nome, children }: { id: string; n
       crm: catalogoCrmApiDe(id),
       semToken: (sinal) => semTokenUppchannelDe(id, sinal),
       raiz: `/upp/empresas/${id}/agentes`,
-      rotaDadosDaEmpresa: `/upp/empresas/${id}?aba=dados`,
+      linkDaEmpresa: { href: `/upp/empresas/${id}?aba=dados`, rotulo: 'Abrir os dados da empresa' },
       rotaIntegracao: null,
       empresa: { id, nome },
     }),

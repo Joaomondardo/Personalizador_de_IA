@@ -2,7 +2,7 @@
 
 import { Alerta, BotaoLink } from '@/componentes';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
-import { TEXTOS_SEM_TOKEN as T, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
+import { TEXTOS_SEM_TOKEN as T, textoDoToken, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 /**
  * Aviso no topo do editor: o agente está publicado, mas a empresa não guardou o token do Uppchannel, e sem ele a resposta
@@ -11,11 +11,11 @@ import { TEXTOS_SEM_TOKEN as T, useSemTokenUppchannel } from '../../_componentes
  */
 export function AvisoSemTokenUppchannel({ agenteId }: { agenteId: string }) {
   const semToken = useSemTokenUppchannel(agenteId);
-  const { rotaIntegracao } = useAmbienteAgentes();
+  const { rotaIntegracao, empresa } = useAmbienteAgentes();
   if (!semToken) return null;
   return (
     <Alerta tom="warning" titulo={T.titulo} acao={rotaIntegracao ? <BotaoLink href={rotaIntegracao} variante="outline-primary" tamanho="sm">{T.link}</BotaoLink> : undefined}>
-      {T.corpo}
+      {textoDoToken(T.corpo, empresa !== null)}
     </Alerta>
   );
 }

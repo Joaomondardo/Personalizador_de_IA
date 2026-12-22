@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { Alerta, LinkTexto } from '@/componentes';
 import { useCarregar } from '@/lib/usarCarregar';
 import { FormularioDadosEmpresa } from '../../../../_componentes/FormularioDadosEmpresa';
+import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { ehMaster } from '../../../../_sessao/permissoes';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
 
 /**
@@ -11,15 +13,17 @@ import { useAmbienteAgentes } from '../../_componentes/ambiente';
  * e um link para a tela "Sobre a empresa" (/empresa), onde ficam os outros dados da empresa, com rascunho e publicacao.
  */
 export function SobreAEmpresa({ somenteLeitura }: { somenteLeitura?: boolean }) {
-  const { produtos, empresaId, rotaDadosDaEmpresa } = useAmbienteAgentes();
+  const { produtos, empresaId, linkDaEmpresa, empresa } = useAmbienteAgentes();
+  // Na Área da Upp, só o administrador grava (DEV-361, P13 e P16): a equipe lê. PENDENTE: perguntar ao João se a equipe também deve editar.
+  const soAdministrador = empresa !== null && !ehMaster(useSessao().sessao);
   const { dados, carregando, erro, recarregar, setDados } = useCarregar((s) => produtos.obter(s), [produtos, empresaId]);
   const inicial = useMemo(() => (dados === null ? null : { produtos: dados }), [dados]);
 
   // PENDENTE (texto para a Upp): frase e texto do link provisorios (EMP-4); a tela de destino e "Sobre a empresa" (/empresa).
   const outrosDados = (
     <p className="u-help" style={{ marginBottom: 'var(--up-space-4)' }}>
-      Razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo ficam na tela Sobre a empresa.{' '}
-      <LinkTexto href={rotaDadosDaEmpresa}>Abrir Sobre a empresa</LinkTexto>
+      Razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo ficam {empresa ? 'na aba Dados da empresa' : 'na tela Sobre a empresa'}.{' '}
+      <LinkTexto href={linkDaEmpresa.href}>{linkDaEmpresa.rotulo}</LinkTexto>
     </p>
   );
 
@@ -38,13 +42,20 @@ export function SobreAEmpresa({ somenteLeitura }: { somenteLeitura?: boolean }) 
       </>
     );
   }
+  const topo = (
+    <>
+      {outrosDados}
+      {/* PROPOSTA (texto da Upp). */}
+      {soAdministrador && <div className="u-agente-espaco"><Alerta tom="info">Só o cliente ou um administrador da Upp altera os produtos e serviços.</Alerta></div>}
+    </>
+  );
   return (
     <FormularioDadosEmpresa
       inicial={inicial}
-      somenteLeitura={somenteLeitura}
+      somenteLeitura={somenteLeitura || soAdministrador}
       semCartao
       autoSalvar
-      topo={outrosDados}
+      topo={topo}
       salvar={async (campos) => {
         setDados(await produtos.salvar(campos));
       }}

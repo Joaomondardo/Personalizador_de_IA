@@ -52,6 +52,8 @@ export interface PerfilProjetado {
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar (os mesmos de `PerfilParaCliente`). */
   obrigatorios: string[];
+  /** Só para a Upp: os campos que o cliente não vê (DEV-361, seção 5). O cliente não recebe esta lista. */
+  ocultosAoCliente?: string[];
 }
 
 export type MotivoViolacao =

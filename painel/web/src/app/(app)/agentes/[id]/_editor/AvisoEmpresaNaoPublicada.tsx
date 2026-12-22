@@ -15,11 +15,11 @@ import { useAmbienteAgentes } from '../../_componentes/ambiente';
  */
 export function AvisoEmpresaNaoPublicada() {
   const { sessao } = useSessao();
-  const { dadosEmpresa, empresaId, rotaDadosDaEmpresa } = useAmbienteAgentes();
+  const { dadosEmpresa, empresaId, linkDaEmpresa } = useAmbienteAgentes();
   const { dados } = useCarregar((s) => dadosEmpresa.obter(s), [dadosEmpresa, empresaId]);
   if (!dados || !dados.publicada || !dados.temAlteracoes) return null;
   const acao = podeEditarDadosEmpresa(sessao) ? (
-    <BotaoLink href={rotaDadosDaEmpresa} variante="outline-primary" tamanho="sm">
+    <BotaoLink href={linkDaEmpresa.href} variante="outline-primary" tamanho="sm">
       {T.avisoEditorLink}
     </BotaoLink>
   ) : undefined;

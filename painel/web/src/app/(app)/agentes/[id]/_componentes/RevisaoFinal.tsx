@@ -52,7 +52,7 @@ function Etapa({ e, vigente, aoEditar }: { e: EtapaDaRevisao; vigente: number | 
 }
 
 export function RevisaoFinal({ revisao: r, falhou, promptDesatualizado, aoEditar }: { revisao: Revisao | null; falhou: boolean; promptDesatualizado: boolean; aoEditar?: (id: IdEtapa) => void }) {
-  const { rotaDadosDaEmpresa } = useAmbienteAgentes();
+  const { linkDaEmpresa } = useAmbienteAgentes();
   const frase = r && fraseDoEstado(r, promptDesatualizado);
   return (
     <section aria-labelledby="pub-revisao" className="u-stack">
@@ -73,7 +73,7 @@ export function RevisaoFinal({ revisao: r, falhou, promptDesatualizado, aoEditar
           {r.empresa.situacao === 'alteracoes_nao_publicadas' && (
             <p className="u-apoio">
               Os dados da empresa têm alterações não publicadas.
-              {r.empresa.podeEditar && <> <LinkTexto href={rotaDadosDaEmpresa}>Abrir os dados da empresa</LinkTexto></>}
+              {r.empresa.podeEditar && <> <LinkTexto href={linkDaEmpresa.href}>Abrir os dados da empresa</LinkTexto></>}
             </p>
           )}
           <ul className="u-revisao">

@@ -12,7 +12,7 @@ import { useEditor } from '../_editor/contexto';
 import type { ItemAviso } from '../_editor/esteira';
 import { RevisaoFinal, impedePublicar } from './RevisaoFinal';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
-import { TEXTOS_SEM_TOKEN, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
+import { TEXTOS_SEM_TOKEN, textoDoToken, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 
 const NOTA_MAX = 280;
 
@@ -32,7 +32,7 @@ interface Props {
 export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoAtual, aoPublicado, seguiuSem = [], aoIrParaEtapa }: Props) {
   const { agente, validacao } = useEditor();
   const { tratarErro } = useSessao();
-  const { api, rotaIntegracao } = useAmbienteAgentes();
+  const { api, rotaIntegracao, empresa } = useAmbienteAgentes();
   const toast = useToast();
   const [nota, setNota] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -124,7 +124,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
       aoFechar={aoFechar}
       bloqueado={salvando}
       tamanho="md"
-      titulo="Publicar o agente"
+      titulo={empresa ? `Publicar no cliente ${empresa.nome}?` : 'Publicar o agente'}
       descricao={descricaoModal}
       rodape={
         <>
@@ -153,7 +153,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
 
         {semToken && (
           <Alerta tom="warning" titulo={TEXTOS_SEM_TOKEN.tituloPublicar} acao={rotaIntegracao ? <LinkTexto href={rotaIntegracao}>{TEXTOS_SEM_TOKEN.link}</LinkTexto> : undefined}>
-            {TEXTOS_SEM_TOKEN.corpo}
+            {textoDoToken(TEXTOS_SEM_TOKEN.corpo, empresa !== null)}
           </Alerta>
         )}
         {seguiuSem.length > 0 && (
@@ -178,7 +178,8 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
         {!agente.testeValido && (
-          <Alerta tom="warning">Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.</Alerta>
+          // Na Área da Upp ainda não há chat de teste (entrega 6 do DEV-361). PROPOSTA (texto da Upp).
+          <Alerta tom="warning">{empresa ? 'Esta configuração ainda não foi testada no chat de teste. Dá para publicar mesmo assim.' : 'Você ainda não testou esta configuração no chat de teste. Dá para publicar mesmo assim; se quiser, teste antes.'}</Alerta>
         )}
         {avisos.length > 0 && (
           <Alerta tom="info" rotulo={avisos.length > 1 ? 'Avisos' : 'Aviso'} titulo={avisos.length > 1 ? 'Não impedem a publicação' : 'Não impede a publicação'}>
@@ -190,7 +191,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
 
-        <Campo rotulo="Nota da publicação" obrigatorio erro={erro?.campo === 'nota' ? erro.texto : undefined} contador={{ atual: nota.length, max: NOTA_MAX }} ajuda="Conte em uma frase o que mudou. Ela aparece no histórico de versões.">
+        <Campo rotulo="Nota da publicação" obrigatorio erro={erro?.campo === 'nota' ? erro.texto : undefined} contador={{ atual: nota.length, max: NOTA_MAX }} ajuda={`Conte em uma frase o que mudou. Ela aparece no histórico de versões.${empresa ? ' O cliente lê esta nota. Não escreva nomes da equipe.' : ''}`}>
           <AreaTexto rows={3} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ex.: Ajustei o horário e o objetivo" />
         </Campo>
       </form>

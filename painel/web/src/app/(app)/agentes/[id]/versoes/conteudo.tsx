@@ -92,7 +92,7 @@ export function ConteudoVersoes() {
   const router = useRouter();
   const toast = useToast();
   const { tratarErro } = useSessao();
-  const { api, raiz, empresaId } = useAmbienteAgentes();
+  const { api, raiz, empresaId, empresa } = useAmbienteAgentes();
   const agente = useCarregar((s) => api.obter(id, s), [id, empresaId]);
   const versoes = useCarregar((s) => api.versoes(id, s), [id, empresaId]);
   const [marcadas, setMarcadas] = useState<number[]>([]);
@@ -106,6 +106,10 @@ export function ConteudoVersoes() {
   const [parcial, setParcial] = useState<{ numero: number; frases: string[] } | null>(null);
 
   useEffect(() => setMarcadas([]), [id]);
+  const nomeAgente = agente.dados?.nome;
+  useEffect(() => {
+    if (empresa && nomeAgente) document.title = `Histórico de ${nomeAgente} · ${empresa.nome} · Personalizador`;
+  }, [empresa, nomeAgente]);
 
   if (versoes.carregando || agente.carregando) return <EsqueletoPagina rotulo="Carregando o histórico" />;
   const naoExiste = agente.erro instanceof ErroApi && agente.erro.status === 404;
@@ -240,13 +244,17 @@ export function ConteudoVersoes() {
         carregando={carregando}
         erro={erro}
         destrutivo={restaurar?.precisaConfirmar ?? false}
-        titulo={restaurar?.precisaConfirmar ? 'Substituir o rascunho atual?' : `Restaurar a versão ${restaurar?.numero ?? ''} para o rascunho?`}
+        titulo={restaurar?.precisaConfirmar ? (empresa ? `Substituir o rascunho atual no cliente ${empresa.nome}?` : 'Substituir o rascunho atual?') : empresa ? `Restaurar a versão ${restaurar?.numero ?? ''} no cliente ${empresa.nome}?` : `Restaurar a versão ${restaurar?.numero ?? ''} para o rascunho?`}
         rotuloConfirmar={restaurar?.precisaConfirmar ? 'Substituir o rascunho' : 'Restaurar para o rascunho'}
         descricao={
           restaurar?.precisaConfirmar ? (
             <p>O rascunho atual tem alterações que ainda não foram publicadas e será substituído e esta tela não o recupera depois. Se quiser guardá-lo, cancele e use "Duplicar" no menu do agente antes de restaurar.</p>
           ) : (
-            <p>A configuração desta versão vai para o rascunho. <strong>Isso não publica nada</strong>: a versão vigente continua atendendo até você publicar de novo.</p>
+            <>
+              <p>A configuração desta versão vai para o rascunho. <strong>Isso não publica nada</strong>: a versão vigente continua atendendo até você publicar de novo.</p>
+              {/* PROPOSTA (texto da Upp, DEV-361, seção 5). */}
+              {empresa && <p>A versão volta inteira, inclusive os campos que o cliente não vê.</p>}
+            </>
           )
         }
       />
