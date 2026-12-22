@@ -138,7 +138,8 @@ async function processar(itemId: string): Promise<string> {
 }
 
 it('as escritas em base são exatamente as da lista, só para MASTER e UPP', () => {
-  const daEntrega = rotas.filter((r) => r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET');
+  // "Testar base" não escreve na base: fica em `upp-testar-base.integracao.spec.ts`.
+  const daEntrega = rotas.filter((r) => r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET' && !r.caminho.includes('/test/'));
   expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: ['MASTER', 'UPP'] });
 });

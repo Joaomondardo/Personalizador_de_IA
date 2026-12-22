@@ -4,6 +4,7 @@ import { ConhecimentoApi } from '../../../conhecimento/application/api/conhecime
 import { ExecucaoApi } from '../../../execucao/application/api/execucao.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
 import { type EstadoTesteBase, motivoIndisponivel } from '../../domain/teste-base';
+import { exigirEmpresaFechada } from '../permissoes';
 import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-repositorio.port';
 
 /** `GET /knowledge-bases/:id/test`: o que a tela precisa para ligar ou desligar o chat. Sem IA e sem custo; nunca devolve texto de item. */
@@ -17,6 +18,7 @@ export class ObterEstadoTesteBaseUseCase {
   ) {}
 
   async executar(ctx: ContextoAcesso, baseId: string): Promise<EstadoTesteBase> {
+    exigirEmpresaFechada(ctx);
     ctx.exigirTenant();
     const estado = await this.conhecimento.estadoParaTeste(ctx, baseId); // 404 se a base não é desta empresa
     const [provedor, limiteDiario, usadasHoje] = await Promise.all([

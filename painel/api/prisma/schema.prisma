@@ -391,6 +391,8 @@ model TestSession {
   horarioSimulado DateTime? @map("horario_simulado") @db.Timestamptz
   contatoNome     String    @default("Contato de teste") @map("contato_nome")
   contatoTelefone String    @default("+55 11 90000-0000") @map("contato_telefone")
+  // Conversa aberta pela equipe Upp: cota própria (DEV-361).
+  daUpp           Boolean   @default(false) @map("da_upp")
   encerradaEm     DateTime? @map("encerrada_em") @db.Timestamptz
   iniciadaEm      DateTime  @default(now()) @map("iniciada_em") @db.Timestamptz
   atualizadoEm    DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
@@ -631,6 +633,8 @@ model TokenAudit {
   // 'agente' (padrão) ou 'teste_base'. A linha de teste de base tem `modo = TESTE` e nunca entra no consumo de produção nem do teste do agente.
   origem         String       @default("agente")
   baseId         String?      @map("base_id") @db.Uuid
+  // Pergunta de `teste_base` feita pela equipe Upp: conta na cota dela, separada da do cliente (0019).
+  daUpp          Boolean      @default(false) @map("da_upp")
   criadoEm       DateTime     @default(now()) @map("criado_em") @db.Timestamptz
 
   @@index([tenantId, criadoEm])

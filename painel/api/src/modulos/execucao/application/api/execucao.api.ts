@@ -47,7 +47,7 @@ export interface ExecucaoApi {
    * `erro_interno` sem chamar o motor e sem gravar. A pergunta e o texto das respostas nunca são gravados nem logados.
    */
   consultarBase(ctx: ContextoAcesso, entrada: EntradaConsultaBase): Promise<SaidaConsultaBase>;
-  /** Perguntas do Testar base da empresa do contexto desde 00:00 de hoje (America/Sao_Paulo), inclusive as que falharam: base da cota diária. */
+  /** Perguntas do Testar base na empresa do contexto desde 00:00 de hoje (America/Sao_Paulo), inclusive as que falharam: base da cota diária. A equipe Upp e o cliente contam separado, pelo papel do contexto. */
   contarConsultasDeBaseHoje(ctx: ContextoAcesso): Promise<number>;
   /** `GET /saude` do motor, para a tela da Upp. Nunca lança. */
   saudeMotor(): Promise<SaudeMotor>;

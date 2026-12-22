@@ -29,6 +29,7 @@ import {
   type MensagemTeste,
   type ResultadoMensagemTeste,
 } from '../../domain/teste';
+import { exigirEmpresaFechada } from '../permissoes';
 import { ARMAZEM_MENSAGENS, type ArmazemMensagens } from '../ports/armazem-mensagens.port';
 import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-repositorio.port';
 
@@ -52,6 +53,7 @@ export class EnviarMensagemTesteUseCase {
   ) {}
 
   async executar(ctx0: ContextoAcesso, agenteId: string, entrada: EntradaTeste): Promise<ResultadoMensagemTeste> {
+    exigirEmpresaFechada(ctx0);
     const ctx = ctx0.paraTenant(ctx0.exigirTenant());
     const tenantId = ctx.exigirTenant();
     const usuarioId = ctx.usuarioId ?? 'sistema';
@@ -109,6 +111,10 @@ export class EnviarMensagemTesteUseCase {
         const sessao = await this.repositorio.criarSessao(ctx, { agenteId, usuarioId, snapshotId: snapshot.id }, t);
         sessaoId = sessao.id;
         contatoDaSessao = sessao.contato;
+        // Uma linha por conversa aberta pela Upp, na mesma transação: se a cota acabou, some junto. Sem o texto.
+        if (ctx.ehUpp) {
+          await this.auditoria.registrar(ctx, { tipo: 'teste.iniciado', entidade: 'agent', entidadeId: agenteId, resumo: 'Conversa de teste iniciada pela Upp.', mudancas: { conversaId: sessao.id } }, t);
+        }
         // O aviso de recomeço é a primeira mensagem da sessão nova, gravada junto dela.
         const aviso = decisao.acao === 'nova' ? decisao.aviso : null;
         if (aviso === 'rascunho_mudou') await this.armazem.adicionar(ctx, sessao.id, this.sistema(AVISO_RASCUNHO_MUDOU), t);
@@ -121,7 +127,11 @@ export class EnviarMensagemTesteUseCase {
       const cota = await this.repositorio.cotaDiariaMensagens(ctx, t);
       const gravada = await this.armazem.adicionarNaCota(ctx, sessaoId, mensagemUsuario, cota, t);
       if (!gravada.registrada) {
-        throw new ErroAplicacao('COTA_TESTE_ATINGIDA', `A cota diária de ${cota} mensagens de teste desta empresa acabou. Ela volta amanhã; fale com a Upp se precisar de mais.`, 429, { limiteDiario: cota });
+        // O texto para a Upp é PROPOSTA (DEV-361, seção 6).
+        const mensagem = ctx.ehUpp
+          ? `A cota de ${cota} mensagens de teste da Upp nesta empresa acabou. Ela volta amanhã.`
+          : `A cota diária de ${cota} mensagens de teste desta empresa acabou. Ela volta amanhã; fale com a Upp se precisar de mais.`;
+        throw new ErroAplicacao('COTA_TESTE_ATINGIDA', mensagem, 429, { limiteDiario: cota });
       }
       return { sessaoId, snapshotId: snapshot.id, contato };
     });

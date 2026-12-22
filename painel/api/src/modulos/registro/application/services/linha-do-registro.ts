@@ -39,7 +39,7 @@ const DO_AGENTE = {
   'agente.restaurado': 'Reativou o agente',
   'agente.alteracao_negada': 'Tentou mudar um campo bloqueado',
   'acesso.negado': 'Tentou uma ação não permitida',
-  // Passa a ser gravado com o teste pela Upp (entrega 6).
+  // Só a conversa aberta pela Upp grava esta linha (entrega 6).
   'teste.iniciado': 'Iniciou uma conversa de teste',
 };
 const DA_BASE = {

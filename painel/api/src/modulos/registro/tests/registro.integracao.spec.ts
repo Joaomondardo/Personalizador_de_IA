@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { simularLeitor } from '../../../compartilhado/tests/leitor-simulado';
-import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, darAcessoDeEquipe, subirApp } from '../../acesso/tests/app-descartavel';
+import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, darAcessoDeEquipe, cookieRestrito, subirApp } from '../../acesso/tests/app-descartavel';
 import { inserirPerfil } from '../../perfis/tests/perfil-no-banco';
 
 type Json = any;

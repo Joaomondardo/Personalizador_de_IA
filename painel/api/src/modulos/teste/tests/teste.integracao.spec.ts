@@ -366,7 +366,7 @@ describe('chat de teste (Postgres real)', () => {
   it('detalhes e trechos são gravados, mas o serializador por papel os remove para o cliente', async () => {
     const m = montar();
     const ag = randomUUID();
-    const ctxUpp = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'Upp', tenantId: tenantA, papel: 'UPP', requestId: 'teste-3a' });
+    const ctxUpp = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'Upp', tenantId: tenantA, papel: 'UPP', requestId: 'teste-3a' }).paraTenant(tenantA);
     m.execucao.executar.mockResolvedValueOnce(
       saidaOk({
         fontes: [{ tipo: 'documento', nome: 'Manual', revisao: 1 }] as never,

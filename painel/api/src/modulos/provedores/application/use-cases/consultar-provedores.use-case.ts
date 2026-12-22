@@ -68,11 +68,12 @@ export class ConsultarProvedoresUseCase {
   /**
    * Provedor e modelo da resposta do "Testar base": o MESMO provedor de `chaveParaEmbedding` (escolha única, `escolherOpenaiComChave`) e o
    * modelo marcado como recomendado (`formatacao`) ou o primeiro do catálogo. Sem chave e com MODO_DEMONSTRACAO, o de demonstração. `null` se
-   * não há provedor utilizável (sem chave, ou sem modelo no catálogo). Não decifra a chave: ela só é lida pelo motor.
+   * não há provedor utilizável (sem chave, ou sem modelo no catálogo). Quando quem testa é a equipe Upp, só vale a chave da Upp (João, 21/12).
+   * Não decifra a chave: ela só é lida pelo motor.
    */
   async provedorParaRespostaDeBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ProvedorParaRespostaDeBase | null> {
-    const ativos = await this.repositorio.listarAtivos(ctx, t);
-    const openai = this.escolherOpenaiComChave(ctx, ativos);
+    const todos = await this.repositorio.listarAtivos(ctx, t);
+    const openai = this.escolherOpenaiComChave(ctx, ctx.ehUpp ? todos.filter((p) => p.tenantId === null) : todos);
     if (openai) {
       const modelo = openai.modelos.find((m) => m.formatacao) ?? openai.modelos[0];
       if (!modelo) return null;
