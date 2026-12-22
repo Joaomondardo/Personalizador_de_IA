@@ -1,7 +1,7 @@
 'use client';
 
 import '@/componentes/dados-empresa.css';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Alerta, AreaTexto, Botao, Campo, Cartao, Entrada, EstadoErro, EstadoVazio, Gaveta, Modal, ModalConfirmacao, Selo, useToast } from '@/componentes';
 import { ErroApi } from '@/lib/api';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
@@ -9,13 +9,15 @@ import { formatarDataHora } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useGuardaNavegacao } from '@/lib/usarGuardaNavegacao';
 import { CAMPOS_DADOS_EMPRESA, LIMITES_DADOS_EMPRESA, NOTA_MAXIMA_EMPRESA, dadosEmpresaApi, type CampoDadosEmpresa, type DadosEmpresa, type DetalheVersaoEmpresa } from '../../_api/empresas';
+import { registroApi } from '../../_api/registro';
 import { useSessao } from '../../_sessao/ProvedorSessao';
+import { QuadroRegistro } from '../registro/QuadroRegistro';
 import { formatarCnpj } from './cnpj';
 import { horariosIguais, normalizar, textoDoDia } from './horario';
 import { HorarioFuncionamento } from './HorarioFuncionamento';
 import { CanaisContato } from './CanaisContato';
 import { canaisIguaisNaTela, canaisParaTela, linhasDosCanais } from './canais';
-import { TEXTOS_CANAIS, TEXTOS_DADOS_EMPRESA as T, TEXTOS_HORARIO } from './textos';
+import { ROTULOS_DO_REGISTRO, TEXTOS_CANAIS, TEXTOS_DADOS_EMPRESA as T, TEXTOS_HORARIO } from './textos';
 
 /** 409 da API quando outra pessoa gravou depois que esta tela leu (EMP-3). */
 const DESATUALIZADO = 'RASCUNHO_DESATUALIZADO';
@@ -44,6 +46,12 @@ const CAMPOS: readonly DefinicaoCampo[] = [
 /** Como os dados salvos aparecem nos campos: o CNPJ, os telefones e o CEP vem formatados; sem canais, os campos vazios. */
 function paraTela(dados: DadosEmpresa): DadosEmpresa {
   return { ...dados, cnpj: formatarCnpj(dados.cnpj), canais: canaisParaTela(dados.canais) };
+}
+
+/** So a area da Upp (com `tenantId`): quem fez cada mudanca, com o nome da pessoa. O cliente le "Equipe Upp" no historico. */
+function RegistroDaEmpresa({ tenantId, marca }: { tenantId: string; marca: unknown }) {
+  const buscar = useCallback((cursor?: string, sinal?: AbortSignal) => registroApi.daEmpresa(tenantId, cursor, sinal), [tenantId]);
+  return <QuadroRegistro buscar={buscar} marca={marca} rotulos={ROTULOS_DO_REGISTRO} />;
 }
 
 function VerVersao({ tenantId, numero, aoFechar }: { tenantId?: string; numero: number | null; aoFechar: () => void }) {
@@ -422,6 +430,8 @@ export function DadosEmpresa({ tenantId, podeEditar }: Props) {
           </ul>
         )}
       </Cartao>
+
+      {tenantId && <RegistroDaEmpresa tenantId={tenantId} marca={visao.dados} />}
 
       <VerVersao tenantId={tenantId} numero={vendo} aoFechar={() => setVendo(null)} />
 

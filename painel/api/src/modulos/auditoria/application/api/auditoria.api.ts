@@ -2,7 +2,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { EventoAuditoria, FiltroAuditoria, PaginaAuditoria } from '../../domain/auditoria';
 
-export type { EventoAuditoria, FiltroAuditoria, PaginaAuditoria, RegistroAuditoria } from '../../domain/auditoria';
+export type { AlvoAuditoria, EventoAuditoria, FiltroAuditoria, PaginaAuditoria, RegistroAuditoria } from '../../domain/auditoria';
 
 export interface AuditoriaApi {
   /**
