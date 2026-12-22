@@ -110,10 +110,10 @@ export const MAXIMO_CARACTERES_ENTRADA_CONFIG_ACOES = 40_000;
 
 /**
  * Campos de texto com limite FIXO, igual para todos os agentes: o perfil não muda esse limite e nem pode informá-lo em `limites`.
- * Conta o texto como escrito, sem trocar os marcadores (`{{nome}}` conta 8). Saudação e encerramento: 119 cada (SAU-2; João, 18/12;
+ * Conta o texto como escrito, sem trocar os marcadores (`{{nome}}` conta 8). Saudação e encerramento: 150 cada (SAU-2; João, 18/12; subiu de 119 para 150 em 21/12, 20h35;
  * respostas, seção 5.3, itens 9 e 20).
  */
-export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119 };
+export const LIMITE_FIXO_TEXTO: Readonly<Partial<Record<CampoPermissao, number>>> = { 'identidade.saudacao': 150, 'identidade.encerramento': 150 };
 
 /**
  * Folhas que saíram da configuração: o que foi gravado antes delas saírem (permissões, limites e padrões de perfis antigos) é ignorado

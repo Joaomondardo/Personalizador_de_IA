@@ -35,7 +35,7 @@
 | `tom.preset` | enum de 6 tons | já existe; continua | `dev-362-tom.md`; respostas, seção 2 |
 | `tom.exemplo` | texto | **saiu** no TOM-2 (na `main`; o exemplo passa a ser só de leitura, por tom, no TOM-4) | `dev-362-tom.md` (plano E2.1) |
 | `tom.formato`, `tom.notas` | enum e texto | **saíram** da tela de tom e da configuração do agente no TOM-2 (P2, João, 18/12; na `main`) | `dev-362-tom.md`; respostas, seção 5.3, itens 11 e 19 |
-| `identidade.saudacao` | texto com `{{nome}}` e `{{empresa}}`, até 119 caracteres, limite fixo contado no texto como escrito (João, 18/12) | novo (existia em 5d5ef71) | `dev-364-saudacao-e-pesquisa.md` |
+| `identidade.saudacao` | texto com `{{nome}}` e `{{empresa}}`, até 150 caracteres, limite fixo contado no texto como escrito (João, 18/12; 150 desde 21/12, 20h35 (João), antes 119) | novo (existia em 5d5ef71) | `dev-364-saudacao-e-pesquisa.md` |
 | `identidade.encerramento` | texto com `{{nome}}` e `{{empresa}}`, com o mesmo limite fixo | novo | idem |
 | `horarios.faixas` | lista de faixas (tipo novo `faixas`) | novo | plano C2; `dev-364-horarios.md` |
 | `horarios.mensagemFora` | texto (orientação ao agente) | novo | idem |
@@ -353,7 +353,7 @@ Formato da comparação, de `dev-366-historico.md`, seção 3:
 }
 ```
 
-Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são **[PROPOSTA]**. O limite da saudação e do encerramento é **fixo**: 119 caracteres para todos os agentes, contados no texto como escrito (João, 18/12; respostas, seção 5.3, item 20). Ele não vem do perfil nem do mapa, por isso o exemplo traz `limite: null` nesses dois campos.
+Os valores de `nivel` e o `obrigatorio` de `mensagemFora` e de `tom.preset` são **[PROPOSTA]**. O limite da saudação e do encerramento é **fixo**: 150 caracteres para todos os agentes (eram 119 até 21/12, 20h35, decisão do João), contados no texto como escrito (João, 18/12; respostas, seção 5.3, item 20). Ele não vem do perfil nem do mapa, por isso o exemplo traz `limite: null` nesses dois campos.
 
 - **[PROPOSTA]** `sugerir(tom, departamento)` (E2.2) já recebe o departamento, sem efeito na 1ª versão (`dev-362-tom.md`, seção 3).
 
