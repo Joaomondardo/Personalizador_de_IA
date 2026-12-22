@@ -229,6 +229,8 @@ Nenhuma coluna nova em `tenants`, `knowledge_bases` ou `agent_knowledge_links`. 
 
 Depois de criar R2, `desatualizado` passa a `true` para quem fixou R1 (é o mesmo dado que já gera o `avisoBase`). Só agentes da empresa; agente arquivado aparece marcado (`arquivado: true`). Agente que já tirou a base do rascunho, mas ainda a tem na versão publicada, também aparece, com `revisaoFixada: null`: a conversa real dele ainda usa a base. Base de outra empresa: 404.
 
+Desde 22/12 (E3.2) a equipe Upp tem a mesma leitura em `GET /tenants/:id/knowledge-bases/:baseId/uso`, e há a contagem da lista inteira em `.../knowledge-bases/uso/agentes`. Detalhes em `docs/contratos/contratos-joao-com-outras-tasks.md`.
+
 ### 5.5 Mudanças em contratos existentes
 
 - `AgentesApi.dadosEmpresaParaExecucao` passa a saber o estado do corte (lido da tabela) e omite a linha de produtos em `CORTADO`. O motor **não muda** (continua recebendo texto pronto).

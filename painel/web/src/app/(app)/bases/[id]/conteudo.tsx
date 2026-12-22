@@ -13,6 +13,7 @@ import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { ROTULO_TIPO_BASE, type DetalheBase, type ItemBase, type StatusItem } from '../../../_api/bases';
 import { useAmbienteBases } from '../_componentes/ambiente';
 import { produtosNaBaseApi } from '../../../_api/produtos-na-base';
+import { AgentesAfetadosAoArquivar, AgentesDaBase } from '../_componentes/AgentesDaBase';
 import { CartaoCardEmFoco, useCardDoAgente, useVincularQuandoPronta } from '../_componentes/CardEmFoco';
 import { GavetaTexto } from '../_componentes/GavetaTexto';
 import { Historico } from '../_componentes/Historico';
@@ -234,6 +235,8 @@ export function ConteudoBase() {
         <Alerta tom="info">
           Cada alteração cria uma nova revisão da base. Agentes já publicados continuam usando a revisão que tinham até serem publicados de novo.
         </Alerta>
+        {/* Relê quando a base muda de revisão, é arquivada ou restaurada, ou entra sozinha no agente do card. */}
+        <AgentesDaBase baseId={base.id} arquivada={base.arquivada} versao={`${base.numeroRevisao}|${base.arquivada}|${emFoco.vinculadas?.length ?? 0}`} />
       </div>
 
       <Abas
@@ -305,9 +308,12 @@ export function ConteudoBase() {
         titulo={empresa ? `Arquivar a base ${base.nome} do cliente ${empresa.nome}?` : 'Arquivar esta base?'}
         rotuloConfirmar="Arquivar base"
         descricao={
-          <p>
-            A base sai do catálogo e não pode ser vinculada a novos agentes. <strong>Agentes que usam esta base deixam de poder publicar com ela</strong> até você restaurá-la ou removê-la do agente. O conteúdo e o histórico ficam guardados e você pode restaurar quando quiser.
-          </p>
+          <>
+            <p>
+              A base sai do catálogo e não pode ser vinculada a novos agentes. <strong>Agentes que usam esta base deixam de poder publicar com ela</strong> até você restaurá-la ou removê-la do agente. O conteúdo e o histórico ficam guardados e você pode restaurar quando quiser.
+            </p>
+            <AgentesAfetadosAoArquivar baseId={base.id} />
+          </>
         }
       />
       <ModalConfirmacao

@@ -22,7 +22,8 @@ const ABAS: Array<{ id: FiltroTipo; rotulo: string }> = [
   { id: 'MISTA', rotulo: ROTULO_TIPO_BASE.MISTA },
 ];
 
-function CartaoBase({ base }: { base: ResumoBase }) {
+/** `agentes`: quantos usam a base; `null` = ainda não lido ou a leitura falhou, e o cartão não mostra número nenhum. PROPOSTA (textos). */
+function CartaoBase({ base, agentes }: { base: ResumoBase; agentes: number | null }) {
   const { raiz, empresa } = useAmbienteBases();
   // Na Área da Upp a lista já está dentro da seção "Bases de conhecimento" (h2) da empresa.
   const Titulo = empresa ? 'h3' : 'h2';
@@ -42,6 +43,7 @@ function CartaoBase({ base }: { base: ResumoBase }) {
       <div className="u-item-card__meta">
         <span><Icone nome="arquivo" />{base.quantidadeItens === 1 ? '1 item' : `${base.quantidadeItens} itens`}</span>
         <span>{formatarBytes(base.tamanhoBytes)}</span>
+        {agentes !== null && <span><Icone nome="agente" />{agentes === 0 ? 'Nenhum agente usa' : agentes === 1 ? 'Usada por 1 agente' : `Usada por ${agentes} agentes`}</span>}
         <span>Atualizada em {formatarData(base.atualizadoEm)}</span>
       </div>
     </article>
@@ -74,6 +76,8 @@ export function ConteudoBases() {
   const [modal, setModal] = useState(false);
   const buscaAtrasada = useAtrasado(busca.trim());
   const { dados, carregando, recarregando, erro, recarregar } = useCarregar((sinal) => api.listar({ busca: buscaAtrasada, tipo, arquivadas }, sinal), [buscaAtrasada, tipo, arquivadas, sessao.conta.id, api]);
+  // Uma leitura só, para a empresa inteira: filtrar a lista não a repete. Se falhar, a lista abre sem o número.
+  const contagem = useCarregar(async (sinal) => new Map((await api.agentesPorBase(sinal)).bases.map((b) => [b.baseId, b.agentes])), [sessao.conta.id, api]).dados;
 
   const filtrando = Boolean(buscaAtrasada) || tipo !== 'TODOS' || arquivadas;
   const bases = dados ?? [];
@@ -114,7 +118,7 @@ export function ConteudoBases() {
       ) : (
         <div className="u-cards-grid">
           {bases.map((b) => (
-            <CartaoBase key={b.id} base={b} />
+            <CartaoBase key={b.id} base={b} agentes={contagem ? (contagem.get(b.id) ?? 0) : null} />
           ))}
         </div>
       )}
