@@ -1,6 +1,6 @@
 # "Quando usar" de cada habilidade, por agente do catálogo (E4.8 e E4.9, DEV-364)
 
-> **PROPOSTA (22/12/2026), aguardando a aprovação do João.** Decisão de base: `docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 71, opção A (um texto por habilidade no agente do catálogo). Especificação: `dev-364-habilidades.md`, seção 4.
+> **Aprovado pelo João em 22/12/2026, 00h15** (regras comuns, os 21 textos e "Criar card" no Customer Success). Decisão de base: `docs/respostas-luciano-2026-12-17.md`, seção 5.4, item 71, opção A (um texto por habilidade no agente do catálogo). Especificação: `dev-364-habilidades.md`, seção 4.
 > As habilidades de consulta (`consultar_base`, `consultar_contato`, `interpretar_datas`, `ler_atividade_agentes`) mantêm a instrução que já têm.
 
 ## 1. Regras comuns
@@ -38,4 +38,4 @@
 
 ## 3. Customer Success: "Anotar" sem "Criar"
 
-O agente só anota em card que ele mesmo criou na conversa (`DETALHE_CARD_INEXISTENTE`, `estrategia-acao.ts`). O perfil do Customer Success traz `anotar_card` ligada e não traz `criar_card_crm`, então a anotação falha sempre. Proposta: incluir `criar_card_crm` como edição (desligada, sugerida) e tirar `anotar_card` dos ativos padrão; ela só é oferecida com "Criar card" ligada.
+O agente só anota em card que ele mesmo criou na conversa (`DETALHE_CARD_INEXISTENTE`, `estrategia-acao.ts`). O perfil do Customer Success traz `anotar_card` ligada e não traz `criar_card_crm`, então a anotação falha sempre. Decidido: incluir `criar_card_crm` como edição (desligada, sugerida) e tirar `anotar_card` dos ativos padrão; ela só é oferecida com "Criar card" ligada.
