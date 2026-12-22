@@ -265,6 +265,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     produtosNaBase,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
+    etapaLiberada: (id) => etapaLiberada(etapas.findIndex((e) => e.id === id)),
     mostrarObrigatorias,
     diasComFaixasJuntadas: rascunho.diasComFaixasJuntadas,
     recarregarAgente: () => {

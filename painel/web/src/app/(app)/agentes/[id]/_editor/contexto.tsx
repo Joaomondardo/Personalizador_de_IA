@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import type { ProdutosNaBase } from '../../../../_api/produtos-na-base';
-import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, PerguntaObjetivo, ProvedorDisponivel, RespostasObjetivo, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
+import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, IdEtapa, PerguntaObjetivo, ProvedorDisponivel, RespostasObjetivo, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
 
 export type Nivel = 'oculto' | 'leitura' | 'edicao';
 
@@ -54,6 +54,8 @@ export interface ContextoEditor {
   diasComFaixasJuntadas: number[];
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
   irParaEtapa: (id: string) => void;
+  /** Na criação, as etapas abrem em ordem: a etapa já pode ser aberta? A mesma trava do menu de etapas. */
+  etapaLiberada: (id: IdEtapa) => boolean;
   /** Busca o agente de novo (cards e vínculos), sem mexer no rascunho. */
   recarregarAgente: () => void;
 }

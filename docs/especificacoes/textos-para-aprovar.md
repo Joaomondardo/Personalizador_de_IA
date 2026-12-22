@@ -662,6 +662,7 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 | O que falta | Onde |
 | --- | --- |
 | Perguntas de Vendedor, Customer Success, Suporte e Gestor de Atendimento (seção 24) | Citadas nas migrações 0005 e 0007 (já aplicadas, não mudam) e nos testes delas |
+| O objetivo na etapa "Quem é o agente" (seção 29) | _editor/EtapaQuem.tsx |
 | Cenários e base de tons da régua (`origem: "PROPOSTA"`; é dado que a régua lê, não comentário) | regua/cenarios/_tons (4 arquivos) e regua/bases/aurora-tons-fatos.json |
 
 **PENDENTE:**
@@ -681,3 +682,15 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 | Textos da página Guias (busca, índice, filtro, guia vazio) | _guias/textos.ts |
 | Se o nome vazio trava o passo 1 na criação | agentes/[id]/conteudo.tsx |
 | Permissão de `problemas.mensagem` no perfil | perfis/domain/campos.ts |
+
+## 29. Objetivo na etapa "Quem é o agente" (DEV-364, E4.1)
+
+**PROPOSTA: aguarda a aprovação do João.**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Etapa 1, "Sobre este agente", nenhum objetivo escolhido | O objetivo é escolhido na próxima etapa. | EtapaQuem.tsx |
+| Etapa 1, atalho para a etapa do objetivo, com um objetivo escolhido e mais de um na lista | Trocar o objetivo | EtapaQuem.tsx |
+| Etapa 1, o mesmo atalho, sem objetivo escolhido ou com o escolhido fora do catálogo | Escolher o objetivo | EtapaQuem.tsx |
+
+Textos já aprovados que passam a aparecer também na etapa 1: "Objetivo do agente" (rótulo) e "O objetivo escolhido não está mais disponível. Escolha outro objetivo." (a pendência que já existe).
