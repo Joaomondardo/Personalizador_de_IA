@@ -34,6 +34,9 @@ const DO_AGENTE = {
   'agente.rascunho_alterado': 'Editou o rascunho',
   'agente.conhecimento_alterado': 'Mudou as bases vinculadas',
   'agente.publicado': daVersao('Publicou'),
+  // Checagem de conflito entre as regras (DEV-364). O motivo da falha fica só na auditoria.
+  'agente.conflito_confirmado': daVersao('Confirmou o conflito de regras ao publicar'),
+  'agente.checagem_nao_rodou': daVersao('Checagem de conflito não rodou ao publicar'),
   'agente.versao_restaurada': daVersao('Restaurou', ' no rascunho'),
   'agente.arquivado': 'Arquivou o agente',
   'agente.restaurado': 'Reativou o agente',
