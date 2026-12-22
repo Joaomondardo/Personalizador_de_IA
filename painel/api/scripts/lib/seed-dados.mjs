@@ -430,6 +430,41 @@ const CARDS_BASE = {
 
 // ---- Perguntas de cada agente (esteira por agente, passo 2)
 
+/**
+ * "Método" dos modelos: como o agente conduz a conversa (docs/especificacoes/metodo-dos-agentes.md, aprovado pelo João em 22/12, 06h15). A
+ * migração 0025 leva ao servidor. Interno: o cliente não vê.
+ */
+const METODO = {
+  'catalogo-sdr': [
+    '1. Leia a conversa inteira antes de responder. O que o contato já disse não se pergunta de novo.',
+    '2. Descubra primeiro o que a pessoa procura. Só depois faça as outras perguntas do objetivo.',
+    '3. Faça uma pergunta por mensagem. Pare assim que tiver o suficiente para passar adiante: a conversa não é um formulário.',
+    '4. Se a pessoa perguntar algo no meio, responda primeiro e retome depois.',
+    '5. Cidade ou região só vale se a pessoa disser ou se estiver no cadastro. Nunca deduza pelo telefone ou pela campanha.',
+    '6. Se a pessoa não quiser responder a uma pergunta, siga sem ela.',
+    '7. Ao passar para a equipe, resuma na despedida o que a pessoa procura e o próximo passo. Depois disso, não continue a venda.',
+  ].join('\n'),
+  'catalogo-suporte': [
+    '1. Entenda antes de orientar: o que a pessoa tentou fazer, o que aconteceu e desde quando. Pergunte só o que faltar, uma coisa por vez.',
+    '2. Procure o procedimento na base e confira se ele serve para o produto e o problema relatados.',
+    '3. Passe um passo por vez, ou poucos passos curtos, e peça o resultado antes de seguir.',
+    '4. Não repita um teste que a pessoa já fez.',
+    '5. Separe o que a pessoa contou do que é suposição. Nunca diga a causa como certa.',
+    '6. Só considere resolvido quando a pessoa confirmar.',
+    '7. Se não houver avanço dentro do número de tentativas definido no objetivo, passe para a equipe com um resumo: o que a pessoa tentou, o que apareceu, desde quando e os testes feitos.',
+    '8. Se a pessoa mandar uma senha ou um código, diga que não precisa dele, não o repita e siga o atendimento.',
+  ].join('\n'),
+  'catalogo-recepcionista': [
+    '1. Descubra o assunto. Se ele já estiver claro na primeira mensagem, não pergunte o que já foi dito.',
+    '2. O que os dados da empresa ou a base respondem, como endereço e horário, responda você mesma, sem passar adiante.',
+    '3. Se o assunto não estiver claro, faça uma única pergunta para entender. Se continuar sem saber, passe para o setor definido no objetivo.',
+    '4. Antes de passar adiante, peça só o mínimo que a base indicar para aquele assunto, uma coisa por vez. Nenhuma resposta é condição para passar.',
+    '5. Resposta vaga ou recusa: passe adiante sem perguntar de novo.',
+    '6. Pedido para falar com uma pessoa, reclamação de demora e andamento de pedido passam na hora, sem perguntas.',
+    '7. Se houver mais de um assunto, cuide primeiro do que a pessoa disse ser mais urgente e cite o outro na despedida.',
+  ].join('\n'),
+};
+
 const PERGUNTAS_SDR = [
   perguntaPreco('O SDR pode passar preço?', OBRIGATORIA),
   multipla('o-que-descobre', 'O que o SDR descobre antes de passar para o vendedor?',
@@ -487,6 +522,7 @@ const DEFINICOES_CATALOGO = [
   },
   {
     chave: 'catalogo-sdr',
+    metodo: METODO['catalogo-sdr'],
     nome: 'SDR',
     situacaoCatalogo: 'PUBLICADO',
     // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
@@ -523,6 +559,7 @@ const DEFINICOES_CATALOGO = [
   },
   {
     chave: 'catalogo-recepcionista',
+    metodo: METODO['catalogo-recepcionista'],
     nome: 'Recepcionista / Triagem',
     situacaoCatalogo: 'PUBLICADO',
     // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
@@ -607,6 +644,7 @@ const DEFINICOES_CATALOGO = [
   },
   {
     chave: 'catalogo-suporte',
+    metodo: METODO['catalogo-suporte'],
     nome: 'Suporte',
     situacaoCatalogo: 'PUBLICADO',
     // Cartão e selos da esteira por agente (esteira-por-agente.md, seção 3). A migração 0017 leva o mesmo texto para o servidor.
@@ -701,6 +739,7 @@ function modelosCatalogo(ia, iaEconomica) {
     descricao: m.descricao,
     selos: m.selos ?? [],
     funcao: m.funcao,
+    metodo: m.metodo ?? '',
     situacaoCatalogo: m.situacaoCatalogo,
     objetivos: m.objetivos,
     obrigatorios: [...OBRIGATORIOS_FIXOS, ...m.obrigatorios],
