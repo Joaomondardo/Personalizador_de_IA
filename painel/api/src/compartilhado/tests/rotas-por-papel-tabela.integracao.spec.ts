@@ -63,9 +63,6 @@ const TABELA: Record<string, string> = {
   'POST /tenants/:id/knowledge-bases/:baseId/items/:itemId/archive': 'MU',
   'POST /tenants/:id/knowledge-bases/:baseId/items/:itemId/retry': 'MU',
   'PUT /tenants/:id/knowledge-bases/:baseId/items/:itemId': 'MU',
-  'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
-  'GET /tenants/:id/knowledge-bases/:baseId/registro': 'MU',
-  'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
   // Levar os produtos e serviços do cadastro para a base (DEV-363): só a Upp age.
   'GET /tenants/:id/produtos-na-base': 'MU',
   'GET /tenants/:id/produtos-na-base/previa-corte': 'MU',

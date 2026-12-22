@@ -31,6 +31,7 @@ import { SeloEstado } from '../_componentes/SeloEstado';
 import { IndicadorConsumo } from './_componentes/IndicadorConsumo';
 import { ModalPublicar } from './_componentes/ModalPublicar';
 import { PainelTeste } from './_componentes/PainelTeste';
+import { UltimaAlteracao } from './_componentes/UltimaAlteracao';
 import { EtapaConhecimento } from './_editor/EtapaConhecimento';
 import { EtapaHabilidades } from './_editor/EtapaHabilidades';
 import { EtapaHorarioEquipe } from './_editor/EtapaHorarioEquipe';
@@ -590,6 +591,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
           )}
           {agente.testeValido && !arquivado && <Selo status="ativo">Teste válido</Selo>}
           <IndicadorSalvamento estado={rascunho.estado} salvoEm={rascunho.salvoEm} aoTentarDeNovo={rascunho.tentarDeNovo} mostrarTentar={!rascunho.conflito} ativo={podeEditar} />
+          <UltimaAlteracao alteracao={agente.ultimaAlteracao} />
         </div>
         {motivoPublicar && agente.permissoes.publicar && !arquivado && (
           <p id="motivo-publicar" className="u-help u-editor__motivo">

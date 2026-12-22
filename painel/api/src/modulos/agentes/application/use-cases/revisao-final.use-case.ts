@@ -42,6 +42,8 @@ export interface RevisaoFinal {
   pendencias: PendenciaPublicacao[];
   /** Publicar vai rodar a checagem de conflito entre as regras (DEV-364): ligada no servidor, e o cliente escreveu alguma regra. */
   confereRegras: boolean;
+  /** Só para a Upp: publicar agora leva ao ar alteração feita pelo cliente. É aviso, não impede (DEV-361, 8.1). */
+  alteracoesDoClienteNaoPublicadas?: boolean;
   empresa: { situacao: 'publicada' | 'alteracoes_nao_publicadas' | 'nunca_publicada'; podeEditar: boolean };
 }
 
@@ -114,6 +116,7 @@ export class RevisaoFinalUseCase {
       })),
       pendencias: pendencias.get('geral') ?? [],
       confereRegras: this.checagem.ativa && montarEntrada(agente.rascunho.regras, []) !== null,
+      ...(ctx.ehUpp ? { alteracoesDoClienteNaoPublicadas: await this.servico.clienteTemAlteracoesNaoPublicadas(ctx, agente, vigente, perfil) } : {}),
       empresa: { situacao: empresa, podeEditar: podeEscrever(ctx) },
     };
   }

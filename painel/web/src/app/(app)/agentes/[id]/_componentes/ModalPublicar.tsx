@@ -10,6 +10,7 @@ import type { DetalhesRegrasEmConflito, IdEtapa } from '../../../../_api/agentes
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { useEditor } from '../_editor/contexto';
 import type { ItemAviso } from '../_editor/esteira';
+import { AvisoAlteracoesDoCliente } from './AvisoAlteracoesDoCliente';
 import { RevisaoFinal, impedePublicar } from './RevisaoFinal';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { TEXTOS_SEM_TOKEN, textoDoToken, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
@@ -227,6 +228,7 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
           </Alerta>
         )}
 
+        <AvisoAlteracoesDoCliente mostrar={(revisao.dados ?? agente).alteracoesDoClienteNaoPublicadas} />
         <RevisaoFinal revisao={revisao.dados} falhou={Boolean(revisao.erro)} promptDesatualizado={Boolean(agente.promptDesatualizado)} aoEditar={aoIrParaEtapa} />
 
         {semToken && (
