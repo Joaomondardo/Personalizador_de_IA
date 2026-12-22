@@ -148,7 +148,7 @@ test('cards da base: a dica diz o que cada botão faz e o card recomendado tamb�
   await expect(primeiro).toContainText('Adicionar conteúdo: abre a base para enviar texto, PDF, imagem ou link.');
 });
 
-test('editor: o gestor gera o webhook sem sair da tela, sem perder o que digitou e sem pedir publicar de novo (I4 e I5)', async ({ page }) => {
+test('editor: o gestor gera o endereço de ligação sem sair da tela, sem perder o que digitou e sem pedir publicar de novo (I4 e I5)', async ({ page }) => {
   const nome = `E2E webhook ${sufixo()}`;
   const agente = await criarAgenteRascunho(api, nome);
   criados.push(agente.id);
@@ -157,28 +157,28 @@ test('editor: o gestor gera o webhook sem sair da tela, sem perder o que digitou
   await aguardarCasca(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  // Antes: o selo avisa, e o bloco "Consumo e webhook" traz o botão (não manda mais para a lista de agentes).
-  await expect(page.getByText('Webhook ainda não gerado')).toHaveCount(1);
+  // Antes: o selo avisa, e o bloco "Ligação com o Uppchannel" traz o botão (não manda mais para a lista de agentes).
+  await expect(page.getByText('Falta ligar ao Uppchannel', { exact: true })).toHaveCount(1);
   await page.locator('details.u-editor__resumo > summary').click();
-  await expect(page.getByText(/Falta gerar o endereço do webhook/)).toBeVisible();
+  await expect(page.getByText(/Falta gerar o endereço de ligação/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ir para a lista de agentes' })).toHaveCount(0);
 
   // O que está sendo digitado fica onde está.
   const campoNome = page.getByRole('textbox', { name: /Nome do agente/ });
   await campoNome.fill(`${nome} editado`);
 
-  await page.locator('details.u-editor__resumo').getByRole('button', { name: 'Gerar webhook' }).click();
-  const modal = page.getByRole('dialog', { name: new RegExp('^Webhook do agente') });
-  await modal.getByRole('button', { name: 'Gerar webhook' }).click();
+  await page.locator('details.u-editor__resumo').getByRole('button', { name: 'Gerar endereço de ligação' }).click();
+  const modal = page.getByRole('dialog', { name: new RegExp('^Endereço de ligação do agente') });
+  await modal.getByRole('button', { name: 'Gerar endereço de ligação' }).click();
   await expect(modal.getByText(/\/webhooks\//).first()).toBeVisible();
   // I5: dois passos curtos no lugar da frase solta.
-  await expect(modal.getByText('Copie o endereço do webhook acima.')).toBeVisible();
-  await expect(modal.getByText('Cadastre o endereço no canal, no Uppchannel.')).toBeVisible();
+  await expect(modal.getByText('Copie o endereço de ligação acima.')).toBeVisible();
+  await expect(modal.getByText('Cadastre o endereço no canal (no Uppchannel, "webhook").')).toBeVisible();
   await expect(modal.getByText('Cole este endereço no Uppchannel para o agente receber as conversas.')).toHaveCount(0);
   await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click();
 
-  await expect(page.getByText('Webhook ativo')).toBeVisible();
-  await expect(page.getByText('Webhook ainda não gerado')).toHaveCount(0);
+  await expect(page.getByText('Pronto para receber mensagens')).toBeVisible();
+  await expect(page.getByText('Falta ligar ao Uppchannel', { exact: true })).toHaveCount(0);
   await expect(campoNome).toHaveValue(`${nome} editado`);
   const detalhe = (await api.get(`/agents/${agente.id}`)).corpo;
   expect(detalhe.canal.configurado).toBe(true);
@@ -186,21 +186,21 @@ test('editor: o gestor gera o webhook sem sair da tela, sem perder o que digitou
   await expect(page.getByText(/Publique de novo/)).toHaveCount(0);
 });
 
-test('Integração: sem token aparecem os quatro passos, com token somem, e nenhum nome de menu do Uppchannel é inventado (I5)', async ({ page }) => {
+test('Integração: sem chave aparecem os quatro passos, com chave somem, e nenhum nome de menu do Uppchannel é inventado (I5)', async ({ page }) => {
   const corpo = (configurada: boolean) => JSON.stringify({ uppchannel: { configurada, tokenFinal: configurada ? 'abcd' : null } });
   await page.route('**/tenant/integration', (rota) => (rota.request().method() === 'GET' ? rota.fulfill({ status: 200, contentType: 'application/json', body: corpo(false) }) : rota.continue()));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/integracao');
   await aguardarCasca(page);
-  for (const passo of ['Gere o token no Uppchannel.', 'Cole o token no campo abaixo e clique em “Guardar token”.', 'Depois de guardado, só os 4 últimos caracteres aparecem.', 'O painel só descobre se o token vale quando o agente tenta responder.']) {
+  for (const passo of ['Gere a chave de acesso (no Uppchannel, "token").', 'Cole a chave no campo abaixo e clique em “Guardar chave”.', 'Depois de guardada, só os 4 últimos caracteres aparecem.', 'Em “O que está ligado”, clique em “Testar ligação” para saber se a chave vale.']) {
     await expect(page.getByRole('listitem').filter({ hasText: passo })).toHaveCount(1);
   }
-  await expect(page.getByLabel('Token do Uppchannel')).toBeVisible();
+  await expect(page.getByLabel('Chave de acesso do Uppchannel')).toBeVisible();
 
   await page.unroute('**/tenant/integration');
   await page.route('**/tenant/integration', (rota) => (rota.request().method() === 'GET' ? rota.fulfill({ status: 200, contentType: 'application/json', body: corpo(true) }) : rota.continue()));
   await page.reload();
   await aguardarCasca(page);
-  await expect(page.getByRole('listitem').filter({ hasText: 'Gere o token no Uppchannel.' })).toHaveCount(0);
-  await expect(page.getByText(/Fica guardado cifrado e nunca aparece de novo na tela/)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Gere a chave de acesso' })).toHaveCount(0);
+  await expect(page.getByText(/Fica guardada cifrada e nunca aparece de novo na tela/)).toBeVisible();
 });
