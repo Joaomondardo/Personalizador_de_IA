@@ -314,9 +314,11 @@ export function ConteudoAgentes() {
           {botaoNovo}
         </div>
         {semAcesso && (
-          <Alerta tom="warning" className="u-agente-espaco">
-            {/* PROPOSTA */}O acesso desta empresa está desligado. Enquanto estiver assim, não dá para criar, duplicar nem reativar agentes.
-          </Alerta>
+          <div style={{ marginBottom: 'var(--up-space-4)' }}>
+            <Alerta tom="warning">
+              {/* PROPOSTA */}O acesso desta empresa está desligado. Enquanto estiver assim, não dá para criar, duplicar nem reativar agentes.
+            </Alerta>
+          </div>
         )}
         {conteudo}
       </section>
