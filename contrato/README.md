@@ -156,6 +156,12 @@ O `prompt_compilado` é estático (entra no hash e na versão publicada), então
 desfaz esse marcador em qualquer texto do cliente. Só a linha fixa do compilador é trocada: prompt sem ela não é alterado.
 O segundo modelo (formatador) não recebe o prompt nem a data.
 
+**Linha "Equipe agora" (22/12/2026).** Com `horario` válido no manifesto, o motor acrescenta no fim de `## Data e hora`, a cada execução,
+"Equipe agora: em atendimento." ou "Equipe agora: fora do horário.". A conta é do motor (`motor/domain/horario.py`, a mesma da transferência),
+em horário de Brasília, e respeita o horário simulado do teste (`agora`). O fim da faixa já conta como fora. Sem `horario`, a linha não
+aparece. Ela só entra em versão compilada com a instrução que a cita (`use a linha "Equipe agora"`): agente publicado antes não muda até ser
+publicado de novo. O trecho citado está em `motor/domain/situacao_atual.py` e em `INSTRUCAO_HORARIO_ATENDIMENTO`: mude os dois juntos.
+
 #### Dados da empresa no prompt (P3)
 
 Decisão de 13/12/2026: mudar os dados da empresa (nome, setor, produtos e serviços, diferenciais, público-alvo) muda o agente
@@ -227,9 +233,12 @@ como mensagem**, nem quando o agente conclui o atendimento sem escrever a desped
 - Compatibilidade, sem subir `versao_contrato`: motor novo com painel antigo (sem `nome`) põe o texto neutro **"nossa empresa"**; painel
   novo com motor antigo mostra o mesmo texto, porque o marcador é ele próprio entre dois caracteres invisíveis. Em nenhum caso aparece
   marcador cru. Prompt sem a seção (versão publicada antes) não é alterado.
-- Primeira mensagem: com memória por sessão, um atendimento novo chega ao modelo sem histórico, e ele sabe que é a primeira. **Limite
-  conhecido:** com memória por contato, as mensagens dos atendimentos anteriores chegam junto e nada diz ao modelo que o atendimento é
-  novo; ele pode não cumprimentar de novo. A solução espera decisão do João (`docs/especificacoes/dev-364-saudacao-e-pesquisa.md`, seção 5).
+- Primeira mensagem: com memória por sessão, um atendimento novo chega ao modelo sem histórico, e ele sabe que é a primeira. Com memória por
+  contato, as mensagens dos atendimentos anteriores chegam junto; por isso o motor guarda o `conversa_id` em cada mensagem salva
+  (`additional_kwargs`, que não vai ao provedor) e, quando a memória é de outro atendimento e o contato ainda não recebeu resposta neste,
+  acrescenta em `## Data e hora`: "Esta é a primeira mensagem de um atendimento novo. As mensagens anteriores são de outros atendimentos deste
+  contato. Cumprimente de novo, usando a saudação." (aprovado pelo João em 22/12). Só vale para prompt com a seção da saudação, e nunca no
+  teste. Memória salva antes desta regra não diz de qual atendimento é: na dúvida, o aviso não entra.
 
 #### Ordem do prompt e cache de prefixo
 
@@ -503,7 +512,7 @@ Cada consulta só existe se alguma habilidade dona estiver ligada no snapshot: `
 - No motor, o resultado volta como JSON enxuto, `{ "sucesso": true, "itens": <bloco> }`, com as linhas `id | nome` num ÚNICO bloco de dado externo (§3.1): o id vai cru (para ser copiado exato) e os nomes, como dado, nunca ordem. O formato da linha e o uso de `busca` ficam na descrição (estática) da ferramenta, não em cada resultado. `total`, `cortado` e `aviso` só aparecem quando a lista veio cortada (teto de 25 itens: "refine com `busca`") ou vazia ("não invente um id, não aja"; com `busca`, também "tente sem busca ou com parte do nome"). `consultar_painel_crm` devolve UM bloco com as linhas de `ETAPAS` e depois as de `MOTIVOS_PERDA` (cabeçalhos de linha), sem o painel.
 
 **Manifesto**: `execucao.ferramentas_consulta` (lista dos nomes das consultas a montar) é emitido pelo compilador quando alguma habilidade de ação com consulta está ativa. Campo ausente ou torto = nenhuma consulta;
-o motor só monta a consulta cuja habilidade dona está em `habilidades`. O prompt de cada habilidade ativa explica que a ferramenta existe, que deve ser usada quando as instruções do agente mandarem, que a lista correspondente deve ser consultada antes para obter o id pelo nome,
+o motor só monta a consulta cuja habilidade dona está em `habilidades`. O prompt de cada habilidade ativa explica que a ferramenta existe, que deve ser usada nas situações que as instruções do agente indicam (o texto "quando usar" do agente do catálogo ou, sem ele, só quando as instruções mandarem), que a lista correspondente deve ser consultada antes para obter o id pelo nome,
 que nunca se inventa id e que, se o nome não for encontrado, não se age; com limite acrescenta que só os itens que a consulta listar podem ser usados. Nenhuma lista de ids vai ao prompt.
 
 ## 3.6 Habilidades de ação: uma por ação

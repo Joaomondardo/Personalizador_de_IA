@@ -172,6 +172,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await aba(page, 'Habilidades');
     await page.getByRole('radiogroup', { name: /Nível de Transferir para equipe/ }).or(page.getByRole('group', { name: /Nível de Transferir para equipe/ })).getByText('Edição').click();
     vistos.add('edição');
+    await ver(page, 'Quando o agente usa');
     await clicar(page, 'Salvar perfil');
     await expect(page.getByText('Há alterações não salvas.')).toHaveCount(0);
     await aba(page, 'Empresas');
@@ -217,10 +218,12 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await page.goto('/agentes');
     await aguardarCasca(page);
     await menu(page, 'Integração');
-    await page.getByLabel('Token do Uppchannel').fill('token-ficticio-do-guia');
-    vistos.add('token do uppchannel');
-    await clicar(page, 'Guardar token');
-    await expect(page.getByText('Termina em guia')).toBeVisible();
+    await page.getByLabel('Chave de acesso do Uppchannel').fill('token-ficticio-do-guia');
+    vistos.add('chave de acesso do uppchannel');
+    await clicar(page, 'Guardar chave');
+    await expect(page.getByText('termina em guia')).toBeVisible();
+    await clicar(page, 'Testar ligação');
+    await expect(page.getByText('A ligação funcionou.')).toBeVisible();
     await context.clearCookies();
     await entrarComo(context, 'upp');
     await page.goto('/upp/empresas');
@@ -347,9 +350,11 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
   });
 
   test('UPP-11 e UPP-12: consumo do agente, limite de leitura de imagens e histórico de acessos', async ({ page, context }) => {
-    await entrarComoEmpresa(context, empresa.id);
-    await page.goto(`/agentes/${agenteId}`);
+    await entrarComo(context, 'upp');
+    await page.goto(`/upp/empresas/${empresa.id}`);
     await aguardarCasca(page);
+    await aba(page, 'Agentes');
+    await page.getByRole('link', { name: nomeAgente }).first().click();
     await page.getByText('Consumo e webhook', { exact: true }).click();
     vistos.add('consumo e webhook');
     await expect(page.getByText(/^Estimativa por mensagem: [\d.]+ tokens\./)).toBeVisible();
@@ -358,8 +363,6 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     vistos.add('ver de onde vem esse total');
     await expect(page.getByText(/^Base de conhecimento: [\d.]+ tokens$/)).toBeVisible();
 
-    await context.clearCookies();
-    await entrarComo(context, 'upp');
     await page.goto(`/upp/empresas/${empresa.id}`);
     await aguardarCasca(page);
     await aba(page, 'Acesso');

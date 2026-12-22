@@ -1,8 +1,8 @@
 import type { RevisaoRascunhoRegistro } from '../../domain/registros';
-import type { DetalheVersao, ItemVersao } from '../../application/use-cases/consultar-versoes.use-case';
+import type { DetalheVersao, ItemDaLista, ItemVersao } from '../../application/use-cases/consultar-versoes.use-case';
 
 /** Lista explícita de campos: nada sai da resposta por acidente. */
-export const serializarVersao = (v: ItemVersao) => ({
+const camposDaVersao = (v: ItemVersao) => ({
   id: v.id,
   numero: v.numero,
   autorNome: v.autorNome,
@@ -13,8 +13,10 @@ export const serializarVersao = (v: ItemVersao) => ({
   publicadaComConflito: v.publicadaComConflito,
 });
 
+export const serializarVersao = (v: ItemDaLista) => ({ ...camposDaVersao(v), mudou: v.mudou });
+
 export const serializarDetalheVersao = (v: DetalheVersao) => ({
-  ...serializarVersao(v),
+  ...camposDaVersao(v),
   config: v.config,
   resumo: v.resumo,
   // Só a Upp recebe o prompt e o manifesto: o use case já deixa `null` para o cliente.

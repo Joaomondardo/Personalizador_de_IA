@@ -128,6 +128,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Vá para a aba "Empresas" do perfil.',
       'Marque as empresas que podem usar o modelo, ou ligue "Disponível para todas as empresas".',
       'Clique em "Salvar disponibilidade". Este botão é separado do "Salvar perfil".',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Se o perfil mostrar o aviso de que nenhuma empresa consegue ver o modelo, falta liberar alguma na aba "Empresas".',
     ],
   }),
   // UPP-05: provedores e modelos de IA
@@ -140,7 +142,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Clique em "Novo provedor".',
       'Cole a chave em "Chave da API" e escreva o "Nome". Nunca envie a chave por mensagem nem em captura de tela.',
       'Em "Modelos disponíveis", marque os modelos que os agentes podem usar.',
-      'Em "Faixas do Modelo de IA", ligue "Escolha por faixas" e diga o modelo de cada faixa.',
+      // PROPOSTA a segunda frase (textos-para-aprovar.md, seção 33).
+      'Em "Faixas do Modelo de IA", ligue "Escolha por faixas" e diga o modelo de cada faixa. Se mudar depois, os agentes que já existem não mudam de modelo.',
       'Clique em "Salvar". Na lista, a chave aparece só pelos 4 últimos caracteres.',
     ],
   }),
@@ -163,10 +166,10 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     sinonimos: ['integração', 'sem token', 'resposta não chega', 'conectar', 'credencial'],
     passos: [
       'Entre no painel pela conta da empresa no Uppchannel. A Área da Upp mostra a situação do token, mas não o cadastra.',
-      'Abra "Integração" e cole o token em "Token do Uppchannel".',
-      'Clique em "Guardar token". Depois disso, só os 4 últimos caracteres aparecem.',
+      'Abra "Integração" e cole o token em "Chave de acesso do Uppchannel".',
+      'Clique em "Guardar chave". Depois disso, só os 4 últimos caracteres aparecem.',
+      'Na mesma tela, clique em "Testar ligação" para saber se o token vale.',
       'Na Área da Upp, em "Empresas", confira o selo "Uppchannel configurado" na coluna "Integração".',
-      'Envie uma mensagem real para um agente publicado. O painel só descobre se o token vale quando o agente responde.',
     ],
   }),
   // UPP-07: webhooks
@@ -204,6 +207,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Na coluna "Liberada para as empresas", ligue a habilidade. Só dá para ligar as que estão implementadas.',
       'Em "Perfis", abra o modelo de agente e vá para a aba "Habilidades".',
       'Escolha "Edição" para o cliente poder ligar e desligar a habilidade no agente dele.',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Em "Quando o agente usa", escreva em que situação o agente usa a habilidade. O cliente lê esse texto, e ele vale quando o agente for publicado de novo.',
       'Clique em "Salvar perfil".',
     ],
   }),
@@ -215,7 +220,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Entre no painel pela conta da empresa no Uppchannel e abra o agente na etapa "Habilidades".',
       'Ligue "Transferir para equipe".',
       'Para limitar os destinos, abra "Limitar o que o agente pode usar (opcional)" e adicione as equipes.',
-      'Na etapa "Regras", escreva quando e para quem transferir. Sem isso, o agente não transfere.',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Leia "Quando o agente usa", logo abaixo da habilidade. Para mudar a condição neste agente, escreva na etapa "Regras" quando e para quem transferir.',
       'Clique em "Testar" e peça para falar com a equipe. No teste, a transferência é só simulada.',
     ],
   }),
@@ -263,7 +269,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     titulo: 'Como ver quanto um agente gasta por mensagem?',
     sinonimos: ['consumo', 'tokens', 'custo', 'estimativa', 'créditos'],
     passos: [
-      'Entre no painel pela conta da empresa no Uppchannel e abra o agente.',
+      'Em "Empresas", abra a empresa, vá para a aba "Agentes" e abra o agente.',
       'Abra o bloco "Consumo e webhook", perto do topo do editor.',
       'Leia "Estimativa por mensagem". É uma previsão em tokens, não a cobrança do provedor.',
       'Abra "Ver de onde vem esse total" para saber o que mais pesa, como a base de conhecimento ou as habilidades.',

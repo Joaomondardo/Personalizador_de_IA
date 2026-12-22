@@ -89,6 +89,8 @@ export interface PerfilCompleto {
   funcao: string;
   /** Selos do cartão no catálogo (limites aprovados pelo João em 21/12, iguais aos da API). Não entram no prompt. */
   selos: string[];
+  /** "Quando usar" de cada habilidade (E4.8): vai às instruções na próxima publicação e o cliente lê na etapa Habilidades. */
+  quandoUsar?: Record<string, string>;
   /** Metodo de trabalho do perfil. So a Upp ve e edita; "" quando vazio. */
   metodo: string;
   idioma: string;
@@ -113,7 +115,7 @@ export interface PerfilCompleto {
 
 export type DefinicaoPerfil = Pick<
   PerfilCompleto,
-  'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo' | 'situacaoCatalogo' | 'objetivos' | 'obrigatorios' | 'selos' | 'cardsBase'
+  'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo' | 'situacaoCatalogo' | 'objetivos' | 'obrigatorios' | 'selos' | 'cardsBase' | 'quandoUsar'
 >;
 
 export interface ModeloPerfil {
@@ -135,9 +137,11 @@ export interface ModeloPerfil {
 }
 
 export function definicaoDe(p: PerfilCompleto): DefinicaoPerfil {
-  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo, situacaoCatalogo: p.situacaoCatalogo ?? 'RASCUNHO', objetivos: p.objetivos ?? [], obrigatorios: p.obrigatorios ?? [], selos: p.selos ?? [], ...(p.cardsBase ? { cardsBase: p.cardsBase } : {}) };
+  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo, situacaoCatalogo: p.situacaoCatalogo ?? 'RASCUNHO', objetivos: p.objetivos ?? [], obrigatorios: p.obrigatorios ?? [], selos: p.selos ?? [], quandoUsar: p.quandoUsar ?? {}, ...(p.cardsBase ? { cardsBase: p.cardsBase } : {}) };
 }
 
+/** Teto do "quando usar" de cada habilidade, em caracteres (igual ao da API). */
+export const TETO_QUANDO_USAR = 500;
 /** Teto do metodo do perfil, em caracteres apos o trim (igual ao da API). */
 export const TETO_METODO = 8000;
 /** Mesma conta da API para estimar tokens do prompt: 4 caracteres por token. */

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAMPOS_PERMISSAO } from '../domain/config-agente';
 import { configVazia, normalizarConfig } from '../domain/config-padrao';
@@ -70,6 +72,12 @@ describe('compilador', () => {
     // Os dois horários são independentes: a instrução diz que o da empresa não decide a transferência.
     expect(INSTRUCAO_HORARIO_ATENDIMENTO).toMatch(/horário de funcionamento da empresa.*não decide/);
     expect(INSTRUCAO_HORARIO_ATENDIMENTO).not.toMatch(/NÃO transfira/);
+    // 22/12: a conta "a equipe está atendendo agora?" é do motor; ele só acrescenta a linha em prompt que tem exatamente este trecho.
+    const motor = readFileSync(join(__dirname, '..', '..', '..', '..', '..', '..', 'motor', 'motor', 'domain', 'situacao_atual.py'), 'utf8');
+    const trecho = /FRASE_EQUIPE_AGORA = '([^']+)'/.exec(motor)?.[1];
+    expect(trecho).toBeTruthy();
+    expect(INSTRUCAO_HORARIO_ATENDIMENTO).toContain(trecho);
+    expect(INSTRUCAO_HORARIO_ATENDIMENTO).not.toMatch(/Compare com a data/);
   });
 
   it('a orientação do cliente vai delimitada como dado e neutralizada; sem orientação, não há seção dela', () => {

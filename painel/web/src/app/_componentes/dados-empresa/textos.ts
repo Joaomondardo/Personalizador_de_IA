@@ -127,6 +127,18 @@ export const TEXTOS_DADOS_EMPRESA = {
   erroVersao: 'Não foi possível carregar esta versão.',
   /** [SISTEMA] versoes/conteudo.tsx (agente). */
   nota: 'Nota:',
+  // Comparacao entre versoes (E6.1): os mesmos textos do historico do agente. Os que nao tem marca de PROPOSTA ja existiam la.
+  comparar: 'Comparar',
+  compararRotulo: (numero: number) => `Marcar a versão ${numero} para comparar`,
+  compararAjuda: 'Marque duas versões para compará-las.',
+  compararMarcadas: 'Comparar as 2 versões marcadas',
+  compararTitulo: (a: number, b: number) => `Versão ${a} comparada com a versão ${b}`,
+  compararDescricao: 'Só aparecem os campos que mudaram.',
+  comparando: 'Comparando...',
+  erroComparar: 'Não foi possível comparar as versões.',
+  compararIguais: 'As duas versões são iguais.', // PROPOSTA (textos-para-aprovar.md, secao 34)
+  naVersao: (numero: number) => `Na versão ${numero}`,
+  fechar: 'Fechar',
   /** [RASCUNHO p2 §7.2] botao da confirmacao (e o mesmo do historico do agente). */
   restaurar: 'Restaurar para o rascunho',
   /** [RASCUNHO p2 §7.2] titulo da confirmacao. */

@@ -13,7 +13,7 @@ const dadosQuebrado = { executar: async () => { throw new Error('banco fora'); }
 function avaliacao(limites: Record<string, number> = {}): Avaliacao {
   const config = configDeTeste();
   return {
-    perfil: { id: 'p', nome: 'P', descricao: '', funcao: '', metodo: '', idioma: 'português do Brasil', regrasProtegidas: [], padroes: {}, permissoes: {}, habilidades: {}, limites, ativo: true, todasEmpresas: false, situacaoCatalogo: 'PUBLICADO', objetivos: [], obrigatorios: [], cardsBase: [], selos: [] },
+    perfil: { id: 'p', nome: 'P', descricao: '', funcao: '', metodo: '', idioma: 'português do Brasil', regrasProtegidas: [], padroes: {}, permissoes: {}, habilidades: {}, limites, ativo: true, todasEmpresas: false, situacaoCatalogo: 'PUBLICADO', objetivos: [], obrigatorios: [], cardsBase: [], selos: [], quandoUsar: {} },
     config,
     vinculos: [],
     pendencias: [],

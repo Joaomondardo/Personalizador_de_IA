@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import pg from 'pg';
-import { aplicarCatalogoBase, inserirPerfis } from './lib/catalogo-base.mjs';
+import { aplicarCatalogoBase, corrigirIaDoGestorDeRelatorios, inserirPerfis } from './lib/catalogo-base.mjs';
 import {
   EQUIPES, FAIXA_ECONOMICA_NO_CATALOGO, PROVEDOR_DEMONSTRACAO, PROVEDOR_OPENAI, TENANTS, idDoTenant, idFixo, perfis,
   aceitaPessoasFicticias, concederMastersFicticios, criarContaUpp, criarRascunhoEmpresa, definirSinalPessoasFicticias, idDaContaUpp,
@@ -74,6 +74,7 @@ try {
     : { provedorId: idFixo('provedor:openai'), modelo: 'gpt-5-mini', esforco: 'medium' };
   const economico = demonstracao ? { modelo: 'demo-economico', esforco: null } : { modelo: 'gpt-5-mini', esforco: 'low' };
   inseridos.agent_profiles = (inseridos.agent_profiles ?? 0) + await inserirPerfis(cliente, perfis({ ...padrao, economico }), { todasEmpresas: true });
+  await corrigirIaDoGestorDeRelatorios(cliente);
   // Banco semeado antes da Frente F: SDR e Recepcionista / Triagem passam para a faixa Econômica só se ainda estiverem no padrão antigo do seed.
   for (const chave of FAIXA_ECONOMICA_NO_CATALOGO) {
     const r = await cliente.query(

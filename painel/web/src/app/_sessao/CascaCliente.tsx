@@ -13,7 +13,8 @@ const NAVEGACAO: ItemNavegacao[] = [
   { rotulo: TEXTOS_DADOS_EMPRESA.titulo, href: '/empresa', icone: 'empresa' },
   { rotulo: 'Base de conhecimento', href: '/bases', icone: 'livro' },
   { rotulo: 'Integração', href: '/integracao', icone: 'enviar' },
-  { rotulo: 'Habilidades', href: '/habilidades', icone: 'faisca' },
+  // "Habilidades" saiu do menu (E4.6): o cliente escolhe as do agente na etapa do editor. A página /habilidades, que liga e desliga
+  // para a empresa inteira, segue funcionando pelo endereço direto: a Upp ainda não tem essa ação por empresa.
   { rotulo: 'Guias', href: '/guias', icone: 'ajuda' },
 ];
 

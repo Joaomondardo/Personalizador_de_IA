@@ -315,8 +315,8 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
     expect(detalhe.versaoPublicada.numero).toBeGreaterThanOrEqual(1);
     // Publicar nao liga canal nenhum: sem webhook gerado, o agente ainda nao recebe conversa real.
     expect(detalhe.canal.configurado).toBe(false);
-    await expect(page.getByText('Webhook ainda não gerado')).toBeVisible();
-    // Publicado sem webhook: o alerta aparece sem abrir o bloco "Consumo e webhook" (fica fora dele).
+    await expect(page.getByText('Falta ligar ao Uppchannel', { exact: true })).toBeVisible();
+    // Publicado sem webhook: o alerta aparece sem abrir o bloco da ligação (fica fora dele).
     await expect(page.locator('details.u-editor__resumo')).not.toHaveAttribute('open', '');
     await expect(page.getByText('Publicado, mas ainda não recebe conversas')).toBeVisible();
     for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
@@ -327,7 +327,7 @@ test.describe('chat de teste e publicacao (motor em demonstracao)', () => {
 });
 
 test.describe('canal e integracao', () => {
-  test('canal: gera o endereco de webhook do agente (so um endereco local; nada e enviado) e a Integracao mostra o token sem expor valor', async ({ page }) => {
+  test('canal: gera o endereco de webhook do agente (so um endereco local; nada e enviado) e a Integracao mostra a chave de acesso sem expor valor', async ({ page }) => {
     const { id, nome } = await novoAgente();
     const hosts = observarHosts(page);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -335,9 +335,9 @@ test.describe('canal e integracao', () => {
     await aguardarCasca(page);
     await page.getByRole('searchbox', { name: 'Buscar agentes pelo nome' }).fill(nome);
     await page.getByRole('button', { name: `Ações do agente ${nome}` }).click();
-    await page.getByRole('menuitem', { name: 'Webhook' }).click();
-    const modal = page.getByRole('dialog', { name: `Webhook do agente ${nome}` });
-    await modal.getByRole('button', { name: 'Gerar webhook' }).click();
+    await page.getByRole('menuitem', { name: 'Ligar ao Uppchannel' }).click();
+    const modal = page.getByRole('dialog', { name: `Endereço de ligação do agente ${nome}` });
+    await modal.getByRole('button', { name: 'Gerar endereço de ligação' }).click();
     await expect(modal.getByText(/\/webhooks\//).first()).toBeVisible();
     await expect(modal.getByText('Não compartilhe este endereço')).toBeVisible();
     await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click();
@@ -345,9 +345,9 @@ test.describe('canal e integracao', () => {
     // Integracao: o token do Uppchannel nunca volta para a tela.
     await page.goto('/integracao');
     await expect(page.getByRole('heading', { level: 1, name: 'Integração' })).toBeVisible();
-    await expect(page.getByText('Token do Uppchannel').first()).toBeVisible();
-    await expect(page.getByText(/Fica guardado cifrado e nunca aparece de novo na tela/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Guardar token' })).toBeVisible();
+    await expect(page.getByText('Chave de acesso do Uppchannel').first()).toBeVisible();
+    await expect(page.getByText(/Fica guardada cifrada e nunca aparece de novo na tela/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Guardar chave' })).toBeVisible();
     for (const h of hosts) expect(['localhost:3100', '127.0.0.1:3100'], `requisicao a host externo: ${h}`).toContain(h);
   });
 });

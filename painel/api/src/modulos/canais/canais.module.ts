@@ -10,7 +10,9 @@ import { EnfileirarEnvioUseCase } from './application/use-cases/enfileirar-envio
 import { EnviarMensagemUseCase } from './application/use-cases/enviar-mensagem.use-case';
 import { ListarCatalogoCanalUseCase } from './application/use-cases/listar-catalogo-canal.use-case';
 import { CatalogoCanalClienteController, CatalogoCanalUppController } from './presentation/controllers/catalogo-canal.controller';
+import { TestarLigacaoController } from './presentation/controllers/testar-ligacao.controller';
 import { ObterCredenciaisCanalUseCase } from './application/use-cases/obter-credenciais-canal.use-case';
+import { TestarLigacaoUseCase } from './application/use-cases/testar-ligacao.use-case';
 import { ConsultarTelefoneSessaoUseCase } from './application/use-cases/consultar-telefone-sessao.use-case';
 import { EquipesLocaisAdapter } from './infrastructure/adapters/equipes-locais.adapter';
 import { EquipesUppchannelAdapter } from './infrastructure/adapters/uppchannel/equipes-uppchannel.adapter';
@@ -24,7 +26,7 @@ import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [CatalogoCanalClienteController, CatalogoCanalUppController],
+  controllers: [CatalogoCanalClienteController, CatalogoCanalUppController, TestarLigacaoController],
   providers: [
     ListarCatalogoCanalUseCase,
     EquipesLocaisAdapter,
@@ -35,6 +37,7 @@ import { RegistroJobsCanais } from './infrastructure/jobs/enviar-mensagem.job';
     EnviarMensagemUseCase,
     ObterCredenciaisCanalUseCase,
     ConsultarTelefoneSessaoUseCase,
+    TestarLigacaoUseCase,
     RegistroCanalSimulado,
     { provide: LEITOR_ENVIOS_SIMULADOS, useExisting: RegistroCanalSimulado },
     {

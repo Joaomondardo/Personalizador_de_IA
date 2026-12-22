@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { AreaTexto, BloqueadoPelaUpp, Botao, Campo, Entrada } from '@/componentes';
 import { milhar } from '@/lib/formatar';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from './contexto';
 import { LIMITE_FIXO_TEXTO, tamanhoComoAApi } from './troca-tom';
 import { ROTULO_CAMPO, lerCampo } from './vocabulario';
@@ -45,11 +46,12 @@ interface PropsTexto {
 
 export function CampoTexto({ campo, multilinha, linhas = 3, ajuda, placeholder, obrigatorio, rotulo: rotuloProp, aviso, refArea }: PropsTexto) {
   const { config, alterar, errosCampo, limite, pendenciaDoCampo, consumo } = useEditor();
+  const { empresa } = useAmbienteAgentes();
   const modo = useApresentacao(campo);
   if (modo === 'oculto') return null;
   const rotulo = rotuloProp ?? ROTULO_CAMPO[campo] ?? campo;
-  // Tokens do campo (estimativa da API, do texto já salvo): só para os textos longos que entram na conta do consumo por mensagem.
-  const tokens = consumo.dados?.porCampo[campo];
+  // Tokens do campo (estimativa da API, do texto já salvo): só para os textos longos que entram na conta do consumo por mensagem, e só a Upp vê.
+  const tokens = empresa ? consumo.dados?.porCampo[campo] : undefined;
   const ajudaComTokens = tokens && tokens > 0 ? <>{ajuda}{ajuda ? ' ' : ''}Cerca de {milhar(tokens)} tokens (estimativa).</> : ajuda;
   const valor = String(lerCampo(config, campo) ?? '');
   if (modo === 'bloqueado') return <BloqueadoPelaUpp rotulo={rotulo} valor={valor || 'Não informado'} ajuda={ajuda} />;

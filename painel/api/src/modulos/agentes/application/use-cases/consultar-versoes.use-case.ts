@@ -26,6 +26,14 @@ export interface ItemVersao {
   publicadaComConflito: boolean;
 }
 
+/** Etapa do editor que mudou em relação à versão anterior: só o nome dela, sem os valores. */
+export type EtapaAlterada = Pick<MudancasEtapa, 'etapa' | 'titulo'>;
+
+export interface ItemDaLista extends ItemVersao {
+  /** Etapas que mudaram desde a versão anterior, só com o que o papel vê. `null` na primeira versão; vazia quando nada visível mudou. */
+  mudou: EtapaAlterada[] | null;
+}
+
 export interface DetalheVersao extends ItemVersao {
   /** Config projetada para o papel. Campo oculto não existe aqui. */
   config: Record<string, unknown>;
@@ -62,11 +70,26 @@ export class ConsultarVersoesUseCase {
     @Inject(ProvedoresApi) private readonly provedores: ProvedoresApi,
   ) {}
 
-  async listar(ctx0: ContextoAcesso, agenteId: string): Promise<ItemVersao[]> {
+  async listar(ctx0: ContextoAcesso, agenteId: string): Promise<ItemDaLista[]> {
     const ctx = escopoDaEmpresa(ctx0);
-    const agente = await this.servico.exigirAgente(ctx, agenteId, {});
-    const versoes = await this.servico.repositorio.listarVersoes(ctx, agenteId);
-    return versoes.map((v) => ({ id: v.id, numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm, nota: v.nota, origem: v.origem, vigente: v.id === agente.versaoPublicadaId, publicadaComConflito: v.publicadaComConflito === true }));
+    const { agente, perfil } = await this.agenteEPerfil(ctx, agenteId);
+    const [versoes, contexto] = await Promise.all([this.servico.repositorio.listarVersoes(ctx, agenteId), this.contextoResumo(ctx, perfil)]);
+    // Da mais nova para a mais antiga: a anterior de cada uma é a próxima da lista.
+    const configs = versoes.map((v) => this.configDaVersao(ctx, perfil, v.config));
+    return versoes.map((v, i) => {
+      const anterior = configs[i + 1];
+      return {
+        id: v.id,
+        numero: v.numero,
+        autorNome: v.autorNome,
+        criadoEm: v.criadoEm,
+        nota: v.nota,
+        origem: v.origem,
+        vigente: v.id === agente.versaoPublicadaId,
+        publicadaComConflito: descongelarConfig(v.config).meta?.conflitoConfirmado === true,
+        mudou: anterior ? compararPorEtapa(anterior, configs[i]!, contexto).map(({ etapa, titulo }) => ({ etapa, titulo })) : null,
+      };
+    });
   }
 
   async obter(ctx0: ContextoAcesso, agenteId: string, numero: number): Promise<DetalheVersao> {

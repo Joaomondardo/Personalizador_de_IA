@@ -10,6 +10,9 @@
 //      Atendimento geral esta em RASCUNHO desde a migracao 0008 (esteira por agente) e nao aparece para o cliente.
 //   4. Capa: o subtitulo virou a descricao da pagina Guias (textos.ts). Data, publico e rodape ("Abrir Uppchannel") ficaram de fora.
 //   5. Trechos que nao batiam com a tela, corrigidos em 22/12 (o Joao liberou em 21/12 e aprovou os textos em 21/12): lista em docs/mapeamentos/formato-guia.md.
+//   6. Pedido do Joao de 22/12 (E8.1): tarefa propria "Como definir o horario da equipe" (nao existe no documento); saiu a instrucao de abrir
+//      "Habilidades" no menu lateral; textos do cartao, do historico e do Uppchannel ajustados as telas novas. "Webhook" e "token" so entre
+//      parenteses, porque a pessoa pode ve-los no Uppchannel; seguem nos sinonimos, para a busca achar. PROPOSTA: textos-para-aprovar.md, secao 34.
 // Texto de tela citado (botoes, campos, etapas) conferido com o painel em 22/12.
 //
 // O guia da equipe Upp nao fica no painel: o que esta aqui vai para o navegador de qualquer pessoa. O texto dele mora na API
@@ -40,11 +43,12 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
           { quero: 'Ajustar a saudação e o tom das respostas', onde: 'Tom e identidade', tarefa: 'identidade-tom' },
           { quero: 'Atualizar informações da empresa', onde: 'Produtos e Sobre a empresa', tarefa: 'dados-empresa' },
           { quero: 'Configurar regras, transferências e CRM', onde: 'Regras e Habilidades', tarefa: 'regras-transferencia' },
+          { quero: 'Definir o horário da equipe', onde: 'Horário da equipe', tarefa: 'horario-equipe' },
           { quero: 'Criar uma base e adicionar conteúdo', onde: 'Base de conhecimento', tarefa: 'criar-base' },
           { quero: 'Vincular a base e corrigir pendências', onde: 'Conhecimento', tarefa: 'vincular-base' },
           { quero: 'Escolher o modelo e simular uma conversa', onde: 'Modelo de IA e Testar', tarefa: 'modelo-teste' },
           { quero: 'Publicar ou recuperar uma versão', onde: 'Publicar e Mais ações', tarefa: 'publicar-versao' },
-          { quero: 'Verificar por que as respostas não chegam', onde: 'Webhook e Integração', tarefa: 'integracao' },
+          { quero: 'Verificar por que as respostas não chegam', onde: 'Agentes e Integração', tarefa: 'integracao' },
         ],
       },
       {
@@ -74,7 +78,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'texto',
         texto:
-          'Abra **Agentes** e pesquise pelo nome. Confira o perfil e o objetivo no cartão antes de editar. Dois agentes podem ter nomes parecidos e atender a demandas diferentes.',
+          'Abra **Agentes** e pesquise pelo nome. Confira o nome e o modelo no cartão antes de editar. Dois agentes podem ter nomes parecidos e atender a demandas diferentes.',
       },
       {
         tipo: 'imagem',
@@ -85,7 +89,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'texto',
         texto:
-          'Para começar do zero, vá até **Escolher no catálogo** e siga a [tarefa 3](criar-agente). Se você já tem um agente, abra o cartão dele para conferir a versão e as alterações pendentes.',
+          'Para começar do zero, vá até **Escolher no catálogo** e siga a [tarefa 3](criar-agente). Se você já tem um agente, clique no nome dele para abrir o editor. O cartão mostra só o que pede ação, como alterações não publicadas.',
       },
       {
         tipo: 'tabela',
@@ -93,7 +97,9 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         colunas: ['Situação', 'O que conferir'],
         linhas: [
           ['Rascunho', 'Ainda não há uma versão publicada. Você pode preparar o atendimento e abrir a prévia.'],
-          ['Publicado', 'Confira a versão e a data. Para receber mensagens, o agente também precisa de uma conexão ativa com o Uppchannel. Veja a [tarefa 12](integracao).'],
+          ['Publicado', 'O agente tem uma versão em uso. O número e a data ficam em Histórico de versões, no menu de três pontos.'],
+          ['Falta ligar ao Uppchannel', 'O agente ainda não recebe mensagens. Veja como ligar na [tarefa 13](integracao).'],
+          ['Falta a chave de acesso do Uppchannel', 'As respostas do agente não chegam ao cliente. O gestor da conta guarda a chave em Integração.'],
           ['Publicado com alterações pendentes', 'A versão publicada continua em uso. Confira as edições pendentes com sua equipe antes de publicar uma nova versão.'],
           ['Arquivados', 'Se o agente sumiu da lista, procure neste filtro ou em Todos. Limpe o campo de busca e confirme a empresa.'],
         ],
@@ -115,7 +121,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       },
       {
         tipo: 'texto',
-        texto: 'O menu de três pontos do cartão reúne Webhook, Duplicar e Arquivar. Dentro do editor, Mais ações reúne as opções disponíveis para aquela versão.',
+        texto: 'O menu de três pontos do cartão reúne Histórico de versões, Ligar ao Uppchannel, Duplicar e Arquivar. Dentro do editor, Mais ações reúne as opções disponíveis para aquela versão.',
       },
     ],
     publico: 'cliente',
@@ -293,7 +299,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
           ['Dados cadastrais', 'Em Sobre a empresa, confira razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo.'],
           ['Canais de contato', 'Registre telefone, WhatsApp, e-mail, site, endereço e redes sociais para orientar quem pede outra forma de contato.'],
           ['Horário de funcionamento', 'Use Informar horário para indicar quando a empresa abre. Fora desse período, o agente continua atendendo.'],
-          ['Horário da equipe', 'Na etapa Horário do editor, indique quando sua equipe pode assumir a conversa. Esse horário vale só para aquele agente.'],
+          ['Horário da equipe', 'Na etapa Horário do editor, indique quando sua equipe pode assumir a conversa. Esse horário vale só para aquele agente. Veja a [tarefa 8](horario-equipe).'],
           ['Procedimento específico', 'Na base de conhecimento, registre o procedimento e vincule a revisão ao agente que deve consultá-la.'],
         ],
       },
@@ -326,7 +332,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'texto',
         texto:
-          'A habilidade libera uma ação. A regra explica em que situação o agente deve usá-la. Para encaminhar um atendimento, confira a permissão da empresa, o destino, a instrução do agente e o horário da equipe.',
+          'A habilidade libera uma ação. A regra explica em que situação o agente deve usá-la. Para encaminhar um atendimento, confira a habilidade, o destino, a instrução do agente e o horário da equipe.',
       },
       {
         tipo: 'imagem',
@@ -338,10 +344,9 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'passos',
         titulo: 'Como configurar o encaminhamento',
         passos: [
-          'No menu lateral, abra **Habilidades**. Confira se a empresa permite **Transferir para equipe**.',
-          'No editor do agente, abra **Habilidades**. Confira se a ação está ligada e quais equipes podem receber a conversa. Para uma pessoa específica, confira **Transferir para atendente**.',
+          'No editor do agente, abra a etapa **Habilidades**. Ligue **Transferir para equipe** e confira quais equipes podem receber a conversa. Para uma pessoa específica, confira **Transferir para atendente**.',
           'Em **Regras**, revise as regras de conduta. Em **Outras regras ou restrições**, clique em **Adicionar regra** e descreva a situação e o destino. As regras fixas da Upp continuam valendo.',
-          'Em **Horário da equipe**, cadastre os dias e horários em que sua equipe pode assumir a conversa. Fora deles, o agente avisa antes de transferir.',
+          'Em **Horário da equipe**, cadastre os dias e horários em que sua equipe pode assumir a conversa. O passo a passo está na [tarefa 8](horario-equipe).',
         ],
       },
       {
@@ -367,6 +372,47 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
     irParaEtapa: 'regras',
   },
   {
+    id: 'horario-equipe',
+    capitulo: 'Agentes de IA / Horário da equipe',
+    titulo: 'Como definir o horário da equipe',
+    sinonimos: ['expediente', 'fora do horário', 'plantão', 'dias de atendimento', 'atendimento humano', 'copiar horário'],
+    blocos: [
+      {
+        tipo: 'texto',
+        texto:
+          'O **horário da equipe** diz quando as pessoas da sua empresa podem assumir uma conversa. O agente responde a qualquer hora. Fora desse horário, ele avisa o cliente antes de transferir.',
+      },
+      {
+        tipo: 'passos',
+        titulo: 'Como cadastrar os dias e as horas',
+        passos: [
+          'No editor do agente, abra a etapa **Horário da equipe**.',
+          'Se ainda não houver horário, use **Usar segunda a sexta, das 08:00 às 18:00**. Ou use **Adicionar faixa** no dia que você quer.',
+          'Clique na hora para mudar o início ou o fim. Se a equipe para no almoço, use **Adicionar faixa** e deixe uma faixa antes e outra depois.',
+          'Para repetir o horário, use **Copiar para outros dias**, marque os dias e clique em **Copiar**. O horário que eles tinham é trocado.',
+          'Em **Orientação para fora do horário**, diga o que o agente deve explicar quando a equipe não está. **Usar o texto sugerido** preenche o campo para você.',
+        ],
+      },
+      {
+        tipo: 'tabela',
+        titulo: 'Qual é a diferença entre os dois horários?',
+        colunas: ['Horário', 'Para que serve'],
+        linhas: [
+          ['Horário da equipe', 'Fica no editor e vale só para aquele agente. Diz quando ele pode passar a conversa para uma pessoa.'],
+          ['Horário de funcionamento', 'Fica em Sobre a empresa e vale para todos os agentes. Serve para responder quando a empresa abre. Veja a [tarefa 6](dados-empresa).'],
+        ],
+      },
+      {
+        tipo: 'destaque',
+        titulo: 'Quando o novo horário começa a valer?',
+        texto: 'O painel salva sozinho no rascunho. O agente em atendimento só usa o novo horário depois que você clicar em **Publicar**.',
+      },
+    ],
+    etapa: 'horarios',
+    publico: 'cliente',
+    irParaEtapa: 'horarios',
+  },
+  {
     id: 'criar-base',
     capitulo: 'Agentes de IA / Base de conhecimento',
     titulo: 'Como criar uma base e inserir conteúdo',
@@ -389,7 +435,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         passos: [
           'Clique em **Nova base**, informe um nome que identifique o assunto, escolha o tipo de conteúdo e clique em **Criar base**.',
           'Abra a base e escolha o formato abaixo. Confira a coluna **Status** depois de adicionar o conteúdo.',
-          'Espere o processamento terminar. Uma base vazia ou com item em erro pode ficar indisponível para vínculo. Veja como conferir na [tarefa 9](vincular-base).',
+          'Espere o processamento terminar. Uma base vazia ou com item em erro pode ficar indisponível para vínculo. Veja como conferir na [tarefa 10](vincular-base).',
         ],
       },
       {
@@ -552,7 +598,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
           'Resolva as pendências indicadas. Confira também a revisão da base, as regras de transferência, a faixa de IA e a mensagem para falhas.',
           'Valide o rascunho no teste. Quando estiver tudo certo e o botão estiver disponível, selecione **Publicar**.',
           'Em **Revise antes de publicar**, confira o resumo de cada etapa e use **Editar** se precisar corrigir. Preencha a **Nota da publicação** com o que mudou e clique em **Publicar**.',
-          'Volte à lista e confira o número e a data da versão publicada. Se o agente ainda não receber mensagens, verifique a integração na [tarefa 12](integracao).',
+          'Em **Mais ações**, abra **Histórico de versões** e confira o número e a data da versão nova. Se o agente ainda não receber mensagens, verifique a integração na [tarefa 13](integracao).',
         ],
       },
       {
@@ -560,7 +606,8 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         titulo: 'Como recuperar uma configuração anterior',
         colunas: ['Ação', 'Resultado'],
         linhas: [
-          ['Mais ações › Histórico de versões', 'Localize a versão pela data e identifique qual está vigente.'],
+          ['Mais ações › Histórico de versões', 'Localize a versão pela data e identifique qual está vigente. Cada versão diz o que mudou. O rascunho com alterações aparece no topo, com o selo Não publicado.'],
+          ['Ver o que mudou', 'Compara a versão com a anterior e mostra como cada campo era e como ficou.'],
           ['Ver', 'Confira a versão antes de substituir o conteúdo do rascunho.'],
           ['Restaurar para o rascunho', 'Copia a versão escolhida para edição. A versão em atendimento continua a mesma até outra publicação.'],
         ],
@@ -582,18 +629,18 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
     id: 'integracao',
     capitulo: 'Agentes de IA / Integração',
     titulo: 'Por que o agente não responde no Uppchannel?',
-    sinonimos: ['webhook', 'token', 'integração', 'não recebe mensagens', 'resposta não chega', 'suporte da Upp', 'conexão'],
+    sinonimos: ['webhook', 'token', 'integração', 'não recebe mensagens', 'resposta não chega', 'suporte da Upp', 'conexão', 'chave de acesso', 'ligar ao Uppchannel'],
     blocos: [
       {
         tipo: 'texto',
         texto:
-          'O **webhook** é o endereço que o Uppchannel usa para entregar mensagens ao agente. O **token** permite que a empresa envie as respostas de volta. Confira o sentido da falha antes de alterar a integração.',
+          'O agente precisa de duas ligações. O **endereço de ligação (webhook)** é por onde o Uppchannel entrega as mensagens. A **chave de acesso do Uppchannel (token)** permite que as respostas voltem ao cliente. Confira o sentido da falha antes de alterar a integração.',
       },
       {
         tipo: 'imagem',
         arquivo: 'integracao-webhook',
-        descricao: 'Aviso da tela Integração sobre quem gera o endereço (webhook) de cada agente.',
-        legenda: 'O gestor da sua empresa ou a Upp pode gerar o endereço do agente.',
+        descricao: 'Aviso da tela Integração sobre quem gera o endereço de cada agente.',
+        legenda: 'O gestor da sua empresa ou a Upp pode gerar o endereço de ligação do agente.',
       },
       {
         tipo: 'tabela',
@@ -602,11 +649,11 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         linhas: [
           [
             'O agente não recebe mensagens',
-            'Confira se há uma versão publicada. Em Agentes, abra os três pontos do cartão e escolha Webhook. Se o endereço ainda não existir, peça ao gestor da conta ou à Upp que confira a configuração.',
+            'Confira se há uma versão publicada. Se o cartão do agente mostrar Falta ligar ao Uppchannel, o gestor da conta abre os três pontos, escolhe Ligar ao Uppchannel, gera o endereço de ligação (webhook) e o cadastra no canal, no Uppchannel. Quando o aviso some, o agente está pronto para receber mensagens.',
           ],
-          ['A resposta não chega ao cliente', 'Em Integração, confira a situação do token. Token guardado confirma o armazenamento. A validade só é verificada quando o agente tenta responder.'],
+          ['A resposta não chega ao cliente', 'Em Integração, confira se a chave de acesso (token) está guardada. Depois, clique em Testar ligação para saber se ela vale.'],
           ['A resposta usa informação antiga', 'Confira a versão publicada e a revisão vinculada em Conhecimento. Uma revisão nova da base não atualiza sozinha a versão em uso.'],
-          ['A transferência não acontece', 'Confira a habilidade na empresa e no agente, a equipe permitida e a instrução em Regras.'],
+          ['A transferência não acontece', 'No editor do agente, confira a etapa Habilidades, a equipe permitida e a instrução em Regras.'],
         ],
       },
       {
@@ -614,13 +661,13 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         titulo: 'Como pedir ajuda ao suporte da Upp',
         passos: [
           'Informe o nome da sua empresa, o agente, a versão e o horário. Diga se o problema ocorreu no teste ou no atendimento real.',
-          'Inclua o aviso exibido e o resultado esperado. Oculte dados de contatos, tokens e endereços de webhook nas capturas.',
+          'Inclua o aviso exibido e o resultado esperado. Nas capturas, esconda os dados de contatos, a chave de acesso (token) e o endereço de ligação (webhook).',
         ],
       },
       {
         tipo: 'destaque',
         titulo: 'Proteja a conexão da sua empresa',
-        texto: 'O token permite o envio de respostas pelo Uppchannel. Se precisar trocá-lo, procure o gestor da sua conta. Não envie o token ao suporte nem o remova para testar a conexão.',
+        texto: 'A chave de acesso do Uppchannel (token) permite o envio das respostas. Se precisar trocá-la, procure o gestor da sua conta. Não envie a chave ao suporte nem a remova para testar a conexão.',
       },
     ],
     publico: 'cliente',

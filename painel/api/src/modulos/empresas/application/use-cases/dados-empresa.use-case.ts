@@ -24,7 +24,7 @@ export interface VisaoDadosEmpresa {
 }
 
 /** Uma versão com o conteúdo (HIS-3, DEV-366). */
-export interface DetalheVersaoEmpresa extends ResumoVersaoEmpresa {
+export interface DetalheVersaoEmpresa extends Omit<ResumoVersaoEmpresa, 'mudou'> {
   dados: DadosEmpresa;
 }
 
@@ -45,6 +45,8 @@ export interface ResumoVersaoEmpresa {
   criadoEm: Date;
   /** A versão que vale hoje (a mais nova). */
   vigente: boolean;
+  /** Campos (`empresa.*`) que mudaram desde a versão anterior, sem os valores. `null` na primeira versão. */
+  mudou: string[] | null;
 }
 
 /**
@@ -135,7 +137,17 @@ export class DadosEmpresaUseCase {
   async listarVersoes(ctx: ContextoAcesso, tenantId: string): Promise<ResumoVersaoEmpresa[]> {
     await this.autorizar(ctx, tenantId, false);
     const versoes = await this.repositorio.listarVersoes(ctx, tenantId);
-    return versoes.map((v, i) => ({ numero: v.numero, nota: v.nota, autorNome: v.autorNome, criadoEm: v.criadoEm, vigente: i === 0 }));
+    return versoes.map((v, i) => {
+      const anterior = versoes[i + 1];
+      return {
+        numero: v.numero,
+        nota: v.nota,
+        autorNome: v.autorNome,
+        criadoEm: v.criadoEm,
+        vigente: i === 0,
+        mudou: anterior ? compararDadosEmpresa(anterior.dados, v.dados).flatMap((e) => e.mudancas.map((m) => m.campo)) : null,
+      };
+    });
   }
 
   /** O conteúdo de uma versão publicada (HIS-3). Quem lê os dados da empresa lê as versões dela; só leitura. */

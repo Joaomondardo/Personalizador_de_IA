@@ -179,6 +179,21 @@ test.describe('axe: telas principais (conta de cliente)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Histórico de versões' })).toBeVisible();
     await expect(page.getByText('Versão publicada pelo teste de acessibilidade.')).toBeVisible();
     await a.tela('versoes');
+    // Com rascunho não publicado e duas versões: o item do rascunho, a linha "Mudou:" e a comparação (E6.1).
+    for (const [preset, publicar] of [['formal', true], ['proximo', false]] as const) {
+      const g = await api.patch(`/agents/${agenteId}/draft`, { patch: { 'tom.preset': preset }, revisaoBase: (await api.get(`/agents/${agenteId}`)).corpo.revisaoRascunho });
+      expect(g.status, JSON.stringify(g.corpo)).toBe(200);
+      if (!publicar) continue;
+      const p = await api.post(`/agents/${agenteId}/publish`, { revisaoBase: (await api.get(`/agents/${agenteId}`)).corpo.revisaoRascunho, nota: 'Segunda versão.' });
+      expect(p.status, JSON.stringify(p.corpo)).toBe(200);
+    }
+    await page.reload();
+    await expect(page.getByText('Mudou: Tom e identidade')).toHaveCount(2);
+    await a.tela('versoes-com-rascunho');
+    await page.getByRole('button', { name: 'Ver o que mudou na versão 2' }).click();
+    const comparacao = page.getByRole('dialog', { name: 'Versão 1 comparada com a versão 2' });
+    await expect(comparacao).toContainText('Formal e Objetivo');
+    await a.tela('comparar-versoes', comparacao);
     await a.fechar();
   });
 

@@ -3,10 +3,10 @@
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
 import { Alerta, Alternador, Botao, LinkTexto, Selo, Icone } from '@/componentes';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
-import { useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
+import { textoDoToken, useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
-import { HABILIDADES_COM_CONFIG, HABILIDADES_DE_TRANSFERIR, instrucoesFalamDeTransferir, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
+import { HABILIDADES_COM_CONFIG, HABILIDADES_DE_CARD_EXISTENTE, ativasDepoisDeMudar, transferirSemInstrucao, HAB_ANOTAR_CARD, HAB_CONCLUIR, HAB_CONTATO, HAB_CRM, HAB_MOVER_CARD, HAB_RESULTADO_CARD, HAB_TRANSFERIR_ATENDENTE, HAB_TRANSFERIR_EQUIPE } from './acoes';
 import { TEXTO_HABILIDADE_ACAO } from './vocabulario';
 
 const ROTULO_TIPO = ROTULO_TIPO_HABILIDADE;
@@ -31,11 +31,13 @@ function Habilidades() {
   // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
   // O hook vem antes do retorno antecipado: a ordem dos hooks não pode mudar entre renderizações.
   const semToken = useSemTokenUppchannel(agente.id);
-  const { rotaIntegracao } = useAmbienteAgentes();
+  const { rotaIntegracao, empresa } = useAmbienteAgentes();
   const chaves = Object.keys(agente.perfil.habilidades);
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
-  const semInstrucaoDeTransferir = !instrucoesFalamDeTransferir(config);
+  const faltaDizerQuando = transferirSemInstrucao(config, agente.perfil.quandoUsar);
+  const criarCardLigada = ativas.includes(HAB_CRM);
+  const podeMudar = (chave: string) => podeEditar && agente.perfil.habilidades[chave] === 'edicao';
   // "Sugerida para este agente": só nos agentes do catálogo (os que têm objetivos). A que funciona sem configuração já nasce ligada;
   // a que precisa de configuração (equipe, painel...) não liga sozinha e fica marcada para o cliente não precisar adivinhar.
   const doCatalogo = (agente.perfil.objetivos ?? []).length > 0;
@@ -48,7 +50,7 @@ function Habilidades() {
 
   function mudar(chave: string, ligar: boolean) {
     // Ligar e desligar so mexem em `habilidades.ativas`: a configuracao (limite) e opcional e nunca e apagada ao desligar.
-    alterar('habilidades.ativas', ligar ? [...ativas, chave] : ativas.filter((k) => k !== chave), { imediato: true });
+    alterar('habilidades.ativas', ativasDepoisDeMudar(ativas, chave, ligar, podeMudar), { imediato: true });
   }
 
   return (
@@ -65,7 +67,9 @@ function Habilidades() {
               const ligada = ativas.includes(chave);
               const fixa = agente.perfil.habilidades[chave] === 'leitura';
               const sugerida = doCatalogo && !ligada && !fixa && podeEditar && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave);
-              const desabilitada = fixa || !podeEditar;
+              // Mover, anotar e marcar resultado só ligam com "Criar card" ligada (a API recusa também). A que já estava ligada pode ser desligada.
+              const faltaCriarCard = !ligada && podeMudar(chave) && !criarCardLigada && HABILIDADES_DE_CARD_EXISTENTE.includes(chave);
+              const desabilitada = fixa || !podeEditar || faltaCriarCard;
               const nome = texto?.nome ?? info?.nome ?? chave;
               return (
                 <li key={chave} className="u-agente-habilidade">
@@ -81,15 +85,21 @@ function Habilidades() {
                       </Selo>
                     )}
                   </div>
+                  {faltaCriarCard && (
+                    // PROPOSTA (seção 33): os dois textos.
+                    <p className="u-help">
+                      {podeMudar(HAB_CRM) ? 'Para usar, ligue antes "Criar card no CRM".' : 'Precisa de "Criar card no CRM", que não está liberada neste agente. Fale com a Upp.'}
+                    </p>
+                  )}
                   {ligada && semToken && PRECISAM_DO_TOKEN.includes(chave) && (
                     // Texto aprovado pelo João em 21/12. "Abrir Integração" é o mesmo link dos avisos de lista que não carrega.
                     <Alerta tom="warning" className="u-agente-habilidade__aviso" acao={rotaIntegracao ? <LinkTexto href={rotaIntegracao}>Abrir Integração</LinkTexto> : undefined}>
-                      Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.
+                      {textoDoToken('Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, esta habilidade não funciona nas conversas reais.', empresa !== null)}
                     </Alerta>
                   )}
-                  {ligada && semInstrucaoDeTransferir && HABILIDADES_DE_TRANSFERIR.includes(chave) && (
+                  {faltaDizerQuando.includes(chave) && (
                     // Texto aprovado pelo João (19/12). Teste como cliente leigo (19/12): só ligar a habilidade não fez o agente transferir.
-                    // DEV-364: com o Comportamento fora, a instrução vai nas regras do cliente até existir o \"quando usar\" do catálogo (\"Comportamento\" virou \"regras\" no texto aprovado; troca aprovada pelo João em 21/12).
+                    // Só quando nem o "quando usar" do catálogo nem o cliente dizem quando transferir (João, 22/12).
                     <Alerta
                       tom="warning"
                       titulo="Falta dizer quando transferir"
@@ -102,6 +112,11 @@ function Habilidades() {
                     >
                       Ligar esta habilidade não basta: o agente só transfere quando as instruções mandarem. Escreva nas regras quando e para quem transferir. Ex.: &quot;Se o contato pedir orçamento, transfira para a equipe Comercial.&quot;
                     </Alerta>
+                  )}
+                  {ligada && !(HABILIDADES_COM_CONFIG as readonly string[]).includes(chave) && agente.perfil.quandoUsar?.[chave] && (
+                    <p className="u-help">
+                      <strong>Quando o agente usa:</strong> {agente.perfil.quandoUsar[chave]}
+                    </p>
                   )}
                   {ligada && (HABILIDADES_COM_CONFIG as readonly string[]).includes(chave) && <BlocoAcao chave={chave} nome={nome} />}
                 </li>

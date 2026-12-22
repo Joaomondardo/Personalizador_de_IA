@@ -2,7 +2,7 @@
 
 import { Alternador, AreaTexto, Botao, Campo, Cartao, Entrada, Segmentado, Selo } from '@/componentes';
 import type { Habilidade } from '../../../../_api/habilidades';
-import { CARACTERES_POR_TOKEN, ROTULO_CAMPO, ROTULO_NIVEL, SECOES_PERFIL, TETO_LIMITE_PADRAO, TETO_METODO, tetoDoLimite, type DefinicaoPerfil, type ModeloPerfil, type NivelPermissao, type RegraProtegida } from '../../../../_api/perfis';
+import { CARACTERES_POR_TOKEN, ROTULO_CAMPO, ROTULO_NIVEL, SECOES_PERFIL, TETO_LIMITE_PADRAO, TETO_METODO, TETO_QUANDO_USAR, tetoDoLimite, type DefinicaoPerfil, type ModeloPerfil, type NivelPermissao, type RegraProtegida } from '../../../../_api/perfis';
 
 export type Erros = Record<string, string>;
 export type Mudar = (p: Partial<DefinicaoPerfil>) => void;
@@ -99,6 +99,8 @@ export function AbaLimites({ def, mudar, modelo, erros }: { def: DefinicaoPerfil
 export function AbaHabilidades({ def, mudar, habilidades, erros }: { def: DefinicaoPerfil; mudar: Mudar; habilidades: Habilidade[]; erros: Erros }) {
   return (
     <Cartao titulo="Habilidades do perfil" descricao="Quais habilidades o cliente vê e pode ligar. Habilidades ainda não implementadas não aparecem para o cliente, mesmo com nível liberado.">
+      {/* PROPOSTA (seção 33): a explicação e o rótulo do campo "Quando o agente usa". */}
+      <p className="u-apoio">Em &quot;Quando o agente usa&quot;, diga em que situação o agente usa a habilidade. O cliente lê o texto, e ele passa a valer quando o agente for publicado de novo. Sem texto, as habilidades de consulta seguem a instrução padrão, e as outras só são usadas quando as regras do cliente pedirem.</p>
       {habilidades.map((h) => (
         <div key={h.chave} className="u-linha-campo">
           <div className="u-linha-campo__texto">
@@ -107,6 +109,13 @@ export function AbaHabilidades({ def, mudar, habilidades, erros }: { def: Defini
             {erros[`habilidades.${h.chave}`] && <span className="u-error"><span>{erros[`habilidades.${h.chave}`]}</span></span>}
           </div>
           <SeletorNivel rotulo={`Nível de ${h.nome}`} valor={def.habilidades[h.chave] ?? 'oculto'} aoMudar={(n) => mudar({ habilidades: { ...def.habilidades, [h.chave]: n } })} />
+          {h.implementada && (def.habilidades[h.chave] ?? 'oculto') !== 'oculto' && (
+            <div style={{ flexBasis: '100%' }}>
+              <Campo rotulo={`Quando o agente usa: ${h.nome}`} opcional erro={erros[`quandoUsar.${h.chave}`]} contador={{ atual: (def.quandoUsar?.[h.chave] ?? '').length, max: TETO_QUANDO_USAR }} semMargem>
+                <AreaTexto value={def.quandoUsar?.[h.chave] ?? ''} onChange={(e) => mudar({ quandoUsar: { ...def.quandoUsar, [h.chave]: e.target.value } })} rows={2} />
+              </Campo>
+            </div>
+          )}
         </div>
       ))}
     </Cartao>

@@ -76,20 +76,137 @@ export function trechosDaTarefa(t: Tarefa): Trecho[] {
 /** A tarefa pertence a etapa (a principal ou uma das relacionadas). */
 export const daEtapa = (t: Tarefa, etapa: string) => t.etapa === etapa || (t.etapasRelacionadas ?? []).includes(etapa);
 
+/** Palavras que nao dizem o assunto: saem do termo antes de procurar palavra por palavra. */
+const SEM_ASSUNTO = new Set(
+  ('a ao aos as com como consigo da das de do dos e em essa esse esta estao estar este eu faco fazer faz isso ja la mais me meu meus minha minhas na nao nas no nos o ' +
+    'onde os ou para pelo pela por posso pra preciso qual quais quando que quero se ser seu seus sua suas tem ter um uma umas uns vai voce').split(' '),
+);
+
+/** Terminacoes do portugues, da maior para a menor. Tira uma so, e a raiz fica com 3 letras ou mais. */
+const TERMINACOES = [
+  'imentos', 'amentos', 'imento', 'amento', 'acao', 'icao', 'ando', 'endo', 'indo', 'aram', 'eram', 'iram', 'ados', 'adas', 'idos', 'idas', 'ado', 'ada', 'ido', 'ida',
+  'ar', 'er', 'ir', 'ou', 'am', 'em', 'as', 'es', 'os', 'a', 'e', 'o', 's',
+];
+
+function raiz(palavra: string): string {
+  const p = palavra.replace(/oes$/, 'ao').replace(/ns$/, 'm');
+  const fim = TERMINACOES.find((t) => p.endsWith(t) && p.length - t.length >= 3);
+  return fim ? p.slice(0, -fim.length) : p;
+}
+
+/** Palavras que o cliente usa uma pela outra. Cada linha e um assunto so para a busca. */
+const PARECIDAS = [
+  'mudar trocar alterar editar ajustar modificar atualizar corrigir',
+  'adicionar incluir enviar subir colocar inserir anexar cadastrar',
+  'transferir encaminhar repassar',
+  'humano atendente pessoa equipe',
+  'apagar excluir deletar arquivar desativar desligar parar pausar',
+  'saudacao boas vindas abertura cumprimento',
+  'encerramento despedida',
+  'voltar restaurar desfazer recuperar',
+  'testar teste simular previa experimentar',
+  'ligar conectar conexao integracao integrar',
+  'whatsapp zap uppchannel',
+  'preco valor',
+];
+const GRUPO = new Map(PARECIDAS.flatMap((linha, i) => linha.split(' ').map((p) => [raiz(p), `#${i}`] as const)));
+
+interface Palavra {
+  inteira: string;
+  chave: string;
+}
+
+function palavrasDe(texto: string): Palavra[] {
+  return dobrar(texto)
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p.length > 1 && !SEM_ASSUNTO.has(p))
+    .map((p) => ({ inteira: p, chave: GRUPO.get(raiz(p)) ?? raiz(p) }));
+}
+
+/** A mesma palavra, uma variacao dela, uma parecida ou o comeco dela (quem ainda esta digitando). */
+const combina = (busca: Palavra, texto: Palavra) => busca.chave === texto.chave || (busca.inteira.length >= 4 && texto.inteira.startsWith(busca.inteira));
+
+const PONTOS: Record<NivelDoAcerto, number> = { titulo: 4, sinonimo: 3, conteudo: 1 };
+/** Mais que isto deixa de ajudar: a pessoa volta a procurar numa lista. */
+const MAXIMO_POR_PALAVRAS = 5;
+
+interface TarefaLida {
+  titulo: Palavra[];
+  sinonimos: Palavra[];
+  trechos: Array<{ id: string; palavras: Palavra[] }>;
+}
+
+/** As palavras de cada tarefa, lidas uma vez so: a busca roda a cada letra digitada. */
+const LIDAS = new WeakMap<Tarefa, TarefaLida>();
+
+function lerTarefa(t: Tarefa): TarefaLida {
+  const pronta = LIDAS.get(t);
+  if (pronta) return pronta;
+  const lida: TarefaLida = {
+    titulo: palavrasDe(t.titulo),
+    sinonimos: palavrasDe(t.sinonimos.join(' ')),
+    trechos: trechosDaTarefa(t).map((x) => ({ id: x.id, palavras: palavrasDe(x.texto) })),
+  };
+  LIDAS.set(t, lida);
+  return lida;
+}
+
 /**
- * Tarefas do publico (e da etapa, se informada) em que o termo aparece: primeiro acertos no titulo, depois em sinonimo, depois no
- * conteudo; dentro do mesmo nivel, a ordem do guia. Sem termo, devolve todas, na ordem do guia. Nao altera a lista recebida.
+ * Busca palavra por palavra, para perguntas como "como mudar o tom". Palavra que aparece em quase todas as tarefas ("agente") vale pouco;
+ * a que aparece em poucas decide. Ordem: mais pontos primeiro; empate, a ordem do guia.
+ */
+function buscarPorPalavras(tarefas: readonly Tarefa[], termo: string): ResultadoBusca[] {
+  const procuradas = palavrasDe(termo).filter((p, i, l) => l.findIndex((x) => x.chave === p.chave) === i);
+  if (!procuradas.length) return [];
+  const lidas = tarefas.map((tarefa) => ({ tarefa, ...lerTarefa(tarefa) }));
+  const nivelDe = (l: TarefaLida, p: Palavra): NivelDoAcerto | null => {
+    const tem = (lista: Palavra[]) => lista.some((x) => combina(p, x));
+    if (tem(l.titulo)) return 'titulo';
+    if (tem(l.sinonimos)) return 'sinonimo';
+    return l.trechos.some((x) => tem(x.palavras)) ? 'conteudo' : null;
+  };
+  const niveis = lidas.map((l) => procuradas.map((p) => nivelDe(l, p)));
+  const raridade = procuradas.map((_, i) => {
+    const quantas = niveis.filter((n) => n[i] !== null).length;
+    return quantas ? Math.log((tarefas.length + 1) / quantas) : 0;
+  });
+
+  return lidas
+    .map((l, original) => {
+      const n = niveis[original];
+      const pontos = n.reduce((soma, nivel, i) => soma + (nivel ? PONTOS[nivel] * raridade[i] : 0), 0);
+      const melhor = (['titulo', 'sinonimo', 'conteudo'] as const).find((x) => n.includes(x)) ?? null;
+      // Acerto so no conteudo: leva ao trecho com mais palavras da pergunta.
+      let trecho: string | null = null;
+      if (melhor === 'conteudo') {
+        let mais = 0;
+        for (const x of l.trechos) {
+          const quantas = procuradas.filter((p) => x.palavras.some((y) => combina(p, y))).length;
+          if (quantas > mais) [mais, trecho] = [quantas, x.id];
+        }
+      }
+      return { tarefa: l.tarefa, nivel: melhor, trecho, pontos, original };
+    })
+    .filter((r) => r.nivel !== null)
+    .sort((a, b) => b.pontos - a.pontos || a.original - b.original)
+    // Quem tem bem menos em comum que a primeira so atrapalha.
+    .filter((r, _, l) => r.pontos >= l[0].pontos / 3)
+    .slice(0, MAXIMO_POR_PALAVRAS)
+    .map(({ tarefa, nivel, trecho }) => ({ tarefa, nivel, trecho }));
+}
+
+/**
+ * Tarefas do publico (e da etapa, se informada) em que o termo aparece como foi escrito: primeiro acertos no titulo, depois em sinonimo,
+ * depois no conteudo; dentro do mesmo nivel, a ordem do guia. Se a frase nao aparece em nenhuma, procura palavra por palavra
+ * (`buscarPorPalavras`). Sem termo, devolve todas, na ordem do guia. Nao altera a lista recebida.
  */
 export function buscarTarefas(tarefas: readonly Tarefa[], filtro: FiltroBusca): ResultadoBusca[] {
   const termo = dobrar(filtro.termo.trim());
-  const achados: Array<ResultadoBusca & { original: number }> = [];
-  tarefas.forEach((tarefa, original) => {
-    if (tarefa.publico !== filtro.publico) return;
-    if (filtro.etapa !== undefined && !daEtapa(tarefa, filtro.etapa)) return;
-    if (!termo) {
-      achados.push({ tarefa, nivel: null, trecho: null, original });
-      return;
-    }
+  const visiveis = tarefas.filter((t) => t.publico === filtro.publico && (filtro.etapa === undefined || daEtapa(t, filtro.etapa)));
+  if (!termo) return visiveis.map((tarefa) => ({ tarefa, nivel: null, trecho: null }));
+
+  const achados: Array<ResultadoBusca & { nivel: NivelDoAcerto; original: number }> = [];
+  visiveis.forEach((tarefa, original) => {
     if (dobrar(tarefa.titulo).includes(termo)) {
       achados.push({ tarefa, nivel: 'titulo', trecho: null, original });
       return;
@@ -101,9 +218,9 @@ export function buscarTarefas(tarefas: readonly Tarefa[], filtro: FiltroBusca): 
     const trecho = trechosDaTarefa(tarefa).find((x) => dobrar(x.texto).includes(termo));
     if (trecho) achados.push({ tarefa, nivel: 'conteudo', trecho: trecho.id, original });
   });
+  if (!achados.length) return buscarPorPalavras(visiveis, termo);
 
-  const peso = (r: ResultadoBusca) => (r.nivel ? PESO[r.nivel] : 0);
-  return achados.sort((a, b) => peso(a) - peso(b) || a.original - b.original).map(({ tarefa, nivel, trecho }) => ({ tarefa, nivel, trecho }));
+  return achados.sort((a, b) => PESO[a.nivel] - PESO[b.nivel] || a.original - b.original).map(({ tarefa, nivel, trecho }) => ({ tarefa, nivel, trecho }));
 }
 
 export const PASSOS_MINIMO = 1;

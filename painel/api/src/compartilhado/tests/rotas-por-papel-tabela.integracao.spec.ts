@@ -146,6 +146,7 @@ const TABELA: Record<string, string> = {
   'POST /knowledge-bases/:id/test/questions': 'G',
   'GET /simulador/envios': 'G',
   'PUT /tenant/integration': 'G',
+  'POST /tenant/integration/test': 'G',
   'PATCH /tenant/skills/:chave': 'G',
   'PATCH /tenants/atual/dados': 'G',
   'PATCH /tenants/atual/empresa': 'G',

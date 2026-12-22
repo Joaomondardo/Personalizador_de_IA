@@ -23,7 +23,7 @@ function abaDoCampo(campo: string): Aba {
   const p = campo.split('.')[0];
   if (p === 'permissoes') return 'permissoes';
   if (p === 'limites') return 'limites';
-  if (p === 'habilidades') return 'habilidades';
+  if (p === 'habilidades' || p === 'quandoUsar') return 'habilidades';
   if (p === 'regrasProtegidas') return 'regras';
   if (p === 'padroes') return 'padroes';
   if (p === 'objetivos' || p === 'obrigatorios' || p === 'cardsBase' || p === 'situacaoCatalogo' || p === 'selos') return 'catalogo';
@@ -48,6 +48,11 @@ function validarLocal(d: DefinicaoPerfil): Record<string, string> {
     else if (d.objetivos.findIndex((x) => x.id === o.id) !== i) e[`objetivos.${i}.id`] = 'Já existe um objetivo com este identificador.';
   });
   return e;
+}
+
+/** Publicado no catálogo (como está gravado), sem "Disponível para todas as empresas" e sem empresa marcada: ninguém o encontra (João, 22/12). */
+function semEmpresaQueVeja(p: PerfilCompleto): boolean {
+  return p.situacaoCatalogo === 'PUBLICADO' && !p.todasEmpresas && p.tenantIds.length === 0;
 }
 
 export function ConteudoPerfil() {
@@ -161,6 +166,11 @@ export function ConteudoPerfil() {
         {erroGeral && <Alerta tom="danger" aoFechar={() => setErroGeral(null)}>{erroGeral}</Alerta>}
         {aviso && <Alerta tom="info" aoFechar={() => setAviso(null)}>{aviso}</Alerta>}
         {sujo && !novo && <Alerta tom="warning">Há alterações não salvas.</Alerta>}
+        {completo && semEmpresaQueVeja(completo) && (
+          <Alerta tom="warning" acao={aba === 'empresas' ? undefined : <Botao variante="outline-primary" tamanho="sm" onClick={() => setAba('empresas')}>Abrir Empresas</Botao>}>
+            Este modelo está publicado, mas nenhuma empresa consegue vê-lo. Libere na aba Empresas.
+          </Alerta>
+        )}
       </div>
       <Abas
         rotulo="Seções do perfil"

@@ -17,6 +17,7 @@ interface PerfilSeed {
   objetivos?: unknown[];
   obrigatorios?: string[];
   selos?: string[];
+  quandoUsar?: Record<string, string>;
   cardsBase?: Array<{ id: string; titulo: string; paraQueServe: string; exemplo: string; obrigatorio: boolean; obrigatorioSe?: unknown; orientacoes: string[] }>;
 }
 interface Seed {
@@ -40,7 +41,7 @@ describe('perfis padrão do bootstrap de produção', () => {
       const corpo = {
         nome: p.nome, descricao: p.descricao, funcao: p.funcao, idioma: 'português do Brasil',
         regrasProtegidas: seed.REGRAS_PROTEGIDAS, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: true,
-        situacaoCatalogo: p.situacaoCatalogo, objetivos: p.objetivos, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase, selos: p.selos,
+        situacaoCatalogo: p.situacaoCatalogo, objetivos: p.objetivos, obrigatorios: p.obrigatorios, cardsBase: p.cardsBase, selos: p.selos, quandoUsar: p.quandoUsar,
       };
       const r = definicaoPerfilSchema.safeParse(corpo);
       expect(r.success, JSON.stringify(r.success ? [] : r.error.issues)).toBe(true);
@@ -148,12 +149,13 @@ describe('perfis padrão do bootstrap de produção', () => {
     expect([...new Set(semAviso)].sort()).toEqual(['agentes-incluidos', 'equipes-acompanhadas']);
   });
 
-  it('Customer Success: "Encerrar o atendimento" travada e ligada, "Anotar no card" já vem ligada', async () => {
+  it('Customer Success: "Encerrar o atendimento" travada e ligada; "Criar card" e "Anotar no card" desligadas (João, 22/12)', async () => {
     const seed = (await import(pathToFileURL(join(__dirname, '..', '..', '..', '..', 'scripts', 'lib', 'seed-dados.mjs')).href)) as Seed;
     const cs = seed.perfisDeProducao().find((p) => p.chave === 'catalogo-customer-success');
     expect(cs?.habilidades.concluir_atendimento).toBe('leitura');
+    expect(cs?.habilidades.criar_card_crm).toBe('edicao');
     expect(cs?.habilidades.anotar_card).toBe('edicao');
-    expect((cs?.padroes.habilidades as { ativas: string[] }).ativas).toEqual(['consultar_base', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento']);
+    expect((cs?.padroes.habilidades as { ativas: string[] }).ativas).toEqual(['consultar_base', 'transferir_para_equipe', 'concluir_atendimento']);
   });
 
   it('"Ler o que os agentes de IA fizeram": travada só no Gestor de Relatórios, e quem a liga é o objetivo (João, 21/12)', async () => {

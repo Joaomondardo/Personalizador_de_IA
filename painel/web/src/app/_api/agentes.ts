@@ -106,6 +106,8 @@ export interface PerfilDoAgente {
   /** Campo ausente = oculto: a tela nao o desenha. */
   permissoes: Record<string, NivelCampo>;
   habilidades: Record<string, NivelCampo>;
+  /** "Quando usar" de cada habilidade, escrito pela Upp no agente do catálogo (E4.8). Só vêm as que têm texto. */
+  quandoUsar?: Record<string, string>;
   limites: Record<string, number>;
   /** Objetivos que o cliente escolhe na etapa do objetivo, o passo 2 da esteira (DEV-364). Vazio quando a Upp não cadastrou ou o campo está oculto. */
   objetivos: ObjetivoCatalogo[];
@@ -319,6 +321,12 @@ export interface VersaoAgente {
   publicadaComConflito: boolean;
 }
 
+/** Item da lista de versões (`GET /agents/:id/versions`). */
+export interface VersaoDaLista extends VersaoAgente {
+  /** Etapas que mudaram desde a versão anterior, só com o que o papel vê. `null` na primeira versão; vazia quando nada visível mudou. */
+  mudou: Array<{ etapa: IdEtapa; titulo: string }> | null;
+}
+
 /** Um item de regra apontado no 409 `REGRAS_EM_CONFLITO`: lista e posição (ou id), nunca o texto. `rotulo` é o nome da lista na tela. */
 export interface ItemEmConflito {
   lista: string;
@@ -510,7 +518,7 @@ export function agentesApiDe(tenantId?: string) {
     duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`${raiz}/${id}/duplicate`, nome ? { nome } : {}),
     arquivar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/archive`),
     restaurar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/restore`),
-    versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`${raiz}/${id}/versions`, sinal),
+    versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoDaLista[]>(`${raiz}/${id}/versions`, sinal),
     versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`${raiz}/${id}/versions/${n}`, sinal),
     comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`${raiz}/${id}/versions/compare`, sinal, { a, b }),
     /** `revisaoBase`: revisão do rascunho que a tela mostra. Se outra aba ou pessoa mudou o rascunho, a API recusa (409) e nada é substituído. */

@@ -140,6 +140,7 @@ No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](cr
    - Tarefa 10: a faixa recomendada varia conforme o perfil.
    - Tarefa 11: entrou o passo da revisão e da nota, na janela de publicar.
    - Tarefa 12: a descrição da captura citava a janela Webhook; ela é da tela Integração.
+6. Pedido do João de 22/12 (E8.1): entrou a tarefa 8, "Como definir o horário da equipe", que não existe no documento; as seguintes andaram um número (os números do item 5 são os de antes). Saiu a instrução de abrir "Habilidades" no menu lateral, e os textos do cartão, do histórico e do Uppchannel seguem as telas novas. "Webhook" e "token" só entre parênteses.
 
 **Busca (mudou):**
 - Ordem: 1º título, 2º sinônimos, 3º conteúdo (qualquer bloco). Dentro do mesmo nível, a ordem do guia (que já é a do fluxo).

@@ -36,7 +36,7 @@ import { AlterarArquivamentoUseCase } from '../application/use-cases/alterar-arq
 import { AlterarConhecimentoUseCase } from '../application/use-cases/alterar-conhecimento.use-case';
 import { AlterarRascunhoUseCase } from '../application/use-cases/alterar-rascunho.use-case';
 import { CompilarRascunhoUseCase } from '../application/use-cases/compilar-rascunho.use-case';
-import { serializarDetalheVersao } from '../presentation/schemas/serializadores';
+import { serializarDetalheVersao, serializarVersao } from '../presentation/schemas/serializadores';
 import { ConsultarVersoesUseCase } from '../application/use-cases/consultar-versoes.use-case';
 import { ConsultasInternasUseCase } from '../application/use-cases/consultas-internas.use-case';
 import { ConsultarWebhookAgenteUseCase } from '../application/use-cases/consultar-webhook-agente.use-case';
@@ -1744,6 +1744,12 @@ describe('agentes (Postgres real)', () => {
 
     const lista = await versoes.listar(gestorA, a.id);
     const v2 = lista.find((v) => v.numero === 2)!;
+    // A lista já diz o que mudou em cada versão (E6.1), igual à comparação e só com o nome das etapas; a primeira não tem anterior.
+    for (const ctx of [gestorA, leitorA, uppEmA]) {
+      const daLista = (await versoes.listar(ctx, a.id)).map(serializarVersao);
+      expect(daLista.map((v) => [v.numero, v.mudou])).toEqual([[2, [{ etapa: 'identidade', titulo: 'Como o seu agente se apresenta' }]], [1, null]]);
+      expect(JSON.stringify(daLista)).not.toMatch(/Agendar visitas|tom\.preset|"config"/);
+    }
     for (const ctx of [gestorA, leitorA]) {
       const cmp = await versoes.comparar(ctx, a.id, 1, 2);
       expect(cmp.etapas.map((e) => e.etapa)).toEqual(['identidade']);
@@ -1776,6 +1782,10 @@ describe('agentes (Postgres real)', () => {
 
     const v1 = serializarDetalheVersao(await versoes.obter(gestorA, a.id, 1));
     expect(v1.resumo[0]).toEqual({ etapa: 'quem', titulo: 'Quem é o agente', itens: [{ campo: 'identidade.nome', rotulo: 'Nome do agente', valor: { texto: 'Resumo por etapa', bruto: 'Resumo por etapa' }, editavel: true }] });
+
+    // Na lista, a mudança oculta não vira etapa para o cliente (E6.1): a versão 2 fica sem mudança visível; a Upp vê a etapa.
+    for (const ctx of [gestorA, leitorA]) expect((await versoes.listar(ctx, a.id)).map((v) => v.mudou)).toEqual([[], null]);
+    expect((await versoes.listar(uppEmA, a.id))[0]!.mudou!.map((e) => e.etapa)).toEqual(['respostas']);
 
     const itemDe = (v: { resumo: Array<{ itens: Array<{ campo: string; editavel: boolean }> }> }, campo: string) => v.resumo.flatMap((e) => e.itens).find((i) => i.campo === campo);
     const doGestor = await versoes.comparar(gestorA, a.id, 1, 2);

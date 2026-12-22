@@ -8,16 +8,19 @@ import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { formatarDataHora } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
-import { type CampoNaoRestaurado, type Comparacao, type DetalheVersao, type VersaoAgente } from '../../../../_api/agentes';
+import { type CampoNaoRestaurado, type Comparacao, type DetalheVersao, type IdEtapa, type RevisaoFinal, type VersaoDaLista } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { useAmbienteAgentes } from '../../_componentes/ambiente';
-import { ListaDeMudancas, ListaDoResumo, tituloComContagem } from '../_componentes/ResumoPorEtapa';
-import { ROTULO_CAMPO } from '../_editor/vocabulario';
+import { LinhaDoQueMudou, ListaDeMudancas, ListaDoResumo, TEXTOS_DO_QUE_MUDOU, tituloComContagem } from '../_componentes/ResumoPorEtapa';
+import { ETAPAS, ROTULO_CAMPO } from '../_editor/vocabulario';
 
 function juntar(itens: string[]): string {
   if (itens.length <= 1) return itens[0] ?? '';
   return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
+
+/** Nome curto de cada etapa, o mesmo do menu do editor. */
+const nomesDasEtapas = (etapas: Array<{ etapa: IdEtapa; titulo: string }>) => etapas.map((e) => ETAPAS.find((x) => x.id === e.etapa)?.curto ?? e.titulo);
 
 /** Frases do aviso de restauracao parcial, em linguagem simples. Campos internos entram so como contagem. */
 export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number, basesArquivadas: string[] = []): string[] {
@@ -88,6 +91,31 @@ function ModalComparar({ id, par, aoFechar }: { id: string; par: [number, number
   );
 }
 
+/** O rascunho com alterações não publicadas, no topo do histórico. A revisão final já compara o rascunho com a versão vigente. */
+function RascunhoNaoPublicado({ id, revisao, href }: { id: string; revisao: number; href: string }) {
+  const { api } = useAmbienteAgentes();
+  const carga = useCarregar((s): Promise<RevisaoFinal> => api.revisaoFinal(id, s), [id, revisao]);
+  return (
+    <li className="u-versao">
+      <div className="u-versao__corpo">
+        <div className="u-versao__topo">
+          <span className="u-versao__titulo">{TEXTOS_DO_QUE_MUDOU.rascunho}</span>
+          <Selo status="rascunho">{TEXTOS_DO_QUE_MUDOU.naoPublicado}</Selo>
+        </div>
+        {/* Os dois textos abaixo são PROPOSTA (textos-para-aprovar.md, seção 34). */}
+        {carga.dados ? (
+          <LinhaDoQueMudou nomes={nomesDasEtapas(carga.dados.etapas.filter((e) => e.situacao === 'alterada'))} />
+        ) : (
+          <p className="u-apoio" role="status">{carga.erro ? 'Não foi possível ver o que mudou no rascunho.' : 'Vendo o que mudou...'}</p>
+        )}
+      </div>
+      <div className="u-versao__acoes">
+        <BotaoLink href={href} variante="outline-primary" tamanho="sm" icone="editar">Abrir o editor</BotaoLink>
+      </div>
+    </li>
+  );
+}
+
 export function ConteudoVersoes() {
   // Na Área da Upp, `[id]` é a empresa e o agente vem em `[agenteId]`.
   const parametros = useParams<{ id: string; agenteId?: string }>();
@@ -99,6 +127,8 @@ export function ConteudoVersoes() {
   const agente = useCarregar((s) => api.obter(id, s), [id, empresaId]);
   const versoes = useCarregar((s) => api.versoes(id, s), [id, empresaId]);
   const [marcadas, setMarcadas] = useState<number[]>([]);
+  /** Quantas vezes a pessoa recarregou a tela: refaz também a leitura do rascunho. */
+  const [recargas, setRecargas] = useState(0);
   const [vendo, setVendo] = useState<number | null>(null);
   const [comparando, setComparando] = useState<[number, number] | null>(null);
   const [restaurar, setRestaurar] = useState<{ numero: number; precisaConfirmar: boolean } | null>(null);
@@ -129,7 +159,7 @@ export function ConteudoVersoes() {
   }
 
   const a = agente.dados;
-  const lista: VersaoAgente[] = versoes.dados ?? [];
+  const lista: VersaoDaLista[] = versoes.dados ?? [];
   const podeRestaurar = a.permissoes.editar && a.estado !== 'ARQUIVADO';
 
   function alternar(n: number, on: boolean) {
@@ -171,6 +201,7 @@ export function ConteudoVersoes() {
     setDesatualizado(false);
     agente.recarregar();
     versoes.recarregar();
+    setRecargas((n) => n + 1);
   }
 
   return (
@@ -215,7 +246,8 @@ export function ConteudoVersoes() {
         <EstadoVazio icone="relogio" titulo="Nenhuma versão publicada ainda" descricao="Quando você publicar o agente, a primeira versão aparece aqui." acao={<BotaoLink href={`${raiz}/${id}`} variante="outline-primary">Voltar ao editor</BotaoLink>} />
       ) : (
         <ul className="u-versoes-lista">
-          {lista.map((v) => (
+          {a.alteracoesPendentes && <RascunhoNaoPublicado key={recargas} id={id} revisao={a.revisaoRascunho} href={`${raiz}/${id}`} />}
+          {lista.map((v, i) => (
             <li key={v.id} className="u-versao">
               <div className="u-versao__corpo">
                 <div className="u-versao__topo">
@@ -227,10 +259,14 @@ export function ConteudoVersoes() {
                 </div>
                 <p className="u-apoio">Por {v.autorNome} em {formatarDataHora(v.criadoEm)}</p>
                 <p className="u-versao__nota">{v.nota || 'Sem nota.'}</p>
+                <LinhaDoQueMudou nomes={v.mudou && nomesDasEtapas(v.mudou)} />
               </div>
               <div className="u-versao__acoes">
                 {lista.length > 1 && <CaixaSelecao rotulo="Comparar" aria-label={`Marcar a versão ${v.numero} para comparar`} checked={marcadas.includes(v.numero)} onChange={(e) => alternar(v.numero, e.target.checked)} />}
                 <Botao variante="outline-primary" tamanho="sm" icone="olho" onClick={() => setVendo(v.numero)}>Ver</Botao>
+                {v.mudou && v.mudou.length > 0 && (
+                  <Botao variante="outline-primary" tamanho="sm" icone="busca" aria-label={`${TEXTOS_DO_QUE_MUDOU.verMudancas} na versão ${v.numero}`} onClick={() => setComparando([lista[i + 1].numero, v.numero])}>{TEXTOS_DO_QUE_MUDOU.verMudancas}</Botao>
+                )}
                 {podeRestaurar && (!v.vigente || a.alteracoesPendentes) && (
                   <Botao variante="secondary" tamanho="sm" icone="recarregar" onClick={() => { setErro(null); setRestaurar({ numero: v.numero, precisaConfirmar: false }); }}>Restaurar para o rascunho</Botao>
                 )}

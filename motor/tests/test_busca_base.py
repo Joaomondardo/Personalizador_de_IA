@@ -257,3 +257,12 @@ def test_buscar_na_base_propaga_erro_do_catalogo() -> None:
     conhecimento = ConhecimentoFalso({"modelo-desconhecido": [REV_DEMO]}, {REV_DEMO: []})
     with pytest.raises(RuntimeError):
         buscar_na_base(conhecimento, CatalogoFalso(), None, TENANT, [REV_DEMO], "pergunta")
+
+
+def test_descricoes_das_ferramentas_nao_contradizem_o_quando_usar() -> None:
+    """E4.8 (22/12): o texto do agente do catálogo diz quando usar a habilidade; a definição da ferramenta não pode exigir ordem nas instruções."""
+    for nome, descricao in DESCRICOES.items():
+        assert "mandarem" not in descricao, nome
+        assert "pedido pelas instruções" not in descricao, nome
+    for nome in ("transferir_para_equipe", "transferir_para_atendente"):
+        assert "Use só nas situações que as instruções do agente indicam." in DESCRICOES[nome]

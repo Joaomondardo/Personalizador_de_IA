@@ -139,6 +139,7 @@ export class CanalSimulado implements Canal {
       const p = Object.hasOwn(PAINEIS_SIMULADOS, painelId) ? PAINEIS_SIMULADOS[painelId] : undefined;
       return p ? { sucesso: true, painel: { ...p, etapas: p.etapas.map((e) => ({ ...e })), motivosPerda: p.motivosPerda.map((m) => ({ ...m })) } } : { sucesso: false, painel: null };
     },
+    testarLigacao: async () => 'FUNCIONOU',
   };
 
   readonly atendimentos: CanalAtendimentos = {

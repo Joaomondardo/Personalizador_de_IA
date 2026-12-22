@@ -731,7 +731,7 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 
 ## 31. Ajustes dos cards da base (DEV-363, E3.1, 22/12)
 
-**PROPOSTA, ainda sem aprovação.** A frase "Vincule uma base abaixo para começar a preencher." saiu.
+**Aprovado em 22/12, 06h15 (o João delegou a aprovação ao revisor).** A frase "Vincule uma base abaixo para começar a preencher." saiu.
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |
@@ -751,7 +751,7 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 
 ## 32. Em quais agentes cada base é usada (DEV-363, E3.2, 22/12)
 
-**PROPOSTA, ainda sem aprovação.** As frases de situação ("revisão 1, publicada" e as outras) já estavam aprovadas e não mudaram. Tudo aparece para o cliente e para a Upp na área do cliente.
+**Aprovado em 22/12, 06h15 (o João delegou a aprovação ao revisor).** As frases de situação ("revisão 1, publicada" e as outras) já estavam aprovadas e não mudaram. Tudo aparece para o cliente e para a Upp na área do cliente.
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |
@@ -765,3 +765,148 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 | Janela "Arquivar esta base?", a leitura falhou | Não foi possível conferir quais agentes usam esta base. Você ainda pode arquivá-la. | AgentesDaBase.tsx |
 | Lista de bases, no cartão | Nenhum agente usa / Usada por 1 agente / Usada por {N} agentes | bases/conteudo.tsx |
 | Guia do cliente, tarefa "Como criar uma base e inserir conteúdo", fim do primeiro parágrafo | Se já houver uma base sobre o mesmo assunto, abra a base e confira a lista **Agentes que usam esta base** antes de editar. | _guias/tarefas.ts |
+
+## 33. Habilidade ligada configura o comportamento (DEV-364, E4.8 e E4.9, 22/12)
+
+**PROPOSTA, ainda sem aprovação.** Já aprovados, e por isso fora da tabela: os 21 textos e as 4 regras comuns (`habilidades-quando-usar.md`) e os textos do pedido do João de 22/12, 06h05 ("Quando o agente usa:", "Equipe agora: em atendimento.", "Equipe agora: fora do horário.", os dois avisos da Área da Upp e a troca de "token" por "chave de acesso" nas telas do cliente).
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Instruções do agente, seção do horário da equipe | Para saber se a equipe está atendendo neste momento, use a linha "Equipe agora", que o sistema calcula e mostra em "Data e hora". Não faça essa conta. | prompt-compiler.ts |
+| Instruções do agente, seção do horário da equipe | Se a linha "Equipe agora" não aparecer, trate como dentro do horário. | prompt-compiler.ts |
+| Instruções do agente, regra das ações, quando alguma habilidade tem texto no catálogo | (só o trecho sobre o id mudou) pelo NOME, seguindo as regras abaixo e o que as instruções pedem; | prompt-compiler.ts |
+| Instruções do agente, linha de cada ação com texto no catálogo | {o que a habilidade faz} Quando usar: {texto do catálogo} {de onde sai o id e o tamanho da despedida}. São as frases de antes, sem o "SOMENTE quando as instruções mandarem". | prompt-compiler.ts |
+| Definição das ferramentas de transferir (o modelo lê) | Use só nas situações que as instruções do agente indicam. | ferramentas.py |
+| Definição das listas do Uppchannel (o modelo lê) | Passe em busca o nome que você procura (parte do nome basta). | ferramentas.py |
+| Etapa Habilidades, habilidade ligada sem texto no catálogo | Quando o agente usa: Quando as suas regras pedirem. | AcoesHabilidades.tsx |
+| Etapa Habilidades, "Mover", "Anotar" e "Marcar resultado" sem "Criar card" | Para usar, ligue antes "Criar card no CRM". | EtapaHabilidades.tsx |
+| O mesmo, quando a Upp não liberou "Criar card" neste agente | Precisa de "Criar card no CRM", que não está liberada neste agente. Fale com a Upp. | EtapaHabilidades.tsx |
+| Recusa da API ao ligar uma delas sem "Criar card" | Ligue antes "Criar card no CRM": esta habilidade só funciona no card que o próprio agente criou. | alterar-rascunho.use-case.ts |
+| Área da Upp, Perfis, aba Habilidades, explicação | Em "Quando o agente usa", diga em que situação o agente usa a habilidade. O cliente lê o texto, e ele passa a valer quando o agente for publicado de novo. Sem texto, as habilidades de consulta seguem a instrução padrão, e as outras só são usadas quando as regras do cliente pedirem. | abas-simples.tsx |
+| Área da Upp, Perfis, aba Habilidades, rótulo do campo | Quando o agente usa: {nome da habilidade} | abas-simples.tsx |
+| Área da Upp, Perfis, erros do campo | Use no máximo 500 caracteres. / Chave de habilidade inválida. | quando-usar.ts |
+| Área da Upp, Perfis, botão do aviso de modelo sem empresa | Abrir Empresas | perfis/[id]/conteudo.tsx |
+| Guia da Upp, publicar um modelo, passo novo no fim | Se o perfil mostrar o aviso de que nenhuma empresa consegue ver o modelo, falta liberar alguma na aba "Empresas". | guia-upp.ts |
+| Guia da Upp, cadastrar um provedor, segunda frase do passo das faixas | Se mudar depois, os agentes que já existem não mudam de modelo. | guia-upp.ts |
+| Guia da Upp, liberar uma habilidade, passo novo | Em "Quando o agente usa", escreva em que situação o agente usa a habilidade. O cliente lê esse texto, e ele vale quando o agente for publicado de novo. | guia-upp.ts |
+| Guia da Upp, ligar a transferência, passo 4 (trocado) | Leia "Quando o agente usa", logo abaixo da habilidade. Para mudar a condição neste agente, escreva na etapa "Regras" quando e para quem transferir. | guia-upp.ts |
+
+## 34. Histórico, lista de agentes, horário da equipe e guia (E6.1, E7.1, E4.6 e E8.1, 22/12)
+
+Vieram prontos no pedido do João de 22/12: "Mudou: ...", "Primeira publicação", "Ver o que mudou", "Não publicado", "Escolha, personalize e publique os agentes que atendem os clientes da sua empresa.", "Falta ligar ao Uppchannel", "Ligar ao Uppchannel", "Pronto para receber mensagens", "Chave de acesso do Uppchannel", "Copiar para outros dias", "Usar o texto sugerido" e o título "Como definir o horário da equipe".
+
+**PROPOSTA: aguarda a aprovação do João.**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Histórico do agente e da empresa, nome do item no topo, com alterações não publicadas | Rascunho | ResumoPorEtapa.tsx |
+| Histórico do agente, botão do rascunho | Abrir o editor | versoes/conteudo.tsx |
+| Histórico, versão ou rascunho em que só mudou algo que a pessoa não vê, ou só a ordem dos itens | Nenhuma mudança nos campos que você pode ver. | ResumoPorEtapa.tsx |
+| Histórico do agente, enquanto lê o rascunho | Vendo o que mudou... | versoes/conteudo.tsx |
+| Histórico do agente, a leitura do rascunho falhou | Não foi possível ver o que mudou no rascunho. | versoes/conteudo.tsx |
+| Histórico da empresa, comparação de versões iguais | As duas versões são iguais. | dados-empresa/textos.ts |
+| Lista de agentes do cliente, cartão sem a chave de acesso (antes: "Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.") | As respostas não chegam: falta a chave de acesso do Uppchannel. | agentes/conteudo.tsx |
+| Lista de agentes do cliente, aviso no alto da página (antes: "Falta guardar o token do Uppchannel em Integração. Sem ele, ...") | Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais. | agentes/conteudo.tsx |
+| Horário da equipe, janela de copiar | Escolha os dias que vão ficar com o mesmo horário. O horário que eles têm hoje será trocado. | EtapaHorarioEquipe.tsx |
+| Horário da equipe, título da confirmação do texto sugerido | Trocar o seu texto pelo sugerido? | EtapaHorarioEquipe.tsx |
+| Horário da equipe, confirmação do texto sugerido | O texto que você escreveu será trocado por este: "{texto sugerido}" | EtapaHorarioEquipe.tsx |
+| Horário da equipe, botão da confirmação | Trocar o texto | EtapaHorarioEquipe.tsx |
+
+Guia do cliente (`_guias/tarefas.ts`). As tarefas depois da 7 andaram um número.
+
+| Onde aparece | Texto proposto |
+| --- | --- |
+| Tarefa 1, sumário, linha nova | Definir o horário da equipe / Horário da equipe |
+| Tarefa 1, sumário, última linha | Agentes e Integração |
+| Tarefa 2, abertura (só a segunda frase mudou) | Confira o nome e o modelo no cartão antes de editar. |
+| Tarefa 2, depois da imagem (só a segunda frase mudou) | Se você já tem um agente, clique no nome dele para abrir o editor. O cartão mostra só o que pede ação, como alterações não publicadas. |
+| Tarefa 2, tabela, Publicado | O agente tem uma versão em uso. O número e a data ficam em Histórico de versões, no menu de três pontos. |
+| Tarefa 2, tabela, Falta ligar ao Uppchannel | O agente ainda não recebe mensagens. Veja como ligar na tarefa 13. |
+| Tarefa 2, tabela, Falta a chave de acesso do Uppchannel | As respostas do agente não chegam ao cliente. O gestor da conta guarda a chave em Integração. |
+| Tarefa 2, última frase | O menu de três pontos do cartão reúne Histórico de versões, Ligar ao Uppchannel, Duplicar e Arquivar. |
+| Tarefa 6, tabela, Horário da equipe (acréscimo) | Veja a tarefa 8. |
+| Tarefa 7, abertura (só o fim mudou) | Para encaminhar um atendimento, confira a habilidade, o destino, a instrução do agente e o horário da equipe. |
+| Tarefa 7, passo 1 (o passo do menu lateral saiu) | No editor do agente, abra a etapa **Habilidades**. Ligue **Transferir para equipe** e confira quais equipes podem receber a conversa. Para uma pessoa específica, confira **Transferir para atendente**. |
+| Tarefa 7, passo 3 (só o fim mudou) | O passo a passo está na tarefa 8. |
+| Tarefa 8, abertura | O **horário da equipe** diz quando as pessoas da sua empresa podem assumir uma conversa. O agente responde a qualquer hora. Fora desse horário, ele avisa o cliente antes de transferir. |
+| Tarefa 8, título dos passos | Como cadastrar os dias e as horas |
+| Tarefa 8, passo 1 | No editor do agente, abra a etapa **Horário da equipe**. |
+| Tarefa 8, passo 2 | Se ainda não houver horário, use **Usar segunda a sexta, das 08:00 às 18:00**. Ou use **Adicionar faixa** no dia que você quer. |
+| Tarefa 8, passo 3 | Clique na hora para mudar o início ou o fim. Se a equipe para no almoço, use **Adicionar faixa** e deixe uma faixa antes e outra depois. |
+| Tarefa 8, passo 4 | Para repetir o horário, use **Copiar para outros dias**, marque os dias e clique em **Copiar**. O horário que eles tinham é trocado. |
+| Tarefa 8, passo 5 | Em **Orientação para fora do horário**, diga o que o agente deve explicar quando a equipe não está. **Usar o texto sugerido** preenche o campo para você. |
+| Tarefa 8, tabela, título e colunas | Qual é a diferença entre os dois horários? / Horário / Para que serve |
+| Tarefa 8, tabela, Horário da equipe | Fica no editor e vale só para aquele agente. Diz quando ele pode passar a conversa para uma pessoa. |
+| Tarefa 8, tabela, Horário de funcionamento | Fica em Sobre a empresa e vale para todos os agentes. Serve para responder quando a empresa abre. Veja a tarefa 6. |
+| Tarefa 8, quadro | Quando o novo horário começa a valer? O painel salva sozinho no rascunho. O agente em atendimento só usa o novo horário depois que você clicar em **Publicar**. |
+| Tarefa 12, passo 5 (só a primeira frase mudou) | Em **Mais ações**, abra **Histórico de versões** e confira o número e a data da versão nova. |
+| Tarefa 12, tabela, Histórico de versões (acréscimo) | Cada versão diz o que mudou. O rascunho com alterações aparece no topo, com o selo Não publicado. |
+| Tarefa 12, tabela, Ver o que mudou | Compara a versão com a anterior e mostra como cada campo era e como ficou. |
+| Tarefa 13, abertura | O agente precisa de duas ligações. O **endereço do agente (webhook)** é por onde o Uppchannel entrega as mensagens. A **chave de acesso do Uppchannel (token)** permite que as respostas voltem ao cliente. Confira o sentido da falha antes de alterar a integração. |
+| Tarefa 13, descrição da captura | Aviso da tela Integração sobre quem gera o endereço de cada agente. |
+| Tarefa 13, O agente não recebe mensagens | Confira se há uma versão publicada. Se o cartão do agente mostrar Falta ligar ao Uppchannel, o gestor da conta abre os três pontos, escolhe Ligar ao Uppchannel, gera o endereço (webhook) e o cadastra no canal, no Uppchannel. Quando o aviso some, o agente está pronto para receber mensagens. |
+| Tarefa 13, A resposta não chega ao cliente | Em Integração, confira se a chave de acesso (token) está guardada. O painel só descobre se ela vale quando o agente tenta responder. |
+| Tarefa 13, A transferência não acontece | No editor do agente, confira a etapa Habilidades, a equipe permitida e a instrução em Regras. |
+| Tarefa 13, pedido de ajuda, passo 2 (só o fim mudou) | Nas capturas, esconda os dados de contatos, a chave de acesso (token) e o endereço do agente (webhook). |
+| Tarefa 13, quadro | A chave de acesso do Uppchannel (token) permite o envio das respostas. Se precisar trocá-la, procure o gestor da sua conta. Não envie a chave ao suporte nem a remova para testar a conexão. |
+
+## 35. Integração e linguagem do cliente (E7.2 e E7.3, 22/12)
+
+**Aprovados no pedido de 22/12:** o título "O que está ligado", "Enviar respostas", "Receber mensagens", "Testar ligação", as três respostas do teste e as trocas de palavras (Pronto para receber mensagens, Falta ligar ao Uppchannel, Gerar endereço de ligação, Endereço de ligação, Chave de acesso do Uppchannel, Ligação com o Uppchannel).
+
+**Aprovado em 22/12, 06h15 (o João delegou a aprovação ao revisor).**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Quadro, selo de "Enviar respostas" | Chave de acesso guardada / Falta a chave de acesso | OQueEstaLigado.tsx |
+| Quadro, sem chave (o final muda com quem lê) | Sem a chave, as respostas dos agentes não chegam aos seus clientes. Guarde a chave no quadro abaixo. / Peça ao gestor da empresa para guardar a chave. | OQueEstaLigado.tsx |
+| Quadro, botão durante o teste | Testando... | OQueEstaLigado.tsx |
+| Quadro, sem agente publicado (com o link "Abrir Agentes") | Nenhum agente publicado. Só um agente publicado recebe mensagens. | OQueEstaLigado.tsx |
+| Quadro, para quem só lê | Peça ao gestor da empresa para ligar o que falta. | OQueEstaLigado.tsx |
+| Quadro, com mais de 10 agentes | Falta ligar 1 de {total} agentes publicados. / Faltam ligar {N} de {total} agentes publicados. / Os {total} agentes publicados estão prontos. | OQueEstaLigado.tsx |
+| Quadro, botão do agente já ligado | Ver endereço | OQueEstaLigado.tsx |
+| Quadro, falha ao ler os agentes (e o texto do leitor de tela enquanto lê) | Não foi possível carregar os agentes publicados. / Carregando os agentes publicados | OQueEstaLigado.tsx |
+| Teste sem chave guardada (mensagem da API) | Guarde a chave de acesso do Uppchannel antes de testar a ligação. | testar-ligacao.use-case.ts |
+| Teste repetido demais (mensagem da API) | Você já testou a ligação várias vezes. Aguarde um minuto e tente de novo. | testar-ligacao.use-case.ts |
+| Integração, descrição do quadro da chave | Permite que os agentes enviem as respostas pelo Uppchannel. Fica guardada cifrada e nunca aparece de novo na tela. | integracao/conteudo.tsx |
+| Integração, final da chave | A chave guardada termina em {4 últimos} | integracao/conteudo.tsx |
+| Integração, com chave (no lugar de "só descobre se ele é válido quando o agente tenta...") | Para saber se a chave vale, clique em "Testar ligação". Se o Uppchannel recusar, gere outra e guarde aqui. | integracao/conteudo.tsx |
+| Integração, campo e ajudas | Nova chave de acesso do Uppchannel / Preencha só se quiser trocar a chave atual. / Cole a chave que você gerou no Uppchannel. | integracao/conteudo.tsx |
+| Integração, botões | Guardar chave / Trocar chave / Remover chave | integracao/conteudo.tsx |
+| Integração, chave curta demais | Informe a chave de acesso do Uppchannel (pelo menos 8 caracteres). | integracao/conteudo.tsx |
+| Integração, avisos de sucesso | Chave de acesso do Uppchannel guardada. / trocada. / removida. | integracao/conteudo.tsx |
+| Integração, janela de remover | Remover a chave de acesso do Uppchannel? Os agentes deixam de conseguir enviar respostas pelo Uppchannel até você guardar uma chave nova. | integracao/conteudo.tsx |
+| Passo a passo da chave | 1. Gere a chave de acesso (no Uppchannel, "token"): em Ajustes > Integrações, abra “Integração via API”, clique em “Configurar” e depois em “Novo”. 2. Cole a chave no campo abaixo e clique em "Guardar chave". 3. Depois de guardada, só os 4 últimos caracteres aparecem. 4. Em "O que está ligado", clique em "Testar ligação" para saber se a chave vale. | integracao/textos.ts |
+| Quadro "Como receber mensagens" (no lugar do aviso que mandava ao menu do cartão) | 1. Publique o agente. 2. Em "O que está ligado", clique em "Gerar endereço de ligação". 3. Copie o endereço. 4. Cadastre o endereço no canal (no Uppchannel, "webhook"): em Apps > Chatbot, abra o chatbot do canal e cole o endereço no passo que envia as mensagens. | integracao/textos.ts |
+| Janela do endereço, título | Endereço de ligação do agente {nome} | ModalWebhookAgente.tsx |
+| Janela do endereço, passos | 1. Copie o endereço de ligação acima. 2. Cadastre o endereço no canal (no Uppchannel, "webhook"): em Apps > Chatbot, abra o chatbot do canal e cole o endereço no passo que envia as mensagens. | integracao/textos.ts |
+| Janela do endereço, ainda sem endereço | Este agente ainda não tem endereço de ligação. Gere o endereço para ligar o agente ao Uppchannel. / Este agente ainda não tem endereço de ligação. Peça ao gestor da empresa para gerar. | ModalWebhookAgente.tsx |
+| Janela do endereço, demais frases | Endereço de ligação gerado. / Carregando o endereço de ligação... / Trocar o endereço de ligação? / Você não tem permissão para ver o endereço de ligação deste agente. | ModalWebhookAgente.tsx |
+| Aviso do editor, sem endereço | Falta gerar o endereço de ligação, que é por onde o Uppchannel envia as mensagens ao agente. Gere aqui, pelo botão "Gerar endereço de ligação". / Peça ao gestor da empresa para gerar o endereço de ligação. | AvisoSemWebhook.tsx |
+| Editor, bloco "Ligação com o Uppchannel" | Ver endereço de ligação / Em Integração você vê o que está ligado. (com o link "Abrir Integração") | agentes/[id]/conteudo.tsx |
+| Avisos de falta da chave (editor, lista e janela de publicar) | Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais. / Publicado, mas as respostas não chegam ao cliente: falta a chave de acesso do Uppchannel. | usarSemTokenUppchannel.ts |
+| Falha ao ler listas do Uppchannel, no cliente (só o final muda) | Confira a chave de acesso em Integração e tente de novo. | usarSemTokenUppchannel.ts |
+| Janela de publicar, sem endereço | O agente só atende clientes reais depois que for ligado ao Uppchannel. / O agente só passa a atender clientes reais depois que for ligado ao Uppchannel. | ModalPublicar.tsx |
+| Janela de publicar, na Área da Upp (a frase de antes, sem o final que citava um menu que a Upp não tem) | O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso. | ModalPublicar.tsx |
+| Aviso da API, sem endereço | Falta ligar ao Uppchannel: o agente só responde conversas reais depois disso. Em Integração, clique em "Gerar endereço de ligação". | validacao-publicacao.ts |
+| Recusas da API a quem não é gestor | Só o gestor da empresa gera o endereço de ligação do agente. / Só o gestor da empresa vê o endereço de ligação. | webhooks-agente e consultar-webhook-agente |
+| Guia da Upp, UPP-06, passos 2, 3 e 4 (o passo "Envie uma mensagem real..." saiu) | Abra "Integração" e cole o token em "Chave de acesso do Uppchannel". / Clique em "Guardar chave". Depois disso, só os 4 últimos caracteres aparecem. / Na mesma tela, clique em "Testar ligação" para saber se o token vale. | guia-upp.ts |
+| Guia da Upp, UPP-11, passo 1 (o consumo saiu da conta do cliente) | Em "Empresas", abra a empresa, vá para a aba "Agentes" e abra o agente. | guia-upp.ts |
+
+**Caminhos no Uppchannel:** completados em 22/12 (docs/mapeamentos/caminhos-no-uppchannel.md).
+
+## 36. Acertos da junção do lote 4 (22/12)
+
+**PROPOSTA: aguarda a aprovação do João.** São frases que ficaram diferentes entre as telas quando as entregas se juntaram, e os últimos lugares em que o cliente ainda lia "token" fora do passo a passo.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Editor (Formatação) e histórico do agente, nome do campo (antes: "Limite de tokens por mensagem") | Limite de tamanho por mensagem | vocabulario.ts e rotulos-campos.ts |
+| Editor (Formatação), campo do número (antes: "Limite de tokens") | Tamanho máximo | EtapaFormatacao.tsx |
+| Histórico do agente, valor do campo (antes: "Limite de {N} tokens") | Limite de {N} | vocabulario.ts e rotulos-campos.ts |
+| Testar base, rodapé da resposta, para o cliente | (saiu o trecho "Tokens: {N} de entrada, {N} de saída."; a Upp continua vendo) | TestarBase.tsx |
+| Guia do cliente, tarefa 13, abertura (só a segunda frase mudou) | O **endereço de ligação (webhook)** é por onde o Uppchannel entrega as mensagens. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, legenda da captura | O gestor da sua empresa ou a Upp pode gerar o endereço de ligação do agente. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, O agente não recebe mensagens (só o trecho do endereço mudou) | gera o endereço de ligação (webhook) e o cadastra no canal, no Uppchannel. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, A resposta não chega ao cliente | Em Integração, confira se a chave de acesso (token) está guardada. Depois, clique em Testar ligação para saber se ela vale. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, pedido de ajuda, passo 2 (só o fim mudou) | a chave de acesso (token) e o endereço de ligação (webhook). | _guias/tarefas.ts |

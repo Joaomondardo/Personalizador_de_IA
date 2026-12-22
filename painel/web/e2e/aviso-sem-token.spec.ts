@@ -1,15 +1,16 @@
 // Aviso "Publicado, mas as respostas não chegam ao cliente": agente publicado numa empresa sem o token do Uppchannel.
-// Aparece no topo do editor (fora do bloco recolhido "Consumo e webhook"), na janela de publicar, na lista de agentes e no
-// cartão (junto da situação do webhook), sempre com o link "Abrir Integração". É só aviso: não bloqueia a publicação. A fonte é a mesma da etapa Habilidades (GET /tenant/integration).
+// Aparece no topo do editor (fora do bloco recolhido da ligação), na janela de publicar, na lista de agentes e no
+// cartão, sempre com o link "Abrir Integração". É só aviso: não bloqueia a publicação. A fonte é a mesma da etapa Habilidades (GET /tenant/integration).
 // Só tela: a situação do token e a publicação são simuladas na resposta, no navegador (nada é publicado nem enviado ao Uppchannel).
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, garantirEmpresaPublicada, limparSobrasE2E, sufixo, acessoLiberado, type AgenteCriado, type ClienteApi } from './ajudantes';
 
 const TITULO = 'Publicado, mas as respostas não chegam ao cliente';
-const CORPO = 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.';
+const CORPO = 'Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais.';
 const TITULO_LISTA = 'Há agente publicado, mas as respostas não chegam ao cliente';
-const CARTAO = 'Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.';
+const CORPO_LISTA = 'Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais.';
+const CARTAO = 'As respostas não chegam: falta a chave de acesso do Uppchannel.';
 const TITULO_PUBLICAR = 'Dá para publicar, mas as respostas não chegam ao cliente';
 const LINK = 'Abrir Integração';
 const PUBLICADA_EM = '2026-12-18T12:00:00.000Z';
@@ -87,7 +88,7 @@ test.describe('editor do agente publicado sem o token do Uppchannel', () => {
     const alerta = avisos(page).getByRole('alert').filter({ hasText: TITULO });
     await expect(alerta).toBeVisible();
     await expect(alerta).toContainText(CORPO);
-    // Fora do bloco recolhido "Consumo e webhook": aparece sem abrir nada.
+    // Fora do bloco recolhido da ligação: aparece sem abrir nada.
     const bloco = page.locator('details.u-editor__resumo').first();
     await expect(bloco).not.toHaveAttribute('open', /.*/);
     await expect(bloco.getByText(TITULO)).toHaveCount(0);
@@ -141,7 +142,7 @@ test.describe('lista de agentes e cartão sem o token do Uppchannel', () => {
     await abrirLista(page);
     const alerta = page.getByRole('alert').filter({ hasText: TITULO_LISTA });
     await expect(alerta).toBeVisible();
-    await expect(alerta).toContainText(CORPO);
+    await expect(alerta).toContainText(CORPO_LISTA);
     await expect(alerta.getByRole('link', { name: LINK })).toHaveAttribute('href', '/integracao');
     // Cartão do publicado: aviso com link. O do rascunho não ganha aviso.
     await expect(cartao(page, publicado).getByText(CARTAO)).toBeVisible();
@@ -151,6 +152,9 @@ test.describe('lista de agentes e cartão sem o token do Uppchannel', () => {
     // O cartão inteiro leva ao editor pelo título; o link do aviso tem de ganhar o clique.
     await link.click();
     await expect(page).toHaveURL(/\/integracao$/);
+    // A Integração também lê os agentes: espera a leitura acabar antes de o teste fechar a página.
+    await expect(page.getByRole('heading', { name: 'O que está ligado' })).toBeVisible();
+    await expect(page.getByText('Carregando os agentes publicados')).toHaveCount(0);
   });
 
   test('com token: nem alerta nem aviso no cartão', async ({ page }) => {

@@ -2,12 +2,13 @@
 import { expect, test } from './fixtures';
 import { aguardarCasca, entrarComo } from './ajudantes';
 
-const CLIENTE: Array<[rota: string, menu: string, titulo: RegExp]> = [
+const CLIENTE: Array<[rota: string, menu: string | null, titulo: RegExp]> = [
   ['/agentes', 'Agentes', /^Agentes$/],
   ['/empresa', 'Sobre a empresa', /^Sobre a empresa$/],
   ['/bases', 'Base de conhecimento', /^Bases de conhecimento$/],
   ['/integracao', 'Integração', /^Integração$/],
-  ['/habilidades', 'Habilidades', /^Habilidades$/],
+  // Fora do menu desde 22/12 (E4.6): abre pelo endereço direto.
+  ['/habilidades', null, /^Habilidades$/],
   ['/guias', 'Guias', /Guia/],
 ];
 
@@ -24,12 +25,14 @@ for (const [conta, rotas] of [['alfa', CLIENTE], ['upp', UPP]] as const) {
       await entrarComo(context, conta);
     });
     for (const [rota, menu, titulo] of rotas) {
-      test(`${rota} abre, tem titulo e marca "${menu}" no menu`, async ({ page }) => {
+      test(`${rota} abre, tem titulo e ${menu ? `marca "${menu}" no menu` : 'nada fica marcado no menu'}`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(rota);
         await aguardarCasca(page);
         await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText(titulo);
-        await expect(page.getByRole('complementary', { name: 'Menu principal' }).getByRole('link', { name: menu, exact: true })).toHaveAttribute('aria-current', 'page');
+        const barra = page.getByRole('complementary', { name: 'Menu principal' });
+        if (menu) await expect(barra.getByRole('link', { name: menu, exact: true })).toHaveAttribute('aria-current', 'page');
+        else await expect(barra.locator('[aria-current="page"]')).toHaveCount(0);
         await expect(page.getByText('Algo deu errado nesta tela')).toHaveCount(0);
       });
     }

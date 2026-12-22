@@ -88,6 +88,7 @@ function Trecho({ t, podeVer, aoVerItem }: { t: TrechoTeste; podeVer: boolean; a
 function Resposta({ r, idsItens, aoVerItem }: { r: RespostaTesteBase; idsItens: ReadonlySet<string>; aoVerItem: () => void }) {
   const usados = r.trechos.filter((t) => t.usado);
   const descartados = r.trechos.filter((t) => !t.usado);
+  const naUpp = useAmbienteBases().empresa !== null;
   const { tokensEntrada, tokensSaida } = r.consumo;
   const modelo = r.modelo.resposta ?? r.modelo.embedding;
   const lista = (itens: TrechoTeste[]) => (
@@ -116,7 +117,8 @@ function Resposta({ r, idsItens, aoVerItem }: { r: RespostaTesteBase; idsItens: 
       <p className="u-tb__rodape">
         {r.demonstracao ? 'Demonstração. ' : ''}
         {modelo ? `Modelo: ${modelo}. ` : ''}
-        {`Tokens: ${tokensEntrada} de entrada, ${tokensSaida} de saída.`}
+        {/* Consumo em tokens só para a Upp (E7.3). */}
+        {naUpp && `Tokens: ${tokensEntrada} de entrada, ${tokensSaida} de saída.`}
       </p>
     </div>
   );

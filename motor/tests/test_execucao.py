@@ -1034,23 +1034,65 @@ def test_memoria_por_sessao_atendimento_novo_chega_sem_historico(criar_motor: Cr
     assert _recebidas(fabrica) == ["voltei"]
 
 
-def test_memoria_por_contato_atendimento_novo_chega_igual_a_continuacao(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
-    # LIMITE CONHECIDO (contrato, "Saudação e encerramento"): com memória por contato, nada diz ao modelo que o atendimento é outro.
-    # Depende de decisão do João; quando a indicação existir, este teste muda.
-    fabrica = FabricaFalsa(lambda mensagens, resultados: "resposta")
-    motor = criar_motor(fabricas={"demonstracao": fabrica})
-    versao = cenario.snapshot("producao", prompt=PROMPT_SAUDACAO, memoria={"modo": "contato"})
+AVISO_ATENDIMENTO_NOVO = (
+    "Esta é a primeira mensagem de um atendimento novo. As mensagens anteriores são de outros atendimentos deste contato. "
+    "Cumprimente de novo, usando a saudação."
+)
 
-    def duas(conversa_1: str, conversa_2: str) -> tuple[str, list[str]]:
-        contato = f"ct-{uuid.uuid4().hex}"
-        for conversa, mensagem in ((conversa_1, "oi"), (conversa_2, "voltei")):
-            motor.ok(corpo(versao, mensagem, modo="producao", conversa_id=conversa, contato_id=contato))
-        return _sistema(fabrica).split("## Data e hora")[0], _recebidas(fabrica)
 
-    um, dois = f"at-{uuid.uuid4().hex}", f"at-{uuid.uuid4().hex}"
-    outro_atendimento, mesmo_atendimento = duas(um, dois), duas(um, um)
-    assert outro_atendimento == mesmo_atendimento
-    assert outro_atendimento[1] == ["oi", "resposta", "voltei"]
+class _ConversaPorContato:
+    """Manda mensagens do mesmo contato e diz se o aviso de atendimento novo foi junto em cada uma."""
+
+    def __init__(self, criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo, **snapshot: Any) -> None:
+        self.fabrica = FabricaFalsa(self._responder)
+        self._motor = criar_motor(fabricas={"demonstracao": self.fabrica})
+        self._versao = cenario.snapshot("producao", **{"prompt": PROMPT_SAUDACAO, "memoria": {"modo": "contato"}, **snapshot})
+        self._corpo, self._contato = corpo, f"ct-{uuid.uuid4().hex}"
+        self.falhar = False
+
+    def _responder(self, mensagens: Any, resultados: Any) -> str:
+        if self.falhar:
+            raise RuntimeError("provedor fora do ar")
+        return "resposta"
+
+    def mandar(self, atendimento: str, mensagem: str = "oi") -> bool:
+        saida = self._motor.ok(self._corpo(self._versao, mensagem, modo="producao", conversa_id=atendimento, contato_id=self._contato))
+        assert saida["status"] == ("falha" if self.falhar else "ok")
+        return AVISO_ATENDIMENTO_NOVO in _sistema(self.fabrica)
+
+
+def test_memoria_por_contato_avisa_so_na_primeira_mensagem_do_atendimento_novo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo)
+    um, dois, tres = (f"at-{uuid.uuid4().hex}" for _ in range(3))
+    # Primeiro contato de todos: não há atendimento anterior, a própria conversa vazia já diz que é a primeira mensagem.
+    assert [conversa.mandar(a) for a in (um, um, dois, dois, dois, tres)] == [False, False, True, False, False, True]
+    # A memória continua inteira e o aviso não entra nela; ele fica no fim variável, junto da data e hora.
+    assert _recebidas(conversa.fabrica) == ["oi", "resposta"] * 5 + ["oi"]
+    assert _sistema(conversa.fabrica).index("## Data e hora") < _sistema(conversa.fabrica).index(AVISO_ATENDIMENTO_NOVO)
+
+
+def test_aviso_de_atendimento_novo_volta_quando_a_primeira_mensagem_falhou(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    # A mensagem ficou na memória, mas o contato não recebeu nada: a próxima ainda precisa cumprimentar.
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo)
+    um, dois = (f"at-{uuid.uuid4().hex}" for _ in range(2))
+    conversa.mandar(um)
+    conversa.falhar = True
+    assert conversa.mandar(dois) is True
+    conversa.falhar = False
+    assert conversa.mandar(dois) is True
+    assert conversa.mandar(dois) is False
+
+
+def test_versao_sem_saudacao_nao_recebe_o_aviso_de_atendimento_novo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    # Agente publicado antes da seção da saudação (ou só com encerramento) continua exatamente como estava.
+    for prompt in (PROMPT_COM_MARCADORES, PROMPT_SAUDACAO.replace("## Saudação e encerramento", "## Encerramento")):
+        conversa = _ConversaPorContato(criar_motor, cenario, corpo, prompt=prompt)
+        assert [conversa.mandar(f"at-{uuid.uuid4().hex}") for _ in range(2)] == [False, False]
+
+
+def test_memoria_por_sessao_nunca_recebe_o_aviso_de_atendimento_novo(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo, memoria={"modo": "sessao"})
+    assert [conversa.mandar(f"at-{uuid.uuid4().hex}") for _ in range(2)] == [False, False]
 
 
 # Frente H, item 1: o painel manda o fuso da empresa junto dos dados; a data e a hora atuais do prompt vão nesse fuso, para o agente
@@ -1097,3 +1139,94 @@ def test_cada_agente_responde_pela_revisao_da_sua_versao_publicada(motor: MotorD
 
     assert resposta(agente_a, cenario.agente_a1) == PREFIXO + depois
     assert resposta(agente_b, cenario.agente_a2) == PREFIXO + antes
+
+
+def test_atendimento_guardado_na_memoria_nao_vai_ao_provedor() -> None:
+    from langchain_core.messages import HumanMessage
+    from langchain_openai import ChatOpenAI
+
+    from motor.infrastructure.agente_langchain import CHAVE_ATENDIMENTO
+
+    mensagem = HumanMessage(content="oi", additional_kwargs={CHAVE_ATENDIMENTO: "at-segredo"})
+    for responses in (False, True):
+        pedido = ChatOpenAI(model="gpt-5-mini", api_key="sk-falsa", use_responses_api=responses)._get_request_payload([mensagem])
+        assert "at-segredo" not in json.dumps(pedido, default=str) and CHAVE_ATENDIMENTO not in json.dumps(pedido, default=str)
+
+
+def test_memoria_antiga_sem_o_atendimento_anotado_nao_conta_como_atendimento_novo() -> None:
+    from langchain_core.messages import HumanMessage
+
+    from motor.infrastructure.agente_langchain import CHAVE_ATENDIMENTO, atendimento_novo
+
+    antiga, resposta = HumanMessage(content="oi"), AIMessage(content="resposta")
+    de_outro = HumanMessage(content="oi", additional_kwargs={CHAVE_ATENDIMENTO: "at-1"})
+    assert atendimento_novo([], "at-2") is False
+    assert atendimento_novo([antiga, resposta], "at-2") is False
+    assert atendimento_novo([antiga, resposta, de_outro, resposta], "at-2") is True
+
+
+# E4.9, item 10: a conta "a equipe está atendendo agora?" é do sistema, não do modelo. A linha só entra em versão compilada com a instrução que
+# a cita: o agente publicado antes continua com o texto que tinha até ser publicado de novo.
+PROMPT_EQUIPE = '# HORÁRIO DA EQUIPE (H)\n\nPara saber se a equipe está atendendo agora, use a linha "Equipe agora".\n\n---\n\n' + PROMPT_SAUDACAO
+HORARIO_EQUIPE = {"faixas": [{"dia": 1, "inicio": "08:00", "fim": "12:00"}, {"dia": 1, "inicio": "13:00", "fim": "24:00"}, {"dia": 2, "inicio": "00:00", "fim": "02:00"}]}
+EM_ATENDIMENTO, FORA_DO_HORARIO = "Equipe agora: em atendimento.", "Equipe agora: fora do horário."
+
+
+def test_situacao_da_equipe_dentro_fora_e_na_virada_da_faixa(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    versao = cenario.snapshot("teste", prompt=PROMPT_EQUIPE, horario=HORARIO_EQUIPE)
+    # 21/12/2026 é segunda-feira. Horário simulado do teste em UTC: Brasília é três horas a menos.
+    casos = {
+        "2026-12-21T10:59:00+00:00": FORA_DO_HORARIO,  # 07:59
+        "2026-12-21T11:00:00+00:00": EM_ATENDIMENTO,  # 08:00, começo da faixa
+        "2026-12-21T14:59:00+00:00": EM_ATENDIMENTO,  # 11:59
+        "2026-12-21T15:00:00+00:00": FORA_DO_HORARIO,  # 12:00, fim da faixa
+        "2026-12-21T16:00:00+00:00": EM_ATENDIMENTO,  # 13:00
+        "2026-12-22T02:59:00+00:00": EM_ATENDIMENTO,  # 23:59
+        "2026-12-22T03:00:00+00:00": EM_ATENDIMENTO,  # 00:00 de terça: a faixa continua
+        "2026-12-22T05:00:00+00:00": FORA_DO_HORARIO,  # 02:00 de terça
+        "2026-12-27T15:00:00+00:00": FORA_DO_HORARIO,  # domingo
+    }
+    for agora, esperada in casos.items():
+        antes = fabrica.chamadas
+        # O fuso da empresa muda a data mostrada, nunca a conta: o horário da equipe é o de Brasília.
+        assert motor.ok(corpo(versao, "oi", agora=agora, empresa={"dados": "", "publico_alvo": "P", "fuso": "America/Manaus"}))["status"] == "ok"
+        sistema = _sistema(fabrica)
+        assert [linha for linha in sistema.split("\n") if linha.startswith("Equipe agora:")] == [esperada], agora
+        assert sistema.index("## Data e hora") < sistema.index(esperada)
+        assert fabrica.chamadas == antes + 1, "nenhuma chamada extra de IA"
+
+
+def test_situacao_da_equipe_em_producao_usa_o_relogio_real(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    sempre = {"faixas": [{"dia": d, "inicio": "00:00", "fim": "24:00"} for d in range(7)]}
+    versao = cenario.snapshot("producao", prompt=PROMPT_EQUIPE, horario=sempre)
+    assert motor.ok(corpo(versao, "oi", modo="producao"))["status"] == "ok"
+    assert EM_ATENDIMENTO in _sistema(fabrica)
+
+
+def test_situacao_da_equipe_nao_aparece_sem_horario_nem_em_versao_publicada_antes(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    malformado = {"faixas": [{"dia": 9, "inicio": "08:00", "fim": "12:00"}]}
+    for prompt, extra in ((PROMPT_EQUIPE, {}), (PROMPT_EQUIPE, {"horario": malformado}), (PROMPT_SAUDACAO, {"horario": HORARIO_EQUIPE})):
+        assert motor.ok(corpo(cenario.snapshot("teste", prompt=prompt, **extra), "oi", agora="2026-12-21T13:00:00+00:00"))["status"] == "ok"
+        assert "Equipe agora:" not in _sistema(fabrica)
+
+
+def test_situacao_da_equipe_e_aviso_de_atendimento_novo_convivem(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    sempre = {"faixas": [{"dia": d, "inicio": "00:00", "fim": "24:00"} for d in range(7)]}
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo, prompt=PROMPT_EQUIPE, horario=sempre)
+    assert [conversa.mandar(f"at-{uuid.uuid4().hex}") for _ in range(2)] == [False, True]
+    assert f"\n{EM_ATENDIMENTO}\n{AVISO_ATENDIMENTO_NOVO}\n" in _sistema(conversa.fabrica) + "\n"
+
+
+def test_a_instrucao_do_painel_cita_a_linha_que_o_motor_procura() -> None:
+    from pathlib import Path
+
+    from motor.domain.situacao_atual import FRASE_EQUIPE_AGORA
+
+    compilador = Path(__file__).parents[2] / "painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts"
+    assert FRASE_EQUIPE_AGORA in compilador.read_text(encoding="utf-8")

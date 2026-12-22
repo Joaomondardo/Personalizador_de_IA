@@ -148,7 +148,7 @@ def test_descricao_da_lista_traz_o_formato_e_orienta_a_buscar_pelo_nome() -> Non
     f = _f(Gateway(_ok({})), ["transferir_para_equipe", "transferir_para_atendente", "atualizar_contato", "criar_card_crm"], ("listar_equipes", "listar_atendentes", "listar_etiquetas", "listar_paineis_crm", "consultar_painel_crm"))
     for nome in ("listar_equipes", "listar_atendentes", "listar_etiquetas", "listar_paineis_crm", "consultar_painel_crm"):
         d = _tool(f, nome).descricao
-        assert "id | nome" in d and "busca" in d and "nome pedido pelas instruções" in d, nome
+        assert "id | nome" in d and "busca" in d and "nome que você procura" in d and "pedido pelas instruções" not in d, nome
 
 
 def test_consultar_painel_devolve_etapas_e_motivos() -> None:

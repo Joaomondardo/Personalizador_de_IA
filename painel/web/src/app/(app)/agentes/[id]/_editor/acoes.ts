@@ -24,7 +24,7 @@ export const NOME_HABILIDADE_ACAO: Record<string, string> = {
   [HAB_RESULTADO_CARD]: 'Marcar card como ganho ou perdido',
 };
 
-/** Transferências só acontecem quando as instruções mandarem (o prompt diz "SOMENTE quando as instruções mandarem"). */
+/** Sem o "quando usar" do catálogo, transferências só acontecem quando as instruções mandarem (é o que o prompt diz). */
 export const HABILIDADES_DE_TRANSFERIR: readonly string[] = [HAB_TRANSFERIR_EQUIPE, HAB_TRANSFERIR_ATENDENTE];
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -44,6 +44,27 @@ export function instrucoesFalamDeTransferir(config: {
     config.ia?.instrucoes?.ativas ? config.ia.instrucoes.texto : '',
   ];
   return textos.some((t) => /transf[ei]|encaminh/.test(semAcento(t)));
+}
+
+/**
+ * Habilidades de transferir ligadas sem que ninguém diga quando usá-las: nem o catálogo ("quando usar" da habilidade), nem o cliente (um texto
+ * dele ou um tema a evitar, que já manda passar para uma pessoa). João, 22/12.
+ */
+export function transferirSemInstrucao(
+  config: Parameters<typeof instrucoesFalamDeTransferir>[0] & { regras?: { temasEvitar?: string[] }; habilidades?: { ativas?: string[] } },
+  quandoUsar: Readonly<Record<string, string>> = {},
+): string[] {
+  if ((config.regras?.temasEvitar ?? []).some((t) => t.trim()) || instrucoesFalamDeTransferir(config)) return [];
+  return HABILIDADES_DE_TRANSFERIR.filter((h) => (config.habilidades?.ativas ?? []).includes(h) && !quandoUsar[h]);
+}
+
+/**
+ * Lista de habilidades ligadas depois de ligar ou desligar uma. Desligar "Criar card" desliga também as que só agem no card criado (as que o
+ * cliente pode mudar): sozinhas, elas não teriam card. A configuração de cada uma nunca é apagada.
+ */
+export function ativasDepoisDeMudar(ativas: readonly string[], chave: string, ligar: boolean, podeMudar: (chave: string) => boolean): string[] {
+  if (ligar) return [...ativas, chave];
+  return ativas.filter((k) => k !== chave && !(chave === HAB_CRM && HABILIDADES_DE_CARD_EXISTENTE.includes(k) && podeMudar(k)));
 }
 
 export const LIMITES = { destinos: 20, etiquetas: 30, campos: 20, etapas: 20, motivos: 30, opcoes: 50, chave: 40, nome: 120, opcao: 100, id: 100 } as const;

@@ -14,7 +14,7 @@ export const ROTULO_CAMPO: Record<string, string> = {
   'objetivo.respostas': 'Perguntas sobre o objetivo',
   'formatacao.modelo': 'Modelo de formatação',
   'formatacao.instrucoes': 'Alterar instruções de formatação',
-  'formatacao.limiteTokens': 'Limite de tokens por mensagem',
+  'formatacao.limiteTokens': 'Limite de tamanho por mensagem',
   'habilidades.ativas': 'Habilidades ativas',
   'habilidades.acoes': 'Configuração das habilidades de atendimento',
   'regras.conduta': 'Regras de conduta',
@@ -238,7 +238,7 @@ export function descreverValor(campo: string, valor: unknown, nomes?: { habilida
     if (campo === 'ia.instrucoes') return o.ativas ? `Ativadas: ${String(o.texto ?? '')}` : 'Desativadas';
     if (campo === 'formatacao.instrucoes') return o.ativas && String(o.texto ?? '').trim() ? `Instruções próprias: ${String(o.texto)}` : 'Instruções padrão';
     if (campo === 'ia.tetoTokens') return o.ativo ? `Limite de ${String(o.valor)}` : 'Sem limite';
-    if (campo === 'formatacao.limiteTokens') return o.ativo ? `Limite de ${String(o.valor)} tokens` : 'Sem limite';
+    if (campo === 'formatacao.limiteTokens') return o.ativo ? `Limite de ${String(o.valor)}` : 'Sem limite';
     if (campo === 'ia.envio') return rotuloAtraso(segundosDoEnvio(o as unknown as EnvioConfig));
     if (campo === 'objetivo.respostas') {
       const n = Object.values(o).filter((v) => v !== null && v !== undefined && v !== '').length;

@@ -57,7 +57,7 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
     const completo: PerfilCompleto = { ...perfil, tenantIds: [], criadoEm: new Date(), atualizadoEm: new Date() };
     expect(paraPerfilAgente(completo).metodo).toBe(SENTINELA);
     expect(Object.keys(paraPerfilAgente(completo)).sort()).toEqual(
-      ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'selos', 'situacaoCatalogo', 'todasEmpresas'],
+      ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'quandoUsar', 'regrasProtegidas', 'selos', 'situacaoCatalogo', 'todasEmpresas'],
     );
   });
 
@@ -73,7 +73,7 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
     for (const papel of PAPEIS) {
       const r = projetarParaPapel(perfil, papel);
       const ehUpp = papel === 'MASTER' || papel === 'UPP'; // o cliente não recebe a lista do que ele não vê
-      expect(Object.keys(r).sort(), papel).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', ...(ehUpp ? ['ocultosAoCliente'] : []), 'permissoes', 'regrasVisiveis', 'selos']);
+      expect(Object.keys(r).sort(), papel).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', ...(ehUpp ? ['ocultosAoCliente'] : []), 'permissoes', 'quandoUsar', 'regrasVisiveis', 'selos']);
       expect(JSON.stringify(r), papel).not.toContain(SENTINELA);
     }
   });
@@ -116,6 +116,17 @@ describe('AtualizarPerfilUseCase: auditoria só com o nome do campo', () => {
     expect(t.eventos[0]!.mudancas).toEqual({ campos: ['metodo'], ativo: true });
     expect(JSON.stringify(t.eventos)).not.toContain(SENTINELA);
     expect(t.eventos[0]!.resumo).toContain('metodo');
+  });
+
+  it('alterar só o "quando usar" de uma habilidade (E4.8) grava, e a auditoria leva só o nome do campo', async () => {
+    const t = montar('x');
+    await t.uc.executar(ctx, 'p1', t.def({ quandoUsar: { transferir_para_equipe: SENTINELA } }));
+    expect(t.atual().quandoUsar).toEqual({ transferir_para_equipe: SENTINELA });
+    expect(t.eventos.map((e) => e.mudancas)).toEqual([{ campos: ['quandoUsar'], ativo: true }]);
+    expect(JSON.stringify(t.eventos)).not.toContain(SENTINELA);
+    const { quandoUsar: _q, ...sem } = t.def({});
+    await t.uc.executar(ctx, 'p1', sem as DefinicaoPerfil);
+    expect(t.eventos).toHaveLength(1);
   });
 
   it('PUT sem metodo preserva o valor e não conta como mudança', async () => {

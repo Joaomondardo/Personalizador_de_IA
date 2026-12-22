@@ -18,6 +18,7 @@ import {
   validarSelos,
 } from '../../domain/catalogo';
 import type { DefinicaoPerfil } from '../../domain/perfil';
+import { normalizarQuandoUsar, validarQuandoUsar } from '../../domain/quando-usar';
 import { normalizarPadroes, validarDefinicaoPerfil } from '../../domain/services/definicao-perfil';
 
 const regraSchema = z.object({
@@ -90,6 +91,8 @@ const corpoBase = z.object({
   cardsBase: z.array(cardSchema).max(10).optional(),
   // Os limites de tamanho e de quantidade ficam em `validarSelos` (uma regra só, com a mensagem de cada caso).
   selos: z.array(z.string().trim().max(200)).max(20).optional(),
+  // O teto de cada texto fica em `validarQuandoUsar`.
+  quandoUsar: z.record(z.string().max(5000)).optional(),
 });
 
 /**
@@ -104,6 +107,9 @@ export const definicaoPerfilSchema = corpoBase
     for (const p of validarCatalogo(corpo)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
     }
+    for (const p of validarQuandoUsar(corpo.quandoUsar ?? {})) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
+    }
     for (const p of validarSelos(corpo.selos ?? [])) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: p.campo.split('.'), message: p.mensagem });
     }
@@ -114,6 +120,7 @@ export const definicaoPerfilSchema = corpoBase
       padroes: normalizarPadroes(corpo.padroes),
       ...(corpo.objetivos !== undefined ? { objetivos: corpo.objetivos.map((o) => ({ ...o, perguntas: o.perguntas.map(normalizarPergunta) })) } : {}),
       ...(corpo.obrigatorios !== undefined ? { obrigatorios: normalizarObrigatorios(corpo.obrigatorios) } : {}),
+      ...(corpo.quandoUsar !== undefined ? { quandoUsar: normalizarQuandoUsar(corpo.quandoUsar) } : {}),
     }),
   );
 

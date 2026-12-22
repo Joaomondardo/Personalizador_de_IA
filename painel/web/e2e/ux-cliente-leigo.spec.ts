@@ -2,7 +2,7 @@
 // O que a API nao deixa montar com dado real (teste bloqueado, lista de provedores vazia) e simulado na resposta, no navegador.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, irParaEtapa, clienteApi, criarAgenteRascunho, garantirEmpresaPublicada, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, COMPANY, irParaEtapa, clienteApi, criarAgenteRascunho, garantirEmpresaPublicada, entrarComo, limparSobrasE2E, sufixo, acessoLiberado, type ClienteApi } from './ajudantes';
 
 const etapa = (page: Page, nome: RegExp | string) => page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button', { name: nome });
 const CELULAR = { width: 390, height: 844 };
@@ -74,22 +74,24 @@ test.describe('última etapa do editor', () => {
   });
 });
 
-test.describe('consumo e webhook em um bloco só', () => {
+test.describe('ligação com o Uppchannel em um bloco só', () => {
   test('tela larga: o bloco vem recolhido, com a situação no resumo, e os avisos não se repetem fora dele', async ({ page }) => {
     await abrirEditor(page);
     const bloco = page.locator('details.u-editor__resumo');
     await expect(bloco).toHaveCount(1);
     await expect(bloco).not.toHaveAttribute('open', '');
-    await expect(bloco.locator('> summary')).toContainText('Consumo e webhook');
-    await expect(bloco.locator('> summary')).toContainText('Webhook ainda não gerado');
-    // O texto do webhook existe uma vez so, dentro do bloco, e so aparece ao abrir.
-    await expect(page.getByText('Webhook ainda não gerado')).toHaveCount(1);
-    await expect(page.getByText(/O endereço do webhook ainda não foi gerado/)).toHaveCount(0);
-    const detalhe = bloco.getByText(/Falta gerar o endereço do webhook/);
+    await expect(bloco.locator('> summary')).toContainText('Ligação com o Uppchannel');
+    await expect(bloco.locator('> summary')).toContainText('Falta ligar ao Uppchannel');
+    // A situação existe uma vez so, dentro do bloco, e so aparece ao abrir.
+    await expect(page.getByText('Falta ligar ao Uppchannel', { exact: true })).toHaveCount(1);
+    await expect(page.getByText(/Falta ligar ao Uppchannel: o agente/)).toHaveCount(0);
+    const detalhe = bloco.getByText(/Falta gerar o endereço de ligação/);
     await expect(detalhe).toBeHidden();
     await bloco.locator('> summary').click();
     await expect(detalhe).toBeVisible();
-    await expect(bloco.getByText(/Estimativa por mensagem/)).toBeVisible();
+    await expect(bloco.getByRole('link', { name: 'Abrir Integração' })).toHaveAttribute('href', '/integracao');
+    // O consumo é só da Upp (E7.3).
+    await expect(bloco.getByText(/Estimativa por mensagem|tokens/)).toHaveCount(0);
   });
 
   test('celular: o conteúdo da etapa aparece na primeira tela, sem rolar, e o bloco fica depois do cartão da etapa', async ({ page }) => {
@@ -238,7 +240,7 @@ test('celular, Habilidades da empresa: o botão de ligar fica dentro da tela', a
 /** Troca campos da resposta de /token-estimate (a estimativa real vem da API; aqui só muda o que o teste precisa ver). */
 /** Estimativa trocada por um valor bem acima do antigo limite de 5.000 tokens. */
 async function comEstimativa(page: Page, estimativa: number) {
-  await page.route('**/api/agents/*/token-estimate', async (rota) => {
+  await page.route('**/api/tenants/*/agents/*/token-estimate', async (rota) => {
     const resposta = await rota.fetch();
     const corpo = await resposta.json();
     await rota.fulfill({ response: resposta, json: corpo ? { ...corpo, comAcoes: { ...corpo.comAcoes, estimativa } } : corpo });
@@ -256,10 +258,15 @@ test('diálogo de criação: a dica do nome diz para que ele serve (é o nome qu
   await expect(modal.getByText(/É como você reconhece o agente na lista/)).toHaveCount(0);
 });
 
-test('consumo: estimativa alta é só informação, sem limite, selo, aviso nem confirmação ao publicar', async ({ page }) => {
+test('consumo, na Área da Upp: estimativa alta é só informação, sem limite, selo, aviso nem confirmação ao publicar', async ({ page, context }) => {
   await comEstimativa(page, 51_897);
-  await abrirEditor(page);
+  const id = await abrirEditor(page);
+  await context.clearCookies();
+  await entrarComo(context, 'upp');
+  await page.goto(`/upp/empresas/${COMPANY.alfa}/agentes/${id}`);
+  await aguardarCasca(page);
   const bloco = page.locator('details.u-editor__resumo');
+  await expect(bloco.locator('> summary')).toContainText('Consumo e webhook');
   await expect(bloco.locator('> summary')).toContainText('Webhook ainda não gerado');
   await expect(bloco.locator('> summary')).not.toContainText(/limite|máximo/i);
   await bloco.locator('> summary').click();
@@ -277,14 +284,14 @@ test.describe('habilidades de transferir e concluir sem o token do Uppchannel', 
     await abrirEditor(page);
     await etapa(page, /Habilidades/).click();
     const cartao = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Concluir atendimento' }) });
-    await expect(cartao.getByText(/Falta guardar o token do Uppchannel/)).toHaveCount(0);
+    await expect(cartao.getByText(/Falta guardar a chave de acesso do Uppchannel/)).toHaveCount(0);
     await cartao.getByRole('switch', { name: 'Concluir atendimento' }).click();
-    await expect(cartao.getByText('Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.')).toBeVisible();
+    await expect(cartao.getByText('Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, esta habilidade não funciona nas conversas reais.')).toBeVisible();
     await expect(cartao.getByRole('link', { name: 'Abrir Integração' })).toHaveAttribute('href', '/integracao');
     // Habilidade que não age no Uppchannel pelo token de encerramento (contato) não ganha o aviso.
     const contato = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Atualizar contato' }) });
     await contato.getByRole('switch', { name: 'Atualizar contato' }).click();
-    await expect(contato.getByText(/Falta guardar o token do Uppchannel/)).toHaveCount(0);
+    await expect(contato.getByText(/Falta guardar a chave de acesso do Uppchannel/)).toHaveCount(0);
   });
 
   test('com token: nenhum aviso', async ({ page }) => {
@@ -294,7 +301,7 @@ test.describe('habilidades de transferir e concluir sem o token do Uppchannel', 
     const cartao = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Concluir atendimento' }) });
     await cartao.getByRole('switch', { name: 'Concluir atendimento' }).click();
     await expect(cartao.getByRole('switch', { name: 'Concluir atendimento' })).toBeChecked();
-    await expect(page.getByText(/Falta guardar o token do Uppchannel/)).toHaveCount(0);
+    await expect(page.getByText(/Falta guardar a chave de acesso do Uppchannel/)).toHaveCount(0);
   });
 });
 
@@ -329,7 +336,7 @@ test('modal de publicar, primeira publicação sem webhook: não promete atender
   test.fixme(await publicar.isDisabled(), 'Publicar bloqueado pelo proprio produto neste ambiente.');
   await publicar.click();
   const modal = page.getByRole('dialog', { name: 'Publicar o agente' });
-  await expect(modal.getByText('Esta é a primeira publicação. O agente só passa a atender clientes reais depois que o webhook for gerado.')).toBeVisible();
+  await expect(modal.getByText('Esta é a primeira publicação. O agente só passa a atender clientes reais depois que for ligado ao Uppchannel.')).toBeVisible();
   await expect(modal.getByText(/Depois dela o agente passa a atender clientes reais/)).toHaveCount(0);
   await expect(modal.getByRole('textbox', { name: /Nota da publicação/ })).toHaveValue('Primeira publicação');
 });
