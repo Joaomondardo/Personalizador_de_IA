@@ -76,11 +76,16 @@ const armazenamento: ArmazenamentoUpload = {
   ler: async (nome) => {
     const c = arquivos.get(nome);
     if (!c) throw new Error('sem arquivo');
-    return c;
+    return Buffer.from(c); // como o disco: cada leitura traz uma cópia nova
+  },
+  abrir: async (nome) => {
+    const c = arquivos.get(nome);
+    if (!c) throw new Error('sem arquivo');
+    return { tamanho: c.length, async *partes() { yield c; } };
   },
   remover: async (nome) => void arquivos.delete(nome),
 };
-const extratorPdf: ExtratorPdf = { extrairTexto: async () => 'Texto extraído do PDF de teste.', contarPaginas: async () => 2 };
+const extratorPdf: ExtratorPdf = { extrairTexto: async () => ({ texto: 'Texto extraído do PDF de teste.', paginas: 2 }) };
 const chamadasVisao: string[] = [];
 const leitorImagem: LeitorImagem = { lerTexto: async (_ctx, _c, midia) => { chamadasVisao.push(midia); return { texto: 'Imagem: cardápio com café a R$ 10,00 e pão de queijo a R$ 8,00.', modelo: 'gpt-4o-mini', tokensEntrada: 1200, tokensSaida: 80 }; } };
 let comportamentoLink: () => Promise<{ tipoConteudo: 'text/html' | 'text/plain'; corpo: string; urlFinal: string }> = async () => {
@@ -655,7 +660,7 @@ describe('processamento: erros, reprocessamento e órfãos', () => {
 
   it('PDF escaneado (extrator sem texto) cai no modelo de visão', async () => {
     const pdf = Buffer.from('%PDF-1.4\n...');
-    const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce('');
+    const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce({ texto: '', paginas: 2 });
     chamadasVisao.length = 0;
     const r = await documento.executar(ctxA, baseId, { nomeOriginal: 'escaneado.pdf', conteudo: pdf });
     await segurarJobs();
@@ -723,7 +728,7 @@ describe('processamento: erros, reprocessamento e órfãos', () => {
     });
 
     it('PDF escaneado lido por IA registra o evento (mídia application/pdf)', async () => {
-      const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce('');
+      const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce({ texto: '', paginas: 2 });
       const itemId = await enviarEProcessar('escaneado-auditoria.pdf', Buffer.from('%PDF-1.4\n...'));
       semTexto.mockRestore();
       expect(await status(itemId)).toBe('PRONTO');

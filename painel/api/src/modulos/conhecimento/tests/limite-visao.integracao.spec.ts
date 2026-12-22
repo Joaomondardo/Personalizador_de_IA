@@ -19,8 +19,8 @@ import { ProvedoresApiService } from '../../provedores/application/api/provedore
 import { ConsultarProvedoresUseCase } from '../../provedores/application/use-cases/consultar-provedores.use-case';
 import { ProvedoresPrismaRepository } from '../../provedores/infrastructure/repositories/provedores.prisma-repository';
 import { LeituraVisaoService } from '../application/leitura-visao.service';
-import type { ArmazenamentoUpload } from '../application/ports/armazenamento-upload.port';
-import { ProcessarItemUseCase } from '../application/use-cases/processar-item.use-case';
+import type { ArmazenamentoUpload, ConteudoEmPartes } from '../application/ports/armazenamento-upload.port';
+import { MENSAGEM_ARQUIVO_PERDIDO, ProcessarItemUseCase } from '../application/use-cases/processar-item.use-case';
 import { MENSAGEM_LIMITE_VISAO_ATINGIDO, MENSAGEM_SEM_TEXTO, MENSAGEM_VISAO_DESLIGADA, MENSAGEM_VISAO_INDISPONIVEL } from '../domain/tipos';
 import { ExtratorPdfUnpdf } from '../infrastructure/adapters/extrator-pdf.unpdf';
 import { LeitorImagemOpenAi } from '../infrastructure/adapters/leitor-imagem.openai';
@@ -48,9 +48,12 @@ let chaves: string[] = [];
 let auditados: EventoAuditoria[] = [];
 const arquivos = new Map<string, Buffer>();
 
+const emPartes = (b: Buffer): ConteudoEmPartes => ({ tamanho: b.length, async *partes() { yield b; } });
 const armazenamento: ArmazenamentoUpload = {
   salvar: async () => { throw new Error('não usado'); },
-  ler: async (nome) => arquivos.get(nome)!,
+  // Como o disco: cada leitura traz uma cópia nova.
+  ler: async (nome) => Buffer.from(arquivos.get(nome)!),
+  abrir: async (nome) => emPartes(arquivos.get(nome)!),
   remover: async (nome) => void arquivos.delete(nome),
 };
 
@@ -193,6 +196,14 @@ describe('limite diário', () => {
     expect(arquivos.size).toBe(0);
   });
 
+  it('conexão que cai no meio: erro na primeira vez, sem repetir, e as páginas contam uma vez só', async () => {
+    responder = async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } }); };
+    expect(await ler(pdfComPaginas(40, false), { tentativa: 1 })).toEqual({ status: 'ERRO', erro: 'A conexão com a IA caiu no meio da leitura deste arquivo. Envie o arquivo de novo.' });
+    expect(chaves).toHaveLength(1);
+    expect(await usadas()).toBe(40);
+    expect(arquivos.size).toBe(0);
+  });
+
   it('falha de conexão antes do envio continua repetindo: item em processamento, arquivo guardado e nada gasto', async () => {
     responder = async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }); };
     expect(await ler(PNG, { tentativa: 1 })).toEqual({ status: 'PROCESSANDO', erro: null });
@@ -236,6 +247,13 @@ describe('limite diário', () => {
     for (const e of esperas) await e.rodar();
     expect(await situacao()).toEqual(Array(2).fill(PRONTO));
     expect(await usadas()).toBe(6);
+  });
+
+  it('arquivo que sumiu do disco antes do envio: erro claro, sem chamar a IA e sem gastar páginas', async () => {
+    vi.spyOn(armazenamento, 'abrir').mockRejectedValue(new Error('ENOENT'));
+    expect(await ler(PNG, { tentativa: 1 })).toEqual({ status: 'ERRO', erro: MENSAGEM_ARQUIVO_PERDIDO });
+    expect(chaves).toEqual([]);
+    expect(await usadas()).toBe(0);
   });
 
   it('leitura que falha libera a vaga', async () => {

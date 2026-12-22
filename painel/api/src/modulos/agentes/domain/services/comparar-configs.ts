@@ -57,7 +57,7 @@ export { ETAPAS_DO_EDITOR, type EtapaDoEditor, etapaDoEditor } from './rotulos-c
 /**
  * HIS-1 (DEV-366), contrato C10: a comparação é uma lista por etapa do editor, na ordem da tela, só com as etapas que mudaram; dentro da
  * etapa, os campos na ordem de `CAMPOS_PERMISSAO`. Cada mudança já vem com rótulo e texto legível. O mesmo formato serve à revisão final.
- * Não usa `compararConfigs`: mudar só a ordem de uma lista, por exemplo, aparece na lista plana e não aqui (especificação, seção 4.3).
+ * Não usa `compararConfigs` (restaurar e a revisão final a usam por dentro): mudar só a ordem de uma lista aparece nela e não aqui (seção 4.3).
  */
 export function compararPorEtapa(a: Registro, b: Registro, ctx: ContextoResumo): MudancasEtapa[] {
   return ETAPAS_DO_EDITOR.map((etapa) => diferenca(etapa, a, b, ctx)).filter((e): e is MudancasEtapa => e !== null);

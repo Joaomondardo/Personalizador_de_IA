@@ -5,6 +5,7 @@ import { CATALOGO_CONDUTA } from '../../../../compartilhado/domain/regras-condut
 import { catalogoTons } from '../../../../compartilhado/domain/sugestoes-tom';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PerfisApi, cardObrigatorioAgora } from '../../../perfis/application/api/perfis.api';
+import { objetivoExigeHorario } from '../../domain/horario-do-objetivo';
 import { normalizarConfig } from '../../domain/config-padrao';
 import { estadoExibicao } from '../../domain/estado';
 import { hashRascunho } from '../../domain/hash';
@@ -102,6 +103,7 @@ export class ObterAgenteUseCase {
       promptDesatualizado,
       testeValido,
       testeEm: agente.testeEm,
+      horarioEquipeObrigatorio: objetivoExigeHorario(normalizarConfig(agente.rascunho).objetivo?.id),
       revisaoRascunho,
       rascunhoAtualizadoEm: agente.rascunhoAtualizadoEm,
       restauradoDaVersao: origem?.numero ?? null,

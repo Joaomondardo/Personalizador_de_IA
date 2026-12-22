@@ -112,7 +112,7 @@ MAX_CORRECOES_POR_ACAO = 3
 # da equipe (manifesto `horario`), nunca o horário da empresa. Fora do horário e sem despedida: a 1ª tentativa é recusada (sem gastar a ação),
 # a 2ª transfere de verdade com o aviso padrão abaixo. Com despedida escrita, ou dentro do horário, nada muda. Sem `horario` no manifesto
 # (agente publicado antes do horário, ou horário malformado e ignorado), a regra não existe.
-# PROPOSTA de texto (da Upp, rascunho parte 1, seções 4 e 5, ainda aguardando aprovação): o PENDENTE é o texto final de cada um.
+# Textos da Upp (rascunho parte 1, seções 4 e 5), aprovados pelo João em 21/12.
 DETALHE_EQUIPE_FORA_DO_HORARIO = (
     "A equipe está fora do horário de atendimento agora. Escreva uma despedida curta que avise o contato que o atendimento por pessoas "
     "só acontece no horário da equipe, e tente a transferência de novo."
