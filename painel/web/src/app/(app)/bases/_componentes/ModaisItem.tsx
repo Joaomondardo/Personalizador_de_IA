@@ -6,7 +6,8 @@ import { ErroApi } from '@/lib/api';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { formatarBytes } from '@/lib/formatar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { basesApi, type ItemBase } from '../../../_api/bases';
+import type { ItemBase } from '../../../_api/bases';
+import { useAmbienteBases } from './ambiente';
 
 /** Limite padrao do servidor (UPLOAD_MAX_MB). Se o servidor tiver outro valor, a mensagem dele aparece no erro 413. */
 const EXTENSOES = ['.pdf', '.txt', '.md', '.csv', '.json', '.xml', '.yaml', '.yml', '.log', '.rtf', '.svg', '.docx', '.pptx', '.xlsx', '.ods', '.epub', '.png', '.jpg', '.jpeg'];
@@ -45,6 +46,7 @@ function AvisoCard({ card }: { card?: CardDoItem | null }) {
 
 export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado, card }: PropsAdicionar) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteBases();
   const toast = useToast();
   const entrada = useRef<HTMLInputElement>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -90,7 +92,7 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado, card }:
     setErro(null);
     setProgresso(0);
     try {
-      const r = await basesApi.enviarDocumento(baseId, arquivo, setProgresso, card?.id);
+      const r = await api.enviarDocumento(baseId, arquivo, setProgresso, card?.id);
       toast.sucesso('Documento enviado. Ele aparece como "Processando" até ficar pronto para o agente.');
       aoAdicionado(r.item);
     } catch (e) {
@@ -155,6 +157,7 @@ export function ModalDocumento({ aberto, aoFechar, baseId, aoAdicionado, card }:
 
 export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado, card }: PropsAdicionar) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteBases();
   const toast = useToast();
   const [url, setUrl] = useState('');
   const [titulo, setTitulo] = useState('');
@@ -186,7 +189,7 @@ export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado, card }: Prop
     setSalvando(true);
     setErro(null);
     try {
-      const r = await basesApi.adicionarLink(baseId, { url: url.trim(), titulo: titulo.trim() || undefined, ...(card ? { cardId: card.id } : {}) });
+      const r = await api.adicionarLink(baseId, { url: url.trim(), titulo: titulo.trim() || undefined, ...(card ? { cardId: card.id } : {}) });
       toast.sucesso('Link adicionado. Vamos ler a página e avisar quando estiver pronta.');
       aoAdicionado(r.item);
     } catch (err) {
@@ -240,6 +243,7 @@ interface PropsFaq {
 
 function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: PropsFaq) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteBases();
   const toast = useToast();
   const [pergunta, setPergunta] = useState('');
   const [resposta, setResposta] = useState('');
@@ -271,7 +275,7 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: Pr
     try {
       const corpo = { pergunta: pergunta.trim(), resposta: resposta.trim() };
       const novo = { ...corpo, ...(card ? { cardId: card.id } : {}) };
-      const r = item ? await basesApi.editarFaq(baseId, item.id, corpo) : criarItem ? await criarItem(novo) : await basesApi.adicionarFaq(baseId, novo);
+      const r = item ? await api.editarFaq(baseId, item.id, corpo) : criarItem ? await criarItem(novo) : await api.adicionarFaq(baseId, novo);
       toast.sucesso(item ? 'Pergunta atualizada. Ela volta a aparecer como "Pronto" em instantes.' : 'Pergunta adicionada.');
       aoSalvo(r.item, item?.id ?? null);
     } catch (err) {

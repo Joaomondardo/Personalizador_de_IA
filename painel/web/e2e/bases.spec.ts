@@ -79,6 +79,27 @@ test('adiciona uma pergunta e resposta (FAQ): vira item da base e some o estado 
   expect(JSON.stringify(detalhe.corpo.itens)).toContain('Qual o prazo de entrega?');
 });
 
+test('conflito (DEV-361, 8.2): a pergunta mudou enquanto era editada; o painel fica aberto com o texto digitado e diz o que houve', async ({ page }) => {
+  const id = await criarBasePelaTela(page, `E2E conflito ${sufixo()}`);
+  const { corpo } = await api.post(`/knowledge-bases/${id}/items/faq`, { pergunta: 'Entregam sábado?', resposta: 'Sim.' });
+  await page.reload();
+  await page.getByRole('button', { name: 'Editar a pergunta Entregam sábado?' }).click();
+  const painel = page.getByRole('dialog', { name: 'Editar pergunta e resposta' });
+  const resposta = painel.getByRole('textbox', { name: /^Resposta/ });
+  await resposta.fill('Texto que não pode se perder.');
+
+  const editada = await api.put(`/knowledge-bases/${id}/items/${corpo.item.id}`, { pergunta: 'Entregam sábado?', resposta: 'Sim, até as 12h.' });
+  await painel.getByRole('button', { name: 'Salvar' }).click();
+  await expect(painel.getByText('Esta pergunta foi alterada por outra pessoa enquanto você editava. Nada foi salvo.')).toBeVisible();
+  await expect(resposta).toHaveValue('Texto que não pode se perder.');
+
+  await api.post(`/knowledge-bases/${id}/items/${editada.corpo.item.id}/archive`, {});
+  await painel.getByRole('button', { name: 'Salvar' }).click();
+  await expect(painel.getByText('Esta pergunta foi arquivada por outra pessoa. Nada foi salvo.')).toBeVisible();
+  await expect(resposta).toHaveValue('Texto que não pode se perder.');
+  expect((await api.get(`/knowledge-bases/${id}`)).corpo.itens).toEqual([]);
+});
+
 test('arquiva (com confirmacao) e restaura a base; o catalogo respeita "Mostrar arquivadas"', async ({ page }) => {
   const nome = `E2E arquivar ${sufixo()}`;
   const id = await criarBasePelaTela(page, nome);

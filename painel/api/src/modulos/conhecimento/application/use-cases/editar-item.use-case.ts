@@ -3,7 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { ErroAplicacao, ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
-import { carregarBaseParaEscrita, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-para-escrita';
+import { carregarBaseParaEscrita, exigirItemNaRevisaoAtual, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-para-escrita';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 import { exigirEscrita } from '../permissoes';
 import { RevisaoService } from '../revisao.service';
@@ -28,6 +28,7 @@ export class EditarItemUseCase {
       const base = await carregarBaseParaEscrita(this.repositorio, ctx, baseId, t);
       const atual = await this.repositorio.obterItem(ctx, baseId, itemId, t);
       const refs = base.revisaoAtualId ? await this.repositorio.referenciasDaRevisao(ctx, base.revisaoAtualId, t) : [];
+      if (atual) exigirItemNaRevisaoAtual({ itemId, itemLogicoId: atual.itemLogicoId }, refs, 'EDITAR');
       if (!atual || !refs.some((r) => r.itemId === itemId)) throw new ErroNaoEncontrado(MENSAGEM_ITEM_NAO_ENCONTRADO, 'ITEM_NAO_ENCONTRADO');
       if (atual.tipo !== 'FAQ') {
         throw new ErroAplicacao('ITEM_NAO_EDITAVEL', 'Só é possível editar perguntas e respostas. Para um documento ou link, adicione o novo e arquive o antigo.', 400);

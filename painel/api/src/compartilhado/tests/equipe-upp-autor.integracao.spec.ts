@@ -1,7 +1,7 @@
 // DEV-361, entrega 1 (decisão do João, 21/12): o que a equipe Upp grava aparece para o cliente como "Equipe Upp". O nome e o id da pessoa
-// ficam só na auditoria, que o cliente não lê. `AppModule` inteiro, HTTP real e banco DESCARTÁVEL. O `MASTER` é o de verdade: vem do livro.
+// ficam só na auditoria, que o cliente não lê. `AppModule` inteiro, HTTP real e banco DESCARTÁVEL. `MASTER` e `UPP` são os de verdade: vêm do livro.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, subirApp } from '../../modulos/acesso/tests/app-descartavel';
+import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, darAcessoDeEquipe, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { comoPainel, conectar } from '../../modulos/acesso/tests/banco-descartavel';
 import { atorDaEntrada } from '../../modulos/acesso/domain/services/link-entrada';
 import { ServicoAgente } from '../../modulos/agentes/application/services/servico-agente';
@@ -11,7 +11,7 @@ import { inserirPerfil } from '../../modulos/perfis/tests/perfil-no-banco';
 import { ContextoAcesso } from '../domain/contexto-acesso';
 import { Transacao } from '../domain/transacao';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 const PESSOAS = [
   { papel: 'MASTER', indice: 0, pessoaId: 'pessoa-7431', nome: 'Marina Fictícia Azevedo' },
@@ -27,7 +27,8 @@ let perfilId: string;
 
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: PESSOAS[0].pessoaId, rotulo: PESSOAS[0].nome }], quantidadeDeClientes: PESSOAS.length });
-  simularPapeis(a.app, { leitor: NOME_LEITOR, upp: PESSOAS[1] });
+  simularLeitor(a.app, NOME_LEITOR);
+  await darAcessoDeEquipe(a, PESSOAS[0].pessoaId, PESSOAS[1]);
   rotas = descobrirRotas(a.app);
   perfilId = await inserirPerfil(a.dono, { nome: 'Modelo de teste', todasEmpresas: true });
 }, 240_000);
@@ -51,7 +52,7 @@ describe.each(PESSOAS)('gravado pela equipe Upp como $papel', ({ papel, indice, 
       { quem: 'gestor', papel: 'CLIENTE_GESTOR', cookie: cookieDeCliente(a, empresa, NOME_GESTOR) },
       { quem: 'leitor', papel: 'CLIENTE_LEITOR', cookie: cookieDeCliente(a, empresa, NOME_LEITOR) },
     ];
-    // Agente e base nascem pelo gestor do cliente: a Upp ainda não tem rota para criá-los.
+    // Agente e base nascem pelo gestor do cliente, para conferir também o nome dele.
     agenteId = (await comoGestor('POST', '/agents', { perfilId, nome: 'Agente de teste' })).id as string;
     baseId = (await comoGestor('POST', '/knowledge-bases', { nome: 'Base de teste', tipo: 'FAQ' })).id as string;
     await comoGestor('POST', `/knowledge-bases/${baseId}/items/faq`, { pergunta: 'Qual o prazo?', resposta: 'Dois dias.' });
@@ -143,7 +144,7 @@ describe.each(PESSOAS)('gravado pela equipe Upp como $papel', ({ papel, indice, 
     for (const l of linhas) expect(l).toMatchObject({ autor_id: autorId, autor_nome: nome, papel });
   });
 
-  // A Upp ainda não escreve em agente nem em base por rota (entregas 3 a 5 da DEV-361). Aqui a gravação usa os mesmos serviços que as rotas do
+  // A Upp ainda não escreve em agente por rota (entregas 4 e 5 da DEV-361); em base, a rota é testada em `upp-escreve-bases`. Aqui a gravação usa os mesmos serviços que as rotas do
   // cliente usam, com o contexto da Upp fechado na empresa: quando a rota chegar, o nome já não terá como sair.
   it('agente e base: versões, revisões do rascunho e revisões da base gravadas pela Upp saem como "Equipe Upp"', async () => {
     const ctx = ContextoAcesso.deUsuario({ usuarioId: autorId, usuarioNome: nome, tenantId: a.upp, papel, requestId: 'teste-equipe-upp' }).paraTenant(empresa);

@@ -3,7 +3,6 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Ctx, Papeis, SomenteCliente } from '../../../../compartilhado/http/decorators';
 import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { AdicionarDocumentoUseCase } from '../../application/use-cases/adicionar-documento.use-case';
@@ -18,7 +17,7 @@ import { ListarBasesUseCase } from '../../application/use-cases/listar-bases.use
 import { ListarRevisoesUseCase } from '../../application/use-cases/listar-revisoes.use-case';
 import { ObterBaseUseCase } from '../../application/use-cases/obter-base.use-case';
 import { ReprocessarItemUseCase } from '../../application/use-cases/reprocessar-item.use-case';
-import { MENSAGEM_CARD_INVALIDO, normalizarCardId } from '../../domain/card-do-item';
+import { documentoDoPedido } from '../documento-do-pedido';
 import { UploadDocumentoInterceptor } from '../interceptors/upload-documento.interceptor';
 import { PipeUuid } from '../pipes';
 import {
@@ -99,12 +98,7 @@ export class ConhecimentoController {
   @Papeis(...ESCRITA)
   @UseInterceptors(UploadDocumentoInterceptor)
   async documento(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string, @Req() req: Request) {
-    const arquivo = req.file;
-    if (!arquivo) throw new ErroValidacao('Envie um arquivo.', [{ campo: 'arquivo', mensagem: 'Campo obrigatório.' }]);
-    // Multipart: o card vem como campo de texto do formulário, ao lado do arquivo.
-    const cardId = normalizarCardId((req.body as Record<string, unknown> | undefined)?.cardId);
-    if (cardId === false) throw new ErroValidacao('Confira os campos destacados.', [{ campo: 'cardId', mensagem: MENSAGEM_CARD_INVALIDO }]);
-    const r = await this.adicionarDocumento.executar(ctx, id, { nomeOriginal: arquivo.originalname, conteudo: arquivo.buffer, cardId });
+    const r = await this.adicionarDocumento.executar(ctx, id, documentoDoPedido(req));
     return { item: serializarItem(r.item), revisao: r.revisao };
   }
 
