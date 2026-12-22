@@ -50,6 +50,8 @@ Atualizar depois: `enviar-codigo.sh` e `./implantar.sh --pull`, com as imagens q
 
 **Atualização com a `0019_testar_base_pela_upp`** (DEV-361, entrega 6): `token_audits` ganha a coluna `da_upp`, que separa a cota de perguntas de "Testar base" da equipe Upp (100 por dia em cada empresa) da cota do cliente. Só acrescenta a coluna; o consumo que já existe fica como do cliente. Pode voltar a API para a versão anterior sem mexer no banco.
 
+**Atualização com a `0020_conversa_de_teste_pela_upp`** (DEV-361, entrega 6): `test_sessions` ganha a coluna `da_upp`, que separa a cota de mensagens de teste da equipe Upp (200 por dia em cada empresa) da cota do cliente. Só acrescenta a coluna; as conversas que já existem ficam como do cliente. Pode voltar a API para a versão anterior sem mexer no banco.
+
 ## 3. Travas da fase 2
 
 Rodam só leitura, como `upp_dono`, entre as migrações e a subida dos serviços. Qualquer recusa termina com erro e **nenhum serviço é tocado** (a versão anterior segue no ar):

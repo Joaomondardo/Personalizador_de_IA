@@ -9,7 +9,7 @@ import type {
   SnapshotTesteRegistro,
   TesteRepositorio,
 } from '../../application/ports/teste-repositorio.port';
-import { CHAVE_COTA_DIARIA, COTA_DIARIA_PADRAO } from '../../domain/teste';
+import { CHAVE_COTA_DIARIA, COTA_DIARIA_PADRAO, COTA_DIARIA_UPP } from '../../domain/teste';
 import { CHAVE_COTA_DIARIA_BASE, COTA_DIARIA_BASE_PADRAO, COTA_DIARIA_BASE_UPP } from '../../domain/teste-base';
 
 interface LinhaSnapshot {
@@ -75,7 +75,7 @@ export class TestePrismaRepository implements TesteRepositorio {
   criarSessao(ctx: ContextoAcesso, d: { agenteId: string; usuarioId: string; snapshotId: string }, t?: TransacaoCtx): Promise<SessaoTesteRegistro> {
     const tenantId = ctx.exigirTenant();
     return this.prisma.executar(ctx, t, async (tx) => {
-      const s = await tx.testSession.create({ data: { tenantId, agentId: d.agenteId, userId: d.usuarioId, snapshotId: d.snapshotId } });
+      const s = await tx.testSession.create({ data: { tenantId, agentId: d.agenteId, userId: d.usuarioId, snapshotId: d.snapshotId, daUpp: ctx.ehUpp } });
       return this.comHash(tx, tenantId, s);
     });
   }
@@ -95,7 +95,8 @@ export class TestePrismaRepository implements TesteRepositorio {
     });
   }
 
-  cotaDiariaMensagens(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number> {
+  async cotaDiariaMensagens(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number> {
+    if (ctx.ehUpp) return COTA_DIARIA_UPP;
     return this.prisma.executar(ctx, t, async (tx) => {
       const s = await tx.setting.findUnique({ where: { chave: CHAVE_COTA_DIARIA } });
       const v = typeof s?.valor === 'number' ? s.valor : typeof s?.valor === 'string' ? Number(s.valor) : NaN;

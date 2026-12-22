@@ -15,11 +15,12 @@ import { TestePrismaRepository } from './infrastructure/repositories/teste.prism
 import { TesteBaseUppController } from './presentation/controllers/teste-base-upp.controller';
 import { TesteBaseController } from './presentation/controllers/teste-base.controller';
 import { TesteController } from './presentation/controllers/teste.controller';
+import { TesteUppController } from './presentation/controllers/teste-upp.controller';
 
 // Módulo @Global: os outros módulos injetam só o token da Api, sem importar este módulo.
 @Global()
 @Module({
-  controllers: [TesteController, TesteBaseController, TesteBaseUppController],
+  controllers: [TesteController, TesteUppController, TesteBaseController, TesteBaseUppController],
   providers: [
     ObterEstadoTesteUseCase,
     EnviarMensagemTesteUseCase,

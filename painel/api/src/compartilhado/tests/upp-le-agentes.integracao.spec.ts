@@ -27,6 +27,7 @@ const ROTAS = [
   'GET /tenants/:id/knowledge-bases/:baseId',
   'GET /tenants/:id/knowledge-bases/:baseId/registro',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions',
+  'GET /tenants/:id/agents/:agentId/test',
   'GET /tenants/:id/knowledge-bases/:baseId/test',
   'GET /tenants/:id/profiles',
   'GET /tenants/:id/providers/disponiveis',
@@ -35,7 +36,7 @@ const ROTAS = [
 ] as const;
 /** A equipe (UPP) não vê provedores (P13): esta é só do administrador. */
 const SO_DO_MASTER = 'GET /tenants/:id/providers/disponiveis';
-/** Escritas de outras entregas: os cenários delas ficam em `upp-ciclo-dos-agentes`, `upp-edita-e-publica` e `upp-testar-base`. */
+/** Escritas de outras entregas: os cenários delas ficam em `upp-ciclo-dos-agentes`, `upp-edita-e-publica`, `upp-testar-base` e `upp-testa-agente`. */
 const ESCRITAS = [
   'POST /tenants/:id/agents',
   'POST /tenants/:id/agents/:agentId/archive',
@@ -45,6 +46,8 @@ const ESCRITAS = [
   'POST /tenants/:id/agents/:agentId/publish',
   'POST /tenants/:id/agents/:agentId/versions/:n/restore',
   'POST /tenants/:id/agents/:agentId/restore',
+  'POST /tenants/:id/agents/:agentId/test/messages',
+  'POST /tenants/:id/agents/:agentId/test/restart',
   'POST /tenants/:id/knowledge-bases/:baseId/test/questions',
 ] as const;
 const DO_AGENTE = ROTAS.filter((r) => r.includes(':agentId'));
@@ -201,7 +204,7 @@ async function negadosDe(autorId: string, pedidas: readonly string[]): Promise<R
 it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
   const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'))
     // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`.
-    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET'));
+    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET' && !r.caminho.includes('/test/')));
   expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS, ...ESCRITAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: r.rotulo === SO_DO_MASTER ? ['MASTER'] : ['MASTER', 'UPP'] });
 });
