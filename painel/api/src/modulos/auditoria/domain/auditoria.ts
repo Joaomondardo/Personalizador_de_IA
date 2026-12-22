@@ -27,10 +27,20 @@ export interface RegistroAuditoria {
   criadoEm: Date;
 }
 
+/** Um conjunto fechado de eventos: a entidade, qual delas e os tipos exatos (nunca o começo do nome). */
+export interface AlvoAuditoria {
+  entidade: string;
+  /** O id da própria entidade, ou o que o evento guarda em `mudancas` (o item de base guarda a base em `mudancas.baseId`). */
+  id: { daEntidade: string } | { emMudancas: string; valor: string };
+  tipos: readonly string[];
+}
+
 export interface FiltroAuditoria {
   usuarioId?: string;
   tenantId?: string;
   tipo?: string;
+  /** O evento precisa ser de um destes alvos. Lista vazia não acha nada. */
+  alvos?: readonly AlvoAuditoria[];
   desde?: Date;
   ate?: Date;
 }
