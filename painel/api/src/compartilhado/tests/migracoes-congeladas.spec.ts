@@ -66,6 +66,9 @@ const CONGELADAS: Record<string, string> = {
   '0022_exemplos_dos_objetivos': 'f51c478d50abf93beccd42ef9141385cf4e12b0b5c0c280e973f2e0e67525de7',
   // DEV-364 (E4.2): só dados. Saudação e encerramento padrão dos dois Gestores, onde ainda for o texto de antes. Teste em migracao-0023.integracao.spec.ts.
   '0023_apresentacao_dos_gestores': 'bac2a187ee782f034e71e8e642e071937968b2f89ce7b7ee8f4ac90bf29eefdc',
+  // DEV-364 (E4.8 e E4.9): coluna `quando_usar` em `agent_profiles` com os 21 textos aprovados, ações do Customer Success e IA padrão do Gestor
+  // de Relatórios. Teste em migracao-0024.integracao.spec.ts.
+  '0024_quando_usar_das_habilidades': '552c9c51662199ec8874573e73f143707400cd5a602dac5a80b8c43f8056baf6',
 };
 
 describe('migrações congeladas', () => {

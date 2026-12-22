@@ -33,5 +33,10 @@ export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
 // calculada pelo motor, em vez de fazer a conta. NÃO sobe o formato: a linha só entra em versão compilada com a instrução nova, então o agente
 // publicado antes continua exatamente como está até ser publicado de novo. Teste: `motor/tests/test_execucao.py`.
 
+// EXCEÇÃO À REGRA (E4.8, João, 22/12): o texto "quando usar" de cada habilidade, do agente do catálogo, entra no lugar de "SOMENTE quando as
+// instruções mandarem" e muda o comportamento, mas NÃO sobe o formato e fica FORA da identidade (`PerfilParaCompilar.quandoUsar`). Senão, a
+// migração 0024, que grava os textos, faria "Publique de novo" aparecer em todos os agentes desses modelos. Cada agente recebe o texto, e as
+// mudanças que a Upp fizer nele, na próxima publicação. Teste: `tests/quando-usar-nas-instrucoes.spec.ts`.
+
 /** Derivada do registro: nunca desalinha dele. */
 export const VERSAO_FORMATO = REGISTRO_VERSOES_FORMATO[REGISTRO_VERSOES_FORMATO.length - 1]!.numero;

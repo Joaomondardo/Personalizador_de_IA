@@ -576,9 +576,10 @@ const DEFINICOES_CATALOGO = [
     descricao: 'Acompanha quem já é cliente: tira dúvidas de uso, ajuda na implantação, ouve a opinião do cliente e passa para a equipe o que for reclamação ou risco.',
     selos: ['Depois da venda'],
     funcao: 'Você é o agente de Customer Success da empresa. Acompanha o cliente depois da contratação, orienta sobre o que foi contratado usando a base de conhecimento e registra feedback. Risco de cancelamento, insatisfação ou conflito vão para a equipe responsável. Não inventa métricas nem promete resultados.',
-    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'anotar_card', 'concluir_atendimento'],
-    // Esteira, passo 8: "Encerrar o atendimento" travada e ligada; "Anotar no card" já vem ligada.
-    ativas: ['anotar_card', 'concluir_atendimento'],
+    habilidades: ['consultar_base', 'consultar_contato', 'transferir_para_equipe', 'criar_card_crm', 'anotar_card', 'concluir_atendimento'],
+    // Esteira, passo 8: "Encerrar o atendimento" travada e ligada. "Criar card" e "Anotar no card" vêm desligadas (João, 22/12): o agente só
+    // anota em card que ele criou na conversa.
+    ativas: ['concluir_atendimento'],
     travadas: ['concluir_atendimento'],
     obrigatorios: ['conhecimento.bases'],
     objetivos: [
@@ -690,6 +691,47 @@ const DEFINICOES_CATALOGO = [
   },
 ];
 
+/**
+ * "Quando usar" de cada habilidade, por modelo (docs/especificacoes/habilidades-quando-usar.md; textos aprovados pelo João em 22/12/2026,
+ * 00h15). Vai às instruções do agente no lugar de "SOMENTE quando as instruções mandarem". Modelo ou habilidade sem texto fica como antes. A
+ * migração 0024 leva os mesmos textos para o servidor.
+ */
+const QUANDO_USAR = {
+  'catalogo-sdr': {
+    transferir_para_equipe: 'Quando a pessoa responder às perguntas de qualificação e quiser seguir, ou quando pedir uma pessoa. Vai para a equipe comercial.',
+    criar_card_crm: 'Quando a pessoa mostrar interesse e disser o que procura, antes de transferir.',
+    alterar_card_crm: 'Quando a qualificação terminar, para a etapa seguinte.',
+    anotar_card: 'Para guardar um resumo: interesse, prazo e respostas da qualificação.',
+  },
+  'catalogo-vendedor': {
+    transferir_para_equipe: 'Quando o cliente pedir uma pessoa, quiser uma condição fora da base, ou tratar de pós-venda, entrega ou problema com pedido.',
+    criar_card_crm: 'Quando o cliente mostrar interesse real em um produto.',
+    alterar_card_crm: 'Quando a conversa avançar, por exemplo ao apresentar a oferta ou enviar o link de compra.',
+    marcar_resultado_card: 'Ganho só com a compra confirmada. Perdido só quando o cliente disser que não vai comprar, com o motivo.',
+  },
+  'catalogo-recepcionista': {
+    transferir_para_equipe: 'Assim que entender o assunto, para o setor responsável. Na dúvida, para o setor que a empresa definiu. Caso urgente ou pedido de falar com uma pessoa vai na hora.',
+    transferir_para_atendente: 'Quando o contato pedir uma pessoa pelo nome. Se ela não estiver na lista, transfira para a equipe responsável.',
+    criar_card_crm: 'Quando a pessoa pedir orçamento ou proposta, antes de transferir.',
+  },
+  'catalogo-financeiro': {
+    transferir_para_equipe: 'Quando precisar de conferência, segunda via, negociação ou decisão, depois de reunir os dados. Vai para a equipe do financeiro.',
+    transferir_para_atendente: 'Quando o contato pedir uma pessoa pelo nome. Se ela não estiver na lista, transfira para a equipe responsável.',
+    concluir_atendimento: 'Quando a dúvida estiver respondida, nada depender da equipe e o contato confirmar que não precisa de mais nada.',
+  },
+  'catalogo-suporte': {
+    transferir_para_equipe: 'Quando os passos da base não resolverem, quando depender de um técnico ou quando a pessoa pedir.',
+    transferir_para_atendente: 'Quando o contato pedir uma pessoa pelo nome. Se ela não estiver na lista, transfira para a equipe responsável.',
+    concluir_atendimento: 'Quando o contato confirmar que o problema foi resolvido.',
+  },
+  'catalogo-customer-success': {
+    transferir_para_equipe: 'Quando houver reclamação, risco de cancelamento, conflito ou pedido de falar com uma pessoa.',
+    concluir_atendimento: 'Quando o assunto estiver resolvido e o contato confirmar que não precisa de mais nada.',
+    criar_card_crm: 'Quando houver opinião, reclamação ou pendência para a equipe acompanhar.',
+    anotar_card: 'Para completar o card criado na conversa com novas informações.',
+  },
+};
+
 /** Modelos do catálogo cuja faixa recomendada é Econômica (esteira por agente, seção 4). Os demais ficam em Equilibrada. */
 export const FAIXA_ECONOMICA_NO_CATALOGO = new Set(['catalogo-sdr', 'catalogo-recepcionista']);
 
@@ -700,6 +742,7 @@ function modelosCatalogo(ia, iaEconomica) {
     nome: m.nome,
     descricao: m.descricao,
     selos: m.selos ?? [],
+    quandoUsar: QUANDO_USAR[m.chave] ?? {},
     funcao: m.funcao,
     situacaoCatalogo: m.situacaoCatalogo,
     objetivos: m.objetivos,

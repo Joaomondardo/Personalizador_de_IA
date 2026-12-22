@@ -1,4 +1,5 @@
 import type { CardBase, ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
+import type { QuandoUsar } from './quando-usar';
 
 export type { ObjetivoCatalogo, SituacaoCatalogo } from './catalogo';
 
@@ -39,6 +40,8 @@ export interface PerfilAgente {
   cardsBase: CardBase[];
   /** Selos do cartão do catálogo (esteira por agente, seção 3). Texto para o cliente ler ao escolher o modelo; não entra no prompt nem no hash do agente. */
   selos: string[];
+  /** Quando o agente usa cada habilidade (E4.8). Vai às instruções na próxima publicação; o cliente lê o das habilidades que enxerga. */
+  quandoUsar: QuandoUsar;
 }
 
 /** Visão do perfil para o cliente: sem o que está oculto e sem regras internas. */
@@ -58,6 +61,8 @@ export interface PerfilProjetado {
   ocultosAoCliente?: string[];
   /** Selos do cartão do catálogo: não dependem de permissão de campo, o cliente sempre os vê. */
   selos: string[];
+  /** Só leitura, na etapa Habilidades. Para o cliente, só o das habilidades que ele enxerga; sem texto, a chave não vem. */
+  quandoUsar: QuandoUsar;
 }
 
 export type MotivoViolacao =
@@ -115,6 +120,8 @@ export interface DefinicaoPerfil {
   cardsBase?: CardBase[];
   /** Ausente = não mexe nos selos gravados (PUT de tela antiga não os apaga). Lista vazia apaga. */
   selos?: string[];
+  /** Ausente = não mexe nos textos gravados. Presente substitui o mapa inteiro; texto vazio = apagado pela Upp. */
+  quandoUsar?: QuandoUsar;
 }
 
 /** Dados mínimos de uma habilidade do catálogo (estruturalmente igual a `Habilidade` do módulo habilidades). */

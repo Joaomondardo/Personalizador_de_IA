@@ -12,6 +12,7 @@ import type {
 import { CAMPOS_HORARIO, ehCampoHorario } from '../../../../compartilhado/domain/horario';
 import { gravarValorHorario, validarCampoHorario } from './horario-equipe';
 import { validarConfigAcoes, validarValorCampo } from './valor-campo';
+import { quandoUsarVisivel } from '../quando-usar';
 
 // PoliticaCampos (docs/architecture.md, seção 4): funções puras. Regras fixas:
 //  - campo ausente em `permissoes` (ou nível desconhecido) vale `oculto`;
@@ -86,6 +87,7 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       obrigatorios: [...perfil.obrigatorios],
       ocultosAoCliente: CAMPOS_PERMISSAO.filter((c) => nivelEfetivoCampo(perfil, 'CLIENTE_GESTOR', c) === 'oculto'),
       selos: [...perfil.selos],
+      quandoUsar: quandoUsarVisivel(perfil.quandoUsar, () => true),
     };
   }
 
@@ -108,7 +110,7 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
     if (liberado) limites[chave] = valor;
   }
   const objetivos = 'objetivo.id' in permissoes ? copiarObjetivos(perfil, false) : [];
-  return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites, objetivos, obrigatorios: [...perfil.obrigatorios], selos: [...perfil.selos] };
+  return { id: perfil.id, nome: perfil.nome, descricao: perfil.descricao, regrasVisiveis, permissoes, habilidades, limites, objetivos, obrigatorios: [...perfil.obrigatorios], selos: [...perfil.selos], quandoUsar: quandoUsarVisivel(perfil.quandoUsar, (chave) => chave in habilidades) };
 }
 
 /** As orientações do sim e do não (`instrucaoSim`, `instrucaoNao`) vão ao prompt e são da Upp: o cliente não as recebe. */

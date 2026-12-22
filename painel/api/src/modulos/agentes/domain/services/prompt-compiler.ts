@@ -252,6 +252,32 @@ const USO_HABILIDADE: Record<string, string> = {
 /** Frase única das ferramentas de ação (antes repetida em cada habilidade). Só entra quando o agente tem alguma delas ativa. */
 const REGRA_COMUM_ACOES =
   'Nas ferramentas de ação, obtenha cada id pelo NOME que as instruções pedem; se não achar o nome, não use esse id (não transfira, não aplique a etiqueta, não crie nem mova o card para ele) e siga a conversa, ou faça o que as instruções mandarem para esse caso; nunca invente um id; se a ferramenta devolver falha, continue a conversa normalmente, não afirme que fez e não cite erro nem detalhe técnico; se o contato perguntar sobre isso, diga apenas que ainda não foi possível fazer isso agora e ofereça continuar ajudando; peça cada ferramenta de ação uma vez por mensagem.';
+/**
+ * A mesma regra quando algum texto do catálogo está em uso: o id também pode vir das regras de `REGRAS_QUANDO_USAR` (a equipe de nome mais
+ * próximo do assunto, por exemplo), e não só de um nome escrito nas instruções.
+ */
+const REGRA_COMUM_COM_TEXTO = REGRA_COMUM_ACOES.replace('pelo NOME que as instruções pedem;', 'pelo NOME, seguindo as regras abaixo e o que as instruções pedem;');
+
+/** O que a habilidade faz e o detalhe de uso, sem o "quando": com texto no catálogo, ele entra no meio. */
+const USO_COM_TEXTO: Readonly<Record<string, readonly [faz: string, detalhe: string]>> = {
+  [HABILIDADE_TRANSFERIR_EQUIPE]: ['Transfere para uma EQUIPE.', 'Id em "listar_equipes"; despedida de até 300 caracteres.'],
+  [HABILIDADE_TRANSFERIR_ATENDENTE]: ['Transfere para um ATENDENTE.', 'Id em "listar_atendentes"; despedida de até 300 caracteres.'],
+  [HABILIDADE_CONCLUIR]: ['Encerra o atendimento.', 'Despedida de até 300 caracteres.'],
+  [HABILIDADE_ATUALIZAR_CONTATO]: ['Grava no cadastro só o que o contato informou.', 'Dado novo substitui o anterior; etiqueta só se acrescenta (id em "listar_etiquetas").'],
+  [HABILIDADE_CRIAR_CARD]: ['Cria o card da conversa no CRM.', 'Ids em "listar_paineis_crm" e "consultar_painel_crm".'],
+  [HABILIDADE_ALTERAR_CARD]: ['Move para outra etapa o card que ESTE agente criou.', 'Id da etapa em "consultar_painel_crm".'],
+  [HABILIDADE_ANOTAR_CARD]: ['Anota no card que ESTE agente criou.', ''],
+  [HABILIDADE_RESULTADO_CARD]: ['Marca ganho ou perdido o card que ESTE agente criou.', 'Motivo da perda em "consultar_painel_crm".'],
+};
+
+/** Regras comuns dos textos do catálogo (docs/especificacoes/habilidades-quando-usar.md, seção 1; aprovadas pelo João em 22/12). */
+export const REGRAS_QUANDO_USAR = {
+  equipe: 'Equipe: use a equipe escolhida na habilidade. Sem escolha, use a que tiver o nome mais próximo do assunto. Se nenhuma servir, não transfira e diga que vai registrar o pedido.',
+  atendente: 'Atendente: transfira para uma pessoa específica só quando o contato pedir por ela pelo nome ou já estiver sendo atendido por ela.',
+  crm: 'CRM: use o painel e a etapa escolhidos na habilidade. Sem escolha e com mais de um painel, não crie o card.',
+  precedencia: 'As regras do cliente e as respostas do objetivo valem mais que estes textos.',
+} as const;
+
 const HABILIDADES_DE_ACAO: readonly string[] = [...HABILIDADES_POR_ACAO, HABILIDADE_CONCLUIR, HABILIDADE_ATUALIZAR_CONTATO];
 
 export interface PerfilParaCompilar {
@@ -260,6 +286,8 @@ export interface PerfilParaCompilar {
   funcao: string;
   /** Método de trabalho da Upp para o perfil (opcional: ausente ou vazio = sem seção). Vai neutralizado, depois da função. */
   metodo?: string;
+  /** Quando usar cada habilidade (E4.8). Sem texto para a habilidade, vale a linha de `USO_HABILIDADE`. Fora da identidade (ver `versao-formato.ts`). */
+  quandoUsar?: Readonly<Record<string, string>>;
   idioma: string;
   regrasProtegidas: Array<{ id: string; texto: string }>;
   /** `limites['resposta.tamanhoMaximo']`, quando definido. */
@@ -590,16 +618,41 @@ const SONDA_DESCRICAO = { descricao: '\u0000sonda' };
 /** A `descricao` do catálogo só chega ao prompt quando não há texto estático: derivada de `usoDaHabilidade`, para a identidade não perder a sincronia. */
 const semUsoEstatico = (chave: string): boolean => usoDaHabilidade(chave, SONDA_DESCRICAO) === SONDA_DESCRICAO.descricao;
 
-function textoHabilidades(config: ConfigAgente, catalogo: HabilidadeParaCompilar[]): string {
+/** Texto do catálogo para a habilidade, numa linha só e com ponto final; `''` = sem texto (vale a linha de sempre). */
+function quandoUsarDaHabilidade(perfil: PerfilParaCompilar, chave: string): string {
+  const textos = perfil.quandoUsar ?? {};
+  const texto = Object.prototype.hasOwnProperty.call(textos, chave) ? umaLinha(textos[chave]!) : '';
+  return texto && !/[.!?]$/.test(texto) ? `${texto}.` : texto;
+}
+
+/** As regras comuns das habilidades que usam texto do catálogo neste agente. */
+function regrasDoQuandoUsar(comTexto: readonly string[]): string[] {
+  if (!comTexto.length) return [];
+  const tem = (...chaves: string[]) => chaves.some((c) => comTexto.includes(c));
+  return [
+    ...(tem(HABILIDADE_TRANSFERIR_EQUIPE) ? [REGRAS_QUANDO_USAR.equipe] : []),
+    ...(tem(HABILIDADE_TRANSFERIR_ATENDENTE) ? [REGRAS_QUANDO_USAR.atendente] : []),
+    ...(tem(HABILIDADE_CRIAR_CARD, HABILIDADE_ALTERAR_CARD) ? [REGRAS_QUANDO_USAR.crm] : []),
+    REGRAS_QUANDO_USAR.precedencia,
+  ];
+}
+
+function textoHabilidades(config: ConfigAgente, catalogo: HabilidadeParaCompilar[], perfil: PerfilParaCompilar): string {
   const ativas = habilidadesAtivas(config.habilidades.ativas);
   if (!ativas.length) return 'Nenhuma ferramenta está ativa: responda apenas com o que está neste prompt e diga que não sabe o que não estiver aqui.';
   const porChave = new Map(catalogo.map((h) => [h.chave, h]));
+  const comTexto = ativas.filter((chave) => quandoUsarDaHabilidade(perfil, chave) !== '');
+  const acaoComTexto = comTexto.some((chave) => HABILIDADES_DE_ACAO.includes(chave));
   return [
     'Você só pode usar estas ferramentas; qualquer outra não existe para você.',
-    ...(ativas.some((h) => HABILIDADES_DE_ACAO.includes(h)) ? [REGRA_COMUM_ACOES] : []),
+    ...(ativas.some((h) => HABILIDADES_DE_ACAO.includes(h)) ? [acaoComTexto ? REGRA_COMUM_COM_TEXTO : REGRA_COMUM_ACOES] : []),
+    ...regrasDoQuandoUsar(comTexto),
     ...ativas.flatMap((chave) => {
       const h = porChave.get(chave);
-      const uso = usoDaHabilidade(chave, h);
+      const quando = quandoUsarDaHabilidade(perfil, chave);
+      // Habilidade de consulta mantém a instrução dela: o texto da Upp só soma.
+      const [faz, detalhe] = USO_COM_TEXTO[chave] ?? [usoDaHabilidade(chave, h), ''];
+      const uso = quando ? [faz, `Quando usar: ${quando}`, detalhe].filter(Boolean).join(' ') : usoDaHabilidade(chave, h);
       return [`- ${chave}${h ? ` (${h.nome})` : ''}: ${uso}`, ...detalhesDaHabilidade(chave, config)];
     }),
   ].join('\n');
@@ -881,7 +934,7 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
           blocoCliente('Respostas do cliente:', respostas.linhas),
           respostas.orientacoes.length > 0 && `Orientações da Upp para estas respostas:\n${respostas.orientacoes.map((o) => `- ${o}`).join('\n')}`,
         ]),
-      secao('Habilidades', [textoHabilidades(config, e.habilidades)]),
+      secao('Habilidades', [textoHabilidades(config, e.habilidades, e.perfil)]),
     ]),
   );
 
@@ -945,7 +998,7 @@ function configNormalizadaParaHash(config: ConfigAgente, objetivos: PerfilParaCo
 /**
  * Identidade de comportamento: hash das entradas que mudam o que o agente FAZ (config normalizada, perfil, habilidades ativas e manifesto de
  * execução) mais a versão do formato. Não depende do texto renderizado, da empresa (entra por marcador, a cada execução) nem da data.
- * Fora de propósito: `perfil.id`/`perfil.nome` (não vão ao prompt), a `descricao` do catálogo de habilidade que tem texto estático e o texto
+ * Fora de propósito: `perfil.id`/`perfil.nome` (não vão ao prompt), `perfil.quandoUsar` (exceção registrada em `versao-formato.ts`), a `descricao` do catálogo de habilidade que tem texto estático e o texto
  * padrão do formatador (reescrevê-lo não gera aviso). Textos estáticos do código só mudam a identidade subindo `VERSAO_FORMATO`.
  */
 export function identidadeDeComportamento(e: EntradaCompilador, versaoFormato: number = VERSAO_FORMATO): string {

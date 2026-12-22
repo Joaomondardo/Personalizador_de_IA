@@ -4,26 +4,43 @@ import { OBRIGATORIOS_FIXOS, REGRAS_PROTEGIDAS, SETTINGS_PADRAO, catalogoHabilid
 
 /** Perfis com id fixo; `ON CONFLICT DO NOTHING` preserva o que a Upp editou. `todasEmpresas` false = sem vínculo com empresa. */
 export async function inserirPerfis(cliente, lista, { todasEmpresas }) {
-  // A coluna `selos` nasce na migração 0017. Os testes de migração anteriores a ela inserem os perfis num banco que ainda não a tem.
-  const temSelos = ((await cliente.query(
-    `SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'agent_profiles' AND column_name = 'selos'`,
-  )).rowCount ?? 0) > 0;
+  // `selos` nasce na migração 0017 e `quando_usar` na 0024. Os testes de migração anteriores a elas inserem os perfis num banco sem as colunas.
+  const colunas = new Set((await cliente.query(
+    `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'agent_profiles'`,
+  )).rows.map((l) => l.column_name));
+  const extras = [['selos', (p) => p.selos ?? []], ['quando_usar', (p) => p.quandoUsar ?? {}]].filter(([coluna]) => colunas.has(coluna));
   let novas = 0;
   for (const p of lista) {
     const r = await cliente.query(
       `INSERT INTO agent_profiles (id, nome, descricao, funcao, idioma, regras_protegidas, padroes, permissoes, habilidades, limites, ativo, todas_empresas,
-         situacao_catalogo, objetivos, obrigatorios, cards_base${temSelos ? ', selos' : ''}, atualizado_em)
+         situacao_catalogo, objetivos, obrigatorios, cards_base${extras.map(([coluna]) => `, ${coluna}`).join('')}, atualizado_em)
        VALUES ($1, $2, $3, $4, 'português do Brasil', $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb, true, $10,
-         $11::"SituacaoCatalogo", $12::jsonb, $13::jsonb, $14::jsonb${temSelos ? ', $15::jsonb' : ''}, now())
+         $11::"SituacaoCatalogo", $12::jsonb, $13::jsonb, $14::jsonb${extras.map((_, i) => `, $${15 + i}::jsonb`).join('')}, now())
        ON CONFLICT DO NOTHING`,
       [idFixo(`perfil:${p.chave}`), p.nome, p.descricao, p.funcao, JSON.stringify(REGRAS_PROTEGIDAS), JSON.stringify(p.padroes),
         JSON.stringify(p.permissoes), JSON.stringify(p.habilidades), JSON.stringify(p.limites), todasEmpresas,
         p.situacaoCatalogo ?? 'RASCUNHO', JSON.stringify(p.objetivos ?? []), JSON.stringify(p.obrigatorios ?? OBRIGATORIOS_FIXOS), JSON.stringify(p.cardsBase ?? []),
-        ...(temSelos ? [JSON.stringify(p.selos ?? [])] : [])],
+        ...extras.map(([, ler]) => JSON.stringify(ler(p)))],
     );
     novas += r.rowCount ?? 0;
   }
   return novas;
+}
+
+/**
+ * O Gestor de Relatórios chegou ao servidor depois dos outros, com a IA padrão sem provedor. Sem provedor, ou com um que não existe, ele fica com
+ * a IA padrão do Suporte, se a do Suporte valer. Mesma regra da migração 0024; nunca toca agente já criado.
+ */
+export async function corrigirIaDoGestorDeRelatorios(cliente) {
+  const r = await cliente.query(
+    `UPDATE agent_profiles r SET padroes = jsonb_set(r.padroes, '{ia}', s.padroes->'ia'), atualizado_em = now()
+       FROM agent_profiles s
+      WHERE r.id = $1 AND s.id = $2
+        AND NOT EXISTS (SELECT 1 FROM providers p WHERE p.id::text = r.padroes->'ia'->>'provedorId')
+        AND EXISTS (SELECT 1 FROM providers p WHERE p.id::text = s.padroes->'ia'->>'provedorId')`,
+    [idFixo('perfil:catalogo-gestor-relatorios'), idFixo('perfil:catalogo-suporte')],
+  );
+  return r.rowCount ?? 0;
 }
 
 /** Modelo do catálogo do cliente (chave `catalogo-...`); os demais são os perfis de demonstração. */
@@ -61,6 +78,7 @@ export async function aplicarCatalogoBase(cliente, { apenasImplementadas = false
     inseridos.agent_profiles =
       (await inserirPerfis(cliente, lista.filter((p) => !ehModeloDoCatalogo(p)), { todasEmpresas: false })) +
       (await inserirPerfis(cliente, lista.filter(ehModeloDoCatalogo), { todasEmpresas: true }));
+    await corrigirIaDoGestorDeRelatorios(cliente);
   }
   return inseridos;
 }

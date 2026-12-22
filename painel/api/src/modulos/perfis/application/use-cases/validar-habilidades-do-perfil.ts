@@ -5,7 +5,7 @@ import type { DefinicaoPerfil } from '../../domain/perfil';
 
 /**
  * Confere com o catálogo (módulo habilidades): o mapa `habilidades` só cita chaves existentes
- * (as de fase 2 podem ficar ocultas) e `padroes.habilidades.ativas` só traz habilidades funcionais.
+ * (as de fase 2 podem ficar ocultas), o mesmo vale para `quandoUsar`, e `padroes.habilidades.ativas` só traz habilidades funcionais.
  */
 export async function validarHabilidadesDoPerfil(
   ctx: ContextoAcesso,
@@ -19,13 +19,16 @@ export async function validarHabilidadesDoPerfil(
       ? ((secao as { ativas: unknown[] }).ativas.filter((k) => typeof k === 'string') as string[])
       : [];
 
-  const resultado = await habilidades.validarChaves(ctx, [...Object.keys(def.habilidades), ...ativas]);
+  const resultado = await habilidades.validarChaves(ctx, [...Object.keys(def.habilidades), ...Object.keys(def.quandoUsar ?? {}), ...ativas]);
   const invalidas = new Map(resultado.invalidas.map((i) => [i.chave, i.motivo]));
 
   for (const chave of Object.keys(def.habilidades)) {
     if (invalidas.get(chave) === 'INEXISTENTE') {
       problemas.push({ campo: `habilidades.${chave}`, mensagem: 'Esta habilidade não existe no catálogo.' });
     }
+  }
+  for (const chave of Object.keys(def.quandoUsar ?? {})) {
+    if (invalidas.get(chave) === 'INEXISTENTE') problemas.push({ campo: `quandoUsar.${chave}`, mensagem: 'Esta habilidade não existe no catálogo.' });
   }
   for (const chave of ativas) {
     const motivo = invalidas.get(chave);

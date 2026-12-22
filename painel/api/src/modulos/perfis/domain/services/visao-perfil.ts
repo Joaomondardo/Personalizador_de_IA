@@ -74,6 +74,7 @@ export function paraPerfilAgente(p: PerfilCompleto): PerfilAgente {
     obrigatorios: p.obrigatorios,
     cardsBase: p.cardsBase,
     selos: p.selos,
+    quandoUsar: p.quandoUsar,
   };
 }
 

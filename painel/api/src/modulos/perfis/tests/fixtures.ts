@@ -60,6 +60,7 @@ export function perfilBase(
     obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'],
     cardsBase: [],
     selos: [],
+    quandoUsar: {},
     ...extra,
   };
 }

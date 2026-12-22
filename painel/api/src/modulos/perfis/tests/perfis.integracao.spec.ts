@@ -83,7 +83,7 @@ describe('perfis (Postgres real)', () => {
 
   it('método do perfil: nasce vazio, grava e relê; atualizar sem o campo preserva; vazio apaga', async () => {
     await desfeita(async (t) => {
-      const { metodo: _m, ...semMetodo } = definicao('metodo');
+      const { metodo: _m, quandoUsar: _q, ...semMetodo } = definicao('metodo');
       const criado = await repo.criar(upp, semMetodo, t);
       expect(criado.metodo).toBe('');
       const metodo = `SENTINELA-METODO-${randomUUID()}\n# Passo\n---\ncom acentuação e 8000 caracteres no máximo`;
@@ -94,6 +94,11 @@ describe('perfis (Postgres real)', () => {
       const outra = (await repo.atualizar(upp, criado.id, { ...semMetodo, funcao: 'Função nova' }, t))!;
       expect(outra).toMatchObject({ funcao: 'Função nova', metodo });
       expect((await repo.atualizar(upp, criado.id, { ...semMetodo, metodo: '' }, t))!.metodo).toBe('');
+      // "Quando usar" (E4.8): grava o mapa, e a definição sem o campo preserva o que está gravado.
+      expect(criado.quandoUsar).toEqual({});
+      const quandoUsar = { transferir_para_equipe: 'Quando pedirem uma pessoa.' };
+      expect((await repo.atualizar(upp, criado.id, { ...semMetodo, quandoUsar }, t))!.quandoUsar).toEqual(quandoUsar);
+      expect((await repo.atualizar(upp, criado.id, semMetodo, t))!.quandoUsar).toEqual(quandoUsar);
     });
   });
 
@@ -164,7 +169,7 @@ describe('perfis (Postgres real)', () => {
       const perfil = (await obter.executar(clienteA, soA.id, t))!;
       expect(perfil.id).toBe(soA.id);
       expect(Object.keys(perfil).sort()).toEqual(
-        ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'regrasProtegidas', 'selos', 'situacaoCatalogo', 'todasEmpresas'],
+        ['ativo', 'cardsBase', 'descricao', 'funcao', 'habilidades', 'id', 'idioma', 'limites', 'metodo', 'nome', 'objetivos', 'obrigatorios', 'padroes', 'permissoes', 'quandoUsar', 'regrasProtegidas', 'selos', 'situacaoCatalogo', 'todasEmpresas'],
       );
       await comoCliente(clienteB);
       expect(await obter.executar(clienteB, soA.id, t)).toBeNull();
