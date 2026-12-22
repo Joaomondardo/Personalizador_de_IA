@@ -1,7 +1,7 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import type { ItemRef } from '../../domain/nova-revisao';
-import type { MotivoVinculoInvalido } from '../../domain/revisao';
+import type { ItensNaoProntosDoCard, MotivoVinculoInvalido } from '../../domain/revisao';
 import type {
   BaseConhecimento,
   CartaoSelecao,
@@ -86,6 +86,8 @@ export interface ConhecimentoRepositorio {
   referenciasDaRevisao(ctx: ContextoAcesso, revisaoId: string, t?: TransacaoCtx): Promise<ItemRef[]>;
   /** Ids de card (E3) com ao menos um item PRONTO nas revisões dadas, da empresa do contexto. Sem repetição. */
   cardsProntosDasRevisoes(ctx: ContextoAcesso, revisaoIds: string[], t?: TransacaoCtx): Promise<string[]>;
+  /** Itens de card (E3) PROCESSANDO ou em ERRO nas revisões dadas, da empresa do contexto, contados por card e base. */
+  itensNaoProntosDosCards(ctx: ContextoAcesso, revisaoIds: string[], t?: TransacaoCtx): Promise<ItensNaoProntosDoCard[]>;
   /** Cria a revisão imutável com seus itens e aponta a base para ela. */
   inserirRevisao(ctx: ContextoAcesso, nova: NovaRevisao, t?: TransacaoCtx): Promise<RevisaoBasica>;
   listarRevisoes(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<RevisaoHistorico[]>;

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { CartaoSelecao, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
+import type { CartaoSelecao, ItensNaoProntosDoCard, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 
 const unicos = (ids: string[]) => [...new Set(ids)];
@@ -16,6 +16,13 @@ export class ConsultarVinculosUseCase {
     ctx.exigirTenant();
     if (!vinculos.length) return [];
     return this.repositorio.cardsProntosDasRevisoes(ctx, unicos(vinculos.map((v) => v.revisaoId)), t);
+  }
+
+  /** Cards (E3) com item processando ou com erro nas revisões vinculadas, por base. */
+  async itensNaoProntosDosCards(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<ItensNaoProntosDoCard[]> {
+    ctx.exigirTenant();
+    if (!vinculos.length) return [];
+    return this.repositorio.itensNaoProntosDosCards(ctx, unicos(vinculos.map((v) => v.revisaoId)), t);
   }
 
   /**

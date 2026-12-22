@@ -513,6 +513,19 @@ Versão enxuta (respostas, item 53), com a lista de cards aprovada pelo João em
 - **Tela (E3.1, PR seguinte):** a etapa "Conhecimento" do agente mostra os cards no topo ("O que o agente precisa saber"), com obrigatório ou recomendado, a situação (com conteúdo, falta preencher, sem conteúdo), o "Como preencher" e quantos obrigatórios já têm conteúdo. "Adicionar conteúdo" abre a base vinculada com `?agente=...&card=...`. Lá, um cartão mostra o card, os modais de documento, link e pergunta avisam para qual card vai o conteúdo e mandam o `cardId`, e a tabela de itens mostra o card de cada item. O detalhe do agente (`GET /agents/:id`) ganhou `conhecimento.cards`, com `preenchido` por card. Conteúdo novo só conta depois de usar a revisão nova da base ("Usar a revisão N"), e a tela avisa isso.
 - **Fica para depois:** os cards dos 4 modelos em rascunho, a edição dos cards na tela da Upp e a API de conhecimento do cliente (E3.4, depois da v2).
 
+### Como ficou nos ajustes dos cards da base (DEV-363, E3.1, 22/12)
+
+- **Campos novos em `conhecimento.cards[]`** de `GET /agents/:id` e `GET /tenants/:id/agents/:id` (e do agente devolvido ao salvar). São aditivos:
+
+  | Campo | Tipo | O que é |
+  |---|---|---|
+  | `itensProcessando` | número | itens do card na fila ou processando |
+  | `itensComErro` | `[{ baseId, quantidade }]` | itens do card com erro, por base; `[]` sem erro. Pode vir junto de `preenchido: true` |
+
+  Contam só itens da revisão vinculada, nas bases vinculadas e válidas (arquivada ou indisponível fica de fora). **Não mudam `preenchido` nem a pendência `CARD_BASE_OBRIGATORIO`:** só item PRONTO conta para publicar. A API do módulo ganhou `itensNaoProntosDosCards(ctx, vinculos)`, ao lado de `cardsPreenchidos`.
+- **Resposta dada pelo card já vale no rascunho.** Sem rota nova: a tela compara `revisao.numero`, que a base devolve ao salvar a resposta, com o `numeroRevisao` do vínculo. Se é o seguinte, manda `PUT .../knowledge` com `revisaoId` e `revisaoBase`; se não é, alguém mudou a base antes e o clique em "Usar a revisão" continua. A versão publicada e os outros agentes não mudam.
+- **"Adicionar conteúdo" sem base** cria a base e abre a tela dela. A regra de não vincular base sem conteúdo continua: a tela vincula quando o primeiro item fica PRONTO. Até lá, a base é reconhecida pela descrição ("Criada pelo editor do agente {nome} ...") ou pelo navegador que a criou; não há campo novo nem migração.
+
 ### Como ficou nos produtos dentro da base (DEV-363, 21/12)
 
 Especificação: `docs/especificacoes/dev-363-produtos-na-base.md`.

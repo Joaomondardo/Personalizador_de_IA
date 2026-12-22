@@ -231,17 +231,23 @@ export function ModalLink({ aberto, aoFechar, baseId, aoAdicionado, card }: Prop
   );
 }
 
+export interface RevisaoCriada {
+  id: string;
+  numero: number;
+}
+
 interface PropsFaq {
   aberto: boolean;
   aoFechar: () => void;
   baseId: string;
   /** Com `item`: edita (a API devolve um item novo com outro id). */
   item?: ItemBase | null;
-  aoSalvo: (novo: ItemBase, anteriorId: string | null) => void;
+  /** `revisao`: a revisão da base que este salvamento criou. */
+  aoSalvo: (novo: ItemBase, anteriorId: string | null, revisao: RevisaoCriada) => void;
   /** Card que recebe a pergunta nova (E3). Na edicao nao e usado: o item mantem o card dele. */
   card?: CardDoItem | null;
   /** Substitui o envio da pergunta nova (o editor do agente cria a base só quando a primeira resposta é salva). Sem ele, vai para `baseId`. */
-  criarItem?: (corpo: { pergunta: string; resposta: string; cardId?: string }) => Promise<{ item: ItemBase }>;
+  criarItem?: (corpo: { pergunta: string; resposta: string; cardId?: string }) => Promise<{ item: ItemBase; revisao: RevisaoCriada }>;
 }
 
 function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: PropsFaq) {
@@ -280,7 +286,7 @@ function useFormularioFaq({ aberto, baseId, item, aoSalvo, card, criarItem }: Pr
       const novo = { ...corpo, ...(card ? { cardId: card.id } : {}) };
       const r = item ? await api.editarFaq(baseId, item.id, corpo) : criarItem ? await criarItem(novo) : await api.adicionarFaq(baseId, novo);
       toast.sucesso(item ? 'Pergunta atualizada. Ela volta a aparecer como "Pronto" em instantes.' : 'Pergunta adicionada.');
-      aoSalvo(r.item, item?.id ?? null);
+      aoSalvo(r.item, item?.id ?? null, r.revisao);
     } catch (err) {
       if (!tratarErro(err)) setErro(err);
     } finally {

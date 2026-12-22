@@ -1,10 +1,10 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
-import type { CartaoSelecao, EstadoBaseParaTeste, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
+import type { CartaoSelecao, EstadoBaseParaTeste, ItensNaoProntosDoCard, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
 
 export { EVENTO_BASE_REVISADA, eventoBaseRevisada } from '../../domain/eventos/base-revisada';
 export type { DadosBaseRevisada, MotivoRevisao } from '../../domain/eventos/base-revisada';
-export type { CartaoSelecao, EstadoBaseParaTeste, MotivoVinculoInvalido, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
+export type { CartaoSelecao, EstadoBaseParaTeste, ItensNaoProntosDoCard, MotivoVinculoInvalido, RevisaoResolvida, VinculoBase, VinculoValidado } from '../../domain/revisao';
 
 export interface ConhecimentoApi {
   /**
@@ -30,6 +30,11 @@ export interface ConhecimentoApi {
    * O módulo `agentes` compara com os cards obrigatórios do agente do catálogo para a pendência de publicação.
    */
   cardsPreenchidos(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<string[]>;
+  /**
+   * Cards (E3) com item processando ou com erro nas revisões vinculadas, por base. Só para a tela explicar por que o card está vazio:
+   * esses itens não contam em `cardsPreenchidos` nem para publicar.
+   */
+  itensNaoProntosDosCards(ctx: ContextoAcesso, vinculos: VinculoBase[], t?: TransacaoCtx): Promise<ItensNaoProntosDoCard[]>;
 }
 
 export const ConhecimentoApi = Symbol('ConhecimentoApi');

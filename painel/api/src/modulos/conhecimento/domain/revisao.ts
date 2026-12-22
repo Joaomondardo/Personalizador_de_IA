@@ -40,4 +40,12 @@ export interface EstadoBaseParaTeste {
   itens: { prontos: number; processando: number; comErro: number };
 }
 
+/** Itens de um card (E3) que ainda não valem, por base: na fila ou processando, e com erro. */
+export interface ItensNaoProntosDoCard {
+  cardId: string;
+  baseId: string;
+  processando: number;
+  comErro: number;
+}
+
 export type { CartaoSelecao } from './tipos';
