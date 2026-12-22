@@ -22,7 +22,7 @@ import { TEXTOS_SEM_TOKEN, textoDoToken, useSemTokenUppchannel } from './_compon
 const respostaNaoChega = (a: ItemAgente, semToken: boolean) => semToken && a.versaoPublicada !== null && a.estado !== 'ARQUIVADO';
 
 // Lista do cliente (E7.1). "Falta ligar ao Uppchannel" e "Ligar ao Uppchannel" vieram no pedido do João de 22/12.
-// Os textos da chave de acesso são os de TEXTOS_SEM_TOKEN com o nome novo: PROPOSTA (textos-para-aprovar.md, seção 34).
+// Os textos da chave de acesso são os de TEXTOS_SEM_TOKEN com o nome novo: aprovado pelo João em 22/12 (textos-para-aprovar.md, seção 34).
 const TEXTOS_CLIENTE = {
   faltaLigar: 'Falta ligar ao Uppchannel',
   ligar: 'Ligar ao Uppchannel',

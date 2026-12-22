@@ -768,7 +768,7 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 
 ## 33. Habilidade ligada configura o comportamento (DEV-364, E4.8 e E4.9, 22/12)
 
-**PROPOSTA, ainda sem aprovação.** Já aprovados, e por isso fora da tabela: os 21 textos e as 4 regras comuns (`habilidades-quando-usar.md`) e os textos do pedido do João de 22/12, 06h05 ("Quando o agente usa:", "Equipe agora: em atendimento.", "Equipe agora: fora do horário.", os dois avisos da Área da Upp e a troca de "token" por "chave de acesso" nas telas do cliente).
+**Aprovado pelo João em 22/12.** Já aprovados antes, e por isso fora da tabela: os 21 textos e as 4 regras comuns (`habilidades-quando-usar.md`) e os textos do pedido do João de 22/12, 06h05 ("Quando o agente usa:", "Equipe agora: em atendimento.", "Equipe agora: fora do horário.", os dois avisos da Área da Upp e a troca de "token" por "chave de acesso" nas telas do cliente).
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |
@@ -795,7 +795,7 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 
 Vieram prontos no pedido do João de 22/12: "Mudou: ...", "Primeira publicação", "Ver o que mudou", "Não publicado", "Escolha, personalize e publique os agentes que atendem os clientes da sua empresa.", "Falta ligar ao Uppchannel", "Ligar ao Uppchannel", "Pronto para receber mensagens", "Chave de acesso do Uppchannel", "Copiar para outros dias", "Usar o texto sugerido" e o título "Como definir o horário da equipe".
 
-**PROPOSTA: aguarda a aprovação do João.**
+**Aprovado pelo João em 22/12.**
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |
@@ -897,7 +897,7 @@ Guia do cliente (`_guias/tarefas.ts`). As tarefas depois da 7 andaram um número
 
 ## 36. Acertos da junção do lote 4 (22/12)
 
-**PROPOSTA: aguarda a aprovação do João.** São frases que ficaram diferentes entre as telas quando as entregas se juntaram, e os últimos lugares em que o cliente ainda lia "token" fora do passo a passo.
+**Aprovado pelo João em 22/12.** São frases que ficaram diferentes entre as telas quando as entregas se juntaram, e os últimos lugares em que o cliente ainda lia "token" fora do passo a passo.
 
 | Onde aparece | Texto proposto | Arquivo |
 | --- | --- | --- |

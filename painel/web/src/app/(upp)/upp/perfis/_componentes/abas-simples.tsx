@@ -99,7 +99,7 @@ export function AbaLimites({ def, mudar, modelo, erros }: { def: DefinicaoPerfil
 export function AbaHabilidades({ def, mudar, habilidades, erros }: { def: DefinicaoPerfil; mudar: Mudar; habilidades: Habilidade[]; erros: Erros }) {
   return (
     <Cartao titulo="Habilidades do perfil" descricao="Quais habilidades o cliente vê e pode ligar. Habilidades ainda não implementadas não aparecem para o cliente, mesmo com nível liberado.">
-      {/* PROPOSTA (seção 33): a explicação e o rótulo do campo "Quando o agente usa". */}
+      {/* Aprovados pelo João em 22/12 (seção 33): a explicação e o rótulo do campo "Quando o agente usa". */}
       <p className="u-apoio">Em &quot;Quando o agente usa&quot;, diga em que situação o agente usa a habilidade. O cliente lê o texto, e ele passa a valer quando o agente for publicado de novo. Sem texto, as habilidades de consulta seguem a instrução padrão, e as outras só são usadas quando as regras do cliente pedirem.</p>
       {habilidades.map((h) => (
         <div key={h.chave} className="u-linha-campo">

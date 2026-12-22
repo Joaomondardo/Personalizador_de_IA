@@ -191,7 +191,7 @@ function QuandoUsa({ chave }: { chave: string }) {
   return (
     <div className="u-stack">
       <p className="u-help">
-        {/* PROPOSTA (seção 33): "Quando as suas regras pedirem.", para a habilidade sem texto no catálogo. */}
+        {/* Aprovado pelo João em 22/12 (seção 33): "Quando as suas regras pedirem.", para a habilidade sem texto no catálogo. */}
         <strong>Quando o agente usa:</strong> {agente.perfil.quandoUsar?.[chave] ?? 'Quando as suas regras pedirem.'}
       </p>
       {dependeDeCard && <p className="u-help">Só funciona no card que o próprio agente criou nesta conversa.</p>}

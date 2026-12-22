@@ -18,13 +18,13 @@ export const tituloComContagem = (titulo: string, n: number) => `${titulo}: ${n}
 export const TEXTOS_DO_QUE_MUDOU = {
   verMudancas: 'Ver o que mudou',
   naoPublicado: 'Não publicado',
-  /** Nome do item do rascunho, no topo do histórico. PROPOSTA (textos-para-aprovar.md, seção 34). */
+  /** Nome do item do rascunho, no topo do histórico. Aprovado pelo João em 22/12 (textos-para-aprovar.md, seção 34). */
   rascunho: 'Rascunho',
 } as const;
 
 /** O que mudou em relação à versão anterior, pelos nomes das etapas ou dos campos. `null`: não há anterior. */
 export function LinhaDoQueMudou({ nomes }: { nomes: string[] | null }) {
-  // A segunda frase é PROPOSTA (seção 34): aparece quando a mudança está no que a pessoa não vê, ou quando só a ordem mudou.
+  // A segunda frase foi aprovada pelo João em 22/12 (seção 34): aparece quando a mudança está no que a pessoa não vê, ou quando só a ordem mudou.
   const texto = nomes === null ? 'Primeira publicação' : nomes.length === 0 ? 'Nenhuma mudança nos campos que você pode ver.' : `Mudou: ${nomes.join(', ')}`;
   return <p className="u-versao__nota">{texto}</p>;
 }

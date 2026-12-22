@@ -134,7 +134,7 @@ export const INSTRUCAO_RAZAO_SOCIAL = 'A razão social da empresa está nos dado
  * (ferramenta de transferência), não só por este pedido.
  * Texto aprovado pelo João em 21/12 (rascunho parte 1, seção 3), com a frase final sobre o horário da empresa acrescentada. Desde 22/12 a
  * conta é do sistema: o motor acrescenta "Equipe agora: ..." a cada execução (`motor/domain/situacao_atual.py`), e só em versão que cita a
- * linha. PROPOSTA: as duas frases que citam "Equipe agora" (textos-para-aprovar.md, seção 33).
+ * linha. Aprovadas pelo João em 22/12: as duas frases que citam "Equipe agora" (textos-para-aprovar.md, seção 33).
  */
 export const INSTRUCAO_HORARIO_ATENDIMENTO = [
   'O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Para saber se a equipe está atendendo neste momento, use a linha "Equipe agora", que o sistema calcula e mostra em "Data e hora". Não faça essa conta.',

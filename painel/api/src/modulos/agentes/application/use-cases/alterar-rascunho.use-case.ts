@@ -130,7 +130,7 @@ export class AlterarRascunhoUseCase {
         nova.habilidades.ativas = ligarHabilidadesDoObjetivo(idObjetivo, nova.habilidades.ativas, perfil.habilidades, funcionais);
       }
       if (patch['habilidades.ativas'] !== undefined && ligadasSemCriarCard(normalizarConfig(agente.rascunho).habilidades.ativas, nova.habilidades.ativas).length > 0) {
-        // PROPOSTA (textos-para-aprovar.md, seção 33).
+        // Aprovado pelo João em 22/12 (textos-para-aprovar.md, seção 33).
         const mensagem = 'Ligue antes "Criar card no CRM": esta habilidade só funciona no card que o próprio agente criou.';
         throw new ErroValidacao(mensagem, [{ campo: 'habilidades.ativas', mensagem }], 'CRIAR_CARD_DESLIGADA');
       }

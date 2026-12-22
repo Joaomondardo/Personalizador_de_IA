@@ -86,7 +86,7 @@ function Habilidades() {
                     )}
                   </div>
                   {faltaCriarCard && (
-                    // PROPOSTA (seção 33): os dois textos.
+                    // Os dois textos foram aprovados pelo João em 22/12 (seção 33).
                     <p className="u-help">
                       {podeMudar(HAB_CRM) ? 'Para usar, ligue antes "Criar card no CRM".' : 'Precisa de "Criar card no CRM", que não está liberada neste agente. Fale com a Upp.'}
                     </p>
