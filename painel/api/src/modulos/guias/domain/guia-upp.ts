@@ -166,10 +166,10 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     sinonimos: ['integração', 'sem token', 'resposta não chega', 'conectar', 'credencial'],
     passos: [
       'Entre no painel pela conta da empresa no Uppchannel. A Área da Upp mostra a situação do token, mas não o cadastra.',
-      'Abra "Integração" e cole o token em "Token do Uppchannel".',
-      'Clique em "Guardar token". Depois disso, só os 4 últimos caracteres aparecem.',
+      'Abra "Integração" e cole o token em "Chave de acesso do Uppchannel".',
+      'Clique em "Guardar chave". Depois disso, só os 4 últimos caracteres aparecem.',
+      'Na mesma tela, clique em "Testar ligação" para saber se o token vale.',
       'Na Área da Upp, em "Empresas", confira o selo "Uppchannel configurado" na coluna "Integração".',
-      'Envie uma mensagem real para um agente publicado. O painel só descobre se o token vale quando o agente responde.',
     ],
   }),
   // UPP-07: webhooks
@@ -269,7 +269,7 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
     titulo: 'Como ver quanto um agente gasta por mensagem?',
     sinonimos: ['consumo', 'tokens', 'custo', 'estimativa', 'créditos'],
     passos: [
-      'Entre no painel pela conta da empresa no Uppchannel e abra o agente.',
+      'Em "Empresas", abra a empresa, vá para a aba "Agentes" e abra o agente.',
       'Abra o bloco "Consumo e webhook", perto do topo do editor.',
       'Leia "Estimativa por mensagem". É uma previsão em tokens, não a cobrança do provedor.',
       'Abra "Ver de onde vem esse total" para saber o que mais pesa, como a base de conhecimento ou as habilidades.',

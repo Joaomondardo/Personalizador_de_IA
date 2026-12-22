@@ -24,7 +24,7 @@ export function textoDoIndicador(e: EstimativaConsumo): string {
 }
 
 /**
- * Estimativa de consumo por mensagem, visível a todos os papéis (só leitura). Os números vêm da API, que conta com o tokenizador real:
+ * Estimativa de consumo por mensagem. Só a Upp vê (E7.3); o editor do cliente nem pede o número. Os números vêm da API, que conta com o tokenizador real:
  * o navegador nunca recebe o prompt compilado. É só informação: não há limite nem aviso.
  * Fica dentro do bloco recolhido "Consumo e webhook" do editor.
  * O bloco não tem papel de alerta: é recarregado a cada salvamento.

@@ -849,3 +849,48 @@ Guia do cliente (`_guias/tarefas.ts`). As tarefas depois da 7 andaram um número
 | Tarefa 13, A transferência não acontece | No editor do agente, confira a etapa Habilidades, a equipe permitida e a instrução em Regras. |
 | Tarefa 13, pedido de ajuda, passo 2 (só o fim mudou) | Nas capturas, esconda os dados de contatos, a chave de acesso (token) e o endereço do agente (webhook). |
 | Tarefa 13, quadro | A chave de acesso do Uppchannel (token) permite o envio das respostas. Se precisar trocá-la, procure o gestor da sua conta. Não envie a chave ao suporte nem a remova para testar a conexão. |
+
+## 35. Integração e linguagem do cliente (E7.2 e E7.3, 22/12)
+
+**Aprovados no pedido de 22/12:** o título "O que está ligado", "Enviar respostas", "Receber mensagens", "Testar ligação", as três respostas do teste e as trocas de palavras (Pronto para receber mensagens, Falta ligar ao Uppchannel, Gerar endereço de ligação, Endereço de ligação, Chave de acesso do Uppchannel, Ligação com o Uppchannel).
+
+**PROPOSTA, ainda sem aprovação:**
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Quadro, selo de "Enviar respostas" | Chave de acesso guardada / Falta a chave de acesso | OQueEstaLigado.tsx |
+| Quadro, sem chave (o final muda com quem lê) | Sem a chave, as respostas dos agentes não chegam aos seus clientes. Guarde a chave no quadro abaixo. / Peça ao gestor da empresa para guardar a chave. | OQueEstaLigado.tsx |
+| Quadro, botão durante o teste | Testando... | OQueEstaLigado.tsx |
+| Quadro, sem agente publicado (com o link "Abrir Agentes") | Nenhum agente publicado. Só um agente publicado recebe mensagens. | OQueEstaLigado.tsx |
+| Quadro, para quem só lê | Peça ao gestor da empresa para ligar o que falta. | OQueEstaLigado.tsx |
+| Quadro, com mais de 10 agentes | Falta ligar 1 de {total} agentes publicados. / Faltam ligar {N} de {total} agentes publicados. / Os {total} agentes publicados estão prontos. | OQueEstaLigado.tsx |
+| Quadro, botão do agente já ligado | Ver endereço | OQueEstaLigado.tsx |
+| Quadro, falha ao ler os agentes (e o texto do leitor de tela enquanto lê) | Não foi possível carregar os agentes publicados. / Carregando os agentes publicados | OQueEstaLigado.tsx |
+| Teste sem chave guardada (mensagem da API) | Guarde a chave de acesso do Uppchannel antes de testar a ligação. | testar-ligacao.use-case.ts |
+| Teste repetido demais (mensagem da API) | Você já testou a ligação várias vezes. Aguarde um minuto e tente de novo. | testar-ligacao.use-case.ts |
+| Integração, descrição do quadro da chave | Permite que os agentes enviem as respostas pelo Uppchannel. Fica guardada cifrada e nunca aparece de novo na tela. | integracao/conteudo.tsx |
+| Integração, final da chave | A chave guardada termina em {4 últimos} | integracao/conteudo.tsx |
+| Integração, com chave (no lugar de "só descobre se ele é válido quando o agente tenta...") | Para saber se a chave vale, clique em "Testar ligação". Se o Uppchannel recusar, gere outra e guarde aqui. | integracao/conteudo.tsx |
+| Integração, campo e ajudas | Nova chave de acesso do Uppchannel / Preencha só se quiser trocar a chave atual. / Cole a chave que você gerou no Uppchannel. | integracao/conteudo.tsx |
+| Integração, botões | Guardar chave / Trocar chave / Remover chave | integracao/conteudo.tsx |
+| Integração, chave curta demais | Informe a chave de acesso do Uppchannel (pelo menos 8 caracteres). | integracao/conteudo.tsx |
+| Integração, avisos de sucesso | Chave de acesso do Uppchannel guardada. / trocada. / removida. | integracao/conteudo.tsx |
+| Integração, janela de remover | Remover a chave de acesso do Uppchannel? Os agentes deixam de conseguir enviar respostas pelo Uppchannel até você guardar uma chave nova. | integracao/conteudo.tsx |
+| Passo a passo da chave | 1. Gere a chave de acesso (no Uppchannel, "token"). 2. Cole a chave no campo abaixo e clique em "Guardar chave". 3. Depois de guardada, só os 4 últimos caracteres aparecem. 4. Em "O que está ligado", clique em "Testar ligação" para saber se a chave vale. | integracao/textos.ts |
+| Quadro "Como receber mensagens" (no lugar do aviso que mandava ao menu do cartão) | 1. Publique o agente. 2. Em "O que está ligado", clique em "Gerar endereço de ligação". 3. Copie o endereço. 4. Cadastre o endereço no canal (no Uppchannel, "webhook"). | integracao/textos.ts |
+| Janela do endereço, título | Endereço de ligação do agente {nome} | ModalWebhookAgente.tsx |
+| Janela do endereço, passos | 1. Copie o endereço de ligação acima. 2. Cadastre o endereço no canal (no Uppchannel, "webhook"). | integracao/textos.ts |
+| Janela do endereço, ainda sem endereço | Este agente ainda não tem endereço de ligação. Gere o endereço para ligar o agente ao Uppchannel. / Este agente ainda não tem endereço de ligação. Peça ao gestor da empresa para gerar. | ModalWebhookAgente.tsx |
+| Janela do endereço, demais frases | Endereço de ligação gerado. / Carregando o endereço de ligação... / Trocar o endereço de ligação? / Você não tem permissão para ver o endereço de ligação deste agente. | ModalWebhookAgente.tsx |
+| Aviso do editor, sem endereço | Falta gerar o endereço de ligação, que é por onde o Uppchannel envia as mensagens ao agente. Gere aqui, pelo botão "Gerar endereço de ligação". / Peça ao gestor da empresa para gerar o endereço de ligação. | AvisoSemWebhook.tsx |
+| Editor, bloco "Ligação com o Uppchannel" | Ver endereço de ligação / Em Integração você vê o que está ligado. (com o link "Abrir Integração") | agentes/[id]/conteudo.tsx |
+| Avisos de falta da chave (editor, lista e janela de publicar) | Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais. / Publicado, mas as respostas não chegam ao cliente: falta a chave de acesso do Uppchannel. | usarSemTokenUppchannel.ts |
+| Falha ao ler listas do Uppchannel, no cliente (só o final muda) | Confira a chave de acesso em Integração e tente de novo. | usarSemTokenUppchannel.ts |
+| Janela de publicar, sem endereço | O agente só atende clientes reais depois que for ligado ao Uppchannel. / O agente só passa a atender clientes reais depois que for ligado ao Uppchannel. | ModalPublicar.tsx |
+| Janela de publicar, na Área da Upp (a frase de antes, sem o final que citava um menu que a Upp não tem) | O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso. | ModalPublicar.tsx |
+| Aviso da API, sem endereço | Falta ligar ao Uppchannel: o agente só responde conversas reais depois disso. Em Integração, clique em "Gerar endereço de ligação". | validacao-publicacao.ts |
+| Recusas da API a quem não é gestor | Só o gestor da empresa gera o endereço de ligação do agente. / Só o gestor da empresa vê o endereço de ligação. | webhooks-agente e consultar-webhook-agente |
+| Guia da Upp, UPP-06, passos 2, 3 e 4 (o passo "Envie uma mensagem real..." saiu) | Abra "Integração" e cole o token em "Chave de acesso do Uppchannel". / Clique em "Guardar chave". Depois disso, só os 4 últimos caracteres aparecem. / Na mesma tela, clique em "Testar ligação" para saber se o token vale. | guia-upp.ts |
+| Guia da Upp, UPP-11, passo 1 (o consumo saiu da conta do cliente) | Em "Empresas", abra a empresa, vá para a aba "Agentes" e abra o agente. | guia-upp.ts |
+
+**PENDENTE (Upp):** os dois caminhos exatos no Uppchannel, o de gerar a chave de acesso e o de cadastrar o endereço. Entram em `integracao/textos.ts`, nas duas primeiras frases do arquivo.

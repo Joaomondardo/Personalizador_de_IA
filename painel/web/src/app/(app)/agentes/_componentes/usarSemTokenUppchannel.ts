@@ -14,23 +14,22 @@ export function useSemTokenUppchannel(dep: string): boolean {
 }
 
 /**
- * O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. Texto aprovado pelo João em 21/12. O cliente lê "chave de acesso"
- * (João, 22/12); na Área da Upp o termo técnico fica.
+ * As palavras de quem lê (E7.3; João, 22/12): os textos chegam com "chave de acesso", que é o que o cliente lê; para a Upp, o termo técnico
+ * "token", com o aviso de que quem guarda é o cliente (texto aprovado pelo João em 21/12).
  */
 export function textoDoToken(texto: string, naUpp: boolean): string {
   if (!naUpp) return texto;
   return texto
-    .replace(/Falta guardar (o token|a chave de acesso)/, 'Falta o cliente guardar o token')
-    .replace(/Confira (o token|a chave de acesso)/, 'Peça ao cliente para conferir o token')
-    .replace('Sem ela, esta habilidade', 'Sem ele, esta habilidade');
+    .replace('Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela', 'Falta o cliente guardar o token do Uppchannel em Integração. Sem ele')
+    .replace('Confira a chave de acesso', 'Peça ao cliente para conferir o token');
 }
 
-// Textos aprovados pelo João em 19/12/2026.
+// Textos aprovados pelo João em 19/12/2026; "chave de acesso" no lugar de "token", em 22/12.
 export const TEXTOS_SEM_TOKEN = {
   titulo: 'Publicado, mas as respostas não chegam ao cliente',
-  corpo: 'Falta guardar o token do Uppchannel em Integração. Sem ele, o agente não consegue enviar as respostas nas conversas reais.',
+  corpo: 'Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais.',
   tituloLista: 'Há agente publicado, mas as respostas não chegam ao cliente',
-  cartao: 'Publicado, mas as respostas não chegam ao cliente: falta o token do Uppchannel.',
+  cartao: 'Publicado, mas as respostas não chegam ao cliente: falta a chave de acesso do Uppchannel.',
   tituloPublicar: 'Dá para publicar, mas as respostas não chegam ao cliente',
   link: 'Abrir Integração',
 } as const;

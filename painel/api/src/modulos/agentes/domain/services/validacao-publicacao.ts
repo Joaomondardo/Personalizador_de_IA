@@ -262,7 +262,7 @@ export function validarPublicacao(f: FatosValidacao): ResultadoValidacao {
     aviso(etapaDoCampo('problemas.mensagem'), 'problemas.mensagem', 'SEM_MENSAGEM_DE_PROBLEMA', 'Sem esta mensagem, a pessoa fica sem resposta quando o agente não consegue responder.');
   }
   if (!f.canalConfigurado) {
-    aviso('revisao', null, 'SEM_CANAL', 'O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso. Na lista de agentes, abra o menu "..." do cartão dele e escolha "Webhook".');
+    aviso('revisao', null, 'SEM_CANAL', 'Falta ligar ao Uppchannel: o agente só responde conversas reais depois disso. Em Integração, clique em "Gerar endereço de ligação".');
   }
 
   const etapas: EtapaValidada[] = ETAPAS.map((e) => {

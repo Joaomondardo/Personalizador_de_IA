@@ -2,12 +2,12 @@
 // - 2: o Financeiro tem um objetivo só, já escolhido na criação; o passo 2 mostra direto as perguntas.
 // - 4: na etapa "Habilidades", as habilidades de consulta aparecem com o nome da tela "Habilidades", mesmo quando o modelo do agente
 //   não está mais no catálogo da conta (era o caso em que apareciam consultar_base, consultar_contato e interpretar_datas).
-// - 8: o painel "Consumo e webhook" diz de quem é a chave de IA (da Upp ou da empresa), conforme o provedor do agente.
+// - 8: o painel "Consumo e webhook" (só na Área da Upp desde a E7.3) diz de quem é a chave de IA (da Upp ou da empresa), conforme o provedor do agente.
 // - 12: a descrição da etapa "Modelo de IA" não cita o que a conta cliente não vê nela.
 // Os provedores e o catálogo da conta são trocados só na resposta que chega ao navegador (page.route): nada muda no banco.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { aguardarCasca, arquivarAgente, clienteApi, criarAgenteRascunho, entrarComo, irParaEtapa, sufixo, type ClienteApi } from './ajudantes';
+import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, criarAgenteRascunho, entrarComo, irParaEtapa, sufixo, type ClienteApi } from './ajudantes';
 
 let api: ClienteApi;
 const criados: string[] = [];
@@ -71,10 +71,10 @@ test('achado 4: a etapa "Habilidades" usa os nomes da tela "Habilidades", mesmo 
 });
 
 for (const caso of [
-  { origem: 'UPP', texto: 'O custo vai para a chave de IA da Upp, que a sua empresa usa.', fora: 'O custo vai para a chave de IA da sua empresa.' },
-  { origem: 'EMPRESA', texto: 'O custo vai para a chave de IA da sua empresa.', fora: 'O custo vai para a chave de IA da Upp' },
+  { origem: 'UPP', texto: 'O custo vai para a chave de IA da Upp, que a empresa do cliente usa.', fora: 'O custo vai para a chave de IA da empresa do cliente.' },
+  { origem: 'EMPRESA', texto: 'O custo vai para a chave de IA da empresa do cliente.', fora: 'O custo vai para a chave de IA da Upp' },
 ] as const) {
-  test(`achado 8: "Consumo e webhook" diz que a chave é da ${caso.origem === 'UPP' ? 'Upp' : 'empresa'} quando o provedor é da ${caso.origem === 'UPP' ? 'Upp' : 'empresa'}`, async ({ page }) => {
+  test(`achado 8: "Consumo e webhook" diz que a chave é da ${caso.origem === 'UPP' ? 'Upp' : 'empresa'} quando o provedor é da ${caso.origem === 'UPP' ? 'Upp' : 'empresa'}`, async ({ page, context }) => {
     const a = await criarAgenteRascunho(api, `E2E QA chave ${sufixo()}`);
     criados.push(a.id);
     // O provedor de demonstração não tem chave (a frase some). Aqui a resposta chega como um provedor de verdade, com a origem do caso.
@@ -84,7 +84,10 @@ for (const caso of [
       for (const p of corpo?.itens ?? []) Object.assign(p, { tipo: 'openai', origem: caso.origem });
       await rota.fulfill({ response: resposta, json: corpo });
     });
-    await abrirEditor(page, a.id);
+    await context.clearCookies();
+    await entrarComo(context, 'upp');
+    await page.goto(`/upp/empresas/${COMPANY.alfa}/agentes/${a.id}`);
+    await aguardarCasca(page);
     const bloco = page.locator('details.u-editor__resumo').first();
     // Só o resumo do próprio bloco: com consumo, há um segundo <summary> dentro dele ("Ver de onde vem esse total") e o modo estrito falhava.
     await bloco.locator(':scope > summary').click();

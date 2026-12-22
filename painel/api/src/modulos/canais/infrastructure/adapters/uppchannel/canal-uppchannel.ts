@@ -237,6 +237,12 @@ export class CanalUppchannel implements Canal {
       }
       return { sucesso: true, itens };
     },
+    // Só o status decide; do corpo, apenas se é JSON (uma página de manutenção com 200 não prova que a chave vale).
+    testarLigacao: async (cred, { tempoLimiteMs }) => {
+      const r = await this.cliente.chamar(cred, requisicaoListarCatalogo('equipes', 1), { tempoLimiteMs });
+      if (r.status === 401 || r.status === 403) return 'RECUSADA';
+      return r.status !== null && r.status >= 200 && r.status < 300 && r.corpo !== null ? 'FUNCIONOU' : 'INDISPONIVEL';
+    },
     // Mesmos endpoints e mesmo retorno de antes; a falha agora diz qual consulta falhou e como (pendência 4.12), sem corpo, token nem id.
     obterPainel: async (cred, painelId): Promise<ResultadoPainel> => {
       if (!cred.uppchannelToken || !idDoCanalSeguro(painelId)) return { sucesso: false, painel: null };

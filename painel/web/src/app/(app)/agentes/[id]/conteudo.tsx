@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Alerta, Botao, BotaoLink, CabecalhoPagina, Campo, EsqueletoPagina, EstadoErro, EstadoVazio, Gaveta, Icone, ModalConfirmacao, Pagina, Select, Selo, useToast } from '@/componentes';
+import { Alerta, Botao, BotaoLink, CabecalhoPagina, Campo, EsqueletoPagina, EstadoErro, EstadoVazio, Gaveta, Icone, LinkTexto, ModalConfirmacao, Pagina, Select, Selo, useToast } from '@/componentes';
 import { useSobreposicao } from '@/componentes/foco';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
@@ -150,14 +150,14 @@ function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['p
 function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>>; produtosNaBase: ProdutosNaBase | null }) {
   const router = useRouter();
   const toast = useToast();
-  const { tratarErro, marcarExpirada } = useSessao();
+  const { sessao, tratarErro, marcarExpirada } = useSessao();
   const { api, raiz, dadosEmpresa, empresaId, nomeDaEmpresa, empresa, linkDaEmpresa, falar } = useAmbienteAgentes();
   const naUpp = empresa !== null;
 
   // ----- apoios -----
   const validacaoCarga = useCarregar((s) => api.validacao(agenteId, s), [agenteId]);
-  // Estimativa de consumo por mensagem: recalculada depois de cada salvamento (junto da validação). Falha não atrapalha a edição.
-  const consumoCarga = useCarregar((s) => api.estimarConsumo(agenteId, s).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [agenteId]);
+  // Estimativa de consumo por mensagem, só para a Upp (E7.3): recalculada depois de cada salvamento (junto da validação). Falha não atrapalha a edição.
+  const consumoCarga = useCarregar(async (s) => !naUpp ? null : api.estimarConsumo(agenteId, s).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }), [agenteId]);
   const provedoresCarga = useCarregar((s) => api.provedores(s), [empresaId]);
   const perfisCarga = useCarregar((s) => api.perfisDisponiveis(s), [empresaId]);
 
@@ -465,7 +465,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const etapasComPendencia = etapas.filter((e) => (pendenciasPorEtapa.get(e.id) ?? 0) > 0);
   const pendenciasGerais = v?.etapas.find((e) => e.id === 'revisao')?.pendencias ?? [];
   const bloqueantesGerais = pendenciasGerais.filter((p) => p.bloqueia);
-  // O webhook ja esta no bloco "Consumo e webhook": o aviso geral que diz o mesmo nao se repete.
+  // A falta do endereço ja esta no bloco recolhido da ligação: o aviso geral que diz o mesmo nao se repete.
   const avisosGerais = pendenciasGerais.filter((p) => !p.bloqueia && p.codigo !== 'SEM_CANAL');
   let motivoPublicar: string | null = null;
   if (arquivado) motivoPublicar = `${naUpp ? 'Reative' : 'Restaure'} o agente para poder publicar.`;
@@ -525,20 +525,28 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
     return () => window.clearInterval(t);
   }, [esperandoCard, atualizarEstado]);
 
-  // Consumo e webhook: um bloco so, recolhido, com a situacao de cada um no resumo. Na tela larga fica acima das etapas; na estreita
-  // (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar. O titulo "Consumo e webhook" foi
-  // aprovado pelo Joao em 21/12; os demais textos do bloco ja existiam.
-  const blocoConsumoWebhook = arquivado ? null : (
+  // Ligação com o Uppchannel (para a Upp, "Consumo e webhook", com a estimativa): um bloco so, recolhido, com a situacao no resumo. Na tela
+  // larga fica acima das etapas; na estreita (celular) vai para depois do cartao da etapa, para o conteudo da etapa aparecer sem rolar.
+  const blocoLigacao = arquivado ? null : (
     <details className="u-editor__resumo">
       <summary>
-        <span className="u-editor__resumo-titulo">Consumo e webhook</span>
-        {agente.canal.configurado ? <Selo status="concluido">Webhook ativo</Selo> : <Selo status="pendente">Webhook ainda não gerado</Selo>}
+        <span className="u-editor__resumo-titulo">{naUpp ? 'Consumo e webhook' : 'Ligação com o Uppchannel'}</span>
+        {agente.canal.configurado ? <Selo status="concluido">{naUpp ? 'Webhook ativo' : 'Pronto para receber mensagens'}</Selo> : <Selo status="pendente">{naUpp ? 'Webhook ainda não gerado' : 'Falta ligar ao Uppchannel'}</Selo>}
         <Icone nome="chevron-baixo" />
       </summary>
       <div className="u-stack u-editor__resumo-corpo">
         {/* Publicado sem webhook: o alerta fica FORA do bloco (acima), para aparecer sem abrir. Aqui, só antes da primeira publicação. */}
         {!agente.canal.configurado && !agente.versaoPublicada && <AvisoSemWebhook publicado={false} aoGerar={() => setWebhookAberto(true)} />}
-        <IndicadorConsumo />
+        {naUpp ? (
+          <IndicadorConsumo />
+        ) : (
+          <>
+            {agente.canal.configurado && sessao.papel === 'CLIENTE_GESTOR' && (
+              <div><Botao variante="outline-primary" tamanho="sm" onClick={() => setWebhookAberto(true)}>Ver endereço de ligação</Botao></div>
+            )}
+            <p className="u-help">Em Integração você vê o que está ligado. <LinkTexto href="/integracao">Abrir Integração</LinkTexto></p>
+          </>
+        )}
       </div>
     </details>
   );
@@ -635,7 +643,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
         <div className="u-stack u-editor__avisos">
           {/* EMP-6: junto do aviso de ajustes nao publicados do agente (selo acima). */}
           {!arquivado && <AvisoEmpresaNaoPublicada />}
-          {/* Fora do bloco recolhido "Consumo e webhook": o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
+          {/* Fora do bloco recolhido da ligação: o agente está no ar e não recebe conversa nenhuma, tem de aparecer sem abrir nada. */}
           {!arquivado && agente.versaoPublicada && !agente.canal.configurado && <AvisoSemWebhook publicado aoGerar={() => setWebhookAberto(true)} />}
           {/* Também fora do bloco recolhido: publicado e sem o token do Uppchannel, o agente responde e a resposta não sai. */}
           {!arquivado && agente.versaoPublicada && <AvisoSemTokenUppchannel agenteId={agenteId} />}
@@ -667,7 +675,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
             </Alerta>
           )}
           {agente.restauradoDaVersao !== null && !arquivado && <Alerta tom="info">Este rascunho veio da versão {agente.restauradoDaVersao}. Publique para que ele atenda clientes.</Alerta>}
-          {!estreita && blocoConsumoWebhook}
+          {!estreita && blocoLigacao}
         </div>
 
         <div className={paginaDoTeste ? 'u-editor__grade u-editor__grade--teste' : 'u-editor__grade'}>
@@ -747,7 +755,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
                 )}
               </footer>
             </section>
-            {estreita && blocoConsumoWebhook}
+            {estreita && blocoLigacao}
           </div>
 
           {mostrarDock && <aside className="u-editor__teste" aria-label="Teste do agente">{painelTeste(() => setTesteEscolha(false))}</aside>}

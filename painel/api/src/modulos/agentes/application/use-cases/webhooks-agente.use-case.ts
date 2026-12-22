@@ -167,7 +167,7 @@ export class WebhooksAgenteUseCase {
   }
 
   private escopoGestor(ctx: ContextoAcesso): ContextoAcesso {
-    if (!ehPapelGestor(ctx.papel)) throw new ErroProibido('Só o gestor da empresa gera o webhook do agente.');
+    if (!ehPapelGestor(ctx.papel)) throw new ErroProibido('Só o gestor da empresa gera o endereço de ligação do agente.');
     return ctx.paraTenant(ctx.exigirTenant());
   }
 

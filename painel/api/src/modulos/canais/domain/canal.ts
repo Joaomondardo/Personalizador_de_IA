@@ -221,7 +221,12 @@ export interface CanalCatalogo {
   listar(credenciais: CredenciaisCanal, recurso: RecursoCatalogo): Promise<ResultadoCatalogo>;
   /** Um painel de CRM com suas etapas e motivos de perda (duas consultas ao canal). */
   obterPainel(credenciais: CredenciaisCanal, painelId: string): Promise<ResultadoPainel>;
+  /** "Testar ligação": UMA leitura (a primeira página de equipes) só para saber se a chave vale. Nunca devolve o que leu. */
+  testarLigacao(credenciais: CredenciaisCanal, opcoes: { tempoLimiteMs: number }): Promise<ResultadoLigacao>;
 }
+
+/** `RECUSADA`: o canal respondeu que a chave não vale. `INDISPONIVEL`: sem resposta, erro do canal ou resposta que não é da API. */
+export type ResultadoLigacao = 'FUNCIONOU' | 'RECUSADA' | 'INDISPONIVEL';
 
 /**
  * Atendimento (sessão) do canal para os números do atendimento: só o que vira conta. Contato, telefone, prévia e texto de mensagem NUNCA entram

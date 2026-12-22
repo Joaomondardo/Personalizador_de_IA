@@ -556,6 +556,16 @@ Especificação: `docs/especificacoes/dev-363-produtos-na-base.md`.
 
 ---
 
+### Como ficou na ligação com o Uppchannel (E7.2 e E7.3, 22/12)
+
+- **Rota nova: `POST /tenant/integration/test`**, sem corpo, só para o gestor da empresa (leitor e Upp recebem 403). Resposta 200: `{ resultado, mensagem }`, com `resultado` igual a `FUNCIONOU`, `RECUSADA` ou `INDISPONIVEL`. `mensagem` é a frase pronta para a tela.
+- **O que faz:** uma leitura da primeira página de equipes (`GET /core/v2/department`), com a chave guardada da empresa da sessão. Não depende de `EQUIPES_FONTE`. No 401, tenta a outra forma do cabeçalho (com ou sem "Bearer"), como o envio das respostas. Em `MODO_DEMONSTRACAO`, o canal simulado responde `FUNCIONOU`.
+- **`RECUSADA`** é 401 ou 403 do Uppchannel. Qualquer outro erro, falta de resposta em 10 segundos ou resposta que não é JSON dá `INDISPONIVEL`.
+- **Erros:** 409 `SEM_CHAVE_DE_ACESSO` (nada foi lido) e 429 `LIMITE_POR_MINUTO`, com `detalhes.aguardarSegundos`. O limite é de 5 testes por minuto por empresa e vale por processo da API.
+- **Auditoria:** `tenant.integracao_testada`, com `mudancas: { resultado }`. A chave, os nomes de equipes e o corpo da resposta não vão para a resposta, o log nem a auditoria.
+- **Só palavras mudaram** nas mensagens da API que o cliente lê (`SEM_CANAL` e os 403 do endereço de ligação). Rotas, campos (`uppchannelToken`, `tokenFinal`) e códigos de erro são os mesmos.
+- **Estimativa de consumo:** o editor do cliente não chama mais `POST /agents/:id/token-estimate`. A rota continua; a Upp usa a dela.
+
 ## 8. Resumo
 
 | Contrato | Dono | O que o João precisa dele | Status |
