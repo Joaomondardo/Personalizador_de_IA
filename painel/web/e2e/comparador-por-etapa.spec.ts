@@ -261,6 +261,8 @@ test.describe('revisão final', () => {
     await expect(janela.locator('.u-revisao__etapa').first()).toBeVisible();
     await expect(janela.locator('.u-revisao__pendencia')).toHaveCount(0);
     await expect(janela.getByText(/Cadastre o horário/)).toHaveCount(0);
+    // O objetivo não usa horário e nada foi preenchido: a etapa nem aparece (João, 21/12).
+    await expect(janela.getByText('Horário da equipe')).toHaveCount(0);
     await page.screenshot({ path: process.env.FOTO_GESTOR ?? test.info().outputPath('gestor.png') });
     await janela.getByRole('button', { name: /^Publicar/ }).click();
     await expect(janela).toBeHidden({ timeout: 30_000 });

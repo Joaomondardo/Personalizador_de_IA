@@ -10,7 +10,7 @@ import {
 
 describe('prazos de retenção', () => {
   it('padrão do produto e mapeamento para as tabelas', () => {
-    expect(PRAZOS_PADRAO).toEqual({ rastro: 90, testeMensagens: 30, consumo: 365, consumoVisao: 365, acoes: 365, auditoria: 365 });
+    expect(PRAZOS_PADRAO).toEqual({ rastro: 90, testeMensagens: 30, consumo: 365, consumoVisao: 365, acoes: 365, auditoria: 365, checagensConflito: 90 });
     expect(TABELA_DA_CATEGORIA).toEqual({
       rastro: 'execution_traces',
       testeMensagens: 'test_messages',
@@ -18,11 +18,12 @@ describe('prazos de retenção', () => {
       consumoVisao: 'vision_usages',
       acoes: 'action_logs',
       auditoria: 'audit_logs',
+      checagensConflito: 'checagens_conflito',
     });
   });
 
   it('pisos espelham a função SQL e o padrão nunca fica abaixo do piso', () => {
-    expect(PISO_DIAS).toEqual({ execution_traces: 7, test_messages: 7, token_audits: 90, vision_usages: 90, action_logs: 90, audit_logs: 180 });
+    expect(PISO_DIAS).toEqual({ execution_traces: 7, test_messages: 7, token_audits: 90, vision_usages: 90, action_logs: 90, audit_logs: 180, checagens_conflito: 90 });
     for (const c of CATEGORIAS_RETENCAO) expect(PRAZOS_PADRAO[c]).toBeGreaterThanOrEqual(PISO_DIAS[TABELA_DA_CATEGORIA[c]]);
   });
 
@@ -38,6 +39,7 @@ describe('prazos de retenção', () => {
       consumoVisao: 365,
       acoes: 180,
       auditoria: 400,
+      checagensConflito: 90,
     });
   });
 

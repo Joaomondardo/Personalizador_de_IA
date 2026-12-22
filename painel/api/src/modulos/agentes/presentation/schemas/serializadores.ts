@@ -10,6 +10,7 @@ export const serializarVersao = (v: ItemVersao) => ({
   nota: v.nota,
   origem: v.origem,
   vigente: v.vigente,
+  publicadaComConflito: v.publicadaComConflito,
 });
 
 export const serializarDetalheVersao = (v: DetalheVersao) => ({

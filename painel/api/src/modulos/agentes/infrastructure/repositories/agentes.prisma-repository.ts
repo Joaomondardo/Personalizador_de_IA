@@ -366,12 +366,14 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
 
   listarVersoes(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<ResumoVersao[]> {
     const tenantId = ctx.exigirTenant();
+    // `publicadaComConflito` vem da marca congelada em `config.meta` (DEV-364); a config inteira não sai do banco só para isso.
     return this.prisma.executar(ctx, t, (tx) =>
-      tx.agentVersion.findMany({
-        where: { agentId: agenteId, tenantId },
-        orderBy: { numero: 'desc' },
-        select: { id: true, numero: true, autorNome: true, criadoEm: true, nota: true, origem: true, hash: true },
-      }),
+      tx.$queryRaw<ResumoVersao[]>`
+        SELECT id::text AS id, numero, autor_nome AS "autorNome", criado_em AS "criadoEm", nota, origem, hash,
+               COALESCE((config #>> '{meta,conflitoConfirmado}') = 'true', false) AS "publicadaComConflito"
+          FROM agent_versions
+         WHERE agent_id = ${agenteId}::uuid AND tenant_id = ${tenantId}::uuid
+         ORDER BY numero DESC`,
     );
   }
 

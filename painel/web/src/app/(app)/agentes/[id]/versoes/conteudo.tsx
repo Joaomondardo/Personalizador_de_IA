@@ -213,6 +213,8 @@ export function ConteudoVersoes() {
                   <span className="u-versao__titulo">Versão {v.numero}</span>
                   {v.vigente && <Selo status="ativo">Vigente</Selo>}
                   {v.origem === 'RESTAURACAO' && <Selo>Restaurada</Selo>}
+                  {/* DEV-364: selo de quem publicou mesmo com o aviso de regras em conflito (texto aprovado pelo João, 21/12). */}
+                  {v.publicadaComConflito && <Selo status="pendente">Publicada com conflito confirmado</Selo>}
                 </div>
                 <p className="u-apoio">Por {v.autorNome} em {formatarDataHora(v.criadoEm)}</p>
                 <p className="u-versao__nota">{v.nota || 'Sem nota.'}</p>

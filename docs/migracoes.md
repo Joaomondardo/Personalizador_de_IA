@@ -49,6 +49,7 @@ O Prisma não enxerga índice com `WHERE`: não tenta apagar, mas também não r
 | `tenants_um_master` | Só existe uma conta Upp |
 | `agents_canal_unico` | Um canal ligado a um único agente ativo por empresa |
 | `action_logs_idempotencia` | A mesma ação não é registrada duas vezes para a mesma mensagem |
+| `checagens_conflito_agente_assinatura_key` | Uma checagem de conflito que rodou por agente e assinatura (a que não rodou não conta) |
 | `jobs_agente_fila_idx` | Consulta da fila por agente |
 | `failed_messages_expira_idx` | Limpeza das mensagens com falha |
 | `conversation_trace_summaries_falhas_idx` | Lista de conversas com falha |
@@ -61,7 +62,7 @@ npm run banco:conferir
 
 O script `painel/api/scripts/conferir-indices.mjs` falha (código de saída 1) se:
 
-- alguma migração depois da `0001_inicial` tiver `DROP INDEX` de um dos 13 índices acima;
+- alguma migração depois da `0001_inicial` tiver `DROP INDEX` de um dos 14 índices acima;
 - algum deles não existir no banco, ou existir com definição diferente.
 
 Para conferir só os arquivos, sem banco: `npm --prefix painel/api run banco:conferir -- --sem-banco`.

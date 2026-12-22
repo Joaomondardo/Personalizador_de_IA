@@ -21,6 +21,10 @@ export class ProvedoresApiService implements ProvedoresApi {
     return this.consultas.chaveParaEmbedding(ctx, t);
   }
 
+  chaveParaChecagem(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
+    return this.consultas.chaveParaChecagem(ctx, t);
+  }
+
   provedorParaRespostaDeBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ProvedorParaRespostaDeBase | null> {
     return this.consultas.provedorParaRespostaDeBase(ctx, t);
   }

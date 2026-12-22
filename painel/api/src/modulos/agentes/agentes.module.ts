@@ -3,8 +3,10 @@ import { ProvedoresApi } from '../provedores/application/api/provedores.api';
 import { AgentesApiService } from './application/api/agentes-api.service';
 import { AgentesApi } from './application/api/agentes.api';
 import { AGENTES_REPOSITORIO, CONFIGURACAO_MOTOR } from './application/ports/agentes-repositorio.port';
+import { CHECAGENS_CONFLITO_REPOSITORIO } from './application/ports/checagens-conflito-repositorio.port';
 import { CODIFICADOR_TOKENS, type CodificadorTokens } from './application/ports/codificador-tokens.port';
 import { AvaliadorAgente } from './application/services/avaliador-agente';
+import { ChecagemConflitoService } from './application/services/checagem-conflito.service';
 import { ConferidorDestinos } from './application/services/conferidor-destinos';
 import { EstimadorConsumo } from './application/services/estimador-consumo';
 import { ConsultaUsoProvedorAgentes } from './application/services/consulta-uso-provedor';
@@ -36,7 +38,9 @@ import { RevisaoFinalUseCase } from './application/use-cases/revisao-final.use-c
 import { RestaurarVersaoUseCase } from './application/use-cases/restaurar-versao.use-case';
 import { CodificadorTokensGpt } from './infrastructure/adapters/codificador-tokens';
 import { BaseRevisadaListener } from './infrastructure/adapters/base-revisada.listener';
+import { verificadorConflitosProvider } from './infrastructure/adapters/verificador-conflitos.factory';
 import { AgentesPrismaRepository } from './infrastructure/repositories/agentes.prisma-repository';
+import { ChecagensConflitoPrismaRepository } from './infrastructure/repositories/checagens-conflito.prisma-repository';
 import { AgentesController } from './presentation/controllers/agentes.controller';
 import { UsoDaBaseController } from './presentation/controllers/uso-da-base.controller';
 import { AgentesUppController } from './presentation/controllers/agentes-upp.controller';
@@ -51,6 +55,10 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     AgentesPrismaRepository,
     { provide: AGENTES_REPOSITORIO, useExisting: AgentesPrismaRepository },
     { provide: CONFIGURACAO_MOTOR, useExisting: AgentesPrismaRepository },
+    ChecagensConflitoPrismaRepository,
+    { provide: CHECAGENS_CONFLITO_REPOSITORIO, useExisting: ChecagensConflitoPrismaRepository },
+    // Em demonstração o verificador não toca em rede nem em chave; fora dela chama a OpenAI com a chave da Upp (DEV-364).
+    verificadorConflitosProvider,
     BaseRevisadaListener,
     CodificadorTokensGpt,
     { provide: CODIFICADOR_TOKENS, useExisting: CodificadorTokensGpt },
@@ -58,6 +66,7 @@ import { WebhooksAgenteController } from './presentation/controllers/webhooks-ag
     ServicoAgente,
     AvaliadorAgente,
     ConferidorDestinos,
+    ChecagemConflitoService,
     EstimadorConsumo,
     ControleAcesso,
     ConsultaUsoProvedorAgentes,

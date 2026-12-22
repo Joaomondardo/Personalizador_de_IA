@@ -11,6 +11,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum SituacaoChecagem {
+  SEM_CONFLITO
+  COM_CONFLITO
+  NAO_RODOU
+}
+
+enum ModoChecagem {
+  REAL
+  DEMONSTRACAO
+}
+
 enum Papel {
   MASTER
   UPP
@@ -104,6 +115,7 @@ model Tenant {
   rastrosExecucao ExecutionTrace[]
   conversationTraceSummaries ConversationTraceSummary[]
   visionUsages VisionUsage[]
+  checagensConflito ChecagemConflito[]
   visionDailyPages VisionDailyPages[]
   empresaRascunho EmpresaRascunho?
   empresaVersoes  EmpresaVersao[]
@@ -305,6 +317,7 @@ model Agent {
   versaoPublicada AgentVersion?        @relation("VersaoPublicada", fields: [versaoPublicadaId], references: [id])
   versoes         AgentVersion[]       @relation("Versoes")
   basesVinculadas AgentKnowledgeLink[]
+  checagensConflito ChecagemConflito[]
 
   @@index([tenantId, status])
   @@map("agents")
@@ -330,6 +343,7 @@ model AgentVersion {
 
   agent       Agent  @relation("Versoes", fields: [agentId], references: [id])
   publicadaEm Agent? @relation("VersaoPublicada")
+  checagensConflito ChecagemConflito[]
 
   @@unique([agentId, numero])
   @@index([tenantId])
@@ -887,6 +901,43 @@ model VisionDailyPages {
 
   @@id([tenantId, dia])
   @@map("vision_daily_pages")
+}
+
+/// Checagem de conflito entre as regras na publicação (DEV-364). Uma linha por checagem que rodou ou tentou rodar; a dispensada não grava.
+/// Não é imutável: a confirmação de quem publicou mesmo assim e `versao_id` são gravados depois. A frase da IA fica em `resultado` (sob RLS),
+/// nunca na auditoria. Apagada 90 dias depois de `criado_em` pelo módulo de retenção. O índice único parcial `(agent_id, assinatura)` onde
+/// `situacao <> 'NAO_RODOU'` só existe em SQL (docs/migracoes.md, grupo B).
+model ChecagemConflito {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String           @map("tenant_id") @db.Uuid
+  agentId            String           @map("agent_id") @db.Uuid
+  assinatura         String
+  rascunhoHash       String           @map("rascunho_hash")
+  situacao           SituacaoChecagem
+  motivoNaoRodou     String?          @map("motivo_nao_rodou")
+  modo               ModoChecagem
+  modelo             String
+  versaoInstrucao    Int              @map("versao_instrucao")
+  resultado          Json?
+  tokensEntrada      Int              @default(0) @map("tokens_entrada")
+  tokensSaida        Int              @default(0) @map("tokens_saida")
+  duracaoMs          Int              @default(0) @map("duracao_ms")
+  provedorId         String?          @map("provedor_id") @db.Uuid
+  confirmadoPorId    String?          @map("confirmado_por_id") @db.Uuid
+  confirmadoPorNome  String?          @map("confirmado_por_nome")
+  confirmadoPorPapel String?          @map("confirmado_por_papel")
+  confirmadoEm       DateTime?        @map("confirmado_em") @db.Timestamptz
+  versaoId           String?          @map("versao_id") @db.Uuid
+  criadoEm           DateTime         @default(now()) @map("criado_em") @db.Timestamptz
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id])
+  agent  Agent         @relation(fields: [agentId], references: [id])
+  versao AgentVersion? @relation(fields: [versaoId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, criadoEm], map: "checagens_conflito_tenant_id_criado_em_idx")
+  @@index([criadoEm], map: "checagens_conflito_criado_em_idx")
+  @@index([agentId], map: "checagens_conflito_agent_id_idx")
+  @@map("checagens_conflito")
 }
 
 /// Livro imutável de quem tem acesso à conta Upp: administrador (MASTER) ou equipe (UPP, migração 0018; DEV-361, P13), um por pessoa (ADR sessao-administrativa-e-papel-master §6). Só inserção.

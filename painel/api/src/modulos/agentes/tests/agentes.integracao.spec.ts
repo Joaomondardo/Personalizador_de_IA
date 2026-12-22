@@ -46,6 +46,7 @@ import { DuplicarAgenteUseCase } from '../application/use-cases/duplicar-agente.
 import { ListarAgentesUseCase } from '../application/use-cases/listar-agentes.use-case';
 import { ObterAgenteUseCase } from '../application/use-cases/obter-agente.use-case';
 import { ObterAcessoUseCase } from '../application/use-cases/obter-acesso.use-case';
+import { ChecagemConflitoService } from '../application/services/checagem-conflito.service';
 import { ConferidorDestinos } from '../application/services/conferidor-destinos';
 import { ObterValidacaoUseCase } from '../application/use-cases/obter-validacao.use-case';
 import { RevisaoFinalUseCase } from '../application/use-cases/revisao-final.use-case';
@@ -54,7 +55,9 @@ import { PublicarAgenteUseCase } from '../application/use-cases/publicar-agente.
 import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empresa-prompt.use-case';
 import { RegistrarTesteValidoUseCase } from '../application/use-cases/registrar-teste-valido.use-case';
 import { RestaurarVersaoUseCase } from '../application/use-cases/restaurar-versao.use-case';
+import { VerificadorConflitosDemonstracao } from '../infrastructure/adapters/verificador-conflitos.demonstracao';
 import { AgentesPrismaRepository } from '../infrastructure/repositories/agentes.prisma-repository';
+import { ChecagensConflitoPrismaRepository } from '../infrastructure/repositories/checagens-conflito.prisma-repository';
 import { REGRAS_PROTEGIDAS_PADRAO } from '../../perfis/domain/campos';
 const sufixo = randomUUID().slice(0, 8);
 const tenantA = randomUUID();
@@ -265,9 +268,10 @@ beforeAll(async () => {
   const estimador = new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas));
   const conferidor = new ConferidorDestinos({ listarCatalogo: async () => ({ itens: [] }) } as never);
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
-  publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor);
+  const checagem = new ChecagemConflitoService(new VerificadorConflitosDemonstracao(), new ChecagensConflitoPrismaRepository(prisma), carregarAmbiente());
+  publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor, checagem);
   versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
-  revisaoFinal = new RevisaoFinalUseCase(servico, avaliador, validacao, versoes, empresas);
+  revisaoFinal = new RevisaoFinalUseCase(servico, avaliador, validacao, versoes, empresas, checagem);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
   const filaRepo = new FilaPrismaRepository(prisma);
   const fila = new FilaApiService(new EnfileirarJobUseCase(filaRepo), new RegistroHandlers(), filaRepo);
@@ -1429,11 +1433,11 @@ describe('agentes (Postgres real)', () => {
       const ev = ultimaPublicacao()!;
       // O bloco `consumo` é só medida (números e códigos; nunca texto).
       expect(ev.mudancas).toMatchObject({ versao: 1, nota: 'Direto', testada: false });
-      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
+      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['checagem', 'conflitoConfirmado', 'consumo', 'nota', 'testada', 'versao']);
       expect(JSON.stringify((ev.mudancas as { consumo: unknown }).consumo)).not.toMatch(/[A-Za-zÀ-ú]{25,}/);
       const prompt = (await api.obterVersaoPublicada(gestorA, a.id))!.promptCompilado;
       expect(JSON.stringify(ev)).not.toContain(prompt.slice(0, 80));
-      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
+      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['checagem', 'conflitoConfirmado', 'consumo', 'nota', 'testada', 'versao']);
       await limpar(gestorA);
     });
 
@@ -1662,8 +1666,19 @@ describe('agentes (Postgres real)', () => {
           const r = await revisaoFinal.executar(gestorA, a.id);
           return [...r.pendencias, ...r.etapas.flatMap((e) => e.pendencias)].filter((p) => p.bloqueia).map((p) => p.codigo);
         };
+        const temHorario = async () => (await revisaoFinal.executar(gestorA, a.id)).etapas.some((e) => e.etapa === 'horarios');
+        await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [] } });
+        // Objetivo que não exige horário e nada preenchido: a etapa nem aparece (João, 21/12). Preenchida, aparece.
         expect(await codigos('relatorio-agentes')).toEqual([]);
+        expect(await temHorario()).toBe(false);
+        await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '18:00' }] } });
+        expect(await temHorario()).toBe(true);
+        // Apagar o horário de uma versão publicada é mudança: continua à vista.
+        await publicarNaRevisaoAtual(gestorA, a.id, 'Com horário');
+        await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [] } });
+        expect(await temHorario()).toBe(true);
         expect(await codigos('relatorio-completo')).toEqual(['HORARIO_NAO_DEFINIDO']);
+        expect(await temHorario()).toBe(true);
       } finally {
         await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
         await limpar(gestorA);

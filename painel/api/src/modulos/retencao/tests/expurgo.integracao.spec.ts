@@ -200,7 +200,7 @@ describe('expurgar_vencidos no Postgres', () => {
   });
 
   it('os pisos do banco são os documentados em PISO_DIAS', () => {
-    expect(PISO_DIAS).toEqual({ execution_traces: 7, test_messages: 7, token_audits: 90, vision_usages: 90, action_logs: 90, audit_logs: 180 });
+    expect(PISO_DIAS).toEqual({ execution_traces: 7, test_messages: 7, token_audits: 90, vision_usages: 90, action_logs: 90, audit_logs: 180, checagens_conflito: 90 });
   });
 
   it.each(['agent_versions', 'tenants', 'settings', 'audit_logs; DROP TABLE tenants', ''])('recusa tabela fora da lista: %s', async (tabela) => {
@@ -293,14 +293,14 @@ describe('ExpurgarVencidosUseCase com o repositório Prisma', () => {
   });
 
   it('lê settings.retencao.dias e respeita um prazo maior configurado', async () => {
-    const maximo = Object.fromEntries(['rastro', 'testeMensagens', 'consumo', 'consumoVisao', 'acoes', 'auditoria'].map((c) => [c, PRAZO_MAXIMO_DIAS]));
+    const maximo = Object.fromEntries(['rastro', 'testeMensagens', 'consumo', 'consumoVisao', 'acoes', 'auditoria', 'checagensConflito'].map((c) => [c, PRAZO_MAXIMO_DIAS]));
     await dono.query(
       `INSERT INTO settings (chave, valor, atualizado_em) VALUES ($1, $2::jsonb, now())
        ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor, atualizado_em = now()`,
       [CHAVE_RETENCAO_DIAS, JSON.stringify(maximo)]);
     const uc = new ExpurgarVencidosUseCase(new RetencaoPrismaRepository(prisma));
     const r = await uc.executar();
-    expect(r.map((t) => [t.tabela, t.dias, t.erro])).toEqual(TABELAS.map((t) => [t, PRAZO_MAXIMO_DIAS, undefined]));
+    expect(r.map((t) => [t.tabela, t.dias, t.erro])).toEqual([...TABELAS, 'checagens_conflito'].map((t) => [t, PRAZO_MAXIMO_DIAS, undefined]));
     expect(r.find((t) => t.tabela === 'execution_traces')?.apagadas).toBe(1);
     expect(await existe(dono, 'execution_traces', fixas.tracesAntigo)).toBe(false);
     // 3600 dias: o padrão (90) apagaria; o prazo configurado (3650) guarda.
