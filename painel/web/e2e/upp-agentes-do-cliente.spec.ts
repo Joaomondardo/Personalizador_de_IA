@@ -92,8 +92,8 @@ for (const papel of ['MASTER', 'UPP'] as const) {
     criados.push(id);
     await expect(faixa(page)).toContainText('O cliente vê suas alterações como "Equipe Upp".');
     await expect(page).toHaveTitle(`${nome} · ${nomeEmpresa} · Personalizador`);
-    // O teste pela Upp é outra entrega: nada de botão que a API recusaria.
-    await expect(page.getByRole('button', { name: /^Testar/ })).toHaveCount(0);
+    // Em tela larga, o chat de teste já abre ao lado do editor.
+    await expect(page.getByRole('region', { name: 'Chat de teste' })).toBeVisible();
 
     // O horário da equipe é o que falta para publicar.
     const revisaoBase = (await upp.get(`${ROTA}/${id}`)).corpo.revisaoRascunho;
@@ -152,6 +152,54 @@ for (const tela of [{ nome: 'computador', width: 1440, height: 700 }, { nome: 'c
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test('a Upp conversa com o agente no chat de teste, vê os detalhes, e o cliente não vê a conversa dela', async ({ page }) => {
+  const { id } = await novoAgente();
+  await publicar(id);
+  const chamadas: string[] = [];
+  page.on('request', (r) => {
+    const caminho = new URL(r.url()).pathname;
+    if (caminho.startsWith('/api/')) chamadas.push(caminho.slice(4));
+  });
+  await abrirEditor(page, id);
+  const chat = page.getByRole('region', { name: 'Chat de teste' });
+  await chat.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Vocês abrem sábado?');
+  await chat.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await expect(chat.getByRole('log', { name: 'Conversa de teste' })).toContainText('Vocês abrem sábado?');
+  await expect(chat.getByText('Ver detalhes').first()).toBeVisible({ timeout: 30_000 });
+  expect(chamadas).toContain(`${ROTA}/${id}/test/messages`);
+  expect(chamadas.filter((c) => c.startsWith('/agents'))).toEqual([]);
+  expect((await cliente.get(`/agents/${id}/test`)).corpo).toMatchObject({ conversaId: null, mensagens: [] });
+  await expect(registro(page)).toContainText('Iniciou uma conversa de teste');
+});
+
+test('cota da Upp esgotada: a tela mostra o texto da cota dela, não o da empresa', async ({ page }) => {
+  const { id } = await novoAgente();
+  const mensagem = 'A cota de 200 mensagens de teste da Upp nesta empresa acabou. Ela volta amanhã.';
+  await page.route(new RegExp(`/api${ROTA}/${id}/test/messages$`), (rota) => rota.fulfill({ status: 429, json: { codigo: 'COTA_TESTE_ATINGIDA', mensagem, detalhes: { limiteDiario: 200 } } }));
+  await abrirEditor(page, id);
+  const chat = page.getByRole('region', { name: 'Chat de teste' });
+  await chat.getByRole('textbox', { name: 'Mensagem para o agente' }).fill('Oi');
+  await chat.getByRole('button', { name: 'Enviar mensagem' }).click();
+  await expect(chat.getByText(mensagem)).toBeVisible();
+});
+
+test('publicar pela Upp avisa quando o rascunho leva alteração do cliente; o cliente não vê o aviso', async ({ page, context }) => {
+  const AVISO = 'Este rascunho tem alterações feitas pelo cliente que ainda não foram publicadas. Ao publicar, elas também vão ao ar.';
+  const { id } = await novoAgente();
+  await publicar(id);
+  const revisaoBase = (await cliente.get(`/agents/${id}`)).corpo.revisaoRascunho;
+  expect((await cliente.patch(`/agents/${id}/draft`, { patch: { 'regras.cliente': ['Não prometer prazo'] }, revisaoBase })).status).toBe(200);
+  await abrirEditor(page, id);
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: `Publicar no cliente ${nomeEmpresa}?` }).getByText(AVISO)).toBeVisible();
+  await context.clearCookies();
+  await entrarComo(context, 'alfa');
+  await page.goto(`/agentes/${id}`);
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Publicar o agente' })).toBeVisible();
+  await expect(page.getByText(AVISO)).toHaveCount(0);
+});
 
 test('a etapa diz quais campos o cliente não vê', async ({ page }) => {
   const { id } = await novoAgente();

@@ -7,7 +7,8 @@ import { mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useMedia } from '@/lib/usarMedia';
 import { detalhesDe } from '../../../../_api/agentes-http';
-import { NOMES_ACAO, TEXTO_ENCERRAMENTO, testeApi, type AcaoSimulada, type ConsumoTeste, type EstadoTeste, type FonteConsultada, type MensagemTeste, type PendenciaTeste, type RespostaTeste } from '../../../../_api/teste';
+import { NOMES_ACAO, TEXTO_ENCERRAMENTO, type AcaoSimulada, type ConsumoTeste, type EstadoTeste, type FonteConsultada, type MensagemTeste, type PendenciaTeste, type RespostaTeste } from '../../../../_api/teste';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { SimularSituacao, errosDaSimulacao, type ValoresSimulacao } from './SimularSituacao';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
 import { etapaDaPendencia } from '../_editor/vocabulario';
@@ -222,8 +223,9 @@ const idLocal = () => `local-${(contador += 1)}`;
 
 export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = [], aoIrParaEtapa, podeEnviar, testeValido, aoAguardarSalvamento, aoTesteMudou, atrasoDigitacao = 0, destinos = [], leNumerosDosAgentes = false, aoFechar, faixasEquipe = [] }: Props) {
   const { tratarErro } = useSessao();
+  const { teste, empresa, falar } = useAmbienteAgentes();
   const [rodada, setRodada] = useState(0);
-  const estado = useCarregar((s) => testeApi.obter(agenteId, s), [agenteId, rodada]);
+  const estado = useCarregar((s) => teste.obter(agenteId, s), [agenteId, rodada, teste]);
   const [itens, setItens] = useState<ItemChat[]>([]);
   const [conversaId, setConversaId] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
@@ -297,7 +299,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
     setDigitando(true);
     try {
       await aoAguardarSalvamento();
-      const r = await testeApi.enviar(agenteId, mensagem, conversaId, { contatoTeste: { nome: sim.nome, telefone: sim.telefone }, ...(sim.agora ? { agoraSimulado: instanteDeBrasilia(sim.agora) } : {}) });
+      const r = await teste.enviar(agenteId, mensagem, conversaId, { contatoTeste: { nome: sim.nome, telefone: sim.telefone }, ...(sim.agora ? { agoraSimulado: instanteDeBrasilia(sim.agora) } : {}) });
       setSimAplicada(sim);
       setEnvios((x) => x + 1);
       // A API abriu outra sessao (rascunho mudou, memoria perdida): o historico antigo nao vale mais.
@@ -334,11 +336,12 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
         } else if (e instanceof ErroApi && e.codigo === 'TESTE_EM_ANDAMENTO') {
           setErro({ tom: 'info', titulo: 'Já existe um teste em andamento', texto: 'Espere a resposta do agente e envie de novo.' });
         } else if (e instanceof ErroApi && e.codigo === 'TESTES_SIMULTANEOS') {
-          setErro({ tom: 'info', titulo: 'Testes em andamento', texto: 'Já há dois testes em andamento na sua empresa. Tente de novo em alguns segundos.' });
+          setErro({ tom: 'info', titulo: 'Testes em andamento', texto: falar('Já há dois testes em andamento na sua empresa. Tente de novo em alguns segundos.') });
         } else if (e instanceof ErroApi && e.codigo === 'COTA_TESTE_ATINGIDA') {
           const limite = detalhesDe<{ limiteDiario?: number }>(e)?.limiteDiario;
           const quanto = typeof limite === 'number' ? `${new Intl.NumberFormat('pt-BR').format(limite)} mensagens de teste` : 'mensagens de teste';
-          setErro({ tom: 'warning', titulo: 'Limite diário de testes atingido', texto: `A empresa atingiu o limite de ${quanto} por dia. O limite renova amanhã.` });
+          setErro({ tom: 'warning', titulo: 'Limite diário de testes atingido', // A Upp tem cota própria nesta empresa: o texto dela vem da API.
+            texto: empresa ? e.message : `A empresa atingiu o limite de ${quanto} por dia. O limite renova amanhã.` });
         } else if (e instanceof ErroApi && e.codigo === 'TRAVA_INDISPONIVEL') {
           setErro({ tom: 'warning', titulo: 'O sistema está ocupado', texto: 'O sistema está ocupado agora. Tente de novo.' });
         } else if (e instanceof ErroApi && e.status === 403) {
@@ -364,7 +367,7 @@ export function PainelTeste({ agenteId, podeTestar, motivosBloqueio, etapas = []
     setReiniciando(true);
     setErro(null);
     try {
-      await testeApi.reiniciar(agenteId);
+      await teste.reiniciar(agenteId);
       aplicado.current = null;
       setConversaId(null);
       setConsumos({});

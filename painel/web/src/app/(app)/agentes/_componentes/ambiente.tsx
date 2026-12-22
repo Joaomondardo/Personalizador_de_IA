@@ -7,11 +7,13 @@ import { dadosEmpresaApi, produtosApi, produtosApiDe } from '../../../_api/empre
 import { habilidadesApi } from '../../../_api/habilidades';
 import { produtosNaBaseApi } from '../../../_api/produtos-na-base';
 import { semTokenUppchannel, semTokenUppchannelDe } from '../../../_api/integracao';
+import { testeApi, testeApiDe, type TesteApi } from '../../../_api/teste';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { AmbienteBasesDaEmpresa } from '../../bases/_componentes/ambiente';
 
 interface Ambiente {
   api: AgentesApi;
+  teste: TesteApi;
   dadosEmpresa: ReturnType<typeof dadosEmpresaApi>;
   produtos: typeof produtosApi;
   /** Onde vale o texto de produtos e serviços: no cadastro ou na base (DEV-363). */
@@ -37,6 +39,7 @@ export const falarComAUpp = (texto: string) => texto.replace(/([Ss])ua (empresa|
 /** Sem provedor em volta, é o cliente: as telas dele não precisam saber que este ambiente existe. */
 const DO_CLIENTE: Ambiente = {
   api: agentesApi,
+  teste: testeApi,
   dadosEmpresa: dadosEmpresaApi(),
   produtos: produtosApi,
   estadoDosProdutos: produtosNaBaseApi.atual,
@@ -64,6 +67,7 @@ export function AmbienteAgentesDaEmpresa({ id, nome, children }: { id: string; n
   const valor = useMemo<Ambiente>(
     () => ({
       api: agentesApiDe(id),
+      teste: testeApiDe(id),
       dadosEmpresa: dadosEmpresaApi(id),
       produtos: produtosApiDe(id),
       estadoDosProdutos: (sinal) => produtosNaBaseApi.obter(id, sinal),

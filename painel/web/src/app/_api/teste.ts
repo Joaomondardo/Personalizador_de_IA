@@ -90,17 +90,28 @@ export interface RespostaTeste {
   hashRascunho: string;
 }
 
-export const testeApi = {
-  obter: (id: string, sinal?: AbortSignal) => http.get<EstadoTeste>(`/agents/${id}/test`, sinal),
-  enviar: (id: string, mensagem: string, conversaId?: string | null, simulacao?: { contatoTeste?: ContatoTeste; agoraSimulado?: string }) =>
-    http.post<RespostaTeste>(`/agents/${id}/test/messages`, {
-      mensagem,
-      ...(conversaId ? { conversaId } : {}),
-      ...(simulacao?.agoraSimulado ? { agoraSimulado: simulacao.agoraSimulado } : {}),
-      ...(simulacao?.contatoTeste ? { contatoTeste: { nome: simulacao.contatoTeste.nome.trim(), telefone: simulacao.contatoTeste.telefone.trim() } } : {}),
-    }),
-  reiniciar: (id: string) => http.post<unknown>(`/agents/${id}/test/restart`),
-};
+/**
+ * Rotas do teste. Sem `tenantId`, a conta cliente nos próprios agentes (`/agents`); com `tenantId`, a equipe Upp nos de uma empresa
+ * (`/tenants/:id/agents`, DEV-361), com cota própria. A Upp recebe também `detalhes` e `trecho`.
+ */
+export function testeApiDe(tenantId?: string) {
+  const raiz = tenantId ? `/tenants/${encodeURIComponent(tenantId)}/agents` : '/agents';
+  return {
+    obter: (id: string, sinal?: AbortSignal) => http.get<EstadoTeste>(`${raiz}/${id}/test`, sinal),
+    enviar: (id: string, mensagem: string, conversaId?: string | null, simulacao?: { contatoTeste?: ContatoTeste; agoraSimulado?: string }) =>
+      http.post<RespostaTeste>(`${raiz}/${id}/test/messages`, {
+        mensagem,
+        ...(conversaId ? { conversaId } : {}),
+        ...(simulacao?.agoraSimulado ? { agoraSimulado: simulacao.agoraSimulado } : {}),
+        ...(simulacao?.contatoTeste ? { contatoTeste: { nome: simulacao.contatoTeste.nome.trim(), telefone: simulacao.contatoTeste.telefone.trim() } } : {}),
+      }),
+    reiniciar: (id: string) => http.post<unknown>(`${raiz}/${id}/test/restart`),
+  };
+}
+export type TesteApi = ReturnType<typeof testeApiDe>;
+
+/** O teste dos agentes da própria empresa (conta cliente). A tela usa `useAmbienteAgentes().teste`, que também serve à Upp. */
+export const testeApi = testeApiDe();
 
 /** Nomes das acoes em linguagem simples (vem do gateway de acoes). */
 export const NOMES_ACAO: Record<string, string> = {

@@ -393,8 +393,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
 
   // ----- teste -----
   // Agente arquivado e somente leitura: sem botao nem painel de teste.
-  // O teste pela Upp é a entrega 6 do DEV-361: até lá, a API recusa.
-  const podeUsarTeste = !arquivado && !naUpp;
+  const podeUsarTeste = !arquivado;
   // Mesmo limite do CSS (@container conteudo (min-width: 70rem)): a largura que importa e a que sobra ao lado da barra lateral.
   const largo = useLarguraConteudo(1120);
   // Celular: abaixo do limite em que as etapas viram lista ao lado (45rem no CSS). Comeca falso, como `useMedia`.
