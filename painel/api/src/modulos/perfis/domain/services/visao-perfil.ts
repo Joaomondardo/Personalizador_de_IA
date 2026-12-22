@@ -49,6 +49,7 @@ export function montarPerfilParaCliente(
     objetivos: p.objetivos,
     obrigatorios: [...perfil.obrigatorios],
     cardsBase: perfil.cardsBase.map((c) => ({ ...c, orientacoes: [...c.orientacoes] })),
+    selos: [...p.selos],
   };
 }
 
@@ -72,6 +73,7 @@ export function paraPerfilAgente(p: PerfilCompleto): PerfilAgente {
     objetivos: p.objetivos,
     obrigatorios: p.obrigatorios,
     cardsBase: p.cardsBase,
+    selos: p.selos,
   };
 }
 

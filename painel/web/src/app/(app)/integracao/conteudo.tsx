@@ -95,6 +95,16 @@ export function ConteudoIntegracao() {
                 {uppchannel.configurada ? <Selo status="concluido">Token guardado</Selo> : <Selo status="pendente">Sem token</Selo>}
                 {uppchannel.configurada && uppchannel.tokenFinal && <span className="u-apoio">Termina em {uppchannel.tokenFinal}</span>}
               </div>
+              {/* PROPOSTA (texto para a Upp): os quatro passos abaixo, só enquanto não há token. */}
+              {/* PENDENTE (texto para a Upp): onde se gera o token no Uppchannel e quem tem permissão para isso (P2 e P3). Não escrever nome de menu até a resposta. */}
+              {!uppchannel.configurada && (
+                <ol className="u-help" style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                  <li>Gere o token no Uppchannel.</li>
+                  <li>Cole o token no campo abaixo e clique em &ldquo;Guardar token&rdquo;.</li>
+                  <li>Depois de guardado, só os 4 últimos caracteres aparecem.</li>
+                  <li>O painel só descobre se o token vale quando o agente tenta responder.</li>
+                </ol>
+              )}
               {uppchannel.configurada && <p className="u-help">O painel guarda o token, mas só descobre se ele é válido quando o agente tenta enviar uma resposta ao Uppchannel. Se as respostas não chegarem, troque o token.</p>}
               <Campo
                 rotulo={uppchannel.configurada ? 'Novo token do Uppchannel' : 'Token do Uppchannel'}

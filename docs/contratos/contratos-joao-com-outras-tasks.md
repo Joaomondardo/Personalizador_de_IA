@@ -521,6 +521,12 @@ Especificação: `docs/especificacoes/dev-363-produtos-na-base.md`.
 - **C5 e C7 continuam em aberto.** A tela mostra quem usa a base e em que revisão (`GET /knowledge-bases/:id/uso`), mas não a diferença de conteúdo entre duas revisões.
 - **Restaurar uma versão do agente** traz de volta os vínculos com a revisão que ela usava. Base arquivada vem em `vinculosIndisponiveis`, e a tela de versões avisa.
 
+### Como ficou no cartão do catálogo (Frente D, PR D5, 21/12)
+
+- **`descricao` do perfil é o "Cartão"** da esteira por agente (esteira-por-agente.md, seção 3, primeira linha de cada agente). A migração 0017 troca a descrição dos 8 modelos publicados só onde ela ainda é a que a 0008 gravou.
+- **`selos`** é um campo novo do perfil: lista de textos curtos (`agent_profiles.selos`, jsonb, padrão `[]`), até 3, de 1 a 40 caracteres, sem repetir. Aparece em `GET /profiles` e `GET /profiles/:id` para o cliente e para a Upp, sem depender de permissão de campo. Ausente no `PUT /profiles/:id` = não mexe nos selos gravados; lista vazia apaga.
+- **Nada disso entra no prompt, no hash do agente nem na identidade de comportamento:** trocar o Cartão ou os selos não faz aparecer "Publique de novo" em nenhum agente publicado.
+
 ---
 
 ## 8. Resumo
