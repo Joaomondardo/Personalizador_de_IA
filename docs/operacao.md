@@ -22,6 +22,7 @@ Regras que valem para tudo abaixo:
 | `implantar.sh` | Backup, imagens, migrações, travas e subida dos serviços, em duas fases | Servidor |
 | `bootstrap-master.sh` (+ `.sql`) | Grava o primeiro MASTER da conta Upp | Servidor, operador humano em terminal |
 | `quebra-de-vidro-master.sh` (+ `.sql`) | Concede MASTER quando nenhum MASTER vigente consegue agir | Servidor, operador humano, com autorização |
+| `acessos-de-equipe.sh` (+ `.sql`) | Lista e retira os acessos de equipe da Upp. Obrigatório antes de voltar a API para uma versão sem a 0018 | Servidor, operador humano em terminal |
 | `gerar-link.sh` | Gera um link de entrada assinado (conta Upp, ou teste no lugar do Uppchannel). Descobre no banco qual é a conta Upp: `--conta-upp` só é preciso com o banco parado | Servidor |
 | `backup.sh` | `pg_dump -Fc` com rotação por rótulo | Servidor (pode ir no cron) |
 | `restaurar.sh` | Restaura um dump da mesma versão de esquema; destrutivo | Servidor |
@@ -46,7 +47,7 @@ Atualizar depois: `enviar-codigo.sh` e `./implantar.sh --pull`, com as imagens q
 
 **Atualização com a `0003_cards_dos_modelos_em_rascunho`** (só dados): o bootstrap gravou Vendedor, Customer Success, Suporte e Gestor de Atendimento com a lista de cards da base vazia e não atualiza perfil que já existe. A 0003 grava nesses 4 modelos os cards aprovados em 18/12 (`docs/especificacoes/cards-base-modelos-em-rascunho.md`), os mesmos de uma instalação nova. Só mexe no modelo que ainda está sem nenhum card; se a Upp já pôs card em algum deles pela tela, esse fica como está. Os 4 continuam em rascunho.
 
-**Atualização com a `0018_acesso_de_equipe_upp`** (DEV-361, P13): o livro de administradores passa a aceitar o acesso de equipe (papel `UPP`). Nenhuma linha muda: quem é administrador continua sendo. **Antes de voltar a API para uma versão anterior a esta, tire todos os acessos de equipe em "Administradores da Upp".** A versão anterior não lê o papel e trataria a equipe como administradora.
+**Atualização com a `0018_acesso_de_equipe_upp`** (DEV-361, P13): o livro de administradores passa a aceitar o acesso de equipe (papel `UPP`). Nenhuma linha muda: quem é administrador continua sendo. **Antes de voltar a API para uma versão sem a 0018, retire todos os acessos de equipe:** passo a passo em "Voltar a API para uma versão sem a 0018", na seção 5.
 
 ## 3. Travas da fase 2
 
@@ -82,6 +83,19 @@ O app do Uppchannel não assina o link de entrada. Por isso a entrada sem assina
 
 - `./backup.sh` grava em `BACKUP_DIR` (padrão `/opt/uppia/backups`). O cron sugerido sai no fim do `instalar-servidor.sh`.
 - `./restaurar.sh <dump>` faz um backup de segurança, para proxy, web, API e motor, e só aceita dump da mesma versão de esquema. Depois do restauro ele recria o sinal de pessoas fictícias como falso e normaliza o `tx_id`. Em produção, recusa dump com pessoa fictícia no livro. No fim, suba de novo com `./implantar.sh --sem-backup --sem-build`.
+
+### Voltar a API para uma versão sem a 0018
+
+A API anterior à `0018_acesso_de_equipe_upp` não lê o papel do livro: **quem tem acesso de equipe entraria como administrador.** Por isso, antes de voltar:
+
+1. Avise os administradores para não dar acesso de equipe até a volta terminar.
+2. `./acessos-de-equipe.sh` lista quem tem acesso de equipe. Guarde os nomes fora do servidor, para devolver o acesso depois.
+3. `./acessos-de-equipe.sh retirar=todos` faz o ensaio, sem gravar. Tenha em mãos o identificador de um administrador vigente, que é quem autoriza.
+4. `./acessos-de-equipe.sh retirar=todos aplicar=sim` pede a confirmação digitada, faz o backup e grava. O fim tem de mostrar `Acessos de equipe vigentes: 0`.
+5. Rode `./acessos-de-equipe.sh` de novo, logo antes de trocar a versão. Só siga com zero.
+6. Volte a versão (`docs/implantacao/registro-de-imagens.md`, seção 3) e registre na seção 7.
+
+Os administradores não mudam, e o banco continua com a 0018. Quando a versão nova voltar, dê os acessos outra vez pela tela "Administradores da Upp". Para tirar uma pessoa só, use `retirar=um`. O comando roda com a API no ar: quem perde o acesso sai em até 15 segundos.
 
 ## 6. Quebra de vidro do MASTER
 
