@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
+import type { ProdutosNaBase } from '../../../../_api/produtos-na-base';
 import type { CardBaseAgente, ConfigAgente, DetalheAgente, EstimativaConsumo, PerguntaObjetivo, ProvedorDisponivel, RespostasObjetivo, TomCatalogo, Validacao, VinculoBase } from '../../../../_api/agentes';
 
 export type Nivel = 'oculto' | 'leitura' | 'edicao';
@@ -40,6 +41,8 @@ export interface ContextoEditor {
   /** Nome, descricao e tipo das habilidades do perfil (vem de GET /profiles). */
   catalogoHabilidades: Record<string, { nome: string; descricao: string; tipo: string }>;
   conhecimento: { permissao: 'leitura' | 'edicao'; vinculos: VinculoBase[]; cards?: CardBaseAgente[] } | null;
+  /** Onde ficam os produtos e serviços da empresa (DEV-363). `null` = não foi possível ler: a tela segue como no cadastro, e a API recusa o que não pode. */
+  produtosNaBase: ProdutosNaBase | null;
   /** Grava a lista completa de vinculos de base (mesma fila do autosalvamento). */
   salvarVinculos: (vinculos: Array<{ baseId: string; revisaoId?: string }>) => Promise<void>;
   /**

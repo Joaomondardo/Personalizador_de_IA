@@ -410,6 +410,8 @@ export interface CampoNaoRestaurado {
 export interface ResultadoRestauracao extends DetalheAgente {
   camposNaoRestaurados: CampoNaoRestaurado[];
   camposInternosNaoRestaurados: number;
+  /** Bases da versão que foram arquivadas: o vínculo volta, mas impede a publicação até ser trocado ou removido. */
+  vinculosIndisponiveis: Array<{ baseId: string; baseNome: string; motivo: 'BASE_ARQUIVADA' }>;
 }
 
 export const ROTULO_ESTADO: Record<EstadoAgente, string> = {

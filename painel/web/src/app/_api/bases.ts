@@ -58,6 +58,22 @@ export interface RevisaoBase {
   criadoEm: string;
 }
 
+/** Quem usa a base e em que revisão (`GET /knowledge-bases/:id/uso`): a prévia de impacto antes de salvar. */
+export interface UsoDaBase {
+  baseId: string;
+  revisaoAtual: { id: string; numero: number } | null;
+  agentes: Array<{
+    agenteId: string;
+    nome: string;
+    /** Revisão escolhida no rascunho; `null` = a base já saiu do rascunho, mas segue na versão publicada. */
+    revisaoFixada: { id: string; numero: number } | null;
+    publicada: boolean;
+    publicadaNaRevisao: number | null;
+    desatualizado: boolean;
+    arquivado?: boolean;
+  }>;
+}
+
 export interface ConsultaBases {
   busca?: string;
   tipo?: TipoBase | 'TODOS';
@@ -98,6 +114,11 @@ export function basesApiDe(tenantId?: string) {
     adicionarLink: (id: string, corpo: { url: string; titulo?: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/link`, corpo),
     adicionarFaq: (id: string, corpo: { pergunta: string; resposta: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/faq`, corpo),
     editarFaq: (id: string, itemId: string, corpo: { pergunta: string; resposta: string }) => api.put<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/${itemId}`, corpo),
+    /** Agentes que usam a base e em que revisão. Só na conta cliente: a Upp não tem esta rota. */
+    uso: (id: string, sinal?: AbortSignal) => api.get<UsoDaBase>(`${raiz}/${id}/uso`, { sinal }),
+    /** Só o item copiado do cadastro (produtos e serviços) tem o texto lido e editado na base. A leitura é só da conta cliente. */
+    textoDoItem: (id: string, itemId: string, sinal?: AbortSignal) => api.get<{ texto: string }>(`${raiz}/${id}/items/${itemId}/texto`, { sinal }),
+    editarTexto: (id: string, itemId: string, texto: string) => api.put<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/${itemId}`, { texto }),
     arquivarItem: (id: string, itemId: string) => api.post<unknown>(`${raiz}/${id}/items/${itemId}/archive`),
     tentarDeNovo: (id: string, itemId: string) => api.post<{ item: ItemBase }>(`${raiz}/${id}/items/${itemId}/retry`),
   };
