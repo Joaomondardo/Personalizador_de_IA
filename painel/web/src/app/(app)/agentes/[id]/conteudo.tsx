@@ -403,7 +403,10 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
   const mostrarTela = podeUsarTeste && !largo && testeEscolha === true;
   const alternarTeste = () => setTesteEscolha(largo ? !(testeEscolha ?? true) : !(testeEscolha === true));
 
+  /** Sobe a cada mudança no teste: a conversa nova também entra no Registro da Upp. */
+  const [mudancasDoTeste, setMudancasDoTeste] = useState(0);
   const aoTesteMudou = useCallback(() => {
+    setMudancasDoTeste((n) => n + 1);
     recarregarDetalheRef.current();
     recarregarValidacaoRef.current();
   }, []);
@@ -745,7 +748,7 @@ function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string;
         </div>
         {naUpp && (
           <div className="u-agente-espaco-topo">
-            <QuadroRegistro buscar={buscarRegistro} marca={`${agente.revisaoRascunho}/${agente.versaoPublicada?.numero ?? 0}/${agente.estado}`} rotulos={ROTULO_CAMPO} />
+            <QuadroRegistro buscar={buscarRegistro} marca={`${agente.revisaoRascunho}/${agente.versaoPublicada?.numero ?? 0}/${agente.estado}/${mudancasDoTeste}`} rotulos={ROTULO_CAMPO} />
           </div>
         )}
       </Pagina>
