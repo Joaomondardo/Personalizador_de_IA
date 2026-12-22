@@ -11,6 +11,17 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum SituacaoChecagem {
+  SEM_CONFLITO
+  COM_CONFLITO
+  NAO_RODOU
+}
+
+enum ModoChecagem {
+  REAL
+  DEMONSTRACAO
+}
+
 enum Papel {
   MASTER
   UPP
@@ -104,9 +115,11 @@ model Tenant {
   rastrosExecucao ExecutionTrace[]
   conversationTraceSummaries ConversationTraceSummary[]
   visionUsages VisionUsage[]
+  checagensConflito ChecagemConflito[]
   visionDailyPages VisionDailyPages[]
   empresaRascunho EmpresaRascunho?
   empresaVersoes  EmpresaVersao[]
+  produtosNaBase  ProdutosNaBase?
 
   @@map("tenants")
 }
@@ -133,6 +146,32 @@ model EmpresaRascunho {
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@map("empresa_rascunhos")
+}
+
+// Onde ficam os produtos e serviços da empresa (DEV-363): uma linha por empresa que já teve a cópia. Sem linha = o texto de `Tenant.produtos`.
+model ProdutosNaBase {
+  tenantId          String    @id @map("tenant_id") @db.Uuid
+  /// COPIADO | CORTADO | DESCARTADO (CHECK no banco).
+  estado            String
+  baseId            String    @map("base_id") @db.Uuid
+  itemLogicoId      String    @map("item_logico_id") @db.Uuid
+  /// Revisão da última cópia, ou a atual da base no momento da reversão.
+  revisaoId         String    @map("revisao_id") @db.Uuid
+  hashOrigem        String    @map("hash_origem")
+  copiadoEm         DateTime? @map("copiado_em") @db.Timestamptz
+  cortadoEm         DateTime? @map("cortado_em") @db.Timestamptz
+  revertidoEm       DateTime? @map("revertido_em") @db.Timestamptz
+  descartadoEm      DateTime? @map("descartado_em") @db.Timestamptz
+  /// Quem agiu (Upp). Nunca vai para o cliente.
+  atualizadoPorId   String?   @map("atualizado_por_id") @db.Uuid
+  atualizadoPorNome String?   @map("atualizado_por_nome")
+  revisao           Int       @default(0)
+
+  tenant         Tenant            @relation(fields: [tenantId], references: [id])
+  base           KnowledgeBase     @relation(fields: [baseId], references: [id])
+  revisaoDaCopia KnowledgeRevision @relation(fields: [revisaoId], references: [id])
+
+  @@map("produtos_na_base")
 }
 
 // Versão publicada dos dados da empresa: imutável (gatilho no banco recusa UPDATE e DELETE), no molde de AgentVersion.
@@ -220,6 +259,8 @@ model AgentProfile {
   // ["identidade.nome", "identidade.saudacao", "horarios.faixas", ...]: sempre inclui os obrigatórios fixos.
   obrigatorios     Json     @default("[]")
   cardsBase        Json     @default("[]") @map("cards_base")
+  // Selos do cartão do catálogo (esteira por agente, seção 3): lista de textos curtos que o cliente lê ao escolher o modelo.
+  selos            Json     @default("[]")
   criadoEm         DateTime @default(now()) @map("criado_em") @db.Timestamptz
   atualizadoEm     DateTime @updatedAt @map("atualizado_em") @db.Timestamptz
 
@@ -276,6 +317,7 @@ model Agent {
   versaoPublicada AgentVersion?        @relation("VersaoPublicada", fields: [versaoPublicadaId], references: [id])
   versoes         AgentVersion[]       @relation("Versoes")
   basesVinculadas AgentKnowledgeLink[]
+  checagensConflito ChecagemConflito[]
 
   @@index([tenantId, status])
   @@map("agents")
@@ -301,6 +343,7 @@ model AgentVersion {
 
   agent       Agent  @relation("Versoes", fields: [agentId], references: [id])
   publicadaEm Agent? @relation("VersaoPublicada")
+  checagensConflito ChecagemConflito[]
 
   @@unique([agentId, numero])
   @@index([tenantId])
@@ -348,6 +391,8 @@ model TestSession {
   horarioSimulado DateTime? @map("horario_simulado") @db.Timestamptz
   contatoNome     String    @default("Contato de teste") @map("contato_nome")
   contatoTelefone String    @default("+55 11 90000-0000") @map("contato_telefone")
+  // Conversa aberta pela equipe Upp: cota própria (DEV-361).
+  daUpp           Boolean   @default(false) @map("da_upp")
   encerradaEm     DateTime? @map("encerrada_em") @db.Timestamptz
   iniciadaEm      DateTime  @default(now()) @map("iniciada_em") @db.Timestamptz
   atualizadoEm    DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz
@@ -395,6 +440,7 @@ model KnowledgeBase {
   revisoes KnowledgeRevision[]
   itens    KnowledgeItem[]
   vinculos AgentKnowledgeLink[]
+  produtosNaBase ProdutosNaBase[]
 
   @@index([tenantId])
   @@map("knowledge_bases")
@@ -416,6 +462,7 @@ model KnowledgeRevision {
   base     KnowledgeBase           @relation(fields: [baseId], references: [id])
   itens    KnowledgeRevisionItem[]
   vinculos AgentKnowledgeLink[]
+  produtosNaBase ProdutosNaBase[]
 
   @@unique([baseId, numero])
   @@index([tenantId])
@@ -586,6 +633,8 @@ model TokenAudit {
   // 'agente' (padrão) ou 'teste_base'. A linha de teste de base tem `modo = TESTE` e nunca entra no consumo de produção nem do teste do agente.
   origem         String       @default("agente")
   baseId         String?      @map("base_id") @db.Uuid
+  // Pergunta de `teste_base` feita pela equipe Upp: conta na cota dela, separada da do cliente (0019).
+  daUpp          Boolean      @default(false) @map("da_upp")
   criadoEm       DateTime     @default(now()) @map("criado_em") @db.Timestamptz
 
   @@index([tenantId, criadoEm])
@@ -852,6 +901,43 @@ model VisionDailyPages {
 
   @@id([tenantId, dia])
   @@map("vision_daily_pages")
+}
+
+/// Checagem de conflito entre as regras na publicação (DEV-364). Uma linha por checagem que rodou ou tentou rodar; a dispensada não grava.
+/// Não é imutável: a confirmação de quem publicou mesmo assim e `versao_id` são gravados depois. A frase da IA fica em `resultado` (sob RLS),
+/// nunca na auditoria. Apagada 90 dias depois de `criado_em` pelo módulo de retenção. O índice único parcial `(agent_id, assinatura)` onde
+/// `situacao <> 'NAO_RODOU'` só existe em SQL (docs/migracoes.md, grupo B).
+model ChecagemConflito {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String           @map("tenant_id") @db.Uuid
+  agentId            String           @map("agent_id") @db.Uuid
+  assinatura         String
+  rascunhoHash       String           @map("rascunho_hash")
+  situacao           SituacaoChecagem
+  motivoNaoRodou     String?          @map("motivo_nao_rodou")
+  modo               ModoChecagem
+  modelo             String
+  versaoInstrucao    Int              @map("versao_instrucao")
+  resultado          Json?
+  tokensEntrada      Int              @default(0) @map("tokens_entrada")
+  tokensSaida        Int              @default(0) @map("tokens_saida")
+  duracaoMs          Int              @default(0) @map("duracao_ms")
+  provedorId         String?          @map("provedor_id") @db.Uuid
+  confirmadoPorId    String?          @map("confirmado_por_id") @db.Uuid
+  confirmadoPorNome  String?          @map("confirmado_por_nome")
+  confirmadoPorPapel String?          @map("confirmado_por_papel")
+  confirmadoEm       DateTime?        @map("confirmado_em") @db.Timestamptz
+  versaoId           String?          @map("versao_id") @db.Uuid
+  criadoEm           DateTime         @default(now()) @map("criado_em") @db.Timestamptz
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id])
+  agent  Agent         @relation(fields: [agentId], references: [id])
+  versao AgentVersion? @relation(fields: [versaoId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, criadoEm], map: "checagens_conflito_tenant_id_criado_em_idx")
+  @@index([criadoEm], map: "checagens_conflito_criado_em_idx")
+  @@index([agentId], map: "checagens_conflito_agent_id_idx")
+  @@map("checagens_conflito")
 }
 
 /// Livro imutável de quem tem acesso à conta Upp: administrador (MASTER) ou equipe (UPP, migração 0018; DEV-361, P13), um por pessoa (ADR sessao-administrativa-e-papel-master §6). Só inserção.

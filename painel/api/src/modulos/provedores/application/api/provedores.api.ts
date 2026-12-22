@@ -25,6 +25,11 @@ export interface ProvedoresApi {
    */
   chaveParaEmbedding(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding>;
   /**
+   * Chave para a checagem de conflito das regras na publicação (DEV-364): a mesma escolha de `chaveParaEmbedding` (a da Upp quando a empresa não
+   * tem), mas sem o modo de demonstração: sem chave, erro `PROVEDOR_SEM_CHAVE`; chave ilegível, `PROVEDOR_CHAVE_ILEGIVEL`.
+   */
+  chaveParaChecagem(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding>;
+  /**
    * Provedor e modelo que respondem ao "Testar base" (mesmo provedor de `chaveParaEmbedding`; modelo `formatacao` ou o primeiro do catálogo;
    * esforço `low` e sem temperatura se for de raciocínio, senão temperatura 0). Sem chave e com MODO_DEMONSTRACAO: demonstração. `null` se não há
    * provedor utilizável. Nunca devolve nem decifra a chave: quem a lê é o motor.

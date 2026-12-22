@@ -91,6 +91,8 @@ export function etapaDaTela(id: string): IdEtapa {
  */
 export function etapaDaPendencia(id: string, naTela: ReadonlyArray<{ id: string }>): IdEtapa {
   const etapa = etapaDaTela(id);
+  // Sem a etapa "Produtos e serviços", o conteúdo dela fica no card da base (DEV-363).
+  if (etapa === 'empresa' && !naTela.some((e) => e.id === 'empresa')) return naTela.some((e) => e.id === 'conhecimento') ? 'conhecimento' : 'quem';
   return etapa === 'objetivo' && !naTela.some((e) => e.id === 'objetivo') ? 'quem' : etapa;
 }
 
@@ -138,7 +140,9 @@ export function etapaObjetivoVisivel(perfil: PerfilDoAgente, config: ConfigAgent
   return unico.perguntas.length > 0 && campoVisivel(perfil, 'objetivo.respostas');
 }
 
-export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean, temObjetivo: boolean): boolean {
+/** `produtosSoNaBase`: a empresa já usa os produtos da base (`CORTADO`), e a etapa "Produtos e serviços" sai do editor (DEV-363). */
+export function etapaVisivel(e: DefinicaoEtapa, perfil: PerfilDoAgente, temConhecimento: boolean, temObjetivo: boolean, produtosSoNaBase = false): boolean {
+  if (e.id === 'empresa' && produtosSoNaBase) return false;
   // "Sobre este agente" aparece sempre, mesmo com o objetivo oculto pelo perfil (DEV-364, seção 4.1).
   if (e.id === 'empresa' || e.id === 'quem' || e.id === 'horarios') return true;
   if (e.id === 'objetivo') return temObjetivo;

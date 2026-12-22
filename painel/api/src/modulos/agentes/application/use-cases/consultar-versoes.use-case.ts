@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
-import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import { HabilidadesApi } from '../../../habilidades/application/api/habilidades.api';
 import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/perfis.api';
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
@@ -10,7 +9,7 @@ import type { AgenteRegistro, RevisaoRascunhoRegistro } from '../../domain/regis
 import { compararPorEtapa } from '../../domain/services/comparar-configs';
 import { descongelarConfig } from '../../domain/services/config-versao';
 import { type ContextoResumo, type MudancasEtapa, type ResumoEtapa, resumoPorEtapa } from '../../domain/services/resumo-por-etapa';
-import { escopoDaEmpresa } from '../permissoes';
+import { escopoDaEmpresa, podeEscrever } from '../permissoes';
 import { ServicoAgente } from '../services/servico-agente';
 import { campoVisivel } from '../services/visibilidade';
 
@@ -22,6 +21,8 @@ export interface ItemVersao {
   nota: string;
   origem: string;
   vigente: boolean;
+  /** Publicada mesmo com o aviso de regras em conflito (DEV-364). Marca congelada na versão. */
+  publicadaComConflito: boolean;
 }
 
 export interface DetalheVersao extends ItemVersao {
@@ -64,7 +65,7 @@ export class ConsultarVersoesUseCase {
     const ctx = escopoDaEmpresa(ctx0);
     const agente = await this.servico.exigirAgente(ctx, agenteId, {});
     const versoes = await this.servico.repositorio.listarVersoes(ctx, agenteId);
-    return versoes.map((v) => ({ id: v.id, numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm, nota: v.nota, origem: v.origem, vigente: v.id === agente.versaoPublicadaId }));
+    return versoes.map((v) => ({ id: v.id, numero: v.numero, autorNome: v.autorNome, criadoEm: v.criadoEm, nota: v.nota, origem: v.origem, vigente: v.id === agente.versaoPublicadaId, publicadaComConflito: v.publicadaComConflito === true }));
   }
 
   async obter(ctx0: ContextoAcesso, agenteId: string, numero: number): Promise<DetalheVersao> {
@@ -108,6 +109,7 @@ export class ConsultarVersoesUseCase {
       nota: versao.nota,
       origem: versao.origem,
       vigente: versao.id === agente.versaoPublicadaId,
+      publicadaComConflito: descongelarConfig(versao.config).meta?.conflitoConfirmado === true,
       config: this.configDaVersao(ctx, perfil, versao.config),
       promptCompilado: ctx.ehUpp ? versao.promptCompilado : null,
       execucao: ctx.ehUpp ? versao.execucao : null,
@@ -120,7 +122,7 @@ export class ConsultarVersoesUseCase {
     const { permissoes, objetivos } = this.perfis.projetarParaPapel(perfil, ctx.papel);
     return {
       permissoes,
-      somenteLeitura: !ehPapelGestor(ctx.papel),
+      somenteLeitura: !podeEscrever(ctx),
       objetivos,
       nomesHabilidades: Object.fromEntries(habilidades.map((h) => [h.chave, h.nome])),
       nomesProvedores: Object.fromEntries(provedores.map((p) => [p.id, p.nome])),

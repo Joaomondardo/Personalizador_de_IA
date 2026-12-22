@@ -127,6 +127,8 @@ export const CONTATO_DE_TESTE: Readonly<ContatoTeste> = { nome: 'Contato de test
 export const LIMITE_TESTES_SIMULTANEOS = 2;
 /** Mensagens de teste por empresa por dia quando `settings.teste.cota_diaria_mensagens` não existe (SEC-04). */
 export const COTA_DIARIA_PADRAO = 200;
+/** Cota própria da equipe Upp, por empresa e por dia (P9, João, 21/12). Não muda com `settings`. */
+export const COTA_DIARIA_UPP = 200;
 export const CHAVE_COTA_DIARIA = 'teste.cota_diaria_mensagens';
 
 export const AVISO_RASCUNHO_MUDOU = 'O rascunho mudou. O teste recomeçou com a versão atual.';

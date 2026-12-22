@@ -146,6 +146,10 @@ services:
       LINK_FETCH_TIMEOUT_MS: ${LINK_FETCH_TIMEOUT_MS:-10000}
       MODELO_VISAO_DOCUMENTOS: ${MODELO_VISAO_DOCUMENTOS:-gpt-4o-mini}
       VISAO_TIMEOUT_MS: ${VISAO_TIMEOUT_MS:-90000}
+      # Vazio vale ausente: a checagem de conflito nasce desligada fora da demonstração (DEV-364).
+      CHECAGEM_CONFLITO_ATIVA: ${CHECAGEM_CONFLITO_ATIVA:-}
+      CHECAGEM_CONFLITO_MODELO: ${CHECAGEM_CONFLITO_MODELO:-gpt-6-luna}
+      CHECAGEM_CONFLITO_TIMEOUT_MS: ${CHECAGEM_CONFLITO_TIMEOUT_MS:-15000}
     volumes:
       - api-logs:/dados/logs
       - api-uploads:/dados/uploads

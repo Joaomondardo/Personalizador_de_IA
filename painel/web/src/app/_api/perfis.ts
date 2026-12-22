@@ -78,12 +78,17 @@ export interface ObjetivoCatalogo {
 /** Limites das perguntas do objetivo (iguais aos da API, perfis/domain/catalogo.ts). */
 export const LIMITES_PERGUNTA = { porObjetivo: 10, texto: 300, opcoes: 10, opcao: 80, instrucao: 500, respostaPadrao: 300, respostaMaximo: 1000 } as const;
 
+/** Limites dos selos do cartão no catálogo (PROPOSTA; iguais aos da API, perfis/domain/catalogo.ts). */
+export const LIMITES_SELOS = { quantidade: 3, texto: 40 } as const;
+
 /** GET /profiles e /profiles/:id para a Upp. */
 export interface PerfilCompleto {
   id: string;
   nome: string;
   descricao: string;
   funcao: string;
+  /** Selos do cartão no catálogo (PROPOSTA de limites, iguais aos da API). Não entram no prompt. */
+  selos: string[];
   /** Metodo de trabalho do perfil. So a Upp ve e edita; "" quando vazio. */
   metodo: string;
   idioma: string;
@@ -108,7 +113,7 @@ export interface PerfilCompleto {
 
 export type DefinicaoPerfil = Pick<
   PerfilCompleto,
-  'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo' | 'situacaoCatalogo' | 'objetivos' | 'obrigatorios' | 'cardsBase'
+  'nome' | 'descricao' | 'funcao' | 'metodo' | 'idioma' | 'regrasProtegidas' | 'padroes' | 'permissoes' | 'habilidades' | 'limites' | 'ativo' | 'situacaoCatalogo' | 'objetivos' | 'obrigatorios' | 'selos' | 'cardsBase'
 >;
 
 export interface ModeloPerfil {
@@ -130,7 +135,7 @@ export interface ModeloPerfil {
 }
 
 export function definicaoDe(p: PerfilCompleto): DefinicaoPerfil {
-  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo, situacaoCatalogo: p.situacaoCatalogo ?? 'RASCUNHO', objetivos: p.objetivos ?? [], obrigatorios: p.obrigatorios ?? [], ...(p.cardsBase ? { cardsBase: p.cardsBase } : {}) };
+  return { nome: p.nome, descricao: p.descricao, funcao: p.funcao, metodo: p.metodo ?? '', idioma: p.idioma, regrasProtegidas: p.regrasProtegidas, padroes: p.padroes, permissoes: p.permissoes, habilidades: p.habilidades, limites: p.limites, ativo: p.ativo, situacaoCatalogo: p.situacaoCatalogo ?? 'RASCUNHO', objetivos: p.objetivos ?? [], obrigatorios: p.obrigatorios ?? [], selos: p.selos ?? [], ...(p.cardsBase ? { cardsBase: p.cardsBase } : {}) };
 }
 
 /** Teto do metodo do perfil, em caracteres apos o trim (igual ao da API). */

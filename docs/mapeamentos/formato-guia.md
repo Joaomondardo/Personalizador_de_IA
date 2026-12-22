@@ -25,7 +25,7 @@ Uma entrada = uma tarefa. Campos:
 
 Sem blocos de aviso, subtítulos nem listas soltas: o formato antigo permitia isso e foi o que inchou o guia. **(Substituído em 21/12: ver seção 8.)**
 
-Etapas do fluxo do cliente, como o Ruda as lista: Meus agentes, Quem é o agente, Tom de fala, Identidade, Base de conhecimento, Respostas padrão, Horários, O que o agente faz, Revisão final e Publicar. Teste, Histórico e Guia rápido ficam sempre na tela. **PENDENTE:** o identificador de cada etapa, que vem do registro de etapas do editor (plano, seção 2), ainda não existe.
+Etapas do fluxo do cliente, como o Ruda as lista, com o nome da etapa de regras corrigido (decisão do João, 21/12): Meus agentes, Quem é o agente, Tom de fala, Identidade, Base de conhecimento, Regras, Horários, O que o agente faz, Revisão final e Publicar. Teste, Histórico e Guia rápido ficam sempre na tela. **PENDENTE:** o identificador de cada etapa, que vem do registro de etapas do editor (plano, seção 2), ainda não existe.
 
 ## 2. Como a busca funciona
 

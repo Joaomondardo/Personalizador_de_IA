@@ -4,7 +4,7 @@ import { ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { Ctx, Papeis, SomenteCliente } from '../../../../compartilhado/http/decorators';
 import { PipeZod } from '../../../../compartilhado/http/pipe-zod';
 import { TesteApi } from '../../application/api/teste.api';
-import { type EnviarMensagemEntrada, enviarMensagemSchema, idAgenteSchema, serializarMensagem, serializarResultado } from '../schemas/teste.schema';
+import { type EnviarMensagemEntrada, enviarMensagemSchema, idAgenteSchema, paraEntradaTeste, serializarMensagem, serializarResultado } from '../schemas/teste.schema';
 
 class PipeIdAgente implements PipeTransform<string, string> {
   transform(v: string): string {
@@ -29,13 +29,7 @@ export class TesteController {
   @Post(':id/test/messages')
   @HttpCode(200)
   async enviar(@Ctx() ctx: ContextoAcesso, @Param('id', PipeIdAgente) id: string, @Body(new PipeZod(enviarMensagemSchema)) corpo: EnviarMensagemEntrada) {
-    const r = await this.teste.enviarMensagem(ctx, id, {
-      mensagem: corpo.mensagem,
-      ...(corpo.conversaId ? { conversaId: corpo.conversaId } : {}),
-      ...(corpo.agoraSimulado ? { agoraSimulado: new Date(corpo.agoraSimulado) } : {}),
-      ...(corpo.contatoTeste ? { contatoTeste: corpo.contatoTeste } : {}),
-    });
-    return serializarResultado(r);
+    return serializarResultado(await this.teste.enviarMensagem(ctx, id, paraEntradaTeste(corpo)));
   }
 
   @Post(':id/test/restart')

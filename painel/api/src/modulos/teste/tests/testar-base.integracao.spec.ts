@@ -216,6 +216,15 @@ describe('Testar base: recusas antes de qualquer custo', () => {
     expect(m.motor.consultarBase).not.toHaveBeenCalled();
   });
 
+  it('sem provedor com chave, para a Upp: o texto diz quem cadastra', async () => {
+    const m = montar({ provedor: null });
+    const daUpp = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'Pessoa da Upp', tenantId: randomUUID(), papel: 'UPP', requestId: 'teste-base' }).paraTenant(tenantA);
+    await expect(m.testar.executar(daUpp, baseA, PERGUNTA)).rejects.toMatchObject({
+      status: 409, codigo: 'PROVEDOR_SEM_CHAVE', message: 'A Upp não tem uma chave de IA ativa para testar a base. Um administrador da Upp pode cadastrar em Provedores.',
+    });
+    expect(m.motor.consultarBase).not.toHaveBeenCalled();
+  });
+
   it('demonstração com revisão OpenAI: 409 BASE_REPROCESSAR sem motor; com revisão de demonstração funciona', async () => {
     const demo: ProvedorParaRespostaDeBase = { provedorId: null, nome: 'Demonstração', tipo: 'demonstracao', modelo: 'demonstracao', esforco: null, temperatura: null };
     const ruim = montar({ provedor: demo });

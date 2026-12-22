@@ -250,7 +250,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'passos',
         titulo: 'Como conferir o resultado',
         passos: [
-          'Em **Identidade**, escolha se o agente deve assinar a conversa. Revise **Saudação** e **Encerramento**. O contador do exemplo permite até 119 caracteres por campo.',
+          'Em **Identidade**, escolha se o agente deve assinar a conversa. Revise **Saudação** e **Encerramento**. O contador do exemplo permite até 150 caracteres por campo.',
           'Em **Tom**, escolha um estilo e leia o **Exemplo de resposta**. Um exemplo de resposta no estilo Natural e Próximo é “Oi! Claro que sim. Me conta qual é a sua dúvida que eu te ajudo.”',
           'Volte a **Identidade**. Confira se a abertura ainda apresenta o agente uma única vez e se o encerramento combina com o atendimento.',
         ],
@@ -434,7 +434,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         titulo: 'Como liberar os itens obrigatórios',
         passos: [
           'Em **Adicionar uma base**, localize a fonte correta e clique em **Adicionar**. Confira se ela aparece em **Bases do agente**.',
-          'Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente. Se o card continuar como **Falta preencher**, clique em **Usar a revisão mais recente**. Em alguns perfis, o card de produtos e serviços é preenchido na etapa **Produtos e serviços**.',
+          'Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente. Se o card continuar como **Falta preencher**, clique em **Usar a revisão** com o número novo. Em alguns perfis, o card de produtos e serviços é preenchido na etapa **Produtos e serviços**.',
           'Confira as pendências. No teste, faça uma pergunta sobre o conteúdo da base. Compare a resposta com a informação cadastrada.',
         ],
       },
@@ -458,7 +458,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'destaque',
         titulo: 'O agente ainda usa informações antigas?',
-        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão mais recente**, confira as respostas e publique o agente novamente.',
+        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão** com o número novo, confira as respostas e publique o agente novamente.',
       },
     ],
     etapa: 'conhecimento',

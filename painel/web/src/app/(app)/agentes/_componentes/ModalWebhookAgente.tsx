@@ -153,7 +153,15 @@ export function ModalWebhookAgente({ agente, aoFechar, aoAlterado }: { agente: {
                 Canal: {ROTULO_CANAL[estado.dados.canalTipo] ?? estado.dados.canalTipo}
                 {estado.dados.geradoEm && <><br />Gerado em {formatarDataHora(estado.dados.geradoEm)}</>}
               </p>
-              <p>Cole este endereço no Uppchannel para o agente receber as conversas.</p>
+              {/* PROPOSTA (texto para a Upp): os dois passos abaixo. A segunda frase repete o guia (tarefas.ts, "cadastre o endereço no canal"). */}
+              {/* PENDENTE (texto para a Upp): em que tela do Uppchannel se cadastra o endereço e quem faz isso (P4). Sem nome de menu até a resposta. */}
+              <div>
+                <p>Para o agente receber as conversas:</p>
+                <ol style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                  <li>Copie o endereço do webhook acima.</li>
+                  <li>Cadastre o endereço no canal, no Uppchannel.</li>
+                </ol>
+              </div>
               <Alerta tom="warning" titulo="Não compartilhe este endereço">
                 Quem tem este endereço consegue enviar conversas ao agente: não o compartilhe.
               </Alerta>

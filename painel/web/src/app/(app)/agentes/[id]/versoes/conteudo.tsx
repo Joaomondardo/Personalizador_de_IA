@@ -19,7 +19,7 @@ function juntar(itens: string[]): string {
 }
 
 /** Frases do aviso de restauracao parcial, em linguagem simples. Campos internos entram so como contagem. */
-export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number): string[] {
+export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number, basesArquivadas: string[] = []): string[] {
   const nome = (c: CampoNaoRestaurado) => ROTULO_CAMPO[c.campo] ?? 'um campo do agente';
   const definidos = nao.filter((c) => c.motivo === 'SOMENTE_LEITURA').map(nome);
   const grandes = nao.filter((c) => c.motivo === 'LIMITE_EXCEDIDO').map(nome);
@@ -31,6 +31,9 @@ export function frasesRestauracao(nao: CampoNaoRestaurado[], internos: number): 
   if (grandes.length > 0) {
     frases.push(`${grandes.length === 1 ? 'O texto de' : 'Os textos de'} ${juntar(grandes)} ${grandes.length === 1 ? 'passa' : 'passam'} do limite atual do perfil e ${grandes.length === 1 ? 'ficou' : 'ficaram'} como estava${grandes.length === 1 ? '' : 'm'} no rascunho.`);
   }
+  // PROPOSTA (DEV-363, seção 7).
+  if (basesArquivadas.length === 1) frases.push(`Uma base desta versão foi arquivada (${basesArquivadas[0]}). Troque ou remova a base para publicar.`);
+  if (basesArquivadas.length > 1) frases.push(`Algumas bases desta versão foram arquivadas (${juntar(basesArquivadas)}). Troque ou remova essas bases para publicar.`);
   return frases;
 }
 
@@ -132,7 +135,7 @@ export function ConteudoVersoes() {
       const r = await agentesApi.restaurarVersao(id, restaurar.numero, agente.dados.revisaoRascunho, confirmar);
       // O rascunho mudou: a tela passa a mostrar (e a enviar) a revisão nova. Sem isso, restaurar outra versão em seguida seria recusado.
       agente.setDados(r);
-      const frases = frasesRestauracao(r.camposNaoRestaurados ?? [], r.camposInternosNaoRestaurados ?? 0);
+      const frases = frasesRestauracao(r.camposNaoRestaurados ?? [], r.camposInternosNaoRestaurados ?? 0, (r.vinculosIndisponiveis ?? []).map((v) => v.baseNome));
       setRestaurar(null);
       if (frases.length > 0) {
         // Fica na pagina: o aviso precisa ser lido antes de abrir o rascunho.
@@ -210,6 +213,8 @@ export function ConteudoVersoes() {
                   <span className="u-versao__titulo">Versão {v.numero}</span>
                   {v.vigente && <Selo status="ativo">Vigente</Selo>}
                   {v.origem === 'RESTAURACAO' && <Selo>Restaurada</Selo>}
+                  {/* DEV-364: selo de quem publicou mesmo com o aviso de regras em conflito (texto aprovado pelo João, 21/12). */}
+                  {v.publicadaComConflito && <Selo status="pendente">Publicada com conflito confirmado</Selo>}
                 </div>
                 <p className="u-apoio">Por {v.autorNome} em {formatarDataHora(v.criadoEm)}</p>
                 <p className="u-versao__nota">{v.nota || 'Sem nota.'}</p>

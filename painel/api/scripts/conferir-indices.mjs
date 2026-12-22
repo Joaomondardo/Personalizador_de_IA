@@ -26,6 +26,7 @@ export const INDICES_QUE_O_PRISMA_APAGARIA = [
 export const INDICES_PARCIAIS = [
   ['action_logs_idempotencia', "CREATE UNIQUE INDEX action_logs_idempotencia ON public.action_logs USING btree (tenant_id, snapshot_id, conversa_id, acao, request_id) WHERE (acao = ANY (ARRAY['transferir_atendimento'::text, 'concluir_atendimento'::text, 'atualizar_contato'::text, 'criar_card_crm'::text, 'alterar_card_crm'::text, 'anotar_card'::text, 'marcar_resultado_card'::text]))"],
   ['agents_canal_unico', "CREATE UNIQUE INDEX agents_canal_unico ON public.agents USING btree (tenant_id, canal_tipo, canal_ref) WHERE ((arquivado_em IS NULL) AND (canal_ref IS NOT NULL))"],
+  ['checagens_conflito_agente_assinatura_key', "CREATE UNIQUE INDEX checagens_conflito_agente_assinatura_key ON public.checagens_conflito USING btree (agent_id, assinatura) WHERE (situacao <> 'NAO_RODOU'::\"SituacaoChecagem\")"],
   ['conversation_trace_summaries_falhas_idx', "CREATE INDEX conversation_trace_summaries_falhas_idx ON public.conversation_trace_summaries USING btree (tenant_id, agent_id, ultima_em DESC, conversa_id DESC, canal_tipo DESC) WHERE (falhas > 0)"],
   ['failed_messages_expira_idx', "CREATE INDEX failed_messages_expira_idx ON public.failed_messages USING btree (expira_em) WHERE (payload_cifrado IS NOT NULL)"],
   ['jobs_agente_fila_idx', "CREATE INDEX jobs_agente_fila_idx ON public.jobs USING btree (tenant_id, agente_id) WHERE ((agente_id IS NOT NULL) AND (status = ANY (ARRAY['PENDENTE'::\"StatusJob\", 'EXECUTANDO'::\"StatusJob\"])))"],

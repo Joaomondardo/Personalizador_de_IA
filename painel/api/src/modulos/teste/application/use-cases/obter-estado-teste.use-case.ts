@@ -3,6 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { AgentesApi } from '../../../agentes/application/api/agentes.api';
 import { mapearPendencias } from '../../domain/services/pendencias-teste';
 import { CONTATO_DE_TESTE, type EstadoTeste } from '../../domain/teste';
+import { exigirEmpresaFechada } from '../permissoes';
 import { ARMAZEM_MENSAGENS, type ArmazemMensagens } from '../ports/armazem-mensagens.port';
 import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-repositorio.port';
 
@@ -15,6 +16,7 @@ export class ObterEstadoTesteUseCase {
   ) {}
 
   async executar(ctx0: ContextoAcesso, agenteId: string): Promise<EstadoTeste> {
+    exigirEmpresaFechada(ctx0);
     const ctx = ctx0.paraTenant(ctx0.exigirTenant());
     const compilado = await this.agentes.compilarRascunho(ctx, agenteId);
     const pendencias = mapearPendencias(compilado.pendencias);

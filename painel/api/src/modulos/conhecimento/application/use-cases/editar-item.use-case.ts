@@ -3,12 +3,16 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import { ErroAplicacao, ErroNaoEncontrado } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
-import { carregarBaseParaEscrita, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-para-escrita';
+import { carregarBaseParaEscrita, exigirItemNaRevisaoAtual, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-para-escrita';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 import { exigirEscrita } from '../permissoes';
 import { RevisaoService } from '../revisao.service';
+import { TravaProdutosNaBase } from '../trava-produtos-na-base';
 import type { ResultadoItem } from './dto';
 import { EnfileirarProcessamento } from './enfileirar-processamento';
+
+const ERRO_ITEM_NAO_EDITAVEL = 'Só é possível editar perguntas e respostas. Para um documento ou link, adicione o novo e arquive o antigo.';
+export const itemNaoEditavel = () => new ErroAplicacao('ITEM_NAO_EDITAVEL', ERRO_ITEM_NAO_EDITAVEL, 400);
 
 /** Editar um FAQ cria OUTRO item com o mesmo `itemLogicoId` e uma nova revisão; o item antigo fica nas revisões antigas. */
 @Injectable()
@@ -19,6 +23,7 @@ export class EditarItemUseCase {
     private readonly revisoes: RevisaoService,
     private readonly processamento: EnfileirarProcessamento,
     @Inject(AuditoriaApi) private readonly auditoria: AuditoriaApi,
+    private readonly trava?: TravaProdutosNaBase,
   ) {}
 
   async executar(ctx: ContextoAcesso, baseId: string, itemId: string, dados: { pergunta: string; resposta: string; cardId?: string | null }): Promise<ResultadoItem> {
@@ -28,10 +33,10 @@ export class EditarItemUseCase {
       const base = await carregarBaseParaEscrita(this.repositorio, ctx, baseId, t);
       const atual = await this.repositorio.obterItem(ctx, baseId, itemId, t);
       const refs = base.revisaoAtualId ? await this.repositorio.referenciasDaRevisao(ctx, base.revisaoAtualId, t) : [];
+      if (atual) exigirItemNaRevisaoAtual({ itemId, itemLogicoId: atual.itemLogicoId }, refs, 'EDITAR');
       if (!atual || !refs.some((r) => r.itemId === itemId)) throw new ErroNaoEncontrado(MENSAGEM_ITEM_NAO_ENCONTRADO, 'ITEM_NAO_ENCONTRADO');
-      if (atual.tipo !== 'FAQ') {
-        throw new ErroAplicacao('ITEM_NAO_EDITAVEL', 'Só é possível editar perguntas e respostas. Para um documento ou link, adicione o novo e arquive o antigo.', 400);
-      }
+      await this.trava?.exigirItemLivre(ctx, baseId, atual.itemLogicoId, t);
+      if (atual.tipo !== 'FAQ') throw itemNaoEditavel();
       const novo = await this.repositorio.inserirItem(
         ctx,
         {

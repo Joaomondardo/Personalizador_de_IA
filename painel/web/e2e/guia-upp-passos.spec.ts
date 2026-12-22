@@ -268,7 +268,8 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await irParaEtapa(page, 'Conhecimento');
     vistos.add('conhecimento');
     await ver(page, 'Bases do agente', 'Usando a revisão', 'Revisão nova disponível');
-    await clicar(page, 'Usar a revisão mais recente');
+    await page.getByRole('button', { name: 'Usar a revisão 2', exact: true }).click();
+    vistos.add(dobrar('Usar a revisão'));
     await expect(page.getByText('Revisão nova disponível')).toHaveCount(0);
     await irParaEtapa(page, 'Habilidades');
     const transferir = page.getByRole('switch', { name: 'Transferir para equipe' });

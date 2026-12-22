@@ -14,6 +14,7 @@ import {
   type NovaVersao,
   type NovoAgente,
   type ResumoVersao,
+  type UsoDaBase,
 } from '../../application/ports/agentes-repositorio.port';
 import type { StatusAgente } from '../../domain/agente';
 import type { ManifestoExecucao } from '../../domain/config-agente';
@@ -245,6 +246,35 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
     return linhas.map((l) => ({ agenteId: l.agentId, nome: l.agent.nome }));
   }
 
+  async usoDaBase(ctx: ContextoAcesso, baseId: string, t?: TransacaoCtx): Promise<UsoDaBase[]> {
+    const tenantId = ctx.exigirTenant();
+    const linhas = await this.prisma.executar(ctx, t, (tx) => tx.$queryRaw<
+      Array<{ id: string; nome: string; profile_id: string; status: string; versao_id: string | null; no_rascunho: string | null; publicada: string | null }>
+    >`
+      SELECT a.id::text AS id, a.nome, a.profile_id::text AS profile_id, a.status::text AS status, v.id::text AS versao_id,
+             l.revisao_id::text AS no_rascunho,
+             (SELECT b ->> 'revisaoId' FROM jsonb_array_elements(coalesce(v.config #> '{conhecimento,bases}', '[]'::jsonb)) b WHERE b ->> 'baseId' = ${baseId} LIMIT 1) AS publicada
+      FROM agents a
+      LEFT JOIN agent_knowledge_links l ON l.agent_id = a.id AND l.tenant_id = a.tenant_id AND l.base_id = ${baseId}::uuid
+      LEFT JOIN agent_versions v ON v.id = a.versao_publicada_id AND v.tenant_id = a.tenant_id
+      WHERE a.tenant_id = ${tenantId}::uuid
+      ORDER BY lower(a.nome), a.id`);
+    return linhas.map((l) => ({
+      agenteId: l.id,
+      nome: l.nome,
+      profileId: l.profile_id,
+      status: l.status as StatusAgente,
+      versaoPublicadaId: l.versao_id,
+      revisaoNoRascunho: l.no_rascunho,
+      revisaoPublicada: l.publicada,
+    }));
+  }
+
+  async travarAgentes(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void> {
+    const tenantId = ctx.exigirTenant();
+    await this.prisma.executar(ctx, t, (tx) => tx.$queryRaw`SELECT id FROM agents WHERE tenant_id = ${tenantId}::uuid ORDER BY id FOR UPDATE`);
+  }
+
   // ---------- Revisões do rascunho ----------
 
   async inserirRevisaoRascunho(ctx: ContextoAcesso, agenteId: string, dados: NovaRevisaoRascunho, t: TransacaoCtx): Promise<void> {
@@ -336,12 +366,14 @@ export class AgentesPrismaRepository implements AgentesRepositorio, Configuracao
 
   listarVersoes(ctx: ContextoAcesso, agenteId: string, t?: TransacaoCtx): Promise<ResumoVersao[]> {
     const tenantId = ctx.exigirTenant();
+    // `publicadaComConflito` vem da marca congelada em `config.meta` (DEV-364); a config inteira não sai do banco só para isso.
     return this.prisma.executar(ctx, t, (tx) =>
-      tx.agentVersion.findMany({
-        where: { agentId: agenteId, tenantId },
-        orderBy: { numero: 'desc' },
-        select: { id: true, numero: true, autorNome: true, criadoEm: true, nota: true, origem: true, hash: true },
-      }),
+      tx.$queryRaw<ResumoVersao[]>`
+        SELECT id::text AS id, numero, autor_nome AS "autorNome", criado_em AS "criadoEm", nota, origem, hash,
+               COALESCE((config #>> '{meta,conflitoConfirmado}') = 'true', false) AS "publicadaComConflito"
+          FROM agent_versions
+         WHERE agent_id = ${agenteId}::uuid AND tenant_id = ${tenantId}::uuid
+         ORDER BY numero DESC`,
     );
   }
 

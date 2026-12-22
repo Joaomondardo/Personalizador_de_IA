@@ -198,3 +198,29 @@ describe('P9 (U10): segredo de administrador e pessoas fictícias', () => {
     expect(aceitaPessoasFicticias({ ...base, WEB_URL: 'http://localhost.evil.com' })).toBe(false);
   });
 });
+
+describe('ambiente: checagem de conflito ao publicar (DEV-364; casos 14 e 15; decisão do João, 21/12)', () => {
+  it('CHECAGEM_CONFLITO_ATIVA ausente: desligada fora da demonstração, ligada em demonstração; valor explícito vence nos dois sentidos', () => {
+    expect(carregarAmbiente(valido()).CHECAGEM_CONFLITO_ATIVA).toBe(false);
+    expect(carregarAmbiente({ ...valido(), MODO_DEMONSTRACAO: 'true' }).CHECAGEM_CONFLITO_ATIVA).toBe(true);
+    expect(carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_ATIVA: 'true' }).CHECAGEM_CONFLITO_ATIVA).toBe(true);
+    expect(carregarAmbiente({ ...valido(), MODO_DEMONSTRACAO: 'true', CHECAGEM_CONFLITO_ATIVA: 'false' }).CHECAGEM_CONFLITO_ATIVA).toBe(false);
+  });
+
+  it('CHECAGEM_CONFLITO_ATIVA vazia vale ausente (o Compose repassa vazio); texto fora de true e false é recusado', () => {
+    expect(carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_ATIVA: '' }).CHECAGEM_CONFLITO_ATIVA).toBe(false);
+    expect(() => carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_ATIVA: 'sim' })).toThrow(/CHECAGEM_CONFLITO_ATIVA/);
+  });
+
+  it('modelo padrão gpt-6-luna e troca por variável', () => {
+    expect(carregarAmbiente(valido()).CHECAGEM_CONFLITO_MODELO).toBe('gpt-6-luna');
+    expect(carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_MODELO: 'outro' }).CHECAGEM_CONFLITO_MODELO).toBe('outro');
+  });
+
+  it('prazo: padrão 15 000 ms; acima do teto (60 000) e abaixo do mínimo (999) recusam a subida (caso 14)', () => {
+    expect(carregarAmbiente(valido()).CHECAGEM_CONFLITO_TIMEOUT_MS).toBe(15_000);
+    expect(carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_TIMEOUT_MS: '1000' }).CHECAGEM_CONFLITO_TIMEOUT_MS).toBe(1000);
+    expect(() => carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_TIMEOUT_MS: '60000' })).toThrow(/CHECAGEM_CONFLITO_TIMEOUT_MS/);
+    expect(() => carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_TIMEOUT_MS: '999' })).toThrow(/CHECAGEM_CONFLITO_TIMEOUT_MS/);
+  });
+});

@@ -27,7 +27,7 @@ function montar(opcoes: { prazos?: unknown; estoque?: Partial<Record<TabelaExpur
 }
 
 describe('ExpurgarVencidosUseCase', () => {
-  it('varre as seis tabelas com os prazos padrão, em escopo global e lote de 5000', async () => {
+  it('varre as sete tabelas com os prazos padrão, em escopo global e lote de 5000', async () => {
     const { uc, chamadas } = montar();
     const r = await uc.executar();
     expect(r.map((t) => [t.tabela, t.dias, t.apagadas])).toEqual([
@@ -37,6 +37,7 @@ describe('ExpurgarVencidosUseCase', () => {
       ['vision_usages', 365, 0],
       ['action_logs', 365, 0],
       ['audit_logs', 365, 0],
+      ['checagens_conflito', 90, 0],
     ]);
     expect(chamadas.every((c) => c.lote === LOTE_EXPURGO && c.escopo === 'global')).toBe(true);
   });

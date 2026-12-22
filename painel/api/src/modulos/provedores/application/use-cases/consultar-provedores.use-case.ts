@@ -55,13 +55,25 @@ export class ConsultarProvedoresUseCase {
   }
 
   /**
+   * Chave para a checagem de conflito das regras (DEV-364; decisão do João, 21/12: a chave é a da Upp, porque a empresa não tem onde cadastrar
+   * a dela). Mesma escolha de `chaveParaEmbedding` (`escolherOpenaiComChave`: a da empresa, se houver, senão a da Upp), mas SEM o `demo-hash-v1`
+   * de demonstração: em demonstração a checagem nem pede chave (o adaptador de demonstração não a usa). Sem chave: PROVEDOR_SEM_CHAVE.
+   */
+  async chaveParaChecagem(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ChaveEmbedding> {
+    const openai = this.escolherOpenaiComChave(ctx, await this.repositorio.listarAtivos(ctx, t));
+    if (!openai) throw new ErroConflito('Não há chave do provedor OpenAI para conferir as regras.', 'PROVEDOR_SEM_CHAVE');
+    return this.abrirChave(openai);
+  }
+
+  /**
    * Provedor e modelo da resposta do "Testar base": o MESMO provedor de `chaveParaEmbedding` (escolha única, `escolherOpenaiComChave`) e o
    * modelo marcado como recomendado (`formatacao`) ou o primeiro do catálogo. Sem chave e com MODO_DEMONSTRACAO, o de demonstração. `null` se
-   * não há provedor utilizável (sem chave, ou sem modelo no catálogo). Não decifra a chave: ela só é lida pelo motor.
+   * não há provedor utilizável (sem chave, ou sem modelo no catálogo). Quando quem testa é a equipe Upp, só vale a chave da Upp (João, 21/12).
+   * Não decifra a chave: ela só é lida pelo motor.
    */
   async provedorParaRespostaDeBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<ProvedorParaRespostaDeBase | null> {
-    const ativos = await this.repositorio.listarAtivos(ctx, t);
-    const openai = this.escolherOpenaiComChave(ctx, ativos);
+    const todos = await this.repositorio.listarAtivos(ctx, t);
+    const openai = this.escolherOpenaiComChave(ctx, ctx.ehUpp ? todos.filter((p) => p.tenantId === null) : todos);
     if (openai) {
       const modelo = openai.modelos.find((m) => m.formatacao) ?? openai.modelos[0];
       if (!modelo) return null;

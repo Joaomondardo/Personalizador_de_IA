@@ -130,8 +130,8 @@ A prévia da conversa fica ao lado e se atualiza a cada mudança.
 | Campo | Nível | Tipo | Texto para o cliente |
 |---|---|---|---|
 | Tom de voz | Já vem pronto | 6 botões, já vem o tom padrão do agente | Cada botão mostra um exemplo de resposta. Selo "Recomendado para [agente]" no tom padrão. |
-| Saudação | Obrigatório | texto, até 119 | "A primeira mensagem do atendimento." Botões "+ nome do agente" e "+ nome da empresa", sem digitar marcador. Já vem preenchida pelo tom. |
-| Encerramento | Opcional | texto, até 119 | "Como ele se despede quando o atendimento termina." |
+| Saudação | Obrigatório | texto, até 150 (era 119 até 21/12, 20h35, decisão do João) | "A primeira mensagem do atendimento." Botões "+ nome do agente" e "+ nome da empresa", sem digitar marcador. Já vem preenchida pelo tom. |
+| Encerramento | Opcional | texto, até 150 | "Como ele se despede quando o atendimento termina." |
 | Assinar com o nome | Opcional | interruptor | "O nome aparece em negrito no começo de cada mensagem." (Não aparece nos Gestores.) |
 
 - **Só a Upp vê:**

@@ -59,6 +59,7 @@ export function perfilBase(
     objetivos: [],
     obrigatorios: ['identidade.nome', 'identidade.saudacao', 'horarios.faixas'],
     cardsBase: [],
+    selos: [],
     ...extra,
   };
 }

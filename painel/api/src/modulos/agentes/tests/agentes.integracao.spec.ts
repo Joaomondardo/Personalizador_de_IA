@@ -46,6 +46,7 @@ import { DuplicarAgenteUseCase } from '../application/use-cases/duplicar-agente.
 import { ListarAgentesUseCase } from '../application/use-cases/listar-agentes.use-case';
 import { ObterAgenteUseCase } from '../application/use-cases/obter-agente.use-case';
 import { ObterAcessoUseCase } from '../application/use-cases/obter-acesso.use-case';
+import { ChecagemConflitoService } from '../application/services/checagem-conflito.service';
 import { ConferidorDestinos } from '../application/services/conferidor-destinos';
 import { ObterValidacaoUseCase } from '../application/use-cases/obter-validacao.use-case';
 import { RevisaoFinalUseCase } from '../application/use-cases/revisao-final.use-case';
@@ -54,7 +55,9 @@ import { PublicarAgenteUseCase } from '../application/use-cases/publicar-agente.
 import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empresa-prompt.use-case';
 import { RegistrarTesteValidoUseCase } from '../application/use-cases/registrar-teste-valido.use-case';
 import { RestaurarVersaoUseCase } from '../application/use-cases/restaurar-versao.use-case';
+import { VerificadorConflitosDemonstracao } from '../infrastructure/adapters/verificador-conflitos.demonstracao';
 import { AgentesPrismaRepository } from '../infrastructure/repositories/agentes.prisma-repository';
+import { ChecagensConflitoPrismaRepository } from '../infrastructure/repositories/checagens-conflito.prisma-repository';
 import { REGRAS_PROTEGIDAS_PADRAO } from '../../perfis/domain/campos';
 const sufixo = randomUUID().slice(0, 8);
 const tenantA = randomUUID();
@@ -265,9 +268,10 @@ beforeAll(async () => {
   const estimador = new EstimadorConsumo(new CodificadorTokensGpt(), new DadosEmpresaPromptUseCase(empresas));
   const conferidor = new ConferidorDestinos({ listarCatalogo: async () => ({ itens: [] }) } as never);
   validacao = new ObterValidacaoUseCase(servico, avaliador, estimador, perfis, conferidor);
-  publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor);
+  const checagem = new ChecagemConflitoService(new VerificadorConflitosDemonstracao(), new ChecagensConflitoPrismaRepository(prisma), carregarAmbiente());
+  publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor, checagem);
   versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
-  revisaoFinal = new RevisaoFinalUseCase(servico, avaliador, validacao, versoes, empresas);
+  revisaoFinal = new RevisaoFinalUseCase(servico, avaliador, validacao, versoes, empresas, checagem);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
   const filaRepo = new FilaPrismaRepository(prisma);
   const fila = new FilaApiService(new EnfileirarJobUseCase(filaRepo), new RegistroHandlers(), filaRepo);
@@ -813,14 +817,14 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 120 caracteres dão 400; entram na versão e no hash', async () => {
+  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 151 caracteres dão 400; entram na versão e no hash', async () => {
     const a = await criarAgente(gestorA, 'Com saudação');
     const sugestao = sugerir(TOM_PADRAO);
     const det = await obter.executar(gestorA, a.id);
     expect(det.config.identidade).toMatchObject({ saudacao: sugestao.saudacao, encerramento: sugestao.encerramento });
     expect((det.config.identidade as { saudacao: string }).saudacao).toContain('{{nome}}');
     for (const campo of ['identidade.saudacao', 'identidade.encerramento']) {
-      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(120) } }))).status, campo).toBe(400);
+      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(151) } }))).status, campo).toBe(400);
     }
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': '' } });
     const snap = await api.compilarRascunho(gestorA, a.id);
@@ -1233,6 +1237,31 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
+  it('cartão do catálogo (descrição e selos do perfil, PR D5): trocar o texto não acende "Publique de novo", não invalida o teste e não muda o prompt', async () => {
+    const a = await criarAgente(gestorA, 'Cartão do catálogo');
+    const snap = await api.compilarRascunho(gestorA, a.id);
+    await api.registrarTesteValido(gestorA, a.id, snap.identidade);
+    await publicarNaRevisaoAtual(gestorA, a.id, 'Primeira');
+    const cartaoAntes = (await dono.query(`SELECT descricao, selos FROM agent_profiles WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`, [a.id])).rows[0];
+    try {
+      await dono.query(
+        `UPDATE agent_profiles SET descricao = 'Cartão novo, escrito pela Upp.', selos = '["Selo novo", "Outro selo"]'::jsonb WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`,
+        [a.id],
+      );
+      const depois = await api.compilarRascunho(gestorA, a.id);
+      expect(depois.promptCompilado).toBe(snap.promptCompilado);
+      expect(depois.hash).toBe(snap.hash);
+      expect(depois.identidade).toBe(snap.identidade);
+      expect(depois.promptCompilado).not.toContain('Cartão novo');
+      expect(depois.promptCompilado).not.toContain('Selo novo');
+      expect(await obter.executar(gestorA, a.id)).toMatchObject({ estado: 'PUBLICADO', alteracoesPendentes: false, promptDesatualizado: false, testeValido: true });
+      expect((await falha(publicarNaRevisaoAtual(gestorA, a.id, 'Nada novo'))).codigo).toBe('SEM_ALTERACOES');
+    } finally {
+      await dono.query(`UPDATE agent_profiles SET descricao = $2, selos = $3::jsonb WHERE id = (SELECT profile_id FROM agents WHERE id = $1)`, [a.id, cartaoAntes.descricao, JSON.stringify(cartaoAntes.selos)]);
+    }
+    await limpar(gestorA);
+  });
+
   it('só o texto muda (descrição de habilidade com uso estático): hash completo muda, mas sem aviso, teste válido e publicar dá SEM_ALTERACOES', async () => {
     const a = await criarAgente(gestorA, 'Só redação');
     const snap = await api.compilarRascunho(gestorA, a.id);
@@ -1404,11 +1433,11 @@ describe('agentes (Postgres real)', () => {
       const ev = ultimaPublicacao()!;
       // O bloco `consumo` é só medida (números e códigos; nunca texto).
       expect(ev.mudancas).toMatchObject({ versao: 1, nota: 'Direto', testada: false });
-      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
+      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['checagem', 'conflitoConfirmado', 'consumo', 'nota', 'testada', 'versao']);
       expect(JSON.stringify((ev.mudancas as { consumo: unknown }).consumo)).not.toMatch(/[A-Za-zÀ-ú]{25,}/);
       const prompt = (await api.obterVersaoPublicada(gestorA, a.id))!.promptCompilado;
       expect(JSON.stringify(ev)).not.toContain(prompt.slice(0, 80));
-      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['consumo', 'nota', 'testada', 'versao']);
+      expect(Object.keys(ev.mudancas as object).sort()).toEqual(['checagem', 'conflitoConfirmado', 'consumo', 'nota', 'testada', 'versao']);
       await limpar(gestorA);
     });
 
@@ -1637,8 +1666,19 @@ describe('agentes (Postgres real)', () => {
           const r = await revisaoFinal.executar(gestorA, a.id);
           return [...r.pendencias, ...r.etapas.flatMap((e) => e.pendencias)].filter((p) => p.bloqueia).map((p) => p.codigo);
         };
+        const temHorario = async () => (await revisaoFinal.executar(gestorA, a.id)).etapas.some((e) => e.etapa === 'horarios');
+        await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [] } });
+        // Objetivo que não exige horário e nada preenchido: a etapa nem aparece (João, 21/12). Preenchida, aparece.
         expect(await codigos('relatorio-agentes')).toEqual([]);
+        expect(await temHorario()).toBe(false);
+        await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [{ dia: 1, inicio: '08:00', fim: '18:00' }] } });
+        expect(await temHorario()).toBe(true);
+        // Apagar o horário de uma versão publicada é mudança: continua à vista.
+        await publicarNaRevisaoAtual(gestorA, a.id, 'Com horário');
+        await rascunho.executar(gestorA, a.id, { patch: { 'horarios.faixas': [] } });
+        expect(await temHorario()).toBe(true);
         expect(await codigos('relatorio-completo')).toEqual(['HORARIO_NAO_DEFINIDO']);
+        expect(await temHorario()).toBe(true);
       } finally {
         await dono.query(`UPDATE agent_profiles SET objetivos = '[]'::jsonb WHERE id = $1`, [perfilId]);
         await limpar(gestorA);

@@ -15,7 +15,7 @@ export async function exigirRevisaoDaTela(
   revisaoBase: number,
   // PROPOSTA (aguarda aprovação do João): o texto de "restaurar" repete o de "publicar", que já existia.
   acao: 'publicar' | 'restaurar',
-  t: TransacaoCtx,
+  t?: TransacaoCtx,
 ): Promise<number> {
   const revisaoAtual = await repo.contarRevisoesRascunho(ctx, agenteId, t);
   if (revisaoBase !== revisaoAtual) {
