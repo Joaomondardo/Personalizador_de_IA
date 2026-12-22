@@ -21,11 +21,20 @@ import { TEXTOS_SEM_TOKEN, textoDoToken, useSemTokenUppchannel } from './_compon
 /** Publicado (não arquivado) numa empresa sem o token do Uppchannel: o agente responde, mas a resposta não é enviada. */
 const respostaNaoChega = (a: ItemAgente, semToken: boolean) => semToken && a.versaoPublicada !== null && a.estado !== 'ARQUIVADO';
 
+// Lista do cliente (E7.1). "Falta ligar ao Uppchannel" e "Ligar ao Uppchannel" vieram no pedido do João de 22/12.
+// Os textos da chave de acesso são os de TEXTOS_SEM_TOKEN com o nome novo: PROPOSTA (textos-para-aprovar.md, seção 34).
+const TEXTOS_CLIENTE = {
+  faltaLigar: 'Falta ligar ao Uppchannel',
+  ligar: 'Ligar ao Uppchannel',
+  faltaChave: 'As respostas não chegam: falta a chave de acesso do Uppchannel.',
+  faltaChaveCorpo: 'Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, o agente não consegue enviar as respostas nas conversas reais.',
+} as const;
+
 const FILTROS: FiltroEstado[] = ['ATIVOS', 'RASCUNHO', 'PUBLICADO', 'ARQUIVADO', 'TODOS'];
 const POR_PAGINA = 12;
 
 function CartaoAgente({ agente, semAcesso, semToken, podeVerWebhook, aoWebhook, aoDuplicar, aoArquivar, aoRestaurar }: { agente: ItemAgente; semAcesso: boolean; semToken: boolean; podeVerWebhook: boolean; aoWebhook: (a: ItemAgente) => void; aoDuplicar: (a: ItemAgente) => void; aoArquivar: (a: ItemAgente) => void; aoRestaurar: (a: ItemAgente) => void }) {
-  const { raiz, rotaIntegracao, empresa } = useAmbienteAgentes();
+  const { raiz, empresa } = useAmbienteAgentes();
   // Na Área da Upp a lista fica dentro da aba, que já tem título.
   const Titulo = empresa ? 'h3' : 'h2';
   const arquivado = agente.estado === 'ARQUIVADO';
@@ -33,7 +42,7 @@ function CartaoAgente({ agente, semAcesso, semToken, podeVerWebhook, aoWebhook, 
   const acoes = [
     { rotulo: 'Abrir', icone: 'editar' as const, href: `${raiz}/${agente.id}` },
     { rotulo: 'Histórico de versões', icone: 'relogio' as const, href: `${raiz}/${agente.id}/versoes` },
-    ...(podeVerWebhook ? [{ rotulo: 'Webhook', icone: 'agente' as const, aoClicar: () => aoWebhook(agente) }] : []),
+    ...(podeVerWebhook ? [{ rotulo: empresa ? 'Webhook' : TEXTOS_CLIENTE.ligar, icone: 'agente' as const, aoClicar: () => aoWebhook(agente) }] : []),
     ...(!arquivado ? [{ rotulo: 'Duplicar', icone: 'copiar' as const, aoClicar: () => aoDuplicar(agente), desabilitada: semAcesso }] : []),
     ...(!arquivado ? [{ rotulo: 'Arquivar', icone: 'caixa' as const, aoClicar: () => aoArquivar(agente), perigo: true }] : []),
     ...(arquivado ? [{ rotulo: empresa ? 'Reativar' : 'Restaurar', icone: 'recarregar' as const, aoClicar: () => aoRestaurar(agente), desabilitada: semAcesso }] : []),
@@ -51,9 +60,35 @@ function CartaoAgente({ agente, semAcesso, semToken, podeVerWebhook, aoWebhook, 
       <div className="u-row">
         <SeloEstado estado={agente.estado} />
         <Selo>{agente.perfil.nome}</Selo>
+        {/* O cartão do cliente fica só com nome, modelo, situação e o que pede ação; o resto é da lista da Upp. */}
         {/* Rótulo da lista única da API (TOM-4): "Tom" + o rótulo em minúsculas, como era a cópia do web. */}
-        {agente.tomRotulo && <Selo>{`Tom ${agente.tomRotulo.toLocaleLowerCase('pt-BR')}`}</Selo>}
+        {empresa && agente.tomRotulo && <Selo>{`Tom ${agente.tomRotulo.toLocaleLowerCase('pt-BR')}`}</Selo>}
       </div>
+      {empresa ? <DetalhesParaUpp agente={agente} semToken={semToken} /> : <AvisosDoCliente agente={agente} semToken={semToken} />}
+      {agente.estado === 'PUBLICADO_COM_ALTERACOES' && <p className="u-agente-aviso-card">Há alterações que ainda não foram publicadas.</p>}
+    </article>
+  );
+}
+
+/** Só o que falta para o agente atender de verdade. Agente arquivado não atende: não pede nada. */
+function AvisosDoCliente({ agente, semToken }: { agente: ItemAgente; semToken: boolean }) {
+  const { rotaIntegracao } = useAmbienteAgentes();
+  return (
+    <>
+      {agente.estado !== 'ARQUIVADO' && !agente.canal.configurado && <p className="u-agente-aviso-card">{TEXTOS_CLIENTE.faltaLigar}</p>}
+      {respostaNaoChega(agente, semToken) && (
+        <p className="u-agente-aviso-card u-agente-aviso-card--link">
+          {TEXTOS_CLIENTE.faltaChave} {rotaIntegracao && <Link href={rotaIntegracao}>{TEXTOS_SEM_TOKEN.link}</Link>}
+        </p>
+      )}
+    </>
+  );
+}
+
+function DetalhesParaUpp({ agente, semToken }: { agente: ItemAgente; semToken: boolean }) {
+  const { rotaIntegracao } = useAmbienteAgentes();
+  return (
+    <>
       <p className="u-item-card__desc">{agente.resumo || 'Sem descrição.'}</p>
       <div className="u-item-card__meta">
         {agente.versaoPublicada ? (
@@ -79,8 +114,7 @@ function CartaoAgente({ agente, semAcesso, semToken, podeVerWebhook, aoWebhook, 
         )}
         <span>Atualizado em {formatarData(agente.atualizadoEm)}</span>
       </div>
-      {agente.estado === 'PUBLICADO_COM_ALTERACOES' && <p className="u-agente-aviso-card">Há alterações que ainda não foram publicadas.</p>}
-    </article>
+    </>
   );
 }
 
@@ -217,7 +251,7 @@ export function ConteudoAgentes() {
         <>
           {itens.some((a) => respostaNaoChega(a, semToken)) && (
             <Alerta tom="warning" className="u-agente-espaco" titulo={TEXTOS_SEM_TOKEN.tituloLista} acao={rotaIntegracao ? <BotaoLink href={rotaIntegracao} variante="outline-primary" tamanho="sm">{TEXTOS_SEM_TOKEN.link}</BotaoLink> : undefined}>
-              {textoDoToken(TEXTOS_SEM_TOKEN.corpo, empresa !== null)}
+              {empresa ? textoDoToken(TEXTOS_SEM_TOKEN.corpo, true) : TEXTOS_CLIENTE.faltaChaveCorpo}
             </Alerta>
           )}
           <div className="u-cards-grid">
@@ -275,7 +309,7 @@ export function ConteudoAgentes() {
       <CabecalhoPagina
         titulo="Agentes"
         contador={lista.dados ? textoContador(total, 'agente', 'agentes') : undefined}
-        descricao="Crie, teste e publique os agentes que atendem os clientes da sua empresa."
+        descricao="Escolha, personalize e publique os agentes que atendem os clientes da sua empresa."
         acaoPrimaria={botaoNovo}
         aoRecarregar={atualizarTudo}
         recarregando={lista.recarregando || acessoCarga.recarregando}
