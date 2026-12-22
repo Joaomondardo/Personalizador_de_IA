@@ -27,10 +27,16 @@ function perguntaComoNa0008(p: Json): Json {
   return saida;
 }
 
-/** Objetivos como a 0010 os deixou: sem as exigências do "obrigatório se" (0011). */
+/** Objetivos como a 0022 os encontra: nenhum tinha exemplos. */
+export function objetivosSemExemplos<T>(objetivos: T): T {
+  if (!Array.isArray(objetivos)) return objetivos;
+  return objetivos.map((o: Json) => ({ ...o, exemplos: [] })) as T;
+}
+
+/** Objetivos como a 0010 os deixou: sem as exigências do "obrigatório se" (0011) e sem os exemplos (0022). */
 export function objetivosComoNa0010<T>(objetivos: T): T {
   if (!Array.isArray(objetivos)) return objetivos;
-  return objetivos.map(({ exige: _exige, ...o }: Json) => o) as T;
+  return objetivos.map(({ exige: _exige, ...o }: Json) => ({ ...o, exemplos: [] })) as T;
 }
 
 /** Objetivos como a 0008 os gravou: opções só com o texto, sem "Outro", sem o tipo link e sem exigências. */

@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FabricaDeBancos, conectar } from '../../modulos/acesso/tests/banco-descartavel';
-import { cardsComoNa0010, objetivosComoNa0008, obrigatoriosComoNa0010 } from './catalogo-como-na-0008';
+import { cardsComoNa0010, objetivosComoNa0008, obrigatoriosComoNa0010, objetivosSemExemplos } from './catalogo-como-na-0008';
 
 interface Perfil {
   chave: string;
@@ -162,7 +162,8 @@ describe('0011 sobre o banco do servidor', () => {
     for (const p of seed.perfisDeProducao().filter((x) => ['catalogo-financeiro', 'catalogo-gestor-relatorios', 'catalogo-sdr'].includes(x.chave))) {
       const l = linhaDe(depois, p.chave);
       expect(l.cards_base, p.chave).toEqual(p.cardsBase);
-      expect(l.objetivos, p.chave).toEqual(p.objetivos);
+      // Os exemplos só chegam na 0022.
+      expect(l.objetivos, p.chave).toEqual(objetivosSemExemplos(p.objetivos));
       expect(l.obrigatorios, p.chave).toEqual(p.obrigatorios);
     }
   });
