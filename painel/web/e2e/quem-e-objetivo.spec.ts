@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { aguardarCasca, arquivarAgente, clienteApi, COMPANY, entrarComo, entrarComoEquipe, sufixo, type ClienteApi } from './ajudantes';
 
-// Textos novos: PROPOSTA (docs/especificacoes/textos-para-aprovar.md, seção 29).
+// Textos aprovados pelo João em 22/12 (docs/especificacoes/textos-para-aprovar.md, seção 29).
 const TROCAR = 'Trocar o objetivo';
 const ESCOLHER = 'Escolher o objetivo';
 const SEM_ESCOLHA = 'O objetivo é escolhido na próxima etapa.';

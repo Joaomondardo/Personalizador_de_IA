@@ -685,9 +685,9 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 
 ## 29. Objetivo na etapa "Quem é o agente" (DEV-364, E4.1)
 
-**PROPOSTA: aguarda a aprovação do João.**
+**Aprovado pelo João em 22/12, 02h23.**
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto | Arquivo |
 | --- | --- | --- |
 | Etapa 1, "Sobre este agente", nenhum objetivo escolhido | O objetivo é escolhido na próxima etapa. | EtapaQuem.tsx |
 | Etapa 1, atalho para a etapa do objetivo, com um objetivo escolhido e mais de um na lista | Trocar o objetivo | EtapaQuem.tsx |
@@ -704,9 +704,9 @@ Textos já aprovados que passam a aparecer também na etapa 1: "Objetivo do agen
 | Sugestão de saudação | Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento? |
 | Sugestão de encerramento | (vazio) |
 
-**PROPOSTA: aguarda a aprovação do João.**
+**Aprovado pelo João em 22/12, 02h23.**
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto | Arquivo |
 | --- | --- | --- |
 | Título da etapa (antes: "Identidade" e "Tom de voz") | Como o seu agente se apresenta | vocabulario.ts, rotulos-campos.ts, validacao-publicacao.ts |
 | Nome curto da etapa, no menu (antes: "Identidade" e "Tom") | Tom e identidade | vocabulario.ts |
