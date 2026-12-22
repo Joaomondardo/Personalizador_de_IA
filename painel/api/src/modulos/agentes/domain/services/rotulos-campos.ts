@@ -23,7 +23,7 @@ export function etapaDoEditor(campo: string): EtapaDoEditor {
 export const TITULO_ETAPA: Readonly<Record<EtapaDoEditor, string>> = {
   quem: 'Quem é o agente',
   objetivo: 'O que o seu agente precisa conseguir?',
-  identidade: 'Como o seu agente se apresenta', // PROPOSTA (E4.2; textos-para-aprovar.md, seção 30)
+  identidade: 'Como o seu agente se apresenta', // aprovado pelo João em 22/12 (E4.2; textos-para-aprovar.md, seção 30)
   regras: 'Regras',
   conhecimento: 'Conhecimento',
   horarios: 'Horário da equipe',

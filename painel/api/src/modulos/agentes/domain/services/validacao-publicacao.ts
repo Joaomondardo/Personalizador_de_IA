@@ -20,7 +20,7 @@ export type EtapaId = 'quem' | 'objetivo' | 'identidade' | 'regras' | 'conhecime
 export const ETAPAS: ReadonlyArray<{ id: EtapaId; titulo: string }> = [
   { id: 'quem', titulo: 'Quem é o agente' },
   { id: 'objetivo', titulo: 'Objetivo do agente' }, // Aprovado pelo João em 21/12 (título do passo 2, igual ao do editor)
-  // Tom e identidade numa etapa só (E4.2; João, 22/12), com o id que já existia. Título PROPOSTA, igual ao do editor (textos-para-aprovar.md, seção 30).
+  // Tom e identidade numa etapa só (E4.2; João, 22/12), com o id que já existia. Título aprovado em 22/12, igual ao do editor (textos-para-aprovar.md, seção 30).
   { id: 'identidade', titulo: 'Como o seu agente se apresenta' },
   { id: 'regras', titulo: 'Regras' },
   { id: 'conhecimento', titulo: 'Conhecimento' },

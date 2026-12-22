@@ -24,7 +24,7 @@ export const VOLTAR_A_SUGESTAO = 'Voltar à sugestão';
 export const INSERIR_NOME_DO_AGENTE = '+ nome do agente';
 export const INSERIR_NOME_DA_EMPRESA = '+ nome da empresa';
 
-// PROPOSTA, aguardando o João (docs/especificacoes/textos-para-aprovar.md, seção 30).
+// Aprovado pelo João em 22/12 (docs/especificacoes/textos-para-aprovar.md, seção 30).
 /** Aviso quando o marcador não cabe no texto. */
 export const NAO_CABE = (limite: number) => `Não cabe: o texto passaria de ${limite} caracteres.`;
 /** Prévia da saudação e do encerramento, montada na tela. */
