@@ -48,6 +48,8 @@ const CONGELADAS: Record<string, string> = {
   '0019_testar_base_pela_upp': '0a0d3dc22b306c3b22711e0ab13163fd39b3013c45c12096f44ad8d90c3f5c59',
   // DEV-361, entrega 6: marca a conversa de teste aberta pela Upp. Teste em migracao-0020.integracao.spec.ts.
   '0020_conversa_de_teste_pela_upp': '24d318942e8e57d7fe9b1abd11ecc1515679b745de129afe43cb5a5ff928c56b',
+  // PR D4, parte A: números do atendimento por dia, foto de agora e coletas. Teste em numeros-atendimento/tests/leitura.integracao.spec.ts.
+  '0021_numeros_do_atendimento': '2992d9e849e99df5cfa320c93ad5f9fd82a0cec02b4007775f8475dbc1c19336',
   // Leitura de imagem com a chave da Upp (João, 21/12): limite diário de páginas por empresa e páginas no consumo. Teste em
   // migracao-0013.integracao.spec.ts.
   '0013_limite_da_leitura_por_ia': 'c3ecfcbf172becf294bc0e0238947fc5a03ac77afed473179ec805427f6e5319',

@@ -120,6 +120,9 @@ model Tenant {
   empresaRascunho EmpresaRascunho?
   empresaVersoes  EmpresaVersao[]
   produtosNaBase  ProdutosNaBase?
+  numerosPorDia   ServiceMetricsDaily[]
+  numerosAgora    ServiceMetricsNow[]
+  coletasNumeros  ServiceMetricsCollection[]
 
   @@map("tenants")
 }
@@ -959,4 +962,78 @@ model UppRoleGrant {
 
   @@index([pessoaId, ordem(sort: Desc)], map: "upp_role_grants_pessoa_ordem")
   @@map("upp_role_grants")
+}
+
+/// Números do atendimento por dia (0021). Só agregados. Quem lê soma as linhas do `dia`; `dia_criacao` serve só à coleta.
+model ServiceMetricsDaily {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String    @map("tenant_id") @db.Uuid
+  dia                    DateTime  @db.Date
+  diaCriacao             DateTime  @map("dia_criacao") @db.Date
+  departmentId           String    @default("") @map("department_id")
+  userId                 String    @default("") @map("user_id")
+  channelId              String    @default("") @map("channel_id")
+  origin                 String    @default("")
+  type                   String    @default("")
+  recebidos              Int       @default(0)
+  concluidos             Int       @default(0)
+  concluidosSoRobo       Int       @default(0) @map("concluidos_so_robo")
+  outros                 Int       @default(0)
+  somaTempoAtendimentoS  BigInt    @default(0) @map("soma_tempo_atendimento_s")
+  qtdTempoAtendimento    Int       @default(0) @map("qtd_tempo_atendimento")
+  somaPrimeiraRespostaS  BigInt    @default(0) @map("soma_primeira_resposta_s")
+  qtdPrimeiraResposta    Int       @default(0) @map("qtd_primeira_resposta")
+  somaEsperaS            BigInt    @default(0) @map("soma_espera_s")
+  qtdEspera              Int       @default(0) @map("qtd_espera")
+  atualizadoEm           DateTime  @default(now()) @map("atualizado_em") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, dia, diaCriacao, departmentId, userId, channelId, origin, type], map: "service_metrics_daily_chave_key")
+  @@index([tenantId, diaCriacao], map: "service_metrics_daily_tenant_id_dia_criacao_idx")
+  @@index([dia], map: "service_metrics_daily_dia_idx")
+  @@map("service_metrics_daily")
+}
+
+/// Foto do atendimento na última coleta (0021): trocada inteira a cada coleta. Sem linhas = nenhum aberto, se a coleta tem `foto_em`.
+model ServiceMetricsNow {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String    @map("tenant_id") @db.Uuid
+  coletadoEm             DateTime  @map("coletado_em") @db.Timestamptz
+  departmentId           String    @default("") @map("department_id")
+  userId                 String    @default("") @map("user_id")
+  channelId              String    @default("") @map("channel_id")
+  abertos                Int       @default(0)
+  esperando              Int       @default(0)
+  parados                Int       @default(0)
+  naoLidas               Int       @default(0) @map("nao_lidas")
+  janelaPertoDeFechar    Int?      @map("janela_perto_de_fechar")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, departmentId, userId, channelId], map: "service_metrics_now_chave_key")
+  @@map("service_metrics_now")
+}
+
+/// Uma linha por coleta tentada (0021): hora do último dado, motivo da falha e de onde continuar.
+model ServiceMetricsCollection {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String    @map("tenant_id") @db.Uuid
+  iniciadaEm             DateTime  @map("iniciada_em") @db.Timestamptz
+  terminadaEm            DateTime  @map("terminada_em") @db.Timestamptz
+  situacao               String
+  motivo                 String?
+  chamadas               Int       @default(0)
+  paginas                Int       @default(0)
+  atendimentosLidos      Int       @default(0) @map("atendimentos_lidos")
+  fotoEm                 DateTime? @map("foto_em") @db.Timestamptz
+  periodoEm              DateTime? @map("periodo_em") @db.Timestamptz
+  diariaDia              DateTime? @map("diaria_dia") @db.Date
+  continuacao            Json?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, iniciadaEm], map: "service_metrics_collections_tenant_id_iniciada_em_idx")
+  @@index([iniciadaEm], map: "service_metrics_collections_iniciada_em_idx")
+  @@map("service_metrics_collections")
 }
