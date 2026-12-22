@@ -377,6 +377,8 @@ model TestSession {
   horarioSimulado DateTime? @map("horario_simulado") @db.Timestamptz
   contatoNome     String    @default("Contato de teste") @map("contato_nome")
   contatoTelefone String    @default("+55 11 90000-0000") @map("contato_telefone")
+  // Conversa aberta pela equipe Upp: cota própria (DEV-361).
+  daUpp           Boolean   @default(false) @map("da_upp")
   encerradaEm     DateTime? @map("encerrada_em") @db.Timestamptz
   iniciadaEm      DateTime  @default(now()) @map("iniciada_em") @db.Timestamptz
   atualizadoEm    DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz

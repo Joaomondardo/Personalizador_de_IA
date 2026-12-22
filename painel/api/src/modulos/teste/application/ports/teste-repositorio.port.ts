@@ -39,6 +39,7 @@ export interface TesteRepositorio {
   sessaoAberta(ctx: ContextoAcesso, agenteId: string, usuarioId: string, t?: TransacaoCtx): Promise<SessaoTesteRegistro | null>;
   /** Sessão aberta com este id, do usuário e do agente; `null` se não existe, está encerrada ou é de outro. */
   obterSessaoAberta(ctx: ContextoAcesso, sessaoId: string, agenteId: string, usuarioId: string, t?: TransacaoCtx): Promise<SessaoTesteRegistro | null>;
+  /** A sessão nasce marcada como da equipe Upp quando quem testa é dela: é essa marca que separa as cotas. */
   criarSessao(ctx: ContextoAcesso, dados: { agenteId: string; usuarioId: string; snapshotId: string }, t?: TransacaoCtx): Promise<SessaoTesteRegistro>;
   /** Grava o horário simulado (ou `null`) e, se informado, o contato fictício da sessão. Só sessões da empresa do contexto. */
   atualizarSessao(
@@ -47,7 +48,7 @@ export interface TesteRepositorio {
     dados: { horarioSimulado: Date | null; contato?: { nome: string; telefone: string } },
     t?: TransacaoCtx,
   ): Promise<void>;
-  /** Cota diária de mensagens de teste por empresa (`settings.teste.cota_diaria_mensagens`); o padrão vale sem a linha. */
+  /** Cota diária de mensagens de teste por empresa: a da equipe Upp, se quem testa é dela; senão, a do cliente (`settings.teste.cota_diaria_mensagens`); o padrão vale sem a linha. */
   cotaDiariaMensagens(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number>;
   /** Cota diária de perguntas do "Testar base" por empresa: a da equipe Upp, se quem pergunta é dela; senão, a do cliente (`settings.teste.cota_diaria_perguntas_base`; o padrão vale sem a linha). */
   cotaDiariaPerguntasBase(ctx: ContextoAcesso, t?: TransacaoCtx): Promise<number>;
