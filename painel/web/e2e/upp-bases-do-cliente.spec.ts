@@ -78,7 +78,7 @@ for (const papel of ['MASTER', 'UPP'] as const) {
     await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
     await expect(faixa(page)).toBeVisible();
     await expect(page).toHaveTitle(`${nome} · ${nomeEmpresa} · Personalizador`);
-    await expect(page.getByRole('tab', { name: 'Testar base' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Testar base' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Adicionar pergunta e resposta' }).click();
     const faq = page.getByRole('dialog', { name: 'Adicionar pergunta e resposta' });
@@ -130,6 +130,63 @@ for (const papel of ['MASTER', 'UPP'] as const) {
     expect(recusadas).toEqual([]);
   });
 }
+
+for (const papel of ['MASTER', 'UPP'] as const) {
+  test(`${papel}: "Testar base" responde com os trechos, gasta só a cota da Upp e nenhuma chamada sai para rota do cliente`, async ({ page, context }) => {
+    if (papel === 'UPP') await entrarComoEquipe(context);
+    const base = await novaBase('FAQ');
+    await novaPergunta(base.id);
+    await expect.poll(async () => (await upp.get(`${ROTA_BASES}/${base.id}`)).corpo.itens[0].status, { timeout: 30_000 }).toBe('PRONTO');
+    const doCliente = async (): Promise<number> => (await cliente.get(`/knowledge-bases/${base.id}/test`)).corpo.restanteHoje;
+    const antes = await doCliente();
+    const daUpp = (await upp.get(`${ROTA_BASES}/${base.id}/test`)).corpo.restanteHoje as number;
+    const foraDaEmpresa: string[] = [];
+    page.on('request', (r) => {
+      const caminho = new URL(r.url()).pathname;
+      if (caminho.startsWith('/api/knowledge-bases')) foraDaEmpresa.push(caminho);
+    });
+
+    await abrirBase(page, base.id);
+    await page.getByRole('tab', { name: 'Testar base' }).click();
+    await expect(page.getByText(`Restam ${daUpp} perguntas da Upp hoje nesta empresa`)).toBeVisible();
+    await expect(page.getByText('Estas perguntas não gastam a cota do cliente.')).toBeVisible();
+    await page.getByRole('textbox', { name: 'Pergunta para a base' }).fill('Entregam sábado?');
+    await page.getByRole('button', { name: 'Perguntar' }).click();
+    const conversa = page.getByRole('log', { name: 'Conversa de teste da base' });
+    await expect(conversa.getByText('1 trecho usado')).toBeVisible();
+    await expect(page.getByText(`Restam ${daUpp - 1} perguntas da Upp hoje nesta empresa`)).toBeVisible();
+    await expect(faixa(page)).toBeVisible();
+    expect(await doCliente()).toBe(antes);
+    expect(foraDaEmpresa).toEqual([]);
+  });
+}
+
+test('"Testar base" pela Upp: sem chave, cota esgotada e motor antigo falam com a equipe, e não mandam "falar com a Upp"', async ({ page }) => {
+  const base = await novaBase('FAQ');
+  const estado = { disponivel: false, motivo: 'SEM_PROVEDOR', arquivada: false, itens: { prontos: 1, processando: 0, comErro: 0 }, provedor: null, limiteDiario: 100, restanteHoje: 100 };
+  let resposta: object = estado;
+  await page.route(new RegExp(`/api${ROTA_BASES}/${base.id}/test$`), (rota) => rota.fulfill({ json: resposta }));
+  await page.route(new RegExp(`/api${ROTA_BASES}/${base.id}/test/questions$`), (rota) => rota.fulfill({ status: 503, json: { codigo: 'MOTOR_DESATUALIZADO', mensagem: 'x' } }));
+  const abrirTeste = async () => {
+    await abrirBase(page, base.id);
+    await page.getByRole('tab', { name: 'Testar base' }).click();
+  };
+  await abrirTeste();
+  await expect(page.getByText('A Upp não tem uma chave de IA ativa para testar a base. Um administrador da Upp pode cadastrar em Provedores.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Pergunta para a base' })).toBeDisabled();
+
+  resposta = { ...estado, disponivel: true, motivo: null, restanteHoje: 0 };
+  await abrirTeste();
+  await expect(page.getByText('A cota de 100 perguntas de teste de base da Upp nesta empresa acabou. Ela volta amanhã.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Pergunta para a base' })).toBeDisabled();
+
+  resposta = { ...estado, disponivel: true, motivo: null };
+  await abrirTeste();
+  await page.getByRole('textbox', { name: 'Pergunta para a base' }).fill('Entregam sábado?');
+  await page.getByRole('button', { name: 'Perguntar' }).click();
+  await expect(page.getByText('O teste da base ainda não está disponível neste servidor. O motor precisa ser atualizado.')).toBeVisible();
+  await expect(page.getByText(/Fale com a Upp|Avise a Upp/)).toHaveCount(0);
+});
 
 test('o cliente lê "Equipe Upp" no histórico, e o nome da pessoa não aparece na tela dele', async ({ page, context }) => {
   const base = await novaBase('FAQ');
