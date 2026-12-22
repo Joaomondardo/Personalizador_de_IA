@@ -7,7 +7,7 @@ import { configVazia } from '../domain/config-padrao';
 import { hashRascunho } from '../domain/hash';
 import { configDeTeste } from './fixtures';
 
-// SAU-2 (DEV-364): `identidade.saudacao` e `identidade.encerramento` na configuração do agente. Limite fixo de 119 caracteres, que não
+// SAU-2 (DEV-364): `identidade.saudacao` e `identidade.encerramento` na configuração do agente. Limite fixo de 150 caracteres, que não
 // vem do perfil (fora de CAMPOS_COM_LIMITE). Encerramento opcional (João, 18/12; respostas, seções 5.3, itens 9 e 20, e 5.4, item 38).
 const CAMPOS = ['identidade.saudacao', 'identidade.encerramento'] as const;
 

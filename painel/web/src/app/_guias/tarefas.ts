@@ -249,7 +249,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'passos',
         titulo: 'Como conferir o resultado',
         passos: [
-          'Em **Identidade**, escolha se o agente deve assinar a conversa. Revise **Saudação** e **Encerramento**. O contador do exemplo permite até 119 caracteres por campo.',
+          'Em **Identidade**, escolha se o agente deve assinar a conversa. Revise **Saudação** e **Encerramento**. O contador do exemplo permite até 150 caracteres por campo.',
           'Em **Tom**, escolha um estilo e leia o **Exemplo de resposta**. Um exemplo de resposta no estilo Natural e Próximo é “Oi! Claro que sim. Me conta qual é a sua dúvida que eu te ajudo.”',
           'Volte a **Identidade**. Confira se a abertura ainda apresenta o agente uma única vez e se o encerramento combina com o atendimento.',
         ],

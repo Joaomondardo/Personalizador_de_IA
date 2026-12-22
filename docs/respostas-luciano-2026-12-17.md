@@ -359,7 +359,7 @@ Depois, em 18/12, sobre o rascunho de textos parte 2 (`docs/rascunhos/textos-par
 | 6 | Paginação do histórico | **Sem paginação** na lista de versões. | `dev-366-historico.md`, pergunta 4 |
 | 7 | Formato do histórico da empresa | O histórico da empresa **segue o mesmo formato do histórico do agente** (decisão 8). | `perguntas-prioritarias.md`, seção 2.4, item 1 |
 | 8 | Testes de tela | **Playwright**, como na etapa 4, com **capturas no roteiro**. | `dev-364-horarios.md`, pergunta 3 |
-| 9 | Limite da saudação e do encerramento | **119 caracteres** cada. Como o limite vale e como se conta: item 20. | `dev-364-saudacao-e-pesquisa.md`, pergunta 1 |
+| 9 | Limite da saudação e do encerramento | **119 caracteres** cada. **Decisão substituída: o João passou o limite para 150 caracteres em 21/12, às 20h35** (vale o `dev-364-saudacao-e-pesquisa.md`). Como o limite vale e como se conta: item 20. | `dev-364-saudacao-e-pesquisa.md`, pergunta 1 |
 | 10 | "Duplicar" | A v2 **tem "Duplicar"** no menu do agente: a frase sobre guardar o rascunho **volta** na confirmação de restaurar (rascunho parte 2, seção 7.1). | rascunho parte 2, seção 7.1 |
 | 11 | P2 | "Formato das respostas" e "Notas de tom" **saem da tela de tom**. Saem também da configuração: item 19. | P2 |
 | 12 | P15 | O guia **abre filtrado pela etapa atual**; o guia da Upp é **separado**. | P15 |

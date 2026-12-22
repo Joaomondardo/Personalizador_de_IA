@@ -813,14 +813,14 @@ describe('agentes (Postgres real)', () => {
     await limpar(gestorA);
   });
 
-  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 120 caracteres dão 400; entram na versão e no hash', async () => {
+  it('saudação e encerramento (SAU-2): nascem com a sugestão do tom padrão; encerramento vazio é aceito; 151 caracteres dão 400; entram na versão e no hash', async () => {
     const a = await criarAgente(gestorA, 'Com saudação');
     const sugestao = sugerir(TOM_PADRAO);
     const det = await obter.executar(gestorA, a.id);
     expect(det.config.identidade).toMatchObject({ saudacao: sugestao.saudacao, encerramento: sugestao.encerramento });
     expect((det.config.identidade as { saudacao: string }).saudacao).toContain('{{nome}}');
     for (const campo of ['identidade.saudacao', 'identidade.encerramento']) {
-      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(120) } }))).status, campo).toBe(400);
+      expect((await falha(rascunho.executar(gestorA, a.id, { patch: { [campo]: 'a'.repeat(151) } }))).status, campo).toBe(400);
     }
     await rascunho.executar(gestorA, a.id, { patch: { 'identidade.encerramento': '' } });
     const snap = await api.compilarRascunho(gestorA, a.id);
