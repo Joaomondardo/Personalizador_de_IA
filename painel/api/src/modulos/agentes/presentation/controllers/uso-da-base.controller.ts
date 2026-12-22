@@ -41,6 +41,14 @@ export class UsoDaBaseController {
 
 const empresa = () => new PipeZod(z.string().uuid());
 
+/** O mesmo 404 das rotas vizinhas `/tenants/:id/knowledge-bases/:baseId`, que são do módulo `conhecimento`. */
+class PipeUuidDaBaseUpp implements PipeTransform<string, string> {
+  transform(valor: string): string {
+    if (!UUID.test(valor)) throw new ErroNaoEncontrado('Não encontramos o que você procura.');
+    return valor.toLowerCase();
+  }
+}
+
 /** As mesmas leituras para a equipe Upp, com o contexto fechado na empresa da URL (DEV-363, E3.2). */
 @Controller('tenants/:id/knowledge-bases')
 @Papeis('MASTER', 'UPP')
@@ -57,7 +65,7 @@ export class UsoDaBaseUppController {
   }
 
   @Get(':baseId/uso')
-  async consultar(@Ctx() ctx: ContextoAcesso, @Param('id', empresa()) id: string, @Param('baseId', PipeUuidDaBase) baseId: string) {
+  async consultar(@Ctx() ctx: ContextoAcesso, @Param('id', empresa()) id: string, @Param('baseId', PipeUuidDaBaseUpp) baseId: string) {
     return this.uso.executar(await this.empresas.contextoDaEmpresa(ctx, id), baseId);
   }
 }

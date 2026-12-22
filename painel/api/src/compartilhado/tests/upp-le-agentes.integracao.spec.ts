@@ -28,6 +28,8 @@ const ROTAS = [
   'GET /tenants/:id/knowledge-bases/:baseId',
   'GET /tenants/:id/knowledge-bases/:baseId/registro',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions',
+  'GET /tenants/:id/knowledge-bases/:baseId/uso',
+  'GET /tenants/:id/knowledge-bases/uso/agentes',
   'GET /tenants/:id/agents/:agentId/test',
   'GET /tenants/:id/knowledge-bases/:baseId/test',
   'GET /tenants/:id/profiles',
