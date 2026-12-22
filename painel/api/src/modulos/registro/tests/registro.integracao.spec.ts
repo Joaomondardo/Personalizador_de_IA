@@ -3,8 +3,8 @@
 // rodam em `upp-le-agentes.integracao.spec.ts`.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { simularPapeis } from '../../../compartilhado/tests/papeis-simulados';
-import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, subirApp } from '../../acesso/tests/app-descartavel';
+import { simularLeitor } from '../../../compartilhado/tests/leitor-simulado';
+import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, darAcessoDeEquipe, subirApp } from '../../acesso/tests/app-descartavel';
 import { inserirPerfil } from '../../perfis/tests/perfil-no-banco';
 
 type Json = any;
@@ -54,7 +54,8 @@ async function semear(id: string, marca: string): Promise<Empresa> {
 
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: MARINA.pessoaId, rotulo: MARINA.nome }], quantidadeDeClientes: 2 });
-  simularPapeis(a.app, { leitor: LEITOR, upp: UBIRATAN });
+  simularLeitor(a.app, LEITOR);
+  await darAcessoDeEquipe(a, MARINA.pessoaId, UBIRATAN);
   upp = { MASTER: cookieDaPessoa(a, MARINA.pessoaId), UPP: cookieDaPessoa(a, UBIRATAN.pessoaId) };
   A = await semear(a.clientes[0]!, 'A');
   B = await semear(a.clientes[1]!, 'B');
