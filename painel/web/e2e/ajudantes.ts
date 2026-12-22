@@ -280,8 +280,9 @@ async function responderObrigatorias(page: Page): Promise<number> {
   for (let i = 0; i < total; i++) {
     const p = faltando.first();
     const salvou = page.waitForResponse((r) => r.url().includes('/draft') && r.request().method() === 'PATCH', { timeout: 15_000 }).catch(() => undefined);
-    if ((await p.getByRole('radio').count()) > 0) await p.getByRole('radio').first().check({ force: true });
-    else if ((await p.getByRole('checkbox').count()) > 0) await p.getByRole('checkbox').first().check({ force: true });
+    // Clica no próprio elemento, não na coordenada: a lista desce quando os avisos aparecem, e o clique forçado caía na pergunta de baixo.
+    if ((await p.getByRole('radio').count()) > 0) await p.getByRole('radio').first().dispatchEvent('click');
+    else if ((await p.getByRole('checkbox').count()) > 0) await p.getByRole('checkbox').first().dispatchEvent('click');
     else await p.getByRole('textbox').first().fill('Resposta do teste e2e');
     await salvou;
     await expect(faltando).toHaveCount(total - i - 1);
