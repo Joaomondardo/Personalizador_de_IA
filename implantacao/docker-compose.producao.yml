@@ -150,6 +150,8 @@ services:
       CHECAGEM_CONFLITO_ATIVA: ${CHECAGEM_CONFLITO_ATIVA:-}
       CHECAGEM_CONFLITO_MODELO: ${CHECAGEM_CONFLITO_MODELO:-gpt-6-luna}
       CHECAGEM_CONFLITO_TIMEOUT_MS: ${CHECAGEM_CONFLITO_TIMEOUT_MS:-15000}
+      # Vazio vale ausente: a coleta dos números do atendimento nasce desligada fora da demonstração.
+      COLETA_NUMEROS_ATIVA: ${COLETA_NUMEROS_ATIVA:-}
     volumes:
       - api-logs:/dados/logs
       - api-uploads:/dados/uploads

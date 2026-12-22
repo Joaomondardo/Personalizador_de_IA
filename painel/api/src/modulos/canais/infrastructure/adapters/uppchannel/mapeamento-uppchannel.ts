@@ -14,9 +14,11 @@ import { z } from 'zod';
 import type { RegraCsat } from '../../../../../compartilhado/domain/config-acoes';
 import {
   type AlteracoesContato,
+  type AtendimentoCanal,
   type DestinoTransferenciaCanal,
   ErroPayloadInvalido,
   type DadosContato,
+  type FiltroAtendimentos,
   type MensagemEntrante,
   type PainelCanal,
   type PedidoCriarCardCanal,
@@ -504,4 +506,68 @@ export function normalizarEventoUppchannel(payload: unknown, agora: Date = new D
     mensagem: { id: e.message.id, texto: e.message.text ?? '', tipo: tipoDaMensagem(e.message.type) },
     recebidoEm: lerData(e.timestamp) ?? agora,
   };
+}
+
+// ---------- atendimentos (números do atendimento) ----------
+// Sondagem de 21/12/2026 (docs/especificacoes/gestores-leitura-dos-numeros.md, seção 10): rota v2, página de no máximo 100 (acima disso a API
+// responde 500), ordem de criação crescente. Filtro com nome errado é ignorado EM SILÊNCIO: por isso `atendimentoForaDoFiltro` confere cada item.
+
+export const TAMANHO_PAGINA_ATENDIMENTOS = 100;
+
+export function requisicaoListarAtendimentos(filtro: FiltroAtendimentos, pagina: number): RequisicaoUppchannel {
+  const q = new URLSearchParams({ PageSize: String(TAMANHO_PAGINA_ATENDIMENTOS), PageNumber: String(pagina) });
+  if (filtro.status) q.set('Status', filtro.status);
+  if (filtro.criadoDe) q.set('CreatedAt.After', filtro.criadoDe.toISOString());
+  if (filtro.criadoAte) q.set('CreatedAt.Before', filtro.criadoAte.toISOString());
+  return { metodo: 'GET', caminho: `/chat/v2/session?${q.toString()}` };
+}
+
+/** Data ISO em UTC, com 0 a 9 dígitos de fração (a API manda de 1 a 6). Sem fuso escrito vale UTC. Outra coisa: `null`. */
+function dataDaApi(v: unknown): Date | null {
+  const m = typeof v === 'string' ? /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})?$/.exec(v.trim()) : null;
+  if (!m) return null;
+  const data = new Date(`${m[1]}.${(m[2] ?? '').padEnd(3, '0').slice(0, 3)}${m[3] ?? 'Z'}`);
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
+/** Só os campos que viram número. O resto do item (contato, prévia, última mensagem) não sai daqui. */
+function lerAtendimento(item: unknown): AtendimentoCanal | null {
+  const o = objeto(item);
+  const idItem = idLido(o?.id);
+  const status = limpo(o?.status);
+  const criadoEm = dataDaApi(o?.createdAt);
+  if (!o || !idItem || !status || !criadoEm) return null;
+  return {
+    id: idItem,
+    status,
+    tipo: limpo(o.type) ?? null,
+    origem: limpo(o.origin) ?? null,
+    equipeId: idLido(o.departmentId),
+    atendenteId: idLido(o.userId),
+    canalId: idLido(o.channelId),
+    comRobo: idLido(o.botId) !== null,
+    criadoEm,
+    inicioEm: dataDaApi(o.startAt),
+    fimEm: dataDaApi(o.endAt),
+    primeiraRespostaEm: dataDaApi(o.firstResponseAt),
+    ultimaInteracaoEm: dataDaApi(o.lastInteractionDate) ?? dataDaApi(o.updatedAt),
+    naoLidas: typeof o.unreadCount === 'number' && o.unreadCount > 0 ? Math.trunc(o.unreadCount) : 0,
+  };
+}
+
+/** Uma página de atendimentos. Item sem id, status ou data de criação invalida a página: contar por baixo em silêncio seria pior. */
+export function lerPaginaAtendimentos(corpo: unknown): { itens: AtendimentoCanal[]; temMais: boolean } | null {
+  const lista = listaDeItens(corpo);
+  if (!lista) return null;
+  const itens = lista.map(lerAtendimento);
+  if (itens.some((i) => i === null)) return null;
+  const raiz = objeto(corpo);
+  const pagina = typeof raiz?.pageNumber === 'number' ? raiz.pageNumber : null;
+  const total = typeof raiz?.totalPages === 'number' ? raiz.totalPages : null;
+  const dito = typeof raiz?.hasMorePages === 'boolean' ? raiz.hasMorePages : pagina !== null && total !== null ? pagina < total : null;
+  return { itens: itens as AtendimentoCanal[], temMais: lista.length > 0 && (dito ?? lista.length >= TAMANHO_PAGINA_ATENDIMENTOS) };
+}
+
+export function atendimentoForaDoFiltro(a: AtendimentoCanal, f: FiltroAtendimentos): boolean {
+  return (f.status !== undefined && a.status !== f.status) || (f.criadoDe !== undefined && a.criadoEm < f.criadoDe) || (f.criadoAte !== undefined && a.criadoEm > f.criadoAte);
 }

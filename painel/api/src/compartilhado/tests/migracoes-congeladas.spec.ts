@@ -58,6 +58,8 @@ const CONGELADAS: Record<string, string> = {
   // Frente D (PR D5, item I1): coluna `selos` em `agent_profiles` e, só dados, o Cartão e os selos da esteira nos 8 modelos publicados do catálogo (só
   // onde a descrição ainda é a da 0008). Teste em migracao-0017.integracao.spec.ts. Confira o número na hora do push: 0014 a 0016 têm dono.
   '0017_cartao_e_selos_do_catalogo': 'fc2b3ff7202fb376f1df50f58dc3a5743fc80c6769c73d67b73a082f74a1168b',
+  // Frente D (PR D4): números do atendimento (3 tabelas com RLS) e `expurgar_vencidos` com o prazo delas. Teste em migracao-0021.integracao.spec.ts.
+  '0021_numeros_do_atendimento': '1321f7793d1f724fab8eddfd334c1b664c660aa1f98e79e152e13a3c764dd379',
 };
 
 describe('migrações congeladas', () => {

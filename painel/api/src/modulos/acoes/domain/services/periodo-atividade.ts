@@ -2,6 +2,8 @@
 // Regras aprovadas pelo João em 21/12/2026: "últimos 7 dias" são os 7 dias completos antes de hoje; o período em andamento se compara com o mesmo trecho
 // do período anterior; sem resposta de período, vale "últimos 7 dias".
 
+import { agoraLocal, comoData, comoUtc, dataValida, DIA_MS, diasEntre, instanteLocal, somarDias } from '../../../../compartilhado/domain/calendario';
+
 export const PERIODOS = ['hoje', 'ontem', 'ultimos_7_dias', 'mes_atual'] as const;
 export type NomePeriodo = (typeof PERIODOS)[number];
 export const PERIODO_PADRAO: NomePeriodo = 'ultimos_7_dias';
@@ -26,45 +28,6 @@ export interface PedidoPeriodo {
 }
 
 export type PeriodosResolvidos = { ok: true; atual: Periodo; anterior: Periodo } | { ok: false; detalhe: string };
-
-const DIA_MS = 86_400_000;
-
-// ---------- datas de calendário (texto AAAA-MM-DD, sem fuso) ----------
-
-const comoUtc = (data: string): number => Date.parse(`${data}T00:00:00Z`);
-const comoData = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
-const somarDias = (data: string, dias: number): string => comoData(comoUtc(data) + dias * DIA_MS);
-const diasEntre = (inicio: string, fim: string): number => Math.round((comoUtc(fim) - comoUtc(inicio)) / DIA_MS) + 1;
-
-function dataValida(texto: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(texto) && !Number.isNaN(comoUtc(texto)) && comoData(comoUtc(texto)) === texto;
-}
-
-// ---------- instante no fuso da empresa ----------
-
-/** Diferença do fuso para UTC, em ms, no instante dado. */
-function deslocamento(instante: number, fuso: string): number {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone: fuso, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      .formatToParts(new Date(instante))
-      .map((x) => [x.type, x.value]),
-  );
-  const local = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second));
-  return local - Math.floor(instante / 1000) * 1000;
-}
-
-/** Instante em que o relógio da empresa marca `data` + `horaMs`. Duas passadas cobrem a troca de horário de verão. */
-function instanteLocal(data: string, horaMs: number, fuso: string): Date {
-  const alvo = comoUtc(data) + horaMs;
-  const primeira = alvo - deslocamento(alvo, fuso);
-  return new Date(alvo - deslocamento(primeira, fuso));
-}
-
-function agoraLocal(agora: Date, fuso: string): { data: string; horaMs: number } {
-  const local = agora.getTime() + deslocamento(agora.getTime(), fuso);
-  const data = comoData(local);
-  return { data, horaMs: local - comoUtc(data) };
-}
 
 // ---------- período ----------
 

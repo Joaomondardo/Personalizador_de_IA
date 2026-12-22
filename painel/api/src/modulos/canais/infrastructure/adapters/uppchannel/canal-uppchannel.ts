@@ -1,6 +1,7 @@
 import {
   type Canal,
   type CanalAcoes,
+  type CanalAtendimentos,
   type CanalCatalogo,
   type CanalEntrada,
   type CanalSaida,
@@ -17,12 +18,14 @@ import {
 import { dentroDaJanela } from '../../../domain/services/verificacoes-webhook';
 import { type ClienteUppchannel, type RespostaUppchannel } from './cliente-uppchannel';
 import {
+  atendimentoForaDoFiltro,
   idDoCanalSeguro,
   instanteDoEvento,
   lerContato,
   lerIdDoCard,
   lerMotivosDePerda,
   lerPainel,
+  lerPaginaAtendimentos,
   lerPaginaItens,
   lerTelefoneDaSessao,
   normalizarEventoUppchannel,
@@ -32,6 +35,7 @@ import {
   requisicaoConsultarContato,
   requisicaoCriarCard,
   requisicaoEnviarMensagem,
+  requisicaoListarAtendimentos,
   requisicaoListarCatalogo,
   requisicaoMotivosDePerda,
   requisicaoMoverCard,
@@ -256,6 +260,20 @@ export class CanalUppchannel implements Canal {
       const motivos = lerMotivosDePerda(rm.corpo);
       if (!motivos) return falhou('motivos', 'motivos_formato', rm.status, inicioMotivos);
       return { sucesso: true, painel: { ...painel, motivosPerda: motivos } };
+    },
+  };
+
+  readonly atendimentos: CanalAtendimentos = {
+    listar: async (cred, filtro, pagina) => {
+      const falhou = (motivo: string, tokenInvalido = false) => ({ sucesso: false as const, motivo, tokenInvalido });
+      if (!cred.uppchannelToken) return falhou('sem_token');
+      const r = await this.cliente.chamar(cred, requisicaoListarAtendimentos(filtro, pagina));
+      if (r.status === null) return falhou(r.falhaRede === 'tempo' ? 'tempo_esgotado' : 'sem_conexao');
+      if (r.status < 200 || r.status >= 300) return falhou(`http_${r.status}`, r.status === 401 || r.status === 403);
+      const lida = lerPaginaAtendimentos(r.corpo);
+      if (!lida) return falhou('formato_inesperado');
+      if (lida.itens.some((i) => atendimentoForaDoFiltro(i, filtro))) return falhou('filtro_ignorado');
+      return { sucesso: true, ...lida };
     },
   };
 

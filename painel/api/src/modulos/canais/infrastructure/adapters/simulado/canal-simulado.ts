@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   type Canal,
   type CanalAcoes,
+  type CanalAtendimentos,
   type CanalCatalogo,
   type CanalEntrada,
   type CanalSaida,
@@ -17,6 +18,7 @@ import {
   type ResultadoValidacao,
 } from '../../../domain/canal';
 import { dentroDaJanela } from '../../../domain/services/verificacoes-webhook';
+import { atendimentosSimulados } from './atendimentos-simulados';
 import type { RegistroCanalSimulado } from './registro-simulado';
 
 export const CONTATO_SIMULADO = { nome: 'Contato simulado', telefone: '+55 11 90000-0000' } as const;
@@ -131,6 +133,13 @@ export class CanalSimulado implements Canal {
     obterPainel: async (_cred, painelId): Promise<ResultadoPainel> => {
       const p = Object.hasOwn(PAINEIS_SIMULADOS, painelId) ? PAINEIS_SIMULADOS[painelId] : undefined;
       return p ? { sucesso: true, painel: { ...p, etapas: p.etapas.map((e) => ({ ...e })), motivosPerda: p.motivosPerda.map((m) => ({ ...m })) } } : { sucesso: false, painel: null };
+    },
+  };
+
+  readonly atendimentos: CanalAtendimentos = {
+    listar: async (_cred, filtro, pagina, agora = new Date()) => {
+      const todos = atendimentosSimulados(filtro, agora);
+      return { sucesso: true, itens: todos.slice((pagina - 1) * 100, pagina * 100), temMais: todos.length > pagina * 100 };
     },
   };
 
