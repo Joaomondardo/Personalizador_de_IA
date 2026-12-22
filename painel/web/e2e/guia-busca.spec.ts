@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { buscarTarefas, conferirTarefas, dobrar, semMarcacao, trechosDaTarefa } from '../src/app/_guias/busca';
 import { montarGuia } from '../src/app/_guias/guia';
 import { TAREFAS_CLIENTE } from '../src/app/_guias/tarefas';
-import { ETAPAS as ETAPAS_EDITOR } from '../src/app/(app)/agentes/[id]/_editor/vocabulario';
+import { ETAPAS as ETAPAS_EDITOR, TEXTO_HABILIDADE_ACAO } from '../src/app/(app)/agentes/[id]/_editor/vocabulario';
 import type { BlocoGuia, Tarefa } from '../src/app/_guias/tipos';
 import { guiaDaUpp } from './ajudantes';
 
@@ -348,5 +348,14 @@ test.describe('guia: dados do guia (guia funcional do Mateus, 21/12)', () => {
   test('nada de "Atendimento geral" (modelo em rascunho desde a 0008); a grafia do Uppchannel e conferida em rotas-cortadas.spec.ts', () => {
     const texto = JSON.stringify(TAREFAS_CLIENTE);
     expect(texto).not.toContain('Atendimento geral');
+  });
+
+  // Correções de 22/12: o que o texto do Mateus dizia diferente da tela (João liberou em 21/12).
+  test('os nomes citados sao os da tela: habilidades do CRM, horario da equipe, revisao ao publicar', () => {
+    const texto = TAREFAS_CLIENTE.flatMap((t) => trechosDaTarefa(t)).map((t) => semMarcacao(t.texto)).join('\n');
+    for (const chave of ['criar_card_crm', 'alterar_card_crm', 'anotar_card', 'marcar_resultado_card']) expect(texto).toContain(TEXTO_HABILIDADE_ACAO[chave]!.nome);
+    expect(texto).toContain(ETAPAS_EDITOR.find((e) => e.id === 'horarios')!.titulo);
+    for (const daTela of ['Revise antes de publicar', 'Nota da publicação', 'selo Recomendado', 'cards obrigatórios']) expect(texto).toContain(daTela);
+    for (const velho of ['Trabalhar no CRM', 'O painel recomenda Equilibrada', 'cartões obrigatórios']) expect(texto).not.toContain(velho);
   });
 });

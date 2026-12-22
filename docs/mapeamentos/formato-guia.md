@@ -132,6 +132,14 @@ No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](cr
 2. Texto do sumário: "Clique em uma linha para abrir a página. Para voltar, use o link no rodapé." virou "Clique em uma tarefa para abrir. Para voltar, use **Voltar ao sumário** no fim de cada tarefa." Cada tarefa termina com "Voltar ao sumário", como o rodapé do PDF.
 3. Tarefa 3, quadro "O seu editor tem menos etapas?": saiu "Em Atendimento geral, a próxima etapa pode ser Identidade." O modelo Atendimento geral está em rascunho desde a migração 0008 e o cliente não o vê.
 4. Capa: o subtítulo virou a descrição da página Guias. Data, público e o link "Abrir Uppchannel" do rodapé ficaram de fora.
+5. Trechos que não batiam com a tela, corrigidos em 22/12 (o João liberou em 21/12):
+   - Tarefas 2, 9, 10 e 11: em tela larga o teste já vem aberto, e o botão diz "Ocultar teste".
+   - Tarefa 6: o exemplo de horário falava da equipe, mas a tela é a do funcionamento da empresa. Entrou a linha "Horário da equipe".
+   - Tarefa 7: "Trabalhar no CRM" virou o nome das quatro habilidades. Entrou o passo do horário da equipe.
+   - Tarefa 9: "cartões" virou "cards"; entraram "Usar a revisão mais recente" e o card preenchido na etapa Produtos e serviços.
+   - Tarefa 10: a faixa recomendada varia conforme o perfil.
+   - Tarefa 11: entrou o passo da revisão e da nota, na janela de publicar.
+   - Tarefa 12: a descrição da captura citava a janela Webhook; ela é da tela Integração.
 
 **Busca (mudou):**
 - Ordem: 1º título, 2º sinônimos, 3º conteúdo (qualquer bloco). Dentro do mesmo nível, a ordem do guia (que já é a do fluxo).
@@ -143,7 +151,8 @@ No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](cr
 **Conferência automática** (`conferirTarefas`, testada em `e2e/guia-busca.spec.ts`): id único, pelo menos um bloco, passos de 1 a 6, tabela com linhas, sumário e links que apontam para tarefas que existem, capturas que existem na pasta, etapas que existem no editor. O teste também confere que os "tarefa N" batem com a ordem e que não aparece "Atendimento geral" nem "UppChannel".
 
 **Pendências:**
-- Aprovação da Upp do texto do Mateus (o painel mostra o documento como está).
+- Aprovação da Upp do texto do Mateus, com as correções do item 5 acima.
+- Captura para trocar: `editor-acoes` (em tela larga, o botão agora diz "Ocultar teste"). Não há captura da etapa Horário da equipe nem da revisão antes de publicar.
 - Quando uma tela mudar, a captura e o texto da tarefa precisam mudar junto (o teste não confere a imagem contra a tela).
 - Guia da equipe Upp, UPP-11 a UPP-14 (21/12): escritas só com o que já está na `main`. **Pendente**, para quando cada tela entrar:
   - UPP-11 (consumo): não há tela com o consumo real por empresa ou por período; o guia cobre a estimativa por mensagem e o limite de leitura de imagens.
