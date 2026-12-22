@@ -1,4 +1,5 @@
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
+import type { ConteudoEmPartes } from './armazenamento-upload.port';
 
 export type MidiaLida = 'image/png' | 'image/jpeg' | 'application/pdf';
 
@@ -12,10 +13,10 @@ export interface LeituraImagem {
 
 export interface LeitorImagem {
   /**
-   * Lança `ErroProcessamento` (definitivo) sem chave, arquivo recusado ou sem conteúdo legível; transitório em rede e limite do provedor.
+   * Lança `ErroProcessamento` (definitivo) sem chave, arquivo recusado ou sem conteúdo legível; transitório em conexão que não abriu e limite do provedor.
    * Se a chamada foi ou pode ter sido paga, o erro é `ErroLeituraCobrada`.
    */
-  lerTexto(ctx: ContextoAcesso, conteudo: Buffer, midia: MidiaLida): Promise<LeituraImagem>;
+  lerTexto(ctx: ContextoAcesso, conteudo: ConteudoEmPartes, midia: MidiaLida): Promise<LeituraImagem>;
 }
 
 export const LEITOR_IMAGEM = Symbol('LEITOR_IMAGEM');

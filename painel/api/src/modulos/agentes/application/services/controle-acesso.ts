@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ErroProibido } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
+import { erroAcessoDesligado } from '../erros-do-agente';
 import type { AcessoAgentes } from '../use-cases/dto';
 
 /**
@@ -22,7 +22,7 @@ export class ControleAcesso {
   async exigir(ctx: ContextoAcesso, t: TransacaoCtx): Promise<void> {
     const { acessoHabilitado } = await this.situacao(ctx, t);
     if (!acessoHabilitado) {
-      throw new ErroProibido('O acesso da sua empresa ao Personalizador ainda não foi liberado. Fale com a Upp.', 'ACESSO_NAO_HABILITADO');
+      throw erroAcessoDesligado(ctx);
     }
   }
 }

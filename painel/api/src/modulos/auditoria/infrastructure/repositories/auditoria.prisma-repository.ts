@@ -7,12 +7,21 @@ import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { PrismaService } from '../../../../compartilhado/infrastructure/prisma.service';
 import type { AuditoriaRepositorio } from '../../application/ports/auditoria-repositorio.port';
 import {
+  type AlvoAuditoria,
   codificarCursor,
   decodificarCursor,
   type EventoAuditoria,
   type FiltroAuditoria,
   type PaginaAuditoria,
 } from '../../domain/auditoria';
+
+function doAlvo(a: AlvoAuditoria): Prisma.AuditLogWhereInput {
+  return {
+    entidade: a.entidade,
+    tipo: { in: [...a.tipos] },
+    ...('daEntidade' in a.id ? { entidadeId: a.id.daEntidade } : { mudancas: { path: [a.id.emMudancas], equals: a.id.valor } }),
+  };
+}
 
 @Injectable()
 export class AuditoriaPrismaRepository implements AuditoriaRepositorio {
@@ -48,6 +57,7 @@ export class AuditoriaPrismaRepository implements AuditoriaRepositorio {
       if (filtro.usuarioId) e.push({ autorId: filtro.usuarioId });
       if (filtro.tenantId) e.push({ tenantId: filtro.tenantId });
       if (filtro.tipo) e.push({ tipo: { startsWith: filtro.tipo } });
+      if (filtro.alvos) e.push({ OR: filtro.alvos.map(doAlvo) });
       if (filtro.desde) e.push({ criadoEm: { gte: filtro.desde } });
       if (filtro.ate) e.push({ criadoEm: { lte: filtro.ate } });
       if (posicao) {
