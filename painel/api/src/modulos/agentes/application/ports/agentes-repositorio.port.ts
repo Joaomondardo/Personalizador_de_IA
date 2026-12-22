@@ -72,9 +72,8 @@ export interface ResumoVersao {
   criadoEm: Date;
   nota: string;
   origem: string;
-  hash: string;
-  /** Alguém publicou esta versão mesmo com o aviso de regras em conflito (marca em `config.meta`, DEV-364). */
-  publicadaComConflito?: boolean;
+  /** Config congelada, para dizer o que mudou de uma versão para a outra. Nunca sai na resposta da lista. */
+  config: unknown;
 }
 
 /**

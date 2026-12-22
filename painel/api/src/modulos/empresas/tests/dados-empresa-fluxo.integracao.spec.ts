@@ -193,6 +193,9 @@ describe('dados da empresa: salvar, publicar, versões, restaurar e descartar (P
       { numero: 1, nota: 'Primeira publicação', autorNome: 'Gestora A', vigente: false },
     ]);
     expect(lista[0].criadoEm).toBeInstanceOf(Date);
+    // O que mudou desde a versão anterior (E6.1): só os nomes dos campos; a primeira não tem anterior.
+    expect(lista.map((x) => x.mudou)).toEqual([['empresa.setor'], null]);
+    expect(JSON.stringify(lista)).not.toContain('Varejo');
   });
 
   it('HIS-3: ver o conteúdo de uma versão: gestor, leitor e Upp leem; outra empresa não; versão que não existe é 404', async () => {
