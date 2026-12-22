@@ -1,9 +1,9 @@
 import type { EntradaChecagem } from './checagem-conflito';
 
-// PROPOSTA (DEV-364, especificação seção 7): o texto da instrução da IA da checagem de conflito ainda NÃO foi aprovado pelo João.
-// Enquanto não for, a versão é 0 e `CHECAGEM_CONFLITO_ATIVA` nasce desligada fora da demonstração (ambiente.ts). Ao aprovar ou mudar o texto,
-// aumente `VERSAO_INSTRUCAO`: ela entra na assinatura da checagem, então checagens guardadas com o texto antigo deixam de valer.
-export const VERSAO_INSTRUCAO = 0;
+// Instrução da IA da checagem de conflito (DEV-364, especificação seção 7), aprovada pelo João em 21/12. Fora da demonstração a checagem
+// continua desligada até alguém pôr `CHECAGEM_CONFLITO_ATIVA=true` no servidor. Ao mudar o texto, aumente `VERSAO_INSTRUCAO`: ela entra na
+// assinatura da checagem, então checagens guardadas com o texto antigo deixam de valer.
+export const VERSAO_INSTRUCAO = 1;
 
 export const INSTRUCAO_CHECAGEM = [
   'Você confere se as regras de um agente de atendimento se contradizem.',
@@ -14,7 +14,7 @@ export const INSTRUCAO_CHECAGEM = [
   'Na dúvida, não aponte conflito.',
 ].join('\n');
 
-/** Esquema do `response_format` (saída estruturada): o mesmo formato que `validarResposta` confere. */
+/** Esquema da saída estruturada (`text.format`): o mesmo formato que `validarResposta` confere. */
 export const ESQUEMA_RESPOSTA_CHECAGEM = {
   name: 'conflitos_de_regras',
   strict: true,

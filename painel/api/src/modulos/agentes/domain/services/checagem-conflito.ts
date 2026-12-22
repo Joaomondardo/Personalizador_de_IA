@@ -58,7 +58,7 @@ const LISTAS_DO_CLIENTE: ReadonlyArray<{ prefixo: string; lista: ListaChecagem; 
   { prefixo: 'm', lista: 'regras.informacoesMencionar', chave: 'informacoesMencionar' },
 ];
 
-/** Nome de cada lista na tela e no 409 (os mesmos do editor). `regras.protegidas` é PROPOSTA: texto novo. */
+/** Nome de cada lista na tela e no 409 (os mesmos do editor). */
 export const ROTULO_LISTA: Record<ListaChecagem, string> = {
   'regras.conduta': 'Regras de conduta',
   'regras.cliente': 'Outras regras ou restrições',

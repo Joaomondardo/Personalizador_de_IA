@@ -76,10 +76,10 @@ const esquema = z
     LINK_FETCH_TIMEOUT_MS: inteiro(10_000, 500),
     /**
      * Checagem de conflito entre as regras ao publicar (DEV-364). Ausente: ligada só em demonstração (a decisão do João, 21/12: fora dela nasce
-     * desligada até ele aprovar a instrução da IA). Um valor explícito vale nos dois sentidos. O padrão é aplicado depois do `superRefine`.
+     * desligada, e a Upp liga no servidor). Um valor explícito vale nos dois sentidos. O padrão é aplicado depois do `superRefine`.
      */
     CHECAGEM_CONFLITO_ATIVA: booleano.optional(),
-    /** PENDENTE: confirmar o id do modelo e os parâmetros que ele aceita. */
+    /** Tem de ser um modelo de raciocínio: a chamada manda o esforço (`verificador-conflitos.openai.ts`). */
     CHECAGEM_CONFLITO_MODELO: z.string().min(1).default('gpt-6-luna'),
     /** Prazo da chamada à IA. O teto é 15 s: a transação de publicar tem limite de 15 s e a chamada fica fora dela, mas o proxy não espera mais que isso. */
     CHECAGEM_CONFLITO_TIMEOUT_MS: inteiro(15_000, 1_000, 15_000),

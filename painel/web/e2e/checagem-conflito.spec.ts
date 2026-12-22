@@ -1,5 +1,5 @@
 // DEV-364: checagem de conflito entre as regras ao publicar (telas). A API e o motor rodam em demonstração: o adaptador de demonstração aponta
-// conflito quando o mesmo texto está em "Temas a evitar" e em "Sempre mencionar" (sem rede, sem chave). Os textos conferidos aqui são PROPOSTA
+// conflito quando o mesmo texto está em "Temas a evitar" e em "Sempre mencionar" (sem rede, sem chave). Os textos conferidos aqui foram aprovados pelo João em 21/12
 // (ModalPublicar.tsx, versoes/conteudo.tsx). Cada teste cria o próprio agente "E2E ..." e o arquiva no fim.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -66,6 +66,8 @@ test('conflito: o modal mostra o título, a frase da IA, os itens e só duas sa�
   await modal.getByRole('button', { name: /^Publicar/ }).click();
   const conflito = dialogoDeConflito(page);
   await expect(conflito).toBeVisible();
+  // A revisão por etapa sai de cena: a janela troca para o aviso.
+  await expect(conflito.getByText('Revise antes de publicar')).toBeHidden();
   await expect(conflito.getByText(ABERTURA)).toBeVisible();
   await expect(conflito.getByRole('heading', { name: 'O que pode estar em conflito' })).toBeVisible();
   await expect(conflito.getByText(FRASE_DEMO)).toBeVisible();
@@ -98,7 +100,18 @@ test('"Publicar mesmo assim" publica, e o histórico marca a versão como public
   const detalhe = (await api.get(`/agents/${id}`)).corpo;
   expect(detalhe.estado).toBe('PUBLICADO');
   await page.goto(`/agentes/${id}/versoes`);
-  await expect(page.getByText('Publicada com conflito confirmado')).toBeVisible();
+  const selo = page.getByText('Publicada com conflito confirmado');
+  await expect(selo).toBeVisible();
+  // O selo convive com o resumo por etapa da mesma versão.
+  await page.getByRole('button', { name: 'Ver', exact: true }).click();
+  const resumo = page.getByRole('dialog');
+  await expect(resumo.getByRole('heading', { name: 'Regras', exact: true })).toBeVisible();
+  await expect(resumo.getByText('Frete grátis').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(selo).toBeVisible();
+  // E o agente recém-publicado não pede para publicar de novo.
+  expect(detalhe.promptDesatualizado).toBe(false);
 });
 
 test('enquanto confere, o botão diz "Conferindo as regras…" e não deixa clicar de novo', async ({ page }) => {
@@ -111,6 +124,27 @@ test('enquanto confere, o botão diz "Conferindo as regras…" e não deixa clic
   await modal.getByRole('button', { name: /^Publicar/ }).click();
   await expect(modal.getByRole('button', { name: /Conferindo as regras/ })).toBeDisabled();
   await expect(dialogoDeConflito(page)).toBeVisible({ timeout: 30_000 });
+});
+
+test('com a checagem desligada no servidor, o botão diz "Publicando...", mesmo com regra do cliente', async ({ page }) => {
+  const id = await agenteComConflito('Negociação de dívida');
+  // O servidor de teste está em demonstração (checagem ligada): a resposta da revisão é trocada pela de um servidor com ela desligada.
+  await page.route('**/api/agents/*/review', async (rota) => {
+    const resposta = await rota.fetch();
+    const corpo = await resposta.json();
+    expect(corpo.confereRegras).toBe(true);
+    await rota.fulfill({ response: resposta, json: { ...corpo, confereRegras: false } });
+  });
+  await page.route('**/api/agents/*/publish', async (rota) => {
+    await new Promise((r) => setTimeout(r, 2_000));
+    await rota.continue();
+  });
+  const modal = await abrirModal(page, id);
+  await expect(modal.getByText('Revise antes de publicar')).toBeVisible();
+  await modal.getByRole('button', { name: /^Publicar/ }).click();
+  await expect(modal.getByRole('button', { name: /Publicando/ })).toBeDisabled();
+  await expect(modal.getByRole('button', { name: /Conferindo/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 30_000 });
 });
 
 test('a checagem não rodou: publica e mostra o aviso discreto', async ({ page }) => {

@@ -2,7 +2,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { ResultadoVerificacao, VerificadorConflitos } from '../../application/ports/verificador-conflitos.port';
 import { normalizarTexto, type EntradaChecagem } from '../../domain/services/checagem-conflito';
 
-// PROPOSTA: frase fixa da demonstração (sem IA, sem rede, custo zero).
+// Frase fixa da demonstração (sem IA, sem rede, custo zero).
 const FRASE_DEMONSTRACAO = 'Este item aparece em dois lugares que pedem o contrário um do outro.';
 
 /**

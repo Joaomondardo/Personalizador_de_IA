@@ -5,20 +5,26 @@ import { AMBIENTE, type Ambiente } from '../../../../compartilhado/infrastructur
 import { ProvedoresApi } from '../../../provedores/application/api/provedores.api';
 import type { ResultadoVerificacao, VerificadorConflitos } from '../../application/ports/verificador-conflitos.port';
 import { ErroChecagem, type EntradaChecagem } from '../../domain/services/checagem-conflito';
+import { RESERVA_RACIOCINIO } from '../../domain/services/estimativa-consumo';
 import { ESQUEMA_RESPOSTA_CHECAGEM, INSTRUCAO_CHECAGEM, mensagemDoUsuario } from '../../domain/services/instrucao-checagem';
 
 /** Chamada HTTP trocável nos testes (sem rede). */
 export type Requisitor = (url: string, init: RequestInit) => Promise<Response>;
 export const REQUISITOR_VERIFICADOR_CONFLITOS = Symbol('REQUISITOR_VERIFICADOR_CONFLITOS');
 
-const URL_CHAT = 'https://api.openai.com/v1/chat/completions';
-/** Saída curta: no máximo 10 conflitos de uma frase de 300 caracteres. */
-const MAX_TOKENS_SAIDA = 800;
+const URL_RESPOSTAS = 'https://api.openai.com/v1/responses';
+/** O menor esforço que o `gpt-6-luna` tem no painel e que a régua usou com ele (`docs/regua/relatorios/02-grade-modelo-raciocinio.md`). */
+const ESFORCO = 'low';
+/** Texto da resposta: no máximo 10 conflitos, com uma frase de até 300 caracteres e os códigos dos itens. */
+const TOKENS_DO_TEXTO = 1_200;
+/** O teto da OpenAI conta raciocínio e texto. Sem a reserva (a mesma do motor), o modelo pode gastar tudo pensando e não responder. */
+const MAX_TOKENS_SAIDA = TOKENS_DO_TEXTO + RESERVA_RACIOCINIO[ESFORCO]!;
 
 /**
- * Verificador real: uma chamada ao chat da OpenAI com saída estruturada, sem nova tentativa. A chave é a de `chaveParaChecagem` (a da Upp quando a
+ * Verificador real: uma chamada à Responses API da OpenAI com saída estruturada, sem nova tentativa. A chave é a de `chaveParaChecagem` (a da Upp quando a
  * empresa não tem) e só viaja no cabeçalho. Nada do corpo da resposta de erro é lido nem registrado: ele pode repetir trechos da pergunta.
- * PENDENTE: o id do modelo e os parâmetros que ele aceita (`temperature`, `reasoning_effort`) não foram confirmados; por isso não vão na chamada.
+ * A chamada segue a do motor (`motor/motor/infrastructure/modelos_openai.py`), que já usa o `gpt-6-luna`: mesma API, esforço de raciocínio, sem
+ * temperatura (modelo de raciocínio a recusa) e `store: false`, para as regras do cliente não ficarem guardadas na OpenAI.
  */
 @Injectable()
 export class VerificadorConflitosOpenAi implements VerificadorConflitos {
@@ -35,9 +41,11 @@ export class VerificadorConflitosOpenAi implements VerificadorConflitos {
     const modelo = this.ambiente.CHECAGEM_CONFLITO_MODELO;
     const corpo = {
       model: modelo,
-      max_completion_tokens: MAX_TOKENS_SAIDA,
-      response_format: { type: 'json_schema', json_schema: ESQUEMA_RESPOSTA_CHECAGEM },
-      messages: [
+      store: false,
+      reasoning: { effort: ESFORCO },
+      max_output_tokens: MAX_TOKENS_SAIDA,
+      text: { format: { type: 'json_schema', ...ESQUEMA_RESPOSTA_CHECAGEM } },
+      input: [
         { role: 'system', content: INSTRUCAO_CHECAGEM },
         { role: 'user', content: mensagemDoUsuario(entrada) },
       ],
@@ -45,7 +53,7 @@ export class VerificadorConflitosOpenAi implements VerificadorConflitos {
 
     let resposta: Response;
     try {
-      resposta = await this.requisitar(URL_CHAT, {
+      resposta = await this.requisitar(URL_RESPOSTAS, {
         method: 'POST',
         headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(corpo),
@@ -63,27 +71,32 @@ export class VerificadorConflitosOpenAi implements VerificadorConflitos {
     }
     if (!resposta.ok) throw new ErroChecagem('ERRO_PROVEDOR');
 
-    let corpoResposta: unknown;
+    let corpoResposta: RespostaOpenAi | null;
     try {
-      corpoResposta = await resposta.json();
+      corpoResposta = (await resposta.json()) as RespostaOpenAi | null;
     } catch {
       throw new ErroChecagem('RESPOSTA_INVALIDA');
     }
-    const conteudo = (corpoResposta as { choices?: Array<{ message?: { content?: unknown } }> } | null)?.choices?.[0]?.message?.content;
-    if (typeof conteudo !== 'string' || conteudo.trim() === '') throw new ErroChecagem('RESPOSTA_INVALIDA');
+    if (corpoResposta?.status === 'incomplete') {
+      // Cortada pelo teto: o que veio não é a resposta inteira. O aviso separa este caso dos outros no log (o motivo gravado é o mesmo).
+      this.logger.warn(`Checagem de conflito: a resposta veio incompleta (${corpoResposta.incomplete_details?.reason === 'max_output_tokens' ? 'teto de saída' : 'outro motivo'}).`);
+      throw new ErroChecagem('RESPOSTA_INVALIDA');
+    }
+    const conteudo = textoDaResposta(corpoResposta);
+    if (conteudo.trim() === '') throw new ErroChecagem('RESPOSTA_INVALIDA');
     let analisada: unknown;
     try {
       analisada = JSON.parse(conteudo);
     } catch {
       throw new ErroChecagem('RESPOSTA_INVALIDA');
     }
-    const uso = (corpoResposta as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } }).usage;
+    const uso = corpoResposta?.usage;
     return {
       resposta: analisada,
       modo: 'REAL',
       modelo,
-      tokensEntrada: inteiroOuZero(uso?.prompt_tokens),
-      tokensSaida: inteiroOuZero(uso?.completion_tokens),
+      tokensEntrada: inteiroOuZero(uso?.input_tokens),
+      tokensSaida: inteiroOuZero(uso?.output_tokens),
       provedorId,
     };
   }
@@ -101,5 +114,20 @@ export class VerificadorConflitosOpenAi implements VerificadorConflitos {
     return { chave: achada.chave, provedorId: achada.provedorId ?? null };
   }
 }
+
+/** Só o que é lido da Responses API. `output` traz o item de raciocínio antes da mensagem; recusa vem como parte `refusal`, sem texto. */
+interface RespostaOpenAi {
+  status?: unknown;
+  incomplete_details?: { reason?: unknown } | null;
+  output?: Array<{ type?: unknown; content?: Array<{ type?: unknown; text?: unknown }> }>;
+  usage?: { input_tokens?: unknown; output_tokens?: unknown };
+}
+
+const textoDaResposta = (r: RespostaOpenAi | null): string =>
+  (Array.isArray(r?.output) ? r.output : [])
+    .filter((item) => item?.type === 'message' && Array.isArray(item.content))
+    .flatMap((item) => item.content ?? [])
+    .map((parte) => (parte?.type === 'output_text' && typeof parte.text === 'string' ? parte.text : ''))
+    .join('');
 
 const inteiroOuZero = (valor: unknown): number => (typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 ? Math.floor(valor) : 0);

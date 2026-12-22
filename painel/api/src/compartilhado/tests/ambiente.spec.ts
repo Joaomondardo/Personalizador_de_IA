@@ -212,7 +212,7 @@ describe('ambiente: checagem de conflito ao publicar (DEV-364; casos 14 e 15; de
     expect(() => carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_ATIVA: 'sim' })).toThrow(/CHECAGEM_CONFLITO_ATIVA/);
   });
 
-  it('modelo padrão gpt-6-luna (PENDENTE: conferir o id) e troca por variável', () => {
+  it('modelo padrão gpt-6-luna e troca por variável', () => {
     expect(carregarAmbiente(valido()).CHECAGEM_CONFLITO_MODELO).toBe('gpt-6-luna');
     expect(carregarAmbiente({ ...valido(), CHECAGEM_CONFLITO_MODELO: 'outro' }).CHECAGEM_CONFLITO_MODELO).toBe('outro');
   });
