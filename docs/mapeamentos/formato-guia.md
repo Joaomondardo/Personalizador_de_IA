@@ -152,7 +152,7 @@ No texto, `**assim**` é negrito (o mesmo negrito do documento) e `[tarefa 3](cr
 
 **Pendências:**
 - Aprovação da Upp do texto do Mateus (as correções do item 5 acima já estão aprovadas).
-- Aprovação do João das 19 tarefas do guia da equipe Upp fora de UPP-11 a UPP-14 (essas 7 foram aprovadas em 21/12).
+- As 26 tarefas do guia da equipe Upp foram aprovadas pelo João em 21/12: nada pendente nos textos delas.
 - Captura para trocar: `editor-acoes` (em tela larga, o botão agora diz "Ocultar teste"). Não há captura da etapa Horário da equipe nem da revisão antes de publicar.
 - Quando uma tela mudar, a captura e o texto da tarefa precisam mudar junto (o teste não confere a imagem contra a tela).
 - Guia da equipe Upp, UPP-11 a UPP-14 (21/12): escritas só com o que já está na `main`. **Pendente**, para quando cada tela entrar:

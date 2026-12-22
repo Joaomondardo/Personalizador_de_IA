@@ -18,7 +18,7 @@ export interface MensagemDeProblemaEscolhida {
 }
 
 /**
- * PROPOSTA de regra (a Upp ajusta). A mensagem do agente vale exatamente como está. Vazia ou só com espaços (agente publicado antes do
+ * Regra aprovada pelo João em 21/12. A mensagem do agente vale exatamente como está. Vazia ou só com espaços (agente publicado antes do
  * PR #50), vale o texto padrão atual do modelo do agente; sem ele, o texto fixo. Nunca fica sem nada: antes, a mensagem vazia fazia o
  * contato não receber resposta nenhuma quando o agente falhava.
  */

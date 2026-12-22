@@ -1,7 +1,7 @@
 // Horário de funcionamento da EMPRESA (Frente H, item 1; tela "Sobre a empresa"). Funções puras.
 // Não confundir com `horario.ts` (horário da equipe humana no agente, faixas por dia 0 = domingo): aqui a semana começa na segunda e
 // o horário só informa o agente ("que horas abre?", "está aberto agora?"). Fora do horário o agente continua atendendo.
-// PROPOSTA (aguarda aprovação do João): cada dia com Aberto/Fechado e até 2 períodos; passos de 15 min; fuso America/Sao_Paulo.
+// Regras aprovadas pelo João em 21/12: cada dia com Aberto/Fechado e até 2 períodos; passos de 15 min; fuso America/Sao_Paulo.
 
 /** Ordem da tela e do prompt: segunda (0) a domingo (6). */
 export const DIAS_DA_SEMANA_EMPRESA = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'] as const;
@@ -9,7 +9,7 @@ export const DIAS_DA_SEMANA_EMPRESA = ['segunda-feira', 'terça-feira', 'quarta-
 /** Seletor de hora: minutos de 15 em 15. */
 export const PASSO_MINUTOS_HORARIO = 15;
 export const MAXIMO_PERIODOS_POR_DIA = 2;
-/** Fuso da empresa (PROPOSTA): sem seletor na tela por enquanto; o motor recebe este fuso para a data e hora atuais. */
+/** Fuso da empresa (aprovado pelo João em 21/12): sem seletor na tela por enquanto; o motor recebe este fuso para a data e hora atuais. */
 export const FUSO_EMPRESA_PADRAO = 'America/Sao_Paulo';
 /** Fim do dia: só como fim de período ("aberto até a meia-noite"). */
 export const FIM_DO_DIA_EMPRESA = '24:00';

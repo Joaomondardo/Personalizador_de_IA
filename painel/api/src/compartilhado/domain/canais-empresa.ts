@@ -1,6 +1,6 @@
 // Canais de contato da EMPRESA (Frente H, item 2; tela "Sobre a empresa"). Funções puras. Todos os campos são opcionais e cada um tem o
 // seu lugar (nada de texto livre único). O agente passa esses canais quando o contato pede ("quero falar com um vendedor", "qual o endereço?").
-// PROPOSTA (aguarda aprovação do João): telefone e WhatsApp brasileiros (DDD + número); e-mail e site conferidos; endereço em partes;
+// Regras aprovadas pelo João em 21/12: telefone e WhatsApp brasileiros (DDD + número); e-mail e site conferidos; endereço em partes;
 // redes Instagram, Facebook, TikTok, LinkedIn e até 3 "outras" (nome e link).
 
 import { linkHttpValido } from './link';

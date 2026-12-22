@@ -2,7 +2,7 @@
 
 Este arquivo reúne, tela por tela, os textos que o código marcava como PROPOSTA. **O João aprovou em 21/12/2026** (horário de Brasília):
 
-- **20h59:** todos os textos propostos até então (seções 1 a 18, 20 e 21, e a primeira parte da seção 27);
+- **20h59:** todos os textos propostos até então (seções 1 a 22, e a primeira parte da seção 27);
 - **22h04:** a cota de teste da Upp (seção 27);
 - **22h29:** os textos das telas da Upp e a seção 26, e os avisos de edição (seção 27).
 
@@ -447,13 +447,13 @@ As mensagens aparecem na tela do painel (erros de formulário, pendências na pu
 
 ## 19. Guia da Upp
 
-**Aguardando:** as 19 tarefas desta tabela continuam com a marca PROPOSTA no código. A tabela só mostra os títulos, não os passos.
+**Aprovadas pelo João em 21/12/2026, às 20h59,** com os passos que estão no código.
 
 Marcas: 132.
 
 A marca no topo de `guia-upp.ts` cobre as 19 tarefas abaixo (só para contas da Upp). Os passos de cada tarefa estão logo abaixo do título, no mesmo arquivo, e devem ser lidos lá. As 7 tarefas de UPP-11 a UPP-14 (consumo, auditoria, diagnóstico, publicação e recuperação) entraram depois e já foram aprovadas pelo João em 21/12.
 
-| Onde aparece | Texto proposto | Arquivo |
+| Onde aparece | Texto aprovado | Arquivo |
 | --- | --- | --- |
 | Tarefa 1 | Qual é o caminho de uma mensagem até a resposta do agente? | painel/api/src/modulos/guias/domain/guia-upp.ts:36 |
 | Tarefa 2 | Quem pode fazer o quê no painel? | guia-upp.ts:48 |
@@ -529,11 +529,11 @@ A marca diz que o PENDENTE é o texto final de cada um: no rascunho da Upp, "PEN
 
 ## 22. Limites e decisões que não são texto de tela
 
-**Aguardando:** são regras, números e ordens, não textos. Continuam com a marca PROPOSTA no código.
+**Aprovados pelo João em 21/12/2026, às 20h59.**
 
-Cada item abaixo é uma regra, um número ou uma ordem proposta. Não há frase para o usuário ler.
+Cada item abaixo é uma regra, um número ou uma ordem. Não há frase para o usuário ler.
 
-| Decisão | Valor proposto | Arquivo |
+| Decisão | Valor aprovado | Arquivo |
 | --- | --- | --- |
 | Faixa sugerida ao adicionar a primeira faixa de um dia (horário da equipe) | 08:00 às 18:00 | painel/web/src/app/(app)/agentes/[id]/_editor/horario-equipe.ts:15 |
 | Ordem das etapas na esteira de criação | Quem é, Objetivo, Identidade, Tom, Produtos e serviços, Regras, Conhecimento, Horário da equipe, Habilidades, Modelo de IA | painel/web/src/app/(app)/agentes/[id]/_editor/vocabulario.ts:51 |
@@ -661,8 +661,6 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 
 | O que falta | Onde |
 | --- | --- |
-| 19 tarefas do guia da Upp (seção 19): esta lista só tem os títulos, não os passos | painel/api/src/modulos/guias/domain/guia-upp.ts |
-| Regras, limites e ordens da seção 22: horário e canais da empresa, fuso, horários sugeridos, ordem das etapas, quando a etapa do objetivo aparece, selos do catálogo, pergunta obrigatória, qual mensagem de problema vale | Arquivos da seção 22 e os testes selos.spec.ts e atendimento/tests/dominio.spec.ts |
 | Perguntas de Vendedor, Customer Success, Suporte e Gestor de Atendimento (seção 24) | Citadas nas migrações 0005 e 0007 (já aplicadas, não mudam) e nos testes delas |
 | Cenários e base de tons da régua (`origem: "PROPOSTA"`; é dado que a régua lê, não comentário) | regua/cenarios/_tons (4 arquivos) e regua/bases/aurora-tons-fatos.json |
 

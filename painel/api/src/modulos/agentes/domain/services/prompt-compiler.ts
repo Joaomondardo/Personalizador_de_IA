@@ -655,7 +655,7 @@ export interface DadosEmpresaDoPrompt {
   dados: string;
   /** `Público-alvo da empresa:` + texto do cliente delimitado, ou `SEM_PUBLICO_ALVO`. Nunca vazio. */
   publicoAlvo: string;
-  /** Fuso da empresa (IANA). O motor mostra a data e a hora atuais nele. Hoje é sempre `FUSO_EMPRESA_PADRAO` (PROPOSTA). */
+  /** Fuso da empresa (IANA). O motor mostra a data e a hora atuais nele. Hoje é sempre `FUSO_EMPRESA_PADRAO` (aprovado pelo João em 21/12). */
   fuso?: string;
 }
 

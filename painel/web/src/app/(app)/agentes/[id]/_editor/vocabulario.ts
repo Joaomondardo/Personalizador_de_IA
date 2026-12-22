@@ -48,7 +48,7 @@ export interface DefinicaoEtapa {
   campos: string[];
 }
 
-// Ordem da esteira por agente (DEV-361, esteira-por-agente.md, seção 1.1; PROPOSTA do Ruda, 20/12, sobre os itens 2 e 5 do retorno
+// Ordem da esteira por agente (DEV-361, esteira-por-agente.md, seção 1.1; ordem do Ruda, 20/12, aprovada pelo João em 21/12, sobre os itens 2 e 5 do retorno
 // do Luciano de 19/12): o agente, depois como ele se apresenta (identidade e tom), depois a empresa, regras, base e habilidades.
 // Passos 1 e 2 (G4; João, 20/12 e 21/12): "Quem é o agente" fica com o agente escolhido e o nome dele (`identidade.nome`); o objetivo e
 // as perguntas dele ganham a etapa própria `objetivo`, logo depois. Só as telas mudaram: nenhum campo do rascunho mudou de nome ou de lugar.
@@ -70,7 +70,7 @@ export const ETAPAS: DefinicaoEtapa[] = [
   // Textos aprovados pelo João em 21/12 (etapa nova, PASSO 2; id `horarios` do contrato C2 e posição do passo 7 da esteira): o horário em que a equipe humana atende. Não tem folha de permissão: vale para quem edita o rascunho.
   { id: 'horarios', titulo: 'Horário da equipe', curto: 'Horário', descricao: 'Quando a sua equipe atende. O agente responde a qualquer hora e usa este horário para saber quando pode passar a conversa para a equipe.', campos: ['horarios.faixas', 'horarios.mensagemFora'] },
   { id: 'habilidades', titulo: 'Habilidades', curto: 'Habilidades', descricao: 'O que o agente sabe fazer durante a conversa.', campos: ['habilidades.ativas'] },
-  // A IA por último (retorno do Luciano de 19/12, PROPOSTA de ordem): primeiro o que o agente é e sabe fazer, depois quem responde.
+  // A IA por último (retorno do Luciano de 19/12, ordem aprovada pelo João em 21/12): primeiro o que o agente é e sabe fazer, depois quem responde.
   // QA de 21/12, achado 12: a descrição citava divisão em mensagens, ritmo de envio e limites, que a conta cliente não vê nesta etapa. Texto aprovado pelo João em 21/12.
   { id: 'respostas', titulo: 'Modelo de IA', curto: 'Modelo de IA', descricao: 'Quem gera as respostas do agente e o que ele diz quando não consegue responder.', campos: ['ia.provedorId', 'ia.modelo', 'ia.esforco', 'ia.temperatura', 'formatacao.modelo', 'formatacao.instrucoes', 'formatacao.limiteTokens', 'ia.envio', 'ia.instrucoes', 'ia.tetoTokens', 'memoria.modo', 'problemas.mensagem'] },
 ];
@@ -126,7 +126,7 @@ export function campoVisivel(perfil: PerfilDoAgente, campo: string): boolean {
 }
 
 /**
- * A etapa do objetivo (passo 2 da esteira, G4) aparece quando há o que decidir nela. PROPOSTA de regra: não aparece quando o modelo não
+ * A etapa do objetivo (passo 2 da esteira, G4) aparece quando há o que decidir nela. Regra aprovada pelo João em 21/12: não aparece quando o modelo não
  * tem objetivos (ou o perfil esconde o campo), nem quando o modelo tem um objetivo só, já escolhido e sem perguntas para o cliente.
  * Nesses casos o passo 1 leva direto à etapa seguinte.
  */

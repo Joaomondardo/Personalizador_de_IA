@@ -12,7 +12,7 @@ export const DIAS_DA_EQUIPE: ReadonlyArray<{ dia: number; nome: string }> = [
   { dia: 0, nome: 'Domingo' },
 ];
 
-/** PROPOSTA: faixa sugerida ao adicionar a primeira faixa de um dia. */
+/** Aprovada pelo João em 21/12: faixa sugerida ao adicionar a primeira faixa de um dia. */
 export const FAIXA_PADRAO = { inicio: '08:00', fim: '18:00' } as const;
 
 export const minutosDe = (hhmm: string): number => {
