@@ -86,7 +86,8 @@ Não existe rota para ler um item ou uma revisão sozinhos: o item vem dentro da
 | Rota nova | Devolve |
 |---|---|
 | `GET /tenants/:id/profiles` | o catálogo daquela empresa (3.4) |
-| `GET /tenants/:id/providers/disponiveis` | provedores e modelos para escolher, sem chave. **Só `MASTER`** desde a P13 (seção 4.1); se a equipe também vê, é a P14 |
+| `GET /tenants/:id/providers/disponiveis` | provedores e modelos para escolher, sem chave. `MASTER` e `UPP`, só para escolher (P14) |
+| `GET /tenants/:id/agents/:agentId/review` | a revisão final antes de publicar (DEV-366), igual à do gestor |
 | `GET /tenants/:id/skills` | habilidades da empresa, só leitura |
 | `GET /tenants/:id/empresa/registro` | seção 7.3 |
 
@@ -142,10 +143,10 @@ A API recusa com 403, e a tela esconde. A tabela completa, rota por papel, é o 
 | A equipe pode | Só o administrador |
 |---|---|
 | ver as empresas (`GET /tenants`, `GET /tenants/:id`) | criar, liberar e bloquear empresa; encerrar as sessões de uma empresa |
-| agentes, bases, modelos liberados, habilidades e listas do Uppchannel de cada empresa cliente (`/tenants/:id/...`) | chaves de IA e provedores, inclusive a lista sem chave (P14) |
-| dados da empresa cliente (`/tenants/:id/empresa`): editar, publicar, restaurar e descartar | dados da própria conta Upp e nome interno das empresas (P16) |
-| ler o guia da Upp (`GET /upp-guide`) | catálogo de modelos e de habilidades, e a tela de Perfis inteira, até para ler (P15) |
-| receber os avisos em tempo real da própria conta | webhooks, falhas de mensagem, ambiente e saúde do motor (P17) |
+| agentes, bases, modelos liberados, habilidades e listas do Uppchannel de cada empresa cliente (`/tenants/:id/...`); a lista de provedores e modelos da empresa, sem a chave, só para escolher (P14: sim) | chaves de IA e o cadastro de provedores |
+| dados da empresa cliente (`/tenants/:id/empresa`): editar, publicar, restaurar e descartar | dados da própria conta Upp e nome interno das empresas (P16: não muda) |
+| ler o guia da Upp (`GET /upp-guide`) | catálogo de modelos e de habilidades, e a tela de Perfis inteira, até para ler (P15: não abre) |
+| receber os avisos em tempo real da própria conta | webhooks, falhas de mensagem, ambiente e saúde do motor (P17: não vê) |
 | | dar e tirar acesso de qualquer pessoa |
 
 **Uma pessoa tem um acesso só.** Para trocar de equipe para administrador, ou o contrário, é preciso tirar o que ela tem antes. A exceção é a quebra de vidro, na emergência. Tirar o acesso encerra a sessão aberta. Dar, tirar e recusar ficam na auditoria (`acesso.equipe_concedida`, `acesso.equipe_revogada`, `acesso.equipe_recusada`).
@@ -397,7 +398,7 @@ Os cenários 4 a 6 já são percorridos, em parte, pelas varreduras `rotas-por-p
 - A preparação dos textos da base para a busca, e a própria busca, usam a chave OpenAI da empresa, se houver; senão, a da Upp. Hoje, então, também é a da Upp.
 - Quem testa ou preenche não muda a chave.
 
-**Imagem e PDF escaneado não funcionam no servidor.** Esses dois só são lidos com a chave **da própria empresa** (`chaveProprioParaVisao`), e nenhuma tem. O item vira erro com o texto "Para ler imagens e PDF escaneado, cadastre a chave OpenAI da sua empresa em Provedores.", mas a tela Provedores do cliente saiu na v2. Já é assim para o cliente, e será para a Upp. **PENDENTE: P12.**
+**Imagem e PDF escaneado não funcionam no servidor.** Esses dois só são lidos com a chave **da própria empresa** (`chaveProprioParaVisao`), e nenhuma tem. O item vira erro com o texto "Para ler imagens e PDF escaneado, cadastre a chave OpenAI da sua empresa em Provedores.", mas a tela Provedores do cliente saiu na v2. Já é assim para o cliente, e será para a Upp. **Decidido (P12):** a leitura usa a chave da Upp, com limite de 100 páginas por dia por empresa. Está na branch `feat/leitura-imagem-chave-upp` (#80).
 
 **Cota de mensagens (P9).** Hoje são 200 mensagens de teste por dia **por empresa**. Se a Upp gastasse essa mesma cota, poderia deixar o cliente sem teste no dia. **Decidido:** a Upp tem cota própria, de 200 mensagens por dia por empresa, e não gasta a do cliente.
 
@@ -406,7 +407,7 @@ Os cenários 4 a 6 já são percorridos, em parte, pelas varreduras `rotas-por-p
 - O limite de 2 testes ao mesmo tempo por empresa continua valendo para os dois juntos. Ele só faz esperar alguns segundos.
 - O consumo entra em `token_audits` como teste da empresa, sem dizer quem testou. Fica assim nesta entrega.
 
-**Cota do "Testar base": PENDENTE (P11).** É outra cota: 100 perguntas por dia por empresa. A resposta da P9 fala só das mensagens de teste. Sugestão: cota própria da Upp aqui também, de 100. Pede uma marca em `token_audits`, onde essas perguntas são contadas.
+**Cota do "Testar base" (P11).** É outra cota: 100 perguntas por dia por empresa. **Decidido:** a Upp tem cota própria, de 100 testes por dia, e não gasta a do cliente. Pede uma marca em `token_audits`, onde essas perguntas são contadas.
 
 ## 11. Tela (ponto 10)
 
@@ -503,9 +504,9 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 4. A 5 quando o #57 entrar.
 5. A 9 quando #52 a #55 e #68 estiverem na `main`; antes disso, o conflito seria refeito a cada PR. Depois, a 10 e a 11.
 
-**Migração.** Duas entregas precisam. A 12 usa a **0018**: `upp_role_grants` passa a aceitar `UPP`. A 6 grava a marca da Upp em `test_sessions`, para a cota própria, e em `token_audits`, se a P11 for sim. A `main` está na 0012, e os números 0013 a 0017 já têm dono. Para a 6, o próximo número livre seria **0019**; conferir na hora.
+**Migração.** Duas entregas precisam. A 12 usa a **0018**: `upp_role_grants` passa a aceitar `UPP`. A 6 grava a marca da Upp em `test_sessions`, para a cota própria, e em `token_audits`, para a cota própria do "Testar base" (P11). A `main` está na 0012, e os números 0013 a 0017 já têm dono. Para a 6, o próximo número livre seria **0019**; conferir na hora.
 
-**Voltar atrás.** As entregas 2 a 11 saem tirando as rotas e a tela. O que a Upp gravou continua valendo: versões, bases e agentes são os mesmos do cliente. Na 1, o que foi gravado como "Equipe Upp" fica assim; o nome segue no registro. A migração da 6 só acrescenta colunas e pode ficar. **Na 12, antes de voltar a API para uma versão anterior, tire todos os acessos de equipe:** a versão anterior não lê o papel e trataria a equipe como administradora.
+**Voltar atrás.** As entregas 2 a 11 saem tirando as rotas e a tela. O que a Upp gravou continua valendo: versões, bases e agentes são os mesmos do cliente. Na 1, o que foi gravado como "Equipe Upp" fica assim; o nome segue no registro. A migração da 6 só acrescenta colunas e pode ficar. **Na 12, antes de voltar a API para uma versão anterior, tire todos os acessos de equipe:** a versão anterior não lê o papel e trataria a equipe como administradora. O comando é o `implantacao/acessos-de-equipe.sh`, que lista e retira os acessos no servidor (`docs/implantacao/registro-de-imagens.md`, seção 3).
 
 ## 13. Perguntas ao João e respostas (21/12)
 
@@ -522,15 +523,15 @@ Cada entrega é um PR e pode ir ao ar sozinha.
 | P9 | O teste da Upp gasta a cota diária do cliente? | **Não.** Cota própria, de 200 mensagens por dia por empresa |
 | P13 | Quem vai cuidar dos agentes vira administrador, ou criamos o acesso de equipe? | **Sim, criar o acesso de equipe**, separado do administrador (21/12, 18h58). Entrega 12 |
 | P10 | Os textos marcados PROPOSTA estão aprovados? | **Ainda não.** Continuam PROPOSTA; o João aprova quando vir a tela |
+| P11 | O "Testar base" tem outra cota. A Upp também tem cota própria aqui? | **Sim:** 100 testes por dia |
+| P12 | A Upp paga, com a chave dela, a leitura de imagem e PDF escaneado? | **Sim:** chave da Upp, 100 páginas por dia |
+| P14 | A equipe pode ver a lista de provedores e modelos de IA de uma empresa, sem a chave? | **Sim,** só para escolher |
+| P15 | A equipe pode abrir a tela de Perfis só para ler? | **Não abre** |
+| P16 | A equipe pode mudar o nome interno de uma empresa e os dados da própria conta Upp? | **Não muda** |
+| P17 | A equipe pode ver a saúde do motor? | **Não vê** |
 
 **PENDENTE**
 
 | # | Pergunta para o João | Sugestão | O que espera a resposta |
 |---|---|---|---|
 | P10 | Aprovação dos textos | com a tela pronta | nada: as entregas seguem com PROPOSTA |
-| P11 (nova) | O "Testar base" tem outra cota: 100 perguntas por dia por empresa. A Upp também tem cota própria aqui? | Sim, 100 por dia por empresa, pelo mesmo motivo da P9 | só o "Testar base" da entrega 6 |
-| P12 (nova) | Imagem e PDF escaneado só são lidos com a chave OpenAI da própria empresa, e no servidor nenhuma tem. Hoje esses arquivos dão erro para o cliente, e darão para a Upp. A Upp paga essa leitura com a chave dela? | Sim. O consumo de cada leitura já é registrado por empresa | nada: sem resposta, continua dando erro |
-| P14 (nova) | A equipe pode ver a lista de provedores e modelos de IA de uma empresa, sem a chave? Sem ela, não dá para trocar o modelo de IA do agente | Sim, só para escolher, quando a escrita no agente for feita (entrega 5) | nada agora: fica fechado |
-| P15 (nova) | A equipe pode abrir a tela de Perfis só para ler? | Não. Para criar um agente bastam os modelos liberados para a empresa | nada: fica fechado |
-| P16 (nova) | A equipe pode mudar o nome interno de uma empresa e os dados da própria conta Upp? | Não | nada: fica fechado |
-| P17 (nova) | A equipe pode ver a saúde do motor? | Não | nada: fica fechado |
