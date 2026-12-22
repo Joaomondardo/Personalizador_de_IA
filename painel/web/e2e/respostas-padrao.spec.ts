@@ -111,7 +111,7 @@ test('saudação vazia: pendência na identidade que trava só a publicação; e
 
   await page.goto(`/agentes/${id}`);
   await aguardarCasca(page);
-  await irParaEtapa(page, 'Identidade');
+  await irParaEtapa(page, 'Como o seu agente se apresenta');
   await expect(page.getByText(MSG_SAUDACAO).first()).toBeVisible();
   const campo = page.getByRole('textbox', { name: /Saudação/ });
   const s = salvou(page, id);

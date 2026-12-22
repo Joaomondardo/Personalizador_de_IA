@@ -219,6 +219,8 @@ export interface DetalheAgente {
   testeEm: string | null;
   /** `false`: o objetivo escolhido dispensa o horario da equipe e o editor pula o passo. A regra mora na API. Ausente = obrigatorio. */
   horarioEquipeObrigatorio?: boolean;
+  /** Agente que conversa com o gestor da empresa: a tela nao oferece "Assinar a conversa". A regra mora na API. Ausente = nao. */
+  conversaComGestor?: boolean;
   revisaoRascunho: number;
   rascunhoAtualizadoEm: string;
   /** Ultima revisao do rascunho: de que lado veio e quando, sem nome de pessoa. Ausente = API antiga. */
@@ -245,6 +247,7 @@ export interface DetalheAgente {
   atualizadoEm: string;
 }
 
+/** `tom` e `ia` sao ids antigos: `etapaDaTela` leva cada um a etapa que existe. */
 export type IdEtapa = 'quem' | 'objetivo' | 'empresa' | 'identidade' | 'tom' | 'regras' | 'conhecimento' | 'respostas' | 'habilidades' | 'horarios' | 'ia' | 'revisao';
 
 export interface PendenciaValidacao {

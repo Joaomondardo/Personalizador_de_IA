@@ -61,6 +61,8 @@ const CONGELADAS: Record<string, string> = {
   // DEV-364: só dados. Exemplos dos objetivos do catálogo, onde ainda não há nenhum. Teste em migracao-0022.integracao.spec.ts. A 0021 é da
   // coleta dos números do atendimento.
   '0022_exemplos_dos_objetivos': 'f51c478d50abf93beccd42ef9141385cf4e12b0b5c0c280e973f2e0e67525de7',
+  // DEV-364 (E4.2): só dados. Saudação e encerramento padrão dos dois Gestores, onde ainda for o texto de antes. Teste em migracao-0023.integracao.spec.ts.
+  '0023_apresentacao_dos_gestores': 'bac2a187ee782f034e71e8e642e071937968b2f89ce7b7ee8f4ac90bf29eefdc',
 };
 
 describe('migrações congeladas', () => {

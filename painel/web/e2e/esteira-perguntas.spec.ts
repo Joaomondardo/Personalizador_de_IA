@@ -126,7 +126,7 @@ test('obrigatórias travam a etapa, a múltipla respeita o máximo e a opcional 
   await foto(page, '2-aviso-opcional');
   await aviso.click();
   await proxima(page).click();
-  await expect(etapaAtual(page)).toHaveText('Identidade');
+  await expect(etapaAtual(page)).toHaveText('Tom e identidade');
 
   // O prompt recebe as opções marcadas numa linha só.
   const v = (await api.get(`/agents/${id}/validation`)).corpo;

@@ -177,6 +177,8 @@ const SUGESTAO_TOM = {
   // Tons usados pelos modelos do catálogo (E1.1).
   profissional: { saudacao: 'Olá! Eu sou {{nome}}, da {{empresa}}. Será um prazer atender você. Como posso ajudar?', encerramento: 'Foi um prazer ajudar você. A {{empresa}} agradece o contato. Até logo!' },
   consultivo: { saudacao: 'Olá! Eu sou {{nome}}, da {{empresa}}. Me conta o que você precisa, que eu te ajudo a achar a melhor opção.', encerramento: 'Agradeço a conversa! Se surgir outra dúvida ou se quiser comparar opções, é só chamar.' },
+  // Os dois Gestores: a mesma em todos os tons (aprovada pelo João em 22/12, 00h04; a migração 0023 leva ao servidor).
+  gestor: { saudacao: 'Olá! Eu sou {{nome}}. O que você quer ver sobre o atendimento?', encerramento: '' },
   tecnico: { saudacao: 'Olá. Sou {{nome}}, da {{empresa}}. Descreva sua dúvida com detalhes e eu explico passo a passo.', encerramento: 'Espero ter explicado tudo com clareza. Se algum passo ficar com dúvida, é só chamar.' },
 };
 
@@ -647,6 +649,7 @@ const DEFINICOES_CATALOGO = [
       ]),
     ],
     tom: 'formal',
+    sugestao: 'gestor',
     cardsBase: CARDS_BASE.gestor,
   },
   {
@@ -679,6 +682,7 @@ const DEFINICOES_CATALOGO = [
       ];
     })(),
     tom: 'profissional',
+    sugestao: 'gestor',
     cardsBase: CARDS_BASE.gestorRelatorios,
   },
 ];
@@ -700,7 +704,7 @@ function modelosCatalogo(ia, iaEconomica) {
     // Todos os modelos têm de 3 a 4 cards (o mínimo para publicar).
     cardsBase: m.cardsBase ?? [],
     padroes: {
-      identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.tom] },
+      identidade: { nome: 'Assistente', assinar: false, ...SUGESTAO_TOM[m.sugestao ?? m.tom] },
       tom: { preset: m.tom },
       objetivo: { id: null, respostas: {} },
       formatacao: FORMATACAO_PADRAO(),

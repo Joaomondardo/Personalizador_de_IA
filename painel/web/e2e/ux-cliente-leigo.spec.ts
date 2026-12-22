@@ -66,8 +66,8 @@ test.describe('última etapa do editor', () => {
 
   test('no celular, o botão abre o teste em tela cheia', async ({ page }) => {
     await abrirEditor(page, CELULAR);
-    // Oito avanços: a etapa "Horário da equipe" entrou entre "Conhecimento" e "Habilidades".
-    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
+    // Sete avanços: tom e identidade viraram uma etapa só (E4.2).
+    for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'Próxima etapa' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Modelo de IA' })).toBeVisible();
     await page.getByRole('button', { name: 'Testar o agente' }).click();
     await expect(page.getByRole('dialog', { name: 'Testar o agente' })).toBeVisible();
@@ -99,7 +99,7 @@ test.describe('consumo e webhook em um bloco só', () => {
     await expect(page.locator('.u-editor__miolo details.u-editor__resumo')).toHaveCount(1);
     // "Quem é o agente" (DEV-364) vem antes da Identidade (esteira por agente, 20/12).
     await page.getByRole('button', { name: 'Próxima etapa' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Como o seu agente se apresenta' })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     // Espera a validacao chegar ("Publicar" libera, porque o agente novo nasce sem pendencia): so entao a altura da tela e a final.
     await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeEnabled();
@@ -127,8 +127,8 @@ test.describe('teste bloqueado', () => {
     const caixa = teste.getByRole('textbox', { name: 'Mensagem para o agente' });
     await expect(caixa).toBeDisabled();
     await expect(caixa).not.toHaveAttribute('placeholder', /Escreva/);
-    await teste.getByRole('button', { name: 'Ir para a etapa Identidade' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
+    await teste.getByRole('button', { name: 'Ir para a etapa Tom e identidade' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Como o seu agente se apresenta' })).toBeVisible();
   });
 
   test('no celular, "Ir para a etapa" fecha o teste em tela cheia e mostra a etapa', async ({ page }) => {
@@ -136,9 +136,9 @@ test.describe('teste bloqueado', () => {
     await abrirEditor(page, CELULAR);
     await page.getByRole('button', { name: 'Testar', exact: true }).click();
     const teste = page.getByRole('dialog', { name: 'Testar o agente' });
-    await teste.getByRole('button', { name: 'Ir para a etapa Identidade' }).click();
+    await teste.getByRole('button', { name: 'Ir para a etapa Tom e identidade' }).click();
     await expect(teste).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 2, name: 'Identidade' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Como o seu agente se apresenta' })).toBeVisible();
   });
 });
 

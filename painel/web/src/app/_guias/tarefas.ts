@@ -37,7 +37,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
           { quero: 'Localizar ou editar um agente', onde: 'Agentes', tarefa: 'localizar-agente' },
           { quero: 'Criar um agente pelo catálogo', onde: 'Escolher no catálogo', tarefa: 'criar-agente' },
           { quero: 'Definir o objetivo do atendimento', onde: 'Objetivo', tarefa: 'definir-objetivo' },
-          { quero: 'Ajustar a saudação e o tom das respostas', onde: 'Identidade e Tom', tarefa: 'identidade-tom' },
+          { quero: 'Ajustar a saudação e o tom das respostas', onde: 'Tom e identidade', tarefa: 'identidade-tom' },
           { quero: 'Atualizar informações da empresa', onde: 'Produtos e Sobre a empresa', tarefa: 'dados-empresa' },
           { quero: 'Configurar regras, transferências e CRM', onde: 'Regras e Habilidades', tarefa: 'regras-transferencia' },
           { quero: 'Criar uma base e adicionar conteúdo', onde: 'Base de conhecimento', tarefa: 'criar-base' },
@@ -103,7 +103,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         titulo: 'Como editar a mensagem de abertura',
         passos: [
           'Clique no **nome do agente** e confirme o perfil e a situação no cabeçalho.',
-          'Em **Identidade**, edite o campo **Saudação**. Use {{nome}} e {{empresa}} para inserir os nomes cadastrados. Aguarde a indicação **Salvo às**.',
+          'Em **Tom e identidade**, edite o campo **Saudação**. Use {{nome}} e {{empresa}} para inserir os nomes cadastrados. Aguarde a indicação **Salvo às**.',
           'Reabra o agente e confira o texto. Use o teste para revisar a primeira resposta antes de publicar. Se ele não estiver aberto ao lado do editor, clique em **Testar**.',
         ],
       },
@@ -218,19 +218,19 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
   },
   {
     id: 'identidade-tom',
-    capitulo: 'Agentes de IA / Identidade e Tom',
+    capitulo: 'Agentes de IA / Tom e identidade',
     titulo: 'Como ajustar a apresentação e a linguagem',
     sinonimos: ['tom de voz', 'jeito de falar', 'saudação', 'despedida', 'encerramento', 'assinatura', 'estilo das respostas'],
     blocos: [
       {
         tipo: 'texto',
         texto:
-          'Use **Identidade** para definir como o agente abre e encerra a conversa. Em **Tom**, escolha o estilo das respostas. Confira os dois juntos para manter a mesma linguagem do início ao fim.',
+          'Na etapa **Tom e identidade**, escolha o estilo das respostas e defina como o agente abre e encerra a conversa. Confira tudo junto na prévia para manter a mesma linguagem do início ao fim.',
       },
       {
         tipo: 'imagem',
         arquivo: 'identidade-saudacao',
-        descricao: 'Campo Saudação da etapa Identidade, com o texto de exemplo e os campos {{nome}} e {{empresa}}.',
+        descricao: 'Campo Saudação da etapa Tom e identidade, com o texto de exemplo, os campos {{nome}} e {{empresa}} e os botões para inserir cada um.',
         legenda: 'O campo {{nome}} usa o nome cadastrado do agente. O campo {{empresa}} usa o nome da sua empresa.',
       },
       {
@@ -250,9 +250,10 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'passos',
         titulo: 'Como conferir o resultado',
         passos: [
-          'Em **Identidade**, escolha se o agente deve assinar a conversa. Revise **Saudação** e **Encerramento**. O contador do exemplo permite até 150 caracteres por campo.',
-          'Em **Tom**, escolha um estilo e leia o **Exemplo de resposta**. Um exemplo de resposta no estilo Natural e Próximo é “Oi! Claro que sim. Me conta qual é a sua dúvida que eu te ajudo.”',
-          'Volte a **Identidade**. Confira se a abertura ainda apresenta o agente uma única vez e se o encerramento combina com o atendimento.',
+          'Em **Tom e identidade**, escolha um estilo e leia o **Exemplo de resposta**. Um exemplo de resposta no estilo Natural e Próximo é “Oi! Claro que sim. Me conta qual é a sua dúvida que eu te ajudo.”',
+          'Revise **Saudação** e **Encerramento**, com até 150 caracteres cada. Os botões **+ nome do agente** e **+ nome da empresa** põem o nome onde está o cursor.',
+          'Escolha se o agente deve assinar a conversa. Os Gestores não têm essa opção.',
+          'Leia a **Prévia das mensagens**. Confira se a abertura apresenta o agente uma única vez e se o encerramento combina com o atendimento. O agente usa os textos como base e pode variar as palavras.',
         ],
       },
       {
@@ -263,7 +264,6 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       },
     ],
     etapa: 'identidade',
-    etapasRelacionadas: ['tom'],
     publico: 'cliente',
     irParaEtapa: 'identidade',
   },

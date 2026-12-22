@@ -15,6 +15,7 @@ interface DadosSeed {
     permissoes: Record<string, string>;
     habilidades: Record<string, string>;
     limites: Record<string, number>;
+    objetivos?: Array<{ id: string }>;
   }>;
 }
 
@@ -86,10 +87,13 @@ describe('regras de conduta', () => {
 });
 
 describe('saudação e encerramento (SAU-2)', () => {
-  it('cada perfil libera os dois campos para edição e traz como padrão a sugestão do seu tom', async () => {
+  it('cada perfil libera os dois campos para edição e traz como padrão a sugestão do seu tom (os Gestores, a deles)', async () => {
     const { sugerir } = await import('../../../compartilhado/domain/sugestoes-tom');
+    const { ehAgenteDeGestor } = await import('../../../compartilhado/domain/agente-de-gestor');
     for (const perfil of (await dadosSeed()).perfis({ provedorId: 'p', modelo: 'm', esforco: null })) {
-      const sugestao = sugerir(perfil.padroes.tom.preset);
+      const gestor = ehAgenteDeGestor(perfil.objetivos ?? []);
+      expect(gestor, perfil.nome).toBe(perfil.nome.startsWith('Gestor de '));
+      const sugestao = sugerir(perfil.padroes.tom.preset, null, gestor);
       expect(perfil.padroes.identidade.saudacao, perfil.nome).toBe(sugestao.saudacao);
       expect(perfil.padroes.identidade.encerramento, perfil.nome).toBe(sugestao.encerramento);
       expect(perfil.permissoes['identidade.saudacao'], perfil.nome).toBe('edicao');

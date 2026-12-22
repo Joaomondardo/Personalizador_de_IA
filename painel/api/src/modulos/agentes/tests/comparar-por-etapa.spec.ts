@@ -19,7 +19,7 @@ describe('comparação por etapa do editor (HIS-1)', () => {
     b.formatacao.instrucoes = 'Outra';
     const etapas = compararPorEtapa(a, b, ctx);
     // O nome do agente é do passo 1 ("Quem é o agente", G4).
-    expect(etapas.map((e) => e.etapa)).toEqual(['quem', 'tom', 'respostas']);
+    expect(etapas.map((e) => e.etapa)).toEqual(['quem', 'identidade', 'respostas']);
     expect(etapas[0]!.mudancas).toEqual([
       { campo: 'identidade.nome', rotulo: 'Nome do agente', tipo: 'editado', antes: { texto: 'Lia', bruto: 'Lia' }, depois: { texto: 'Outro nome', bruto: 'Outro nome' }, de: a.identidade.nome, para: 'Outro nome' },
     ]);
@@ -38,6 +38,7 @@ describe('comparação por etapa do editor (HIS-1)', () => {
     expect(etapaDoEditor('identidade.nome')).toBe('quem');
     expect(etapaDoEditor('objetivo.respostas')).toBe('objetivo');
     expect(etapaDoEditor('objetivo.id')).toBe('objetivo');
+    expect(etapaDoEditor('tom.preset')).toBe('identidade');
     expect(etapaDoEditor('identidade.saudacao')).toBe('identidade');
     expect(etapaDoEditor('identidade.encerramento')).toBe('identidade');
     expect(etapaDoEditor('ia.modelo')).toBe('respostas');

@@ -1,4 +1,4 @@
-// Textos das etapas Tom e Identidade (TOM-4 e SAU-5). Único lugar destes textos no web.
+// Textos da etapa "Tom e identidade" (TOM-4, SAU-5 e E4.2). Único lugar destes textos no web.
 //
 // PENDENTE: AGUARDANDO APROVAÇÃO DA UPP. Copiados sem mudança de docs/rascunhos/textos-para-aprovacao-upp-parte-2.md
 // (seção 1: ajuda dos marcadores; seção 3: pergunta da troca de tom; seção 4: pendência de saudação vazia) e da parte 1,
@@ -19,6 +19,19 @@ export const AVISO_SAUDACAO_VAZIA = 'Escreva a saudação que o agente usa no in
 
 /** Botão que devolve o texto à sugestão do tom atual. PENDENTE: o rascunho diz só que o cliente "pode voltar à sugestão". */
 export const VOLTAR_A_SUGESTAO = 'Voltar à sugestão';
+
+/** Botões que põem o nome no texto (E4.2; os rótulos são do pedido do João de 22/12). */
+export const INSERIR_NOME_DO_AGENTE = '+ nome do agente';
+export const INSERIR_NOME_DA_EMPRESA = '+ nome da empresa';
+
+// PROPOSTA, aguardando o João (docs/especificacoes/textos-para-aprovar.md, seção 30).
+/** Aviso quando o marcador não cabe no texto. */
+export const NAO_CABE = (limite: number) => `Não cabe: o texto passaria de ${limite} caracteres.`;
+/** Prévia da saudação e do encerramento, montada na tela. */
+export const TITULO_PREVIA = 'Prévia das mensagens';
+export const NOTA_PREVIA = 'O agente usa estes textos como base e pode variar as palavras em cada conversa.';
+/** No lugar do nome, enquanto o agente está sem nome (já existia no exemplo da assinatura). */
+export const NOME_VAZIO = 'Nome do agente';
 
 /** Pergunta da troca de tom com texto editado (parte 2, seção 3), uma versão para cada caso. */
 export const PERGUNTA_TROCA_TOM = {

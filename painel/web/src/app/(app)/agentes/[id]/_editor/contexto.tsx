@@ -54,6 +54,8 @@ export interface ContextoEditor {
   diasComFaixasJuntadas: number[];
   /** Leva o editor a outra etapa (mesma navegacao do menu de etapas). */
   irParaEtapa: (id: string) => void;
+  /** O nome que o agente usa para a empresa: o fantasia da versão publicada (sem ela, o do rascunho) ou, em branco, o da conta. */
+  nomeDaEmpresa: string;
   /** Na criação, as etapas abrem em ordem: a etapa já pode ser aberta? A mesma trava do menu de etapas. */
   etapaLiberada: (id: IdEtapa) => boolean;
   /** Busca o agente de novo (cards e vínculos), sem mexer no rascunho. */

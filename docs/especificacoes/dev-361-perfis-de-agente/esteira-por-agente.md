@@ -20,7 +20,7 @@ Todo agente passa pelas mesmas 11 telas, na ordem pedida pelo Luciano (itens 2 e
 | 0 | Lista de agentes | "Agentes" | página `/agentes` |
 | 1 | Escolha do agente | "Qual agente você quer criar?" | etapa `quem` (catálogo) + `identidade.nome` **[PROPOSTA: o nome sobe para o passo 1]** |
 | 2 | Perguntas do agente | muda por agente (ex.: "O que o seu SDR precisa conseguir?") | `objetivo.id` + perguntas da proposta L1 (`perguntas-por-agente.md`) |
-| 3 | Identidade e tom | "Como o seu [agente] se apresenta" | etapas `identidade` e `tom`, **[PROPOSTA: na mesma tela]** |
+| 3 | Identidade e tom | "Como o seu [agente] se apresenta" | etapa `identidade`, que reúne o tom desde 22/12 (decisão do João, G4) |
 | 4 | Empresa | "Conte sobre a sua empresa" | tela `/empresa` (dados publicados) |
 | 5 | Regras | "Regras que o [agente] segue" | etapa `regras` |
 | 6 | Base | "O que o [agente] precisa saber" | etapa `conhecimento` |
@@ -126,6 +126,8 @@ Subtítulo: "Escolha pelo trabalho que ele vai fazer. Você pode criar outros de
 ### Passo 3. "Como o seu [agente] se apresenta"
 
 A prévia da conversa fica ao lado e se atualiza a cada mudança.
+
+> **Feito em 22/12 (E4.2):** uma etapa só, id `identidade`, na ordem da tabela. A prévia fica no fim da etapa, é montada na tela (sem IA) e usa os nomes reais. O título é um só, "Como o seu agente se apresenta". Os dois Gestores têm sugestão própria, igual em todos os tons, e não oferecem "Assinar"; se já estava ligado, aparece para desligar. O selo "Recomendado para [agente]" não entrou.
 
 | Campo | Nível | Tipo | Texto para o cliente |
 |---|---|---|---|

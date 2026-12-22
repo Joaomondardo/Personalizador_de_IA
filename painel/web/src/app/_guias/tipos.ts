@@ -81,7 +81,7 @@ export interface Tarefa {
   blocos: BlocoGuia[];
   /** Etapa do editor a que a tarefa pertence (filtro do Guia rapido e "Etapa:" na pagina). Sem etapa: tarefa geral (lista, publicacao). */
   etapa?: string;
-  /** Outras etapas em que a tarefa tambem aparece no Guia rapido (ex.: "Identidade e Tom" aparece nas duas). */
+  /** Outras etapas em que a tarefa tambem aparece no Guia rapido (ex.: a tarefa de transferência aparece em Regras, Habilidades e Horário). */
   etapasRelacionadas?: string[];
   publico: PublicoGuia;
   /** Etapa que o botao "Ir para" abre no editor. Sem ela, nao ha botao. */

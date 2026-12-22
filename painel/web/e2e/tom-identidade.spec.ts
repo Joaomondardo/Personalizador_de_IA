@@ -1,4 +1,4 @@
-// TOM-4 e SAU-5 (DEV-362 e DEV-364): etapa Tom com os 6 cartões e o exemplo de cada tom; etapa Identidade com Saudação e
+// TOM-4 e SAU-5 (DEV-362 e DEV-364): etapa "Tom e identidade" (uma só desde 22/12, E4.2) com os 6 cartões, o exemplo de cada tom, Saudação e
 // Encerramento já preenchidos com a sugestão do tom, ajuda dos marcadores, "voltar à sugestão" e contador de 150 caracteres
 // (contado como a API conta: sem os espaços das pontas, com os marcadores como escritos). Troca de tom pela regra do TOM-3:
 // texto igual à sugestão do tom anterior troca sem perguntar; texto editado só troca com a resposta do cliente; encerramento
@@ -87,7 +87,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     expect(catalogo.map((t) => t.chave)).toEqual(['profissional', 'proximo', 'formal', 'consultivo', 'tecnico', 'descontraido']);
     await abrir(page);
 
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     const grupo = page.getByRole('group', { name: 'Estilo de tom' });
     await expect(grupo.getByRole('radio')).toHaveCount(6);
     for (const t of catalogo) await expect(grupo.getByRole('radio', { name: new RegExp(t.rotulo) })).toBeVisible();
@@ -97,7 +97,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     await expect(exemplo).toContainText(tom('proximo').exemplo);
     await captura(page, '01-vazio-etapa-tom.png');
 
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(saudacao(page)).toHaveValue(tom('proximo').saudacao);
     await expect(encerramento(page)).toHaveValue(tom('proximo').encerramento);
     expect(tom('proximo').saudacao).toContain('{{nome}}');
@@ -111,21 +111,21 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
   test('o exemplo muda com o tom; textos não editados trocam sem perguntar', async ({ page }) => {
     test.skip(!agenteId, 'sem agente');
     await abrir(page);
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await escolherTom(page, 'formal');
     await expect(page.getByRole('region', { name: 'Exemplo de resposta' })).toContainText(tom('formal').exemplo);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(tomGravado).toBe('formal');
     await expect.poll(identidade).toMatchObject({ saudacao: tom('formal').saudacao, encerramento: tom('formal').encerramento });
     await captura(page, '03-rascunho-tom-formal-sem-pergunta.png');
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(saudacao(page)).toHaveValue(tom('formal').saudacao);
   });
 
   test('contador e limite de 150; espaços das pontas não contam; "voltar à sugestão"', async ({ page }) => {
     test.skip(!agenteId, 'sem agente');
     await abrir(page);
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     const campo = saudacao(page);
     await digitar(page, campo, `  {{nome}}${'a'.repeat(142)} `);
     await expect(contador(campo)).toHaveText('150/150');
@@ -146,9 +146,9 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
   test('troca de tom com a saudação editada: pergunta só pela saudação; "manter" mantém', async ({ page }) => {
     test.skip(!agenteId, 'sem agente');
     await abrir(page);
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await digitar(page, saudacao(page), 'Oi! Sou {{nome}}.');
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await escolherTom(page, 'tecnico');
     const pergunta = page.getByRole('dialog', { name: 'Trocar também a saudação?' });
     await expect(pergunta).toBeVisible();
@@ -166,7 +166,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     // Saudação volta à sugestão do tom atual (técnico) e o encerramento fica editado.
     expect((await api.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.saudacao': tom('tecnico').saudacao, 'identidade.encerramento': 'Até mais!' }, revisaoBase: atual.revisaoRascunho })).status).toBe(200);
     await abrir(page);
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await escolherTom(page, 'descontraido');
     const pergunta = page.getByRole('dialog', { name: 'Trocar também o encerramento?' });
     await expect(pergunta).toBeVisible();
@@ -182,7 +182,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     const atual = (await api.get(`/agents/${agenteId}`)).corpo;
     expect((await api.patch(`/agents/${agenteId}/draft`, { patch: { 'identidade.saudacao': 'Olá, {{empresa}} aqui.', 'identidade.encerramento': 'Tchau!' }, revisaoBase: atual.revisaoRascunho })).status).toBe(200);
     await abrir(page);
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await escolherTom(page, 'profissional');
     const pergunta = page.getByRole('dialog', { name: 'Trocar também a saudação e o encerramento?' });
     await expect(pergunta).toBeVisible();
@@ -195,16 +195,16 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
   test('encerramento vazio é aceito e continua vazio na troca de tom, sem pergunta', async ({ page }) => {
     test.skip(!agenteId, 'sem agente');
     await abrir(page);
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await digitar(page, encerramento(page), '');
     await expect.poll(async () => (await identidade()).encerramento).toBe('');
     await captura(page, '08-rascunho-encerramento-vazio.png');
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await escolherTom(page, 'consultivo');
     await expect.poll(tomGravado).toBe('consultivo');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect.poll(identidade).toEqual(expect.objectContaining({ saudacao: tom('consultivo').saudacao, encerramento: '' }));
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(encerramento(page)).toHaveValue('');
     // Vazio é diferente da sugestão: dá para voltar a ela.
     await expect(page.getByRole('button', { name: 'Voltar à sugestão (encerramento)' })).toBeVisible();
@@ -226,11 +226,11 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     await modal.getByRole('button', { name: /^Publicar/ }).click();
     await expect(modal).toBeHidden({ timeout: 30_000 });
     await expect.poll(async () => (await api.get(`/agents/${agenteId}`)).corpo.estado).toBe('PUBLICADO');
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(cartao(page, 'consultivo')).toBeChecked();
     await expect(page.getByRole('region', { name: 'Exemplo de resposta' })).toContainText(tom('consultivo').exemplo);
     await captura(page, '09-publicado-etapa-tom.png');
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(saudacao(page)).toHaveValue(tom('consultivo').saudacao);
     await captura(page, '10-publicado-etapa-identidade.png');
   });
@@ -239,12 +239,12 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     test.skip(!agenteId, 'sem agente');
     expect((await api.post(`/agents/${agenteId}/archive`, {})).status).toBeLessThan(300);
     await abrir(page);
-    await etapa(page, /Tom/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(page.getByRole('group', { name: 'Estilo de tom' })).toHaveCount(0);
     await expect(page.getByText(tom('consultivo').rotulo).first()).toBeVisible();
     await expect(page.getByRole('region', { name: 'Exemplo de resposta' })).toContainText(tom('consultivo').exemplo);
     await captura(page, '11-leitura-etapa-tom.png');
-    await etapa(page, /Identidade/).click();
+    await etapa(page, /Tom e identidade/).click();
     await expect(page.getByRole('textbox', { name: 'Saudação' })).toHaveCount(0);
     await expect(page.getByText(tom('consultivo').saudacao)).toBeVisible();
     await expect(page.getByRole('button', { name: /Voltar à sugestão/ })).toHaveCount(0);

@@ -10,7 +10,7 @@ import { etapaDoCampo } from './validacao-publicacao';
  * separa `ia`. A revisão e a etapa da empresa não têm campos da config. `horarios` fica entre Conhecimento e Habilidades (João, 21/12): é o
  * horário da EQUIPE, do agente, independente do horário da empresa.
  */
-export const ETAPAS_DO_EDITOR = ['quem', 'objetivo', 'identidade', 'tom', 'regras', 'conhecimento', 'horarios', 'habilidades', 'respostas'] as const;
+export const ETAPAS_DO_EDITOR = ['quem', 'objetivo', 'identidade', 'regras', 'conhecimento', 'horarios', 'habilidades', 'respostas'] as const;
 export type EtapaDoEditor = (typeof ETAPAS_DO_EDITOR)[number];
 
 /** Etapa do editor de um campo (id do C2): a da validação de publicação, com `ia` dentro de `respostas`, como na tela. */
@@ -23,8 +23,7 @@ export function etapaDoEditor(campo: string): EtapaDoEditor {
 export const TITULO_ETAPA: Readonly<Record<EtapaDoEditor, string>> = {
   quem: 'Quem é o agente',
   objetivo: 'O que o seu agente precisa conseguir?',
-  identidade: 'Identidade',
-  tom: 'Tom de voz',
+  identidade: 'Como o seu agente se apresenta', // PROPOSTA (E4.2; textos-para-aprovar.md, seção 30)
   regras: 'Regras',
   conhecimento: 'Conhecimento',
   horarios: 'Horário da equipe',

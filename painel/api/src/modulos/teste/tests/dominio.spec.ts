@@ -45,6 +45,7 @@ describe('pendências e fontes', () => {
     // Passos 1 e 2 da esteira (G4): o nome é de "Quem é o agente"; o objetivo e as perguntas têm etapa própria.
     expect(etapaDoCampo('identidade.nome')).toBe('quem');
     expect(etapaDoCampo('identidade.saudacao')).toBe('identidade');
+    expect(etapaDoCampo('tom.preset')).toBe('identidade');
     expect(etapaDoCampo('objetivo.id')).toBe('objetivo');
     expect(etapaDoCampo('objetivo.respostas')).toBe('objetivo');
   });
