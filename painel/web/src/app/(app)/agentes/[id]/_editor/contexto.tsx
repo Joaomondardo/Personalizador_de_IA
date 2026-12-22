@@ -18,7 +18,9 @@ export interface ContextoEditor {
   alterar: (campo: string, valor: unknown, opcoes?: { imediato?: boolean; enviar?: unknown }) => void;
   alterarVarios: (campos: Record<string, unknown>, opcoes?: { imediato?: boolean }) => void;
   /** Respostas às perguntas do objetivo: a que não vale fica na tela, com o erro, e não impede salvar as outras. */
-  alterarRespostas: (perguntas: readonly PerguntaObjetivo[], respostas: RespostasObjetivo, imediato: boolean) => void;
+  alterarRespostas: (perguntas: readonly PerguntaObjetivo[], respostas: RespostasObjetivo, imediato: boolean, linkAberto?: string) => void;
+  /** O link que a pessoa estava digitando está pronto para ser gravado. */
+  confirmarLinks: () => void;
   errosCampo: Record<string, string>;
   /** Quem nao pode editar o agente (arquivado) ve tudo em leitura. */
   podeEditar: boolean;

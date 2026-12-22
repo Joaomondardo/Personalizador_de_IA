@@ -66,7 +66,7 @@ describe('9.1 adição, remoção, edição e ordem', () => {
     ]);
   });
 
-  it('2: mudar só a ordem das regras não é mudança (a lista plana continua mostrando)', () => {
+  it('2: mudar só a ordem das regras não é mudança (`compararConfigs` continua mostrando)', () => {
     expect(mudar('regras.cliente', ['A', 'B'], ['B', 'A'])).toEqual([]);
     expect(compararConfigs(com('regras.cliente', ['A', 'B']), com('regras.cliente', ['B', 'A'])).map((d) => d.campo)).toEqual(['regras.cliente']);
   });

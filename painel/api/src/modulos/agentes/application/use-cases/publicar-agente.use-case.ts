@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
-import { ErroAplicacao, ErroConflito, ErroProibido, ErroValidacao } from '../../../../compartilhado/domain/erros';
+import { ErroAplicacao, ErroConflito, ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao, type TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
@@ -13,6 +13,7 @@ import { montarEntrada, ROTULO_LISTA } from '../../domain/services/checagem-conf
 import { comportamentoDaVersaoMudou, congelarConfig, type ConsumoCongelado, descongelarConfig } from '../../domain/services/config-versao';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { bloqueiaPublicacao } from '../../domain/services/validacao-publicacao';
+import { erroAcessoDesligado } from '../erros-do-agente';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
 import { ChecagemConflitoService, type ResultadoChecagem } from '../services/checagem-conflito.service';
@@ -25,7 +26,7 @@ import { mascararValidacao, validarAgente } from './obter-validacao.use-case';
 
 export const NOTA_MAXIMA = 280;
 
-/** Como a checagem de conflito terminou nesta publicação (PROPOSTA: campo novo da resposta, usado para o aviso discreto quando ela não rodou). */
+/** Como a checagem de conflito terminou nesta publicação (a tela usa para o aviso discreto quando ela não rodou). */
 export type ChecagemDaPublicacao = 'dispensada' | 'desligada' | 'sem_conflito' | 'com_conflito_confirmado' | 'nao_rodou';
 
 type PerfilDoAgente = Awaited<ReturnType<ServicoAgente['exigirPerfil']>>;
@@ -222,7 +223,7 @@ export class PublicarAgenteUseCase {
     const r = transicionar(agente.status, 'PUBLICAR', agente.versaoPublicadaId !== null);
     if (!r.ok) throw new ErroConflito('Este agente está arquivado. Restaure-o para publicar.', 'AGENTE_ARQUIVADO');
     const acesso = await this.empresas.acesso(ctx, ctx.exigirTenant(), t);
-    if (!acesso.acessoHabilitado) throw new ErroProibido('O acesso da sua empresa ao Personalizador ainda não foi liberado. Fale com a Upp.', 'ACESSO_NAO_HABILITADO');
+    if (!acesso.acessoHabilitado) throw erroAcessoDesligado(ctx);
   }
 
   /** Pendência bloqueante: 400 `PUBLICACAO_BLOQUEADA`. Única fonte da regra, usada antes da checagem e de novo dentro da transação. */

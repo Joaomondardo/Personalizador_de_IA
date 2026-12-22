@@ -18,6 +18,7 @@ import { ObterAgenteUseCase } from '../../application/use-cases/obter-agente.use
 import { ObterValidacaoUseCase } from '../../application/use-cases/obter-validacao.use-case';
 import { ObterAcessoUseCase } from '../../application/use-cases/obter-acesso.use-case';
 import { PublicarAgenteUseCase } from '../../application/use-cases/publicar-agente.use-case';
+import { RevisaoFinalUseCase } from '../../application/use-cases/revisao-final.use-case';
 import { RestaurarVersaoUseCase } from '../../application/use-cases/restaurar-versao.use-case';
 import { PipeComRevisao, PipeNumeroVersao, PipeUuid } from '../pipes';
 import { gerarWebhookSchema } from './webhooks-agente.controller';
@@ -51,6 +52,7 @@ export class AgentesController {
     private readonly restaurarVersao: RestaurarVersaoUseCase,
     private readonly webhook: ConsultarWebhookAgenteUseCase,
     private readonly webhooksAgente: WebhooksAgenteUseCase,
+    private readonly revisaoFinal: RevisaoFinalUseCase,
   ) {}
 
   @Get()
@@ -139,6 +141,12 @@ export class AgentesController {
   @Get(':id/validation')
   validar(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string) {
     return this.validacao.executar(ctx, id);
+  }
+
+  /** Revisão final antes de publicar (DEV-366): o rascunho por etapa e o que muda desde a versão vigente. */
+  @Get(':id/review')
+  revisar(@Ctx() ctx: ContextoAcesso, @Param('id', PipeUuid) id: string) {
+    return this.revisaoFinal.executar(ctx, id);
   }
 
   /**

@@ -1,15 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErroApi } from '@/lib/api';
 import { mensagemDeErro } from '@/lib/erros';
 import { detalhesDe } from '../../../../_api/agentes-http';
 import { agentesApi, registrarGravacaoDeSaida, type ConfigAgente, type DetalheAgente, type PerguntaObjetivo, type RespostasObjetivo, type ViolacaoCampo } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
-import { respostasParaEnviar } from './respostas';
+import { linkPorGravar, respostasParaEnviar } from './respostas';
 import { CAMPO_PERMISSAO, validarCampo } from './vocabulario';
 
-export type EstadoSalvamento = 'ocioso' | 'pendente' | 'salvando' | 'salvo' | 'erro';
+/** `link`: há um link na tela que o servidor não tem (a pessoa ainda está no campo, ou ele não vale). */
+export type EstadoSalvamento = 'ocioso' | 'pendente' | 'salvando' | 'salvo' | 'erro' | 'link';
 
 const ATRASO_MS = 800;
 
@@ -38,6 +39,8 @@ interface Opcoes {
  * Autosalvamento do rascunho. Cada alteracao entra no valor local na hora (nunca se perde o que foi digitado) e
  * vai para o servidor ~800 ms depois da ultima, so os campos alterados, com `revisaoBase`. Todas as gravacoes
  * passam por uma fila unica: o contador de revisao nao tem corrida nem entre campos nem com os vinculos de base.
+ * A pergunta do tipo link é a exceção: parar no meio da digitação não grava, porque um pedaço de link também vale como link. Ela vai quando
+ * a pessoa sai do campo ou cola o link inteiro (`confirmarLinks`), e antes de qualquer saída da tela (`descarregar`).
  */
 export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   const { tratarErro } = useSessao();
@@ -54,6 +57,11 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
   // As respostas do objetivo que o servidor tem e as que estão a caminho. A tela não serve para saber: ela guarda também a que não vale.
   const respostasSalvas = useRef<RespostasObjetivo>(inicial.config.objetivo?.respostas ?? {});
   const respostasACaminho = useRef<RespostasObjetivo | undefined>(undefined);
+  const [salvasNaTela, setSalvasNaTela] = useState<RespostasObjetivo>(respostasSalvas.current);
+  // Os links que a pessoa ainda está digitando, e as respostas da tela na última mudança.
+  const linksAbertos = useRef(new Set<string>());
+  const naTela = useRef<{ perguntas: readonly PerguntaObjetivo[]; respostas: RespostasObjetivo } | null>(null);
+  const falhou = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const emVoo = useRef(0);
@@ -77,7 +85,7 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     return p;
   }, []);
 
-  const descarregar = useCallback((): Promise<void> => {
+  const enviarPendentes = useCallback((aoFechar = false): Promise<void> => {
     window.clearTimeout(timer.current);
     return executar(async () => {
       if (conflitoRef.current) return;
@@ -94,9 +102,12 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
       setEstado('salvando');
       setErroGeral(null);
       try {
-        const r = await agentesApi.alterarRascunho(agenteId, patch, revisao.current);
+        const r = await agentesApi.alterarRascunho(agenteId, patch, revisao.current, aoFechar);
         revisao.current = r.revisao;
         respostasSalvas.current = r.config.objetivo?.respostas ?? {};
+        setSalvasNaTela(respostasSalvas.current);
+        respostasACaminho.current = undefined;
+        falhou.current = false;
         // O que o servidor ajusta sozinho ao gravar outro campo entra na tela na hora, se o cliente não mexeu nele nesse meio tempo:
         // escolher o objetivo pode ligar uma ação (SDR: "registrar no CRM" liga "Criar card no CRM") e a mensagem de problema em branco
         // volta ao texto padrão do modelo (QA de 21/12, achados 3 e 9).
@@ -116,6 +127,9 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
         setEstado(Object.keys(pendentes.current).length ? 'pendente' : Object.keys(errosRef.current).length ? 'erro' : 'salvo');
         aoSalvoRef.current();
       } catch (e) {
+        falhou.current = true;
+        // Sem rede, as respostas do envio seguem a caminho: voltam para a fila e vão na próxima tentativa.
+        if (!(e instanceof ErroApi && e.status === 0)) respostasACaminho.current = undefined;
         // O valor digitado continua na tela. Devolve o patch para a fila, sem sobrescrever o que foi digitado depois.
         pendentes.current = { ...patch, ...pendentes.current };
         if (tratarErroRef.current(e)) {
@@ -146,14 +160,13 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
           setErroGeral('Alguns campos não foram salvos. Corrija os campos destacados.');
           setEstado('erro');
           // O que estava certo no mesmo envio segue para o servidor.
-          if (Object.keys(pendentes.current).length) void descarregar();
+          if (Object.keys(pendentes.current).length) void enviarPendentes();
           return;
         }
         setErroGeral(mensagemDeErro(e));
         setEstado('erro');
       } finally {
         emVoo.current -= 1;
-        respostasACaminho.current = undefined;
       }
     });
   }, [agenteId, executar, podeGravar]);
@@ -163,9 +176,9 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
       window.clearTimeout(timer.current);
       if (conflitoRef.current) return;
       setEstado('pendente');
-      timer.current = window.setTimeout(() => void descarregar(), imediato ? 150 : ATRASO_MS);
+      timer.current = window.setTimeout(() => void enviarPendentes(), imediato ? 150 : ATRASO_MS);
     },
-    [descarregar],
+    [enviarPendentes],
   );
 
   const alterar = useCallback(
@@ -209,15 +222,53 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     [agendar, podeGravar],
   );
 
-  /** Respostas do objetivo: a tela fica com tudo o que a pessoa fez; para o servidor vai só o que ele aceita (`respostasParaEnviar`). */
+  /**
+   * Respostas do objetivo: a tela fica com tudo o que a pessoa fez; para o servidor vai só o que ele aceita (`respostasParaEnviar`).
+   * `linkAberto`: o link que a pessoa está digitando. Ele muda só na tela, até `confirmarLinks`.
+   */
   const alterarRespostas = useCallback(
-    (perguntas: readonly PerguntaObjetivo[], respostas: RespostasObjetivo, imediato: boolean) => {
+    (perguntas: readonly PerguntaObjetivo[], respostas: RespostasObjetivo, imediato: boolean, linkAberto?: string) => {
+      naTela.current = { perguntas, respostas };
+      if (linkAberto !== undefined) {
+        if (!podeGravar('objetivo.respostas')) return;
+        linksAbertos.current.add(linkAberto);
+        setConfig((c) => definirCaminho(c, 'objetivo.respostas', respostas));
+        return;
+      }
       const esperando = pendentes.current['objetivo.respostas'] as RespostasObjetivo | undefined;
-      const enviar = respostasParaEnviar(perguntas, respostas, respostasACaminho.current ?? respostasSalvas.current, esperando);
+      const enviar = respostasParaEnviar(perguntas, respostas, respostasACaminho.current ?? respostasSalvas.current, esperando, linksAbertos.current);
       alterar('objetivo.respostas', respostas, { enviar, imediato });
     },
-    [alterar],
+    [alterar, podeGravar],
   );
+
+  /** A pessoa terminou o link (saiu do campo, colou inteiro ou vai sair da tela): o que vale vai para o servidor; o que não vale, não. */
+  const confirmarLinks = useCallback(() => {
+    if (linksAbertos.current.size === 0 || !naTela.current) return;
+    const ids = [...linksAbertos.current];
+    linksAbertos.current.clear();
+    const { perguntas, respostas } = naTela.current;
+    const esperando = pendentes.current['objetivo.respostas'] as RespostasObjetivo | undefined;
+    const base = respostasACaminho.current ?? respostasSalvas.current;
+    const enviar = respostasParaEnviar(perguntas, respostas, base, esperando);
+    if (ids.every((id) => enviar[id] === (esperando ?? base)[id])) return;
+    alterar('objetivo.respostas', respostas, { enviar, imediato: true });
+  }, [alterar]);
+
+  /** Envia já o que falta, com o link que está no campo. Toda saída da tela passa por aqui. */
+  const descarregar = useCallback(
+    (aoFechar = false): Promise<void> => {
+      confirmarLinks();
+      return enviarPendentes(aoFechar);
+    },
+    [confirmarLinks, enviarPendentes],
+  );
+
+  /** Como `descarregar`, mas com erro se algo não foi gravado: publicar sem isso levaria a versão anterior. */
+  const descarregarOuFalhar = useCallback(async (): Promise<void> => {
+    await descarregar();
+    if (falhou.current) throw new ErroApi(0, 'RASCUNHO_NAO_SALVO', 'As últimas alterações não foram salvas. Confira o erro no formulário e tente de novo.'); // PROPOSTA (texto para a Upp)
+  }, [descarregar]);
 
   /** Grava os vinculos de base na mesma fila dos campos. Devolve o agente atualizado; erros sobem para a tela. */
   const salvarConhecimento = useCallback(
@@ -254,6 +305,11 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     conflitoRef.current = false;
     revisao.current = d.revisaoRascunho;
     respostasSalvas.current = d.config.objetivo?.respostas ?? {};
+    setSalvasNaTela(respostasSalvas.current);
+    respostasACaminho.current = undefined;
+    linksAbertos.current.clear();
+    naTela.current = null;
+    falhou.current = false;
     setConfig(d.config);
     setConflito(false);
     setErrosCampo({});
@@ -282,29 +338,49 @@ export function useRascunho({ agenteId, inicial, aoSalvo }: Opcoes) {
     return () => window.removeEventListener('online', aoVoltar);
   }, [descarregar]);
 
-  const haNaoSalvo = estado === 'pendente' || estado === 'salvando' || estado === 'erro';
+  const perguntas = useMemo(() => (inicial.perfil.objetivos ?? []).find((o) => o.id === config.objetivo?.id)?.perguntas ?? [], [inicial.perfil.objetivos, config.objetivo?.id]);
+  const link = linkPorGravar(perguntas, config.objetivo?.respostas ?? {}, salvasNaTela);
+  const gravando = estado === 'pendente' || estado === 'salvando' || estado === 'erro';
+  const haNaoSalvo = gravando || link !== null;
+  /**
+   * Publicar espera o salvamento terminar, menos o do link: sair do campo com um clique em "Publicar" começa a gravar nesse mesmo clique, e
+   * desabilitar o botão ali perderia o clique. A janela de publicação espera a gravação (`descarregarOuFalhar`).
+   */
+  const linkVaiSerGravado = link === 'valido' && estado !== 'erro';
+  const publicarEspera = gravando && !linkVaiSerGravado;
+  const estadoNaTela: EstadoSalvamento = link !== null && estado !== 'salvando' && estado !== 'erro' ? 'link' : estado;
 
-  // Alerta ao fechar a aba com alteracoes ainda nao gravadas.
+  // Ao fechar a aba: o que falta vai para o servidor na hora, e o navegador pergunta antes de fechar. No celular só vem o `pagehide`.
   useEffect(() => {
     if (!haNaoSalvo) return;
+    const enviar = () => {
+      confirmarLinks();
+      if (Object.keys(pendentes.current).length) void enviarPendentes(true);
+    };
     const aviso = (e: BeforeUnloadEvent) => {
+      enviar();
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', aviso);
-    return () => window.removeEventListener('beforeunload', aviso);
-  }, [haNaoSalvo]);
+    window.addEventListener('pagehide', enviar);
+    return () => {
+      window.removeEventListener('beforeunload', aviso);
+      window.removeEventListener('pagehide', enviar);
+    };
+  }, [haNaoSalvo, confirmarLinks, enviarPendentes]);
 
   // Ao sair da tela, o que estava esperando o atraso vai para o servidor.
   useEffect(
     () => () => {
-      if (Object.keys(pendentes.current).length) registrarGravacaoDeSaida(agenteId, descarregar());
+      confirmarLinks();
+      if (Object.keys(pendentes.current).length) registrarGravacaoDeSaida(agenteId, enviarPendentes());
     },
-    [descarregar, agenteId],
+    [confirmarLinks, enviarPendentes, agenteId],
   );
 
   /** Revisao do rascunho que esta tela conhece (a que a publicacao confere no servidor). */
   const revisaoAtual = useCallback(() => revisao.current, []);
 
-  return { revisaoAtual, diasComFaixasJuntadas, config, estado, salvoEm, errosCampo, erroGeral, conflito, alterar, alterarVarios, alterarRespostas, salvarConhecimento, descarregar, tentarDeNovo, aplicar, haNaoSalvo };
+  return { revisaoAtual, diasComFaixasJuntadas, config, estado: estadoNaTela, salvoEm, errosCampo, erroGeral, conflito, alterar, alterarVarios, alterarRespostas, confirmarLinks, salvarConhecimento, descarregar, descarregarOuFalhar, tentarDeNovo, aplicar, publicarEspera, linkVaiSerGravado };
 }

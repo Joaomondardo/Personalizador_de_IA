@@ -9,7 +9,7 @@ import { AdministradoresUppPrismaRepository } from '../infrastructure/repositori
 
 const ctx = ContextoAcesso.deUsuario({ usuarioId: '22222222-2222-4222-8222-222222222222', usuarioNome: 'Maria', tenantId: '11111111-1111-4111-8111-111111111111', papel: 'MASTER', requestId: 'r' });
 const SECRETA = 'pessoa-secreta-t2';
-const linha = { pessoaId: SECRETA, pessoaRotulo: 'Rotulo', acao: 'CONCEDER' as const, responsavelId: ctx.usuarioId as string, responsavelPessoaId: 'pessoa-p', responsavel: 'Maria', motivo: 'motivo de teste' };
+const linha = { pessoaId: SECRETA, pessoaRotulo: 'Rotulo', acao: 'CONCEDER' as const, papel: 'MASTER' as const, responsavelId: ctx.usuarioId as string, responsavelPessoaId: 'pessoa-p', responsavel: 'Maria', motivo: 'motivo de teste' };
 
 function repoQueFalhaCom(erro: unknown): AdministradoresUppPrismaRepository {
   const tx = { $executeRaw: async () => 0, uppRoleGrant: { create: async () => Promise.reject(erro) } };

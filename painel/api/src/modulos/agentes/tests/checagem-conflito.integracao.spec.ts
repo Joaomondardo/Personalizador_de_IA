@@ -35,6 +35,7 @@ import { DadosEmpresaPromptUseCase } from '../application/use-cases/dados-empres
 import { ObterAgenteUseCase } from '../application/use-cases/obter-agente.use-case';
 import { ObterValidacaoUseCase } from '../application/use-cases/obter-validacao.use-case';
 import { PublicarAgenteUseCase } from '../application/use-cases/publicar-agente.use-case';
+import { RevisaoFinalUseCase } from '../application/use-cases/revisao-final.use-case';
 import { RestaurarVersaoUseCase } from '../application/use-cases/restaurar-versao.use-case';
 import { ErroChecagem } from '../domain/services/checagem-conflito';
 import { CodificadorTokensGpt } from '../infrastructure/adapters/codificador-tokens';
@@ -45,7 +46,7 @@ import { publicarSchema } from '../presentation/schemas/agentes.schema';
 import { serializarVersao } from '../presentation/schemas/serializadores';
 
 // Checagem de conflito ao publicar (DEV-364, especificação seção 9, casos 1 a 28). Postgres real, verificador falso pela porta,
-// sem rede e sem chave. As frases e os textos de tela são PROPOSTA.
+// sem rede e sem chave. Textos aprovados pelo João (21/12).
 
 const sufixo = randomUUID().slice(0, 8);
 const tenantA = randomUUID();
@@ -108,6 +109,7 @@ let validacao: ObterValidacaoUseCase;
 let publicar: PublicarAgenteUseCase;
 let restaurar: RestaurarVersaoUseCase;
 let versoes: ConsultarVersoesUseCase;
+let revisaoFinal: RevisaoFinalUseCase;
 
 const falha = async (p: Promise<unknown>): Promise<ErroAplicacao> => {
   try {
@@ -186,6 +188,7 @@ beforeAll(async () => {
   const servicoChecagem = new ChecagemConflitoService(verificador, checagens, ambienteChecagem);
   publicar = new PublicarAgenteUseCase(servico, avaliador, estimador, transacao, bus, perfis, empresas, auditoria, conferidor, servicoChecagem);
   versoes = new ConsultarVersoesUseCase(servico, perfis, habilidades, provedores);
+  revisaoFinal = new RevisaoFinalUseCase(servico, avaliador, validacao, versoes, empresas, servicoChecagem);
   restaurar = new RestaurarVersaoUseCase(servico, transacao, perfis, auditoria, obter);
 });
 
@@ -290,6 +293,43 @@ describe('caminho principal (casos 1 a 5)', () => {
     expect((await versoesDe(a.id))[0].meta.conflitoConfirmado).toBeUndefined();
     expect(auditoriasDe(a.id, 'agente.conflito_confirmado')).toHaveLength(0);
     expect(mudancasDoPublicado(a.id)).toMatchObject({ conflitoConfirmado: false });
+  });
+});
+
+describe('a revisão final e o histórico com a checagem (João, 21/12)', () => {
+  it('a revisão só diz que as regras serão conferidas com a checagem ligada e com regra do cliente', async () => {
+    const semRegra = await novoAgente();
+    const comRegra = await agenteComListas();
+    const confere = async (id: string) => (await revisaoFinal.executar(gestorA, id)).confereRegras;
+    expect([await confere(semRegra.id), await confere(comRegra.id)]).toEqual([false, true]);
+    ambienteChecagem.CHECAGEM_CONFLITO_ATIVA = false;
+    expect(await confere(comRegra.id)).toBe(false);
+    // Ler a revisão nunca chama a IA.
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it('publicar com a checagem, com ou sem conflito confirmado, não faz aparecer "Publique de novo", e a versão guarda o formato 3', async () => {
+    comportamento = comConflito();
+    const a = await agenteComListas();
+    const { assinatura } = (await falha(publicarAgora(gestorA, a.id))).detalhes as { assinatura: string };
+    await publicarAgora(gestorA, a.id, 'Mesmo assim', { confirmar: true, assinatura });
+    const b = await novoAgente();
+    await publicarAgora(gestorA, b.id);
+    for (const id of [a.id, b.id]) {
+      expect(await obter.executar(gestorA, id)).toMatchObject({ promptDesatualizado: false, alteracoesPendentes: false });
+      expect((await versoesDe(id))[0].meta.formatoVersao).toBe(3);
+      expect(await revisaoFinal.executar(gestorA, id)).toMatchObject({ estado: 'igual', comportamentoMudou: false });
+    }
+  });
+
+  it('o histórico traz a marca do conflito e o resumo por etapa da mesma versão', async () => {
+    comportamento = comConflito();
+    const a = await agenteComListas();
+    const { assinatura } = (await falha(publicarAgora(gestorA, a.id))).detalhes as { assinatura: string };
+    await publicarAgora(gestorA, a.id, 'Mesmo assim', { confirmar: true, assinatura });
+    const v = await versoes.obter(gestorA, a.id, 1);
+    expect(v.publicadaComConflito).toBe(true);
+    expect(v.resumo.find((e) => e.etapa === 'regras')!.itens.map((i) => i.campo)).toContain('regras.cliente');
   });
 });
 

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { nomeParaOCliente } from '../../../../compartilhado/domain/autoria';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { ErroConflito, ErroNaoEncontrado, ErroProibido } from '../../../../compartilhado/domain/erros';
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
@@ -7,6 +8,7 @@ import { PerfisApi, type PerfilAgente } from '../../../perfis/application/api/pe
 import type { ConfigAgente } from '../../domain/config-agente';
 import { ordenarVinculos, type VinculoBaseAgente } from '../../domain/hash';
 import type { AgenteRegistro, MotivoRevisaoRascunho } from '../../domain/registros';
+import { erroPerfilIndisponivel } from '../erros-do-agente';
 import { AGENTES_REPOSITORIO, type AgentesRepositorio } from '../ports/agentes-repositorio.port';
 import { perfilIndisponivel } from './avaliador-agente';
 
@@ -32,7 +34,7 @@ export class ServicoAgente {
 
   async exigirPerfil(ctx: ContextoAcesso, agente: AgenteRegistro, t?: TransacaoCtx): Promise<PerfilAgente> {
     const perfil = await this.perfis.obterPerfil(ctx, agente.profileId, t);
-    if (!perfil) throw new ErroConflito('O perfil deste agente não está mais disponível para a sua empresa. Fale com a Upp.', 'PERFIL_INDISPONIVEL');
+    if (!perfil) throw erroPerfilIndisponivel(ctx);
     return perfil;
   }
 
@@ -42,9 +44,10 @@ export class ServicoAgente {
     return perfil ? { perfil, indisponivel: false } : { perfil: perfilIndisponivel(agente.profileId), indisponivel: true };
   }
 
+  /** Autor de versões e revisões. O cliente lê o nome (a Upp aparece como "Equipe Upp"); o id nunca sai na resposta. */
   autor(ctx: ContextoAcesso): { autorId: string; autorNome: string } {
     if (!ctx.usuarioId) throw new ErroProibido('Esta ação exige um usuário autenticado.');
-    return { autorId: ctx.usuarioId, autorNome: ctx.usuarioNome };
+    return { autorId: ctx.usuarioId, autorNome: nomeParaOCliente(ctx) };
   }
 
   /** Grava uma revisão imutável do rascunho (config e vínculos) e devolve o número dela. */
