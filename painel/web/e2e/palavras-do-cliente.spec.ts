@@ -15,7 +15,9 @@ const COM_PARENTESES = ['integracao/textos.ts'];
 
 const ARQUIVOS = [
   ...readdirSync(join(RAIZ, 'integracao')).map((a) => `integracao/${a}`),
+  'agentes/conteudo.tsx',
   'agentes/[id]/conteudo.tsx',
+  'agentes/[id]/versoes/conteudo.tsx',
   'agentes/[id]/_componentes/ModalPublicar.tsx',
   'agentes/[id]/_editor/Campos.tsx',
   'agentes/_componentes/ModalWebhookAgente.tsx',
@@ -23,11 +25,18 @@ const ARQUIVOS = [
   'agentes/_componentes/AvisoFilaWebhook.tsx',
   'agentes/_componentes/usarSemTokenUppchannel.ts',
   'agentes/[id]/_editor/AvisoSemTokenUppchannel.tsx',
+  'agentes/[id]/_editor/AcoesHabilidades.tsx',
+  'agentes/[id]/_editor/EtapaHabilidades.tsx',
+  'agentes/[id]/_editor/EtapaFormatacao.tsx',
+  'agentes/[id]/_editor/vocabulario.ts',
+  'bases/_componentes/TestarBase.tsx',
 ];
 /** Textos que só a equipe Upp lê (os termos técnicos ficam) e trechos que `textoDoToken` procura para trocar. */
 const DA_UPP = [
   'Consumo e webhook',
+  'Webhook',
   'Webhook ativo',
+  'Webhook ativo (',
   'Webhook ainda não gerado',
   'Falta gerar o endereço do webhook, que é por onde o Uppchannel envia as mensagens ao agente.',
   'Abrir Webhooks',
@@ -37,8 +46,6 @@ const DA_UPP = [
   'tokens (estimativa).',
   'O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso.',
   'Falta o cliente guardar o token do Uppchannel em Integração. Sem ele',
-  'Confira o token',
-  'Confira o token em Integração',
   'Peça ao cliente para conferir o token',
 ];
 
@@ -108,6 +115,18 @@ test.describe('na tela', () => {
     });
   }
 
+  test('lista de agentes, com o menu aberto, e histórico', async ({ page }) => {
+    await comChave(page, false);
+    await page.goto('/agentes');
+    await aguardarCasca(page);
+    await page.getByRole('button', { name: /^Ações do agente E2E palavras/ }).first().click();
+    await expect(page.getByRole('menuitem', { name: 'Ligar ao Uppchannel' })).toBeVisible();
+    expect(await tecnicasNa(page.locator('body'))).toEqual([]);
+    await page.goto(`/agentes/${id}/versoes`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Histórico de versões' })).toBeVisible();
+    expect(await tecnicasNa(page.getByRole('main'))).toEqual([]);
+  });
+
   test('editor, janela de publicar e janela do endereço, sem consumo em tokens', async ({ page }) => {
     const pedidos: string[] = [];
     page.on('request', (r) => { if (r.url().includes('token-estimate')) pedidos.push(r.url()); });
@@ -115,9 +134,8 @@ test.describe('na tela', () => {
     await page.goto(`/agentes/${id}`);
     await aguardarCasca(page);
     await page.locator('details.u-editor__resumo > summary').click();
-    // As etapas que esta frente cuida. "Habilidades" é de outra frente e ainda cita o token (pendência registrada).
     const etapas = page.getByRole('navigation', { name: 'Etapas do agente' }).getByRole('button');
-    for (const nome of (await etapas.allTextContents()).filter((t) => !/Habilidades/.test(t))) {
+    for (const nome of await etapas.allTextContents()) {
       await etapas.filter({ hasText: nome }).first().click();
       expect(await tecnicasNa(page.getByRole('main')), nome).toEqual([]);
     }

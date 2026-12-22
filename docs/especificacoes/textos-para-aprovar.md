@@ -894,3 +894,19 @@ Guia do cliente (`_guias/tarefas.ts`). As tarefas depois da 7 andaram um número
 | Guia da Upp, UPP-11, passo 1 (o consumo saiu da conta do cliente) | Em "Empresas", abra a empresa, vá para a aba "Agentes" e abra o agente. | guia-upp.ts |
 
 **Caminhos no Uppchannel:** completados em 22/12 (docs/mapeamentos/caminhos-no-uppchannel.md).
+
+## 36. Acertos da junção do lote 4 (22/12)
+
+**PROPOSTA: aguarda a aprovação do João.** São frases que ficaram diferentes entre as telas quando as entregas se juntaram, e os últimos lugares em que o cliente ainda lia "token" fora do passo a passo.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Editor (Formatação) e histórico do agente, nome do campo (antes: "Limite de tokens por mensagem") | Limite de tamanho por mensagem | vocabulario.ts e rotulos-campos.ts |
+| Editor (Formatação), campo do número (antes: "Limite de tokens") | Tamanho máximo | EtapaFormatacao.tsx |
+| Histórico do agente, valor do campo (antes: "Limite de {N} tokens") | Limite de {N} | vocabulario.ts e rotulos-campos.ts |
+| Testar base, rodapé da resposta, para o cliente | (saiu o trecho "Tokens: {N} de entrada, {N} de saída."; a Upp continua vendo) | TestarBase.tsx |
+| Guia do cliente, tarefa 13, abertura (só a segunda frase mudou) | O **endereço de ligação (webhook)** é por onde o Uppchannel entrega as mensagens. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, legenda da captura | O gestor da sua empresa ou a Upp pode gerar o endereço de ligação do agente. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, O agente não recebe mensagens (só o trecho do endereço mudou) | gera o endereço de ligação (webhook) e o cadastra no canal, no Uppchannel. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, A resposta não chega ao cliente | Em Integração, confira se a chave de acesso (token) está guardada. Depois, clique em Testar ligação para saber se ela vale. | _guias/tarefas.ts |
+| Guia do cliente, tarefa 13, pedido de ajuda, passo 2 (só o fim mudou) | a chave de acesso (token) e o endereço de ligação (webhook). | _guias/tarefas.ts |

@@ -634,13 +634,13 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'texto',
         texto:
-          'O agente precisa de duas ligações. O **endereço do agente (webhook)** é por onde o Uppchannel entrega as mensagens. A **chave de acesso do Uppchannel (token)** permite que as respostas voltem ao cliente. Confira o sentido da falha antes de alterar a integração.',
+          'O agente precisa de duas ligações. O **endereço de ligação (webhook)** é por onde o Uppchannel entrega as mensagens. A **chave de acesso do Uppchannel (token)** permite que as respostas voltem ao cliente. Confira o sentido da falha antes de alterar a integração.',
       },
       {
         tipo: 'imagem',
         arquivo: 'integracao-webhook',
         descricao: 'Aviso da tela Integração sobre quem gera o endereço de cada agente.',
-        legenda: 'O gestor da sua empresa ou a Upp pode gerar o endereço do agente.',
+        legenda: 'O gestor da sua empresa ou a Upp pode gerar o endereço de ligação do agente.',
       },
       {
         tipo: 'tabela',
@@ -649,9 +649,9 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         linhas: [
           [
             'O agente não recebe mensagens',
-            'Confira se há uma versão publicada. Se o cartão do agente mostrar Falta ligar ao Uppchannel, o gestor da conta abre os três pontos, escolhe Ligar ao Uppchannel, gera o endereço (webhook) e o cadastra no canal, no Uppchannel. Quando o aviso some, o agente está pronto para receber mensagens.',
+            'Confira se há uma versão publicada. Se o cartão do agente mostrar Falta ligar ao Uppchannel, o gestor da conta abre os três pontos, escolhe Ligar ao Uppchannel, gera o endereço de ligação (webhook) e o cadastra no canal, no Uppchannel. Quando o aviso some, o agente está pronto para receber mensagens.',
           ],
-          ['A resposta não chega ao cliente', 'Em Integração, confira se a chave de acesso (token) está guardada. O painel só descobre se ela vale quando o agente tenta responder.'],
+          ['A resposta não chega ao cliente', 'Em Integração, confira se a chave de acesso (token) está guardada. Depois, clique em Testar ligação para saber se ela vale.'],
           ['A resposta usa informação antiga', 'Confira a versão publicada e a revisão vinculada em Conhecimento. Uma revisão nova da base não atualiza sozinha a versão em uso.'],
           ['A transferência não acontece', 'No editor do agente, confira a etapa Habilidades, a equipe permitida e a instrução em Regras.'],
         ],
@@ -661,7 +661,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         titulo: 'Como pedir ajuda ao suporte da Upp',
         passos: [
           'Informe o nome da sua empresa, o agente, a versão e o horário. Diga se o problema ocorreu no teste ou no atendimento real.',
-          'Inclua o aviso exibido e o resultado esperado. Nas capturas, esconda os dados de contatos, a chave de acesso (token) e o endereço do agente (webhook).',
+          'Inclua o aviso exibido e o resultado esperado. Nas capturas, esconda os dados de contatos, a chave de acesso (token) e o endereço de ligação (webhook).',
         ],
       },
       {

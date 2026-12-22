@@ -173,7 +173,7 @@ test.describe('lista de agentes do cliente', () => {
     await expect(page.getByRole('menuitem')).toHaveText(['Abrir', 'Histórico de versões', 'Ligar ao Uppchannel', 'Duplicar', 'Arquivar']);
     await page.getByRole('menuitem', { name: 'Ligar ao Uppchannel' }).click();
     const modal = page.getByRole('dialog', { name: new RegExp(nome) });
-    await modal.getByRole('button', { name: 'Gerar webhook' }).click();
+    await modal.getByRole('button', { name: 'Gerar endereço de ligação' }).click();
     await expect(modal.getByText(/\/webhooks\//).first()).toBeVisible();
     await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click();
     await expect(cartao(page).locator('.u-agente-aviso-card')).toHaveCount(0);

@@ -66,7 +66,7 @@ export const ROTULO_CAMPO: Readonly<Record<string, string>> = {
   'objetivo.respostas': 'Perguntas sobre o objetivo',
   'formatacao.modelo': 'Modelo de formatação',
   'formatacao.instrucoes': 'Alterar instruções de formatação',
-  'formatacao.limiteTokens': 'Limite de tokens por mensagem',
+  'formatacao.limiteTokens': 'Limite de tamanho por mensagem',
   'habilidades.ativas': 'Habilidades ativas',
   'habilidades.acoes': 'Configuração das habilidades de atendimento',
   'regras.conduta': 'Regras de conduta',
@@ -161,9 +161,8 @@ export function textoDoEscalar(campo: string, valor: unknown, cat: CatalogosDoRe
     case 'ia.envio':
       return valor === 0 ? 'Imediatamente' : valor === 1 ? '1 segundo' : `${chave} segundos`;
     case 'ia.tetoTokens':
-      return valor === false ? 'Sem limite' : `Limite de ${chave}`;
     case 'formatacao.limiteTokens':
-      return valor === false ? 'Sem limite' : `Limite de ${chave} tokens`;
+      return valor === false ? 'Sem limite' : `Limite de ${chave}`;
     case 'ia.instrucoes':
       return valor === false ? 'Desativadas' : valor === '' ? 'Ativadas' : `Ativadas: ${chave}`;
     case 'formatacao.instrucoes':

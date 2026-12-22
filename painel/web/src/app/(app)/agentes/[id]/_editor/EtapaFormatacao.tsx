@@ -196,7 +196,7 @@ function LimiteTokens() {
         />
         {v.ativo && (
           <CampoInteiro
-            rotulo="Limite de tokens"
+            rotulo="Tamanho máximo"
             valor={v.valor}
             erro={errosCampo['formatacao.limiteTokens'] ?? pendenciaDoCampo('formatacao.limiteTokens')}
             ajuda={`De ${LIMITE_TOKENS_MIN} a ${LIMITE_TOKENS_MAX.toLocaleString('pt-BR')}. Valores baixos geram respostas mais curtas e rápidas, mas a mensagem pode ser interrompida antes de terminar.`}
