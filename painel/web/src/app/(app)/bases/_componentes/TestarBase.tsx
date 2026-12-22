@@ -35,7 +35,8 @@ function plural(n: number, um: string, varios: string) {
   return n === 1 ? `1 ${um}` : `${n} ${varios}`;
 }
 
-/** Os textos que mudam quando quem testa é a equipe Upp: a cota e a chave são dela, e não há "a Upp" a quem recorrer. */
+/** Os textos que mudam quando quem testa é a equipe Upp: a cota e a chave são dela, e não há "a Upp" a quem recorrer.
+ * Os da Upp foram aprovados pelo João em 22/12. */
 interface TextosDoTeste {
   restam: (n: number) => string;
   cota: (limite: number) => string;
