@@ -2,7 +2,7 @@
 // A busca leva ao trecho (destaque e índice que aponta o trecho); "Ir para" a etapa só no editor (fora dele não há agente aberto);
 // no editor o guia abre filtrado pela etapa atual, com "Ver todas as tarefas" (P15, João, 18/12); o guia da Upp é separado;
 // tela estreita; nada encontrado mostra a lista. Conteúdo do cliente: o "Guia funcional" do Mateus (21/12), fiel ao documento
-// (12 tarefas com texto, capturas, passos, tabelas e quadros; sumário com links e "Voltar ao sumário").
+// (as 12 tarefas dele e a do horário da equipe, E8.1, com texto, capturas, passos, tabelas e quadros; sumário com links e "Voltar ao sumário").
 // Textos do rascunho parte 2, seção 8, copiados ao pé da letra. Capturas em PASTA_EVIDENCIAS/gui2-guia (fora do repositório).
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,6 +30,7 @@ const TODAS = [
   TOM,
   EMPRESA,
   'Como orientar uma transferência para a equipe',
+  'Como definir o horário da equipe',
   'Como criar uma base e inserir conteúdo',
   VINCULAR,
   MODELO,
@@ -73,7 +74,7 @@ test.describe.configure({ mode: 'serial' });
 test.describe('GUI-2: guia por tarefa', () => {
   test.beforeAll(() => mkdirSync(PASTA, { recursive: true }));
 
-  test('página do cliente: as 12 tarefas do guia do Mateus, com capturas, tabelas, quadros, etapa como texto e sem "Ir para"', async ({ page, context }) => {
+  test('página do cliente: as 12 tarefas do guia do Mateus e a do horário da equipe, com capturas, tabelas, quadros, etapa como texto e sem "Ir para"', async ({ page, context }) => {
     await entrarComo(context, 'alfa');
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/guias');
@@ -111,7 +112,7 @@ test.describe('GUI-2: guia por tarefa', () => {
     await page.goto('/guias');
     await aguardarCasca(page);
     const sumario = tarefa(page, VISAO).getByRole('table').first();
-    await expect(sumario.getByRole('link')).toHaveCount(11);
+    await expect(sumario.getByRole('link')).toHaveCount(12);
     await sumario.getByRole('link', { name: 'Escolher o modelo e simular uma conversa' }).click();
     await expect(page).toHaveURL(/#tarefa-modelo-teste$/);
     await expect(tarefa(page, MODELO).getByRole('heading', { name: MODELO })).toBeInViewport();
