@@ -89,16 +89,20 @@ export function ModalPublicar({ aberto, aoFechar, aoAguardarSalvamento, revisaoA
     }
   }, [erro]);
 
-  const avisos = (validacao?.etapas ?? []).flatMap((e) => e.pendencias).filter((p) => !p.bloqueia);
+  // A mensagem da API fala com o cliente: a de falta de ligação ganha os termos técnicos para a Upp, e a do teto (em tokens) é só dela.
+  const avisos = (validacao?.etapas ?? [])
+    .flatMap((e) => e.pendencias)
+    .filter((p) => !p.bloqueia && (empresa || p.codigo !== 'TETO_TOKENS_BAIXO'))
+    .map((p) => (empresa && p.codigo === 'SEM_CANAL' ? { ...p, mensagem: 'O endereço do webhook ainda não foi gerado: o agente só responderá conversas reais depois disso.' } : p));
   // Sem webhook o agente não recebe conversa real: o modal não promete atendimento (o aviso do webhook, abaixo, diz o que falta).
-  // Textos dos dois casos sem webhook aprovados pelo João em 21/12.
   const semWebhook = !agente.canal.configurado;
+  const depoisDeLigar = empresa ? 'depois que o webhook for gerado.' : 'depois que for ligado ao Uppchannel.';
   const descricaoModal = vigente
     ? semWebhook
-      ? `Cria a versão ${vigente.numero + 1}. O agente só atende clientes reais depois que o webhook for gerado.`
+      ? `Cria a versão ${vigente.numero + 1}. O agente só atende clientes reais ${depoisDeLigar}`
       : `Cria a versão ${vigente.numero + 1}. Ela passa a atender os clientes nas próximas mensagens.`
     : semWebhook
-      ? 'Esta é a primeira publicação. O agente só passa a atender clientes reais depois que o webhook for gerado.'
+      ? `Esta é a primeira publicação. O agente só passa a atender clientes reais ${depoisDeLigar}`
       : 'Esta é a primeira publicação. Depois dela o agente passa a atender clientes reais.';
 
   /** Texto da regra apontada, quando a posição ainda existe no rascunho que a tela mostra. */

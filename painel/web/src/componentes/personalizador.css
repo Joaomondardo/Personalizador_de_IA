@@ -163,6 +163,14 @@ ul.u-guia__lista { list-style: disc; }
   .u-integracao__aviso { grid-column: 2; grid-row: 1; }
 }
 
+/* Integracao, quadro "O que esta ligado": um bloco por sentido; cada agente numa linha, que quebra no celular */
+.u-ligado { display: grid; gap: var(--up-space-5); }
+.u-ligado__sentido { display: grid; gap: var(--up-space-3); min-width: 0; }
+.u-ligado__titulo { margin: 0; font-size: var(--up-font-size-sm); font-weight: 600; }
+.u-ligado__lista { display: grid; list-style: none; margin: 0; padding: 0; }
+.u-ligado__agente { display: flex; flex-wrap: wrap; align-items: center; gap: var(--up-space-2) var(--up-space-3); padding: var(--up-space-3) 0; border-top: 1px solid var(--up-border-subtle); }
+.u-ligado__nome { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+
 /* Grade de campos: campos curtos (numeros) lado a lado, quantos couberem com no minimo 16rem; um por linha em tela estreita */
 .u-grade-campos { display: grid; gap: var(--up-space-4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
 

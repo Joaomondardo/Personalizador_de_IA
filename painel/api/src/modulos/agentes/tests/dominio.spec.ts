@@ -304,6 +304,13 @@ describe('validação de publicação', () => {
     expect(codigos).toEqual(expect.arrayContaining(['SEM_CANAL', 'BASE_SEM_HABILIDADE']));
   });
 
+  // E7.3: quem lê é o cliente. Os nomes técnicos ficam só na área da Upp.
+  it('sem canal: o aviso usa as palavras do cliente e diz onde resolver', () => {
+    const r = validarPublicacao(fatos({ canalConfigurado: false }));
+    const aviso = r.etapas.flatMap((e) => e.pendencias).find((p) => p.codigo === 'SEM_CANAL');
+    expect(aviso?.mensagem).toBe('Falta ligar ao Uppchannel: o agente só responde conversas reais depois disso. Em Integração, clique em "Gerar endereço de ligação".');
+  });
+
   it('arquivado bloqueia', () => {
     const r = validarPublicacao(fatos({ status: 'ARQUIVADO' }));
     expect(r.etapas.flatMap((e) => e.pendencias).map((p) => p.codigo)).toContain('AGENTE_ARQUIVADO');
