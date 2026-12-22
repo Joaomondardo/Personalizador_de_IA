@@ -1,5 +1,5 @@
 // TOM-4 e SAU-5 (DEV-362 e DEV-364): etapa Tom com os 6 cartões e o exemplo de cada tom; etapa Identidade com Saudação e
-// Encerramento já preenchidos com a sugestão do tom, ajuda dos marcadores, "voltar à sugestão" e contador de 119 caracteres
+// Encerramento já preenchidos com a sugestão do tom, ajuda dos marcadores, "voltar à sugestão" e contador de 150 caracteres
 // (contado como a API conta: sem os espaços das pontas, com os marcadores como escritos). Troca de tom pela regra do TOM-3:
 // texto igual à sugestão do tom anterior troca sem perguntar; texto editado só troca com a resposta do cliente; encerramento
 // vazio continua vazio. Os textos esperados vêm da própria API (`catalogoTons`): o teste não copia os textos do rascunho.
@@ -102,7 +102,7 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     await expect(encerramento(page)).toHaveValue(tom('proximo').encerramento);
     expect(tom('proximo').saudacao).toContain('{{nome}}');
     await expect(page.getByText(/\{\{nome\}\} vira o nome do agente e \{\{empresa\}\} vira o nome da empresa/).first()).toBeVisible();
-    await expect(contador(saudacao(page))).toHaveText(`${Array.from(tom('proximo').saudacao).length}/119`);
+    await expect(contador(saudacao(page))).toHaveText(`${Array.from(tom('proximo').saudacao).length}/150`);
     // Texto igual à sugestão: não há o que voltar.
     await expect(page.getByRole('button', { name: /Voltar à sugestão/ })).toHaveCount(0);
     await captura(page, '02-vazio-etapa-identidade.png');
@@ -122,17 +122,17 @@ test.describe('TOM-4 e SAU-5: tom, saudação e encerramento', () => {
     await expect(saudacao(page)).toHaveValue(tom('formal').saudacao);
   });
 
-  test('contador e limite de 119; espaços das pontas não contam; "voltar à sugestão"', async ({ page }) => {
+  test('contador e limite de 150; espaços das pontas não contam; "voltar à sugestão"', async ({ page }) => {
     test.skip(!agenteId, 'sem agente');
     await abrir(page);
     await etapa(page, /Identidade/).click();
     const campo = saudacao(page);
-    await digitar(page, campo, `  {{nome}}${'a'.repeat(111)} `);
-    await expect(contador(campo)).toHaveText('119/119');
+    await digitar(page, campo, `  {{nome}}${'a'.repeat(142)} `);
+    await expect(contador(campo)).toHaveText('150/150');
     await expect(contador(campo)).not.toHaveClass(/excedido/);
-    await expect.poll(async () => (await identidade()).saudacao).toBe(`{{nome}}${'a'.repeat(111)}`);
-    await campo.fill(`{{nome}}${'a'.repeat(112)}`);
-    await expect(contador(campo)).toHaveText('120/119');
+    await expect.poll(async () => (await identidade()).saudacao).toBe(`{{nome}}${'a'.repeat(142)}`);
+    await campo.fill(`{{nome}}${'a'.repeat(143)}`);
+    await expect(contador(campo)).toHaveText('151/150');
     await expect(contador(campo)).toHaveClass(/excedido/);
     await expect(caixaDoCampo(campo).locator('.u-error')).toBeVisible();
     await captura(page, '04-rascunho-saudacao-acima-do-limite.png');

@@ -57,7 +57,7 @@ export function EtapaIdentidade() {
 
 /**
  * Saudação ou encerramento (SAU-5): já vem com a sugestão do tom, com os marcadores {{nome}} e {{empresa}}; ajuda dos marcadores,
- * contador de 119 caracteres contado como a API conta e "voltar à sugestão" quando o texto difere da sugestão do tom atual.
+ * contador de 150 caracteres contado como a API conta e "voltar à sugestão" quando o texto difere da sugestão do tom atual.
  */
 function CampoComSugestao({ campo, chave, obrigatorio }: { campo: string; chave: CampoTroca; obrigatorio?: boolean }) {
   const { config, alterar, catalogoTons } = useEditor();
