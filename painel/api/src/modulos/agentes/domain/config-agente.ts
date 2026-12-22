@@ -26,7 +26,7 @@ export interface ConfigAgente {
     assinar: boolean;
     /**
      * Orientação de saudação e de encerramento ao agente (não é mensagem fixa; SAU-2, DEV-364). Guardam os marcadores `{{nome}}` e
-     * `{{empresa}}` como escritos. Limite fixo de 119 caracteres cada, contado no texto como escrito, que não vem do perfil
+     * `{{empresa}}` como escritos. Limite fixo de 150 caracteres cada, contado no texto como escrito, que não vem do perfil
      * (`LIMITE_FIXO_TEXTO` em perfis/domain/campos.ts). O encerramento pode ficar vazio (João, 18/12; respostas, seção 5.4, item 38).
      */
     saudacao: string;

@@ -6,8 +6,8 @@ import type { TomCatalogo } from '../../../../_api/agentes';
 
 export type CampoTroca = 'saudacao' | 'encerramento';
 
-/** Limites fixos, iguais para todos os agentes: saudação e encerramento (SAU-2), 119 cada; detalhes do objetivo (DEV-364), 300. */
-export const LIMITE_FIXO_TEXTO: Record<string, number> = { 'identidade.saudacao': 119, 'identidade.encerramento': 119 };
+/** Limites fixos, iguais para todos os agentes: saudação e encerramento (SAU-2), 150 cada; detalhes do objetivo (DEV-364), 300. */
+export const LIMITE_FIXO_TEXTO: Record<string, number> = { 'identidade.saudacao': 150, 'identidade.encerramento': 150 };
 
 /** Como a API conta: sem os espaços das pontas, em caracteres (code points), com os marcadores como escritos. */
 export const tamanhoComoAApi = (texto: string): number => Array.from(texto.trim()).length;
