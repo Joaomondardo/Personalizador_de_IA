@@ -9,6 +9,7 @@ import { ProvedoresApi } from '../../../provedores/application/api/provedores.ap
 import { configDaFaixa, ehFaixa, modelosDaTabela } from '../../../provedores/application/api/provedores.api';
 import { PerfisApi, type ViolacaoPatch } from '../../../perfis/application/api/perfis.api';
 import { clonarJson, normalizarConfig } from '../../domain/config-padrao';
+import { ligadasSemCriarCard } from '../../domain/habilidades-de-card';
 import { ligarHabilidadesDoObjetivo } from '../../domain/habilidades-do-objetivo';
 import { hashRascunho, jsonCanonico } from '../../domain/hash';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
@@ -127,6 +128,11 @@ export class AlterarRascunhoUseCase {
       if (typeof idObjetivo === 'string' && idObjetivo !== normalizarConfig(agente.rascunho).objetivo.id && patch['habilidades.ativas'] === undefined) {
         const funcionais = new Set((await this.habilidades.listar(ctx, { apenasFuncionais: true })).map((h) => h.chave));
         nova.habilidades.ativas = ligarHabilidadesDoObjetivo(idObjetivo, nova.habilidades.ativas, perfil.habilidades, funcionais);
+      }
+      if (patch['habilidades.ativas'] !== undefined && ligadasSemCriarCard(normalizarConfig(agente.rascunho).habilidades.ativas, nova.habilidades.ativas).length > 0) {
+        // PROPOSTA (textos-para-aprovar.md, seção 33).
+        const mensagem = 'Ligue antes "Criar card no CRM": esta habilidade só funciona no card que o próprio agente criou.';
+        throw new ErroValidacao(mensagem, [{ campo: 'habilidades.ativas', mensagem }], 'CRIAR_CARD_DESLIGADA');
       }
       // "Mensagem quando há um problema" em branco (QA de 21/12, achado 9): sem texto, o contato fica sem resposta nenhuma quando o agente
       // falha (`decisao-pos-execucao.ts` não envia mensagem vazia). Em branco, volta o texto padrão do perfil; se o perfil também não tem,

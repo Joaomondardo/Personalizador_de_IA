@@ -172,6 +172,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await aba(page, 'Habilidades');
     await page.getByRole('radiogroup', { name: /Nível de Transferir para equipe/ }).or(page.getByRole('group', { name: /Nível de Transferir para equipe/ })).getByText('Edição').click();
     vistos.add('edição');
+    await ver(page, 'Quando o agente usa');
     await clicar(page, 'Salvar perfil');
     await expect(page.getByText('Há alterações não salvas.')).toHaveCount(0);
     await aba(page, 'Empresas');

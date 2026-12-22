@@ -106,6 +106,8 @@ export interface PerfilDoAgente {
   /** Campo ausente = oculto: a tela nao o desenha. */
   permissoes: Record<string, NivelCampo>;
   habilidades: Record<string, NivelCampo>;
+  /** "Quando usar" de cada habilidade, escrito pela Upp no agente do catálogo (E4.8). Só vêm as que têm texto. */
+  quandoUsar?: Record<string, string>;
   limites: Record<string, number>;
   /** Objetivos que o cliente escolhe na etapa do objetivo, o passo 2 da esteira (DEV-364). Vazio quando a Upp não cadastrou ou o campo está oculto. */
   objetivos: ObjetivoCatalogo[];

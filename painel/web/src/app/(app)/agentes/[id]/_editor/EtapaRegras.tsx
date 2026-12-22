@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Alerta, Alternador, Botao, Modal } from '@/componentes';
 import { CampoLista, Grupo, useApresentacao } from './Campos';
 import { useEditor } from './contexto';
-import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, instrucoesFalamDeTransferir } from './acoes';
+import { HABILIDADES_DE_TRANSFERIR, NOME_HABILIDADE_ACAO, transferirSemInstrucao } from './acoes';
+import { ehGestor } from './esteira';
 
 function Conduta() {
   const { config, alterar, catalogoConduta } = useEditor();
@@ -36,14 +37,13 @@ function Conduta() {
 
 /**
  * Transferir ligada sem instrução: o aviso também aparece onde a instrução se escreve (texto aprovado pelo João em 19/12).
- * Veio da etapa Comportamento, que saiu na DEV-364: a instrução de quando transferir vai nas regras do cliente.
+ * Só quando nem o "quando usar" do catálogo nem o cliente dizem quando transferir; um tema a evitar também conta (João, 22/12).
  */
 function AvisoTransferirSemInstrucao() {
-  const { config } = useEditor();
+  const { config, agente } = useEditor();
   const modo = useApresentacao('regras.cliente');
-  const ativas = config.habilidades?.ativas ?? [];
-  const ligadas = HABILIDADES_DE_TRANSFERIR.filter((h) => ativas.includes(h));
-  if (modo !== 'edicao' || ligadas.length === 0 || instrucoesFalamDeTransferir(config)) return null;
+  const ligadas = transferirSemInstrucao(config, agente.perfil.quandoUsar);
+  if (modo !== 'edicao' || ligadas.length === 0) return null;
   const nomes = ligadas.map((h) => `"${NOME_HABILIDADE_ACAO[h]}"`).join(' e ');
   return (
     <Alerta tom="warning" titulo="Diga aqui quando transferir">
@@ -60,7 +60,8 @@ function AvisoTransferirSemInstrucao() {
 function TemasEvitar() {
   const { config, agente } = useEditor();
   const modo = useApresentacao('regras.temasEvitar');
-  if (modo === 'oculto') return null;
+  // Os Gestores conversam com a própria empresa e não transferem: o campo não se aplica (João, 22/12).
+  if (modo === 'oculto' || ehGestor(agente.perfil)) return null;
   const ativas = config.habilidades?.ativas ?? [];
   const permitidas = HABILIDADES_DE_TRANSFERIR.filter((h) => agente.perfil.habilidades[h] !== undefined);
   const ligadas = permitidas.filter((h) => ativas.includes(h));

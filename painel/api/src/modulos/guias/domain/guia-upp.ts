@@ -128,6 +128,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Vá para a aba "Empresas" do perfil.',
       'Marque as empresas que podem usar o modelo, ou ligue "Disponível para todas as empresas".',
       'Clique em "Salvar disponibilidade". Este botão é separado do "Salvar perfil".',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Se o perfil mostrar o aviso de que nenhuma empresa consegue ver o modelo, falta liberar alguma na aba "Empresas".',
     ],
   }),
   // UPP-05: provedores e modelos de IA
@@ -141,6 +143,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Cole a chave em "Chave da API" e escreva o "Nome". Nunca envie a chave por mensagem nem em captura de tela.',
       'Em "Modelos disponíveis", marque os modelos que os agentes podem usar.',
       'Em "Faixas do Modelo de IA", ligue "Escolha por faixas" e diga o modelo de cada faixa.',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Se mudar uma faixa depois, os agentes que já existem continuam com o modelo atual.',
       'Clique em "Salvar". Na lista, a chave aparece só pelos 4 últimos caracteres.',
     ],
   }),
@@ -204,6 +208,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Na coluna "Liberada para as empresas", ligue a habilidade. Só dá para ligar as que estão implementadas.',
       'Em "Perfis", abra o modelo de agente e vá para a aba "Habilidades".',
       'Escolha "Edição" para o cliente poder ligar e desligar a habilidade no agente dele.',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Em "Quando o agente usa", escreva em que situação o agente usa a habilidade. O cliente lê esse texto, e ele vale quando o agente for publicado de novo.',
       'Clique em "Salvar perfil".',
     ],
   }),
@@ -215,7 +221,8 @@ const TAREFAS: readonly TarefaGuiaUpp[] = [
       'Entre no painel pela conta da empresa no Uppchannel e abra o agente na etapa "Habilidades".',
       'Ligue "Transferir para equipe".',
       'Para limitar os destinos, abra "Limitar o que o agente pode usar (opcional)" e adicione as equipes.',
-      'Na etapa "Regras", escreva quando e para quem transferir. Sem isso, o agente não transfere.',
+      // PROPOSTA (textos-para-aprovar.md, seção 33).
+      'Leia "Quando o agente usa", logo abaixo da habilidade. Para mudar a condição neste agente, escreva na etapa "Regras" quando e para quem transferir.',
       'Clique em "Testar" e peça para falar com a equipe. No teste, a transferência é só simulada.',
     ],
   }),

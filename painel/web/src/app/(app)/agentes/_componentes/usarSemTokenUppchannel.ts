@@ -13,10 +13,16 @@ export function useSemTokenUppchannel(dep: string): boolean {
   return useCarregar((s) => semToken(s), [semToken, dep]).dados ?? false;
 }
 
-/** O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. Texto aprovado pelo João em 21/12. */
+/**
+ * O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. Texto aprovado pelo João em 21/12. O cliente lê "chave de acesso"
+ * (João, 22/12); na Área da Upp o termo técnico fica.
+ */
 export function textoDoToken(texto: string, naUpp: boolean): string {
   if (!naUpp) return texto;
-  return texto.replace('Falta guardar o token', 'Falta o cliente guardar o token').replace('Confira o token', 'Peça ao cliente para conferir o token');
+  return texto
+    .replace(/Falta guardar (o token|a chave de acesso)/, 'Falta o cliente guardar o token')
+    .replace(/Confira (o token|a chave de acesso)/, 'Peça ao cliente para conferir o token')
+    .replace('Sem ela, esta habilidade', 'Sem ele, esta habilidade');
 }
 
 // Textos aprovados pelo João em 19/12/2026.

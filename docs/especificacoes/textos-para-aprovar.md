@@ -748,3 +748,28 @@ Os rótulos "+ nome do agente" e "+ nome da empresa" vieram no pedido do João d
 | Tela da base, quando não foi possível vincular (com "Tentar de novo" / "Tentando...") | Não foi possível colocar esta base no agente. O conteúdo está salvo. {motivo da API} | CardEmFoco.tsx |
 | Guia do cliente, tarefa 9, "Como liberar os itens obrigatórios", passo 2 | Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente, ou **Adicionar conteúdo** para enviar texto, PDF, imagem ou link. Se o agente ainda não tiver uma base, o painel cria uma. Se o card mostrar **Erro no conteúdo**, clique em **Abrir base** e leia o motivo. Se aparecer **Usar a revisão**, clique para o agente usar o que mudou na base. (o final do passo não mudou) | _guias/tarefas.ts |
 | Guia do cliente, tarefa 9, "O agente ainda usa informações antigas?" | Cada mudança cria uma revisão da base. A resposta dada por **Adicionar resposta** já vale no rascunho do agente aberto. Para o que mudou na tela da base, escolha **Usar a revisão** com o número novo em Conhecimento. Depois, confira as respostas e publique o agente novamente. | _guias/tarefas.ts |
+
+## 33. Habilidade ligada configura o comportamento (DEV-364, E4.8 e E4.9, 22/12)
+
+**PROPOSTA, ainda sem aprovação.** Já aprovados, e por isso fora da tabela: os 21 textos e as 4 regras comuns (`habilidades-quando-usar.md`) e os textos do pedido do João de 22/12, 06h05 ("Quando o agente usa:", "Equipe agora: em atendimento.", "Equipe agora: fora do horário.", os dois avisos da Área da Upp e a troca de "token" por "chave de acesso" nas telas do cliente). A seção 32 está reservada a outra entrega.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Instruções do agente, seção do horário da equipe | Para saber se a equipe está atendendo neste momento, use a linha "Equipe agora", que o sistema calcula e mostra em "Data e hora". Não faça essa conta. | prompt-compiler.ts |
+| Instruções do agente, seção do horário da equipe | Se a linha "Equipe agora" não aparecer, trate como dentro do horário. | prompt-compiler.ts |
+| Instruções do agente, regra das ações, quando alguma habilidade tem texto no catálogo | (só o trecho sobre o id mudou) pelo NOME, seguindo as regras abaixo e o que as instruções pedem; | prompt-compiler.ts |
+| Instruções do agente, linha de cada ação com texto no catálogo | {o que a habilidade faz} Quando usar: {texto do catálogo} {de onde sai o id e o tamanho da despedida}. São as frases de antes, sem o "SOMENTE quando as instruções mandarem". | prompt-compiler.ts |
+| Definição das ferramentas de transferir (o modelo lê) | Use só nas situações que as instruções do agente indicam. | ferramentas.py |
+| Definição das listas do Uppchannel (o modelo lê) | Passe em busca o nome que você procura (parte do nome basta). | ferramentas.py |
+| Etapa Habilidades, habilidade ligada sem texto no catálogo | Quando o agente usa: Quando as suas regras pedirem. | AcoesHabilidades.tsx |
+| Etapa Habilidades, "Mover", "Anotar" e "Marcar resultado" sem "Criar card" | Para usar, ligue antes "Criar card no CRM". | EtapaHabilidades.tsx |
+| O mesmo, quando a Upp não liberou "Criar card" neste agente | Precisa de "Criar card no CRM", que não está liberada neste agente. Fale com a Upp. | EtapaHabilidades.tsx |
+| Recusa da API ao ligar uma delas sem "Criar card" | Ligue antes "Criar card no CRM": esta habilidade só funciona no card que o próprio agente criou. | alterar-rascunho.use-case.ts |
+| Área da Upp, Perfis, aba Habilidades, explicação | Em "Quando o agente usa", diga em que situação o agente usa a habilidade. O cliente lê o texto, e ele passa a valer quando o agente for publicado de novo. Sem texto, as habilidades de consulta seguem a instrução padrão, e as outras só são usadas quando as regras do cliente pedirem. | abas-simples.tsx |
+| Área da Upp, Perfis, aba Habilidades, rótulo do campo | Quando o agente usa: {nome da habilidade} | abas-simples.tsx |
+| Área da Upp, Perfis, erros do campo | Use no máximo 500 caracteres. / Chave de habilidade inválida. | quando-usar.ts |
+| Área da Upp, Perfis, botão do aviso de modelo sem empresa | Abrir Empresas | perfis/[id]/conteudo.tsx |
+| Guia da Upp, publicar um modelo, passo novo no fim | Se o perfil mostrar o aviso de que nenhuma empresa consegue ver o modelo, falta liberar alguma na aba "Empresas". | guia-upp.ts |
+| Guia da Upp, cadastrar um provedor, passo novo depois das faixas | Se mudar uma faixa depois, os agentes que já existem continuam com o modelo atual. | guia-upp.ts |
+| Guia da Upp, liberar uma habilidade, passo novo | Em "Quando o agente usa", escreva em que situação o agente usa a habilidade. O cliente lê esse texto, e ele vale quando o agente for publicado de novo. | guia-upp.ts |
+| Guia da Upp, ligar a transferência, passo 4 (trocado) | Leia "Quando o agente usa", logo abaixo da habilidade. Para mudar a condição neste agente, escreva na etapa "Regras" quando e para quem transferir. | guia-upp.ts |

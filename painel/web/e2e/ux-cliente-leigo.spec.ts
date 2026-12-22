@@ -277,14 +277,14 @@ test.describe('habilidades de transferir e concluir sem o token do Uppchannel', 
     await abrirEditor(page);
     await etapa(page, /Habilidades/).click();
     const cartao = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Concluir atendimento' }) });
-    await expect(cartao.getByText(/Falta guardar o token do Uppchannel/)).toHaveCount(0);
+    await expect(cartao.getByText(/Falta guardar a chave de acesso do Uppchannel/)).toHaveCount(0);
     await cartao.getByRole('switch', { name: 'Concluir atendimento' }).click();
-    await expect(cartao.getByText('Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.')).toBeVisible();
+    await expect(cartao.getByText('Falta guardar a chave de acesso do Uppchannel em Integração. Sem ela, esta habilidade não funciona nas conversas reais.')).toBeVisible();
     await expect(cartao.getByRole('link', { name: 'Abrir Integração' })).toHaveAttribute('href', '/integracao');
     // Habilidade que não age no Uppchannel pelo token de encerramento (contato) não ganha o aviso.
     const contato = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Atualizar contato' }) });
     await contato.getByRole('switch', { name: 'Atualizar contato' }).click();
-    await expect(contato.getByText(/Falta guardar o token do Uppchannel/)).toHaveCount(0);
+    await expect(contato.getByText(/Falta guardar a chave de acesso do Uppchannel/)).toHaveCount(0);
   });
 
   test('com token: nenhum aviso', async ({ page }) => {
@@ -294,7 +294,7 @@ test.describe('habilidades de transferir e concluir sem o token do Uppchannel', 
     const cartao = page.locator('li.u-agente-habilidade').filter({ has: page.getByRole('switch', { name: 'Concluir atendimento' }) });
     await cartao.getByRole('switch', { name: 'Concluir atendimento' }).click();
     await expect(cartao.getByRole('switch', { name: 'Concluir atendimento' })).toBeChecked();
-    await expect(page.getByText(/Falta guardar o token do Uppchannel/)).toHaveCount(0);
+    await expect(page.getByText(/Falta guardar a chave de acesso do Uppchannel/)).toHaveCount(0);
   });
 });
 

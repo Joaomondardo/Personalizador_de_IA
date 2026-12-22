@@ -220,6 +220,11 @@ export function GavetaProvedor({ aberto, aoFechar, provedor, aoSalvo }: Props) {
                 })}
               </div>
             )}
+            {provedor && JSON.stringify(faixas) !== JSON.stringify(provedor.faixas ?? null) && (
+              <div style={{ marginTop: 'var(--up-space-3)' }}>
+                <Alerta tom="info">Agentes que já existem continuam com o modelo atual.</Alerta>
+              </div>
+            )}
           </fieldset>
         )}
 

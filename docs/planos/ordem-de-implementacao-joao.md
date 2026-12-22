@@ -592,8 +592,8 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 |---|---|
 | E4.1 "Quem é o agente" | C1 da E1.1. Decisão 1 respondida: SDR, Suporte, Pós-venda, Financeiro e Recepcionista / Triagem, nenhum com departamento fixo (o departamento depende do nome da equipe que o cliente dá na plataforma). P17 aprovada: a lista de objetivos vem do agente do catálogo (cada agente tem a sua, definida pela Upp), não do departamento (João, 18/12; item 31) |
 | E4.4 e E4.5 | **Nenhuma decisão pendente: a especificação pode ser escrita já.** O cliente adiciona "Outras regras" (itens curtos), "temas a evitar" (só com a transferência liberada, P8) e "sempre mencionar", numa etapa só (P9, pela estrutura). Conflito checado com IA ao publicar (decisão 9); em desenvolvimento, só modo demonstração, sem chamada paga. A justificativa "sem IA" da P9 foi trocada. Se a IA apontar conflito, a publicação para e mostra o conflito, mas o gestor pode confirmar e "publicar mesmo assim"; a confirmação fica registrada na auditoria (João, 18/12; respostas, seção 5.3, item 34). Os temas a evitar dependem do destino da transferência no catálogo (P8, C1 da E1.1) |
-| E4.8 | C1 da E1.1. P10 aprovada |
-| E4.9 | E1.1. Décima decisão respondida: habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação |
+| E4.8 | **Feita em 22/12** (branch `feat/habilidades-quando-usar`): "quando usar" no catálogo e na etapa Habilidades |
+| E4.9 | **Feita em 22/12** na mesma branch, menos a liberação por homologação. Décima decisão respondida: habilidades que escrevem no Uppchannel só são liberadas depois de um teste com token real numa conta de homologação |
 
 
 ---
@@ -633,7 +633,8 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | GUI-1 tipo e busca | DEV-368 | **feito** (`main`) | — |
 | GUI-2 páginas e guia no editor | DEV-368 | **feito** (`main`) | Upp (textos) |
 | GUI-3 conteúdo | DEV-368 | cliente: guia do Mateus no painel (21/12); Upp: 19 tarefas (faltam UPP-11 a UPP-14) | aprovação da Upp; donos das tasks; E7 |
-| E4.1, E4.8, E4.9 | DEV-364 | espera resposta | E1.1 (C1) |
+| E4.1 | DEV-364 | espera resposta | E1.1 (C1) |
+| E4.8, E4.9 | DEV-364 | feitas em 22/12 (a homologação das ações fica à parte) | nenhum |
 | E4.4 e E4.5 | DEV-364 | **pode especificar já** (sem decisão pendente) | E1.1 (C1), só para o destino dos temas a evitar (P8) |
 
 SAU-1, SAU-2, TOM-1, TOM-2, TOM-3, HOR-1, HOR-2, EMP-1, EMP-2, EMP-3, EMP-4 e GUI-1 já estão na `main`; de EMP-6 (tela), HIS-3 (ver uma versão) e HOR-5 (lado do motor), a parte que não espera resposta também.

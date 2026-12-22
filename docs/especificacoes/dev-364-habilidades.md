@@ -16,6 +16,14 @@
 > - A trava por empresa continua, na Área da Upp.
 > - Nomes de rotas e caminhos ficam com quem implementar.
 
+> **Implementado em 22/12 (vale sobre o texto abaixo).** Pedido do João de 22/12, 06h05. Textos em `habilidades-quando-usar.md`; os novos, em `textos-para-aprovar.md`, seção 33.
+> - O "quando usar" mora em `agent_profiles.quando_usar` (`{ habilidade: texto }`, até 500 caracteres), gravado pela migração 0024 sem sobrescrever a Upp. A Upp edita em Perfis, aba Habilidades, com auditoria só do nome do campo. Texto apagado pela Upp continua vazio.
+> - Nas instruções, o texto entra no lugar do "SOMENTE quando as instruções mandarem", com as regras comuns das habilidades ligadas que têm texto. Sem texto, nada muda.
+> - O texto fica fora da identidade de comportamento e o formato continua 3: agente publicado só muda na próxima publicação, e "Publique de novo" não aparece por causa dele.
+> - "Mover", "Anotar" e "Marcar resultado" só são ligadas com "Criar card" (tela e API). Rascunho antigo não muda: a tela avisa. Desligar "Criar card" desliga as três.
+> - Customer Success: "Criar card" editável e desligada, sugerida; "Anotar" saiu das ligadas por padrão.
+> - A liberação por homologação (seção 5) não faz parte desta entrega.
+
 ## 1. Objetivo e decisões que valem
 
 O cliente liga e desliga as habilidades do agente com sim ou não, num lugar só: o editor do agente. Ao ligar, o agente já sabe quando usar a habilidade, sem o cliente ir a outra etapa escrever o comportamento.

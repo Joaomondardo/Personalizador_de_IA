@@ -34,6 +34,12 @@ export function tipoDoAgente(perfil: { objetivos?: ReadonlyArray<{ id: string }>
   return null;
 }
 
+/** Gestor de Atendimento ou de Relatórios: conversa com a própria empresa, não com os clientes dela. */
+export function ehGestor(perfil: { objetivos?: ReadonlyArray<{ id: string }> }): boolean {
+  const tipo = tipoDoAgente(perfil);
+  return tipo === 'gestor-atendimento' || tipo === 'gestor-relatorios';
+}
+
 // ---------------------------------------------------------------- passos 1 e 2 (G4; João, 20/12 e 21/12)
 
 /**
@@ -65,8 +71,7 @@ export function tituloDoObjetivo(perfil: { objetivos?: ReadonlyArray<{ id: strin
 export const DICA_NOME = 'É o nome que o cliente vê no WhatsApp.';
 export const DICA_NOME_GESTOR = 'É o nome que aparece quando você conversa com ele.';
 export function dicaDoNome(perfil?: { objetivos?: ReadonlyArray<{ id: string }> } | null): string {
-  const tipo = perfil ? tipoDoAgente(perfil) : null;
-  return tipo === 'gestor-atendimento' || tipo === 'gestor-relatorios' ? DICA_NOME_GESTOR : DICA_NOME;
+  return perfil && ehGestor(perfil) ? DICA_NOME_GESTOR : DICA_NOME;
 }
 
 /**

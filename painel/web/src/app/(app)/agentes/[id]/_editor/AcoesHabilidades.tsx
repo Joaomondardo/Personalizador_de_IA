@@ -69,9 +69,9 @@ function useAcao(chave: string) {
 }
 
 const TEXTO_FALHA: Record<RecursoCanal, string> = {
-  teams: 'Não foi possível carregar as equipes do Uppchannel. Confira o token em Integração e tente de novo.',
-  agents: 'Não foi possível carregar os atendentes do Uppchannel. Confira o token em Integração e tente de novo.',
-  tags: 'Não foi possível carregar as etiquetas do Uppchannel. Confira o token em Integração e tente de novo.',
+  teams: 'Não foi possível carregar as equipes do Uppchannel. Confira a chave de acesso em Integração e tente de novo.',
+  agents: 'Não foi possível carregar os atendentes do Uppchannel. Confira a chave de acesso em Integração e tente de novo.',
+  tags: 'Não foi possível carregar as etiquetas do Uppchannel. Confira a chave de acesso em Integração e tente de novo.',
 };
 
 /** Catalogo do canal: so busca quando `carregar` e chamado (ao abrir o seletor) e guarda o resultado enquanto a tela estiver aberta. */
@@ -180,39 +180,24 @@ function Pendencia({ texto }: { texto?: string }) {
   );
 }
 
-const ORIENTACAO: Record<string, string> = {
-  [HAB_TRANSFERIR_EQUIPE]: "O agente faz isso quando as instruções mandarem. Ex.: 'Quando terminar a triagem, transfira para a equipe Comercial.' O agente procura a equipe pelo nome no Uppchannel.",
-  [HAB_TRANSFERIR_ATENDENTE]: "O agente faz isso quando as instruções mandarem. Ex.: 'Se o contato pedir para falar com a Ana, transfira para a atendente Ana Souza.' O agente procura o atendente pelo nome no Uppchannel.",
-  [HAB_CONCLUIR]: "O agente conclui o atendimento quando as instruções mandarem, ou quando o assunto estiver resolvido e o contato não precisar de mais nada. Ex.: 'Se o contato disser que não tem interesse, agradeça e conclua o atendimento.'",
-  [HAB_CONTATO]: "O agente grava no cadastro do contato o que as instruções mandarem. Ex.: 'Quando o contato informar o e-mail, grave no cadastro e aplique a etiqueta Interessado.'",
-  [HAB_CRM]: "O agente faz isso quando as instruções mandarem. Ex.: 'Depois da triagem, crie um card no painel Vendas, na etapa Novo.'",
-  [HAB_MOVER_CARD]: "O agente faz isso quando as instruções mandarem. Ex.: 'Quando o contato pedir proposta, mova o card para a etapa Proposta enviada.'",
-  [HAB_ANOTAR_CARD]: "O agente faz isso quando as instruções mandarem. Ex.: 'Ao final da conversa, anote no card um resumo do que o contato pediu.'",
-  [HAB_RESULTADO_CARD]: "O agente faz isso quando as instruções mandarem. Ex.: 'Se o contato disser que não tem interesse, marque o card como perdido com o motivo Sem interesse.'",
-};
-
-/** Texto fixo logo abaixo da habilidade ligada: o acionamento se escreve no prompt, nao nesta tela. */
-function Orientacao({ chave }: { chave: string }) {
-  const { irParaEtapa, config } = useEditor();
+/**
+ * Logo abaixo da habilidade ligada: quando o agente a usa, só leitura. O texto é do agente do catálogo (a Upp escreve em Perfis, aba
+ * Habilidades). Sem texto, vale a instrução padrão: a habilidade só é usada quando as regras do cliente pedirem.
+ */
+function QuandoUsa({ chave }: { chave: string }) {
+  const { agente, config } = useEditor();
   const dependeDeCard = HABILIDADES_DE_CARD_EXISTENTE.includes(chave);
   const criarLigada = (config.habilidades?.ativas ?? []).includes(HAB_CRM);
   return (
     <div className="u-stack">
-      <p className="u-help">{ORIENTACAO[chave]}</p>
+      <p className="u-help">
+        {/* PROPOSTA (seção 33): "Quando as suas regras pedirem.", para a habilidade sem texto no catálogo. */}
+        <strong>Quando o agente usa:</strong> {agente.perfil.quandoUsar?.[chave] ?? 'Quando as suas regras pedirem.'}
+      </p>
       {dependeDeCard && <p className="u-help">Só funciona no card que o próprio agente criou nesta conversa.</p>}
       {dependeDeCard && !criarLigada && (
-        <p className="u-help u-agente-aviso">
-          <Icone nome="info" />
-          <span>Ligue também 'Criar card no CRM', senão o agente não terá card para usar.</span>
-        </p>
+        <Alerta tom="warning">Ligue também &quot;Criar card no CRM&quot;, senão o agente não terá card para usar.</Alerta>
       )}
-      {/* Texto aprovado pelo João em 21/12. Com o Comportamento fora (DEV-364, P17), a ordem de quando usar vai em "Outras regras ou restrições" até o
-          "quando usar" do catálogo (dev-364-habilidades.md, seção 4) entrar no lugar desta orientação. */}
-      <div>
-        <Botao variante="ghost" tamanho="sm" iconeFinal="chevron-direita" onClick={() => irParaEtapa('regras')}>
-          Ir para Regras
-        </Botao>
-      </div>
     </div>
   );
 }
@@ -714,7 +699,7 @@ function usePaineis(editavel: boolean) {
 }
 
 function FalhaPaineis({ paineis }: { paineis: ReturnType<typeof usePaineis> }) {
-  if (paineis.erro) return <FalhaCrm texto="Não foi possível carregar os painéis do CRM do Uppchannel. Confira o token em Integração e tente de novo." carregando={paineis.carregando} aoTentar={paineis.recarregar} />;
+  if (paineis.erro) return <FalhaCrm texto="Não foi possível carregar os painéis do CRM do Uppchannel. Confira a chave de acesso em Integração e tente de novo." carregando={paineis.carregando} aoTentar={paineis.recarregar} />;
   if (!paineis.carregando && paineis.dados && paineis.itens.length === 0) return <p className="u-help">O Uppchannel ainda não tem painéis de CRM. Crie um por lá e volte aqui.</p>;
   return null;
 }
@@ -826,7 +811,7 @@ function BlocoCrm() {
             </p>
             {editavel && painel && (
               <>
-                {detalhe.erro && <FalhaCrm texto="Não foi possível carregar as etapas do painel. Confira o token em Integração e tente de novo." carregando={detalhe.carregando} aoTentar={detalhe.recarregar} />}
+                {detalhe.erro && <FalhaCrm texto="Não foi possível carregar as etapas do painel. Confira a chave de acesso em Integração e tente de novo." carregando={detalhe.carregando} aoTentar={detalhe.recarregar} />}
                 {detalhe.carregando && (
                   <p className="u-help" role="status">
                     Carregando as etapas do painel...
@@ -882,7 +867,7 @@ const TEXTOS_POR_PAINEL = {
     todas: 'Todas as etapas do painel já foram adicionadas.',
     carregando: 'Carregando as etapas do painel...',
     semNoPainel: 'Este painel ainda não tem etapas no Uppchannel.',
-    falha: 'Não foi possível carregar as etapas do painel. Confira o token em Integração e tente de novo.',
+    falha: 'Não foi possível carregar as etapas do painel. Confira a chave de acesso em Integração e tente de novo.',
     remover: 'Remover a etapa',
     prefixoChave: 'etapa',
     max: LIMITES.etapas,
@@ -901,7 +886,7 @@ const TEXTOS_POR_PAINEL = {
     todas: 'Todos os motivos do painel já foram adicionados.',
     carregando: 'Carregando os motivos de perda...',
     semNoPainel: 'Este painel ainda não tem motivos de perda no Uppchannel.',
-    falha: 'Não foi possível carregar os motivos de perda do painel. Confira o token em Integração e tente de novo.',
+    falha: 'Não foi possível carregar os motivos de perda do painel. Confira a chave de acesso em Integração e tente de novo.',
     remover: 'Remover o motivo',
     prefixoChave: 'motivo',
     max: LIMITES.motivos,
@@ -1095,16 +1080,16 @@ function BlocoCrmPorPainel({ chave }: { chave: typeof HAB_MOVER_CARD | typeof HA
 export function BlocoAcao({ chave, nome }: { chave: string; nome: string }) {
   let corpo: ReactNode = null;
   if (chave === HAB_TRANSFERIR_EQUIPE || chave === HAB_TRANSFERIR_ATENDENTE) corpo = <BlocoTransferir chave={chave} />;
-  else if (chave === HAB_CONCLUIR) corpo = <></>; // sem configuracao: so a orientacao (SAU-1)
+  else if (chave === HAB_CONCLUIR) corpo = <></>; // sem configuracao: so o "quando usa" (SAU-1)
   else if (chave === HAB_CONTATO) corpo = <BlocoContato />;
   else if (chave === HAB_CRM) corpo = <BlocoCrm />;
   else if (chave === HAB_MOVER_CARD) corpo = <BlocoCrmPorPainel chave={chave} />;
   else if (chave === HAB_RESULTADO_CARD) corpo = <BlocoResultadoCard />;
-  else if (chave === HAB_ANOTAR_CARD) corpo = <></>; // sem limite: so a orientacao
+  else if (chave === HAB_ANOTAR_CARD) corpo = <></>; // sem limite: so o "quando usa"
   if (corpo === null) return null;
   return (
     <div id={`habilidade-${chave}`} tabIndex={-1} role="group" aria-label={`Como usar: ${nome}`} className="u-agente-acao">
-      <Orientacao chave={chave} />
+      <QuandoUsa chave={chave} />
       {corpo}
     </div>
   );
