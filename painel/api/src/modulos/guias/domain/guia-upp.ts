@@ -1,8 +1,9 @@
 // Guia da equipe Upp, por tarefa (DEV-368). O texto fica na API de propósito: o código do painel vai para o navegador de qualquer pessoa,
 // com ou sem sessão, e este guia só pode sair daqui para uma conta da Upp (GET /upp-guide).
 //
-// PROPOSTA (textos aguardam a aprovação do João), escrita em 21/12 com as telas desse dia e conferida na tela por
-// painel/web/e2e/guia-upp-passos.spec.ts. UPP-11 a UPP-14 cobrem só o que já está na main; o que falta está anotado em
+// Escrito em 21/12 com as telas desse dia e conferido na tela por painel/web/e2e/guia-upp-passos.spec.ts.
+// APROVADAS pelo João em 22/12: as 7 tarefas de UPP-11 a UPP-14 (de `upp-ver-consumo` a `upp-voltar-dados-da-empresa`).
+// PROPOSTA (aguardam a aprovação do João): as outras 19 tarefas. UPP-11 a UPP-14 cobrem só o que já está na main; o que falta está anotado em
 // docs/mapeamentos/formato-guia.md, "Pendências".
 
 /** Uma tarefa, no formato que a página Guias do painel lê (`Tarefa`, em painel/web/src/app/_guias/tipos.ts). */
