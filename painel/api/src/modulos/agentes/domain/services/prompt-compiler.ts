@@ -132,14 +132,16 @@ export const INSTRUCAO_RAZAO_SOCIAL = 'A razão social da empresa está nos dado
  * cadastrado; só entra quando o agente tem horário. O agente atende sempre; o horário só orienta a transferência e o que ele diz sobre a
  * equipe. O horário de funcionamento da EMPRESA (outro bloco) nunca decide a transferência. A regra é conferida de verdade pelo motor
  * (ferramenta de transferência), não só por este pedido.
- * Texto aprovado pelo João em 21/12 (rascunho parte 1, seção 3), com a frase final sobre o horário da empresa acrescentada.
+ * Texto aprovado pelo João em 21/12 (rascunho parte 1, seção 3), com a frase final sobre o horário da empresa acrescentada. Desde 22/12 a
+ * conta é do sistema: o motor acrescenta "Equipe agora: ..." a cada execução (`motor/domain/situacao_atual.py`), e só em versão que cita a
+ * linha. PROPOSTA: as duas frases que citam "Equipe agora" (textos-para-aprovar.md, seção 33).
  */
 export const INSTRUCAO_HORARIO_ATENDIMENTO = [
-  'O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Compare com a data e a hora atuais, que estão nestas instruções (horário de Brasília).',
+  'O horário acima é o da equipe humana. Você atende sempre, a qualquer hora, inclusive fora desse horário. Para saber se a equipe está atendendo neste momento, use a linha "Equipe agora", que o sistema calcula e mostra em "Data e hora". Não faça essa conta.',
   'Fora do horário da equipe, continue respondendo normalmente. Quando for transferir o contato para uma equipe ou atendente, escreva uma despedida curta, de até 300 caracteres, que avise que o atendimento por pessoas só acontece no horário da equipe. Diga o horário de forma resumida (por exemplo, "seg a sex, 8h às 12h e 14h às 18h"), para a despedida caber nos 300 caracteres. Se o contato perguntar sobre o horário de atendimento, informe o horário da equipe.',
   'Use a orientação de fora do expediente como base, com as suas palavras e no tom do atendimento. Nunca repita a mesma resposta na mesma conversa. Em outros assuntos, não volte a falar do horário.',
   'O horário de funcionamento da empresa é outra informação e não decide se a equipe está atendendo: para transferir, vale só o horário da equipe.',
-  'Se o horário não permitir saber se a equipe está atendendo agora, trate como dentro do horário.',
+  'Se a linha "Equipe agora" não aparecer, trate como dentro do horário.',
 ].join('\n\n');
 
 /**

@@ -29,5 +29,9 @@ export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
 // comportamento e também NÃO sobe o formato, pelo mesmo motivo. Cada agente recebe a seção na próxima publicação; as versões gravadas não
 // mudam. Teste: `tests/saudacao-nas-instrucoes.spec.ts`.
 
+// EXCEÇÃO À REGRA (item 10 da entrega "habilidades quando usar", João, 22/12): a instrução do horário passa a mandar ler a linha "Equipe agora",
+// calculada pelo motor, em vez de fazer a conta. NÃO sobe o formato: a linha só entra em versão compilada com a instrução nova, então o agente
+// publicado antes continua exatamente como está até ser publicado de novo. Teste: `motor/tests/test_execucao.py`.
+
 /** Derivada do registro: nunca desalinha dele. */
 export const VERSAO_FORMATO = REGISTRO_VERSOES_FORMATO[REGISTRO_VERSOES_FORMATO.length - 1]!.numero;

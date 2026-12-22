@@ -33,7 +33,7 @@ from ..domain.formatacao import (
 )
 from ..domain.limites import ControleLimites
 from ..domain.retencao import ACOES_QUE_ENCERRAM
-from ..domain.situacao_atual import AVISO_ATENDIMENTO_NOVO, acrescentar_linha, tem_saudacao
+from ..domain.situacao_atual import AVISO_ATENDIMENTO_NOVO, acrescentar_linha, injetar_situacao_da_equipe, tem_saudacao
 from ..domain.tipos import (
     MEMORIA_CONTATO,
     MEMORIA_SESSAO,
@@ -325,7 +325,9 @@ class ExecutarAgente:
         # Dados ATUAIS da empresa (P3) entram antes da data. A data e a hora vão no fuso da empresa quando o painel o manda (Frente H),
         # para o agente comparar com o horário de funcionamento; sem ele, no fuso do manifesto (agentes publicados antes).
         prompt = injetar_dados_empresa(snapshot.prompt_compilado, entrada.empresa)
-        prompt = injetar_momento(prompt, simulado or self._agora(), fuso_da_execucao(entrada.empresa, manifesto.fuso))
+        momento = simulado or self._agora()
+        prompt = injetar_momento(prompt, momento, fuso_da_execucao(entrada.empresa, manifesto.fuso))
+        prompt = injetar_situacao_da_equipe(prompt, manifesto.horario, momento)
         # Só na memória por contato: por sessão, o atendimento novo já chega sem histórico.
         por_contato = memoria_efetiva == MEMORIA_CONTATO
         prompt_novo = acrescentar_linha(prompt, AVISO_ATENDIMENTO_NOVO) if por_contato and tem_saudacao(prompt) else None

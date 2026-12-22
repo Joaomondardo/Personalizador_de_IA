@@ -156,6 +156,12 @@ O `prompt_compilado` é estático (entra no hash e na versão publicada), então
 desfaz esse marcador em qualquer texto do cliente. Só a linha fixa do compilador é trocada: prompt sem ela não é alterado.
 O segundo modelo (formatador) não recebe o prompt nem a data.
 
+**Linha "Equipe agora" (22/12/2026).** Com `horario` válido no manifesto, o motor acrescenta no fim de `## Data e hora`, a cada execução,
+"Equipe agora: em atendimento." ou "Equipe agora: fora do horário.". A conta é do motor (`motor/domain/horario.py`, a mesma da transferência),
+em horário de Brasília, e respeita o horário simulado do teste (`agora`). O fim da faixa já conta como fora. Sem `horario`, a linha não
+aparece. Ela só entra em versão compilada com a instrução que a cita (`use a linha "Equipe agora"`): agente publicado antes não muda até ser
+publicado de novo. O trecho citado está em `motor/domain/situacao_atual.py` e em `INSTRUCAO_HORARIO_ATENDIMENTO`: mude os dois juntos.
+
 #### Dados da empresa no prompt (P3)
 
 Decisão de 13/12/2026: mudar os dados da empresa (nome, setor, produtos e serviços, diferenciais, público-alvo) muda o agente

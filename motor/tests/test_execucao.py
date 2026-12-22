@@ -1163,3 +1163,70 @@ def test_memoria_antiga_sem_o_atendimento_anotado_nao_conta_como_atendimento_nov
     assert atendimento_novo([], "at-2") is False
     assert atendimento_novo([antiga, resposta], "at-2") is False
     assert atendimento_novo([antiga, resposta, de_outro, resposta], "at-2") is True
+
+
+# E4.9, item 10: a conta "a equipe está atendendo agora?" é do sistema, não do modelo. A linha só entra em versão compilada com a instrução que
+# a cita: o agente publicado antes continua com o texto que tinha até ser publicado de novo.
+PROMPT_EQUIPE = '# HORÁRIO DA EQUIPE (H)\n\nPara saber se a equipe está atendendo agora, use a linha "Equipe agora".\n\n---\n\n' + PROMPT_SAUDACAO
+HORARIO_EQUIPE = {"faixas": [{"dia": 1, "inicio": "08:00", "fim": "12:00"}, {"dia": 1, "inicio": "13:00", "fim": "24:00"}, {"dia": 2, "inicio": "00:00", "fim": "02:00"}]}
+EM_ATENDIMENTO, FORA_DO_HORARIO = "Equipe agora: em atendimento.", "Equipe agora: fora do horário."
+
+
+def test_situacao_da_equipe_dentro_fora_e_na_virada_da_faixa(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    versao = cenario.snapshot("teste", prompt=PROMPT_EQUIPE, horario=HORARIO_EQUIPE)
+    # 21/12/2026 é segunda-feira. Horário simulado do teste em UTC: Brasília é três horas a menos.
+    casos = {
+        "2026-12-21T10:59:00+00:00": FORA_DO_HORARIO,  # 07:59
+        "2026-12-21T11:00:00+00:00": EM_ATENDIMENTO,  # 08:00, começo da faixa
+        "2026-12-21T14:59:00+00:00": EM_ATENDIMENTO,  # 11:59
+        "2026-12-21T15:00:00+00:00": FORA_DO_HORARIO,  # 12:00, fim da faixa
+        "2026-12-21T16:00:00+00:00": EM_ATENDIMENTO,  # 13:00
+        "2026-12-22T02:59:00+00:00": EM_ATENDIMENTO,  # 23:59
+        "2026-12-22T03:00:00+00:00": EM_ATENDIMENTO,  # 00:00 de terça: a faixa continua
+        "2026-12-22T05:00:00+00:00": FORA_DO_HORARIO,  # 02:00 de terça
+        "2026-12-27T15:00:00+00:00": FORA_DO_HORARIO,  # domingo
+    }
+    for agora, esperada in casos.items():
+        antes = fabrica.chamadas
+        # O fuso da empresa muda a data mostrada, nunca a conta: o horário da equipe é o de Brasília.
+        assert motor.ok(corpo(versao, "oi", agora=agora, empresa={"dados": "", "publico_alvo": "P", "fuso": "America/Manaus"}))["status"] == "ok"
+        sistema = _sistema(fabrica)
+        assert [linha for linha in sistema.split("\n") if linha.startswith("Equipe agora:")] == [esperada], agora
+        assert sistema.index("## Data e hora") < sistema.index(esperada)
+        assert fabrica.chamadas == antes + 1, "nenhuma chamada extra de IA"
+
+
+def test_situacao_da_equipe_em_producao_usa_o_relogio_real(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    sempre = {"faixas": [{"dia": d, "inicio": "00:00", "fim": "24:00"} for d in range(7)]}
+    versao = cenario.snapshot("producao", prompt=PROMPT_EQUIPE, horario=sempre)
+    assert motor.ok(corpo(versao, "oi", modo="producao"))["status"] == "ok"
+    assert EM_ATENDIMENTO in _sistema(fabrica)
+
+
+def test_situacao_da_equipe_nao_aparece_sem_horario_nem_em_versao_publicada_antes(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    malformado = {"faixas": [{"dia": 9, "inicio": "08:00", "fim": "12:00"}]}
+    for prompt, extra in ((PROMPT_EQUIPE, {}), (PROMPT_EQUIPE, {"horario": malformado}), (PROMPT_SAUDACAO, {"horario": HORARIO_EQUIPE})):
+        assert motor.ok(corpo(cenario.snapshot("teste", prompt=prompt, **extra), "oi", agora="2026-12-21T13:00:00+00:00"))["status"] == "ok"
+        assert "Equipe agora:" not in _sistema(fabrica)
+
+
+def test_situacao_da_equipe_e_aviso_de_atendimento_novo_convivem(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    sempre = {"faixas": [{"dia": d, "inicio": "00:00", "fim": "24:00"} for d in range(7)]}
+    conversa = _ConversaPorContato(criar_motor, cenario, corpo, prompt=PROMPT_EQUIPE, horario=sempre)
+    assert [conversa.mandar(f"at-{uuid.uuid4().hex}") for _ in range(2)] == [False, True]
+    assert f"\n{EM_ATENDIMENTO}\n{AVISO_ATENDIMENTO_NOVO}\n" in _sistema(conversa.fabrica) + "\n"
+
+
+def test_a_instrucao_do_painel_cita_a_linha_que_o_motor_procura() -> None:
+    from pathlib import Path
+
+    from motor.domain.situacao_atual import FRASE_EQUIPE_AGORA
+
+    compilador = Path(__file__).parents[2] / "painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts"
+    assert FRASE_EQUIPE_AGORA in compilador.read_text(encoding="utf-8")
