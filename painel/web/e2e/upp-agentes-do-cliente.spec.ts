@@ -140,8 +140,11 @@ for (const tela of [{ nome: 'computador', width: 1440, height: 700 }, { nome: 'c
     await page.setViewportSize({ width: tela.width, height: tela.height });
     const { id } = await novoAgente();
     await abrirEditor(page, id);
-    await registro(page).scrollIntoViewIfNeeded();
-    await expect.poll(() => page.locator('#conteudo').evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    // Rola de novo se a página ainda estava carregando: com pouco conteúdo o quadro já está à vista e nada rola.
+    await expect(async () => {
+      await registro(page).scrollIntoViewIfNeeded();
+      expect(await page.locator('#conteudo').evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    }).toPass({ timeout: 15_000 });
     await expect(faixa(page)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
