@@ -43,6 +43,16 @@ describe('provedorParaRespostaDeBase (Testar base)', () => {
     expect(await uc.chaveParaEmbedding(ctx)).toMatchObject({ modelo: 'text-embedding-3-small', chave: 'chave-de-v1:segredo-cifrado' });
   });
 
+  it('quem testa é da Upp: só a chave da Upp, mesmo se a empresa tem a própria; sem ela, null', async () => {
+    const upp = prov('Upp', null, [modelo('m-upp')]);
+    const empresa = prov('Empresa', tenant, [modelo('m-empresa')]);
+    for (const papel of ['MASTER', 'UPP'] as const) {
+      const daUpp = ContextoAcesso.deUsuario({ usuarioId: randomUUID(), usuarioNome: 'Pessoa', tenantId: randomUUID(), papel, requestId: 'r' }).paraTenant(tenant);
+      expect((await montar([empresa, upp]).provedorParaRespostaDeBase(daUpp))?.provedorId, papel).toBe(upp.id);
+      expect(await montar([empresa]).provedorParaRespostaDeBase(daUpp), papel).toBeNull();
+    }
+  });
+
   it('sem chave: null, ou o provedor de demonstração só com MODO_DEMONSTRACAO; catálogo vazio = sem provedor', async () => {
     expect(await montar([prov('Sem chave', tenant, [modelo('m')], null)]).provedorParaRespostaDeBase(ctx)).toBeNull();
     expect(await montar([], true).provedorParaRespostaDeBase(ctx)).toEqual({ provedorId: null, nome: 'Demonstração', tipo: 'demonstracao', modelo: 'demonstracao', esforco: null, temperatura: null });

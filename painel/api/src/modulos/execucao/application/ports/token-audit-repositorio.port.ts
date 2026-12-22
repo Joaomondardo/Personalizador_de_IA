@@ -23,6 +23,8 @@ export interface NovoTokenAudit {
   /** Padrão `agente`. `teste_base` = Testar base: grava `modo = TESTE`, com `baseId`, e nunca entra no consumo de produção nem do teste do agente. */
   origem?: OrigemConsumo;
   baseId?: string | null;
+  /** Pergunta de "Testar base" feita pela equipe Upp: conta na cota dela, não na do cliente. */
+  daUpp?: boolean;
   modo: ModoExecucao;
   modelo: string;
   tokensEntrada: number;
@@ -40,7 +42,7 @@ export interface NovoTokenAudit {
 export interface TokenAuditRepositorio {
   /** Só inserção: a tabela é imutável (trigger no banco). */
   registrar(ctx: ContextoAcesso, registro: NovoTokenAudit, t?: TransacaoCtx): Promise<void>;
-  /** Perguntas do Testar base da empresa desde 00:00 de hoje (America/Sao_Paulo), inclusive falhas: base da cota diária. */
+  /** Perguntas do Testar base na empresa desde 00:00 de hoje (America/Sao_Paulo), inclusive falhas: base da cota diária. Conta só as do lado de quem pede: as da equipe Upp ou as do cliente. */
   contarTesteDeBaseHoje(ctx: ContextoAcesso, tenantId: string): Promise<number>;
 }
 

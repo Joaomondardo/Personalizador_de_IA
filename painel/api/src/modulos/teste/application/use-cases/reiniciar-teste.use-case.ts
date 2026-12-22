@@ -5,6 +5,7 @@ import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { TravaExclusiva } from '../../../../compartilhado/domain/trava-exclusiva';
 import { AgentesApi } from '../../../agentes/application/api/agentes.api';
 import type { SessaoTeste } from '../../domain/teste';
+import { exigirEmpresaFechada } from '../permissoes';
 import { TESTE_REPOSITORIO, type TesteRepositorio } from '../ports/teste-repositorio.port';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class ReiniciarTesteUseCase {
   ) {}
 
   async executar(ctx0: ContextoAcesso, agenteId: string): Promise<SessaoTeste> {
+    exigirEmpresaFechada(ctx0);
     const ctx = ctx0.paraTenant(ctx0.exigirTenant());
     const tenantId = ctx.exigirTenant();
     const usuarioId = ctx.usuarioId ?? 'sistema';

@@ -48,9 +48,9 @@ export class MensagensTestePrismaRepository implements ArmazemMensagens {
       // Mesma técnica do limite de agentes: trava transacional por empresa serializa contagem e inserção.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`cota-teste:${tenantId}`}::text, 0))`;
       const r = await tx.$queryRaw<Array<{ n: number }>>`
-        SELECT count(*)::int AS n FROM test_messages
-        WHERE tenant_id = ${tenantId}::uuid AND papel = 'usuario'
-          AND criado_em >= (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')`;
+        SELECT count(*)::int AS n FROM test_messages m JOIN test_sessions s ON s.id = m.sessao_id
+        WHERE m.tenant_id = ${tenantId}::uuid AND m.papel = 'usuario' AND s.da_upp = ${ctx.ehUpp}
+          AND m.criado_em >= (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')`;
       const usadas = r[0]?.n ?? 0;
       if (usadas >= limiteDiario) return { registrada: false, usadas };
       await this.inserir(tx, tenantId, sessaoId, m);

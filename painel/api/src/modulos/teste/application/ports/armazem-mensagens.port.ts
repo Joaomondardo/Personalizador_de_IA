@@ -11,8 +11,8 @@ export interface ArmazemMensagens {
   listar(ctx: ContextoAcesso, sessaoId: string, t?: TransacaoCtx): Promise<MensagemTeste[]>;
   adicionar(ctx: ContextoAcesso, sessaoId: string, mensagem: MensagemTeste, t?: TransacaoCtx): Promise<void>;
   /**
-   * Grava a mensagem do USUÁRIO só se a empresa ainda não usou `limiteDiario` mensagens hoje (dia de America/Sao_Paulo,
-   * contadas em `test_messages` com `papel = 'usuario'`). Contagem e inserção na mesma transação, sob trava por empresa:
+   * Grava a mensagem do USUÁRIO só se o lado de quem testa (cliente ou equipe Upp) ainda não usou `limiteDiario` mensagens hoje nesta
+   * empresa (dia de America/Sao_Paulo, contadas em `test_messages` com `papel = 'usuario'`; o lado é `test_sessions.da_upp`). Contagem e inserção na mesma transação, sob trava por empresa:
    * mensagens simultâneas nunca passam da cota. Devolve `registrada = false` (nada gravado) quando a cota acabou.
    */
   adicionarNaCota(ctx: ContextoAcesso, sessaoId: string, mensagem: MensagemTeste, limiteDiario: number, t: TransacaoCtx): Promise<{ registrada: boolean; usadas: number }>;
