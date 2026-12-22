@@ -7,7 +7,8 @@ import { AbasPilula, Alternador, Botao, Busca, CabecalhoPagina, Esqueleto, Estad
 import { formatarBytes, formatarData } from '@/lib/formatar';
 import { useAtrasado, useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../_sessao/ProvedorSessao';
-import { ROTULO_TIPO_BASE, basesApi, type ResumoBase, type TipoBase } from '../../_api/bases';
+import { ROTULO_TIPO_BASE, type ResumoBase, type TipoBase } from '../../_api/bases';
+import { useAmbienteBases } from './_componentes/ambiente';
 import { ModalDadosBase } from './_componentes/ModalDadosBase';
 import { SeloDisponibilidade } from './_componentes/rotulos';
 
@@ -22,12 +23,15 @@ const ABAS: Array<{ id: FiltroTipo; rotulo: string }> = [
 ];
 
 function CartaoBase({ base }: { base: ResumoBase }) {
+  const { raiz, empresa } = useAmbienteBases();
+  // Na Área da Upp a lista já está dentro da seção "Bases de conhecimento" (h2) da empresa.
+  const Titulo = empresa ? 'h3' : 'h2';
   return (
     <article className={base.arquivada ? 'u-item-card u-item-card--arquivado' : 'u-item-card'}>
       <div className="u-item-card__topo">
-        <h2 className="u-item-card__titulo">
-          <Link href={`/bases/${base.id}`}>{base.nome}</Link>
-        </h2>
+        <Titulo className="u-item-card__titulo">
+          <Link href={`${raiz}/${base.id}`}>{base.nome}</Link>
+        </Titulo>
         <SeloDisponibilidade valor={base.disponibilidade} />
       </div>
       <div className="u-row">
@@ -63,27 +67,20 @@ function EsqueletoCartoes() {
 export function ConteudoBases() {
   const router = useRouter();
   const { sessao } = useSessao();
+  const { api, raiz, empresa } = useAmbienteBases();
   const [busca, setBusca] = useState('');
   const [tipo, setTipo] = useState<FiltroTipo>('TODOS');
   const [arquivadas, setArquivadas] = useState(false);
   const [modal, setModal] = useState(false);
   const buscaAtrasada = useAtrasado(busca.trim());
-  const { dados, carregando, recarregando, erro, recarregar } = useCarregar((sinal) => basesApi.listar({ busca: buscaAtrasada, tipo, arquivadas }, sinal), [buscaAtrasada, tipo, arquivadas, sessao.conta.id]);
+  const { dados, carregando, recarregando, erro, recarregar } = useCarregar((sinal) => api.listar({ busca: buscaAtrasada, tipo, arquivadas }, sinal), [buscaAtrasada, tipo, arquivadas, sessao.conta.id, api]);
 
   const filtrando = Boolean(buscaAtrasada) || tipo !== 'TODOS' || arquivadas;
   const bases = dados ?? [];
   const novaBase = <Botao icone="mais" onClick={() => setModal(true)}>Nova base</Botao>;
 
-  return (
-    <Pagina>
-      <CabecalhoPagina
-        titulo="Bases de conhecimento"
-        contador={dados ? textoContador(bases.length, 'base', 'bases', true) : undefined}
-        descricao="O conteúdo que seus agentes usam para responder."
-        acaoPrimaria={novaBase}
-        aoRecarregar={recarregar}
-        recarregando={recarregando}
-      />
+  const lista = (
+    <>
       <div className="u-toolbar">
         <div className="u-toolbar__busca">
           <Busca valor={busca} aoMudar={setBusca} rotulo="Buscar bases pelo nome" placeholder="Buscar bases pelo nome" />
@@ -109,7 +106,7 @@ export function ConteudoBases() {
         ) : (
           <EstadoVazio
             icone="livro"
-            titulo="Você ainda não criou nenhuma base"
+            titulo={empresa ? 'Este cliente ainda não tem nenhuma base' : 'Você ainda não criou nenhuma base'}
             descricao="Uma base reúne documentos, links e perguntas e respostas que o agente consulta para responder com informações corretas."
             acao={novaBase}
           />
@@ -122,7 +119,33 @@ export function ConteudoBases() {
         </div>
       )}
 
-      <ModalDadosBase aberto={modal} aoFechar={() => setModal(false)} aoSalvo={(b) => { setModal(false); router.push(`/bases/${b.id}`); }} />
+      <ModalDadosBase aberto={modal} aoFechar={() => setModal(false)} aoSalvo={(b) => { setModal(false); router.push(`${raiz}/${b.id}`); }} />
+    </>
+  );
+
+  // Na Área da Upp, a lista é uma aba da empresa: o cabeçalho da página é o da empresa.
+  if (empresa) {
+    return (
+      <section aria-labelledby="bases-da-empresa">
+        <div className="u-row u-espaco-abaixo" style={{ justifyContent: 'space-between' }}>
+          <h2 id="bases-da-empresa">Bases de conhecimento</h2>
+          {novaBase}
+        </div>
+        {lista}
+      </section>
+    );
+  }
+  return (
+    <Pagina>
+      <CabecalhoPagina
+        titulo="Bases de conhecimento"
+        contador={dados ? textoContador(bases.length, 'base', 'bases', true) : undefined}
+        descricao="O conteúdo que seus agentes usam para responder."
+        acaoPrimaria={novaBase}
+        aoRecarregar={recarregar}
+        recarregando={recarregando}
+      />
+      {lista}
     </Pagina>
   );
 }

@@ -26,7 +26,10 @@ async function ok(cookie: string, metodo: string, caminho: string, corpo?: unkno
   expect(r.status, `${metodo} ${caminho}: ${JSON.stringify(r.corpo)}`).toBeLessThan(300);
   return r.corpo;
 }
-async function lancar(tenantId: string | null, tipo: string, entidade: string, entidadeId: string, mudancas: unknown, criadoEm = new Date(), autor = MARINA.nome, papel = 'MASTER') {
+/** Hora de cada linha lançada, sempre crescente: duas no mesmo milissegundo sairiam em ordem qualquer. */
+let ultimaHora = 0;
+const agora = () => new Date((ultimaHora = Math.max(Date.now(), ultimaHora + 1)));
+async function lancar(tenantId: string | null, tipo: string, entidade: string, entidadeId: string, mudancas: unknown, criadoEm = agora(), autor = MARINA.nome, papel = 'MASTER') {
   await a.dono.query(
     `INSERT INTO audit_logs (id, tenant_id, autor_id, autor_nome, papel, tipo, entidade, entidade_id, resumo, mudancas, criado_em) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'RESUMO-SECRETO', $9, $10)`,
     [randomUUID(), tenantId, randomUUID(), autor, papel, tipo, entidade, entidadeId, JSON.stringify(mudancas), criadoEm],
@@ -132,7 +135,7 @@ describe('base (cenário 22)', () => {
   it('junta o que é da base e o que é dos itens dela', async () => {
     await ok(A.gestor, 'POST', `/knowledge-bases/${A.base}/items/${A.item}/archive`);
     await ok(A.gestor, 'POST', `/knowledge-bases/${A.base}/archive`);
-    await lancar(A.id, 'base.testada', 'knowledge_base', A.base, { revisaoId: 'x', ...VENENO }, new Date(), UBIRATAN.nome, 'UPP');
+    await lancar(A.id, 'base.testada', 'knowledge_base', A.base, { revisaoId: 'x', ...VENENO }, agora(), UBIRATAN.nome, 'UPP');
     await lancar(A.id, 'conhecimento.item_lido_por_ia', 'knowledge_item', A.item, { baseId: A.base });
     await lancar(A.id, 'conhecimento.item_editado', 'knowledge_item', randomUUID(), { baseId: A.outraBase });
     await lancar(B.id, 'conhecimento.item_editado', 'knowledge_item', randomUUID(), { baseId: A.base });

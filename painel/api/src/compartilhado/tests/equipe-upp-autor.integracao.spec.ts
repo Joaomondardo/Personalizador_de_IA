@@ -51,7 +51,7 @@ describe.each(PESSOAS)('gravado pela equipe Upp como $papel', ({ papel, indice, 
       { quem: 'gestor', papel: 'CLIENTE_GESTOR', cookie: cookieDeCliente(a, empresa, NOME_GESTOR) },
       { quem: 'leitor', papel: 'CLIENTE_LEITOR', cookie: cookieDeCliente(a, empresa, NOME_LEITOR) },
     ];
-    // Agente e base nascem pelo gestor do cliente: a Upp ainda não tem rota para criá-los.
+    // Agente e base nascem pelo gestor do cliente, para conferir também o nome dele.
     agenteId = (await comoGestor('POST', '/agents', { perfilId, nome: 'Agente de teste' })).id as string;
     baseId = (await comoGestor('POST', '/knowledge-bases', { nome: 'Base de teste', tipo: 'FAQ' })).id as string;
     await comoGestor('POST', `/knowledge-bases/${baseId}/items/faq`, { pergunta: 'Qual o prazo?', resposta: 'Dois dias.' });
@@ -143,7 +143,7 @@ describe.each(PESSOAS)('gravado pela equipe Upp como $papel', ({ papel, indice, 
     for (const l of linhas) expect(l).toMatchObject({ autor_id: autorId, autor_nome: nome, papel });
   });
 
-  // A Upp ainda não escreve em agente nem em base por rota (entregas 3 a 5 da DEV-361). Aqui a gravação usa os mesmos serviços que as rotas do
+  // A Upp ainda não escreve em agente por rota (entregas 4 e 5 da DEV-361); em base, a rota é testada em `upp-escreve-bases`. Aqui a gravação usa os mesmos serviços que as rotas do
   // cliente usam, com o contexto da Upp fechado na empresa: quando a rota chegar, o nome já não terá como sair.
   it('agente e base: versões, revisões do rascunho e revisões da base gravadas pela Upp saem como "Equipe Upp"', async () => {
     const ctx = ContextoAcesso.deUsuario({ usuarioId: autorId, usuarioNome: nome, tenantId: a.upp, papel, requestId: 'teste-equipe-upp' }).paraTenant(empresa);
