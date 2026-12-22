@@ -2,6 +2,7 @@
 
 import { ROTULO_TIPO_HABILIDADE } from '../../../../_api/habilidades';
 import { Alerta, Alternador, Botao, LinkTexto, Selo, Icone } from '@/componentes';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useSemTokenUppchannel } from '../../_componentes/usarSemTokenUppchannel';
 import { useEditor } from './contexto';
 import { BlocoAcao } from './AcoesHabilidades';
@@ -30,6 +31,7 @@ function Habilidades() {
   // Token do Uppchannel da empresa (tela Integração). Se a leitura falhar (ou o papel não puder ler), o aviso simplesmente não aparece.
   // O hook vem antes do retorno antecipado: a ordem dos hooks não pode mudar entre renderizações.
   const semToken = useSemTokenUppchannel(agente.id);
+  const { rotaIntegracao } = useAmbienteAgentes();
   const chaves = Object.keys(agente.perfil.habilidades);
   if (chaves.length === 0) return null;
   const ativas = config.habilidades?.ativas ?? [];
@@ -81,7 +83,7 @@ function Habilidades() {
                   </div>
                   {ligada && semToken && PRECISAM_DO_TOKEN.includes(chave) && (
                     // PROPOSTA de texto (aguarda aprovação do João). "Abrir Integração" é o mesmo link dos avisos de lista que não carrega.
-                    <Alerta tom="warning" className="u-agente-habilidade__aviso" acao={<LinkTexto href="/integracao">Abrir Integração</LinkTexto>}>
+                    <Alerta tom="warning" className="u-agente-habilidade__aviso" acao={rotaIntegracao ? <LinkTexto href={rotaIntegracao}>Abrir Integração</LinkTexto> : undefined}>
                       Falta guardar o token do Uppchannel em Integração. Sem ele, esta habilidade não funciona nas conversas reais.
                     </Alerta>
                   )}

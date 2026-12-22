@@ -212,7 +212,7 @@ test.describe('menu e acesso por papel', () => {
     expect(chamadas.filter((c) => /\/api\/(upp-admins|profiles|skills|providers)/.test(c))).toEqual([]);
   });
 
-  test('papel UPP na empresa: so as abas "Dados da empresa", ja aberta, e "Bases"; sem criar, liberar, webhook nem falhas', async ({ page, context }) => {
+  test('papel UPP na empresa: so as abas de dados (ja aberta), bases, produtos e agentes; sem criar, liberar, webhook nem falhas', async ({ page, context }) => {
     await entrarComo(context, 'upp');
     await simularSessao(page, 'UPP', { assinada: true, pessoa: { id: 'e2e-upp', nome: 'Teste E2E Upp' } });
     const chamadas = observarChamadas(page);
@@ -220,7 +220,7 @@ test.describe('menu e acesso por papel', () => {
     await expect(page.getByRole('table', { name: 'Empresas' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Nova empresa' })).toHaveCount(0);
     await page.goto(`/upp/empresas/${COMPANY.alfa}`);
-    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa', 'Bases', 'Produtos e serviços']);
+    await expect(page.getByRole('tab')).toHaveText(['Dados da empresa', 'Bases', 'Produtos e serviços', 'Agentes']);
     await expect(page.getByRole('tab', { name: 'Dados da empresa' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByLabel('Razão social')).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Acesso liberado' })).toHaveCount(0);

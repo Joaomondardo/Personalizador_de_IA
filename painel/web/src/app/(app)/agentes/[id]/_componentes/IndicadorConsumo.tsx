@@ -3,6 +3,7 @@
 import { Alerta, Botao } from '@/componentes';
 import { milhar } from '@/lib/formatar';
 import type { DetalhamentoConsumo, EstimativaConsumo } from '../../../../_api/agentes';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from '../_editor/contexto';
 
 const LINHAS: ReadonlyArray<{ chave: keyof Omit<DetalhamentoConsumo, 'voltas' | 'formatacao'>; rotulo: string }> = [
@@ -42,6 +43,7 @@ export function textoDaChave(provedor: { tipo: string; origem?: 'EMPRESA' | 'UPP
 
 export function IndicadorConsumo() {
   const { consumo, config, provedores } = useEditor();
+  const { falar } = useAmbienteAgentes();
   if (consumo.carregando && !consumo.dados) return null;
   if (!consumo.dados) {
     return (
@@ -64,7 +66,7 @@ export function IndicadorConsumo() {
     <div className="u-stack">
       <p className="u-help">{textoDoIndicador(e)}</p>
       <p className="u-help">
-        Sem ações, uma resposta gasta cerca de {milhar(e.simples.estimativa)} tokens.{textoDaChave(provedores.dados?.find((p) => p.id === config.ia?.provedorId))}
+        Sem ações, uma resposta gasta cerca de {milhar(e.simples.estimativa)} tokens.{falar(textoDaChave(provedores.dados?.find((p) => p.id === config.ia?.provedorId)))}
         {e.formatacao > 0 && ` A formatação da mensagem soma cerca de ${milhar(e.formatacao)} tokens fora desse total.`}
       </p>
       <details className="u-agente-padrao">

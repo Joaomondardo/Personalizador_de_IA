@@ -320,7 +320,7 @@ test.describe('guia da Upp: os passos batem com a tela', () => {
     await aguardarCasca(page);
     await page.getByRole('searchbox').fill(empresa.nome);
     await page.getByRole('link', { name: empresa.nome }).click();
-    await aba(page, 'Agentes e webhooks');
+    await aba(page, 'Webhooks');
     const linha = page.getByRole('row').filter({ hasText: nomeAgente });
     await expect(linha.getByRole('button', { name: `Gerar webhook de ${nomeAgente}` })).toHaveText('Gerar webhook');
     await linha.getByRole('button', { name: `Gerar webhook de ${nomeAgente}` }).click();

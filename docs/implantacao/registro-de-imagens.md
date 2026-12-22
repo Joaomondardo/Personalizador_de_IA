@@ -112,6 +112,8 @@ Com vários merges seguidos, o GitHub pode cancelar a montagem de um commit do m
 
 **As migrações do banco não voltam.** Antes, veja se entrou alguma pasta em `painel/api/prisma/migrations` entre as duas versões. Se não entrou, pode voltar. Se entrou, a versão antiga pode não funcionar com o banco novo: confira com quem fez a migração. O `restaurar.sh` volta o banco a um backup, mas perde o que foi gravado depois dele.
 
+**Versão sem a migração `0018_acesso_de_equipe_upp`: antes, retire todos os acessos de equipe** com `./acessos-de-equipe.sh retirar=todos aplicar=sim`. A versão anterior trataria a equipe como administradora. Passo a passo em `docs/operacao.md`, seção 5.
+
 Se a versão nova também mudou algo em `implantacao/`, envie junto o código antigo: no PC, `git switch --detach <SHA>`, `implantacao/enviar-codigo.sh root@IP` e `git switch main`. Só dá para voltar a commits que já tinham o workflow. Para os de antes, use o plano B.
 
 ## 4. Quanto o servidor baixa

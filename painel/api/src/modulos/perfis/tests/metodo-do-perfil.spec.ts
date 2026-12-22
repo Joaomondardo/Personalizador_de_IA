@@ -72,7 +72,8 @@ describe('visão por papel: o método nunca sai para o cliente', () => {
   it('projetarParaPapel tem exatamente as chaves esperadas para MASTER, UPP, GESTOR e LEITOR', () => {
     for (const papel of PAPEIS) {
       const r = projetarParaPapel(perfil, papel);
-      expect(Object.keys(r).sort(), papel).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regrasVisiveis', 'selos']);
+      const ehUpp = papel === 'MASTER' || papel === 'UPP'; // o cliente não recebe a lista do que ele não vê
+      expect(Object.keys(r).sort(), papel).toEqual(['descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', ...(ehUpp ? ['ocultosAoCliente'] : []), 'permissoes', 'regrasVisiveis', 'selos']);
       expect(JSON.stringify(r), papel).not.toContain(SENTINELA);
     }
   });

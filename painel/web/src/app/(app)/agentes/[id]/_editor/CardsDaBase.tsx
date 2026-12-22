@@ -3,11 +3,10 @@
 import { useRef, useState } from 'react';
 import { Alerta, Botao, BotaoLink, Icone, Selo } from '@/componentes';
 import type { CardBaseAgente, VinculoBase } from '../../../../_api/agentes';
-import { basesApi } from '../../../../_api/bases';
 import { CARD_DOS_PRODUTOS } from '../../../../_api/produtos-na-base';
-import { dadosEmpresaApi } from '../../../../_api/empresas';
-import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
 import { ModalFaq } from '../../../bases/_componentes/ModaisItem';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { useEditor } from './contexto';
 
 /**
@@ -26,7 +25,8 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
     produtosNaBase && produtosNaBase.estado !== 'ORIGEM'
       ? { baseId: produtosNaBase.baseId, congelado: produtosNaBase.estado === 'COPIADO', vinculada: vinculos.some((v) => v.baseId === produtosNaBase.baseId) }
       : null;
-  const { sessao } = useSessao();
+  const { dadosEmpresa, nomeDaEmpresa } = useAmbienteAgentes();
+  const { api: basesApi } = useAmbienteBases();
   // "Adicionar resposta" (QA 19/12): o mesmo diálogo de pergunta e resposta da tela da base, sem sair do editor.
   // Sem base vinculada, a base "Informações de <nome fantasia>" só é criada e vinculada quando a primeira resposta é salva; cancelar não cria nada.
   const [alvo, setAlvo] = useState<CardBaseAgente | null>(null);
@@ -44,11 +44,11 @@ export function CardsDaBase({ agenteId, cards, vinculos, podeAdicionar }: { agen
   async function criarItem(corpo: { pergunta: string; resposta: string; cardId?: string }) {
     let fantasia = '';
     try {
-      fantasia = (await dadosEmpresaApi().obter()).rascunho.dados.nomeFantasia.trim();
+      fantasia = (await dadosEmpresa.obter()).rascunho.dados.nomeFantasia.trim();
     } catch {
       fantasia = '';
     }
-    const nome = `Informações de ${fantasia || sessao.conta.nome}`.slice(0, 120);
+    const nome = `Informações de ${fantasia || nomeDaEmpresa}`.slice(0, 120);
     const criada = await basesApi.criar({ nome, descricao: 'Criada pelo editor do agente para guardar as respostas dos cards.', tipo: 'FAQ' });
     baseCriada.current = nome;
     try {
@@ -123,7 +123,10 @@ function avisoDosProdutos({ congelado, vinculada }: ProdutosDoCard): string {
 
 function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta, aoEditarProdutos, produtos }: { card: CardBaseAgente; agenteId: string; bases: VinculoBase[]; podeAdicionar: boolean; aoAdicionarResposta: () => void; aoEditarProdutos: () => void; produtos?: ProdutosDoCard }) {
   const s = situacaoDoCard(card);
-  const destino = (baseId: string) => `/bases/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
+  const { raiz, empresa } = useAmbienteBases();
+  // A Upp vê o item na base, mas o texto só é lido e editado pelo cliente (DEV-363). PROPOSTA (texto da Upp).
+  const editarNaBase = empresa ? { rotulo: 'Abrir a base', acessivel: `Abrir a base do card ${card.titulo}` } : { rotulo: 'Editar na base', acessivel: `Editar na base o card ${card.titulo}` };
+  const destino = (baseId: string) => `${raiz}/${baseId}?agente=${encodeURIComponent(agenteId)}&card=${encodeURIComponent(card.id)}`;
   // PROPOSTA (texto para a Upp): a dica diz só o que cada botão faz, e só os botões que o card mostra.
   const dicaDosBotoes = [
     !card.preenchidoPelaEmpresa && podeAdicionar ? 'Adicionar resposta: você escreve a pergunta e a resposta, e ela fica guardada neste card.' : null,
@@ -159,7 +162,7 @@ function CartaoCard({ card, agenteId, bases, podeAdicionar, aoAdicionarResposta,
       </div>
       {produtos && !produtos.congelado && produtos.podeEditar && (
         <div className="u-agente-base__acoes">
-          <BotaoLink href={destino(produtos.baseId)} variante="ghost" tamanho="sm" icone="editar" aria-label={`Editar na base o card ${card.titulo}`}>Editar na base</BotaoLink>
+          <BotaoLink href={destino(produtos.baseId)} variante="ghost" tamanho="sm" icone={empresa ? 'livro' : 'editar'} aria-label={editarNaBase.acessivel}>{editarNaBase.rotulo}</BotaoLink>
         </div>
       )}
       {card.preenchidoPelaEmpresa && podeAdicionar && (

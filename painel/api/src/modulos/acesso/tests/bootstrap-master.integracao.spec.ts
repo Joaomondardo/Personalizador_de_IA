@@ -1,51 +1,12 @@
 // `implantacao/bootstrap-master.sql` e `implantacao/quebra-de-vidro-master.sql` (ADR sessao-administrativa-e-papel-master §7; I5, I9; SEC-12).
 // Roda o `psql` do contêiner do banco de desenvolvimento, mas SÓ contra bancos DESCARTÁVEIS criados para o teste (ver banco-descartavel.ts).
-import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type BancoTeste, CHAVE_TRAVA, FabricaDeBancos, conectar, esperarEsperandoTrava } from './banco-descartavel';
+import { exigirConteinerDoBancoDeTeste, lerDaImplantacao, psql, psqlAsync } from './psql-do-conteiner';
 
-const raiz = join(__dirname, '..', '..', '..', '..', '..', '..');
-const BOOTSTRAP = readFileSync(join(raiz, 'implantacao', 'bootstrap-master.sql'), 'utf8');
-const VIDRO = readFileSync(join(raiz, 'implantacao', 'quebra-de-vidro-master.sql'), 'utf8');
-const CONTEINER = process.env.TESTE_CONTEINER_BANCO ?? 'personalizador-v2-banco';
-
-/**
- * O `psql` roda DENTRO do contêiner, fora do alcance da trava de banco de teste (que confere as URLs). Por isso o contêiner precisa ser o
- * MESMO servidor que a trava aprovou: tem de publicar a porta de `DATABASE_URL_DONO`. Contêiner de outro banco é recusado antes de qualquer `psql`.
- */
-function exigirConteinerDoBancoDeTeste(): void {
-  const porta = new URL(process.env.DATABASE_URL_DONO ?? '').port;
-  const r = spawnSync('docker', ['port', CONTEINER, '5432/tcp'], { encoding: 'utf8' });
-  expect(r.status, 'contêiner do banco de desenvolvimento precisa estar no ar').toBe(0);
-  const publicadas = (r.stdout ?? '').split(/\r?\n/).map((l) => l.trim().split(':').pop() ?? '').filter((p) => p !== '');
-  expect(publicadas, 'o contêiner informado não publica a porta do banco de teste: não é o banco de desenvolvimento desta versão').toContain(porta);
-}
-
-interface Saida { status: number | null; out: string }
-
-function psqlAsync(b: BancoTeste, script: string, vars: Record<string, string>, { semUm = false } = {}): Promise<Saida> {
-  const args = ['exec', '-i', CONTEINER, 'psql', '-U', 'upp_dono', '-d', b.nome, ...(semUm ? [] : ['-1']), '-v', 'ON_ERROR_STOP=1'];
-  for (const [k, v] of Object.entries(vars)) args.push('-v', `${k}=${v}`);
-  args.push('-f', '-');
-  return new Promise((resolve) => {
-    const p = spawn('docker', args);
-    let out = '';
-    p.stdout.on('data', (d) => (out += d));
-    p.stderr.on('data', (d) => (out += d));
-    p.on('close', (status) => resolve({ status, out }));
-    p.stdin.end(script);
-  });
-}
-function psql(b: BancoTeste, script: string, vars: Record<string, string>, { semUm = false }: { semUm?: boolean } = {}): Saida {
-  const args = ['exec', '-i', CONTEINER, 'psql', '-U', 'upp_dono', '-d', b.nome, ...(semUm ? [] : ['-1']), '-v', 'ON_ERROR_STOP=1'];
-  for (const [k, v] of Object.entries(vars)) args.push('-v', `${k}=${v}`);
-  args.push('-f', '-');
-  const r = spawnSync('docker', args, { input: script, encoding: 'utf8' });
-  return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
-}
+const BOOTSTRAP = lerDaImplantacao('bootstrap-master.sql');
+const VIDRO = lerDaImplantacao('quebra-de-vidro-master.sql');
 
 const fabrica = new FabricaDeBancos();
 let b: BancoTeste;

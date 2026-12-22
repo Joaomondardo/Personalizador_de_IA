@@ -1,7 +1,7 @@
 'use client';
 
 import { useCarregar } from '@/lib/usarCarregar';
-import { integracaoApi } from '../../../_api/integracao';
+import { useAmbienteAgentes } from './ambiente';
 
 /**
  * Empresa sem o token do Uppchannel guardado (tela Integração). Fonte única dos avisos de "sem token": etapa Habilidades,
@@ -9,8 +9,14 @@ import { integracaoApi } from '../../../_api/integracao';
  * simplesmente não aparece. `dep` refaz a leitura quando muda (id do agente ou da empresa).
  */
 export function useSemTokenUppchannel(dep: string): boolean {
-  const integracao = useCarregar((s) => integracaoApi.obter(s), [dep]);
-  return integracao.dados ? !integracao.dados.uppchannel.configurada : false;
+  const { semToken } = useAmbienteAgentes();
+  return useCarregar((s) => semToken(s), [semToken, dep]).dados ?? false;
+}
+
+/** O token é guardado pelo cliente, em Integração: para a Upp, o texto diz isso. PROPOSTA (textos da Upp). */
+export function textoDoToken(texto: string, naUpp: boolean): string {
+  if (!naUpp) return texto;
+  return texto.replace('Falta guardar o token', 'Falta o cliente guardar o token').replace('Confira o token', 'Peça ao cliente para conferir o token');
 }
 
 // Textos aprovados pelo João em 19/12/2026.

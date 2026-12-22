@@ -335,7 +335,7 @@ function BlocoModeloIAUpp() {
               erroCarregar={erroApoio}
               aoTentarDeNovo={provedores.recarregar}
               textoVazio={semProvedores}
-              opcoes={lista.map((p) => ({ valor: p.id, rotulo: p.nome, descricao: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId ? 'Sem chave cadastrada. Fale com a Upp.' : p.tipo === 'demonstracao' ? 'Respostas simuladas, sem custo' : undefined, desabilitada: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId }))}
+              opcoes={lista.map((p) => ({ valor: p.id, rotulo: p.nome, descricao: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId ? (ehContaUpp(sessao) ? 'Sem chave cadastrada. Um administrador da Upp cadastra em Provedores.' : 'Sem chave cadastrada. Fale com a Upp.') : p.tipo === 'demonstracao' ? 'Respostas simuladas, sem custo' : undefined, desabilitada: p.tipo !== 'demonstracao' && !p.temChave && p.id !== provId }))}
               aoMudar={(v) => v && trocarProvedor(v)}
             />
           </Campo>

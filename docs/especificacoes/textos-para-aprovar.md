@@ -530,3 +530,39 @@ Três marcas são comentários de migração SQL que citam "perguntas PROPOSTA" 
 | Soma | 140 |
 
 Marcas que repetem um texto já contado: as marcas de EtapaConhecimento (linhas 141, 145, 146 e 147 cobrem 3 textos), as de EtapaIA 174 e 175 (cobrem o mesmo aviso "Estou ciente"), as de esteira.ts 62 e ModalCatalogo 144 (mesma dica do nome), as de respostas.ts 64 e alterar-rascunho 36 (mesmo texto de link), as de textos.ts 186 e horario-empresa 41 (mesmos avisos de horário) e textos.ts 199 e canais-empresa 60 (mesmo aviso do Instagram). Cada uma foi contada uma vez por marca.
+
+## 26. Área da Upp: agentes do cliente (DEV-361, entrega 10)
+
+Textos que só a Upp lê, acrescentados depois do levantamento das 140 marcas (não entram na contagem da seção 25). X é o nome do cliente.
+
+| Onde aparece | Texto proposto | Arquivo |
+| --- | --- | --- |
+| Abas da empresa | Agentes (nova) / Webhooks (antes: Agentes e webhooks) | painel/web/src/app/(upp)/upp/empresas/[id]/conteudo.tsx |
+| Faixa fixa no editor e no histórico | Você está editando um agente do cliente X. O cliente vê suas alterações como "Equipe Upp". | painel/web/src/app/(upp)/upp/empresas/_componentes/TelaDoCliente.tsx |
+| Lista, botão de criar | Novo agente | painel/web/src/app/(app)/agentes/conteudo.tsx |
+| Lista, vazia | Este cliente ainda não tem nenhum agente | painel/web/src/app/(app)/agentes/conteudo.tsx |
+| Lista, acesso desligado | O acesso do cliente X está desligado. Os agentes continuam na lista, mas não dá para criar, duplicar, reativar nem publicar. Um administrador da Upp libera na aba Acesso. | painel/web/src/app/(app)/agentes/conteudo.tsx |
+| Catálogo sem modelo | Nenhum modelo está liberado para o cliente X. Um administrador da Upp pode liberar em Perfis. | painel/web/src/app/(app)/agentes/_componentes/ModalCatalogo.tsx |
+| Arquivar, título | Arquivar o agente A do cliente X? | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Arquivar, agente no ar | Este agente está no ar. Ele para de responder agora, inclusive nas conversas em andamento. O histórico e as versões ficam guardados. | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Arquivar, agente fora do ar | Este agente não está no ar: nenhuma conversa é afetada. O histórico fica guardado. | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Reativar, título e botão | Reativar o agente A do cliente X? / Reativar agente | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Reativar, com versão publicada | Ele volta ao ar agora, com a versão N. | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Reativar, sem versão | Ele volta como rascunho e só atende depois de publicado. | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Reativar, sucesso | Agente reativado. | painel/web/src/app/(app)/agentes/_componentes/arquivar.tsx |
+| Agente arquivado, por que não publica | Reative o agente para poder publicar. | painel/web/src/app/(app)/agentes/[id]/conteudo.tsx |
+| Agente sem webhook, administrador | Gere o endereço na aba Webhooks desta empresa. (botão: Abrir Webhooks) | painel/web/src/app/(app)/agentes/_componentes/AvisoSemWebhook.tsx |
+| Agente sem webhook, equipe | Peça a um administrador da Upp para gerar o endereço na aba Webhooks. | painel/web/src/app/(app)/agentes/_componentes/AvisoSemWebhook.tsx |
+| Etapas, campos ocultos | O cliente não vê este campo: C. / O cliente não vê estes campos: C, D. | painel/web/src/app/(app)/agentes/[id]/conteudo.tsx |
+| Textos que falam com o cliente | "sua empresa" e "sua equipe" viram "empresa do cliente" e "equipe do cliente" | painel/web/src/app/(app)/agentes/_componentes/ambiente.tsx |
+| Token do Uppchannel | Falta o cliente guardar o token... / Peça ao cliente para conferir o token... | painel/web/src/app/(app)/agentes/_componentes/usarSemTokenUppchannel.ts |
+| Modelo de IA sem chave | Sem chave cadastrada. Um administrador da Upp cadastra em Provedores. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaIA.tsx |
+| Produtos e serviços, link | na aba Dados da empresa. Abrir os dados da empresa | painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx |
+| Produtos e serviços, equipe | Só o cliente ou um administrador da Upp altera os produtos e serviços. | painel/web/src/app/(app)/agentes/[id]/_editor/SobreAEmpresa.tsx |
+| Card de produtos já na base, botão | Abrir a base | painel/web/src/app/(app)/agentes/[id]/_editor/CardsDaBase.tsx |
+| Base com revisão recém-escolhida | O rascunho já usa a revisão N. Publique para valer nas conversas. | painel/web/src/app/(app)/agentes/[id]/_editor/EtapaConhecimento.tsx |
+| Publicar, título | Publicar no cliente X? | painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx |
+| Publicar, ajuda da nota | O cliente lê esta nota. Não escreva nomes da equipe. | painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx |
+| Publicar, sem teste | Esta configuração ainda não foi testada no chat de teste. Dá para publicar mesmo assim. | painel/web/src/app/(app)/agentes/[id]/_componentes/ModalPublicar.tsx |
+| Histórico, restaurar | Restaurar a versão N no cliente X? A versão volta inteira, inclusive os campos que o cliente não vê. | painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx |
+| Histórico, rascunho com alterações | Substituir o rascunho atual no cliente X? | painel/web/src/app/(app)/agentes/[id]/versoes/conteudo.tsx |

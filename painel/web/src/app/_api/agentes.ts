@@ -111,6 +111,8 @@ export interface PerfilDoAgente {
   objetivos: ObjetivoCatalogo[];
   /** Ids da lista C2 que precisam estar preenchidos para publicar. */
   obrigatorios: string[];
+  /** Só a Upp recebe: os campos que o cliente não vê. */
+  ocultosAoCliente?: string[];
 }
 
 /** Um tom como a API manda (lista unica, TOM-4): rotulo, descricao, exemplo e sugestoes com os marcadores {{nome}} e {{empresa}}. */
@@ -466,37 +468,47 @@ export function registrarGravacaoDeSaida(agenteId: string, p: Promise<unknown>):
   });
 }
 
-export const agentesApi = {
-  listar: (c: { busca?: string; estado?: FiltroEstado; pagina?: number; porPagina?: number }, sinal?: AbortSignal) =>
-    http.get<PaginaAgentes>('/agents', sinal, { busca: c.busca, estado: c.estado, pagina: c.pagina, porPagina: c.porPagina }),
-  acesso: (sinal?: AbortSignal) => http.get<AcessoAgentes>('/agents/acesso', sinal),
-  criar: (corpo: { perfilId: string; nome: string }) => http.post<DetalheAgente>('/agents', corpo),
-  obter: async (id: string, sinal?: AbortSignal) => {
-    await gravacoesDeSaida.get(id);
-    return http.get<DetalheAgente>(`/agents/${id}`, sinal);
-  },
-  /** `aoFechar`: a página está fechando, e o envio precisa terminar mesmo assim. */
-  alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number, aoFechar?: boolean) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }, aoFechar),
-  alterarConhecimento: (id: string, vinculos: Array<{ baseId: string; revisaoId?: string }>, revisaoBase: number) =>
-    http.put<{ revisao: number; agente: DetalheAgente }>(`/agents/${id}/knowledge`, { vinculos, revisaoBase }),
-  validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`/agents/${id}/validation`, sinal),
-  /** Revisão final: o rascunho por etapa e o que muda desde a versão vigente. */
-  revisaoFinal: (id: string, sinal?: AbortSignal) => http.get<RevisaoFinal>(`/agents/${id}/review`, sinal),
-  /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
-  estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`/agents/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
-  /** `revisaoBase`: revisão do rascunho que a tela mostra. `conflitos`: só depois do 409 `REGRAS_EM_CONFLITO`, com a assinatura que ele devolveu. */
-  publicar: (id: string, nota: string, revisaoBase: number, conflitos?: { confirmar: boolean; assinatura: string }) =>
-    http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string }; checagem?: ChecagemDaPublicacao }>(`/agents/${id}/publish`, { nota, revisaoBase, ...(conflitos ? { conflitos } : {}) }),
-  duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`/agents/${id}/duplicate`, nome ? { nome } : {}),
-  arquivar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/archive`),
-  restaurar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/restore`),
-  versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`/agents/${id}/versions`, sinal),
-  versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`/agents/${id}/versions/${n}`, sinal),
-  comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`/agents/${id}/versions/compare`, sinal, { a, b }),
-  /** `revisaoBase`: revisão do rascunho que a tela mostra. Se outra aba ou pessoa mudou o rascunho, a API recusa (409) e nada é substituído. */
-  restaurarVersao: (id: string, n: number, revisaoBase: number, confirmar?: boolean) =>
-    http.post<ResultadoRestauracao>(`/agents/${id}/versions/${n}/restore`, { revisaoBase, ...(confirmar ? { confirmar: true } : {}) }),
-  /** Catalogo do cliente: agentes PUBLICADOS no catalogo e liberados a empresa. */
-  perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>('/profiles', sinal),
-  provedores: (sinal?: AbortSignal) => http.get<{ itens: ProvedorDisponivel[] }>('/providers/disponiveis', sinal),
-};
+/** Rotas dos agentes. Sem `tenantId`, a conta cliente nos próprios agentes (`/agents`); com `tenantId`, a Upp nos de uma empresa (`/tenants/:id/...`). */
+export function agentesApiDe(tenantId?: string) {
+  const empresa = tenantId ? `/tenants/${encodeURIComponent(tenantId)}` : '';
+  const raiz = `${empresa}/agents`;
+  return {
+    listar: (c: { busca?: string; estado?: FiltroEstado; pagina?: number; porPagina?: number }, sinal?: AbortSignal) =>
+      http.get<PaginaAgentes>(raiz, sinal, { busca: c.busca, estado: c.estado, pagina: c.pagina, porPagina: c.porPagina }),
+    /** A Upp lê o mesmo dado no cadastro da empresa. */
+    acesso: (sinal?: AbortSignal) => http.get<AcessoAgentes>(tenantId ? empresa : '/agents/acesso', sinal),
+    criar: (corpo: { perfilId: string; nome: string }) => http.post<DetalheAgente>(raiz, corpo),
+    obter: async (id: string, sinal?: AbortSignal) => {
+      await gravacoesDeSaida.get(id);
+      return http.get<DetalheAgente>(`${raiz}/${id}`, sinal);
+    },
+    /** `aoFechar`: a página está fechando, e o envio precisa terminar mesmo assim. */
+    alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number, aoFechar?: boolean) => http.patch<ResultadoRascunho>(`${raiz}/${id}/draft`, { patch, revisaoBase }, aoFechar),
+    alterarConhecimento: (id: string, vinculos: Array<{ baseId: string; revisaoId?: string }>, revisaoBase: number) =>
+      http.put<{ revisao: number; agente: DetalheAgente }>(`${raiz}/${id}/knowledge`, { vinculos, revisaoBase }),
+    validacao: (id: string, sinal?: AbortSignal) => http.get<Validacao>(`${raiz}/${id}/validation`, sinal),
+    /** Revisão final: o rascunho por etapa e o que muda desde a versão vigente. */
+    revisaoFinal: (id: string, sinal?: AbortSignal) => http.get<RevisaoFinal>(`${raiz}/${id}/review`, sinal),
+    /** Estimativa por mensagem (a API conta; o navegador nunca tem o prompt compilado). `rascunho` opcional: patch não salvo. */
+    estimarConsumo: (id: string, sinal?: AbortSignal, rascunho?: Record<string, unknown>) => http.post<EstimativaConsumo | null>(`${raiz}/${id}/token-estimate`, rascunho ? { rascunho } : {}, sinal),
+    /** `revisaoBase`: revisão do rascunho que a tela mostra. `conflitos`: só depois do 409 `REGRAS_EM_CONFLITO`, com a assinatura que ele devolveu. */
+    publicar: (id: string, nota: string, revisaoBase: number, conflitos?: { confirmar: boolean; assinatura: string }) =>
+      http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string }; checagem?: ChecagemDaPublicacao }>(`${raiz}/${id}/publish`, { nota, revisaoBase, ...(conflitos ? { conflitos } : {}) }),
+    duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`${raiz}/${id}/duplicate`, nome ? { nome } : {}),
+    arquivar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/archive`),
+    restaurar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/restore`),
+    versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`${raiz}/${id}/versions`, sinal),
+    versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`${raiz}/${id}/versions/${n}`, sinal),
+    comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`${raiz}/${id}/versions/compare`, sinal, { a, b }),
+    /** `revisaoBase`: revisão do rascunho que a tela mostra. Se outra aba ou pessoa mudou o rascunho, a API recusa (409) e nada é substituído. */
+    restaurarVersao: (id: string, n: number, revisaoBase: number, confirmar?: boolean) =>
+      http.post<ResultadoRestauracao>(`${raiz}/${id}/versions/${n}/restore`, { revisaoBase, ...(confirmar ? { confirmar: true } : {}) }),
+    /** Catalogo do cliente: agentes PUBLICADOS no catalogo e liberados a empresa. */
+    perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>(`${empresa}/profiles`, sinal),
+    provedores: (sinal?: AbortSignal) => http.get<{ itens: ProvedorDisponivel[] }>(`${empresa}/providers/disponiveis`, sinal),
+  };
+}
+export type AgentesApi = ReturnType<typeof agentesApiDe>;
+
+/** Os agentes da própria empresa (conta cliente). As telas usam `useAmbienteAgentes().api`, que também serve à Upp. */
+export const agentesApi = agentesApiDe();

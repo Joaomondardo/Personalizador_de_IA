@@ -223,11 +223,13 @@ export interface EntradaAvisos {
   /** Rascunho dos dados da empresa (o que a pessoa vê na tela Sobre a empresa). `null` = não carregou: sem aviso da empresa. */
   empresa: DadosEmpresa | null;
   nomeHabilidade: (chave: string) => string;
+  /** Onde os dados da empresa são editados: muda na Área da Upp. */
+  linkDaEmpresa: { href: string; rotulo: string };
 }
 
 
 /** Os campos vazios que geram aviso, na ordem das etapas. Recalcula a cada mudança: campo preenchido sai da lista. */
-export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade }: EntradaAvisos): ItemAviso[] {
+export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade, linkDaEmpresa }: EntradaAvisos): ItemAviso[] {
   const itens: ItemAviso[] = [];
 
   // Perguntas opcionais do objetivo escolhido com o risco escrito pela Upp no catálogo (vale para qualquer agente, inclusive os novos).
@@ -246,7 +248,7 @@ export function itensDeAviso({ perfil, config, cards, empresa, nomeHabilidade }:
   const doEmpresa = AVISOS_EMPRESA[tipo];
   if (doEmpresa && empresa) {
     for (const [campo, risco] of Object.entries(doEmpresa) as Array<[CampoEmpresaComAviso, string]>) {
-      if (campoEmpresaVazio(campo, empresa)) itens.push({ chave: `empresa.${campo}`, etapa: 'empresa', rotulo: ROTULO_EMPRESA[campo], risco, link: { href: '/empresa', rotulo: 'Abrir Sobre a empresa' } });
+      if (campoEmpresaVazio(campo, empresa)) itens.push({ chave: `empresa.${campo}`, etapa: 'empresa', rotulo: ROTULO_EMPRESA[campo], risco, link: linkDaEmpresa });
     }
   }
 

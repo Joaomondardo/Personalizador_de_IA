@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
-import { ehPapelGestor } from '../../../../compartilhado/domain/papeis';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
 import { jsonCanonico } from '../../domain/hash';
 import { objetivoExigeHorario } from '../../domain/horario-do-objetivo';
@@ -10,7 +9,7 @@ import { comportamentoDaVersaoMudou, descongelarConfig } from '../../domain/serv
 import { type ItemDeResumo, type Mudanca, resumoPorEtapa } from '../../domain/services/resumo-por-etapa';
 import { type EtapaDoEditor, TEXTOS } from '../../domain/services/rotulos-campos';
 import type { PendenciaPublicacao } from '../../domain/services/validacao-publicacao';
-import { escopoDaEmpresa } from '../permissoes';
+import { escopoDaEmpresa, podeEscrever } from '../permissoes';
 import { AvaliadorAgente, type SituacaoBase } from '../services/avaliador-agente';
 import { ChecagemConflitoService } from '../services/checagem-conflito.service';
 import { ServicoAgente } from '../services/servico-agente';
@@ -115,7 +114,7 @@ export class RevisaoFinalUseCase {
       })),
       pendencias: pendencias.get('geral') ?? [],
       confereRegras: this.checagem.ativa && montarEntrada(agente.rascunho.regras, []) !== null,
-      empresa: { situacao: empresa, podeEditar: ehPapelGestor(ctx.papel) },
+      empresa: { situacao: empresa, podeEditar: podeEscrever(ctx) },
     };
   }
 

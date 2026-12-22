@@ -2,9 +2,7 @@
 
 import { useMemo } from 'react';
 import { useCarregar } from '@/lib/usarCarregar';
-import { habilidadesApi } from '../../../../_api/habilidades';
-import { useSessao } from '../../../../_sessao/ProvedorSessao';
-import { ehContaUpp } from '../../../../_tipos/acesso';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 
 export type InfoHabilidade = { nome: string; descricao: string; tipo: string };
 
@@ -22,14 +20,13 @@ const HABILIDADES_DE_CONSULTA: Record<string, InfoHabilidade> = {
  * Nomes das habilidades para o editor do agente (QA de 21/12, achado 4). A etapa Habilidades tirava os nomes da lista de modelos do catálogo
  * do cliente; num agente cujo modelo saiu dessa lista (ex.: "Atendimento geral", que virou rascunho), as habilidades de consulta apareciam
  * com a chave técnica (`consultar_base`...). Agora a fonte é a mesma da tela Habilidades (`GET /tenant/skills`), com os nomes do catálogo
- * como reserva. A conta Upp não tem essa rota (403): fica com a reserva.
+ * como reserva. Na Área da Upp a lista é a da empresa aberta (`GET /tenants/:id/skills`).
  */
 export function useNomesHabilidades(): Record<string, InfoHabilidade> {
-  const { sessao } = useSessao();
-  const upp = ehContaUpp(sessao);
+  const { habilidades } = useAmbienteAgentes();
   const carga = useCarregar(
-    (s) => (upp ? Promise.resolve(null) : habilidadesApi.listarDaEmpresa(s)).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }),
-    [sessao.conta.id, upp],
+    (s) => habilidades(s).catch((e: unknown) => { if (e instanceof DOMException) throw e; return null; }),
+    [habilidades],
   );
   return useMemo(
     () => ({ ...HABILIDADES_DE_CONSULTA, ...Object.fromEntries((carga.dados?.itens ?? []).map((h) => [h.chave, { nome: h.nome, descricao: h.descricao, tipo: h.tipo }])) }),

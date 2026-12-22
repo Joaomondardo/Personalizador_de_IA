@@ -84,6 +84,7 @@ export function projetarParaPapel(perfil: PerfilAgente, papel: PapelContexto): P
       limites: { ...perfil.limites },
       objetivos: copiarObjetivos(perfil, true),
       obrigatorios: [...perfil.obrigatorios],
+      ocultosAoCliente: CAMPOS_PERMISSAO.filter((c) => nivelEfetivoCampo(perfil, 'CLIENTE_GESTOR', c) === 'oculto'),
       selos: [...perfil.selos],
     };
   }

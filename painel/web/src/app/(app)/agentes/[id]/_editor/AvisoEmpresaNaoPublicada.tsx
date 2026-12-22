@@ -2,10 +2,10 @@
 
 import { Alerta, BotaoLink } from '@/componentes';
 import { useCarregar } from '@/lib/usarCarregar';
-import { dadosEmpresaApi } from '../../../../_api/empresas';
 import { TEXTOS_DADOS_EMPRESA as T } from '../../../../_componentes/dados-empresa/textos';
 import { podeEditarDadosEmpresa } from '../../../../_sessao/permissoes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 
 /**
  * Aviso no topo do editor do agente (EMP-6, DEV-364): os dados da empresa tem alteracoes nao publicadas. Leitura pela rota da empresa
@@ -15,10 +15,11 @@ import { useSessao } from '../../../../_sessao/ProvedorSessao';
  */
 export function AvisoEmpresaNaoPublicada() {
   const { sessao } = useSessao();
-  const { dados } = useCarregar((s) => dadosEmpresaApi().obter(s), [sessao.conta.id]);
+  const { dadosEmpresa, empresaId, linkDaEmpresa } = useAmbienteAgentes();
+  const { dados } = useCarregar((s) => dadosEmpresa.obter(s), [dadosEmpresa, empresaId]);
   if (!dados || !dados.publicada || !dados.temAlteracoes) return null;
   const acao = podeEditarDadosEmpresa(sessao) ? (
-    <BotaoLink href="/empresa" variante="outline-primary" tamanho="sm">
+    <BotaoLink href={linkDaEmpresa.href} variante="outline-primary" tamanho="sm">
       {T.avisoEditorLink}
     </BotaoLink>
   ) : undefined;

@@ -34,14 +34,14 @@ export function podeEditarDadosEmpresa(sessao: { papel?: Papel | string | null }
   return typeof sessao.papel === 'string' && PAPEIS_EDITAM_DADOS_EMPRESA.includes(sessao.papel);
 }
 
-export type AbaEmpresa = 'acesso' | 'dados' | 'bases' | 'produtos' | 'webhooks' | 'falhas';
+export type AbaEmpresa = 'acesso' | 'dados' | 'bases' | 'produtos' | 'agentes' | 'webhooks' | 'falhas';
 
 /**
- * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa), bases (/tenants/:id/knowledge-bases) e produtos
- * (/tenants/:id/produtos-na-base): MASTER e UPP, so em empresa cliente (a conta Upp nao tem agentes nem bases de cliente). Acesso (liberar e desligar), webhooks (/tenants/:id/agent-webhooks)
+ * Abas do detalhe da empresa. Dados da empresa (/tenants/:id/empresa), bases (/tenants/:id/knowledge-bases), produtos
+ * (/tenants/:id/produtos-na-base) e agentes (/tenants/:id/agents): MASTER e UPP, so em empresa cliente (a conta Upp nao tem agentes nem bases de cliente). Acesso (liberar e desligar), webhooks (/tenants/:id/agent-webhooks)
  * e falhas (/tenants/:id/failed-messages): so MASTER. A primeira da lista e a que abre; para a equipe (UPP) a conta Upp nao tem aba nenhuma.
  */
 export function abasDaEmpresa(empresaMaster: boolean, sessao: { papel?: Papel | string | null }): AbaEmpresa[] {
-  if (ehMaster(sessao)) return empresaMaster ? ['acesso'] : ['acesso', 'dados', 'bases', 'produtos', 'webhooks', 'falhas'];
-  return temAcessoUpp(sessao) && !empresaMaster ? ['dados', 'bases', 'produtos'] : [];
+  if (ehMaster(sessao)) return empresaMaster ? ['acesso'] : ['acesso', 'dados', 'bases', 'produtos', 'agentes', 'webhooks', 'falhas'];
+  return temAcessoUpp(sessao) && !empresaMaster ? ['dados', 'bases', 'produtos', 'agentes'] : [];
 }

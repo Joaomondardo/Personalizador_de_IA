@@ -6,9 +6,11 @@ import { Alerta, Botao, BotaoLink, EstadoErro, EstadoVazio, Esqueleto, Icone, Se
 import { mensagemDeErro } from '@/lib/erros';
 import { formatarBytes } from '@/lib/formatar';
 import { useCarregar } from '@/lib/usarCarregar';
-import { ROTULO_TIPO_BASE, basesApi, type ResumoBase } from '../../../../_api/bases';
+import { ROTULO_TIPO_BASE, type ResumoBase } from '../../../../_api/bases';
 import type { SituacaoBase, VinculoBase } from '../../../../_api/agentes';
 import { useSessao } from '../../../../_sessao/ProvedorSessao';
+import { useAmbienteBases } from '../../../bases/_componentes/ambiente';
+import { useAmbienteAgentes } from '../../_componentes/ambiente';
 import { CardsDaBase } from './CardsDaBase';
 import { useEditor } from './contexto';
 import { condicaoVale } from './respostas';
@@ -25,9 +27,11 @@ export function EtapaConhecimento() {
   // "Obrigatório se" (PR T2): o nível do card acompanha a resposta dada agora, sem recarregar a página.
   const cards = (conhecimento?.cards ?? []).map((c) => (c.obrigatorioSe ? { ...c, obrigatorio: condicaoVale(c.obrigatorioSe, agente.perfil.objetivos ?? [], config.objetivo) } : c));
   const { tratarErro, sessao } = useSessao();
+  const { api: basesApi, raiz: raizDasBases } = useAmbienteBases();
+  const { falar } = useAmbienteAgentes();
   // Lê de novo quando alguma base vinculada ganha revisão: o número da revisão nova vem daqui.
   const revisoesAtuais = (conhecimento?.vinculos ?? []).map((v) => v.revisaoAtualId).join();
-  const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id, revisoesAtuais]);
+  const catalogo = useCarregar((s) => basesApi.listar({}, s), [sessao.conta.id, basesApi, revisoesAtuais]);
   /** Revisões escolhidas nesta visita, por base: o aviso do que falta para valer nas conversas. */
   const [escolhidas, setEscolhidas] = useState<Record<string, string>>({});
   const [trabalhando, setTrabalhando] = useState<ReadonlySet<string>>(new Set());
@@ -84,7 +88,7 @@ export function EtapaConhecimento() {
       <section aria-labelledby="bases-vinculadas">
         <h3 id="bases-vinculadas" className="u-agente-grupo__titulo">Bases do agente</h3>
         {vinculos.length === 0 ? (
-          <EstadoVazio nivel="cartao" titulo="Nenhuma base vinculada" descricao={`Sem bases, o agente não tem informações da sua empresa para consultar. ${podeEditar ? 'Você pode testá-lo assim, mas ele vai responder só com o que está na configuração.' : 'Ele responde só com o que está na configuração.'}`} />
+          <EstadoVazio nivel="cartao" titulo="Nenhuma base vinculada" descricao={falar(`Sem bases, o agente não tem informações da sua empresa para consultar. ${podeEditar ? 'Você pode testá-lo assim, mas ele vai responder só com o que está na configuração.' : 'Ele responde só com o que está na configuração.'}`)} />
         ) : (
           <ul className="u-agente-bases">
             {vinculos.map((v) => (
@@ -98,7 +102,7 @@ export function EtapaConhecimento() {
         <section aria-labelledby="bases-catalogo">
           <div className="u-agente-grupo__linha">
             <h3 id="bases-catalogo" className="u-agente-grupo__titulo">Adicionar uma base</h3>
-            <BotaoLink href="/bases" variante="ghost" tamanho="sm" iconeFinal="chevron-direita">Gerenciar bases</BotaoLink>
+            <BotaoLink href={raizDasBases} variante="ghost" tamanho="sm" iconeFinal="chevron-direita">Gerenciar bases</BotaoLink>
           </div>
           {catalogo.carregando ? (
             <div className="u-stack" role="status" aria-live="polite">
@@ -109,7 +113,7 @@ export function EtapaConhecimento() {
           ) : catalogo.erro ? (
             <EstadoErro mensagem="Não foi possível carregar as bases da empresa." aoTentarDeNovo={catalogo.recarregar} tentando={catalogo.recarregando} />
           ) : disponiveis.length === 0 ? (
-            <EstadoVazio nivel="cartao" titulo={(catalogo.dados ?? []).length === 0 ? 'Sua empresa ainda não tem bases' : 'Todas as bases já estão neste agente'} descricao="Crie uma base com documentos, links ou perguntas e respostas e volte aqui para vinculá-la." acao={<BotaoLink href="/bases" variante="outline-primary">Ir para as bases</BotaoLink>} />
+            <EstadoVazio nivel="cartao" titulo={(catalogo.dados ?? []).length === 0 ? falar('Sua empresa ainda não tem bases') : 'Todas as bases já estão neste agente'} descricao="Crie uma base com documentos, links ou perguntas e respostas e volte aqui para vinculá-la." acao={<BotaoLink href={raizDasBases} variante="outline-primary">Ir para as bases</BotaoLink>} />
           ) : (
             <ul className="u-agente-bases">
               {disponiveis.map((b) => (
@@ -135,20 +139,22 @@ interface PropsLinha {
 }
 
 function LinhaVinculo({ v, editavel, trabalhando, numeroDaNova, recemEscolhida, aoRemover, aoAtualizar }: PropsLinha) {
+  const { raiz, empresa } = useAmbienteBases();
+  const { falar } = useAmbienteAgentes();
   const s = SITUACAO[v.situacao];
   return (
     <li className="u-agente-base">
       <div className="u-agente-base__corpo">
         <div className="u-agente-base__topo">
-          <Link href={`/bases/${v.baseId}`} className="u-link u-agente-base__nome">{v.baseNome}</Link>
+          <Link href={`${raiz}/${v.baseId}`} className="u-link u-agente-base__nome">{v.baseNome}</Link>
           <Selo status={s.status}>{s.rotulo}</Selo>
         </div>
         <p className="u-agente-base__meta">{v.numeroRevisao !== null ? `Usando a revisão ${v.numeroRevisao}.` : 'Revisão não encontrada.'}</p>
         {/* PROPOSTA (DEV-363, seção 7). */}
-        {recemEscolhida && <p className="u-agente-base__aviso" role="status"><Icone nome="info" />O teste já usa a revisão {v.numeroRevisao}. Publique para valer nas conversas.</p>}
+        {recemEscolhida && <p className="u-agente-base__aviso" role="status"><Icone nome="info" />{empresa ? 'O rascunho' : 'O teste'} já usa a revisão {v.numeroRevisao}. Publique para valer nas conversas.</p>}
         {v.situacao === 'REVISAO_NOVA' && <p className="u-agente-base__aviso"><Icone nome="info" />A base mudou depois que você a vinculou. Atualize para o agente usar o conteúdo novo e publique de novo.</p>}
         {v.situacao === 'BASE_ARQUIVADA' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base foi arquivada. O agente não pode ser publicado com ela: remova-a ou peça para restaurar a base.</p>}
-        {v.situacao === 'INDISPONIVEL' && <p className="u-agente-base__aviso"><Icone nome="alerta" />Esta base não está mais disponível para a sua empresa. Remova-a do agente.</p>}
+        {v.situacao === 'INDISPONIVEL' && <p className="u-agente-base__aviso"><Icone nome="alerta" />{falar('Esta base não está mais disponível para a sua empresa. Remova-a do agente.')}</p>}
       </div>
       {editavel && (
         <div className="u-agente-base__acoes">
@@ -174,6 +180,7 @@ export function motivoBaseIndisponivel(base: Pick<ResumoBase, 'disponibilidade' 
 }
 
 export function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base: ResumoBase; trabalhando: boolean; aoAdicionar: () => void }) {
+  const { raiz } = useAmbienteBases();
   const motivo = motivoBaseIndisponivel(base);
   const idMotivo = `motivo-base-${base.id}`;
   return (
@@ -188,7 +195,7 @@ export function CartaoBaseDisponivel({ base, trabalhando, aoAdicionar }: { base:
         {motivo && (
           <p id={idMotivo} className="u-agente-base__aviso">
             <Icone nome="info" />
-            <span>{motivo} <Link href={`/bases/${base.id}`} className="u-link">Abrir base</Link></span>
+            <span>{motivo} <Link href={`${raiz}/${base.id}`} className="u-link">Abrir base</Link></span>
           </p>
         )}
       </div>
