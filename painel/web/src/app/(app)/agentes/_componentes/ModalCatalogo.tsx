@@ -5,7 +5,9 @@ import { Alerta, Botao, Campo, CartaoRadio, Entrada, EstadoErro, EstadoVazio, Es
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { agentesApi, type DetalheAgente } from '../../../_api/agentes';
+import type { DetalheAgente } from '../../../_api/agentes';
+import { ehMaster } from '../../../_sessao/permissoes';
+import { useAmbienteAgentes } from './ambiente';
 import { dicaDoNome, exemploDoNome } from '../[id]/_editor/esteira';
 
 interface Props {
@@ -23,7 +25,8 @@ const LIMITE_NOME_PADRAO = 120;
  * lista; no editor ele aparece de novo em "Quem e o agente", ja preenchido.
  */
 export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
-  const { tratarErro } = useSessao();
+  const { sessao, tratarErro } = useSessao();
+  const { api, empresa } = useAmbienteAgentes();
   const toast = useToast();
   const [perfilId, setPerfilId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
@@ -31,7 +34,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
   const [erro, setErro] = useState<unknown>(null);
   const [erroLocal, setErroLocal] = useState<string | null>(null);
   const [erroNomeLocal, setErroNome] = useState<string | null>(null);
-  const { dados, carregando, erro: erroPerfis, recarregar } = useCarregar((s) => agentesApi.perfisDisponiveis(s), [aberto]);
+  const { dados, carregando, erro: erroPerfis, recarregar } = useCarregar((s) => api.perfisDisponiveis(s), [aberto, api]);
 
   const perfis = dados?.itens ?? [];
 
@@ -71,7 +74,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
     setErroLocal(null);
     setErroNome(null);
     try {
-      const criado = await agentesApi.criar({ perfilId, nome: nome.trim() });
+      const criado = await api.criar({ perfilId, nome: nome.trim() });
       toast.sucesso('Agente criado como rascunho. Ele só atende clientes depois de publicado.');
       aoCriado(criado);
     } catch (err) {
@@ -90,7 +93,7 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
       bloqueado={salvando}
       tamanho="md"
       titulo="Escolher no catálogo"
-      descricao="Escolha um agente do catálogo da Upp e dê um nome. Você ajusta o resto no editor."
+      descricao={empresa ? `Escolha um modelo liberado para o cliente ${empresa.nome} e dê um nome ao agente.` /* PROPOSTA */ : 'Escolha um agente do catálogo da Upp e dê um nome. Você ajusta o resto no editor.'}
       rodape={
         <>
           <Botao variante="secondary" onClick={aoFechar} disabled={salvando}>Cancelar</Botao>
@@ -113,7 +116,15 @@ export function ModalCatalogo({ aberto, aoFechar, aoCriado }: Props) {
         ) : erroPerfis ? (
           <EstadoErro mensagem="Não foi possível carregar o catálogo de agentes." aoTentarDeNovo={recarregar} />
         ) : perfis.length === 0 ? (
-          <EstadoVazio nivel="cartao" titulo="O catálogo está vazio" descricao="A Upp ainda não publicou agentes no catálogo da sua empresa. Fale com a Upp para começar." />
+          <EstadoVazio
+            nivel="cartao"
+            titulo="O catálogo está vazio"
+            descricao={
+              empresa
+                ? `Nenhum modelo está liberado para o cliente ${empresa.nome}. ${ehMaster(sessao) ? 'Libere em Perfis.' : 'Peça a um administrador da Upp para liberar.'}` /* PROPOSTA (DEV-361, 11) */
+                : 'A Upp ainda não publicou agentes no catálogo da sua empresa. Fale com a Upp para começar.'
+            }
+          />
         ) : (
           <>
             <GrupoRadio rotulo="Agente do catálogo" valor={perfilId} aoMudar={(v) => { setPerfilId(v); setErroLocal(null); }}>

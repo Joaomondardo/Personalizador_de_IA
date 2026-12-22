@@ -444,15 +444,36 @@ export function registrarGravacaoDeSaida(agenteId: string, p: Promise<unknown>):
   });
 }
 
+/**
+ * As chamadas da LISTA de agentes. Sem `tenantId`, a conta cliente na própria empresa (`/agents`); com `tenantId`, a equipe Upp na empresa
+ * aberta (`/tenants/:id/agents` e o catálogo daquela empresa, DEV-361). Corpos e respostas são os mesmos.
+ */
+export function listaDeAgentesApiDe(tenantId?: string) {
+  const empresa = tenantId ? `/tenants/${encodeURIComponent(tenantId)}` : '';
+  const raiz = `${empresa}/agents`;
+  return {
+    listar: (c: { busca?: string; estado?: FiltroEstado; pagina?: number; porPagina?: number }, sinal?: AbortSignal) =>
+      http.get<PaginaAgentes>(raiz, sinal, { busca: c.busca, estado: c.estado, pagina: c.pagina, porPagina: c.porPagina }),
+    criar: (corpo: { perfilId: string; nome: string }) => http.post<DetalheAgente>(raiz, corpo),
+    obter: async (id: string, sinal?: AbortSignal) => {
+      await gravacoesDeSaida.get(id);
+      return http.get<DetalheAgente>(`${raiz}/${id}`, sinal);
+    },
+    duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`${raiz}/${id}/duplicate`, nome ? { nome } : {}),
+    arquivar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/archive`),
+    restaurar: (id: string) => http.post<DetalheAgente>(`${raiz}/${id}/restore`),
+    /** Catalogo: agentes PUBLICADOS no catalogo e liberados a empresa. */
+    perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>(`${empresa}/profiles`, sinal),
+  };
+}
+export type ListaDeAgentesApi = ReturnType<typeof listaDeAgentesApiDe>;
+
+/** A lista da própria empresa (conta cliente). As telas usam `useAmbienteAgentes().api`, que também serve à Upp. */
+export const listaDeAgentesApi = listaDeAgentesApiDe();
+
 export const agentesApi = {
-  listar: (c: { busca?: string; estado?: FiltroEstado; pagina?: number; porPagina?: number }, sinal?: AbortSignal) =>
-    http.get<PaginaAgentes>('/agents', sinal, { busca: c.busca, estado: c.estado, pagina: c.pagina, porPagina: c.porPagina }),
+  ...listaDeAgentesApi,
   acesso: (sinal?: AbortSignal) => http.get<AcessoAgentes>('/agents/acesso', sinal),
-  criar: (corpo: { perfilId: string; nome: string }) => http.post<DetalheAgente>('/agents', corpo),
-  obter: async (id: string, sinal?: AbortSignal) => {
-    await gravacoesDeSaida.get(id);
-    return http.get<DetalheAgente>(`/agents/${id}`, sinal);
-  },
   /** `aoFechar`: a página está fechando, e o envio precisa terminar mesmo assim. */
   alterarRascunho: (id: string, patch: Record<string, unknown>, revisaoBase: number, aoFechar?: boolean) => http.patch<ResultadoRascunho>(`/agents/${id}/draft`, { patch, revisaoBase }, aoFechar),
   alterarConhecimento: (id: string, vinculos: Array<{ baseId: string; revisaoId?: string }>, revisaoBase: number) =>
@@ -465,16 +486,11 @@ export const agentesApi = {
   /** `revisaoBase`: revisão do rascunho que a tela mostra. */
   publicar: (id: string, nota: string, revisaoBase: number) =>
     http.post<{ versao: { id: string; numero: number; publicadaEm: string; autorNome: string; nota: string } }>(`/agents/${id}/publish`, { nota, revisaoBase }),
-  duplicar: (id: string, nome?: string) => http.post<DetalheAgente>(`/agents/${id}/duplicate`, nome ? { nome } : {}),
-  arquivar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/archive`),
-  restaurar: (id: string) => http.post<DetalheAgente>(`/agents/${id}/restore`),
   versoes: (id: string, sinal?: AbortSignal) => http.get<VersaoAgente[]>(`/agents/${id}/versions`, sinal),
   versao: (id: string, n: number, sinal?: AbortSignal) => http.get<DetalheVersao>(`/agents/${id}/versions/${n}`, sinal),
   comparar: (id: string, a: number, b: number, sinal?: AbortSignal) => http.get<Comparacao>(`/agents/${id}/versions/compare`, sinal, { a, b }),
   /** `revisaoBase`: revisão do rascunho que a tela mostra. Se outra aba ou pessoa mudou o rascunho, a API recusa (409) e nada é substituído. */
   restaurarVersao: (id: string, n: number, revisaoBase: number, confirmar?: boolean) =>
     http.post<ResultadoRestauracao>(`/agents/${id}/versions/${n}/restore`, { revisaoBase, ...(confirmar ? { confirmar: true } : {}) }),
-  /** Catalogo do cliente: agentes PUBLICADOS no catalogo e liberados a empresa. */
-  perfisDisponiveis: (sinal?: AbortSignal) => http.get<{ itens: PerfilDisponivel[] }>('/profiles', sinal),
   provedores: (sinal?: AbortSignal) => http.get<{ itens: ProvedorDisponivel[] }>('/providers/disponiveis', sinal),
 };

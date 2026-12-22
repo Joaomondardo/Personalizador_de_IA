@@ -521,7 +521,7 @@ Nada foi chamado de fora: motor com o modelo simulado, canal simulado, sem chave
 | Telas `upp/precos`, `upp/auditoria`, `upp/ambiente` e os itens do menu da Upp | Seção 4.1. A API de ambiente ficou só para a aba de webhooks (`modoDoAmbiente`). |
 | "Provedores" no menu do cliente; `/provedores` só abre para a conta Upp | O provedor é global na v2; o provedor próprio da empresa saiu. |
 | `agentes/[id]/conversas`, `agentes/[id]/atividade` e os atalhos no editor | Seção 4.1. |
-| `upp/empresas/[id]/agentes` (Conversas da empresa) | Seção 4.1. A empresa fica com as abas Acesso e limite, Agentes e webhooks, Falhas. |
+| `upp/empresas/[id]/agentes` (Conversas da empresa) | Seção 4.1. A empresa fica com as abas Acesso e limite, Agentes e webhooks, Falhas. Em 21/12 o endereço voltou com outra tela, a lista de agentes do cliente (DEV-361, entrega 10); as Conversas continuam fora, e a aba "Agentes e webhooks" passou a se chamar "Webhooks". |
 | Bloco de consumo da base (`UsoLeituraIa`) e a rota `GET /knowledge-bases/vision-usage` | F6. O aviso de "sem provedor" ao testar a base virou texto sem link: "Fale com a Upp." |
 | Entrada sem assinatura (pergunta de troca de sessão e "sessão restrita") | F4: a entrada é sempre assinada; link sem assinatura mostra "Acesso indisponível" e não chama a API. |
 | No editor: `quandoUsar`, `tipo`, `permitirMover`, `permitirAnotar`, `resultado` do `criar_card_crm` e a habilidade antiga `transferir_atendimento` | Esquemas estritos da v2 (etapa 3). |

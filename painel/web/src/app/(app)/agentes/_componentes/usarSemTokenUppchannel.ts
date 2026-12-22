@@ -6,10 +6,11 @@ import { integracaoApi } from '../../../_api/integracao';
 /**
  * Empresa sem o token do Uppchannel guardado (tela Integração). Fonte única dos avisos de "sem token": etapa Habilidades,
  * topo do editor, lista de agentes e cartão. Se a leitura falhar (ou o papel não puder ler), devolve `false`: o aviso
- * simplesmente não aparece. `dep` refaz a leitura quando muda (id do agente ou da empresa).
+ * simplesmente não aparece. `dep` refaz a leitura quando muda (id do agente ou da empresa); com `null`, não lê
+ * nada (a equipe Upp, que vê o token no topo da empresa).
  */
-export function useSemTokenUppchannel(dep: string): boolean {
-  const integracao = useCarregar((s) => integracaoApi.obter(s), [dep]);
+export function useSemTokenUppchannel(dep: string | null): boolean {
+  const integracao = useCarregar((s) => (dep === null ? Promise.resolve(null) : integracaoApi.obter(s)), [dep]);
   return integracao.dados ? !integracao.dados.uppchannel.configurada : false;
 }
 

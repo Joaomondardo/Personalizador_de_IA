@@ -126,7 +126,7 @@ export function AbaWebhooks({ tenantId, nomeEmpresa }: { tenantId: string; nomeE
         <EstadoErro aoTentarDeNovo={recarregar} mensagem="Não foi possível carregar os agentes da empresa." />
       ) : (
         <Tabela
-          legenda="Agentes e webhooks"
+          legenda="Webhooks dos agentes"
           carregando={carregando}
           linhas={itens}
           chave={(a) => a.agenteId}

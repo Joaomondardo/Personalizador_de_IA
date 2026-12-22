@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alerta, Botao, Campo, Entrada, Modal, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { agentesApi } from '../../../_api/agentes';
+import { useAmbienteAgentes } from './ambiente';
 
 /** Mesmo padrao da API quando o perfil nao define um limite para o nome. */
 const LIMITE_NOME_PADRAO = 120;
@@ -15,6 +15,7 @@ const LIMITE_NOME_PADRAO = 120;
  */
 export function ModalDuplicar({ agente, aoFechar, aoDuplicado, limite }: { agente: { id: string; nome: string } | null; aoFechar: () => void; aoDuplicado: (id: string) => void; limite?: number }) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteAgentes();
   const toast = useToast();
   const [nome, setNome] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -33,7 +34,7 @@ export function ModalDuplicar({ agente, aoFechar, aoDuplicado, limite }: { agent
     setLimiteDoPerfil(null);
     if (!agente || limite !== undefined) return;
     const controle = new AbortController();
-    agentesApi
+    api
       .obter(agente.id, controle.signal)
       .then((d) => {
         const valor = d.perfil.limites['identidade.nome'];
@@ -41,7 +42,7 @@ export function ModalDuplicar({ agente, aoFechar, aoDuplicado, limite }: { agent
       })
       .catch(() => {});
     return () => controle.abort();
-  }, [agente, limite]);
+  }, [agente, limite, api]);
   useEffect(() => {
     setNome((atual) => (atual.length > limiteNome ? atual.slice(0, limiteNome) : atual));
   }, [limiteNome]);
@@ -53,7 +54,7 @@ export function ModalDuplicar({ agente, aoFechar, aoDuplicado, limite }: { agent
     setSalvando(true);
     setErro(null);
     try {
-      const novo = await agentesApi.duplicar(agente.id, nome.trim() || undefined);
+      const novo = await api.duplicar(agente.id, nome.trim() || undefined);
       toast.sucesso('Agente duplicado como rascunho.');
       aoDuplicado(novo.id);
     } catch (err) {
