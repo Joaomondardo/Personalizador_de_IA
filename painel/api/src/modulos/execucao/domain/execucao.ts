@@ -21,9 +21,10 @@ export interface EntradaExecucao {
   /**
    * Dados ATUAIS da empresa, já formatados para o prompt (`AgentesApi.dadosEmpresaParaExecucao`). O motor troca os marcadores do prompt
    * compilado por eles a cada execução. Ausente = motor usa "sem dados" (nunca vai a log). `fuso` (IANA, opcional): o motor mostra a
-   * data e a hora atuais nele; ausente = o fuso do manifesto.
+   * data e a hora atuais nele; ausente = o fuso do manifesto. `nome` (opcional): entra na saudação e no encerramento no
+   * lugar de `{{empresa}}`; ausente = "nossa empresa".
    */
-  empresa?: { dados: string; publicoAlvo: string; fuso?: string };
+  empresa?: { dados: string; publicoAlvo: string; fuso?: string; nome?: string };
   /** Tempo limite do manifesto (`tempo_limite_s`); o cliente HTTP usa esse valor + 5 s (+ 10 s quando há formatador). */
   tempoLimiteS: number;
   /** O manifesto tem segundo modelo de formatação: o motor ainda pode gastar até o prazo fixo dele depois da resposta. */

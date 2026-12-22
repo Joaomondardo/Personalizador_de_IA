@@ -34,7 +34,7 @@ Sem tabela nova. Campos na configuração do agente (Json). A identidade da base
 identidade: { nome, assinar, saudacao, encerramento }   // texto com {{nome}} e {{empresa}}
 ```
 
-- **Marcadores:** o campo guarda `{{nome}}` e `{{empresa}}`. `{{nome}}` vem da própria configuração (o nome do agente está na versão). `{{empresa}}` precisa mudar sem republicar o agente quando o nome fantasia publicado mudar, então a troca acontece **a cada execução**, no mesmo caminho dos dados da empresa (`DadosEmpresaPromptUseCase`, `dados-empresa-prompt.use-case.ts:15`; o motor só troca marcadores, `dados_empresa.py:35`). No teste vale o rascunho da empresa. Como implementar a troca (marcador próprio do painel ou texto montado na execução) é **a conferir**: hoje `neutralizar` (`prompt-compiler.ts:222`) só altera os marcadores do sistema (`REGEX_MARCADORES`, l.243), e `{{nome}}`/`{{empresa}}` do cliente não podem virar marcadores do sistema sem cuidado com essa proteção.
+- **Marcadores:** o campo guarda `{{nome}}` e `{{empresa}}`. `{{nome}}` vem da própria configuração (o nome do agente está na versão). `{{empresa}}` precisa mudar sem republicar o agente quando o nome fantasia publicado mudar, então a troca acontece **a cada execução**, no mesmo caminho dos dados da empresa (`DadosEmpresaPromptUseCase`, `dados-empresa-prompt.use-case.ts:15`; o motor só troca marcadores, `dados_empresa.py:35`). No teste vale o rascunho da empresa. **Feito (SAU-4):** o compilador troca `{{empresa}}` por um marcador do sistema e o motor o troca por `empresa.nome` (`contrato/README.md`, "Saudação e encerramento"); `neutralizar` protege o marcador.
 - **Edição:** para saber se o cliente editou cada texto (troca de tom), o sistema compara o texto com a sugestão do tom atual. Nenhum campo novo é necessário (proposta; **a conferir**).
 - Limite de caracteres: **150 cada, fixo para todos os agentes** (João, 18/12; era 119 e subiu para 150 em 21/12, 20h35; respostas, seção 5.3, itens 9 e 20). Não vem do perfil: os dois campos **não** entram em `CAMPOS_COM_LIMITE` (`config-agente.ts:98-107`, a lista dos limites do perfil), diferente de 5d5ef71 (`config-agente.ts:77-81`). A contagem é do **texto como escrito** no campo, com os marcadores: `{{nome}}` conta 8 caracteres (e, pela mesma regra, `{{empresa}}` conta 11), como na contagem do rascunho parte 2.
 - Entram no hash, na versão e no diff do histórico (`dev-366-historico.md`).
@@ -74,10 +74,13 @@ Mensagens (rascunho parte 2): sugestões e ajuda dos marcadores (seção 1), per
 ## 5. Motor e contrato
 
 - Instruções (base, `prompt-compiler.ts`, `compilarPrompt` l.507-613): voltar as linhas "Saudação ao iniciar a conversa:" e "Encerramento:", como em 5d5ef71 (`prompt-compiler.ts:217-218`, removidas em 8da2381), delimitadas como dado do cliente, mais a instrução fixa do rascunho parte 2, seção 2. **Encerramento vazio: a linha "Encerramento:" não entra** nas instruções (João, 18/12, rodada 6). Instrução fixa: saudação só na primeira mensagem da conversa (conversa = atendimento no Uppchannel); encerramento só quando o atendimento termina; ao concluir pela ação "concluir atendimento", a despedida é escrita **sempre** com base no encerramento.
-- "Primeira mensagem do atendimento": o agente decide pela própria conversa que recebe. Com memória por contato, mensagens de atendimentos anteriores podem chegar ao modelo (a conferir no motor); a instrução precisa deixar claro que um atendimento novo pede saudação de novo. Se for preciso o painel ou o motor marcar "atendimento novo" para o modelo, é **a conferir** na implementação (sem mudança de webhook).
+- "Primeira mensagem do atendimento" (conferido no SAU-4; testes em `motor/tests/test_execucao.py`):
+  - memória por **sessão**: cada atendimento novo chega ao modelo sem histórico. Ele sabe que é a primeira mensagem;
+  - memória por **contato**: o modelo recebe as mensagens dos atendimentos anteriores, sem nada que separe um atendimento do outro. **Ele não tem como saber que o atendimento é novo.**
+  - **Decisão pendente do João.** Opção mais simples, só no motor: guardar o `conversa_id` (que já chega) junto de cada mensagem na memória e, quando a mensagem anterior for de outro atendimento, acrescentar no fim das instruções uma linha dizendo que o atendimento é novo. Sem mudar webhook, contrato nem banco, e sem chamada nova de IA. Texto PROPOSTA: "Esta é a primeira mensagem de um atendimento novo. As mensagens anteriores são de outros atendimentos deste contato. Cumprimente de novo, usando a saudação." **Não implementado.**
 - Ação "concluir atendimento" (base): a despedida é o parâmetro `despedida` que o agente escreve (`regras-acao.ts:189`; até 300 caracteres, `LIMITES_TEXTO_ACAO` l.123; motor, `_concluir_atendimento`, `ferramentas.py:583`). A ação não tem despedida configurada (`configConcluirSchema` só tinha `csat`, `config-acoes.ts:124`). A regra mora só na instrução fixa; o sistema **nunca** envia o encerramento como texto fixo, nem quando o agente não manda o parâmetro.
 - Pesquisa: o plano de conclusão usa sempre `CSAT_PADRAO` = `NEVER` (`regras-acao.ts:193`, feito na SAU-1) e vai ao canal como `csatSurveyRule` (`mapeamento-uppchannel.ts:117-121`, sem mudança). O efeito real (nenhuma pesquisa ao concluir) só se confirma com token real, fora do modo demonstração; **nenhuma chamada paga aqui**.
-- Manifesto: sem campo novo; os textos vão nas instruções. Motor sem mudança para a saudação.
+- Manifesto: sem campo novo; os textos vão nas instruções. Na entrada do motor, `empresa.nome` é novo e opcional (SAU-4).
 - Webhook (`processar-mensagem.use-case.ts`) não muda.
 
 **De outras tasks:** E2.2 (sugestões por tom com marcadores, `dev-362-tom.md`), E1.4 (mapa de obrigatórias), E5 (resumo e revisão), E4.9 (padrões ao ligar habilidade: a conclusão não tem mais opção de pesquisa), E4.12 (nome fantasia publicado para `{{empresa}}`). Contratos: C2, C3 (pendência `SAUDACAO_OBRIGATORIA`; `ENCERRAMENTO_OBRIGATORIO` saiu na rodada 6), C10.
@@ -107,7 +110,7 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 | (a) | `painel/api/src/modulos/agentes/domain/config-agente.ts` | `identidade` 23; `CAMPOS_PERMISSAO` 68-94; `CAMPOS_COM_LIMITE` 98-107 | `saudacao`, `encerramento`; os dois **fora** de `CAMPOS_COM_LIMITE` (limite fixo, não do perfil) |
 | (a) | `painel/api/src/modulos/agentes/domain/config-padrao.ts` | `configVazia()` 7 | valores iniciais (sugestão do tom padrão) |
 | (a) | `painel/api/src/modulos/agentes/domain/services/prompt-compiler.ts` | `neutralizar` 222, `REGEX_MARCADORES` 243, `compilarPrompt` 507-613 | linhas da identidade, instrução fixa, marcadores |
-| (a) | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 15 | troca de `{{empresa}}` a cada execução (a conferir) |
+| (a) | `painel/api/src/modulos/agentes/application/use-cases/dados-empresa-prompt.use-case.ts` | 15 | manda o nome para a troca de `{{empresa}}` a cada execução (feito no SAU-4) |
 | (a) | `painel/api/src/modulos/agentes/domain/services/validacao-publicacao.ts` | `etapaDoCampo` 90, `validarPublicacao` 116 | pendências |
 | (a) | `painel/api/src/modulos/perfis/domain/campos.ts` | 34-35 | campos novos |
 | (a) | `painel/api/src/compartilhado/domain/config-acoes.ts` | `CSAT_PADRAO` 80, `configConcluirSchema` 128 | **feito** (SAU-1, 7d28bee) |
@@ -122,7 +125,7 @@ Legenda: **(a)** existe hoje, linha conferida (API e motor na base `main` c567a5
 | (b) | `SAUDACAO_OBRIGATORIA` em `validacao-publicacao.ts:130` | 5d5ef71; removido em 8da2381 | volta |
 | (b) | linhas da identidade em `prompt-compiler.ts:217-218` | 5d5ef71; removidas em 8da2381 | voltam, delimitadas |
 | ~~(c)~~ | ~~pendência `ENCERRAMENTO_OBRIGATORIO` em `validacao-publicacao.ts`~~ | | **sai** (encerramento opcional, João, 18/12, rodada 6) |
-| (c) | instrução fixa sobre saudação e encerramento no compilador | | texto no rascunho parte 2, seção 2 |
+| (c) | instrução fixa sobre saudação e encerramento no compilador | | feito no SAU-4; texto do rascunho parte 2, seção 2, aprovado pelo João em 22/12, 00h04 |
 | (c) | pergunta da troca de tom na tela (três versões) | | texto no rascunho parte 2, seção 3 |
 
 ## 8. Perguntas abertas

@@ -25,7 +25,7 @@ Diferenciais: ...
 ```
 
 - "Empresa:" é o nome fantasia. Nome fantasia vazio usa o nome interno da conta.
-- O nome vem de uma função só, `nomeDaEmpresaNasInstrucoes` (`agentes/domain/services/empresa-nas-instrucoes.ts`). O marcador `{{empresa}}` do SAU-4 deve usar a mesma função.
+- O nome vem de uma função só, `nomeDaEmpresaNasInstrucoes` (`agentes/domain/services/empresa-nas-instrucoes.ts`). O `{{empresa}}` da saudação e do encerramento (SAU-4) usa a mesma função: o nome vai ao motor em `empresa.nome`.
 - Havendo algum dado, logo depois do fechamento do bloco vem a instrução fixa `INSTRUCAO_DADOS_EMPRESA` (`prompt-compiler.ts`), fora do bloco do cliente: os dados são informação confirmada e o agente responde com eles mesmo quando a base de conhecimento não traz o assunto, sem acrescentar nada (correção do erro "fato da empresa", 19/12/2026).
 - Com razão social, depois dela vem a instrução fixa `INSTRUCAO_RAZAO_SOCIAL` (`prompt-compiler.ts`), fora do bloco do cliente. O texto é o do rascunho parte 1, seção 9, num lugar só, com o comentário "aguardando aprovação da Upp".
 - O CNPJ não entra.

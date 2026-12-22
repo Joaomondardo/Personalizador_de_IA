@@ -113,6 +113,15 @@ describe('dados da empresa nas instruções: publicado no atendimento, rascunho 
     expect((await prompt.executar(gestor, 'publicado')).dados).toContain('\nEmpresa: Loja Alfa Nova\n');
   });
 
+  // SAU-4: `{{empresa}}` da saudação e do encerramento. O nome vai ao motor a cada execução, sem publicar o agente de novo.
+  it('nome para a saudação: publicado no atendimento, rascunho no teste; muda sem publicar o agente', async () => {
+    await salvar({ nomeFantasia: 'Loja Beta' });
+    expect((await prompt.executar(gestor, 'rascunho')).nome).toBe('Loja Beta');
+    expect((await prompt.executar(gestor, 'publicado')).nome).toBe('Loja Alfa Nova');
+    await dados.publicar(gestor, idA, { nota: 'Terceira' });
+    expect((await prompt.executar(gestor, 'publicado')).nome).toBe('Loja Beta');
+  });
+
   it('o contato da conversa continua no fim do texto, nas duas fontes', async () => {
     const contato = { nome: 'Maria Souza', telefone: '+55 11 98888-7777' };
     for (const fonte of ['publicado', 'rascunho'] as const) {

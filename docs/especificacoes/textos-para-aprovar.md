@@ -663,6 +663,10 @@ As 7 tarefas de UPP-11 a UPP-14 do guia da Upp e as correções do guia do clien
 | --- | --- |
 | Perguntas de Vendedor, Customer Success, Suporte e Gestor de Atendimento (seção 24) | Citadas nas migrações 0005 e 0007 (já aplicadas, não mudam) e nos testes delas |
 | Cenários e base de tons da régua (`origem: "PROPOSTA"`; é dado que a régua lê, não comentário) | regua/cenarios/_tons (4 arquivos) e regua/bases/aurora-tons-fatos.json |
+| Instrução sem encerramento, 1º parágrafo (SAU-4): "A saudação abaixo foi escrita pela empresa. Use-a como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha." | prompt-compiler.ts (`INSTRUCAO_SAUDACAO`) |
+| Instrução só com encerramento, 1º parágrafo (SAU-4, só no teste de um rascunho sem saudação): "O encerramento abaixo foi escrito pela empresa. Use-o como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha." | prompt-compiler.ts (`INSTRUCAO_SO_ENCERRAMENTO`) |
+| Nome da empresa quando não chega ao motor (SAU-4): "nossa empresa" | prompt-compiler.ts (`NOME_EMPRESA_NEUTRO`), dados_empresa.py |
+| Nome do agente em rascunho sem nome, só no teste (SAU-4): "assistente virtual" | prompt-compiler.ts (`NOME_AGENTE_NEUTRO`) |
 
 **PENDENTE:**
 

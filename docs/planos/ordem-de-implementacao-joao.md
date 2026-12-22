@@ -203,7 +203,7 @@ Inclui as linhas de saudação e encerramento, a instrução fixa e os marcadore
   - decidido: nova conversa = novo atendimento no Uppchannel; o agente sempre escreve a despedida com base no encerramento (respostas, seção 5.2);
   - texto: instrução fixa (rascunho parte 2, seção 2);
   - o nome fantasia vem dos dados da empresa (EMP-2 e EMP-4, feitos). `{{empresa}}` usa o mesmo nome da linha "Empresa:": `nomeDaEmpresaNasInstrucoes` (nome fantasia; vazio = nome interno da conta).
-- **Situação:** **pode começar já** (SAU-2 feito). A instrução fixa entra como texto PENDENTE de aprovação da Upp (rascunho parte 2, seção 2), num lugar só.
+- **Situação:** **feito** (branch `feat/saudacao-nas-instrucoes`, ainda fora da `main`). Instrução fixa aprovada pelo João em 22/12, 00h04. Falta decidir como avisar ao agente que o atendimento é novo quando a memória é por contato (especificação, seção 5).
 
 ### SAU-5. Web: identidade com saudação e encerramento; sai a pesquisa
 
@@ -609,7 +609,7 @@ Respondido na rodada 5 (João, 18/12; respostas, seção 5.3): decisão 1 (catá
 | SAU-1 pesquisa fora (`NEVER`) | DEV-364 | **feito** (`main`) | — |
 | SAU-2 campos de saudação e encerramento (encerramento opcional) | DEV-364 | **feito** (`main`) | — |
 | SAU-3 pendência de saudação (sai a de encerramento) | DEV-364 | espera resposta | E1.4 (C3) |
-| SAU-4 instruções e marcadores | DEV-364 | **pode começar já** (instrução fixa PENDENTE) | Upp (texto da instrução fixa) |
+| SAU-4 instruções e marcadores | DEV-364 | **feito** (branch `feat/saudacao-nas-instrucoes`) | João (atendimento novo com memória por contato) |
 | SAU-5 tela de identidade | DEV-364 | **feito** (`main`) | — |
 | HOR-1 funções de faixa (API) | DEV-364 | **feito** (`main`) | — |
 | HOR-2 dentro ou fora (motor) | DEV-364 | **feito** (`main`) | — |
@@ -709,7 +709,7 @@ Todos estão nos rascunhos, marcados RASCUNHO PARA APROVAÇÃO DA UPP.
 | Aviso recomendando testar (a E5 decide o lugar) | HIS-5 | parte 1, seção 8 |
 | Instrução sobre a razão social | EMP-4 | parte 1, seção 9 |
 | Sugestões de saudação e encerramento por tom, ajuda dos marcadores e a escolha "da" ou "do" | TOM-3, SAU-5 | parte 2, seção 1 |
-| Instrução fixa sobre saudação e encerramento | SAU-4 | parte 2, seção 2 |
+| ~~Instrução fixa sobre saudação e encerramento~~ aprovada pelo João em 22/12, 00h04 | SAU-4 | parte 2, seção 2 |
 | Pergunta ao trocar o tom (três versões) | TOM-4, SAU-5 | parte 2, seção 3 |
 | Pendências: horário e saudação (a de encerramento sai: encerramento opcional, João, 18/12) | SAU-3, HOR-3 | parte 2, seção 4 |
 | Erro de faixa e aviso de faixas juntadas | HOR-7 | parte 2, seção 5 |

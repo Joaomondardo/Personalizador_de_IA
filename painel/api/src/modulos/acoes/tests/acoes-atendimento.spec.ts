@@ -254,6 +254,17 @@ describe('concluir_atendimento (gateway real)', () => {
   });
 });
 
+// SAU-4: o encerramento do agente é só orientação nas instruções. O sistema nunca o envia como mensagem fixa.
+describe('concluir sem despedida, com encerramento configurado no agente', () => {
+  it.each<Record<string, string>>([{}, { despedida: '' }, { despedida: '   ' }])('parâmetros %j: conclui e nada é enviado ao contato', async (parametros) => {
+    const m = montarReal({ snapshot: { config: { identidade: { nome: 'Lia', saudacao: 'Oi!', encerramento: 'Até logo!' } } } as never });
+    expect((await roda(m, 'concluir_atendimento', parametros)).sucesso).toBe(true);
+    expect(m.concluir).toHaveBeenCalledTimes(1);
+    expect(m.enviar).not.toHaveBeenCalled();
+    expect(JSON.stringify(m.concluir.mock.calls)).not.toContain('Até logo');
+  });
+});
+
 describe('atualizar_contato (gateway real)', () => {
   it('sucesso: só o que foi pedido e liberado vai ao canal, com o telefone do atendimento em curso; não encerra', async () => {
     const m = montarReal();

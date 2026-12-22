@@ -5,7 +5,7 @@ import { configParaHash, hashRascunho } from '../domain/hash';
 import { descongelarConfig, congelarConfig, type ConsumoCongelado } from '../domain/services/config-versao';
 import { type Codificador } from '../domain/services/contagem-tokens';
 import { estimarConsumoPorMensagem, prepararPromptParaContagem, VERSAO_ESTIMADOR } from '../domain/services/estimativa-consumo';
-import { compilarPrompt, MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_PUBLICO_ALVO } from '../domain/services/prompt-compiler';
+import { compilarPrompt, MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_NOME_EMPRESA, MARCADOR_PUBLICO_ALVO } from '../domain/services/prompt-compiler';
 import { CodificadorTokensGpt } from '../infrastructure/adapters/codificador-tokens';
 import { configDeTeste, entradaDeTeste } from './fixtures';
 
@@ -131,7 +131,7 @@ describe('estimativa por mensagem (ADR teto-de-tokens, seção 4)', () => {
 
   it('troca os marcadores do sistema pelos dados atuais e pela data de referência, sem deixar marcador', () => {
     const { prompt } = compilarPrompt(entradaDeTeste());
-    const pronto = prepararPromptParaContagem(prompt, { dataHora: MARCADOR_DATA_HORA, dadosEmpresa: MARCADOR_DADOS_EMPRESA, publicoAlvo: MARCADOR_PUBLICO_ALVO }, { dados: 'Dados da empresa: ACME', publicoAlvo: 'Público: todos' });
+    const pronto = prepararPromptParaContagem(prompt, { dataHora: MARCADOR_DATA_HORA, dadosEmpresa: MARCADOR_DADOS_EMPRESA, publicoAlvo: MARCADOR_PUBLICO_ALVO, nomeEmpresa: MARCADOR_NOME_EMPRESA }, { dados: 'Dados da empresa: ACME', publicoAlvo: 'Público: todos' });
     expect(pronto).not.toContain('{{');
     expect(pronto).toContain('Dados da empresa: ACME');
     expect(pronto).toContain('16/12/2026');

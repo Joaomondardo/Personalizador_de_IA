@@ -126,16 +126,16 @@ describe('hash estável com as folhas novas (dados gravados antes delas)', () =>
     expect(hashRascunho(d.config, d.vinculos)).toBe(hashAntigo());
   });
 
-  it('chaves removidas (apresentacao, saudacao, encerramento, apelido) em rascunho antigo: não quebram nada e o hash gravado antes não muda', () => {
+  it('chaves removidas (apresentacao, apelido) em rascunho antigo: não quebram nada e o hash gravado antes não muda', () => {
     const c = configDeTeste();
-    const legado = { ...c, identidade: { ...c.identidade, apresentacao: 'Sou a Lia.', saudacao: 'Olá!', encerramento: 'Tchau' } } as never;
+    const legado = { ...c, identidade: { ...c.identidade, apresentacao: 'Sou a Lia.', apelido: 'Lili' } } as never;
     expect(() => hashRascunho(legado, vinculos)).not.toThrow();
     expect(hashRascunho(legado, vinculos)).toBe(hashRascunho(legado, vinculos));
     // Prompt e validação ignoram as chaves.
     const sem = compilarPrompt(entradaDeTeste(c));
     const com = compilarPrompt(entradaDeTeste(normalizarConfig(legado)));
     expect(com.prompt).toBe(sem.prompt);
-    expect(com.prompt).not.toMatch(/Sou a Lia|Olá!|Tchau/);
+    expect(com.prompt).not.toMatch(/Sou a Lia|Lili/);
     expect(validarPublicacao(fatos({ config: normalizarConfig(legado) })).podePublicar).toBe(true);
   });
 

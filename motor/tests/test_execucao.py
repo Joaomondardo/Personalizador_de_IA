@@ -977,6 +977,82 @@ def test_empresa_com_campo_grande_demais_e_recusada_com_422(
     assert motor.executar(corpo(versao, "oi", empresa={"dados": "x" * 20_001, "publico_alvo": "y"})).status_code == 422
 
 
+# ---------- saudação e encerramento nas instruções (SAU-4) ----------
+
+_MARCA = "\u2063nossa empresa\u2063"
+PROMPT_SAUDACAO = (
+    "# CONTEXTO (C)\n\n## Saudação e encerramento\nInstrução fixa.\n\n<<<TEXTO_DO_CLIENTE\n"
+    f"Saudação ao iniciar a conversa: Oi, da {_MARCA}!\nEncerramento: A {_MARCA} agradece.\nTEXTO_DO_CLIENTE>>>\n\n---\n\n{PROMPT_COM_MARCADORES}"
+)
+
+
+def test_nome_da_empresa_chega_na_saudacao_a_cada_execucao_sem_mudar_o_snapshot(
+    criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo
+) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    base = {"dados": "", "publico_alvo": "P"}
+    for modo in ("teste", "producao"):
+        versao = cenario.snapshot(modo, prompt=PROMPT_SAUDACAO)
+        # O último caso é o painel antigo, que não manda o campo.
+        for empresa, esperado in (({**base, "nome": "Alfa"}, "Alfa"), ({**base, "nome": "Beta"}, "Beta"), (base, "nossa empresa")):
+            assert motor.ok(corpo(versao, "oi", modo=modo, empresa=empresa))["status"] == "ok"
+            assert f"Oi, da {esperado}!\nEncerramento: A {esperado} agradece." in _sistema(fabrica)
+            assert "{{" not in _sistema(fabrica) and "\u2063" not in _sistema(fabrica)
+
+
+def test_versao_antiga_sem_os_textos_nao_muda_com_o_nome_na_entrada(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "ok")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    versao = cenario.snapshot("producao", prompt="# TOM (T)\n\nX\n")
+    assert motor.ok(corpo(versao, "oi", modo="producao", empresa={"dados": "", "publico_alvo": "P", "nome": "Alfa"}))["status"] == "ok"
+    assert _sistema(fabrica) == "# TOM (T)\n\nX\n"
+
+
+def test_nome_da_empresa_nunca_vai_ao_log(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo, log_capturado: io.StringIO) -> None:
+    motor = criar_motor(fabricas={"demonstracao": FabricaFalsa(lambda mensagens, resultados: "ok")})
+    versao = cenario.snapshot("teste", prompt=PROMPT_SAUDACAO)
+    assert motor.ok(corpo(versao, "oi", empresa={"dados": "", "publico_alvo": "P", "nome": "NOME-SECRETO-XYZ"}))["status"] == "ok"
+    assert "SECRETO-XYZ" not in log_capturado.getvalue()
+
+
+def _recebidas(fabrica: FabricaFalsa) -> list[str]:
+    """O que o modelo recebeu na última chamada, fora as instruções."""
+    return [str(m.content) for m in fabrica.registro["vistas"][-1] if m.type != "system"]
+
+
+def test_memoria_por_sessao_atendimento_novo_chega_sem_historico(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    # É assim que o modelo sabe que a mensagem é a primeira e deve cumprimentar: não há nada antes dela.
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "resposta")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    versao, contato = cenario.snapshot("producao", prompt=PROMPT_SAUDACAO), f"ct-{uuid.uuid4().hex}"
+    primeiro, segundo = (f"at-{uuid.uuid4().hex}" for _ in range(2))
+    for conversa, mensagem in ((primeiro, "oi"), (primeiro, "quero comprar"), (segundo, "voltei")):
+        motor.ok(corpo(versao, mensagem, modo="producao", conversa_id=conversa, contato_id=contato))
+        if mensagem == "quero comprar":
+            assert _recebidas(fabrica) == ["oi", "resposta", "quero comprar"]
+    assert _recebidas(fabrica) == ["voltei"]
+
+
+def test_memoria_por_contato_atendimento_novo_chega_igual_a_continuacao(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
+    # LIMITE CONHECIDO (contrato, "Saudação e encerramento"): com memória por contato, nada diz ao modelo que o atendimento é outro.
+    # Depende de decisão do João; quando a indicação existir, este teste muda.
+    fabrica = FabricaFalsa(lambda mensagens, resultados: "resposta")
+    motor = criar_motor(fabricas={"demonstracao": fabrica})
+    versao = cenario.snapshot("producao", prompt=PROMPT_SAUDACAO, memoria={"modo": "contato"})
+
+    def duas(conversa_1: str, conversa_2: str) -> tuple[str, list[str]]:
+        contato = f"ct-{uuid.uuid4().hex}"
+        for conversa, mensagem in ((conversa_1, "oi"), (conversa_2, "voltei")):
+            motor.ok(corpo(versao, mensagem, modo="producao", conversa_id=conversa, contato_id=contato))
+        return _sistema(fabrica).split("## Data e hora")[0], _recebidas(fabrica)
+
+    um, dois = f"at-{uuid.uuid4().hex}", f"at-{uuid.uuid4().hex}"
+    outro_atendimento, mesmo_atendimento = duas(um, dois), duas(um, um)
+    assert outro_atendimento == mesmo_atendimento
+    assert outro_atendimento[1] == ["oi", "resposta", "voltei"]
+
+
 # Frente H, item 1: o painel manda o fuso da empresa junto dos dados; a data e a hora atuais do prompt vão nesse fuso, para o agente
 # comparar com o horário de funcionamento. Painel antigo (sem `fuso`) e fuso desconhecido continuam no fuso do manifesto.
 def test_data_e_hora_vao_no_fuso_da_empresa_quando_o_painel_o_manda(criar_motor: CriarMotor, cenario: Cenario, corpo: Corpo) -> None:
