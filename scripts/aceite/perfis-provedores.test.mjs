@@ -294,7 +294,7 @@ describe('F2: perfis, provedores e habilidades', () => {
       const json = JSON.stringify(pre);
       for (const proibido of textoProibidoParaCliente) assert.ok(!json.includes(proibido), `o JSON do cliente contém "${proibido}"`);
       // `objetivos` (catálogo de objetivos do agente), `obrigatorios` (campos obrigatórios, E1.1) e `cardsBase` (cards da base, E3) vão ao editor do cliente.
-      assert.deepEqual(Object.keys(pre).sort(), ['cardsBase', 'descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regras']);
+      assert.deepEqual(Object.keys(pre).sort(), ['cardsBase', 'descricao', 'habilidades', 'id', 'limites', 'nome', 'objetivos', 'obrigatorios', 'permissoes', 'regras', 'selos']);
       assert.equal(pre.permissoes['identidade.nome'], 'edicao');
       assert.equal(pre.permissoes['tom.preset'], 'edicao');
       assert.equal(pre.permissoes['identidade.saudacao'], 'edicao');
