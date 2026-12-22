@@ -123,6 +123,9 @@ test.describe('Frente H: canais de contato da empresa', () => {
     await page.getByRole('button', { name: 'Salvar alterações' }).click();
     await expect(page.getByText('Alterações salvas.')).toBeVisible();
     expect((await canaisNaApi(gestor) as { instagram: string }).instagram).toBe('https://www.instagram.com/boaobra');
+    // Fecha o aviso deste salvamento: o próximo tem o mesmo texto, e o antigo não pode valer por ele.
+    await page.getByRole('button', { name: 'Fechar notificação' }).click();
+    await expect(page.getByText('Alterações salvas.')).toHaveCount(0);
     await instagram.fill('');
     await instagram.blur();
     await page.getByRole('button', { name: 'Salvar alterações' }).click();

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCarregar } from '@/lib/usarCarregar';
-import { basesApi, type UsoDaBase } from '../../../_api/bases';
+import type { UsoDaBase } from '../../../_api/bases';
+import { useAmbienteBases } from './ambiente';
 
 function resumo(n: number): string {
   if (n === 0) return 'Nenhum agente usa esta base ainda.';
@@ -21,8 +22,11 @@ function situacao({ revisaoFixada: fixada, publicadaNaRevisao }: UsoDaBase['agen
  * leitura falhar, a frase diz isso e a regra (nada muda sozinho) continua valendo. Textos PROPOSTA (seção 7).
  */
 export function ImpactoDaBase({ baseId }: { baseId: string }) {
-  const { dados, erro } = useCarregar((s) => basesApi.uso(baseId, s), [baseId]);
+  const { api, empresa } = useAmbienteBases();
+  const { dados, erro } = useCarregar((s) => (empresa ? Promise.resolve(null) : api.uso(baseId, s)), [baseId, api, empresa]);
   const agentes = dados?.agentes.filter((a) => !a.arquivado) ?? [];
+  // A Upp não tem a rota de uso: a tela da base já diz que nada muda sozinho nos agentes publicados.
+  if (empresa) return null;
   return (
     <div className="u-help" role="status" style={{ marginBottom: 'var(--up-space-4)' }}>
       {erro ? (

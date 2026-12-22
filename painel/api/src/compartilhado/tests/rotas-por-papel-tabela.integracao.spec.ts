@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 /** Colunas: M administrador (MASTER), U equipe (UPP), G gestor, L leitor. Quem não está na linha recebe 403. Sem acesso (`UPP_SEM_ACESSO`) não passa em nenhuma. */
 const TABELA: Record<string, string> = {
@@ -46,6 +46,16 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/knowledge-bases/:baseId': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/registro': 'MU',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions': 'MU',
+  'POST /tenants/:id/knowledge-bases': 'MU',
+  'PATCH /tenants/:id/knowledge-bases/:baseId': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/archive': 'MU',
+  'PUT /tenants/:id/knowledge-bases/:baseId/items/:itemId': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/:itemId/archive': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/:itemId/retry': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/document': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/faq': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/items/link': 'MU',
+  'POST /tenants/:id/knowledge-bases/:baseId/restore': 'MU',
   // Levar os produtos e serviços do cadastro para a base (DEV-363): só a Upp age.
   'GET /tenants/:id/produtos-na-base': 'MU',
   'GET /tenants/:id/produtos-na-base/previa-corte': 'MU',
@@ -170,7 +180,7 @@ let cookies: Record<string, string>;
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: 'paula', rotulo: 'Paula Admin' }], quantidadeDeClientes: 1 });
   const leitor = 'marcador-leitor-de-teste';
-  simularPapeis(a.app, { leitor, upp: { pessoaId: 'ninguem-simulado', nome: '' } }); // só o leitor é simulado
+  simularLeitor(a.app, leitor);
   rotas = descobrirRotas(a.app).filter((r) => !r.publico && !r.caminho.startsWith('/internal/'));
   const dada = await chamar(a, cookieDaPessoa(a, 'paula'), 'POST', '/upp-admins/team', { pessoaId: 'eva', pessoaRotulo: 'Eva Equipe', motivo: 'motivo de teste' });
   cookies = {

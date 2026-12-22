@@ -1,9 +1,9 @@
 // DEV-361, entrega 2 (decisão do João, 21/12): a equipe Upp LÊ o trabalho de uma empresa em `/tenants/:id/...`: agentes, bases com itens e
-// revisões, catálogo, provedores sem chave e habilidades. Só leitura: sem rota de escrita, sem chat de teste. Os números dos cenários são os da
+// revisões, catálogo, provedores sem chave e habilidades. Aqui, só a leitura; sem chat de teste. Os números dos cenários são os da
 // seção 9 da especificação da DEV-361, cada um em TODAS as rotas novas. `AppModule` inteiro, HTTP real, banco DESCARTÁVEL e duas empresas.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, type Resposta, subirApp } from '../../modulos/acesso/tests/app-descartavel';
+import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, darAcessoDeEquipe, type Resposta, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { atorDaEntrada } from '../../modulos/acesso/domain/services/link-entrada';
 import { gravarVersoes } from '../../modulos/agentes/tests/versoes-no-banco';
 import { EmpresasApi } from '../../modulos/empresas/application/api/empresas.api';
@@ -11,7 +11,7 @@ import { inserirPerfil } from '../../modulos/perfis/tests/perfil-no-banco';
 import { ContextoAcesso } from '../domain/contexto-acesso';
 import { CifraCredenciais } from '../infrastructure/cifra';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 /** As rotas da entrega, escritas à mão de propósito: os laços abaixo não passam vazios se uma sumir, e rota nova sem teste quebra a conferência. */
 const ROTAS = [
@@ -82,7 +82,8 @@ let segredos: string[];
 
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: PESSOAS[0].pessoaId, rotulo: PESSOAS[0].nome }], quantidadeDeClientes: 2 });
-  simularPapeis(a.app, { leitor: NOME_LEITOR, upp: PESSOAS[1] });
+  simularLeitor(a.app, NOME_LEITOR);
+  await darAcessoDeEquipe(a, PESSOAS[0].pessoaId, PESSOAS[1]);
   rotas = descobrirRotas(a.app);
   const [idA, idB] = a.clientes as [string, string];
 
@@ -196,7 +197,9 @@ async function negadosDe(autorId: string, pedidas: readonly string[]): Promise<R
 }
 
 it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
-  const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'));
+  const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'))
+    // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`.
+    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET'));
   expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS, ...ESCRITAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: r.rotulo === SO_DO_MASTER ? ['MASTER'] : ['MASTER', 'UPP'] });
 });

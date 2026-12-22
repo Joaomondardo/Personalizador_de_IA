@@ -329,7 +329,7 @@ describe('conhecimento (Postgres real)', () => {
   });
 
   it('editar versão antiga do item ou item inexistente é recusado', async () => {
-    await expect(editar.executar(ctxA, baseId, faqHorario.itemId, { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ codigo: 'ITEM_NAO_ENCONTRADO' });
+    await expect(editar.executar(ctxA, baseId, faqHorario.itemId, { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ status: 409, codigo: 'ITEM_DESATUALIZADO' });
     await expect(editar.executar(ctxA, baseId, randomUUID(), { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ status: 404 });
   });
 
@@ -345,7 +345,7 @@ describe('conhecimento (Postgres real)', () => {
     expect((await dono.query('SELECT count(*)::int AS n FROM knowledge_revision_items WHERE revisao_id = $1', [faqPix.revisaoId])).rows[0].n).toBe(2);
     expect((await buscarComoMotor('aceitam Pix', tenantA, [faqPix.revisaoId]))[0]).toMatchObject({ pergunta: 'Vocês aceitam Pix?' });
     expect((await buscarComoMotor('aceitam Pix', tenantA, [r.revisao.id])).filter((x) => x.pergunta.includes('Pix'))).toHaveLength(0);
-    await expect(arquivarItem.executar(ctxA, baseId, faqPix.itemId)).rejects.toMatchObject({ status: 404 });
+    await expect(arquivarItem.executar(ctxA, baseId, faqPix.itemId)).rejects.toMatchObject({ status: 409, codigo: 'ITEM_ARQUIVADO' });
   });
 
   it('histórico de revisões: número, resumo, autor, modelo e quantidade de itens', async () => {
@@ -403,7 +403,7 @@ describe('isolamento entre empresas e papéis', () => {
     await segurarJobs();
   });
 
-  it('a conta Upp recebe 403 em toda operação de base de conhecimento (nada de cliente é visível a ela)', async () => {
+  it('a conta Upp, sem o contexto fechado numa empresa, recebe 403 em toda escrita e não acha base de cliente', async () => {
     await expect(obterBase.executar(ctxUppEmB, baseA)).rejects.toMatchObject({ status: 404 }); // a leitura é barrada na rota (@SomenteCliente); aqui nem é da empresa
     await expect(faq.executar(ctxUppEmB, baseA, { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ status: 403 });
     await expect(arquivamento.arquivar(ctxUppEmB, baseA)).rejects.toMatchObject({ status: 403 });

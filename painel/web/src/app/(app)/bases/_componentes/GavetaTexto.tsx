@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { Alerta, AreaTexto, Botao, Campo, EstadoErro, Gaveta, useToast } from '@/componentes';
 import { errosPorCampo, mensagemDeErro } from '@/lib/erros';
 import { useCarregar } from '@/lib/usarCarregar';
-import { basesApi, type ItemBase } from '../../../_api/bases';
+import type { ItemBase } from '../../../_api/bases';
 import { LIMITES_DADOS } from '../../../_api/empresas';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
+import { useAmbienteBases } from './ambiente';
 import { ImpactoDaBase } from './ImpactoDaBase';
 import { fecharComConfirmacao } from './ModaisItem';
 
@@ -20,8 +21,9 @@ interface Props {
 /** Edita o texto de produtos e serviços que veio do cadastro (DEV-363, seção 5.5). Textos PROPOSTA. */
 export function GavetaTexto({ baseId, item, aoFechar, aoSalvo }: Props) {
   const { tratarErro } = useSessao();
+  const { api } = useAmbienteBases();
   const toast = useToast();
-  const carga = useCarregar((s) => (item ? basesApi.textoDoItem(baseId, item.id, s) : Promise.resolve(null)), [baseId, item?.id]);
+  const carga = useCarregar((s) => (item ? api.textoDoItem(baseId, item.id, s) : Promise.resolve(null)), [baseId, item?.id, api]);
   const [texto, setTexto] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
@@ -40,7 +42,7 @@ export function GavetaTexto({ baseId, item, aoFechar, aoSalvo }: Props) {
     setSalvando(true);
     setErro(null);
     try {
-      const r = await basesApi.editarTexto(baseId, item.id, texto.trim());
+      const r = await api.editarTexto(baseId, item.id, texto.trim());
       toast.sucesso(`Texto salvo na revisão ${r.revisao.numero}. Os agentes continuam na revisão que escolheram.`);
       aoSalvo(r.item, item.id);
     } catch (err) {
