@@ -58,3 +58,7 @@ export const faqSchema = z.object({
   cardId: cardIdSchema,
 });
 export type FaqEntrada = z.infer<typeof faqSchema>;
+
+/** Texto de produtos e serviços copiado do cadastro (DEV-363): o mesmo limite de lá. */
+export const textoCopiadoSchema = z.object({ texto: z.string().trim().min(1).max(5000) }).strict();
+export type TextoCopiadoEntrada = z.infer<typeof textoCopiadoSchema>;

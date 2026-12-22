@@ -4,7 +4,7 @@ import { ErroConflito, ErroNaoEncontrado } from '../../../../compartilhado/domai
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import type { ItemConhecimento } from '../../domain/tipos';
-import { carregarBaseParaEscrita, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-para-escrita';
+import { carregarBaseParaEscrita, exigirItemNaRevisaoAtual, MENSAGEM_ITEM_NAO_ENCONTRADO } from '../base-para-escrita';
 import { CONHECIMENTO_REPOSITORIO, type ConhecimentoRepositorio } from '../ports/conhecimento-repositorio.port';
 import { exigirEscrita } from '../permissoes';
 import { RevisaoService } from '../revisao.service';
@@ -31,6 +31,7 @@ export class ReprocessarItemUseCase {
       const base = await carregarBaseParaEscrita(this.repositorio, ctx, baseId, t);
       const item = await this.repositorio.obterItemParaProcessar(ctx, itemId, t);
       const refs = base.revisaoAtualId ? await this.repositorio.referenciasDaRevisao(ctx, base.revisaoAtualId, t) : [];
+      if (item?.baseId === baseId) exigirItemNaRevisaoAtual({ itemId, itemLogicoId: item.itemLogicoId }, refs, 'OUTRA_ACAO');
       if (!item || item.baseId !== baseId || !refs.some((r) => r.itemId === itemId)) {
         throw new ErroNaoEncontrado(MENSAGEM_ITEM_NAO_ENCONTRADO, 'ITEM_NAO_ENCONTRADO');
       }

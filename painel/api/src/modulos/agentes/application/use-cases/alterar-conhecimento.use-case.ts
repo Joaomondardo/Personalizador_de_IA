@@ -24,7 +24,10 @@ const MOTIVO: Record<string, string> = {
   REVISAO_DE_OUTRA_BASE: 'Esta revisão não pertence à base informada.',
 };
 
-/** `PUT /agents/:id/knowledge`: substitui os vínculos do rascunho. Sem `revisaoId`, vale a revisão atual da base. */
+/**
+ * `PUT /agents/:id/knowledge`: substitui os vínculos do rascunho. Sem `revisaoId`, vale a revisão atual da base, mas só em
+ * vínculo novo ou que já está nela: trocar a revisão de um vínculo existente é escolha explícita (400 `REVISAO_DA_BASE_OBRIGATORIA`).
+ */
 @Injectable()
 export class AlterarConhecimentoUseCase {
   constructor(
@@ -66,6 +69,14 @@ export class AlterarConhecimentoUseCase {
       const existentePorBase = new Map(existentes.map((v) => [v.baseId, v.revisaoId]));
       const cartoes = entrada.vinculos.some((v) => !v.revisaoId) ? await this.conhecimento.listarParaSelecao(ctx, undefined, t) : [];
       const atualPorBase = new Map(cartoes.map((c) => [c.baseId, c.revisaoAtualId]));
+
+      const trocaImplicita = entrada.vinculos.some((v) => {
+        const fixada = existentePorBase.get(v.baseId);
+        const atual = atualPorBase.get(v.baseId);
+        return !v.revisaoId && fixada !== undefined && atual !== undefined && fixada !== atual;
+      });
+      // Texto PROPOSTA (docs/especificacoes/dev-363-produtos-na-base.md, seção 7).
+      if (trocaImplicita) throw new ErroAplicacao('REVISAO_DA_BASE_OBRIGATORIA', 'Escolha a revisão que o agente vai usar.', 400);
 
       const novos: VinculoBaseAgente[] = [];
       const aValidar: Array<{ i: number; vinculo: VinculoBaseAgente }> = [];

@@ -14,6 +14,7 @@ import { useCarregar } from '@/lib/usarCarregar';
 import { useLarguraConteudo, useMedia } from '@/lib/usarMedia';
 import { agentesApi, type DetalheAgente, type IdEtapa, type Validacao } from '../../../_api/agentes';
 import { dadosEmpresaApi } from '../../../_api/empresas';
+import { produtosNaBaseApi, type ProdutosNaBase } from '../../../_api/produtos-na-base';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
 import { GuiaRapido } from '../../../_componentes/Guias';
 import { etapasDoGuia } from '../../../_guias/etapas';
@@ -95,8 +96,10 @@ export function ConteudoEditorAgente() {
   const { id } = useParams<{ id: string }>();
   const { sessao } = useSessao();
   const carga = useCarregar((s) => agentesApi.obter(id, s), [id, sessao.conta.id]);
+  // Antes de montar o editor: a lista de etapas depende do estado (a de produtos não pode aparecer e sumir).
+  const produtos = useCarregar((s) => produtosNaBaseApi.atual(s), [sessao.conta.id]);
 
-  if (carga.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
+  if (carga.carregando || produtos.carregando) return <EsqueletoPagina rotulo="Carregando o agente" />;
   if (carga.erro || !carga.dados) {
     const e = carga.erro;
     const naoExiste = e instanceof ErroApi && (e.status === 404 || e.codigo === 'AGENTE_NAO_ENCONTRADO');
@@ -110,7 +113,7 @@ export function ConteudoEditorAgente() {
       </Pagina>
     );
   }
-  return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} />;
+  return <Editor key={id} agenteId={id} agente={carga.dados} carga={carga} produtosNaBase={produtos.dados} />;
 }
 
 /**
@@ -130,7 +133,7 @@ function bloqueiosPorEtapa(validacao: Validacao | null, perfil: DetalheAgente['p
   return mapa;
 }
 
-function Editor({ agenteId, agente, carga }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>> }) {
+function Editor({ agenteId, agente, carga, produtosNaBase }: { agenteId: string; agente: DetalheAgente; carga: ReturnType<typeof useCarregar<DetalheAgente>>; produtosNaBase: ProdutosNaBase | null }) {
   const router = useRouter();
   const toast = useToast();
   const { sessao, tratarErro, marcarExpirada } = useSessao();
@@ -245,6 +248,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
     catalogoTons: agente.catalogoTons ?? [],
     catalogoHabilidades,
     conhecimento: agente.conhecimento,
+    produtosNaBase,
     salvarVinculos,
     irParaEtapa: (id) => setEtapaId(id),
     mostrarObrigatorias,
@@ -260,7 +264,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
   // tela com a pessoa dentro dela. Ela aparece também se passar a ter o que decidir (ex.: o objetivo escolhido saiu do catálogo).
   const [objetivoAoAbrir] = useState(() => etapaObjetivoVisivel(perfil, rascunho.config));
   const temObjetivo = objetivoAoAbrir || etapaObjetivoVisivel(perfil, rascunho.config);
-  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo));
+  const etapasDoPerfil = ETAPAS.filter((e) => etapaVisivel(e, perfil, agente.conhecimento !== null, temObjetivo, produtosNaBase?.estado === 'CORTADO'));
   /** Título da etapa na tela: o passo 2 de um agente da esteira usa o título dela (PROPOSTA, G4). */
   const tituloDe = (e: DefinicaoEtapa) => (e.id === 'objetivo' ? (tituloDoObjetivo(perfil) ?? e.titulo) : e.titulo);
   const [etapaId, setEtapaIdBruto] = useState<IdEtapa>(etapasDoPerfil[0]?.id ?? 'empresa');
@@ -684,7 +688,7 @@ function Editor({ agenteId, agente, carga }: { agenteId: string; agente: Detalhe
               <div className="u-card__body">
                 <PendenciasDaEtapa id={etapa.id} naTela={etapas} />
                 {/* Fica montado para nao perder o que foi digitado ao trocar de etapa (este formulario salva por botao). */}
-                <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} /></div>
+                <div hidden={etapa.id !== 'empresa'}><SobreAEmpresa somenteLeitura={arquivado} produtosNaBase={produtosNaBase} /></div>
                 <ConteudoEtapa id={etapa.id} />
                 {avisoAberto === etapa.id && <AvisoEstouCiente ref={avisoRef} itens={avisoDaEtapa(etapa.id)} aoCiente={marcarCiente} />}
               </div>

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-acesso';
 import { EmissorEventos } from '../../../../compartilhado/domain/emissor-eventos';
-import { ErroAplicacao, ErroConflito, ErroProibido, ErroValidacao } from '../../../../compartilhado/domain/erros';
+import { ErroAplicacao, ErroConflito, ErroValidacao } from '../../../../compartilhado/domain/erros';
 import { Transacao } from '../../../../compartilhado/domain/transacao';
 import { AuditoriaApi } from '../../../auditoria/application/api/auditoria.api';
 import { EmpresasApi } from '../../../empresas/application/api/empresas.api';
@@ -11,6 +11,7 @@ import { transicionar } from '../../domain/estado';
 import { comportamentoDaVersaoMudou, congelarConfig, type ConsumoCongelado, descongelarConfig } from '../../domain/services/config-versao';
 import { identidadeDoTeste, impressaoDaEmpresa } from '../../domain/services/identidade-do-teste';
 import { bloqueiaPublicacao } from '../../domain/services/validacao-publicacao';
+import { erroAcessoDesligado } from '../erros-do-agente';
 import { escopoDaEmpresa, exigirEscrita } from '../permissoes';
 import { AvaliadorAgente } from '../services/avaliador-agente';
 import { ConferidorDestinos } from '../services/conferidor-destinos';
@@ -69,7 +70,7 @@ export class PublicarAgenteUseCase {
       const r = transicionar(agente.status, 'PUBLICAR', agente.versaoPublicadaId !== null);
       if (!r.ok) throw new ErroConflito('Este agente está arquivado. Restaure-o para publicar.', 'AGENTE_ARQUIVADO');
       const acesso = await this.empresas.acesso(ctx, tenantId, t);
-      if (!acesso.acessoHabilitado) throw new ErroProibido('O acesso da sua empresa ao Personalizador ainda não foi liberado. Fale com a Upp.', 'ACESSO_NAO_HABILITADO');
+      if (!acesso.acessoHabilitado) throw erroAcessoDesligado(ctx);
 
       const perfil = await this.servico.exigirPerfil(ctx, agente, t);
       const vinculos = await repo.obterVinculos(ctx, agente.id, t);

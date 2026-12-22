@@ -76,11 +76,16 @@ const armazenamento: ArmazenamentoUpload = {
   ler: async (nome) => {
     const c = arquivos.get(nome);
     if (!c) throw new Error('sem arquivo');
-    return c;
+    return Buffer.from(c); // como o disco: cada leitura traz uma cópia nova
+  },
+  abrir: async (nome) => {
+    const c = arquivos.get(nome);
+    if (!c) throw new Error('sem arquivo');
+    return { tamanho: c.length, async *partes() { yield c; } };
   },
   remover: async (nome) => void arquivos.delete(nome),
 };
-const extratorPdf: ExtratorPdf = { extrairTexto: async () => 'Texto extraído do PDF de teste.', contarPaginas: async () => 2 };
+const extratorPdf: ExtratorPdf = { extrairTexto: async () => ({ texto: 'Texto extraído do PDF de teste.', paginas: 2 }) };
 const chamadasVisao: string[] = [];
 const leitorImagem: LeitorImagem = { lerTexto: async (_ctx, _c, midia) => { chamadasVisao.push(midia); return { texto: 'Imagem: cardápio com café a R$ 10,00 e pão de queijo a R$ 8,00.', modelo: 'gpt-4o-mini', tokensEntrada: 1200, tokensSaida: 80 }; } };
 let comportamentoLink: () => Promise<{ tipoConteudo: 'text/html' | 'text/plain'; corpo: string; urlFinal: string }> = async () => {
@@ -324,7 +329,7 @@ describe('conhecimento (Postgres real)', () => {
   });
 
   it('editar versão antiga do item ou item inexistente é recusado', async () => {
-    await expect(editar.executar(ctxA, baseId, faqHorario.itemId, { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ codigo: 'ITEM_NAO_ENCONTRADO' });
+    await expect(editar.executar(ctxA, baseId, faqHorario.itemId, { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ status: 409, codigo: 'ITEM_DESATUALIZADO' });
     await expect(editar.executar(ctxA, baseId, randomUUID(), { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ status: 404 });
   });
 
@@ -340,7 +345,7 @@ describe('conhecimento (Postgres real)', () => {
     expect((await dono.query('SELECT count(*)::int AS n FROM knowledge_revision_items WHERE revisao_id = $1', [faqPix.revisaoId])).rows[0].n).toBe(2);
     expect((await buscarComoMotor('aceitam Pix', tenantA, [faqPix.revisaoId]))[0]).toMatchObject({ pergunta: 'Vocês aceitam Pix?' });
     expect((await buscarComoMotor('aceitam Pix', tenantA, [r.revisao.id])).filter((x) => x.pergunta.includes('Pix'))).toHaveLength(0);
-    await expect(arquivarItem.executar(ctxA, baseId, faqPix.itemId)).rejects.toMatchObject({ status: 404 });
+    await expect(arquivarItem.executar(ctxA, baseId, faqPix.itemId)).rejects.toMatchObject({ status: 409, codigo: 'ITEM_ARQUIVADO' });
   });
 
   it('histórico de revisões: número, resumo, autor, modelo e quantidade de itens', async () => {
@@ -398,7 +403,7 @@ describe('isolamento entre empresas e papéis', () => {
     await segurarJobs();
   });
 
-  it('a conta Upp recebe 403 em toda operação de base de conhecimento (nada de cliente é visível a ela)', async () => {
+  it('a conta Upp, sem o contexto fechado numa empresa, recebe 403 em toda escrita e não acha base de cliente', async () => {
     await expect(obterBase.executar(ctxUppEmB, baseA)).rejects.toMatchObject({ status: 404 }); // a leitura é barrada na rota (@SomenteCliente); aqui nem é da empresa
     await expect(faq.executar(ctxUppEmB, baseA, { pergunta: 'x', resposta: 'y' })).rejects.toMatchObject({ status: 403 });
     await expect(arquivamento.arquivar(ctxUppEmB, baseA)).rejects.toMatchObject({ status: 403 });
@@ -655,7 +660,7 @@ describe('processamento: erros, reprocessamento e órfãos', () => {
 
   it('PDF escaneado (extrator sem texto) cai no modelo de visão', async () => {
     const pdf = Buffer.from('%PDF-1.4\n...');
-    const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce('');
+    const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce({ texto: '', paginas: 2 });
     chamadasVisao.length = 0;
     const r = await documento.executar(ctxA, baseId, { nomeOriginal: 'escaneado.pdf', conteudo: pdf });
     await segurarJobs();
@@ -723,7 +728,7 @@ describe('processamento: erros, reprocessamento e órfãos', () => {
     });
 
     it('PDF escaneado lido por IA registra o evento (mídia application/pdf)', async () => {
-      const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce('');
+      const semTexto = vi.spyOn(extratorPdf, 'extrairTexto').mockResolvedValueOnce({ texto: '', paginas: 2 });
       const itemId = await enviarEProcessar('escaneado-auditoria.pdf', Buffer.from('%PDF-1.4\n...'));
       semTexto.mockRestore();
       expect(await status(itemId)).toBe('PRONTO');

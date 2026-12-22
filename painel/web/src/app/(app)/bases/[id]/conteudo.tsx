@@ -10,27 +10,49 @@ import { formatarBytes, formatarData } from '@/lib/formatar';
 import { abrirTempoRealSeguro } from '@/lib/tempoRealSeguro';
 import { useCarregar } from '@/lib/usarCarregar';
 import { useSessao } from '../../../_sessao/ProvedorSessao';
-import { ROTULO_TIPO_BASE, basesApi, type DetalheBase, type ItemBase, type StatusItem } from '../../../_api/bases';
+import { ROTULO_TIPO_BASE, type DetalheBase, type ItemBase, type StatusItem } from '../../../_api/bases';
+import { useAmbienteBases } from '../_componentes/ambiente';
+import { produtosNaBaseApi } from '../../../_api/produtos-na-base';
 import { CartaoCardEmFoco, useCardDoAgente } from '../_componentes/CardEmFoco';
+import { GavetaTexto } from '../_componentes/GavetaTexto';
 import { Historico } from '../_componentes/Historico';
+import { ImpactoDaBase } from '../_componentes/ImpactoDaBase';
 import { ModalDadosBase } from '../_componentes/ModalDadosBase';
 import { GavetaFaq, ModalDocumento, ModalFaq, ModalLink } from '../_componentes/ModaisItem';
 import { SeloDisponibilidade } from '../_componentes/rotulos';
 import { TabelaItens } from '../_componentes/TabelaItens';
 import { TestarBase } from '../_componentes/TestarBase';
+import { useAcompanharItens } from '../_componentes/useAcompanharItens';
 
 type Aba = 'itens' | 'historico' | 'testar';
 
+/** A tela de uma base. Na Área da Upp, `AmbienteBasesDaEmpresa` fica em volta e diz a empresa, as rotas e os endereços. */
 export function ConteudoBase() {
-  const { id } = useParams<{ id: string }>();
+  const { api, raiz, empresa } = useAmbienteBases();
+  const naUpp = empresa !== null;
+  // Na Área da Upp, `[id]` é a empresa e a base vem em `[baseId]`.
+  const parametros = useParams<{ id: string; baseId?: string }>();
+  const id = parametros.baseId ?? parametros.id;
   // Aberta a partir de um card do agente (E3.1): o que for adicionado fica marcado nesse card.
   const busca = useSearchParams();
-  const emFoco = useCardDoAgente(busca.get('agente'), busca.get('card'));
+  const emFoco = useCardDoAgente(naUpp ? null : busca.get('agente'), busca.get('card'));
   const cardDoItem = emFoco.card ? { id: emFoco.card.id, titulo: emFoco.card.titulo } : null;
   const tituloDoCard = (cardId: string | null | undefined) => (cardId ? emFoco.cards.find((c) => c.id === cardId)?.titulo : undefined);
   const { sessao, tratarErro, marcarExpirada } = useSessao();
   const toast = useToast();
-  const { dados: base, setDados, carregando, erro, recarregar, recarregarSilencioso } = useCarregar((s) => basesApi.obter(id, s), [id]);
+  const consultas = useRef(0);
+  const { dados: base, setDados, carregando, erro, recarregar, recarregarSilencioso } = useCarregar(async (s) => {
+    consultas.current += 1;
+    try {
+      return await api.obter(id, s);
+    } finally {
+      consultas.current -= 1;
+    }
+  }, [id, api]);
+  // Só a conta cliente lê o próprio estado. Sem a resposta, a tela fica como a de qualquer base, e a API recusa o que não pode.
+  const ehCliente = sessao.papel === 'CLIENTE_GESTOR';
+  const produtos = useCarregar((s) => (ehCliente ? produtosNaBaseApi.atual(s) : Promise.resolve(null)), [sessao.conta.id, ehCliente]).dados;
+  const textoCopiado = produtos && produtos.estado !== 'ORIGEM' && produtos.baseId === id ? { itemLogicoId: produtos.itemLogicoId, congelado: produtos.estado === 'COPIADO' } : undefined;
   const [aba, setAba] = useState<Aba>('itens');
   // O teste fica montado depois da primeira abertura (a conversa não some ao trocar de aba), mas nada é carregado antes dela.
   const [testarAberta, setTestarAberta] = useState(false);
@@ -43,13 +65,19 @@ export function ConteudoBase() {
   const [tentandoId, setTentandoId] = useState<string | null>(null);
   const [conexaoCaiu, setConexaoCaiu] = useState(false);
 
-  // Tempo real: o item muda de status sem recarregar. Uma conexao por pagina, fechada ao sair.
+  // A Upp não recebe os eventos da empresa: pergunta de novo enquanto há item processando.
+  useAcompanharItens(naUpp, base?.itens, () => {
+    if (consultas.current === 0) recarregarSilencioso();
+  });
+
+  // Tempo real (só o cliente): o item muda de status sem recarregar. Uma conexao por pagina, fechada ao sair.
   const temporizador = useRef<number | undefined>(undefined);
   const recarregarRef = useRef(recarregar);
   const silenciosoRef = useRef(recarregarSilencioso);
   recarregarRef.current = recarregar;
   silenciosoRef.current = recarregarSilencioso;
   useEffect(() => {
+    if (naUpp) return;
     const fechar = abrirTempoRealSeguro(
       {
         'item.status': (d) => {
@@ -74,17 +102,24 @@ export function ConteudoBase() {
       window.clearTimeout(temporizador.current);
       fechar();
     };
-  }, [id, setDados, marcarExpirada]);
+  }, [id, naUpp, setDados, marcarExpirada]);
+
+  // Na Área da Upp, a aba do navegador diz a base e de qual cliente ela é.
+  const nomeBase = base?.nome;
+  useEffect(() => {
+    if (empresa && nomeBase) document.title = `${nomeBase} · ${empresa.nome} · Personalizador`;
+  }, [empresa, nomeBase]);
 
   const aplicar = useCallback((novo: DetalheBase) => setDados((a) => (a ? { ...a, ...novo } : novo)), [setDados]);
 
   if (carregando) return <EsqueletoPagina rotulo="Carregando a base" />;
-  if (erro || !base) {
+  // Na Upp, uma consulta que falha vira aviso: a tela fica aberta, com o que a pessoa estiver digitando.
+  if (!base || (erro && !naUpp)) {
     const naoExiste = erro instanceof ErroApi && (erro.status === 404 || erro.codigo === 'BASE_NAO_ENCONTRADA');
     return (
       <Pagina>
         {naoExiste ? (
-          <EstadoVazio icone="livro" titulo="Base não encontrada" descricao="Ela pode ter sido removida ou o endereço está incorreto." acao={<BotaoLink href="/bases" variante="outline-primary">Voltar para as bases</BotaoLink>} />
+          <EstadoVazio icone="livro" titulo="Base não encontrada" descricao="Ela pode ter sido removida ou o endereço está incorreto." acao={<BotaoLink href={raiz} variante="outline-primary">Voltar para as bases</BotaoLink>} />
         ) : (
           <EstadoErro aoTentarDeNovo={recarregar} mensagem="Não foi possível carregar esta base. Verifique sua conexão e tente de novo." />
         )}
@@ -100,7 +135,7 @@ export function ConteudoBase() {
     setAcaoCarregando(true);
     setErroAcao(null);
     try {
-      const r = base.arquivada ? await basesApi.restaurar(base.id) : await basesApi.arquivar(base.id);
+      const r = base.arquivada ? await api.restaurar(base.id) : await api.arquivar(base.id);
       aplicar(r);
       setConfirmaBase(false);
       toast.sucesso(r.arquivada ? 'Base arquivada. O conteúdo e o histórico foram preservados.' : 'Base restaurada. Ela voltou ao catálogo.');
@@ -116,7 +151,7 @@ export function ConteudoBase() {
     setAcaoCarregando(true);
     setErroAcao(null);
     try {
-      await basesApi.arquivarItem(base.id, arquivandoItem.id);
+      await api.arquivarItem(base.id, arquivandoItem.id);
       setDados((a) => (a ? { ...a, itens: a.itens.filter((i) => i.id !== arquivandoItem.id) } : a));
       recarregarSilencioso();
       setArquivandoItem(null);
@@ -132,7 +167,7 @@ export function ConteudoBase() {
     if (!base) return;
     setTentandoId(item.id);
     try {
-      const r = await basesApi.tentarDeNovo(base.id, item.id);
+      const r = await api.tentarDeNovo(base.id, item.id);
       setDados((a) => (a ? { ...a, itens: a.itens.map((i) => (i.id === item.id ? r.item : i)) } : a));
       recarregarSilencioso();
       toast.info('Reenviamos o item para processamento.');
@@ -174,7 +209,7 @@ export function ConteudoBase() {
 
   return (
     <Pagina>
-      <Link href="/bases" className="u-link u-voltar"><Icone nome="chevron-esquerda" />Bases de conhecimento</Link>
+      <Link href={raiz} className="u-link u-voltar"><Icone nome="chevron-esquerda" />Bases de conhecimento</Link>
       <CabecalhoPagina titulo={base.nome} descricao={base.descricao || undefined} acoesSecundarias={acoes} />
       <div className="u-row" style={{ marginBottom: 'var(--up-space-4)' }}>
         <SeloDisponibilidade valor={base.disponibilidade} />
@@ -187,6 +222,11 @@ export function ConteudoBase() {
         {base.arquivada && (
           <Alerta tom="warning" titulo="Esta base está arquivada" acao={<Botao variante="outline-primary" tamanho="sm" onClick={alternarArquivamento} carregando={acaoCarregando} textoCarregando="Restaurando...">Restaurar base</Botao>}>
             Ela está somente para leitura e não pode ser vinculada a novos agentes. Agentes que usam esta base deixam de poder ser publicados com ela. O conteúdo e o histórico estão preservados.
+          </Alerta>
+        )}
+        {erro && (
+          <Alerta tom="warning" acao={<Botao variante="outline-primary" tamanho="sm" icone="recarregar" onClick={recarregarSilencioso}>Tentar de novo</Botao>}>
+            Não foi possível atualizar a situação dos documentos.
           </Alerta>
         )}
         {conexaoCaiu && <Alerta tom="warning">A atualização automática do status foi interrompida. Estamos tentando reconectar.</Alerta>}
@@ -224,6 +264,7 @@ export function ConteudoBase() {
               itens={itens}
               podeEscrever={!somenteLeitura}
               tituloDoCard={tituloDoCard}
+              textoCopiado={textoCopiado}
               tentandoId={tentandoId}
               aoTentarDeNovo={tentarDeNovo}
               aoEditar={setEditando}
@@ -251,7 +292,8 @@ export function ConteudoBase() {
       <ModalDocumento aberto={modal === 'documento'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} card={cardDoItem} />
       <ModalLink aberto={modal === 'link'} aoFechar={() => setModal(null)} baseId={base.id} aoAdicionado={aposAdicionar} card={cardDoItem} />
       <ModalFaq aberto={modal === 'faq'} aoFechar={() => setModal(null)} baseId={base.id} aoSalvo={(n) => aposAdicionar(n)} card={cardDoItem} />
-      <GavetaFaq aberto={editando !== null} aoFechar={() => setEditando(null)} baseId={base.id} item={editando} aoSalvo={aposEditar} />
+      <GavetaFaq aberto={editando?.tipo === 'FAQ'} aoFechar={() => setEditando(null)} baseId={base.id} item={editando} aoSalvo={aposEditar} />
+      <GavetaTexto baseId={base.id} item={editando?.tipo === 'DOCUMENTO' ? editando : null} aoFechar={() => setEditando(null)} aoSalvo={aposEditar} />
 
       <ModalConfirmacao
         aberto={confirmaBase}
@@ -259,7 +301,7 @@ export function ConteudoBase() {
         aoConfirmar={alternarArquivamento}
         carregando={acaoCarregando}
         erro={erroAcao}
-        titulo="Arquivar esta base?"
+        titulo={empresa ? `Arquivar a base ${base.nome} do cliente ${empresa.nome}?` : 'Arquivar esta base?'}
         rotuloConfirmar="Arquivar base"
         descricao={
           <p>
@@ -273,9 +315,14 @@ export function ConteudoBase() {
         aoConfirmar={arquivarItem}
         carregando={acaoCarregando}
         erro={erroAcao}
-        titulo="Arquivar este item?"
+        titulo={empresa ? `Arquivar este item da base do cliente ${empresa.nome}?` : 'Arquivar este item?'}
         rotuloConfirmar="Arquivar item"
-        descricao={<p>O item deixa de fazer parte da base a partir de uma nova revisão. Agentes já publicados continuam com a revisão anterior, e o histórico preserva o item.</p>}
+        descricao={
+          <>
+            <ImpactoDaBase baseId={base.id} />
+            <p>O item deixa de fazer parte da base a partir de uma nova revisão. Agentes já publicados continuam com a revisão anterior, e o histórico preserva o item.</p>
+          </>
+        }
       />
     </Pagina>
   );

@@ -7,7 +7,7 @@ import { type AppDescartavel, chamar, cookieDaPessoa, cookieDeCliente, cookieRes
  */
 const ROTA = '/upp-guide';
 
-/** As tarefas do guia, na ordem da página (UPP-01 a UPP-10 e UPP-15). */
+/** As tarefas do guia, na ordem da página (UPP-01 a UPP-15). */
 const TAREFAS_NA_ORDEM = [
   'upp-caminho-da-mensagem',
   'upp-quem-pode-o-que',
@@ -27,6 +27,13 @@ const TAREFAS_NA_ORDEM = [
   'upp-conferir-processamento',
   'upp-revisao-usada-pelo-agente',
   'upp-rodar-regua',
+  'upp-ver-consumo',
+  'upp-limitar-leitura-de-imagens',
+  'upp-historico-de-acessos',
+  'upp-quem-publicou',
+  'upp-mensagem-sem-resposta',
+  'upp-voltar-versao-do-agente',
+  'upp-voltar-dados-da-empresa',
   'upp-checklist-producao',
 ];
 
@@ -65,7 +72,7 @@ describe('GET /upp-guide: guia da equipe Upp', () => {
     expect(Object.keys(r.corpo).sort()).toEqual(['codigo', 'mensagem']);
   });
 
-  it('conta da Upp: a descrição e as 19 tarefas, na ordem da página e no formato que ela lê, sem ir para cache', async () => {
+  it('conta da Upp: a descrição e as 26 tarefas, na ordem da página e no formato que ela lê, sem ir para cache', async () => {
     const r = await fetch(`${a.base}${ROTA}`, { headers: { cookie: cookieDaPessoa(a, 'pessoa-guia') } });
     expect(r.status).toBe(200);
     expect(r.headers.get('cache-control')).toBe('no-store');

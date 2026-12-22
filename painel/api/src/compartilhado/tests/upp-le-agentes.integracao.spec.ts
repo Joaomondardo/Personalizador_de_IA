@@ -1,9 +1,9 @@
 // DEV-361, entrega 2 (decisão do João, 21/12): a equipe Upp LÊ o trabalho de uma empresa em `/tenants/:id/...`: agentes, bases com itens e
-// revisões, catálogo, provedores sem chave e habilidades. Só leitura: sem rota de escrita, sem chat de teste. Os números dos cenários são os da
+// revisões, catálogo, provedores sem chave e habilidades. Aqui, só a leitura; sem chat de teste. Os números dos cenários são os da
 // seção 9 da especificação da DEV-361, cada um em TODAS as rotas novas. `AppModule` inteiro, HTTP real, banco DESCARTÁVEL e duas empresas.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, type Resposta, subirApp } from '../../modulos/acesso/tests/app-descartavel';
+import { type AppDescartavel, auditorias, chamar, cookieDaPessoa, cookieDeCliente, cookieRestrito, darAcessoDeEquipe, type Resposta, subirApp } from '../../modulos/acesso/tests/app-descartavel';
 import { atorDaEntrada } from '../../modulos/acesso/domain/services/link-entrada';
 import { gravarVersoes } from '../../modulos/agentes/tests/versoes-no-banco';
 import { EmpresasApi } from '../../modulos/empresas/application/api/empresas.api';
@@ -11,19 +11,21 @@ import { inserirPerfil } from '../../modulos/perfis/tests/perfil-no-banco';
 import { ContextoAcesso } from '../domain/contexto-acesso';
 import { CifraCredenciais } from '../infrastructure/cifra';
 import { descobrirRotas, type RotaDescoberta } from './descobrir-rotas';
-import { simularPapeis } from './papeis-simulados';
+import { simularLeitor } from './leitor-simulado';
 
 /** As rotas da entrega, escritas à mão de propósito: os laços abaixo não passam vazios se uma sumir, e rota nova sem teste quebra a conferência. */
 const ROTAS = [
   'GET /tenants/:id/agents',
   'GET /tenants/:id/agents/:agentId',
   'GET /tenants/:id/agents/:agentId/draft-revisions',
+  'GET /tenants/:id/agents/:agentId/registro',
   'GET /tenants/:id/agents/:agentId/validation',
   'GET /tenants/:id/agents/:agentId/versions',
   'GET /tenants/:id/agents/:agentId/versions/:n',
   'GET /tenants/:id/agents/:agentId/versions/compare',
   'GET /tenants/:id/knowledge-bases',
   'GET /tenants/:id/knowledge-bases/:baseId',
+  'GET /tenants/:id/knowledge-bases/:baseId/registro',
   'GET /tenants/:id/knowledge-bases/:baseId/revisions',
   'GET /tenants/:id/profiles',
   'GET /tenants/:id/providers/disponiveis',
@@ -32,6 +34,17 @@ const ROTAS = [
 ] as const;
 /** A equipe (UPP) não vê provedores (P13): esta é só do administrador. */
 const SO_DO_MASTER = 'GET /tenants/:id/providers/disponiveis';
+/** Escritas de outras entregas, no mesmo controller: os cenários delas ficam em `upp-ciclo-dos-agentes` e `upp-edita-e-publica`. */
+const ESCRITAS = [
+  'POST /tenants/:id/agents',
+  'POST /tenants/:id/agents/:agentId/archive',
+  'PATCH /tenants/:id/agents/:agentId/draft',
+  'POST /tenants/:id/agents/:agentId/duplicate',
+  'PUT /tenants/:id/agents/:agentId/knowledge',
+  'POST /tenants/:id/agents/:agentId/publish',
+  'POST /tenants/:id/agents/:agentId/versions/:n/restore',
+  'POST /tenants/:id/agents/:agentId/restore',
+] as const;
 const DO_AGENTE = ROTAS.filter((r) => r.includes(':agentId'));
 const DA_BASE = ROTAS.filter((r) => r.includes(':baseId'));
 
@@ -69,7 +82,8 @@ let segredos: string[];
 
 beforeAll(async () => {
   a = await subirApp({ masters: [{ pessoaId: PESSOAS[0].pessoaId, rotulo: PESSOAS[0].nome }], quantidadeDeClientes: 2 });
-  simularPapeis(a.app, { leitor: NOME_LEITOR, upp: PESSOAS[1] });
+  simularLeitor(a.app, NOME_LEITOR);
+  await darAcessoDeEquipe(a, PESSOAS[0].pessoaId, PESSOAS[1]);
   rotas = descobrirRotas(a.app);
   const [idA, idB] = a.clientes as [string, string];
 
@@ -182,9 +196,11 @@ async function negadosDe(autorId: string, pedidas: readonly string[]): Promise<R
   );
 }
 
-it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); a única que não é GET é a estimativa, que só calcula', () => {
-  const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'));
-  expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS].sort());
+it('as rotas são exatamente as da lista, para MASTER e UPP (os provedores, só para MASTER); das de leitura, a única que não é GET é a estimativa, que só calcula', () => {
+  const daEntrega = rotas.filter((r) => /^\/tenants\/:id\/(agents|knowledge-bases|profiles|providers|skills)(\/|$)/.test(r.caminho) && !r.caminho.includes('/webhook'))
+    // As escritas em base (entrega 3) têm a lista e os testes delas em `upp-escreve-bases.integracao.spec.ts`.
+    .filter((r) => !(r.caminho.startsWith('/tenants/:id/knowledge-bases') && r.metodo !== 'GET'));
+  expect(daEntrega.map((r) => r.rotulo).sort()).toEqual([...ROTAS, ...ESCRITAS].sort());
   for (const r of daEntrega) expect({ publico: r.publico, somenteCliente: r.somenteCliente, papeis: r.papeis }, r.rotulo).toEqual({ publico: false, somenteCliente: false, papeis: r.rotulo === SO_DO_MASTER ? ['MASTER'] : ['MASTER', 'UPP'] });
 });
 
@@ -249,7 +265,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(revisoes.map((r: Json) => [r.id, r.autor])).toEqual([[A.outrosDaBase.revisão, { nome: 'Gestora MARCA-A' }]]);
   });
 
-  it('no agente, vê o que é só da Upp (campos, prompt e consumo) e nenhuma permissão de escrita', async () => {
+  it('no agente, vê o que é só da Upp (campos, prompt e consumo) e as permissões de quem escreve', async () => {
     const [agente, versao, consumo] = [
       await ler('GET /tenants/:id/agents/:agentId', A),
       await ler('GET /tenants/:id/agents/:agentId/versions/:n', A),
@@ -262,7 +278,7 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(await doGestor('GET', '/versions/2')).not.toHaveProperty('promptCompilado');
     expect(consumo.porCampo).toHaveProperty(['ia.instrucoes']);
     expect((await doGestor('POST', '/token-estimate')).porCampo).not.toHaveProperty(['ia.instrucoes']);
-    expect(agente.permissoes).toEqual({ editar: false, publicar: false, arquivar: false, restaurar: false });
+    expect(agente.permissoes).toEqual({ editar: true, publicar: true, arquivar: true, restaurar: false });
     expect(agente.conhecimento.vinculos).toEqual([expect.objectContaining({ baseId: A.base, baseNome: 'Base MARCA-A' })]);
     expect((await ler('GET /tenants/:id/agents/:agentId/validation', A)).podePublicar).toBe(false);
   });
@@ -278,6 +294,8 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(achados).toEqual([]);
     if (!veProvedores) {
       expect(resumo(await pedir(upp, SO_DO_MASTER, A.id, A))).toEqual(NEGADO);
+      // A recusa é gravada fora do pedido: espera chegar, senão cai no meio do retrato do banco do próximo teste.
+      await negadosDe(atorDaEntrada(a.upp, pessoaId), [SO_DO_MASTER]);
       return;
     }
     // A tela só precisa saber que a chave existe e de quem é.
@@ -475,7 +493,7 @@ describe('campos novos dos agentes: horário da equipe, temas a evitar e resumo 
       }
     });
 
-    it('o resumo da versão diz cada campo na etapa dele, e nada como editável: aqui a Upp só lê', async () => {
+    it('o resumo da versão diz cada campo na etapa dele, e todos como editáveis: a Upp altera até o que o cliente não vê', async () => {
       const { resumo: etapas } = await ler('/versions/2');
       const doResumo = campos(etapas, 'itens');
       expect(doResumo['horarios.faixas']).toMatchObject({
@@ -485,7 +503,7 @@ describe('campos novos dos agentes: horário da equipe, temas a evitar e resumo 
       expect(doResumo['horarios.mensagemFora']).toMatchObject({ etapa: 'horarios', valor: { texto: FORA } });
       expect(doResumo['regras.temasEvitar']).toMatchObject({ etapa: 'regras', rotulo: 'Temas a evitar', valor: { itens: ['Negociação de dívida', 'Cancelamento'] } });
       expect(doResumo['regras.informacoesMencionar']).toMatchObject({ etapa: 'regras', valor: { itens: ['Frete grátis acima de R$ 200'] } });
-      expect(Object.values(doResumo).filter((i: Json) => i.editavel).map((i: Json) => i.campo)).toEqual([]);
+      expect(Object.values(doResumo).filter((i: Json) => !i.editavel).map((i: Json) => i.campo)).toEqual([]);
       // O campo que só a Upp vê também está no resumo dela, e não no do gestor, que continua podendo editar o que é dele.
       const doGestor = campos((await chamar(a, A.gestor, 'GET', `/agents/${agente}/versions/2`)).corpo.resumo as Json[], 'itens');
       expect(doResumo).toHaveProperty(['ia.instrucoes']);

@@ -58,6 +58,22 @@ export interface RevisaoBase {
   criadoEm: string;
 }
 
+/** Quem usa a base e em que revisão (`GET /knowledge-bases/:id/uso`): a prévia de impacto antes de salvar. */
+export interface UsoDaBase {
+  baseId: string;
+  revisaoAtual: { id: string; numero: number } | null;
+  agentes: Array<{
+    agenteId: string;
+    nome: string;
+    /** Revisão escolhida no rascunho; `null` = a base já saiu do rascunho, mas segue na versão publicada. */
+    revisaoFixada: { id: string; numero: number } | null;
+    publicada: boolean;
+    publicadaNaRevisao: number | null;
+    desatualizado: boolean;
+    arquivado?: boolean;
+  }>;
+}
+
 export interface ConsultaBases {
   busca?: string;
   tipo?: TipoBase | 'TODOS';
@@ -78,20 +94,36 @@ export const DESCRICAO_TIPO_BASE: Record<TipoBase, string> = {
   MISTA: 'Combina documentos, links e perguntas e respostas na mesma base.',
 };
 
-export const basesApi = {
-  listar: (c: ConsultaBases, sinal?: AbortSignal) =>
-    api.get<ResumoBase[]>('/knowledge-bases', { consulta: { busca: c.busca, tipo: c.tipo && c.tipo !== 'TODOS' ? c.tipo : undefined, arquivadas: c.arquivadas ? 'true' : undefined }, sinal }),
-  obter: (id: string, sinal?: AbortSignal) => api.get<DetalheBase>(`/knowledge-bases/${id}`, { sinal }),
-  criar: (corpo: { nome: string; descricao: string; tipo: TipoBase }) => api.post<DetalheBase>('/knowledge-bases', corpo),
-  atualizar: (id: string, corpo: { nome?: string; descricao?: string }) => api.patch<DetalheBase>(`/knowledge-bases/${id}`, corpo),
-  arquivar: (id: string) => api.post<DetalheBase>(`/knowledge-bases/${id}/archive`),
-  restaurar: (id: string) => api.post<DetalheBase>(`/knowledge-bases/${id}/restore`),
-  revisoes: (id: string, sinal?: AbortSignal) => api.get<RevisaoBase[]>(`/knowledge-bases/${id}/revisions`, { sinal }),
-  enviarDocumento: (id: string, arquivo: File, aoProgresso?: (p: number) => void, cardId?: string | null) =>
-    enviarArquivo<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/document`, arquivo, { aoProgresso, campos: cardId ? { cardId } : undefined }),
-  adicionarLink: (id: string, corpo: { url: string; titulo?: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/link`, corpo),
-  adicionarFaq: (id: string, corpo: { pergunta: string; resposta: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/faq`, corpo),
-  editarFaq: (id: string, itemId: string, corpo: { pergunta: string; resposta: string }) => api.put<{ item: ItemBase; revisao: { id: string; numero: number } }>(`/knowledge-bases/${id}/items/${itemId}`, corpo),
-  arquivarItem: (id: string, itemId: string) => api.post<unknown>(`/knowledge-bases/${id}/items/${itemId}/archive`),
-  tentarDeNovo: (id: string, itemId: string) => api.post<{ item: ItemBase }>(`/knowledge-bases/${id}/items/${itemId}/retry`),
-};
+/**
+ * Rotas das bases. Sem `tenantId`, a conta cliente na própria empresa (`/knowledge-bases`); com `tenantId`, a equipe Upp na empresa aberta
+ * (`/tenants/:id/knowledge-bases`, DEV-361). Corpos e respostas são os mesmos.
+ */
+export function basesApiDe(tenantId?: string) {
+  const raiz = tenantId ? `/tenants/${encodeURIComponent(tenantId)}/knowledge-bases` : '/knowledge-bases';
+  return {
+    listar: (c: ConsultaBases, sinal?: AbortSignal) =>
+      api.get<ResumoBase[]>(raiz, { consulta: { busca: c.busca, tipo: c.tipo && c.tipo !== 'TODOS' ? c.tipo : undefined, arquivadas: c.arquivadas ? 'true' : undefined }, sinal }),
+    obter: (id: string, sinal?: AbortSignal) => api.get<DetalheBase>(`${raiz}/${id}`, { sinal }),
+    criar: (corpo: { nome: string; descricao: string; tipo: TipoBase }) => api.post<DetalheBase>(raiz, corpo),
+    atualizar: (id: string, corpo: { nome?: string; descricao?: string }) => api.patch<DetalheBase>(`${raiz}/${id}`, corpo),
+    arquivar: (id: string) => api.post<DetalheBase>(`${raiz}/${id}/archive`),
+    restaurar: (id: string) => api.post<DetalheBase>(`${raiz}/${id}/restore`),
+    revisoes: (id: string, sinal?: AbortSignal) => api.get<RevisaoBase[]>(`${raiz}/${id}/revisions`, { sinal }),
+    enviarDocumento: (id: string, arquivo: File, aoProgresso?: (p: number) => void, cardId?: string | null) =>
+      enviarArquivo<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/document`, arquivo, { aoProgresso, campos: cardId ? { cardId } : undefined }),
+    adicionarLink: (id: string, corpo: { url: string; titulo?: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/link`, corpo),
+    adicionarFaq: (id: string, corpo: { pergunta: string; resposta: string; cardId?: string | null }) => api.post<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/faq`, corpo),
+    editarFaq: (id: string, itemId: string, corpo: { pergunta: string; resposta: string }) => api.put<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/${itemId}`, corpo),
+    /** Agentes que usam a base e em que revisão. Só na conta cliente: a Upp não tem esta rota. */
+    uso: (id: string, sinal?: AbortSignal) => api.get<UsoDaBase>(`${raiz}/${id}/uso`, { sinal }),
+    /** Só o item copiado do cadastro (produtos e serviços) tem o texto lido e editado na base. A leitura é só da conta cliente. */
+    textoDoItem: (id: string, itemId: string, sinal?: AbortSignal) => api.get<{ texto: string }>(`${raiz}/${id}/items/${itemId}/texto`, { sinal }),
+    editarTexto: (id: string, itemId: string, texto: string) => api.put<{ item: ItemBase; revisao: { id: string; numero: number } }>(`${raiz}/${id}/items/${itemId}`, { texto }),
+    arquivarItem: (id: string, itemId: string) => api.post<unknown>(`${raiz}/${id}/items/${itemId}/archive`),
+    tentarDeNovo: (id: string, itemId: string) => api.post<{ item: ItemBase }>(`${raiz}/${id}/items/${itemId}/retry`),
+  };
+}
+export type BasesApi = ReturnType<typeof basesApiDe>;
+
+/** As bases da própria empresa (conta cliente). As telas de base usam `useAmbienteBases().api`, que também serve à Upp. */
+export const basesApi = basesApiDe();

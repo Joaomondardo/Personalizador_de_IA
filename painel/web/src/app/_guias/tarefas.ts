@@ -1,7 +1,7 @@
 // Conteudo do guia do cliente, por tarefa (DEV-368).
 //
 // CLIENTE: "Guia funcional · Personalizador de Agentes" do Mateus (21/12/2026), copia do documento em
-// docs/referencia/guia-funcional-cliente-2026-12-21.pdf. Fiel ao documento (decisao do Ruda, 21/12): cada pagina e uma tarefa, na mesma
+// docs/referencia/guia-funcional-cliente-2026-12-21.pdf. Fiel ao documento (decisao do Ruda, 21/12), menos o item 5: cada pagina e uma tarefa, na mesma
 // ordem, com o mesmo texto, as mesmas capturas, tabelas e quadros. O negrito (`**`) segue o do documento. Adaptacoes para a tela:
 //   1. "pagina N" vira link para a tarefa ("tarefa N"); a coluna "Pagina" do sumario vira o link da linha.
 //   2. Sumario: "Clique em uma linha para abrir a pagina. Para voltar, use o link no rodape." vira o texto de `sumario.texto` abaixo
@@ -9,7 +9,8 @@
 //   3. Tarefa 3, quadro "O seu editor tem menos etapas?": saiu "Em Atendimento geral, a proxima etapa pode ser Identidade." O modelo
 //      Atendimento geral esta em RASCUNHO desde a migracao 0008 (esteira por agente) e nao aparece para o cliente.
 //   4. Capa: o subtitulo virou a descricao da pagina Guias (textos.ts). Data, publico e rodape ("Abrir Uppchannel") ficaram de fora.
-// Texto de tela citado (botoes, campos, etapas) conferido com o painel em 21/12.
+//   5. Trechos que nao batiam com a tela, corrigidos em 22/12 (o Joao liberou em 21/12): lista em docs/mapeamentos/formato-guia.md.
+// Texto de tela citado (botoes, campos, etapas) conferido com o painel em 22/12.
 //
 // O guia da equipe Upp nao fica no painel: o que esta aqui vai para o navegador de qualquer pessoa. O texto dele mora na API
 // (painel/api/src/modulos/guias) e so sai para uma conta da Upp. Nao o traga para ca (conferido por e2e/guia-separado.spec.ts).
@@ -103,7 +104,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         passos: [
           'Clique no **nome do agente** e confirme o perfil e a situação no cabeçalho.',
           'Em **Identidade**, edite o campo **Saudação**. Use {{nome}} e {{empresa}} para inserir os nomes cadastrados. Aguarde a indicação **Salvo às**.',
-          'Reabra o agente e confira o texto. Use **Testar** para revisar a primeira resposta antes de publicar.',
+          'Reabra o agente e confira o texto. Use o teste para revisar a primeira resposta antes de publicar. Se ele não estiver aberto ao lado do editor, clique em **Testar**.',
         ],
       },
       {
@@ -292,6 +293,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
           ['Dados cadastrais', 'Em Sobre a empresa, confira razão social, nome fantasia, CNPJ, setor, diferenciais e público-alvo.'],
           ['Canais de contato', 'Registre telefone, WhatsApp, e-mail, site, endereço e redes sociais para orientar quem pede outra forma de contato.'],
           ['Horário de funcionamento', 'Use Informar horário para indicar quando a empresa abre. Fora desse período, o agente continua atendendo.'],
+          ['Horário da equipe', 'Na etapa Horário do editor, indique quando sua equipe pode assumir a conversa. Esse horário vale só para aquele agente.'],
           ['Procedimento específico', 'Na base de conhecimento, registre o procedimento e vincule a revisão ao agente que deve consultá-la.'],
         ],
       },
@@ -299,7 +301,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'passos',
         titulo: 'Exemplo de alteração de horário',
         passos: [
-          'Abra **Sobre a empresa**. Se sua equipe atende das 8h às 12h e das 13h às 17h, confira os dois períodos e os dias de atendimento.',
+          'Abra **Sobre a empresa**. Se sua empresa abre das 8h às 12h e das 13h às 17h, confira os dois períodos e os dias de funcionamento.',
           'Em **Horário de funcionamento**, use **Informar horário**. Revise os demais campos antes de selecionar **Salvar alterações**.',
           'Confira a versão vigente e as mudanças pendentes. Use **Publicar** nessa tela quando os novos dados da empresa estiverem aprovados.',
         ],
@@ -324,7 +326,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'texto',
         texto:
-          'A habilidade libera uma ação. A regra explica em que situação o agente deve usá-la. Para encaminhar um atendimento, confira a permissão da empresa, o destino e a instrução do agente.',
+          'A habilidade libera uma ação. A regra explica em que situação o agente deve usá-la. Para encaminhar um atendimento, confira a permissão da empresa, o destino, a instrução do agente e o horário da equipe.',
       },
       {
         tipo: 'imagem',
@@ -339,6 +341,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
           'No menu lateral, abra **Habilidades**. Confira se a empresa permite **Transferir para equipe**.',
           'No editor do agente, abra **Habilidades**. Confira se a ação está ligada e quais equipes podem receber a conversa. Para uma pessoa específica, confira **Transferir para atendente**.',
           'Em **Regras**, revise as regras de conduta. Em **Outras regras ou restrições**, clique em **Adicionar regra** e descreva a situação e o destino. As regras fixas da Upp continuam valendo.',
+          'Em **Horário da equipe**, cadastre os dias e horários em que sua equipe pode assumir a conversa. Fora deles, o agente avisa antes de transferir.',
         ],
       },
       {
@@ -353,13 +356,13 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         colunas: ['Ação', 'O que conferir'],
         linhas: [
           ['Atualizar contato', 'Limite os campos que o agente pode gravar, como e-mail e etiquetas.'],
-          ['Trabalhar no CRM', 'Para mover, anotar ou marcar como ganho ou perdido, o agente precisa ter criado o card nessa conversa. Confira painel e etapas.'],
+          ['Criar card no CRM, Mover card no CRM, Anotar no card do CRM e Marcar card como ganho ou perdido', 'Para mover, anotar ou marcar como ganho ou perdido, o agente precisa ter criado o card nessa conversa. Confira painel e etapas.'],
           ['Concluir atendimento', 'Defina quando o assunto está resolvido e qual despedida será usada.'],
         ],
       },
     ],
     etapa: 'regras',
-    etapasRelacionadas: ['habilidades'],
+    etapasRelacionadas: ['habilidades', 'horarios'],
     publico: 'cliente',
     irParaEtapa: 'regras',
   },
@@ -401,7 +404,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'destaque',
         titulo: 'Antes de enviar uma imagem ou um PDF escaneado',
-        texto: 'A leitura de imagens e documentos digitalizados usa a chave da OpenAI da sua empresa. Remova dados pessoais sensíveis e confira se o arquivo está atualizado.',
+        texto: 'Imagens e documentos digitalizados são lidos por IA. Remova dados pessoais sensíveis e confira se o arquivo está atualizado.',
       },
     ],
     // A base se cria na tela Base de conhecimento (fora do editor); no editor, a tarefa aparece no Guia rapido da etapa Conhecimento.
@@ -413,7 +416,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
     id: 'vincular-base',
     capitulo: 'Agentes de IA / Conhecimento',
     titulo: 'Como vincular a base e resolver pendências',
-    sinonimos: ['bases do agente', 'cartões obrigatórios', 'revisão da base', 'informação antiga', 'botão adicionar desativado', 'processando'],
+    sinonimos: ['bases do agente', 'cards', 'cartões', 'revisão da base', 'informação antiga', 'botão adicionar desativado', 'processando'],
     blocos: [
       {
         tipo: 'texto',
@@ -423,16 +426,16 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'imagem',
         arquivo: 'conhecimento-pendencias',
-        descricao: 'Etapa Conhecimento com o aviso "Faltam 3 itens" e o cartão "O que o agente precisa saber".',
-        legenda: 'O painel indica o que falta para publicar. Os cartões obrigatórios variam conforme o perfil do agente.',
+        descricao: 'Etapa Conhecimento com o aviso "Faltam 3 itens" e o quadro "O que o agente precisa saber".',
+        legenda: 'O painel indica o que falta para publicar. Os cards obrigatórios variam conforme o perfil do agente.',
       },
       {
         tipo: 'passos',
         titulo: 'Como liberar os itens obrigatórios',
         passos: [
           'Em **Adicionar uma base**, localize a fonte correta e clique em **Adicionar**. Confira se ela aparece em **Bases do agente**.',
-          'Se houver cartões obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente.',
-          'Confira as pendências. Abra **Testar** e faça uma pergunta sobre o conteúdo da base. Compare a resposta com a informação cadastrada.',
+          'Se houver cards obrigatórios, abra **Como preencher** em cada um. Use **Adicionar resposta** para registrar a pergunta e a orientação correspondente. Se o card continuar como **Falta preencher**, clique em **Usar a revisão** com o número novo. Em alguns perfis, o card de produtos e serviços é preenchido na etapa **Produtos e serviços**.',
+          'Confira as pendências. No teste, faça uma pergunta sobre o conteúdo da base. Compare a resposta com a informação cadastrada.',
         ],
       },
       {
@@ -455,7 +458,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'destaque',
         titulo: 'O agente ainda usa informações antigas?',
-        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão mais recente**, confira as respostas e publique o agente novamente.',
+        texto: 'Cada mudança cria uma revisão da base. Em Conhecimento, escolha **Usar a revisão** com o número novo, confira as respostas e publique o agente novamente.',
       },
     ],
     etapa: 'conhecimento',
@@ -477,7 +480,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'imagem',
         arquivo: 'modelo-faixas',
         descricao: 'Etapa Modelo de IA com as faixas Econômica, Equilibrada e Avançada; a Avançada está marcada.',
-        legenda: 'O painel recomenda Equilibrada. Neste exemplo, a faixa escolhida é Avançada.',
+        legenda: 'O selo Recomendado varia conforme o perfil do agente. Neste exemplo, ele está em Equilibrada e a faixa escolhida é Avançada.',
       },
       {
         tipo: 'texto',
@@ -494,7 +497,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'passos',
         passos: [
-          'Abra **Testar** e use **Simular situação** para definir um nome e um telefone fictícios.',
+          'Se o teste não estiver aberto ao lado do editor, clique em **Testar**. Use **Simular situação** para definir um nome e um telefone fictícios.',
           'Envie uma pergunta por vez. Compare a resposta com as orientações da sua empresa. Use **Reiniciar conversa** para começar outro cenário.',
         ],
       },
@@ -533,7 +536,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         tipo: 'imagem',
         arquivo: 'editor-acoes',
         descricao: 'Barra do editor com os botões Guia rápido, Testar, Mais ações e Publicar.',
-        legenda: 'Use Testar para conferir as respostas e Mais ações para consultar o histórico.',
+        legenda: 'Use Testar para conferir as respostas e Mais ações para consultar o histórico. Com o teste aberto, o botão muda para Ocultar teste.',
       },
       {
         tipo: 'imagem',
@@ -547,7 +550,8 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
         passos: [
           'Confirme a empresa, o nome do agente e a versão vigente. Confira todas as alterações que sua equipe salvou no editor.',
           'Resolva as pendências indicadas. Confira também a revisão da base, as regras de transferência, a faixa de IA e a mensagem para falhas.',
-          'Valide o rascunho em **Testar**. Quando estiver tudo certo e o botão estiver disponível, selecione **Publicar**.',
+          'Valide o rascunho no teste. Quando estiver tudo certo e o botão estiver disponível, selecione **Publicar**.',
+          'Em **Revise antes de publicar**, confira o resumo de cada etapa e use **Editar** se precisar corrigir. Preencha a **Nota da publicação** com o que mudou e clique em **Publicar**.',
           'Volte à lista e confira o número e a data da versão publicada. Se o agente ainda não receber mensagens, verifique a integração na [tarefa 12](integracao).',
         ],
       },
@@ -588,7 +592,7 @@ export const TAREFAS_CLIENTE: readonly Tarefa[] = [
       {
         tipo: 'imagem',
         arquivo: 'integracao-webhook',
-        descricao: 'Aviso da janela Webhook do agente, quando o endereço ainda não foi gerado.',
+        descricao: 'Aviso da tela Integração sobre quem gera o endereço (webhook) de cada agente.',
         legenda: 'O gestor da sua empresa ou a Upp pode gerar o endereço do agente.',
       },
       {
