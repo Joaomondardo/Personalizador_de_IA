@@ -23,6 +23,7 @@ const TABELA: Record<string, string> = {
   'GET /tenants/:id/agents/:agentId/draft-revisions': 'MU',
   'POST /tenants/:id/agents/:agentId/token-estimate': 'MU',
   'GET /tenants/:id/agents/:agentId/registro': 'MU',
+  'GET /tenants/:id/agents/:agentId/review': 'MU',
   'GET /tenants/:id/agents/:agentId/validation': 'MU',
   'GET /tenants/:id/agents/:agentId/versions': 'MU',
   'GET /tenants/:id/agents/:agentId/versions/:n': 'MU',

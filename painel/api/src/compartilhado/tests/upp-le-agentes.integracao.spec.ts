@@ -19,6 +19,7 @@ const ROTAS = [
   'GET /tenants/:id/agents/:agentId',
   'GET /tenants/:id/agents/:agentId/draft-revisions',
   'GET /tenants/:id/agents/:agentId/registro',
+  'GET /tenants/:id/agents/:agentId/review',
   'GET /tenants/:id/agents/:agentId/validation',
   'GET /tenants/:id/agents/:agentId/versions',
   'GET /tenants/:id/agents/:agentId/versions/:n',
@@ -276,6 +277,12 @@ describe.each(PESSOAS)('$papel', ({ pessoaId, papel }) => {
     expect(agente.permissoes).toEqual({ editar: true, publicar: true, arquivar: true, restaurar: false });
     expect(agente.conhecimento.vinculos).toEqual([expect.objectContaining({ baseId: A.base, baseNome: 'Base MARCA-A' })]);
     expect((await ler('GET /tenants/:id/agents/:agentId/validation', A)).podePublicar).toBe(false);
+  });
+
+  it('a revisão final é a mesma do gestor, e diz que a Upp pode corrigir os dados da empresa', async () => {
+    const doGestor = (await chamar(a, A.gestor, 'GET', `/agents/${A.agente}/review`)).corpo as Json;
+    const daUpp = await ler('GET /tenants/:id/agents/:agentId/review', A);
+    expect(daUpp).toMatchObject({ rascunhoRevisao: doGestor.rascunhoRevisao, vigente: doGestor.vigente, estado: doGestor.estado, empresa: { situacao: doGestor.empresa.situacao, podeEditar: true } });
   });
 
   it('nenhuma resposta traz chave de provedor (inteira, cifrada ou o final) nem o endereço do webhook', async () => {
