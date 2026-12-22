@@ -19,7 +19,7 @@ Entrada (JSON):
 | `conversa_id` | string | Conversa no Uppchannel (produção) ou `test_sessions.id` (teste) |
 | `mensagem` | string | Texto recebido; áudio já chega transcrito |
 | `contato` | `{ "nome": string, "telefone": string }` | Dados básicos permitidos ao agente. No teste, é o `contatoTeste` do chat (ou o contato fictício padrão): o motor o devolve em `consultar_contato`. Nunca vai a log |
-| `empresa` | `{ "dados": string, "publico_alvo": string, "fuso"?: string }`, opcional | Dados ATUAIS do cadastro da empresa, já formatados pelo painel (`montarDadosEmpresaDoPrompt`), lidos a cada execução (produção e teste). `dados` é `""` quando a empresa não tem nenhum dado; `publico_alvo` nunca é vazio (traz a linha neutra fixa quando não há público-alvo). Até 20000 e 5000 caracteres. O motor só troca os marcadores do prompt (seção "Dados da empresa no prompt"). `fuso` (Frente H, opcional, até 64 caracteres): fuso IANA da empresa (hoje sempre `America/Sao_Paulo`); a data e a hora atuais do prompt e da habilidade `interpretar_datas` vão nele. Ausente, vazio ou desconhecido pelo `zoneinfo` = o fuso do manifesto (painel antigo continua aceito). Nunca vai a log |
+| `empresa` | `{ "dados": string, "publico_alvo": string, "fuso"?: string, "nome"?: string }`, opcional | Dados ATUAIS do cadastro da empresa, já formatados pelo painel (`montarDadosEmpresaDoPrompt`), lidos a cada execução (produção e teste). `dados` é `""` quando a empresa não tem nenhum dado; `publico_alvo` nunca é vazio (traz a linha neutra fixa quando não há público-alvo). Até 20000 e 5000 caracteres. O motor só troca os marcadores do prompt (seção "Dados da empresa no prompt"). `fuso` (Frente H, opcional, até 64 caracteres): fuso IANA da empresa (hoje sempre `America/Sao_Paulo`); a data e a hora atuais do prompt e da habilidade `interpretar_datas` vão nele. Ausente, vazio ou desconhecido pelo `zoneinfo` = o fuso do manifesto (painel antigo continua aceito). `nome` (SAU-4, opcional, até 500 caracteres; o painel corta em 200): nome da empresa, o mesmo da linha `Empresa:`, para a saudação e o encerramento. Ausente ou vazio = "nossa empresa". Nunca vai a log |
 | `contato_id` | string, opcional | Id do contato no canal (`contact.id` do Uppchannel), até 500 caracteres. Só o motor o usa: no modo de memória "contato" (manifesto `memoria.modo`) ele compõe o `thread_id` (seção 5). Ausente ou vazio, o motor usa a memória por sessão. O painel o envia sempre que o evento o traz; o chat de teste não envia. Dado pessoal: nunca vai a log (nem como `thread_id`) |
 | `agora` | string ISO 8601, opcional | Só no teste: horário simulado, usado por `interpretar_datas`. Vem de `agoraSimulado` do chat de teste, só quando o horário cai dentro do atendimento do rascunho (fora dele o painel responde sem chamar o motor) |
 
@@ -171,10 +171,10 @@ da entrada (a regra de montagem do texto fica só no painel; o motor apenas subs
 | `# AUDIÊNCIA (A)` + linha em branco + marcador | `{{PUBLICO_ALVO_ATUAL}}` | `empresa.publico_alvo` |
 
 - Só vale a posição fixa (título + marcador): o compilador escapa `#` no começo de linha de qualquer texto do cliente e desfaz os
-  três marcadores (`{ {X} }`), então texto do cliente nunca forma essa posição. A troca é uma passada só (o texto trocado não é
+  dois marcadores e o da data e hora (`{ {X} }`), então texto do cliente nunca forma essa posição. A troca é uma passada só (o texto trocado não é
   reexaminado) e acontece ANTES da troca da data e hora.
 - Bloco da empresa (EMP-4, DEV-364): dentro do bloco delimitado, na ordem, `Empresa: <nome fantasia>` (vazio = nome interno da conta;
-  o marcador `{{empresa}}` previsto no SAU-4 usa o mesmo nome, `nomeDaEmpresaNasInstrucoes` do painel), `Razão social:`, `Setor:`,
+  o `{{empresa}}` da saudação e do encerramento usa o mesmo nome, `nomeDaEmpresaNasInstrucoes` do painel), `Razão social:`, `Setor:`,
   `Produtos e serviços:` e `Diferenciais:` (campo vazio = sem linha, todos neutralizados). O CNPJ não entra. Logo depois do fechamento do
   bloco vem a instrução fixa de uso dos dados (constante `INSTRUCAO_DADOS_EMPRESA` do painel, fora do bloco do cliente): os dados são
   informação confirmada e respondem ao contato mesmo quando a base não traz o assunto, sem acrescentar nada. Com razão social, em seguida
@@ -211,14 +211,35 @@ da entrada (a regra de montagem do texto fica só no painel; o motor apenas subs
 - `empresa` ausente (o painel sempre envia; o padrão existe para o motor nunca deixar marcador literal no prompt): `dados` = vazio e `publico_alvo` = a linha neutra "Contatos que procuram a empresa pelo canal de atendimento.".
 - Só as posições fixas do compilador contam: prompt sem elas não é alterado. Painel e motor são implantados juntos (a v2 não convive com versões anteriores de um nem de outro).
 
+#### Saudação e encerramento (SAU-4, DEV-364)
+
+A saudação e o encerramento que o cliente escreve no agente entram no bloco `# CONTEXTO (C)`, depois de `## Identidade`, numa seção do
+compilador: a instrução fixa e, logo depois, os textos delimitados como do cliente. São orientação: **nem o painel nem o motor os enviam
+como mensagem**, nem quando o agente conclui o atendimento sem escrever a despedida.
+
+- Título: `## Saudação e encerramento`; `## Saudação` quando o encerramento está vazio (a seção não fala dele); `## Encerramento` quando só
+  ele existe (rascunho em teste). Sem nenhum dos dois, a seção não existe.
+- `{{nome}}` é trocado na compilação pelo nome do agente. `{{empresa}}` vira o marcador do sistema `U+2063` + `nossa empresa` + `U+2063`
+  (constante `MARCADOR_NOME_EMPRESA`, nos dois lados), trocado pelo motor a cada execução por `empresa.nome`: publicado no atendimento,
+  rascunho no teste. Mudar o nome da empresa vale na mensagem seguinte, sem publicar o agente de novo.
+- O motor só troca o marcador dentro dessa seção, na mesma passada dos outros dois. O painel tira o `U+2063` de todo texto do cliente
+  (`neutralizar`), então o cliente não forma o marcador. O nome entra numa linha só, sem `<`, `>`, `{` nem `}`.
+- Compatibilidade, sem subir `versao_contrato`: motor novo com painel antigo (sem `nome`) põe o texto neutro **"nossa empresa"**; painel
+  novo com motor antigo mostra o mesmo texto, porque o marcador é ele próprio entre dois caracteres invisíveis. Em nenhum caso aparece
+  marcador cru. Prompt sem a seção (versão publicada antes) não é alterado.
+- Primeira mensagem: com memória por sessão, um atendimento novo chega ao modelo sem histórico, e ele sabe que é a primeira. **Limite
+  conhecido:** com memória por contato, as mensagens dos atendimentos anteriores chegam junto e nada diz ao modelo que o atendimento é
+  novo; ele pode não cumprimentar de novo. A solução espera decisão do João (`docs/especificacoes/dev-364-saudacao-e-pesquisa.md`, seção 5).
+
 #### Ordem do prompt e cache de prefixo
 
 O provedor cobra com desconto o PREFIXO do prompt que se repete idêntico entre chamadas (cache automático). Por isso o prompt compilado
-vai do mais estável ao mais variável, em blocos de nível 1 separados por `---`: `# REGRAS PROTEGIDAS`, `# CONTEXTO (C)` (função e identidade),
+vai do mais estável ao mais variável, em blocos de nível 1 separados por `---`: `# REGRAS PROTEGIDAS`, `# CONTEXTO (C)` (função, identidade, saudação e encerramento),
 `# OBJETIVO (O)`, `# ESTILO (S)`, `# TOM (T)`, `# RESPOSTA (R)` e `# REGRAS DO CLIENTE` (tudo isto só muda quando o agente é publicado);
 depois o que o motor troca a cada execução: `# AUDIÊNCIA (A)` (marcador do público-alvo) e `# INFORMAÇÕES ATUAIS` (`## Dados da empresa`
 e, por último, `## Data e hora`, que muda a cada minuto); e a frase final fixa, curta, deixada por último de propósito (reforça a precedência das
-regras protegidas depois de todo texto do cliente).
+regras protegidas depois de todo texto do cliente). O nome da empresa na saudação e no encerramento também é trocado pelo motor, mas é igual em
+todas as chamadas da empresa: o prefixo só muda quando ela troca o nome.
 
 - O motor localiza os marcadores pelo texto fixo (título + marcador, `LINHA_FIXA_DATA_HORA`), nunca pela posição.
 - Outros trechos que o motor acrescenta ao prompt de sistema: o aviso do fecho do teto (`AVISO_FECHO`, só na última chamada, depois de todo o

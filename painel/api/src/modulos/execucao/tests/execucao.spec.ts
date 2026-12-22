@@ -164,6 +164,16 @@ describe('MotorHttpAdapter (sem rede: fetch de dublê)', () => {
     expect(corpo(1)).not.toHaveProperty('empresa');
   });
 
+  it('SAU-4: o nome da empresa vai em `empresa.nome` quando existe (sem ele, o campo nem é enviado)', async () => {
+    const fetchFn = vi.fn(async () => json(respostaMotor));
+    const adaptador = new MotorHttpAdapter(config, fetchFn as unknown as typeof fetch);
+    const corpo = (i: number) => JSON.parse((fetchFn.mock.calls[i] as unknown as [string, RequestInit])[1].body as string) as Record<string, unknown>;
+    await adaptador.executar({ ...entrada(), empresa: { dados: 'D', publicoAlvo: 'P', nome: 'Loja Alfa' } }, 'req-12345678');
+    await adaptador.executar({ ...entrada(), empresa: { dados: 'D', publicoAlvo: 'P' } }, 'req-12345678');
+    expect(corpo(0).empresa).toEqual({ dados: 'D', publico_alvo: 'P', nome: 'Loja Alfa' });
+    expect(corpo(1).empresa).toEqual({ dados: 'D', publico_alvo: 'P' });
+  });
+
   it('Frente H: o fuso da empresa vai em `empresa.fuso` quando existe (sem ele, o campo nem é enviado)', async () => {
     const fetchFn = vi.fn(async () => json(respostaMotor));
     await new MotorHttpAdapter(config, fetchFn as unknown as typeof fetch).executar(

@@ -1,6 +1,6 @@
 import type { ConfigAgente, ManifestoExecucao } from '../config-agente';
 import { type Codificacao, type Codificador, codificacaoDoModelo, contarTokens, type MetodoContagem, type ModeloParaContagem } from './contagem-tokens';
-import { temasEvitarValem } from './prompt-compiler';
+import { NOME_EMPRESA_NEUTRO, temasEvitarValem } from './prompt-compiler';
 import { FERRAMENTAS_DE_LEITURA, tokensDaFerramenta } from './ferramentas-tokens';
 import { chamadasPorResposta, CHAMADAS_POR_RESPOSTA } from './teto-tokens';
 
@@ -212,11 +212,12 @@ export function estimarConsumoPorMensagem(e: EntradaEstimativa): EstimativaConsu
 /** Troca os marcadores do sistema pelos dados ATUAIS da empresa e pela data de referência (como o motor faz a cada execução). */
 export function prepararPromptParaContagem(
   prompt: string,
-  marcadores: { dataHora: string; dadosEmpresa: string; publicoAlvo: string },
-  dados: { dados: string; publicoAlvo: string },
+  marcadores: { dataHora: string; dadosEmpresa: string; publicoAlvo: string; nomeEmpresa: string },
+  dados: { dados: string; publicoAlvo: string; nome?: string },
 ): string {
   return prompt
     .split(marcadores.dataHora).join(DATA_HORA_DE_REFERENCIA)
     .split(marcadores.dadosEmpresa).join(dados.dados)
-    .split(marcadores.publicoAlvo).join(dados.publicoAlvo);
+    .split(marcadores.publicoAlvo).join(dados.publicoAlvo)
+    .split(marcadores.nomeEmpresa).join(dados.nome || NOME_EMPRESA_NEUTRO);
 }

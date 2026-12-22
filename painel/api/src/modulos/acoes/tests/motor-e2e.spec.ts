@@ -10,7 +10,9 @@
  */
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { type INestApplication, Logger, Module } from '@nestjs/common';
 import { Global } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -22,6 +24,9 @@ import { ContextoAcesso } from '../../../compartilhado/domain/contexto-acesso';
 import { configurarExpress } from '../../../compartilhado/http/configurar-express';
 import { middlewareRequestId } from '../../../compartilhado/http/request-id.middleware';
 import { carregarAmbiente } from '../../../compartilhado/infrastructure/ambiente';
+import { empresaParaInstrucoes } from '../../agentes/domain/services/empresa-nas-instrucoes';
+import { compilarPrompt, montarDadosEmpresaDoPrompt } from '../../agentes/domain/services/prompt-compiler';
+import { configDeTeste, entradaDeTeste } from '../../agentes/tests/fixtures';
 import { AgentesApi, type SnapshotAcao } from '../../agentes/application/api/agentes.api';
 import { AtendimentoModule } from '../../atendimento/atendimento.module';
 import { JOB_PROCESSAR_MENSAGEM } from '../../atendimento/domain/atendimento';
@@ -55,6 +60,10 @@ const perfilId = randomUUID();
 const agenteId = randomUUID();
 const versaoId = randomUUID();
 const snapshotTesteId = randomUUID();
+
+/** O motor sobe por `motor/tests/motor_com_registro.py`: o mesmo serviço, que também grava aqui as mensagens que o modelo recebe (SAU-4). */
+const pastaRegistro = mkdtempSync(join(tmpdir(), 'e2e-motor-'));
+const REGISTRO_MODELO = join(pastaRegistro, 'modelo.jsonl');
 
 const manifesto = (habilidades: string[]) => ({
   versao_contrato: 1, provedor_id: null, provedor_tipo: 'demonstracao', modelo: 'demo', esforco: null, formatacao: null,
@@ -173,11 +182,11 @@ beforeAll(async () => {
   // Padrão: `uv run`. Onde o lançador da venv é bloqueado (Windows com Controle Inteligente de Aplicativos), E2E_MOTOR_PYTHON aponta o
   // interpretador do uv e E2E_MOTOR_PYTHONPATH o site-packages da venv (LEIAME do motor).
   const python = process.env.E2E_MOTOR_PYTHON;
-  const [comando, args] = python ? [python, ['-m', 'motor']] : ['uv', ['run', 'python', '-m', 'motor']];
+  const [comando, args] = python ? [python, ['tests/motor_com_registro.py']] : ['uv', ['run', 'python', 'tests/motor_com_registro.py']];
   const extra = process.env.E2E_MOTOR_PYTHONPATH ? { PYTHONPATH: process.env.E2E_MOTOR_PYTHONPATH, PYTHONDONTWRITEBYTECODE: '1' } : {};
   motor = spawn(comando, args, {
     cwd: resolve(RAIZ, 'motor'),
-    env: { ...process.env, ...extra, MOTOR_MODO: 'demonstracao', MOTOR_PORTA: String(PORTA_MOTOR), GATEWAY_URL: URL_GATEWAY },
+    env: { ...process.env, ...extra, MOTOR_MODO: 'demonstracao', MOTOR_PORTA: String(PORTA_MOTOR), GATEWAY_URL: URL_GATEWAY, E2E_REGISTRO_MODELO: REGISTRO_MODELO },
     stdio: 'ignore',
     windowsHide: true,
   });
@@ -185,6 +194,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
+  rmSync(pastaRegistro, { recursive: true, force: true });
   if (!E2E) return;
   pararMotor();
   await app?.close();
@@ -222,6 +232,39 @@ describe.runIf(E2E)('motor Python real + gateway de ações', () => {
     expect(t.rows[0]).toMatchObject({ modo: 'PRODUCAO', status: 'ok', modelo: 'demonstracao', demonstracao: true, tokens_entrada: 0 });
     expect(JSON.stringify(t.rows)).not.toContain('atendente');
   });
+
+  it('SAU-4: as instruções que chegam ao modelo têm a saudação e o encerramento já com o nome e a empresa, sem nenhum "{{"', async () => {
+    const config = configDeTeste({ identidade: { nome: 'Lia', assinar: false, saudacao: 'Oi! Eu sou {{nome}}, da {{empresa}}. Pode falar com {{nome}}!', encerramento: 'A {{empresa}} agradece.' } });
+    const { prompt } = compilarPrompt(entradaDeTeste(config));
+    const versao = randomUUID();
+    const teste = randomUUID();
+    await dono.query(
+      `INSERT INTO agent_versions (id, agent_id, tenant_id, numero, config, prompt_compilado, execucao, hash, nota, autor_id, autor_nome) VALUES ($1, $2, $3, 2, '{}', $4, $5, $6, 'e2e', $7, 'E2E')`,
+      [versao, agenteId, tenantId, prompt, JSON.stringify(manifesto(TODAS)), randomUUID(), randomUUID()],
+    );
+    await dono.query(`INSERT INTO test_snapshots (id, agent_id, tenant_id, hash, config, prompt_compilado, execucao) VALUES ($1, $2, $3, $4, '{}', $5, $6)`, [teste, agenteId, tenantId, randomUUID(), prompt, JSON.stringify(manifesto(TODAS))]);
+    const empresa = (nomeFantasia: string) =>
+      montarDadosEmpresaDoPrompt(empresaParaInstrucoes({ nomeInterno: 'Conta', produtos: '', dados: { razaoSocial: '', nomeFantasia, setor: '', diferenciais: '', publicoAlvo: '' } }));
+    const instrucoes = async (mudancas: Record<string, unknown>): Promise<string> => {
+      const mensagem = `oi ${randomUUID()}`;
+      expect(await execucao.executar(ctx(), entrada({ mensagem, ...mudancas }))).toMatchObject({ status: 'ok', demonstracao: true });
+      const chamadas = readFileSync(REGISTRO_MODELO, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Array<{ tipo: string; texto: string }>);
+      const minha = chamadas.find((c) => c.some((m) => m.tipo === 'human' && m.texto === mensagem))!;
+      return minha.find((m) => m.tipo === 'system')!.texto;
+    };
+
+    const atendimento = await instrucoes({ snapshotId: versao, empresa: empresa('Loja Publicada') });
+    expect(atendimento).toContain('Saudação ao iniciar a conversa: Oi! Eu sou Lia, da Loja Publicada. Pode falar com Lia!\nEncerramento: A Loja Publicada agradece.');
+    expect(atendimento).not.toContain('{{');
+    expect(atendimento).not.toContain('\u2063');
+    // Mesma versão publicada, outro nome de empresa: muda na mensagem seguinte.
+    expect(await instrucoes({ snapshotId: versao, empresa: empresa('Loja Nova') })).toContain('Eu sou Lia, da Loja Nova.');
+    // Painel que não manda o nome: texto neutro.
+    expect(await instrucoes({ snapshotId: versao, empresa: { dados: '', publicoAlvo: 'P' } })).toContain('Eu sou Lia, da nossa empresa.');
+    const noTeste = await instrucoes({ modo: 'teste', snapshotId: teste, empresa: empresa('Loja do Rascunho') });
+    expect(noTeste).toContain('Eu sou Lia, da Loja do Rascunho.');
+    expect(noTeste).not.toContain('{{');
+  }, 60_000);
 
   it('teste: sem ação alguma pelo gateway', async () => {
     const e = entrada({ modo: 'teste', snapshotId: snapshotTesteId });

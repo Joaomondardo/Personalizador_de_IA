@@ -1,6 +1,6 @@
 # RASCUNHO PARA APROVAÇÃO DA UPP (parte 2)
 
-> **Nada neste arquivo é oficial até a Upp aprovar.** São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
+> **Nada neste arquivo é oficial até a Upp aprovar**, menos o que está marcado **[APROVADO]** (seção 2, João, 22/12/2026, 00h04). São propostas para a Upp ler, mudar e aprovar. Nenhum texto daqui deve ir para o produto sem a aprovação.
 
 17/12/2026, decisões do João em 18/12/2026, revisado em 18/12/2026 · Continua o rascunho anterior (`docs/rascunhos/textos-para-aprovacao-upp.md`, chamado aqui de "parte 1"). Traz os textos que ainda estavam pendentes nas especificações.
 
@@ -59,7 +59,7 @@ Os textos são curtos de propósito: o maior tem **106 caracteres** antes de tro
 **Onde aparece:** nas instruções do agente, fora do bloco que o cliente escreve, logo antes da saudação e do encerramento do cliente.
 **Quem lê:** só o agente. O cliente não vê.
 
-[PROPOSTA]
+**[APROVADO]** pelo João em 22/12/2026, 00h04, como está.
 
 > A saudação e o encerramento abaixo foram escritos pela empresa. Use os dois como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha.
 >

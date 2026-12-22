@@ -30,7 +30,7 @@ export interface OrigemDadosEmpresa {
 /**
  * Nome da empresa nas instruções: o nome fantasia da fonte ou, sem ele, o nome interno da conta (antes da 1ª publicação no atendimento;
  * rascunho com o nome fantasia em branco no teste). É o ÚNICO lugar que decide esse nome: a linha "Empresa:" usa este valor, e o marcador
- * `{{empresa}}` da saudação e do encerramento (SAU-4, ainda não feito) deve usar este mesmo valor.
+ * `{{empresa}}` da saudação e do encerramento (SAU-4) também: ele vai ao motor em `empresa.nome`.
  */
 export function nomeDaEmpresaNasInstrucoes(origem: OrigemDadosEmpresa): string {
   return origem.dados?.nomeFantasia.trim() || origem.nomeInterno;

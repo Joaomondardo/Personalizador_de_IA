@@ -27,6 +27,8 @@ class EmpresaEntrada(BaseModel):
     publico_alvo: str = Field(max_length=5_000, repr=False)
     # Frente H: fuso IANA da empresa para a data e hora atuais. Opcional; desconhecido é ignorado (vale o do manifesto), nunca erro.
     fuso: str | None = Field(default=None, max_length=64)
+    # SAU-4: nome da empresa na saudação e no encerramento. Opcional; ausente ou vazio vale o texto neutro.
+    nome: str | None = Field(default=None, max_length=500, repr=False)
 
 
 class CorpoExecutar(BaseModel):
@@ -60,6 +62,7 @@ class CorpoExecutar(BaseModel):
                     dados=self.empresa.dados,
                     publico_alvo=self.empresa.publico_alvo,
                     fuso=self.empresa.fuso if fuso_valido(self.empresa.fuso) else None,
+                    nome=self.empresa.nome,
                 )
                 if self.empresa
                 else None

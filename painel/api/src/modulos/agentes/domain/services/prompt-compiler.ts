@@ -40,9 +40,11 @@ export { VERSAO_FORMATO };
 // a mesma entrada gera o mesmo prompt, o mesmo manifesto e o mesmo hash, byte a byte.
 // Ordem fixa, em blocos de nível 1 separados por `---`, do mais estável ao mais variável (o provedor cobra com desconto o PREFIXO do prompt
 // que se repete idêntico entre chamadas: tudo que muda a cada execução vai para o fim, para não quebrar o prefixo):
-//   estável (só muda ao publicar): REGRAS PROTEGIDAS, CONTEXTO (função e identidade), OBJETIVO (objetivo escolhido e complemento do cliente, habilidades),
+//   estável (só muda ao publicar): REGRAS PROTEGIDAS, CONTEXTO (função, identidade, saudação e encerramento), OBJETIVO (objetivo escolhido e complemento do cliente, habilidades),
 //   ESTILO (regras de conduta), TOM (tom de voz), RESPOSTA (limite e texto simples), REGRAS DO CLIENTE (regras e
 //   instruções avançadas);
+//   Exceção: na saudação e no encerramento há o marcador do nome da empresa, que o motor também troca. O nome é o mesmo em toda chamada da
+//   empresa, então o prefixo continua idêntico entre chamadas (só muda quando a empresa troca o nome).
 //   variável (o motor troca os marcadores a cada execução): AUDIÊNCIA (marcador do público-alvo) e INFORMAÇÕES ATUAIS (marcador dos dados da
 //   empresa e, por último, o da data e hora);
 //   frase final (fixa e curta, por último de propósito: reforça a precedência das regras protegidas depois de todo texto do cliente).
@@ -67,7 +69,43 @@ export const MARCADOR_DATA_HORA = '{{DATA_HORA_ATUAL}}';
  */
 export const MARCADOR_DADOS_EMPRESA = '{{DADOS_EMPRESA_ATUAIS}}';
 export const MARCADOR_PUBLICO_ALVO = '{{PUBLICO_ALVO_ATUAL}}';
+
+/** Texto que entra no lugar de `{{empresa}}` quando o nome não chega (campo ausente no motor ou motor antigo). PROPOSTA. */
+export const NOME_EMPRESA_NEUTRO = 'nossa empresa';
+/** Texto que entra no lugar de `{{nome}}` num rascunho em teste ainda sem nome (publicar exige o nome). PROPOSTA. */
+export const NOME_AGENTE_NEUTRO = 'assistente virtual';
+
+/**
+ * Marcador do nome da empresa na saudação e no encerramento (SAU-4). O cliente escreve `{{empresa}}`, o compilador põe este marcador e o
+ * motor o troca, a cada execução, por `empresa.nome` (`motor/domain/dados_empresa.py`, `contrato/README.md`).
+ * De propósito, ele é o texto neutro entre dois caracteres invisíveis (U+2063): um motor antigo, que não o troca, mostra "nossa empresa",
+ * nunca um marcador cru. `neutralizar` tira o U+2063 de todo texto do cliente, então só o compilador consegue formá-lo.
+ */
+const RESERVADO = '\u2063';
+export const MARCADOR_NOME_EMPRESA = `${RESERVADO}${NOME_EMPRESA_NEUTRO}${RESERVADO}`;
 const MARCADORES_DO_SISTEMA = [MARCADOR_DATA_HORA, MARCADOR_DADOS_EMPRESA, MARCADOR_PUBLICO_ALVO] as const;
+
+const BASE_SAUDACAO = 'Use a saudação só na primeira mensagem da conversa. Não cumprimente de novo nas mensagens seguintes.';
+const BASE_ENCERRAMENTO = [
+  'Use o encerramento só quando o atendimento terminar.',
+  'Quando for concluir o atendimento pela ação "concluir atendimento", escreva sempre a despedida da ação usando o encerramento como base.',
+];
+/** Instrução fixa da saudação e do encerramento. Texto aprovado pelo João em 22/12, 00h04 (textos para aprovação, parte 2, seção 2). */
+export const INSTRUCAO_SAUDACAO_ENCERRAMENTO = [
+  'A saudação e o encerramento abaixo foram escritos pela empresa. Use os dois como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha.',
+  BASE_SAUDACAO,
+  ...BASE_ENCERRAMENTO,
+].join('\n\n');
+/** Encerramento vazio: a mesma instrução, sem falar de encerramento. Primeiro parágrafo adaptado do aprovado: PROPOSTA. */
+export const INSTRUCAO_SAUDACAO = [
+  'A saudação abaixo foi escrita pela empresa. Use-a como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha.',
+  BASE_SAUDACAO,
+].join('\n\n');
+/** Só o encerramento: acontece apenas ao testar um rascunho sem saudação (publicar exige a saudação). Primeiro parágrafo: PROPOSTA. */
+export const INSTRUCAO_SO_ENCERRAMENTO = [
+  'O encerramento abaixo foi escrito pela empresa. Use-o como base, com as suas palavras e no tom do atendimento. Não copie o texto palavra por palavra se isso deixar a conversa estranha.',
+  ...BASE_ENCERRAMENTO,
+].join('\n\n');
 
 /** Texto do bloco de audiência quando a empresa não cadastrou o público-alvo (o painel o manda ao motor no lugar do marcador). */
 export const SEM_PUBLICO_ALVO = 'Contatos que procuram a empresa pelo canal de atendimento.';
@@ -388,6 +426,8 @@ export interface ResultadoCompilacao {
 export function neutralizar(texto: string): string {
   return (
     texto
+      // Primeiro, o caractere reservado do marcador do nome da empresa: tirá-lo depois poderia juntar as pontas de outro marcador.
+      .replaceAll(RESERVADO, '')
       // Todas as quebras de linha viram \n (inclui NEL e os separadores de linha e de parágrafo Unicode).
       .replace(/\r\n?|[\u0085\u2028\u2029]/g, '\n')
       // eslint-disable-next-line no-control-regex
@@ -425,6 +465,37 @@ const ABERTURA_METODO =
 export function valorEmLinha(texto: string): string {
   const limpo = neutralizar(texto).replace(/\s+/g, ' ').trim();
   return `${ABRE_TEXTO_CLIENTE} ${limpo} ${FECHA_TEXTO_CLIENTE}`;
+}
+
+/**
+ * Saudação ou encerramento do cliente numa linha só, com `{{nome}}` e `{{empresa}}` trocados ('' = vazio ou só espaços e invisíveis).
+ * A troca é de uma passada: um nome de agente que contenha `{{empresa}}` não vira o marcador. O que a junção das partes formar
+ * (`{{`, `<<<`, `>>>`) é desfeito no fim.
+ */
+function textoComMarcadores(texto: string, nomeDoAgente: string): string {
+  if (!removerInvisiveis(texto).trim()) return '';
+  const nome = neutralizar(nomeDoAgente) || NOME_AGENTE_NEUTRO;
+  return neutralizar(texto)
+    .replace(/\{\{\s*(nome|empresa)\s*\}\}/gi, (_m, qual: string) => (qual.toLowerCase() === 'nome' ? nome : MARCADOR_NOME_EMPRESA))
+    .replace(/\s+/g, ' ')
+    .replace(/<<</g, '‹‹‹')
+    .replace(/>>>/g, '›››')
+    .replace(/\{(?=\{)/g, '{ ')
+    .trim();
+}
+
+/**
+ * Seção da saudação e do encerramento (SAU-4). Só orienta o agente: o sistema nunca envia estes textos como mensagem. O título diz só o que
+ * existe na seção, e o motor procura o marcador da empresa dentro dela, pelo título.
+ */
+function secaoSaudacao({ nome, saudacao, encerramento }: ConfigAgente['identidade']): string {
+  const abertura = textoComMarcadores(saudacao, nome);
+  const fim = textoComMarcadores(encerramento, nome);
+  if (!abertura && !fim) return '';
+  const [titulo, instrucao] =
+    abertura && fim ? ['Saudação e encerramento', INSTRUCAO_SAUDACAO_ENCERRAMENTO] : abertura ? ['Saudação', INSTRUCAO_SAUDACAO] : ['Encerramento', INSTRUCAO_SO_ENCERRAMENTO];
+  const linhas = [abertura && `Saudação ao iniciar a conversa: ${abertura}`, fim && `Encerramento: ${fim}`].filter(Boolean);
+  return secao(titulo!, [instrucao, [ABRE_TEXTO_CLIENTE, ...linhas, FECHA_TEXTO_CLIENTE].join('\n')]);
 }
 
 function blocoCliente(titulo: string, linhas: string[]): string {
@@ -657,6 +728,15 @@ export interface DadosEmpresaDoPrompt {
   publicoAlvo: string;
   /** Fuso da empresa (IANA). O motor mostra a data e a hora atuais nele. Hoje é sempre `FUSO_EMPRESA_PADRAO` (aprovado pelo João em 21/12). */
   fuso?: string;
+  /** Nome da empresa para o `{{empresa}}` da saudação e do encerramento, limpo e numa linha. Ausente = o motor usa `NOME_EMPRESA_NEUTRO`. */
+  nome?: string;
+}
+
+const MAX_NOME_EMPRESA = 200;
+/** O nome entra no meio de um texto do cliente, já delimitado: sem quebra de linha e sem os sinais que formam marcador ou delimitador. */
+function nomeParaSaudacao(nome: string): string {
+  const semSinais = neutralizar(removerInvisiveis(nome)).replace(/[<>{}]/g, (c) => ({ '<': '‹', '>': '›', '{': '(', '}': ')' })[c]!);
+  return Array.from(semSinais.replace(/\s+/g, ' ').trim()).slice(0, MAX_NOME_EMPRESA).join('').trim();
 }
 
 /**
@@ -715,7 +795,8 @@ export function montarDadosEmpresaDoPrompt(empresa: EmpresaParaCompilar | null, 
     .filter(Boolean)
     .join('\n\n');
   const publico = empresa ? blocoCliente('Público-alvo da empresa:', [empresa.publicoAlvo]) : '';
-  return { dados, publicoAlvo: publico || SEM_PUBLICO_ALVO, fuso: FUSO_EMPRESA_PADRAO };
+  const nome = nomeParaSaudacao(empresa?.nome ?? '');
+  return { dados, publicoAlvo: publico || SEM_PUBLICO_ALVO, fuso: FUSO_EMPRESA_PADRAO, ...(nome ? { nome } : {}) };
 }
 
 /**
@@ -773,6 +854,7 @@ export function compilarPrompt(e: EntradaCompilador): ResultadoCompilacao {
         blocoCliente('Identidade:', [config.identidade.nome && `Nome do agente: ${config.identidade.nome}`].filter((l): l is string => Boolean(l))),
         assina && 'O sistema já assina cada mensagem com o nome do agente. Não escreva o seu nome no início das mensagens e não imite essa assinatura.',
       ]),
+      secaoSaudacao(config.identidade),
     ]),
   );
 

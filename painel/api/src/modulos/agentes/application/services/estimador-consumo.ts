@@ -3,7 +3,7 @@ import type { ContextoAcesso } from '../../../../compartilhado/domain/contexto-a
 import type { TransacaoCtx } from '../../../../compartilhado/domain/transacao';
 import { codificacaoDoModelo } from '../../domain/services/contagem-tokens';
 import { type EstimativaConsumo, estimarConsumoPorMensagem, prepararPromptParaContagem } from '../../domain/services/estimativa-consumo';
-import { MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_PUBLICO_ALVO, type DadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
+import { MARCADOR_DADOS_EMPRESA, MARCADOR_DATA_HORA, MARCADOR_NOME_EMPRESA, MARCADOR_PUBLICO_ALVO, type DadosEmpresaDoPrompt } from '../../domain/services/prompt-compiler';
 import { CODIFICADOR_TOKENS, type CodificadorTokens } from '../ports/codificador-tokens.port';
 import { DadosEmpresaPromptUseCase } from '../use-cases/dados-empresa-prompt.use-case';
 import type { Avaliacao } from './avaliador-agente';
@@ -39,7 +39,7 @@ export class EstimadorConsumo {
       const modelo = { provedorTipo: execucao.provedor_tipo, id: execucao.modelo };
       const prompt = prepararPromptParaContagem(
         avaliacao.compilacao.prompt,
-        { dataHora: MARCADOR_DATA_HORA, dadosEmpresa: MARCADOR_DADOS_EMPRESA, publicoAlvo: MARCADOR_PUBLICO_ALVO },
+        { dataHora: MARCADOR_DATA_HORA, dadosEmpresa: MARCADOR_DADOS_EMPRESA, publicoAlvo: MARCADOR_PUBLICO_ALVO, nomeEmpresa: MARCADOR_NOME_EMPRESA },
         dadosEmpresa,
       );
       return estimarConsumoPorMensagem({

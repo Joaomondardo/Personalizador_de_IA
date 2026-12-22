@@ -43,6 +43,7 @@ export class MotorHttpAdapter implements MotorPort {
     if (entrada.empresa) {
       const empresa: Record<string, string> = { dados: entrada.empresa.dados, publico_alvo: entrada.empresa.publicoAlvo };
       if (entrada.empresa.fuso) empresa.fuso = entrada.empresa.fuso;
+      if (entrada.empresa.nome) empresa.nome = entrada.empresa.nome;
       corpo.empresa = empresa;
     }
 

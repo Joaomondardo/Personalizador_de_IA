@@ -25,5 +25,9 @@ export const REGISTRO_VERSOES_FORMATO: readonly VersaoFormato[] = [
 // comportamento, mas NÃO sobe o formato, para o aviso "Publique de novo" não aparecer nos agentes já publicados. Cada agente recebe a regra
 // na próxima publicação. Teste: `tests/preco-atualizado.spec.ts` (agente publicado antes continua sem o aviso).
 
+// EXCEÇÃO À REGRA (SAU-4, decisão do João, 22/12): a seção da saudação e do encerramento (`secaoSaudacao` no prompt-compiler) também muda o
+// comportamento e também NÃO sobe o formato, pelo mesmo motivo. Cada agente recebe a seção na próxima publicação; as versões gravadas não
+// mudam. Teste: `tests/saudacao-nas-instrucoes.spec.ts`.
+
 /** Derivada do registro: nunca desalinha dele. */
 export const VERSAO_FORMATO = REGISTRO_VERSOES_FORMATO[REGISTRO_VERSOES_FORMATO.length - 1]!.numero;
